@@ -6,6 +6,13 @@
 // "Who is in this bed"; the one main action ("Record that they have left") is the foot's primary.
 // Split out of ward-board.tsx to keep that file under the line cap; WardBoard still owns every value.
 import type { ComponentProps } from "react";
+import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import {
+  ColleagueEntryLine,
+  dischargeDateEntry,
+  REPLACE_LABEL,
+  useColleagueEntry,
+} from "@/components/ward-management/ward-colleague-entry";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import {
   DrawerFootRow,
@@ -44,7 +51,11 @@ import type { Patient } from "@/components/ward-management/ward-patients";
 import { PersonEntry } from "./ward-board-person-entry";
 import { WardDiagnosisControl } from "./ward-board-ward-diagnosis";
 import { ClinicallyReadyControl } from "./ward-board-clinically-ready";
-import { readyLinkedReason, whyNotLeavingAnswer } from "@/components/ward-management/ward-why-not-leaving";
+import {
+  readyLinkedReason,
+  whyNotLeavingAnswer,
+  whyNotLeavingShown,
+} from "@/components/ward-management/ward-why-not-leaving";
 import Link from "next/link";
 import { WardStepDownRequest } from "@/components/ward-management/referrals/step-down-request";
 import dynamic from "next/dynamic";
@@ -208,6 +219,16 @@ export function WardBoardDetailPanel({
   const may = (eventType: Parameters<typeof roleGate>[0]) =>
     roleGate(eventType).allowed && permitFor({ type: eventType, actingUnitId: unit.id } as Change).kind !== "never";
   // Nothing chosen: no drawer. The bed grid itself is the prompt (drawer review, 6 Nov 2026).
+  const { leaveBeds } = useWardFlowSelect("leaveBeds");
+  // R2-11-2: the date a colleague saved while this form was open.
+  const colleagueDate = useColleagueEntry(
+    dateEdit !== null && selectedTile !== null ? selectedTile.key : null,
+    dischargeDateEntry(
+      admissions.find((row) => row.id === selectedTile?.key),
+      leaveBeds,
+      now,
+    ),
+  );
   if (selectedTile === null) return null;
 
   // D-115: a named bed with no stay yet is a bed class, never an unreadable admission record.
@@ -266,6 +287,8 @@ export function WardBoardDetailPanel({
     dischargeBarrier: occupied?.dischargeBarrier ?? null,
   };
   const whyAnswer = whyNotLeavingAnswer(whyStored);
+  // FE-40 (D-763): the clinically ready record's own reason, shown read only beside the answer.
+  const whyShown = whyNotLeavingShown(whyStored, occupied?.clinicallyReady?.reason);
   const bedRecordHref = `/bedchart/ward/${encodeURIComponent(unit.id)}${
     selectedAdmission?.bedNumber !== undefined ? `?bed=${selectedAdmission.bedNumber}` : ""
   }`;
@@ -443,20 +466,22 @@ export function WardBoardDetailPanel({
                                 MINUTES_PER_DAY
                             : today;
                         // Bug-hunt card 4 (7 Dec 2026): the new date comes back from its toast.
-                        offerDateUndo(
-                          "discharge-date",
-                          admission.id,
-                          unit.id,
-                          raise("UPDATE_EXPECTED_DISCHARGE", {
-                            actingUnitId: unit.id,
-                            admissionId: admission.id,
-                            expectedDischargeAt,
-                            ...(admission.expectedDischargeAt !== null && moveReason !== null
-                              ? { reason: moveReason }
-                              : {}),
-                          }),
-                        );
-                        setDateEdit(null);
+                        const completion = raise("UPDATE_EXPECTED_DISCHARGE", {
+                          actingUnitId: unit.id,
+                          admissionId: admission.id,
+                          expectedDischargeAt,
+                          ...(admission.expectedDischargeAt !== null && moveReason !== null
+                            ? { reason: moveReason }
+                            : {}),
+                        });
+                        offerDateUndo("discharge-date", admission.id, unit.id, completion);
+                        // R2-11-2: a shared save that is refused keeps the form, so the person sees what
+                        // a colleague saved before replacing it.
+                        if (completion && "then" in completion)
+                          void completion.then((outcome) => {
+                            if (outcome?.status === "accepted") setDateEdit(null);
+                          });
+                        else setDateEdit(null);
                       }}
                     >
                       <Field label="Discharge day">
@@ -493,8 +518,9 @@ export function WardBoardDetailPanel({
                       {admissions.find((row) => row.id === selectedTile.key)?.expectedDischargeAt != null ? (
                         <DischargeDateMoveReason value={moveReason} onChange={setMoveReason} />
                       ) : null}
+                      <ColleagueEntryLine entry={colleagueDate} now={now} />
                       <button type="submit" className={SEC_BUTTON}>
-                        Save departure date
+                        {colleagueDate ? REPLACE_LABEL : "Save departure date"}
                       </button>
                       <button type="button" className={SEC_BUTTON} onClick={() => setDateEdit(null)}>
                         Cancel date change
@@ -615,10 +641,10 @@ export function WardBoardDetailPanel({
                       bed record; the board shows it and links there instead of a second list. */}
                   {occupied.days !== null ? (
                     <p className={cx(styles.personLine, styles.fullRowSpaced)} data-testid="ward-board-why-not-leaving">
-                      <span className={cx(styles.leavingLabel, redesign.fieldLabel)}>Why not leaving</span>{" "}
-                      {whyAnswer.length > 0 ? whyAnswer.join(" · ") : "None recorded"}{" "}
+                      <span className={cx(styles.leavingLabel, redesign.fieldLabel)}>Held-up reason</span>{" "}
+                      {whyShown.length > 0 ? whyShown.join(" · ") : "None recorded"}{" "}
                       <Link href={bedRecordHref} data-testid="ward-board-why-not-leaving-link">
-                        {whyAnswer.length > 0 ? "Change on the bed record" : "Record on the bed record"}
+                        {whyShown.length > 0 ? "Change on the bed record" : "Record on the bed record"}
                       </Link>
                     </p>
                   ) : null}

@@ -89,7 +89,7 @@ const ALLOWED: readonly Allowed[] = [
   },
   {
     file: "alerts/alert-detail.tsx",
-    expr: "booking.expectedArrivalAt - booking.bookedAt <= 720",
+    expr: "expectedAt - booking.bookedAt <= 720",
     n: 1,
     why: "drawing: a booking made within 12 h shows on the same track",
   },
@@ -109,19 +109,6 @@ const ALLOWED: readonly Allowed[] = [
     why: "formatting: short road times in whole minutes",
   },
   { file: "community/community-elapsed.ts", expr: "days < 7", n: 1, why: "formatting: days rather than weeks" },
-  { file: "community/team-2026/midland-dates.ts", expr: "12 * 60", n: 1, why: "noon, used to label a calendar day" },
-  {
-    file: "coordinator/priority-queue.tsx",
-    expr: "toTarget < 60",
-    n: 1,
-    why: "formatting: minutes left under an hour",
-  },
-  {
-    file: "coordinator/priority-queue.tsx",
-    expr: "toTarget <= 60",
-    n: 1,
-    why: "wording: say 'due in' within the last hour; the target itself is a setting",
-  },
   {
     file: "delays/delays-board.tsx",
     expr: "OVER_8H - row.waited <= 60",
@@ -249,19 +236,6 @@ const ALLOWED: readonly Allowed[] = [
     n: 1,
     why: "gesture: a 60 px swipe closes the phone drawer; pixels, not time",
   },
-  {
-    file: "search/search-filters.ts",
-    expr: "hours < 6",
-    n: 1,
-    why: "search filter band; matches WAIT_FILTER_SHORT_MINUTES but does not read it (non-clinical)",
-  },
-  {
-    file: "search/search-filters.ts",
-    expr: "hours >= 6",
-    n: 1,
-    why: "search filter band; matches WAIT_FILTER_SHORT_MINUTES but does not read it (non-clinical)",
-  },
-  { file: "search/search-filters.ts", expr: "hours >= 24", n: 1, why: "search filter band 'over 24 hours'" },
   { file: "settings/access-settings.tsx", expr: "minutes >= 60", n: 1, why: "formatting: hours rather than minutes" },
   {
     file: "shell-next/next-rail-body.tsx",
@@ -280,6 +254,12 @@ const ALLOWED: readonly Allowed[] = [
     expr: "3 * 60_000",
     n: 1,
     why: "software timing: how long slow replies count towards the slow-connection notice (item 60, D-450), not clinical",
+  },
+  {
+    file: "ward/ward-coming-and-going-rows.ts",
+    expr: "12 * 60",
+    n: 1,
+    why: "noon, when the ward page starts naming who leaves tomorrow (a list, never a limit)",
   },
   {
     file: "ward/ward-drawer-discharge-date.tsx",
@@ -630,7 +610,6 @@ describe("M16: hour, minute and day numbers in the ward code", () => {
       "bed-meeting/tv-clinical-views.tsx",
       "ed/ed-handover-board.tsx",
       "ed/ed-lists-desktop.tsx",
-      "delays/delays-derivations.ts",
       "delays/wait-bands.ts",
       "statistics/statistics-ed-waits.ts",
     ];

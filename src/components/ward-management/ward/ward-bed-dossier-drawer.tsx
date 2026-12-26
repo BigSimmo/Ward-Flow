@@ -1,5 +1,6 @@
 "use client";
 
+import { holdUpEntry } from "@/components/ward-management/ward-colleague-entry";
 import type { WardCommandDispatch } from "../ward-shared-client";
 
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
@@ -14,13 +15,19 @@ import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import {
   LEAVING_DESTINATIONS,
   stayDayNumber,
+  type DelayOwner,
   type LeavingDestination,
 } from "@/components/ward-management/ward-admissions";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { deriveAfternoonDischarges } from "@/components/ward-management/ward-derivations";
 import { stalePreparingReleases } from "@/components/ward-management/ward-bed-availability";
 import { useBlockerSave, type SetBarrier, type UpdateBlocker } from "./ward-bed-blocker-editor";
-import { readyLinkedReason, whyNotLeavingAnswer } from "@/components/ward-management/ward-why-not-leaving";
+import { clinicallyReadyOf } from "@/components/ward-management/ward-delayed-discharge";
+import {
+  readyLinkedReason,
+  whyNotLeavingAnswer,
+  whyNotLeavingShown,
+} from "@/components/ward-management/ward-why-not-leaving";
 import { WhyNotLeavingPicker } from "./ward-why-not-leaving-picker";
 import { WardBedBoardTool, type WardBedBoardTools } from "./ward-bed-board-tools";
 import { BedClosureControls, closedBedWords, type BedClosureActions } from "./ward-bed-closure-controls";
@@ -45,6 +52,9 @@ import {
   type CriteriaEligibility,
 } from "@/components/ward-management/ward-discharge-criteria";
 import { LEGAL_STATUS_CHANGED_BED, LEGAL_STATUS_CHANGED_CHIP } from "@/components/ward-management/ward-stay-legal";
+import { HoldUpChaseForm } from "@/components/ward-management/board/ward-hold-up-chase";
+import { delayChaseText, holdUpChaseOf } from "@/components/ward-management/ward-delayed-discharge";
+import { hasHoldUp } from "@/components/ward-management/ward-hold-up";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { dayOf, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { departureFloor } from "@/components/ward-management/ward-entered-late";
@@ -171,6 +181,8 @@ interface WardBedDossierDrawerProps {
   roleLockNote?: React.ReactNode;
   /** Top 25 item 5: records the stay's discharge barrier (`SET_DISCHARGE_BARRIER`). Absent when the role cannot. */
   onSetBarrier?: SetBarrier;
+  /** FR-18 (D-708): who chases the recorded hold-up and by when (`SET_HOLD_UP_CHASE`). Absent when the role cannot. */
+  onSetHoldUpChase?: (admissionId: string, owner: DelayOwner | null, chaseBy: Instant | null) => void;
   /** Top 25 item 9 (D-60): set when the criteria led discharge flag is on. */
   criteriaEligibility?: CriteriaEligibility;
   /** Records the stay's discharge criteria (`SET_DISCHARGE_CRITERIA`). Absent when the role cannot. */
@@ -235,6 +247,7 @@ export function WardBedDossierDrawer({
   onRaiseReferral,
   roleLockNote,
   onSetBarrier,
+  onSetHoldUpChase,
   criteriaEligibility,
   onSetCriteria,
   onRecordDischargeCheck,
@@ -242,11 +255,11 @@ export function WardBedDossierDrawer({
 }: WardBedDossierDrawerProps) {
   const {
     admissions,
-    dayZero,
     bedReleases,
     resolvePatientIdentity,
     movements,
     eventLog = [],
+    dayZero,
   } = useWardFlowSelect("admissions", "bedReleases", "resolvePatientIdentity", "movements", "eventLog", "dayZero");
   const now = useWardFlowClock();
   // One bed record (batch 3, A): the Bed board's "Has their transport come?", asked under Going to
@@ -264,6 +277,8 @@ export function WardBedDossierDrawer({
   const [pickInConfirm, setPickInConfirm] = useState(false);
   const historyRef = useRef<HTMLElement | null>(null);
   const [quickBlockerOpen, setQuickBlockerOpen] = useState(false);
+  const [chaseOpenFor, setChaseOpenFor] = useState<string | null>(null);
+  const readyGate = useRoleGate()("SET_CLINICALLY_READY");
   // The delay-reason question is up in the picker: the ready form drops its "record why first" line.
   const [askingWhy, setAskingWhy] = useState(false);
   const [shownBed, setShownBed] = useState(selectedBed);
@@ -286,6 +301,14 @@ export function WardBedDossierDrawer({
     bedItem?.admissionId,
     onUpdateBlocker,
     setQuickBlockerOpen,
+    {
+      open: quickBlockerOpen,
+      now,
+      entry: holdUpEntry(
+        admissions.find((stay) => stay.id === bedItem?.admissionId),
+        bedReleases.find((r) => r.admissionId === bedItem?.admissionId && r.state !== "discharged"),
+      ),
+    },
   );
   const saveBlocker = blockerSave.submit;
   const setBlockerOpen = blockerSave.setOpen;
@@ -474,6 +497,9 @@ export function WardBedDossierDrawer({
       admission && bedItem?.admissionId ? (admission.dischargeBarrier ?? null) : (bedItem?.dischargeBarrier ?? null),
   };
   const whyAnswer = whyNotLeavingAnswer(whyStored);
+  // FE-40 (D-763): the clinically ready record's own reason, shown read only beside the answer.
+  const readyDelayReason = admission ? (clinicallyReadyOf(admission, now)?.reason ?? null) : null;
+  const whyShown = whyNotLeavingShown(whyStored, readyDelayReason);
   const whyPicker = bedItem?.admissionId ? (
     <WhyNotLeavingPicker
       open={quickBlockerOpen}
@@ -493,12 +519,63 @@ export function WardBedDossierDrawer({
     quickBlockerOpen &&
     Boolean(bedItem?.admissionId) &&
     (Boolean(admission && stayDays !== null && onSetBarrier) || Boolean(blockerSave.submit));
-  const holdUpRow = whyPickerShown ? null : (
-    <Row label="Why not leaving">
-      <div data-testid="ward-drawer-hold-up-today">
-        {whyAnswer.length > 0 ? whyAnswer.join(" · ") : "None recorded"}
+  // FR-18 (D-708): who chases the hold-up and by when. The clinically ready form below already asks
+  // both, so this row steps aside while that form is offered for a recorded ready day.
+  const readyFormAsks =
+    Boolean(boardTools) && readyGate.allowed && stayDays !== null && admission?.clinicallyReadySince != null;
+  const chase = holdUpChaseOf(admission, now);
+  const chaseText = chase ? delayChaseText(chase, dayZero) : null;
+  const canSetChase = Boolean(onSetHoldUpChase) && admission?.state === "occupied" && hasHoldUp(admission);
+  const chaseOpen = canSetChase && !readyFormAsks && admission !== undefined && chaseOpenFor === admission.id;
+  const chaseRow =
+    readyFormAsks || !(chaseText || canSetChase) ? null : (
+      <Row label="Who chases it">
+        <div className={styles.valueWithAction}>
+          <span className={styles.valueMain} data-testid="ward-drawer-hold-up-chase">
+            {chaseText ?? "Not set"}
+          </span>
+          {canSetChase && !chaseOpen ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={styles.inlineChange}
+              aria-label={chaseText ? "Change who chases it" : "Set who chases it"}
+              onClick={() => setChaseOpenFor(admission!.id)}
+              data-testid="ward-drawer-hold-up-chase-open"
+            >
+              {chaseText ? "Change" : "Set"}
+            </Button>
+          ) : null}
+        </div>
+      </Row>
+    );
+  const chaseForm =
+    chaseOpen && admission ? (
+      <div className={cx(styles.editor, styles.editorStack)}>
+        <HoldUpChaseForm
+          key={admission.id}
+          recorded={chase}
+          now={now}
+          dayZero={dayZero}
+          onSave={(owner, chaseBy) => {
+            onSetHoldUpChase?.(admission.id, owner, chaseBy);
+            setChaseOpenFor(null);
+          }}
+          onCancel={() => setChaseOpenFor(null)}
+        />
       </div>
-    </Row>
+    ) : null;
+  const holdUpRow = (
+    <>
+      {whyPickerShown ? null : (
+        <Row label="Held-up reason">
+          <div data-testid="ward-drawer-hold-up-today">
+            {whyShown.length > 0 ? whyShown.join(" · ") : "None recorded"}
+          </div>
+        </Row>
+      )}
+      {chaseRow}
+    </>
   );
   // Top 25 item 4: still being made ready past the set time. A question for the ward, never an
   // automatic opening: Ready below is the only way the bed is offered again.
@@ -546,7 +623,7 @@ export function WardBedDossierDrawer({
   const checklistCard =
     checklistRows && admission ? (
       <WardDischargeChecklistCard
-        key={admission.id}
+        key={`checklist-${admission.id}`}
         rows={checklistRows}
         onRecord={
           onRecordDischargeCheck ? (item, state) => onRecordDischargeCheck(admission.id, item, state) : undefined
@@ -874,7 +951,7 @@ export function WardBedDossierDrawer({
           {
             id: "blocker" as const,
             // FLOW-18 (13 Dec 2026): the step says what it records.
-            label: whyAnswer.length > 0 ? "Change why not leaving" : "Record why not leaving",
+            label: whyAnswer.length > 0 ? "Change held-up reason" : "Record held-up reason",
             expanded: quickBlockerOpen,
             onAction: openBlockerEditor,
           },
@@ -1164,6 +1241,7 @@ export function WardBedDossierDrawer({
         >
           <PhoneBedSheet
             bedItem={bedItem}
+            readyDelayReason={readyDelayReason}
             isReady={isReady}
             closedEmpty={closedEmpty}
             isOccupied={isOccupied}
@@ -1186,7 +1264,12 @@ export function WardBedDossierDrawer({
                 </>
               ) : null
             }
-            whyPicker={whyPicker}
+            whyPicker={
+              <>
+                {whyPicker}
+                {chaseForm}
+              </>
+            }
             onSetObservation={onSetObservation}
             observationToken={observationToken}
             planRows={holdUpRow}
@@ -1222,7 +1305,7 @@ export function WardBedDossierDrawer({
   // WH1 (Josh, 3 Nov 2026): a hero head in the Capacity drawer's style. One large figure (the stay
   // day), a soft pill for where the stay is, the three facts a nurse checks first, the reason they
   // have not left, and the plan to leave as recorded steps.
-  const status = isOccupied ? stayStatus(bedItem) : null;
+  const status = isOccupied ? stayStatus(bedItem, readyDelayReason) : null;
   const stayDay = stayDays === null ? null : stayDayNumber(admission, now);
   const stayFigure = stayDay === null ? "Not recorded" : `Day ${stayDay}`;
   const stepNow =
@@ -1460,6 +1543,7 @@ export function WardBedDossierDrawer({
                   </dl>
                   {prepNote ? <div className={styles.cardInner}>{prepNote}</div> : null}
                   {whyPicker}
+                  {chaseForm}
                   {readyTool}
                 </Section>
                 {isOccupied && bedItem?.admissionId ? (

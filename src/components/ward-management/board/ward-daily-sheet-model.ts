@@ -24,13 +24,14 @@ import {
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import { heldUpDueByTomorrow } from "@/components/ward-management/ward-held-up";
-import type { BedRelease, LeaveBed } from "@/components/ward-management/ward-model";
+import { wardStaySeats } from "@/components/ward-management/ward/ward-bed-layout";
+import type { BedRelease, LeaveBed, Unit } from "@/components/ward-management/ward-model";
 import { leaveReturnPassed } from "@/components/ward-management/ward-model-leave";
 
 /** One row on the sheet's person groups. A structural subset of the board's own `Occupant`, named
  *  here so this component states exactly what it reads rather than importing a wider type and
- *  quietly gaining fields. Nothing in it identifies a person: the record holds no name, no date of
- *  birth and no bed, and the sheet must never look as though it does. */
+ *  quietly gaining fields. Nothing in it identifies a person: it holds no name, no date of birth and
+ *  no bed. The overdue lines alone print a bed, from `sheetBedNumbers` (REG-307, D-765). */
 export type DailySheetPerson = {
   key: string;
   days: number | null;
@@ -128,7 +129,7 @@ export function notBackFromLeaveLine(leaveBeds: readonly LeaveBed[], unitId: str
     .map((at) => formatInstantWithDay(at, now));
   if (times.length === 0) return "none.";
   const list = times.length === 1 ? times[0] : `${times.slice(0, -1).join(", ")} and ${times.at(-1)}`;
-  return `${times.length} ${times.length === 1 ? "person" : "people"}, due back ${list} as typed by the ward. No return recorded.`;
+  return `${times.length} ${times.length === 1 ? "person" : "people"}, due back ${list}. No return recorded.`;
 }
 
 /**
@@ -160,6 +161,22 @@ export function daysUntilExpected(admission: Admission, now: Instant): number | 
   const expected = admission.expectedDischargeAt;
   if (expected === null || !Number.isFinite(expected) || !Number.isFinite(now)) return null;
   return dayOf(expected) - dayOf(now);
+}
+
+/**
+ * REG-307 (D-765, Josh, 26 Dec 2026): the bed each overdue line prints. The number the ward's own bed
+ * screen shows: the stay's recorded bed, else its fixed seat (`wardStaySeats`), as the leave list
+ * reads it. A stay with neither has no entry, and the line says "Bed not recorded".
+ */
+export function sheetBedNumbers(unit: Unit, admissions: readonly Admission[]): ReadonlyMap<string, number> {
+  const seats = wardStaySeats(unit, admissions);
+  const beds = new Map<string, number>();
+  for (const admission of admissions) {
+    if (admission.unitId !== unit.id) continue;
+    const bed = admission.bedNumber ?? seats.get(admission.id);
+    if (bed !== undefined) beds.set(admission.id, bed);
+  }
+  return beds;
 }
 
 /** The sheet's person rows for one ward, from its occupied beds. Shared with the ward TV view so

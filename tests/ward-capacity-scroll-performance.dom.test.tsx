@@ -27,9 +27,10 @@ const groups = groupBedMapWardsByService(
 );
 const model = {
   mapGroups: groups,
+  notLoaded: [],
   networkRows: networkWardRows(seeded.units, NOW_ANCHOR, seeded.bedReleases, seeded.admissions, seeded.leaveBeds),
   now: NOW_ANCHOR,
-} as Pick<CapacityModel, "mapGroups" | "networkRows" | "now"> as CapacityModel;
+} as Pick<CapacityModel, "mapGroups" | "networkRows" | "notLoaded" | "now"> as CapacityModel;
 
 function BedMapOnly() {
   const [highlight, setHighlight] = useState<Highlight | null>(null);

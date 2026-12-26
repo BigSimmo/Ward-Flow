@@ -12,9 +12,10 @@ import { edById, edShortName } from "@/components/ward-management/ward-sites";
 import { movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { legalFormOrdered } from "@/components/ward-management/legal-forms/legal-forms-derivations";
-import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { observationSummary } from "@/components/ward-management/ward-observation";
-import { latestOutage, wardCaughtUp, type OutageWindowRecord } from "@/components/ward-management/ward-outage-records";
+import { latestOutage, type OutageWindowRecord } from "@/components/ward-management/ward-outage-records";
+import { type OutageEntryRecord, wardCaughtUp } from "@/components/ward-management/ward-outage-catch-up";
 import type { BedListRow } from "@/components/ward-management/ward-bed-list-rows";
 
 /**
@@ -112,8 +113,10 @@ export type DowntimePack = {
   offline?: { lastSyncAt: Instant | null };
   /**
    * R2-50-05: the last recorded outage (typed by the coordinator, D-135) and the desk's own wards that
-   * had not confirmed their beds since it when the pack was taken, so facts from before the outage are
-   * never read as current. Absent when no outage is recorded or every ward has caught up.
+   * had not caught up since it (beds confirmed and every paper check answered, D-601 item 3) when the pack was taken, so facts from before the outage are
+   * never read as current. A desk with no wards of its own (an ED) has nobody to catch up, so its pack
+   * always names the outage, with `notCaughtUp` empty. Absent when no outage is recorded or every ward
+   * has caught up.
    */
   outage?: { from: Instant; to: Instant; notCaughtUp: string[] };
   /**
@@ -141,6 +144,8 @@ export type DowntimePackInput = {
   bedList?: (unit: Unit) => BedListRow[];
   /** The recorded outages, so the pack can say which wards have not caught up (R2-50-05). */
   outageWindows?: readonly OutageWindowRecord[];
+  /** Each ward's Entered or None since an outage, so a ward stays named until it has answered them all. */
+  outageEntries?: readonly OutageEntryRecord[];
 };
 
 /** "Armadale ED", one line in a printed row; the full name only when no short name exists. */
@@ -151,7 +156,7 @@ function originLabel(movement: Movement, admissions: readonly Admission[], units
       ? (units.find((unit) => unit.id === source.unitId)?.name ?? "Sending ward not recorded")
       : "Sending ward not recorded";
   }
-  if (movement.originEdId === undefined) return communityOriginLabel(movement.originCommunity);
+  if (movement.originEdId === undefined) return nonEdOriginLabel(movement);
   const ed = edById(movement.originEdId);
   return edShortName(ed) || ed?.name || movement.originEdId;
 }
@@ -207,7 +212,7 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
   const outage = latestOutage(input.outageWindows, now);
   const notCaughtUp = outage
     ? bedUnits
-        .filter((unit) => !wardCaughtUp(unit, outage))
+        .filter((unit) => !wardCaughtUp(unit, outage, input.outageEntries))
         .map((unit) => unit.name)
         .sort()
     : [];
@@ -282,7 +287,9 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
     pendingMoves,
     legalForms,
     leftEd: edJourneys.length - stillInEd.length,
-    ...(outage && notCaughtUp.length > 0 ? { outage: { from: outage.from, to: outage.to, notCaughtUp } } : {}),
+    ...(outage && (notCaughtUp.length > 0 || bedUnits.length === 0)
+      ? { outage: { from: outage.from, to: outage.to, notCaughtUp } }
+      : {}),
   };
 }
 

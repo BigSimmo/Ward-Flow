@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 import { TriangleAlert, RefreshCw, ClipboardCopy, Check } from "lucide-react";
 
-import { cn, primaryControl } from "@/components/ui-primitives";
+import { primaryControl } from "@/components/ui-primitives";
+import { cx } from "@/components/wf/cx";
 import { useCopyDiagnostics } from "@/lib/use-copy-diagnostics";
 
 export type RouteErrorBoundaryProps = {
@@ -53,7 +54,7 @@ export function RouteErrorBoundary({
 
   return (
     <div
-      className={cn(
+      className={cx(
         "flex flex-col items-center justify-center bg-[color:var(--surface-lux)] px-4 font-sans text-[color:var(--text)] select-none",
         minHeightClass,
       )}
@@ -82,11 +83,7 @@ export function RouteErrorBoundary({
         )}
 
         <div className="mt-6 flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={() => retry()}
-            className={cn(primaryControl, "flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium")}
-          >
+          <button type="button" onClick={() => retry()} className={primaryControl}>
             <RefreshCw aria-hidden="true" className="h-4 w-4" />
             Try again
           </button>

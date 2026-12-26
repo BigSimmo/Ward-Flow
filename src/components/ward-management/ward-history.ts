@@ -53,6 +53,8 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   REVIEW_AUDIT_EVENT: { category: "neither", plainWording: "Governance audit review completed" },
   RECORD_LEAVING: { category: "both", plainWording: "Patient departed ward" },
   MARK_TRANSPORT_COLLECTED: { category: "patient", plainWording: "Collected by transport" },
+  CLOSE_TRANSFER_ARRIVAL_CHECK: { category: "patient", plainWording: "No arrival recorded, cleared" },
+  CORRECT_DEPARTURE: { category: "both", plainWording: "Departure corrected, still here" },
   RECORD_AWAY_AT_EMERGENCY_DEPARTMENT: {
     category: "patient",
     plainWording: "Patient temporarily away at Emergency Department",
@@ -74,6 +76,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   },
   SET_DISCHARGE_BARRIER: { category: "patient", plainWording: "Discharge hold-up recorded" },
   SET_CLINICALLY_READY: { category: "patient", plainWording: "Clinically ready date recorded" },
+  SET_HOLD_UP_CHASE: { category: "patient", plainWording: "Who chases the hold-up recorded" },
   SET_DISCHARGE_CRITERIA: { category: "patient", plainWording: "Discharge criteria updated" },
   RECORD_REPATRIATION: { category: "patient", plainWording: "Repatriation transfer arrangements logged" },
   // Closing-the-loop (package E).
@@ -85,6 +88,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   SET_SITE_FEATURE_SWITCH: { category: "neither", plainWording: "Feature switched off or on at a site" },
   RECORD_DOWNTIME_PACK_PRINTED: { category: "neither", plainWording: "Downtime pack printed or saved" },
   RECORD_OUTAGE_WINDOW: { category: "neither", plainWording: "Outage window recorded" },
+  RECORD_OUTAGE_ENTRIES: { category: "neither", plainWording: "Paper changes answered after an outage" },
   // Batch 3 items 21 and 23 (10 Nov 2026).
   HAND_OVER_ITEM: { category: "neither", plainWording: "Open work handed to another desk" },
   ACCEPT_HANDED_ITEM: { category: "neither", plainWording: "Handed work accepted" },
@@ -96,6 +100,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   // 2.2 Front-door referrals
   ADD_PATIENT: { category: "patient", plainWording: "Patient registered in system" },
   RECORD_PATIENT_UMRN: { category: "patient", plainWording: "UMRN added to the record" },
+  CORRECT_PATIENT_IDENTITY: { category: "patient", plainWording: "Identity details corrected" },
   ARCHIVE_PATIENT: { category: "patient", plainWording: "Patient record archived, added in error" },
   RECEIVE_REFERRAL: { category: "patient", plainWording: "New referral received" },
   ACCEPT_REFERRAL: { category: "patient", plainWording: "Referral accepted by destination service" },
@@ -190,7 +195,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
 
   // 2.6 Transport
   TRANSPORT_ACCEPTED: { category: "patient", plainWording: "Transport job accepted by crew" },
-  TRANSPORT_EN_ROUTE: { category: "patient", plainWording: "Transport crew en route to collect patient" },
+  TRANSPORT_EN_ROUTE: { category: "patient", plainWording: "Transport on the way to collect the patient" },
   PATIENT_COLLECTED: { category: "patient", plainWording: "Patient collected by transport crew" },
   BOOK_TRANSPORT: { category: "patient", plainWording: "Patient transport booking requested" },
   CANCEL_TRANSPORT: { category: "patient", plainWording: "Patient transport booking cancelled" },
@@ -199,7 +204,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   // FLOW-15 (D-441 item 4): the from and to values are typed, so they stay on the record, not here.
   AMEND_TRANSPORT_BOOKING: { category: "patient", plainWording: "Transport provider, CAD number or ETA changed" },
   RELEASE_HELD_BED: { category: "both", plainWording: "Pulled bed released after stopped transport" },
-  RECORD_DIVERSION: { category: "patient", plainWording: "Transport diverted to alternative location" },
+  RECORD_DIVERSION: { category: "patient", plainWording: "Transport diversion recorded" },
   RELEASE_DIVERTED_BED: { category: "both", plainWording: "Pulled bed released after transport diversion" },
 
   // 2.7 Urgency and gender flags
@@ -285,6 +290,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   UNDO_PLACE_IN_BED: { category: "both", plainWording: "Bed move undone" },
   // v10 pass 3 (10 Oct 2026): the undoable steps.
   UNDO_REFER_TO_UNITS: { category: "patient", plainWording: "Referral to wards undone" },
+  UNDO_ASK_MORE_WARDS: { category: "patient", plainWording: "Ask to more wards undone" },
   UNDO_ACCEPT_IN_PRINCIPLE: { category: "both", plainWording: "Acceptance undone" },
   UNDO_WARD_DECLINE: { category: "both", plainWording: "Ward decline undone" },
   UNDO_LEGAL_FORM_RECORD: { category: "patient", plainWording: "Legal form record undone" },

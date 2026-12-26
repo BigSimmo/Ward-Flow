@@ -7,7 +7,10 @@
  * here invents a time limit or a status. The 8, 12 and 24 hour bands are the same named waits the
  * rest of the screen uses (see `delays-view-model.ts`), not new clinical limits.
  */
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
+import { wardIntakeNote } from "@/components/ward-management/ward-intake-note";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import {
   ED_ARRIVAL_NOT_RECORDED,
@@ -47,7 +50,7 @@ import {
 import { overTwelveHoursMinutes, type CatchmentOrigin } from "./delays-view-model";
 import type { WaitingViewId } from "./waiting-href";
 import { inWaitingView, isForHandover, isFormDue } from "./waiting-views";
-import { communityOriginLabel, originName } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel, originName, sendingWardService } from "@/components/ward-management/ward-movement-origin";
 
 export const OVER_8H = ED_SEVERE_PRESSURE_WAIT_MINUTES;
 export const OVER_12H = overTwelveHoursMinutes;
@@ -145,7 +148,7 @@ export function boardRows(groups: readonly DelayGroup[], now: Instant, actNowIds
         quiet,
         silent: quiet >= SILENT_MINUTES,
         dueIn: legalDeadlineMinutes(movement, now),
-        origin: edHealthService(movement.originEdId) ?? "unrecorded",
+        origin: edHealthService(movement.originEdId) ?? sendingWardService(movement) ?? "unrecorded",
         locked: movement.security === "Secure",
         forHandover: isForHandover(movement, now, actNowIds?.has(movement.id)),
       };
@@ -163,7 +166,7 @@ export function waitText(row: Pick<BoardRow, "waited" | "arrivalNotRecorded">, s
  * where they belong is an open clinical question (R2-10-04).
  */
 export function byWait(a: BoardRow, b: BoardRow): number {
-  return b.waited - a.waited;
+  return b.waited - a.waited || byRecordOrder(a.movement, b.movement);
 }
 
 export function bandCounts(rows: readonly BoardRow[]): BandCounts {
@@ -357,7 +360,7 @@ export function under8hInEd(rows: readonly BoardRow[]): BoardRow[] {
   // N-08: with no arrival time, when they pass 8h is not known.
   return rows
     .filter((row) => isWaitingInEd(row.movement) && !row.arrivalNotRecorded && row.waited < OVER_8H)
-    .sort((x, y) => y.waited - x.waited);
+    .sort((x, y) => y.waited - x.waited || byRecordOrder(x.movement, y.movement));
 }
 
 function rowMatchesFilters(
@@ -390,7 +393,7 @@ function rowMatchesFilters(
     (needle === "" ||
       fieldsMatchEveryWord(needle, [
         nameOf(row.movement),
-        originName(row.movement) ?? row.movement.originEdId ?? communityOriginLabel(row.movement.originCommunity),
+        originName(row.movement) ?? row.movement.originEdId ?? nonEdOriginLabel(row.movement),
       ]))
   );
 }
@@ -525,12 +528,14 @@ type CandidateWard = {
   text: string;
   /** In catchment with no free locked bed: kept and marked rather than rejected. */
   waitlist: boolean;
+  /** R2-1-5: the ward's own intake note; information only. */
+  intakeNote?: string;
 };
 
 export type CandidateWards = {
   offerable: CandidateWard[];
   /** Wards no recorded reason can buy, each with the gate that actually blocks it. */
-  unavailable: { unitId: string; name: string; reason: string }[];
+  unavailable: { unitId: string; name: string; reason: string; intakeNote?: string }[];
 };
 
 /**
@@ -573,6 +578,7 @@ export function candidateWards(movement: Movement, units: Unit[], now: Instant):
       text: candidateText(candidate),
       // R2-1-4: only for a person who needs a locked bed, at a ward that has locked beds.
       waitlist: candidate.waitlist === true && movement.security === "Secure" && candidate.unit.lockedBeds > 0,
+      intakeNote: wardIntakeNote(candidate.unit, now),
     }));
   const unavailable = fresh
     .filter((candidate) => candidate.availability === "unavailable")
@@ -580,6 +586,7 @@ export function candidateWards(movement: Movement, units: Unit[], now: Instant):
       unitId: candidate.unit.id,
       name: candidate.unit.name,
       reason: blockingGate(candidate.verdict)?.detail ?? candidateReason(candidate.verdict),
+      intakeNote: wardIntakeNote(candidate.unit, now),
     }));
   return { offerable, unavailable };
 }
@@ -644,7 +651,7 @@ export function rowEvents(row: BoardRow, units: readonly Unit[], now: Instant): 
   if (movement.acceptedAt !== undefined && movement.acceptedUnitId !== undefined)
     events.push({
       at: movement.acceptedAt,
-      what: `Accepted, ${unitName(units, movement.acceptedUnitId)}`,
+      what: withWardRang(`Accepted, ${unitName(units, movement.acceptedUnitId)}`, acceptedByPhone(movement)),
       tone: "success",
     });
   if (movement.escalation !== undefined)
@@ -657,7 +664,7 @@ export function rowEvents(row: BoardRow, units: readonly Unit[], now: Instant): 
   if (transport?.acceptedAt !== undefined)
     events.push({ at: transport.acceptedAt, what: "Transport accepted", tone: "info" });
   if (transport?.enRouteAt !== undefined)
-    events.push({ at: transport.enRouteAt, what: "Transport en route", tone: "info" });
+    events.push({ at: transport.enRouteAt, what: "Transport on the way to collect", tone: "info" });
   if (transport?.collectedAt !== undefined)
     events.push({ at: transport.collectedAt, what: "Patient collected", tone: "info" });
   if (transport?.cancelledAt !== undefined)
@@ -682,6 +689,6 @@ export function waitingOrderLine(flat: boolean): string {
   // Item 16 (30 Nov 2026 rulings, psychology P10): Needs attention is pinned above the longest
   // waits, so "Longest wait first" was true inside each group only. Words only.
   return flat
-    ? "Form times first, then longest wait"
-    : "Form times first, then every other reason. Longest wait first in each.";
+    ? "Act now first, then longest wait. Longest wait first in each"
+    : "Act now first, then every other reason. Longest wait first in each.";
 }

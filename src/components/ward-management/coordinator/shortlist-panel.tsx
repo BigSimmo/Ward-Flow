@@ -1,5 +1,7 @@
 "use client";
 
+import { wardAskedAt } from "@/components/ward-management/movement-referral-time";
+import { WardRangTick } from "@/components/ward-management/ward-rang-tick";
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { HOME_REGION_NOT_RECORDED, REFERRED_BY_LABELS } from "@/components/ward-management/ward-model";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
@@ -15,6 +17,7 @@ import {
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import Link from "next/link";
 import { createPortal, flushSync } from "react-dom";
+import { pullBedHref } from "@/components/ward-management/movements/movement-next-step";
 import { movementHref, patientHref, unitHref } from "@/components/ward-management/shell/ward-facade";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -40,6 +43,7 @@ import {
   URGENT_MARK_REASONS,
   type UrgentMarkReason,
   type EscalationContact,
+  ESCALATION_RECORDED_ONLY,
   GENDER_PLACEMENT_REASONS,
   GENDER_PLACEMENT_REFUSAL,
   type GenderPlacementReason,
@@ -99,6 +103,8 @@ import {
 import { DECLINE_REASON_LABELS, referralSuburbLabel } from "@/components/ward-management/ward-referrals";
 import { askedWardsDeclinedLine, referralAsked } from "@/components/ward-management/referral-asked-words";
 import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
+import { homeCatchment } from "@/components/ward-management/referrals/referral-home-catchment";
+import { LocalMark } from "@/components/ward-management/ward-local-mark";
 import { referralDueAt } from "@/components/ward-management/referrals/referral-board-model";
 import {
   useDueSoonThresholds,
@@ -119,12 +125,14 @@ import { referenceDistance } from "@/components/ward-management/reference/ward-r
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { CandidateFit, CandidateItem } from "@/components/ward-management/coordinator/shortlist-candidate-fit";
 import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
+import { nonEdOriginLabel, waitPlaceWords } from "@/components/ward-management/ward-movement-origin";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import { openWardHelp } from "@/components/ward-management/help/ward-help-events";
 
 import styles from "./coordinator.module.css";
 import drawer from "@/components/ward-management/movements/movement-drawer.module.css";
 import shortlistStyles from "./shortlist-panel.module.css";
+import { WardIntakeNote } from "@/components/ward-management/ward-intake-note";
 import { WardDetailIntakeNotes } from "./shortlist-ward-intake-notes";
 import { FIT_LABEL, fitGroups, fitReasonWords, type FitKind } from "./home-fit";
 import { NextWardAfterRefusal } from "./next-ward-after-refusal";
@@ -270,7 +278,7 @@ function legalFormLine(movement: Movement, now: Instant, dayZero: Date | undefin
     // States what the record holds, never what the Act requires (tests/ward-legal-figure-guard.test.ts).
     // Item 2c (D-296): no recorded ED arrival says so, never a wait counted from the raise time.
     if (edWaitStart(movement) === undefined) return `${formCode} · no end time recorded (${ED_ARRIVAL_NOT_RECORDED})`;
-    return `${formCode} · no end time recorded (${elapsedLabel(movement, now)} in ED)`;
+    return `${formCode} · no end time recorded (${elapsedLabel(movement, now)} ${waitPlaceWords(movement)})`;
   }
   // Legal times only as typed (Josh, 31 Oct 2026, replacing D-71 item 5): "Form 4C (Transfer order)
   // · ends 15:42 as typed", never "due in 2h" or "passed its deadline 1h ago".
@@ -431,6 +439,10 @@ export function ShortlistPanel({
   /** FitHighlight groups (v10 Home): fits with a bed, fits with no bed now, needs review, and what
    *  no reason can buy (collapsed behind a disclosure that states its count). */
   const groups = useMemo(() => fitGroups(shortlist, movement), [shortlist, movement]);
+  // R2-1-3 (card 23): only a ward that needs a recorded reason counts as "need an override". A ward that
+  // declined before, or a locked ward for a voluntary patient, is listed openly with its own warning.
+  const noReasonWards = groups.review.filter((c) => needsNoRecordedReason(c.availability));
+  const overrideWards = groups.review.filter((c) => !needsNoRecordedReason(c.availability));
   const [unavailableOpen, setUnavailableOpen] = useState(false);
   // Wards that take this person only with an override reason sit behind one disclosure, so the
   // wards that fit lead; it opens itself while one of them is chosen.
@@ -440,7 +452,7 @@ export function ShortlistPanel({
   // no ward that fits with a bed ready, the first ward a person can choose is behind the override
   // disclosure, so that opens too: Choose a ward still reaches the same first choosable ward.
   const chooseWard = (from: HTMLElement) => {
-    const openReview = groups.bed.length === 0 && groups.review.length > 0 && !reviewOpen;
+    const openReview = groups.bed.length === 0 && noReasonWards.length === 0 && overrideWards.length > 0 && !reviewOpen;
     if (!candidatesOpen || openReview) {
       flushSync(() => {
         setCandidatesOpen(true);
@@ -566,6 +578,8 @@ export function ShortlistPanel({
   // the recorded fact itself, which lives on `movement.escalation` and is read fresh on every
   // render, the same discipline `overrideSucceeded` already holds to for the override record.
   const [escalationOpen, setEscalationOpen] = useState(false);
+  // FE-66: the asked ward whose answer the coordinator says came by phone.
+  const [wardRangUnitId, setWardRangUnitId] = useState<string>();
   // Task 6 (spec item 11): chosen, never typed — the free-text `escalationContact` string state
   // this replaces is gone. Finding 110 (27 Oct 2026): opens blank, like every list that records a
   // choice, so Record escalation cannot be pressed without choosing who is being contacted.
@@ -645,6 +659,7 @@ export function ShortlistPanel({
     // own draft. A draft is removed only on submit (below), where the key is still the right one.
     setReferTargets([]);
     setEscalationOpen(false);
+    setWardRangUnitId(undefined);
     setEscalationContact("");
     setUrgencyChangeOpen(false);
     setUrgencyDraft({
@@ -690,7 +705,9 @@ export function ShortlistPanel({
   // gates the destination only, and a patient's current ED is never itself a compliance problem.
   const originLabel = originEd
     ? `${originEd.siteCode} · ${originEd.name.replace(/ Emergency Department$/i, "").replace(/ Hospital$/i, "")} ED`
-    : "Unresolved ED";
+    : movement.originUnitId
+      ? nonEdOriginLabel(movement)
+      : "Unresolved ED";
 
   /**
    * Owner ruling, 2026-09-02: a coordinator may see the suburb a referred patient is from —
@@ -706,7 +723,14 @@ export function ShortlistPanel({
    * failure the rest of this panel already holds to.
    */
   const referral = referralForMovement(movement, referrals);
-  const suburbLabel = referral ? referralSuburbLabel(referral.suburb) : undefined;
+  // REG-131 (Josh, 26 Dec 2026): the "Local" mark, a fact beside the ward and never an order.
+  const home = homeCatchment(movement.homeRegion, referral, patientIdentity.patient);
+  const askedAt = wardAskedAt(movement, referral);
+  // R2-43-3 (card 23): with no suburb on a referral, the one on the patient record is shown.
+  const suburbLabel =
+    referral?.suburb.kind === "named"
+      ? referralSuburbLabel(referral.suburb)
+      : patientIdentity.patient?.suburb?.trim() || (referral ? referralSuburbLabel(referral.suburb) : undefined);
 
   // A form with no current deadline is never breached — `undefined` must never reach
   // `clockState`'s arithmetic. As of the 2026-08-23 product-owner correction, neither a Form 1A
@@ -756,7 +780,7 @@ export function ShortlistPanel({
   const hasReferSelection = referTargets.length > 0;
   const reviewShown =
     reviewOpen ||
-    groups.review.some(
+    overrideWards.some(
       (candidate) => referTargets.includes(candidate.unit.id) || liveUnitIds.includes(candidate.unit.id),
     );
   /** The action bar's "To <ward>": the wards Refer will act on, by name. */
@@ -888,9 +912,11 @@ export function ShortlistPanel({
           genderPlacementReason: reason as GenderPlacementReason,
           genderPlacementChecked: true,
         }),
-      () => {
+      (outcome) => {
         setGenderPlacementReason("");
         setGenderPlacementChecked(false);
+        // BL-33 (Josh, 26 Dec 2026): the reason routes offer the same Undo as Refer.
+        offerUndo(referToUnitsUndoStep(movementId, patientIdentity.formalName), { completion: outcome });
       },
     );
   }
@@ -931,7 +957,8 @@ export function ShortlistPanel({
           unitIds: [...referTargets],
           overrideReason: reason as OverrideReason,
         }),
-      () => {
+      (outcome) => {
+        offerUndo(referToUnitsUndoStep(movementId, patientIdentity.formalName), { completion: outcome });
         setOverrideRecord({ unitIds: [...referTargets], at: now, reason });
         setOverrideOpen(false);
         setOverrideReason("");
@@ -958,7 +985,7 @@ export function ShortlistPanel({
           triedUnitIds: declinedUnitIds,
           contact: escalationContact,
         });
-        offerUndo({ success: "Escalation recorded" }, { completion });
+        offerUndo({ success: ESCALATION_RECORDED_ONLY }, { completion });
         return completion;
       },
       () => {
@@ -1271,6 +1298,8 @@ export function ShortlistPanel({
             data-live={isLive ? "true" : undefined}
             data-fit={kind}
             aria-pressed={isSelected}
+            // Ticking a ward to read its checks is looking, not a form, so closing never asks.
+            data-leave-free=""
             className={`${styles.shortlistCandidateRow} ${shortlistStyles.candidateRow} ${shortlistStyles.allocationButtonTouch}`}
             onClick={() => {
               onSelectUnit(candidate.unit.id);
@@ -1281,7 +1310,10 @@ export function ShortlistPanel({
               <Check aria-hidden="true" />
             </span>
             <span className={shortlistStyles.candidateTop}>
-              <span className={styles.shortlistCandidateName}>{candidate.unit.name}</span>
+              <span className={styles.shortlistCandidateName}>
+                {candidate.unit.name}
+                <LocalMark siteCode={candidate.unit.siteCode} home={home} />
+              </span>
               <span className={`${shortlistStyles.cardRight} ${shortlistStyles.tabularNum}`}>
                 {label ? (
                   <span className={shortlistStyles.candidateState} data-state="live">
@@ -1310,6 +1342,7 @@ export function ShortlistPanel({
             <span className={`${styles.shortlistCandidateCapacity} ${shortlistStyles.tabularNum}`}>
               {capacityLine(candidate.unit, bedReleases, admissions, namedHolds)}
             </span>
+            <WardIntakeNote unit={candidate.unit} now={now} className={shortlistStyles.cleaningNote} />
             {staleCleaningNotes(candidate.unit.id, bedReleases, admissions, now).map((note, index) => (
               <span
                 key={index}
@@ -1372,7 +1405,10 @@ export function ShortlistPanel({
           onClick={ignoreUnavailableActivation}
         >
           <span className={shortlistStyles.candidateTop}>
-            <span className={styles.shortlistCandidateName}>{candidate.unit.name}</span>
+            <span className={styles.shortlistCandidateName}>
+              {candidate.unit.name}
+              <LocalMark siteCode={candidate.unit.siteCode} home={home} />
+            </span>
             {kind === "no-bed" ? null : (
               <span className={shortlistStyles.candidateState} data-state={kind}>
                 <StatusGlyph tone={FIT_LABEL[kind].tone} size={9} />
@@ -1383,6 +1419,7 @@ export function ShortlistPanel({
           <span className={`${styles.shortlistCandidateCapacity} ${shortlistStyles.tabularNum}`}>
             {capacityLine(candidate.unit, bedReleases, admissions, namedHolds)}
           </span>
+          <WardIntakeNote unit={candidate.unit} now={now} className={shortlistStyles.cleaningNote} />
           {staleCleaningNotes(candidate.unit.id, bedReleases, admissions, now).map((note, index) => (
             <span
               key={index}
@@ -1433,7 +1470,7 @@ export function ShortlistPanel({
         </p>
         <div className={styles.shortlistActionRow}>
           <Link
-            href={movementHref(movement.id)}
+            href={placementNextStep === "hold" ? pullBedHref(movement.id) : movementHref(movement.id)}
             data-testid={
               placementNextStep === "hold"
                 ? "ward-shortlist-hold-bed"
@@ -1522,7 +1559,7 @@ export function ShortlistPanel({
             data-testid="ward-shortlist-wait-line"
           >
             {overTarget ? <StatusGlyph tone="danger" size={9} /> : null}
-            {`Waiting ${waitedText} (target ${targetHoursText(targetMinutes)})${tierWait.recorded ? "" : ` · ${REFERRAL_TIME_NOT_RECORDED}`}`}
+            {`Waiting ${waitedText} (target ${targetHoursText(targetMinutes)})${tierWait.recorded || askedAt !== undefined || movement.originUnitId !== undefined ? "" : ` · ${REFERRAL_TIME_NOT_RECORDED}`}`}
             {overTarget ? <span className={shortlistStyles.waitOverdue}>· overdue</span> : null}
           </p>
         </div>
@@ -1628,6 +1665,14 @@ export function ShortlistPanel({
                 {/* S-8 (audit 13 Oct 2026): the coordinator can do everything, so an offer the
                     coordinator made can also be accepted here for that ward, not only withdrawn. */}
                 {unit && !movement.acceptedUnitId ? (
+                  <WardRangTick
+                    wardName={unit.name}
+                    checked={wardRangUnitId === id}
+                    onChange={(on) => setWardRangUnitId(on ? id : undefined)}
+                    testId={`ward-shortlist-ward-rang-${id}`}
+                  />
+                ) : null}
+                {unit && !movement.acceptedUnitId ? (
                   <Button
                     variant="pri"
                     size="md"
@@ -1636,7 +1681,14 @@ export function ShortlistPanel({
                     data-testid={`ward-shortlist-accept-for-ward-${id}`}
                     onClick={() =>
                       runStep(
-                        { type: "ACCEPT_IN_PRINCIPLE", role: "coordinator", now, movementId, unitId: id },
+                        {
+                          type: "ACCEPT_IN_PRINCIPLE",
+                          role: "coordinator",
+                          now,
+                          movementId,
+                          unitId: id,
+                          ...(wardRangUnitId === id ? { wardRang: true as const } : {}),
+                        },
                         {
                           success: `Accepted ${patientIdentity.formalName} in principle for ${unit.name}`,
                           undo: (at) => ({
@@ -1851,9 +1903,15 @@ export function ShortlistPanel({
                 {groups.stale.map((candidate) => renderCandidate(candidate, "stale"))}
               </FitGroup>
 
+              {/* R2-1-3: asked with nothing recorded, so not behind the override count. Each row keeps its
+              own words: declined before, or the legal status check for a locked ward. */}
+              <FitGroup kind="check" title="No reason needed, check first">
+                {noReasonWards.map((candidate) => renderCandidate(candidate, "review"))}
+              </FitGroup>
+
               {/* Wards that take this person only with an override reason: still choosable, so the
               count is stated while closed and the list opens itself while one of them is chosen. */}
-              {groups.review.length > 0 ? (
+              {overrideWards.length > 0 ? (
                 <div className={styles.shortlistUnavailableBlock} data-fit-group="review">
                   <button
                     type="button"
@@ -1863,12 +1921,13 @@ export function ShortlistPanel({
                     onClick={() => setReviewOpen((open) => !open)}
                   >
                     {/* Josh (31 Oct 2026): the button states the count, "3 need an override · Show". */}
-                    {groups.review.length} need an override · {reviewShown ? "Hide" : "Show"}
+                    {overrideWards.length} {overrideWards.length === 1 ? "needs" : "need"} an override ·{" "}
+                    {reviewShown ? "Hide" : "Show"}
                     <ChevronDown aria-hidden="true" className={shortlistStyles.chevron} />
                   </button>
                   {reviewShown ? (
                     <ul className={styles.shortlistCandidateList}>
-                      {groups.review.map((candidate) => renderCandidate(candidate, "review"))}
+                      {overrideWards.map((candidate) => renderCandidate(candidate, "review"))}
                     </ul>
                   ) : null}
                 </div>
@@ -2604,7 +2663,7 @@ export function ShortlistPanel({
               data-testid="ward-shortlist-escalation-record"
             >
               {/* Appraisal, 3 Nov 2026: plain sentences, no dashes or quotes. */}
-              {`Escalated at ${formatInstantWithDay(movement.escalation.at, now)}, tried ${movement.escalation.triedUnitIds.length} unit${movement.escalation.triedUnitIds.length === 1 ? "" : "s"}. Contact: ${escalationContactLabel(movement.escalation.contact)}.`}
+              {`Escalated at ${formatInstantWithDay(movement.escalation.at, now)}, tried ${movement.escalation.triedUnitIds.length} unit${movement.escalation.triedUnitIds.length === 1 ? "" : "s"}. Contact: ${escalationContactLabel(movement.escalation.contact)}. ${ESCALATION_RECORDED_ONLY}`}
             </p>
           ) : null}
           {!hasEligible && !movement.acceptedUnitId ? (

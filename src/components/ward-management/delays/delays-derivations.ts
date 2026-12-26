@@ -1,5 +1,4 @@
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
-import type { WardBarSegment } from "@/components/ward-management/ward-bar";
 // ⚠️ CORRECTION 4. `Instant` is exported by ward-clock, not ward-model — the plan imported it from
 // ward-model, which is a type error the test suite could never have caught, because vitest does not
 // typecheck. All seven tests were green with this broken.
@@ -22,10 +21,7 @@ import {
   shortlistCandidates,
 } from "@/components/ward-management/ward-derivations";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
-import { edWaitPast, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import {
-  ED_SEVERE_PRESSURE_WAIT_MINUTES,
-  LONG_WAIT_MINUTES,
   OPERATIONAL_DEFAULT_LABEL,
   REMINDER_MORNING_SHIFT_END_MINUTE,
   REMINDER_MORNING_SHIFT_START_MINUTE,
@@ -36,6 +32,7 @@ import {
 } from "@/components/ward-management/ward-operational-defaults";
 import { isAwaitingAnswer } from "@/components/ward-management/ward-referrals";
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-forms-derivations";
+import { wardsOwingAnswer } from "@/components/ward-management/ward-waitlist";
 import { bedHoldLapsed } from "@/components/ward-management/ward-bed-hold";
 import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-management/ward-examination-hold-up";
 
@@ -287,7 +284,8 @@ export function causeOf(movement: Movement, units: Unit[], now: Instant, thresho
       return "no_eligible_bed";
   }
 
-  if (movement.acceptedUnitId === undefined && movement.referredUnitIds.length > 0) {
+  // D-677: every ward asked having wait-listed the person, the next step is the coordinator's.
+  if (movement.acceptedUnitId === undefined && wardsOwingAnswer(movement).length > 0) {
     return "awaiting_ward_answer";
   }
   if (
@@ -437,7 +435,8 @@ export function lastRecordedActivity(movement: Movement, now: Instant): { at: In
   if (transport?.arrivedAt !== undefined) candidates.push({ at: transport.arrivedAt, what: "transport arrived" });
   if (transport?.collectedAt !== undefined)
     candidates.push({ at: transport.collectedAt, what: "the patient was collected" });
-  if (transport?.enRouteAt !== undefined) candidates.push({ at: transport.enRouteAt, what: "transport left en route" });
+  if (transport?.enRouteAt !== undefined)
+    candidates.push({ at: transport.enRouteAt, what: "transport left to collect" });
   if (transport?.acceptedAt !== undefined)
     candidates.push({ at: transport.acceptedAt, what: "transport accepted the job" });
   if (movement.acceptedAt !== undefined) {
@@ -486,64 +485,6 @@ export function lastRecordedActivity(movement: Movement, now: Instant): { at: In
   // doc comment above for why that makes `undefined` unreachable rather than a real branch.
   known.push({ at: movement.openedAt, what: "the movement opened" });
   return pickLatest(known);
-}
-
-/**
- * How long the whole waiting population has waited. One bar, one meaning.
- *
- * 🔴 **OWNER RULING, 2026-09-08: THE BANDS ARE 8 AND 24 HOURS, AND THERE IS ONLY ONE SET OF THEM.**
- * Until that date this file carried TWO band functions with DIFFERENT boundaries — this one at
- * 4/12 hours, rendered by the Delays screen, and a `waitBands` at 8/24 that was fully written,
- * fully tested, and called by NOTHING but its own test. A third set, 6/24, sits in an unbuilt
- * patient-search drawing. The owner was shown all three and chose 8/24.
- *
- * ⚠️ **THE DUPLICATE WAS THE REAL HAZARD, NOT THE NUMBERS.** Two exported functions banding the
- * same measurement at different boundaries, one live and one dead, is an invitation to wire the
- * wrong one — and nothing would have gone red if somebody had. `waitBands` was deleted here rather
- * than left as a second opinion; its boundary-value test, the only test in this file that pinned
- * exact minutes, was moved onto THIS function, which had none. If a second banding is ever genuinely
- * needed for a different screen, give it a name that says which screen, and pin both.
- *
- * ⚠️ Counted from `openedAt`, which today equals arrival in the department because a journey can
- * only be raised where the patient already is. The owner ruled on 2026-09-04 that this clock starts
- * at ARRIVAL, not at referral. The moment a community team can raise a journey directly, `openedAt`
- * becomes a referral time and every figure here silently changes meaning — the fix is a separate
- * arrival instant, never a reinterpretation of `openedAt`, and it is not built yet.
- *
- * ⚠️ `WardBar` (ward-bar.tsx) THROWS on an all-zero total, on fewer than two segments, and on an
- * unlabelled one, so this always returns three present, labelled segments and is honest about
- * returning three zeroes when nobody is open. The CALLER, not this function, is where the all-zero
- * case must be caught — a caller rendering a `WardBar` straight over that return crashes the page
- * on the best day the screen can have. See `tests/ward-bar-zero-is-reachable.test.ts`.
- *
- * Ascending, mildest first.
- */
-export function waitingSplit(movements: Movement[], now: Instant): WardBarSegment[] {
-  // Item 2c (D-296): no ED arrival recorded goes in no wait band.
-  const open = movements.filter(isOpen).filter((movement) => edWaitStart(movement) !== undefined);
-  return [
-    {
-      label: `Under ${ED_SEVERE_PRESSURE_WAIT_MINUTES / 60} hours`,
-      value: open.filter((movement) => !edWaitPast(movement, now, ED_SEVERE_PRESSURE_WAIT_MINUTES)).length,
-      tone: "good",
-    },
-    {
-      label: `${ED_SEVERE_PRESSURE_WAIT_MINUTES / 60} to ${LONG_WAIT_MINUTES / 60} hours`,
-      value: open.filter(
-        (movement) =>
-          edWaitPast(movement, now, ED_SEVERE_PRESSURE_WAIT_MINUTES) && !edWaitPast(movement, now, LONG_WAIT_MINUTES),
-      ).length,
-      tone: "warning",
-    },
-    // Neutral: plain grey (Josh's card choice, D-24 item 5). Whether a 24-hour wait is a limit is for
-    // Josh to rule, not this bucket — it only describes recorded waits, so it carries no
-    // danger/warning colour of its own.
-    {
-      label: `Over ${LONG_WAIT_MINUTES / 60} h`,
-      value: open.filter((movement) => edWaitPast(movement, now, LONG_WAIT_MINUTES)).length,
-      tone: "rest",
-    },
-  ];
 }
 
 /**
@@ -639,15 +580,15 @@ function silentWardReminderLine(referredAt: Instant, now: Instant, elapsed: numb
   const shift = shiftContaining(referredAt);
   const pastShiftEnd = now >= shift.endsAt;
   if (pastShiftEnd && elapsed >= FOUR_HOURS) {
-    return `Ward silent past end of the ${shift.label} shift. Reminders were due at ${firstMark}, ${secondMark}, and end of shift (${OPERATIONAL_DEFAULT_LABEL}).`;
+    return `No reply from the ward yet, past the end of the ${shift.label} shift. Reminders were due at ${firstMark}, ${secondMark}, and end of shift (${OPERATIONAL_DEFAULT_LABEL}).`;
   }
   if (pastShiftEnd) {
-    return `Ward silent past end of the ${shift.label} shift. A ${TWO_HOURS / 60}-hour reminder was due; ${secondMark} still ahead (${OPERATIONAL_DEFAULT_LABEL}).`;
+    return `No reply from the ward yet, past the end of the ${shift.label} shift. A ${TWO_HOURS / 60}-hour reminder was due; ${secondMark} still ahead (${OPERATIONAL_DEFAULT_LABEL}).`;
   }
   if (elapsed >= FOUR_HOURS) {
-    return `Ward silent ${secondMark}. Reminder due at ${firstMark} and ${secondMark}; end of that shift still ahead (${OPERATIONAL_DEFAULT_LABEL}).`;
+    return `No reply from the ward yet after ${secondMark}. Reminder due at ${firstMark} and ${secondMark}; end of that shift still ahead (${OPERATIONAL_DEFAULT_LABEL}).`;
   }
-  return `Ward silent ${firstMark}. Reminder due; next at ${secondMark}, then the end of that shift (${OPERATIONAL_DEFAULT_LABEL}).`;
+  return `No reply from the ward yet after ${firstMark}. Reminder due; next at ${secondMark}, then the end of that shift (${OPERATIONAL_DEFAULT_LABEL}).`;
 }
 
 /**
@@ -661,10 +602,10 @@ export function silentCommunityReminder(raisedAt: Instant | undefined, now: Inst
   const firstMorning = nextMorningAtSeven(raisedAt);
   const morningAfter = firstMorning + MINUTES_PER_DAY;
   if (now >= morningAfter) {
-    return "Community silent since the morning after. Reminders were due next morning, then the morning after.";
+    return "No reply from the community team yet, past the morning after. Reminders were due next morning, then the morning after.";
   }
   if (now >= firstMorning) {
-    return "Community silent since next morning. Reminder due; the morning after still ahead.";
+    return "No reply from the community team yet, past next morning. Reminder due; the morning after still ahead.";
   }
   return undefined;
 }
@@ -693,7 +634,7 @@ export function answerSilenceReminder(movement: Movement, referrals: Referral[],
       if (silentWardTimes.length > 0) return silentWardReminder(Math.min(...silentWardTimes), now);
       return undefined;
     }
-    return silentWardReminder(movement.referredAt, now);
+    return wardsOwingAnswer(movement).length > 0 ? silentWardReminder(movement.referredAt, now) : undefined;
   }
   return undefined;
 }

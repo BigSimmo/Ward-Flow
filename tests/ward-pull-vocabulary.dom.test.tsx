@@ -88,32 +88,6 @@ function renderWard(unitId: string) {
   );
 }
 
-/**
- * Drives one movement's transport through en route, collected and arrived in a single click, then
- * renders `WardScreen` for the unit it was accepted at — used to reach a genuine empty "coming in"
- * state on a unit the 17 Sept sample-data addition gave an accepted movement to (see the comment on
- * the test below).
- */
-function ArrivalDriverHarness({ movementId, unitId }: { movementId: string; unitId: string }) {
-  const { dispatch, now } = useWardFlow();
-  return (
-    <>
-      <button
-        type="button"
-        data-testid={`drive-arrival-${movementId}`}
-        onClick={() => {
-          dispatch({ type: "TRANSPORT_EN_ROUTE", role: "officer", now, movementId });
-          dispatch({ type: "PATIENT_COLLECTED", identityChecked: true, role: "officer", now, movementId });
-          dispatch({ type: "PATIENT_ARRIVED", role: "coordinator", now, movementId, actingUnitId: unitId });
-        }}
-      >
-        drive to arrival
-      </button>
-      <WardScreen unitId={unitId} />
-    </>
-  );
-}
-
 describe("the ward screen says pull, never hold, about an incoming patient", () => {
   it("offers 'Pull the bed' on a movement that is accepted and still awaiting one", () => {
     renderWard("rph-adult-secure");
@@ -185,24 +159,12 @@ describe("the ward screen says pull, never hold, about an incoming patient", () 
    * it held an assertion nobody had ever seen pass. **If a future seed gives `bty-youth` an accepted
    * movement this goes red — pick another empty unit, do not restore the branch.**
    *
-   * 🔴 **THAT FUTURE SEED ARRIVED, 17 Sept 2026: WF-021 is now accepted at `bty-youth`
-   * (`handover_ready`, transport already accepted).** Rather than hunt for a still-empty unit —
-   * exactly the brittleness the comment above warns against, since any later sample-data pass can
-   * repeat it — this drives WF-021 the rest of the way to arrival first, through the real reducer
-   * events (`TRANSPORT_EN_ROUTE`, `PATIENT_COLLECTED`, `PATIENT_ARRIVED`). `isOpen` (`ward-screen.tsx`'s
-   * own filter for this list) excludes an arrived movement, so this reaches a genuine empty state
-   * — the one a coordinator sees once the one incoming patient has actually arrived — rather than a
-   * unit nothing was ever seeded against. `bty-youth` has exactly one physically empty bed and WF-021
-   * is the only movement contending for it (measured against the fixture directly), so the arrival is
-   * not blocked by the floor guard.
+   * **That has happened twice.** 17 Sept 2026: WF-021 was accepted at `bty-youth`. D-704 (26 Dec 2026):
+   * the person waiting there with no journey is now named in this list too. So this uses
+   * `gry-older-adult`, which has nobody accepted and nobody waiting.
    */
   it("keeps all three states in the empty text", () => {
-    render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <ArrivalDriverHarness movementId="WF-021" unitId="bty-youth" />
-      </WardFlowProvider>,
-    );
-    fireEvent.click(screen.getByTestId("drive-arrival-WF-021"));
+    renderWard("gry-older-adult");
     // Owner ruled: once the rulings-demo seed overlay is applied, this placeholder renders twice on
     // the "Coming in" section — leave the duplicate rather than tightening the screen to render it
     // once. Check every match rather than assuming exactly one.
@@ -357,7 +319,8 @@ describe("the community hub says a bed is PULLED for somebody who has not arrive
     const page = document.body.textContent ?? "";
     // Josh (31 Oct 2026, 12:09 UTC) dropped the in-bed count sentence; the table's caption carries the word.
     expect(page).toContain("People referred to this team in a bed or with one pulled");
-    expect(page).toContain("A bed is pulled — not yet arrived");
+    // D-497 item 2: a community team sees dates only, so the row says nothing of the bed itself.
+    expect(page).not.toContain("not yet arrived");
     expect(page).not.toContain("have one held for them");
     expect(page).not.toContain("A bed is held");
   });
@@ -462,10 +425,8 @@ describe("the coordinator's mode workspaces say pull", () => {
       </WardFlowProvider>,
     );
 
+    // The hidden role selector went with SA-20 (D-606), so no role can be switched here.
     expect(screen.queryByText(/Statewide coordination focus/u)).not.toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText("Current role"), { target: { value: "ward" } });
-
     expect(screen.queryByText(/Ward capacity focus/u)).not.toBeInTheDocument();
   });
 });

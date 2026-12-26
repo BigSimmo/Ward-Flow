@@ -1,3 +1,5 @@
+import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { inboxOwnerRoles } from "../ward-act-now-items";
 import type { WardChromeRole } from "../ward-chrome-role";
 /**
@@ -9,7 +11,14 @@ import type { WardChromeRole } from "../ward-chrome-role";
  * file never computes a legal time limit.
  */
 import { durMinutes } from "@/components/wf";
-import { deliveredAwaitingWard, movementStatusLabel, stageCopy } from "@/components/ward-management/ward-stage-copy";
+import {
+  deliveredAwaitingWard,
+  divertedAwaitingRelease,
+  movementStatusLabel,
+  stageCopy,
+} from "@/components/ward-management/ward-stage-copy";
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
+import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { bedHold, bedHoldLapsed } from "@/components/ward-management/ward-bed-hold";
 import { pulledBedText } from "@/components/ward-management/ward-pulled-bed-text";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
@@ -29,7 +38,11 @@ import {
   typedTimePhrase,
   type LegalClockFace,
 } from "@/components/ward-management/ward-legal-time-as-typed";
-import { isStoppedTransportAwaitingRelease, transportLeg } from "@/components/ward-management/ward-derivations";
+import {
+  isStoppedTransportAwaitingRelease,
+  transportLeg,
+  transportLegWord,
+} from "@/components/ward-management/ward-derivations";
 import { arrivalTiming } from "@/components/ward-management/ward-arrival-timing";
 import { transportDelay } from "@/components/ward-management/transport/transport-delay";
 import type { Patient } from "@/components/ward-management/ward-patients";
@@ -51,19 +64,19 @@ import { resolveSubjectPatient } from "@/components/ward-management/ward-patient
 import { declineReasonLabels } from "@/components/ward-management/movements/movement-workspace-derivations";
 import { bedStates, readyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import { isConstantObservation, observationSummary } from "@/components/ward-management/ward-observation";
-import { communityOriginLabel, sourceWardName } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel, sourceWardName } from "@/components/ward-management/ward-movement-origin";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { hasCurrentLegalMismatch, LEGAL_MISMATCH_WARNING } from "@/components/ward-management/ward-stay-legal";
 import type { SenderMovementPartialView } from "@/components/ward-management/ward-partial-view-contract";
 import { SHIFT_PATTERN } from "@/components/ward-management/ward-operational-defaults";
 import {
-  coordinatorOwnsAcceptedAwaitingBed,
   ED_ARRIVAL_NOT_RECORDED,
   edWaitPast,
   edWaitStart,
   inEdWaitText,
 } from "@/components/ward-management/ward-shared-figures";
-import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import { deskNextStep } from "@/components/ward-management/movements/movement-next-step";
+import { awaitingWardAnswer, refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
 
 /* ------------------------------------------------------------------ shifts */
@@ -218,10 +231,9 @@ export const HANDOVER_ME = "Bed coordinator";
 /** Urgent first; otherwise "Constant" for a level that takes observation staff (fix plan item 10). */
 export type HandoverObs = "Standard" | "Urgent" | "Constant";
 
-/** The escort in the Transport cell: "Nurse escort" with its type, "Escort required" for an old booking, "No escort". */
-export function handoverEscortWords(transport: { escort: boolean; escortType?: EscortType }): string {
-  if (!transport.escort) return "No escort";
-  return escortText({ escortRequired: true, escortType: transport.escortType });
+/** The escort in the Transport cell: "Nurse escort" with its type, "Escort required" for an old booking, "No escort" when none was booked, "Escort not recorded" with no answer. */
+export function handoverEscortWords(transport: { escort?: boolean; escortType?: EscortType }): string {
+  return escortText({ escortRequired: transport.escort, escortType: transport.escortType });
 }
 
 export type HandoverRow = {
@@ -260,7 +272,10 @@ export type HandoverRow = {
   /** The referring clinician's high-acuity nursing mark, carried on the movement. */
   highAcuity?: boolean;
   to?: { unitId: string; name: string };
-  asked: { unitId: string; name: string }[];
+  /** FE-66: the ward rang with the acceptance that stands. */
+  wardRang?: boolean;
+  /** Wards asked and not declined. `waitlisted`: it answered with its wait list, so it owes nothing. */
+  asked: { unitId: string; name: string; waitlisted?: true }[];
   declines: { unitId: string; name: string; reason: string; at: Instant }[];
   pullExpiresAt?: Instant;
   transport?: { provider: string; escort: boolean; escortType?: EscortType; leg?: string };
@@ -316,9 +331,10 @@ export function toHandoverRow(
   referrals: Referral[],
   admissions: readonly Admission[] = [],
   sender?: SenderMovementPartialView | null,
+  now?: Instant,
 ): HandoverRow {
   const identity = resolveSubjectPatient(movement, { patients, referrals });
-  const community = movement.originEdId === undefined ? communityOriginLabel(movement.originCommunity) : undefined;
+  const community = movement.originEdId === undefined ? nonEdOriginLabel(movement) : undefined;
   const sourceName = sourceWardName(movement, admissions, units);
   const ed =
     sourceName !== undefined
@@ -328,8 +344,11 @@ export function toHandoverRow(
         : edNames(movement.originEdId!);
   const accepted = movement.acceptedUnitId;
   const leg = transportLeg(movement.transport);
-  // P032: an accepted patient still waiting for the bed is the coordinator's, as on Waiting.
-  const recordedOwner = coordinatorOwnsAcceptedAwaitingBed(movement) ? HANDOVER_ME : movement.owner;
+  const legWord = transportLegWord(movement.transport);
+  // D-675 (and P032 before it): who acts next is the Movements rule. The owner typed on the record
+  // stands in only for a stopped journey, or when this desk's copy cannot say who is next.
+  const stepOwner = deskNextStep(movement, sender, now)?.owner;
+  const recordedOwner = stepOwner === "Coordinator" ? HANDOVER_ME : stepOwner || movement.owner;
   const toUnit = accepted === undefined ? undefined : units.find((unit) => unit.id === accepted);
   return {
     movement,
@@ -365,8 +384,15 @@ export function toHandoverRow(
         : referrals.find((referral) => referral.id === movement.referralId)?.intake?.riskFlags,
     highAcuity: movement.highAcuity,
     to: accepted === undefined ? undefined : { unitId: accepted, name: unitName(units, accepted) },
+    ...(accepted !== undefined && acceptedByPhone(movement) ? { wardRang: true } : {}),
     asked:
-      accepted === undefined ? movement.referredUnitIds.map((id) => ({ unitId: id, name: unitName(units, id) })) : [],
+      accepted === undefined
+        ? movement.referredUnitIds.map((id) => ({
+            unitId: id,
+            name: unitName(units, id),
+            ...(awaitingWardAnswer(movement, id) ? {} : { waitlisted: true as const }),
+          }))
+        : [],
     // Fable S4 (item 33): a standing "no bed yet" answer is not a decline.
     declines: refusalDeclines(movement).map((decline) => ({
       unitId: decline.unitId,
@@ -389,7 +415,7 @@ export function toHandoverRow(
               provider: movement.transport.provider,
               escort: movement.transport.escortRequired,
               escortType: movement.transport.escortType,
-              leg: movement.transport.cancelledAt !== undefined ? "Stopped" : leg,
+              leg: movement.transport.cancelledAt !== undefined ? "Stopped" : legWord,
             },
     escalated: movement.escalation !== undefined,
     urgent: movement.flaggedUrgent,
@@ -518,6 +544,15 @@ export function obsShort(row: HandoverRow): string {
   return obsLong(row);
 }
 
+/** The wards asked that still owe an answer (D-677). */
+function wardsStillOwing(row: HandoverRow): HandoverRow["asked"] {
+  return row.asked.filter((ward) => ward.waitlisted !== true);
+}
+
+function waitlistedText(row: HandoverRow): string {
+  return `Wait-listed by ${row.asked.length === 1 ? row.asked[0]!.name : `${row.asked.length} wards`}`;
+}
+
 export function destinationText(row: HandoverRow): string {
   if (row.to) return row.to.name;
   if (row.destinationStatus === "accepted" || row.stage === "accepted_awaiting_bed")
@@ -526,8 +561,10 @@ export function destinationText(row: HandoverRow): string {
   if (row.destinationStatus === "unavailable") return "Destination status not available";
   if (row.destinationStatus === "withdrawn") return "Destination request withdrawn";
   if (row.destinationStatus === "none_found") return "No destination found";
-  if (row.asked.length === 1) return `${row.asked[0]!.name} reviewing`;
-  if (row.asked.length > 1) return `${row.asked.length} wards reviewing`;
+  const owing = wardsStillOwing(row);
+  if (owing.length === 1) return `${owing[0]!.name} reviewing`;
+  if (owing.length > 1) return `${owing.length} wards reviewing`;
+  if (row.asked.length) return waitlistedText(row);
   if (row.declines.length) return `${row.declines.length} declined, none asked`;
   return "No ward yet";
 }
@@ -553,6 +590,7 @@ export function dueShort(
     return `${row.formCode ?? "Form"} ${typedTimePhrase(row.formDueAt, now, dayZero, face)}`;
   // AR-1: a delivered journey is still `moving` until the ward confirms, but is no longer in transit.
   if (collected && deliveredAwaitingWard(row.movement)) return movementStatusLabel(row.movement);
+  if (collected && divertedAwaitingRelease(row.movement)) return "Diverted";
   return collected ? "In transit" : null;
 }
 
@@ -583,8 +621,7 @@ export function dueParts(
       }
       return {
         when: holdClock(hold.expiresAt, now, face),
-        what: "Pull ends",
-        ...(hold.state === "at-risk" ? { atRisk: true } : {}),
+        ...(hold.state === "at-risk" ? { what: "Pull ends soon", atRisk: true } : { what: "Pull ends" }),
       };
     }
   }
@@ -596,6 +633,7 @@ export function dueParts(
   // AR-1: the delivered wording, split as movementStatusLabel reads it.
   if (collected && deliveredAwaitingWard(row.movement))
     return { when: "Arrived at ward", what: "Awaiting ward confirmation" };
+  if (collected && divertedAwaitingRelease(row.movement)) return { when: "Diverted", what: "Bed to release" };
   return collected ? { when: "In transit", what: "Collected" } : null;
 }
 
@@ -640,6 +678,16 @@ function transportTrouble(row: HandoverRow, now: Instant, face: LegalClockFace):
   return words === "" ? "" : `${words[0]!.toUpperCase()}${words.slice(1)}. `;
 }
 
+/**
+ * R2-7-08: recording an escalation tells nobody, so the handover names who was chosen and says the
+ * call is still owed (`ESCALATION_RECORDED_ONLY`, in one line).
+ */
+function escalationWords(row: HandoverRow): string {
+  const contact = row.movement.escalation?.contact;
+  const to = contact ? ` to ${escalationContactLabel(contact)}` : "";
+  return `Escalation${to} recorded only, someone still needs to ring`;
+}
+
 /** The one next step each journey is waiting on, from its stage and the times it holds. */
 export function nextStep(
   row: HandoverRow,
@@ -662,11 +710,15 @@ export function nextStep(
         : hold
           ? `Move by ${holdClock(hold.expiresAt, now, face)}, ${hold.short}`
           : "Move to the pulled bed";
+  } else if (divertedAwaitingRelease(row.movement)) {
+    text = `Transport diverted. Review the bed at ${row.to?.name ?? "the ward"}`;
   } else if (row.stage === "moving") {
     text =
-      row.transport?.leg === "Collected"
-        ? `Check in at ${row.to?.name ?? "the ward"}`
-        : `Confirm collection for ${row.to?.name ?? "the ward"}`;
+      row.transport?.leg === "Diverted"
+        ? `Release the bed pulled at ${row.to?.name ?? "the ward"}`
+        : row.transport?.leg === "Collected"
+          ? `Check in at ${row.to?.name ?? "the ward"}`
+          : `Confirm collection for ${row.to?.name ?? "the ward"}`;
   } else if (row.stage === "handover_ready") {
     text = `Send to ${row.to?.name ?? "the ward"}`;
   } else if (row.stage === "accepted_awaiting_bed") {
@@ -680,16 +732,19 @@ export function nextStep(
   } else if (row.destinationStatus === "awaiting_answer" || row.destinationStatus === "unavailable") {
     text = "Await destination status";
   } else if (row.asked.length) {
+    const owing = wardsStillOwing(row);
     text =
-      row.asked.length === 1
-        ? `Chase ${row.asked[0]!.name} for a decision`
-        : `Chase ${row.asked.length} wards for a decision`;
+      owing.length === 0
+        ? `${waitlistedText(row)}. Ask more wards`
+        : owing.length === 1
+          ? `Chase ${owing[0]!.name} for a decision`
+          : `Chase ${owing.length} wards for a decision`;
   } else if (row.declines.length) {
-    text = `Ask another ward, ${row.declines.length} declined${row.escalated ? ", escalated" : ""}`;
+    text = `Ask another ward, ${row.declines.length} declined${row.escalated ? ", escalation recorded only" : ""}`;
   } else if (row.noEligibleWard) {
-    text = row.escalated ? "No ward suits, escalated to State bed desk" : "Record escalation";
+    text = row.escalated ? `No ward suits. ${escalationWords(row)}` : "Record escalation";
   } else {
-    text = row.escalated ? "Ask a ward, escalated to State bed desk" : "Ask a ward";
+    text = row.escalated ? `Ask a ward. ${escalationWords(row)}` : "Ask a ward";
   }
   text = `${transportTrouble(row, now, face)}${text}`;
   // Master stress test D1a-E-2 (14 Nov 2026): a recorded legal mismatch leads the step, so "Pull the
@@ -699,16 +754,21 @@ export function nextStep(
   return { text, tone };
 }
 
+/** FE-66 (D-651): "Ward rang" shows wherever the ward's answer does. */
+function acceptedByWords(row: HandoverRow, ward: string): string {
+  return withWardRang(`Accepted by ${ward}`, acceptedByPhone(row.movement));
+}
+
 function backgroundLine(row: HandoverRow, now: Instant, face: LegalClockFace): string {
   if (row.declines.length) {
     const last = row.declines[row.declines.length - 1]!;
-    return `${row.declines.length} declined, last ${last.name} ${holdClock(last.at, now, face)}${row.escalated ? ", escalated" : ""}`;
+    return `${row.declines.length} declined, last ${last.name} ${holdClock(last.at, now, face)}${row.escalated ? ", escalation recorded only" : ""}`;
   }
-  if (row.to) return `Accepted by ${row.to.name}`;
+  if (row.to) return withWardRang(`Accepted by ${row.to.name}`, row.wardRang);
   if (row.destinationStatus && row.destinationStatus !== "not_requested") return destinationText(row);
   if (row.asked.length)
-    return `Asked ${row.asked.map((ward) => ward.name).join(", ")}${row.escalated ? ", escalated" : ""}`;
-  return row.escalated ? "Escalated to State bed desk" : "No ward yet";
+    return `Asked ${row.asked.map((ward) => ward.name).join(", ")}${row.escalated ? ", escalation recorded only" : ""}`;
+  return row.escalated ? escalationWords(row) : "No ward yet";
 }
 
 /**
@@ -731,9 +791,11 @@ export function situationState(row: HandoverRow, now: Instant, face: LegalClockF
   const to = row.to?.name ?? "the ward";
   if (isStoppedAwaitingRelease(row)) return `Transport stopped, bed pulled at ${to} awaiting release`;
   if (deliveredAwaitingWard(row.movement)) return movementStatusLabel(row.movement);
+  const diversion = divertedAwaitingRelease(row.movement) ? row.movement.transport?.diversion : undefined;
+  if (diversion) return `Diverted, not going to ${to}. ${newDestinationLine(diversion)}`;
   if (row.stage === "pulled") return pulledBedText(to, row.pullExpiresAt, now, face);
   if (row.stage === "placement_requested" || row.stage === "destination_review") return destinationText(row);
-  if (row.stage === "accepted_awaiting_bed") return `Accepted by ${to}, awaiting a bed`;
+  if (row.stage === "accepted_awaiting_bed") return `${acceptedByWords(row, to)}, awaiting a bed`;
   if (row.stage === "moving")
     return row.transport?.leg === "Collected" ? `Collected, on the way to ${to}` : `Awaiting collection for ${to}`;
   if (row.stage === "handover_ready") return `Ready to send to ${to}`;
@@ -855,9 +917,9 @@ export function sortRows(rows: HandoverRow[], sort: HandoverSort): HandoverRow[]
     Math.min(row.pullExpiresAt ?? Number.MAX_SAFE_INTEGER, row.formDueAt ?? Number.MAX_SAFE_INTEGER);
   const compare: Record<HandoverSort, (a: HandoverRow, b: HandoverRow) => number> = {
     // Item 2c: an unknown ED arrival sorts from when the request was made, never last.
-    wait: (a, b) => waitSortKey(a) - waitSortKey(b),
-    tier: (a, b) => a.tier - b.tier || a.openedAt - b.openedAt,
-    due: (a, b) => dueKey(a) - dueKey(b) || a.openedAt - b.openedAt,
+    wait: (a, b) => waitSortKey(a) - waitSortKey(b) || byRecordOrder(a, b),
+    tier: (a, b) => a.tier - b.tier || a.openedAt - b.openedAt || byRecordOrder(a, b),
+    due: (a, b) => dueKey(a) - dueKey(b) || a.openedAt - b.openedAt || byRecordOrder(a, b),
   };
   return [...rows].sort(compare[sort]);
 }
@@ -876,23 +938,29 @@ export function groupRows(
   rows: HandoverRow[],
   grouping: HandoverGrouping,
   sort: HandoverSort,
-  now: Instant,
-  cutoff: Instant,
+  { now, cutoff, thresholds }: { now: Instant; cutoff: Instant; thresholds?: DueSoonThresholds },
 ): RowGroup[] {
   if (grouping === "none") return [{ id: "all", title: "All open", why: "", rows: sortRows(rows, sort) }];
   if (grouping === "meet") {
+    // REG-14: a pull about to run out leads the Due by group; each part keeps the chosen order.
+    const pullEndsSoon = (row: HandoverRow) =>
+      !isCollected(row) && bedHold(row.pullExpiresAt, now, thresholds)?.state === "at-risk";
     const sheetTitles = handoverGroups(cutoff, now, "sheet").map((group) => group.title);
-    return handoverGroups(cutoff, now).map((group, index) => ({
-      id: group.id,
-      title: group.title,
-      sheetTitle: sheetTitles[index],
-      why: group.why,
-      tone: group.id,
-      rows: sortRows(
+    return handoverGroups(cutoff, now).map((group, index) => {
+      const sorted = sortRows(
         rows.filter((row) => groupOf(row, now, cutoff) === group.id),
         sort,
-      ),
-    }));
+      );
+      return {
+        id: group.id,
+        title: group.title,
+        sheetTitle: sheetTitles[index],
+        why: group.why,
+        tone: group.id,
+        rows:
+          group.id === "due" ? [...sorted.filter(pullEndsSoon), ...sorted.filter((row) => !pullEndsSoon(row))] : sorted,
+      };
+    });
   }
   const key = (row: HandoverRow) =>
     grouping === "ed" ? row.edShort : grouping === "ward" ? (row.to?.name ?? "No ward yet") : row.ownerShort;

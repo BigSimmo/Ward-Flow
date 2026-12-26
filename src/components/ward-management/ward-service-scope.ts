@@ -45,9 +45,17 @@ import { dueSoonThresholdsOf, type Instant, isClockBreached } from "@/components
 import { SEVERE_CAUSES, delayGroups } from "@/components/ward-management/delays/delays-derivations";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import type { WardConfiguration } from "@/components/ward-management/ward-configuration";
-import { type HealthService, type Movement, type Referral, type Unit } from "@/components/ward-management/ward-model";
+import {
+  HEALTH_SERVICES,
+  type HealthService,
+  type Movement,
+  type Referral,
+  type Unit,
+} from "@/components/ward-management/ward-model";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
-import { edWaitPast } from "@/components/ward-management/ward-shared-figures";
+import { acceptedWaitingInEd } from "@/components/ward-management/ward-accepted-awaiting-pull";
+import { sendingWardService } from "@/components/ward-management/ward-movement-origin";
+import { edWaitPast, waitingInEds, type WaitingFigure } from "@/components/ward-management/ward-shared-figures";
 
 /** A unit's service is its site's service — the whole of the first membership rule. */
 export function unitHealthService(unit: Unit): HealthService | undefined {
@@ -102,7 +110,7 @@ function unitServiceById(unitId: string, units: Unit[]): HealthService | undefin
  */
 export function movementHealthServices(movement: Movement, units: Unit[]): HealthService[] {
   const services = new Set<HealthService>();
-  const originService = edHealthService(movement.originEdId);
+  const originService = edHealthService(movement.originEdId) ?? sendingWardService(movement);
   if (originService !== undefined) services.add(originService);
   const relatedUnitIds = movement.acceptedUnitId
     ? [movement.acceptedUnitId, ...movement.referredUnitIds]
@@ -172,6 +180,51 @@ export function referralHasNoRecordedService(referral: Referral, units: Unit[]):
 export function referralBelongsToService(referral: Referral, service: HealthService, units: Unit[]): boolean {
   const services = referralHealthServices(referral, units);
   return services.length === 0 || services.includes(service);
+}
+
+/**
+ * WAITING'S OWN COUNT for one service, or everyone when `service` is null: the people in an ED on
+ * the list Waiting shows under that choice. The menu's Waiting badge and the service picker both
+ * read it (N-25).
+ */
+export function waitingUnderService(
+  movements: readonly Movement[],
+  referrals: readonly Referral[],
+  units: Unit[],
+  now: Instant,
+  service: HealthService | null | undefined,
+): number {
+  const listed = service
+    ? movements.filter((movement) => movementBelongsToService(movement, service, units))
+    : movements;
+  return (
+    waitingInEds(listed, now).total +
+    acceptedWaitingInEd(
+      referrals,
+      units,
+      movements,
+      service ? (referral) => referralBelongsToService(referral, service, units) : null,
+    )
+  );
+}
+
+/**
+ * The service picker's counts (N-25): each service reads the number Waiting shows once it is chosen.
+ * A person asked for by another service's ward counts under both, so the services can add up to more
+ * than `total`.
+ */
+export function waitingByServiceChoice(
+  movements: readonly Movement[],
+  referrals: readonly Referral[],
+  units: Unit[],
+  now: Instant,
+): WaitingFigure {
+  return {
+    total: waitingUnderService(movements, referrals, units, now, null),
+    byService: new Map(
+      HEALTH_SERVICES.map((service) => [service, waitingUnderService(movements, referrals, units, now, service)]),
+    ),
+  };
 }
 
 /**

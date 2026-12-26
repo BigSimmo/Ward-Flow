@@ -5,6 +5,7 @@
  * these three files can drift out of sync if a formula changes, so a change here changes every
  * consumer at once rather than needing three coordinated edits.
  */
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { isPastLimit } from "@/components/ward-management/ward-timed-rule";
 import { isUndonePullJourney } from "@/components/ward-management/ward-undone-pull";
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
@@ -15,12 +16,15 @@ import {
   STAGE_TRANSITION_BLOCKERS,
 } from "@/components/ward-management/ward-flow-reducer";
 import { ALL_WARDS_FULL_INBOX_ID, unlawfulDestinationSince } from "@/components/ward-management/ward-inbox-reducer";
-import { DECLINE_REASON_LABELS, isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
+import { isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
 import { CalendarClock, CircleAlert, Ambulance, type LucideIcon } from "lucide-react";
 
 import {
   bedIsOccupied,
   plannedAdmissionIsOverdue,
+  plannedArrivalDueAt,
+  plannedArrivalExactAt,
+  plannedArrivalText,
   type Admission,
   type PlannedAdmission,
 } from "@/components/ward-management/ward-admissions";
@@ -49,21 +53,19 @@ import {
   type BedReleaseState,
   type Decline,
   type HealthService,
-  type LeaveBed,
   type Movement,
   type MovementStage,
   type Override,
   type Referral,
   type Unit,
 } from "@/components/ward-management/ward-model";
-import { edById, siteByCode } from "@/components/ward-management/ward-sites";
-import { unitHasOpenBeds } from "@/components/ward-management/ward-bed-designation";
+import { byNetworkOrder, edById, siteByCode } from "@/components/ward-management/ward-sites";
+import { originSiteCode } from "@/components/ward-management/ward-movement-origin";
 import { authorisationBlocksPlacement } from "@/components/ward-management/ward-authorisation";
 import {
   EXPECT_FLAG_INVOLUNTARY_MINUTES,
   EXPECT_FLAG_VOLUNTARY_MINUTES,
   WAITLIST_INSTEAD_OF_DECLINE_REASONS,
-  leaveBedNeedsOpenWarning as leaveBedNeedsOpenWarningClock,
 } from "@/components/ward-management/ward-legal-clock";
 import { REFERRABLE_MOVEMENT_STAGES } from "@/components/ward-management/ward-flow-reducer";
 import {
@@ -75,11 +77,9 @@ import {
 import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-am-pm";
 import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
 
-/** UI-only role concept; not part of the domain model. */
-export type WardRole = "flow" | "ed" | "ward";
-
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import { divertedAwaitingRelease, stageCopy } from "@/components/ward-management/ward-stage-copy";
+import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import { supportNotificationInboxItems } from "@/components/ward-management/ward-support-notifications";
 import { INFORMATIONAL_GATES, eligibleCandidatesAmong, shortlistVerdict } from "./ward-derivations-shortlist";
 import { type TransportLeg, transportLeg } from "./ward-derivations-transport";
@@ -89,6 +89,7 @@ export {
   unitSiteCode,
   transportStatusLabel,
   transportLeg,
+  transportLegWord,
   unitCapacity,
   edMedicalTripBedRetention,
 } from "./ward-derivations-transport";
@@ -111,63 +112,6 @@ export type { ShortlistCandidate } from "./ward-derivations-shortlist";
 export { changeAudit, MINIMUM_EFFECTIVENESS_SAMPLE, effectivenessNumbers } from "./ward-derivations-records";
 export type { ChangeAuditEntry } from "./ward-derivations-records";
 export { stageCopy };
-
-/**
- * Whole-branch review Important 5: the security gate passes a Secure ward for an Open movement
- * on purpose — a locked ward can physically hold an open-status patient, so it is not a
- * *failure*. But it is also not a neutral match: placing a voluntary or open-status patient on
- * a locked ward is a real clinical decision, and the gate row reads "Met" with the affirmative
- * detail "Secure ward meets an open requirement", which hides that decision behind a tick.
- *
- * `ward-eligibility.ts` is a protected surface, so the gate's pass/fail semantics are deliberately
- * untouched. This is the separate, surfaced fact the shortlist and the diagram render alongside
- * the passing gate so a coordinator sees it before confirming.
- *
- * ⚠️ `!unitHasOpenBeds(unit)` — WHOLLY locked, not merely "has some locked beds" — deliberately,
- * since the 2026-09-04 locked/open split added mixed wards. The notice this raises says "a
- * locked ward"; a mixed ward with open beds free is not one, and this function does not know which
- * specific bed a mixed-ward placement would land on. Flagging every mixed ward here would call a
- * ward "locked" that is mostly open — the exact ward-level/bed-level conflation the owner's
- * locked/open ruling warns against — so a mixed ward raises no notice from this function; only a
- * wholly locked one does, matching what `unit.security === "Secure"` meant before this split.
- * (Plan author's — the implementer who ran Tasks 3 and 4 — reasoning, 2026-09-04. Not an owner
- * ruling.)
- */
-export function isMoreRestrictiveThanRequired(movement: Movement, unit: Unit): boolean {
-  return movement.security === "Open" && !unitHasOpenBeds(unit);
-}
-
-/** A real, per-movement audit trail built from actual fields — never generic flavour text. */
-export function movementTimeline(movement: Movement) {
-  const events: Array<{ at: Instant; label: string }> = [{ at: movement.openedAt, label: "Movement opened" }];
-  for (const change of movement.statusChanges) {
-    events.push({ at: change.at, label: `Legal status changed: ${change.from} → ${change.to} (${change.by})` });
-  }
-  for (const decline of movement.declines) {
-    events.push({
-      at: decline.at,
-      label: decline.reason
-        ? `Declined by referral: ${DECLINE_REASON_LABELS[decline.reason] ?? decline.reason}`
-        : "Declined by referral",
-    });
-  }
-  if (movement.transport?.acceptedAt !== undefined) {
-    events.push({ at: movement.transport.acceptedAt, label: `Transport accepted by ${movement.transport.provider}` });
-  }
-  if (movement.transport?.enRouteAt !== undefined) {
-    events.push({ at: movement.transport.enRouteAt, label: "Transport en route" });
-  }
-  if (movement.transport?.collectedAt !== undefined) {
-    events.push({ at: movement.transport.collectedAt, label: "Patient collected" });
-  }
-  if (movement.transport?.arrivedAt !== undefined) {
-    events.push({ at: movement.transport.arrivedAt, label: "Arrived at destination" });
-  }
-  if (movement.closure) {
-    events.push({ at: movement.closure.at, label: movement.closure.reason });
-  }
-  return events.sort((a, b) => a.at - b.at);
-}
 
 /** Same reason `stageCopy` exists: `BedReleaseState`'s own values (`BED_RELEASE_STATES` in
  *  ward-model.ts) are raw lowercase lifecycle identifiers, never sentence-case display text.
@@ -222,14 +166,6 @@ export const BED_RELEASE_BLOCKED_LABEL = "Held up";
 export const BED_RELEASE_BLOCKED_FIGURE_LABEL = "Releases held up, due by tomorrow";
 
 /**
- * Releases with a blocker whatever their date: the Discharges board's own group only (D-191 item 5,
- * Josh 13 Nov 2026; the Ward page counts due by tomorrow since). Not "Discharges held up", which
- * is the patient count (decision 15, 26 Oct 2026): patients in a bed with a recorded hold
- * (`admission.blockReason`) on Handover, Statistics and the ward's shift brief.
- */
-export const BED_RELEASES_HELD_UP_ANY_DATE_LABEL = "Releases held up, any date";
-
-/**
  * The one canonical order of the health services, and the list every screen that groups by service
  * iterates — the ED ward table, the coordinator flow diagram, the network map's two columns and the
  * ward index.
@@ -249,18 +185,6 @@ export const wardServiceOrder: readonly HealthService[] = [
   "Private",
 ];
 
-export const roleLabels: Record<WardRole, string> = {
-  flow: "Bed coordinator",
-  ed: "ED clinician",
-  ward: "Ward manager",
-};
-
-export const roleTaskLabel: Record<WardRole, string> = {
-  flow: "Review & confirm",
-  ed: "Confirm ED readiness",
-  ward: "Accept and pull bed",
-};
-
 const unitMapCache = new WeakMap<readonly Unit[], Map<string, Unit>>();
 
 function getUnitByIdMap(units: readonly Unit[]): Map<string, Unit> {
@@ -279,9 +203,9 @@ function getUnitByIdMap(units: readonly Unit[]): Map<string, Unit> {
  * adding one is Phase 2 model work, not a derivation this module can safely invent.
  */
 export function movementHealthService(movement: Movement): HealthService | undefined {
-  // D-76: a journey from a community team takes the service of the location its referral gave.
-  if (movement.originEdId === undefined)
-    return movement.originCommunity && siteByCode(movement.originCommunity.siteCode)?.service;
+  // D-76: a journey from a community team takes the service of the location its referral gave, and
+  // one that starts at a ward stay the sending ward's.
+  if (movement.originEdId === undefined) return siteByCode(originSiteCode(movement))?.service;
   const originEd = edById(movement.originEdId);
   return originEd && siteByCode(originEd.siteCode)?.service;
 }
@@ -803,7 +727,7 @@ export function buildActionInbox(
         tone: "danger",
         icon: Ambulance,
         title: "Transport diverted",
-        detail: `${movement.id} · to ${diversion.place} ${formatClockAmPmWithDay(diversion.at, now)}, not to ${ward ?? "the ward"}. Release the pulled bed.`,
+        detail: `${movement.id} · to ${diversion.place} ${formatClockAmPmWithDay(diversion.at, now)}, not to ${ward ?? "the ward"}. ${newDestinationLine(diversion)}. Release the pulled bed.`,
         owner: "Bed coordinator and accepting ward",
         movementId: movement.id,
         since: diversion.at,
@@ -827,8 +751,11 @@ export function buildActionInbox(
       });
       continue;
     }
-    const referrer =
-      movement.originEdId === undefined && movement.originCommunity ? "referring community team" : "sending team";
+    const referrer = movement.originUnitId
+      ? "sending ward"
+      : movement.originEdId === undefined && movement.originCommunity
+        ? "referring community team"
+        : "sending team";
     items.push({
       id: `${INBOX_CATEGORIES.arrival_late.idPrefix}${movement.id}`,
       kind: INBOX_CATEGORIES.arrival_late.kind,
@@ -847,18 +774,20 @@ export function buildActionInbox(
   // surfaces skip it, and carry the booking on `plannedAdmission`.
   for (const planned of plannedAdmissions.filter((booking) => plannedAdmissionIsOverdue(booking, now))) {
     const unit = getUnitByIdMap(units).get(planned.unitId);
+    // D-701: with no recorded time there is no "late by", only the day that has passed.
+    const exactAt = plannedArrivalExactAt(planned);
     items.push({
       id: `${INBOX_CATEGORIES.planned_arrival_overdue.idPrefix}${planned.id}`,
       kind: INBOX_CATEGORIES.planned_arrival_overdue.kind,
       tone: "warning",
       icon: CalendarClock,
       title: "Planned arrival not recorded",
-      detail: `${unit?.name ?? "Ward not recorded"} · expected ${formatInstantWithDay(planned.expectedArrivalAt, now)}, ${formatRemaining(minutesUntil(planned.expectedArrivalAt, now))}`,
+      detail: `${unit?.name ?? "Ward not recorded"} · expected ${plannedArrivalText(planned, now)}${exactAt === null ? "" : `, ${formatRemaining(minutesUntil(exactAt, now))}`}`,
       owner: unit?.name ?? "Ward",
       movementId: "",
       plannedAdmission: planned,
       // The reducer reads the same start for snoozes and owners (`inboxRowSince`).
-      since: planned.expectedArrivalAt,
+      since: plannedArrivalDueAt(planned) ?? undefined,
       // `WARD_CAPACITY_HREF`, spelled out: ward-nav reaches this file through ward-facade.
       href: "/bedchart/capacity",
       ...(planned.initials !== null ? { personLabel: plannedInitialsLabel(planned.initials) } : {}),
@@ -1109,7 +1038,9 @@ export function handoverSnapshot(movements: Movement[], units: Unit[], now: Inst
   // imports this module.
   const waitFrom = (movement: Movement) =>
     movement.edArrivalNotRecorded ? requestMadeAt(movement) : movement.openedAt;
-  const longestWaits = [...open].sort((a, b) => waitFrom(a) - waitFrom(b)).map((movement) => ({ movement }));
+  const longestWaits = [...open]
+    .sort((a, b) => waitFrom(a) - waitFrom(b) || byRecordOrder(a, b))
+    .map((movement) => ({ movement }));
 
   const stoppedAwaitingRelease = movements.filter(isStoppedTransportAwaitingRelease);
   const openIds = new Set(open.map((openMovement) => openMovement.id));
@@ -1195,11 +1126,10 @@ export function handoverSnapshot(movements: Movement[], units: Unit[], now: Inst
  *
  * `stage` and `edId` are exact-value filters (a coordinator picking a stage or a department wants
  * that stage or that department, not a substring of it); `text` is the only substring match, and
- * it is checked against five real fields: the movement id, `originEdId`, the resolved destination
- * unit's `id` and `name` (via `destinationUnit`, so this reads the same "actual destination" every
- * other screen does — never a mere shortlist candidate), the stage's own display label (via
- * `stageCopy`, so a coordinator can type what the results table actually shows, e.g. "Bed pulled",
- * rather than the raw enum `pulled`), and `owner`. An empty (or whitespace-only) `text` matches
+ * it is checked against four real fields: the movement id, `originEdId`, the stage's own display
+ * label (via `stageCopy`, so a coordinator can type what the results table actually shows, e.g.
+ * "Bed pulled", rather than the raw enum `pulled`), and `owner`. Never the destination ward: D-23
+ * rules that typing a ward's name must not list who is going there (RR-17). An empty (or whitespace-only) `text` matches
  * every open movement, so the stage/department selects can filter alone with no text typed.
  *
  * ABSOLUTE RULE, enforced first and unconditionally: `isOpen` is applied before anything else.
@@ -1218,7 +1148,8 @@ export type MovementSearchQuery = {
   patientDisplayNames?: Readonly<Record<string, string>>;
 };
 
-export function searchMovements(movements: Movement[], units: Unit[], query: MovementSearchQuery): Movement[] {
+// D-23: the destination ward is never matched, so `units` is accepted from callers and unused.
+export function searchMovements(movements: Movement[], _units: Unit[], query: MovementSearchQuery): Movement[] {
   const needle = query.text.trim();
 
   return movements
@@ -1227,13 +1158,10 @@ export function searchMovements(movements: Movement[], units: Unit[], query: Mov
     .filter((movement) => query.edId === undefined || movement.originEdId === query.edId)
     .filter((movement) => {
       if (needle === "") return true;
-      const destination = destinationUnit(movement, units);
       const patientName = query.patientDisplayNames?.[movement.id];
       const haystack = [
         movement.id,
         movement.originEdId,
-        destination?.id,
-        destination?.name,
         stageCopy[movement.stage].label,
         movement.owner,
         patientName,
@@ -1373,10 +1301,6 @@ export function isArrivalLate(movement: ArrivalTimingMovement, now: Instant): bo
   return arrivalTimingIsLate(movement, now);
 }
 
-export function leaveBedNeedsOpenWarning(leaveBed: LeaveBed, now: Instant): boolean {
-  return leaveBedNeedsOpenWarningClock(leaveBed.confirmedAt, leaveBed.openWarningAt, now);
-}
-
 export function expectFlagKindFor(
   legalStatus: Movement["legalStatus"],
   openedAt: Instant,
@@ -1423,8 +1347,8 @@ interface CompatibleWardCandidate {
 }
 
 /**
- * Every ward not yet asked that passes every eligibility gate, in a fixed neutral order: health
- * service, then ward name.
+ * Every ward not yet asked that passes every eligibility gate, in the network's fixed
+ * order (REG-131).
  *
  * Audit 1, Josh 20 Oct (CS-03, NB-3): this replaces `deriveTopCompatibleWards`, which ranked
  * in-area first, then most free beds, and cut the list to three. That was a "best match" pick and
@@ -1437,7 +1361,6 @@ function eligibleWardsInFixedOrder(
   ready?: ReadyBedsLookup,
 ): CompatibleWardCandidate[] {
   const originService = movementHealthService(movement);
-  const serviceOf = (unit: Unit) => siteByCode(unit.siteCode)?.service ?? "";
   return units
     .filter((u) => !movement.referredUnitIds.includes(u.id))
     .flatMap((unit): CompatibleWardCandidate[] => {
@@ -1461,13 +1384,13 @@ function eligibleWardsInFixedOrder(
         },
       ];
     })
-    .sort((a, b) => serviceOf(a.unit).localeCompare(serviceOf(b.unit)) || a.unit.name.localeCompare(b.unit.name));
+    .sort((a, b) => byNetworkOrder(a.unit, b.unit));
 }
 
 export interface NextWardsAfterRefusal {
   /** The most recent decline, so the screen can say why the last ward said no. */
   latestDecline: Decline;
-  /** Every eligible ward not yet asked, in fixed order (health service, then name). Not ranked. */
+  /** Every eligible ward not yet asked, in the network's fixed order. Not ranked. */
   candidates: CompatibleWardCandidate[];
 }
 

@@ -31,6 +31,24 @@ comes from. If you change one, change it at its source and update this table in 
 | Cover                                           | Up to 12 hours, ends by itself                                                                  | `CLINICAL_VALUES.coverLength`                                                                                                                       | `tests/ward-access-admin.test.ts`; `backend/ward-flow/postgres.test.mjs` "shared views follow cover changes"                                                                       |
 | Unused role switch-off, role ceiling            | `accessUnused` days; 12 months at most                                                          | `CLINICAL_VALUES.accessUnused`, `accessMaxTerm`                                                                                                     | `tests/ward-access-admin.test.ts`; `postgres.test.mjs` "the not used switch-off"                                                                                                   |
 
+## Ward TV accounts (D-772, off by default)
+
+A ward TV account shows one ward's board, read only, and stays on. Only for that account, and only for
+reading its board, the 12-hour sign-in limit and the 15-minute idle lock do not apply. Every person's
+sign-in keeps both. What ends a TV:
+
+- Its role ends or is removed: the next board read is refused, within about a minute.
+- Someone presses **Sign out**, or the browser or tab closes. The sign-in is kept for the tab only.
+- `WARD_TV_SIGN_IN` is switched off on the server.
+- Supabase ends the session. A session time limit set in the Supabase dashboard would do this;
+  **nobody has read that setting for this page**.
+- Where the front door pass is required, the pass still ends after 12 hours, so a page reload after
+  that asks for the sign-in again. A TV left alone does not reload.
+
+The backend keeps sign-out records for the longest role term while TV accounts are on, so a signed-out
+TV cannot come back. Proven by `backend/ward-flow/ward-tv.test.mjs` and
+`tests/ward-tv-account.dom.test.tsx`.
+
 ## Races and reuse
 
 - **Two refreshes in one tab** share one request: `tests/ward-supabase-auth.test.ts` "coalesces concurrent

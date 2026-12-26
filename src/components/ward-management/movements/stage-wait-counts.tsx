@@ -73,7 +73,7 @@ export function StageWaitCounts({
         ))}
       </>
     );
-    // With nobody to list there is nothing to open, so the row is plain figures, not a dead button.
+    // Nobody to open: the zeros are words, not a button.
     if (everyone.length === 0)
       return (
         <div className={cx(styles.counts, className)} data-hero="">

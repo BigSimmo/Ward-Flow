@@ -1,0 +1,33 @@
+.cell {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+.cell > .age {
+  position: absolute;
+  inset-block-end: var(--wf-s-3);
+  inset-inline-end: var(--wf-s-4);
+}
+.age {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wf-s-2);
+  color: var(--wf-ink-2);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  white-space: nowrap;
+}
+.age[data-old] > span {
+  color: var(--wf-warning-ink);
+}
+.line {
+  display: block;
+}
+/* A phone's squares fill the row, so the card makes room for Ask below them. */
+@media (max-width: 767px) {
+  .cell:has(> .age > button) > :first-child {
+    padding-block-end: calc(var(--wf-s-6) + var(--wf-s-1));
+  }
+  .cell > .age:has(> button) {
+    inset-block-end: var(--wf-s-1);
+  }
+}

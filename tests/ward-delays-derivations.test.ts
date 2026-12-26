@@ -13,7 +13,6 @@ import {
   silentCommunityReminder,
   silentWardReminder,
   unclearedCount,
-  waitingSplit,
 } from "@/components/ward-management/delays/delays-derivations";
 import { ESCALATION_CONTACTS, escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { isOpen } from "@/components/ward-management/ward-derivations";
@@ -359,41 +358,6 @@ describe("legalDeadlineMinutes", () => {
 });
 
 describe("waitingSplit", () => {
-  it("splits every open movement and nothing else", () => {
-    const total = waitingSplit(wardMovements, NOW).reduce((sum, segment) => sum + segment.value, 0);
-    expect(total).toBe(wardMovements.filter(isOpen).length);
-  });
-
-  it("puts a real population in more than one band, or the bar says nothing", () => {
-    const nonEmpty = waitingSplit(wardMovements, NOW).filter((segment) => segment.value > 0);
-    expect(nonEmpty.length).toBeGreaterThan(1);
-  });
-
-  /**
-   * 🔴 THE OWNER'S 2026-09-08 BAND RULING, PINNED AT THE EXACT MINUTE. This is the only test in this
-   * file that asserts a boundary rather than a total, and until that date it was pointed at
-   * `waitBands` — a duplicate banding function that no screen ever called. So the boundaries of the
-   * bar a coordinator actually looks at were unpinned, while the boundaries of a dead one were
-   * proved to the minute. The duplicate is gone and this test now guards the live function.
-   *
-   * ⚠️ Each movement is built AT the boundary, not near it. `>= 8 * 60` and `> 8 * 60` differ on
-   * exactly one input — a person who has waited eight hours to the minute — and every test that
-   * samples "about eight hours" passes under both.
-   */
-  it("draws the three bands at 8 and 24 hours, on movements built exactly at each boundary", () => {
-    const justUnder8h: Movement = { ...BASE_MOVEMENT, id: "WF-TEST-UNDER8", openedAt: NOW - (8 * 60 - 1) };
-    const exactly8h: Movement = { ...BASE_MOVEMENT, id: "WF-TEST-8H", openedAt: NOW - 8 * 60 };
-    const justUnder24h: Movement = { ...BASE_MOVEMENT, id: "WF-TEST-UNDER24", openedAt: NOW - (24 * 60 - 1) };
-    const exactly24h: Movement = { ...BASE_MOVEMENT, id: "WF-TEST-24H", openedAt: NOW - 24 * 60 };
-
-    const bandFor = (movement: Movement) => waitingSplit([movement], NOW).find((segment) => segment.value === 1)?.label;
-
-    expect(bandFor(justUnder8h)).toBe("Under 8 hours");
-    expect(bandFor(exactly8h)).toBe("8 to 24 hours");
-    expect(bandFor(justUnder24h)).toBe("8 to 24 hours");
-    expect(bandFor(exactly24h)).toBe("Over 24 h");
-  });
-
   /**
    * 🔴 SEVERITY MUST BE A CONTIGUOUS PREFIX OF THE RANKING, and this exists because it briefly was
    * not. Splitting `legal_expiring` into `legal_breached` + `legal_expiring` added the worse case
@@ -583,7 +547,7 @@ describe("lastRecordedActivity", () => {
 
   it.each([
     ["acceptedAt", "transport accepted the job"],
-    ["enRouteAt", "transport left en route"],
+    ["enRouteAt", "transport left to collect"],
     ["collectedAt", "the patient was collected"],
     ["arrivedAt", "transport arrived"],
     ["cancelledAt", "transport was cancelled"],
@@ -709,10 +673,10 @@ describe("silent answer reminders — display only, from existing timestamps", (
   });
 
   it("names the 2-hour, 4-hour, and end-of-shift marks as they are reached", () => {
-    expect(silentWardReminder(NOW - 120, NOW)).toContain("Ward silent 2 hours");
+    expect(silentWardReminder(NOW - 120, NOW)).toContain("No reply from the ward yet after 2 hours");
     // Inside one shift (08:00 to 12:00, day shift 07:00-15:00). NOW - 240 is 06:42, in the night shift that
     // ended at 07:00 under the one shift pattern, so it now reads past end of shift instead.
-    expect(silentWardReminder(8 * 60, 12 * 60)).toContain("Ward silent 4 hours");
+    expect(silentWardReminder(8 * 60, 12 * 60)).toContain("No reply from the ward yet after 4 hours");
     // D-22: the reminder marks are Josh's defaults, and the text says so.
     expect(silentWardReminder(NOW - 120, NOW)).toContain("(your default)");
     const morningReferral = 8 * 60;

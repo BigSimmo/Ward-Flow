@@ -35,8 +35,7 @@ import { officerHref, onCallHref, settingsHref } from "./ward-facade";
 import type { WardActivityCategory, WardPrimaryAction } from "./ward-shell-types";
 import type { WardActivityEventTone } from "./ward-command-activity";
 
-export type WardBarPopoverId = "service" | "primary" | "activity" | "tasks" | "tools" | "referral";
-export type ActivityPart = "activity" | "tally";
+export type WardBarPopoverId = "service" | "activity" | "tasks" | "tools" | "referral";
 export type ActivityCategoryFilter = "all" | Exclude<WardActivityCategory, "other">;
 
 export const ACTIVITY_CATEGORY_CHIPS: { id: ActivityCategoryFilter; label: string }[] = [
@@ -52,13 +51,6 @@ export const ACTIVITY_GLYPH: Record<WardActivityEventTone, WfTone> = {
   danger: "danger",
   warning: "warning",
   info: "info",
-};
-
-export const ACTIVITY_TONE_WORD: Record<WardActivityEventTone, string> = {
-  danger: "Act now",
-  // UX audit (21 Oct 2026): "Needs you" is Home's one list, so a warning event says what it asks.
-  warning: "Check",
-  info: "Update",
 };
 
 export function activityChangeCategory(change: { category?: WardActivityCategory }): WardActivityCategory {
@@ -89,12 +81,7 @@ const SERVICE_SCOPED_SCREEN_LIST =
 /** The painted sheet line (shell-1, 13 Oct 2026): it used to promise "What every page and count
  *  shows", which most pages do not honour. It now names only the screens that read the choice. */
 export const SERVICE_SCOPE_SHEET_LINE = `Narrows ${SERVICE_SCOPED_SCREEN_LIST}`;
-export const SERVICE_SCOPE_NOTE = `One service, or all of them. ${SERVICE_SCOPED_SCREEN_LIST} narrow${SERVICE_SCOPED_SCREENS.length === 1 ? "s" : ""} their lists to it. The bed shortlist, whole-network figures, the rail counts and the drawers do not. Each count is the people waiting in that service's emergency departments; a narrowed list also shows people referred to its wards.`;
-
-/** The exact sentence standard §8.6 already uses for a drawn-and-not-wired control (archived D-16) — named
- *  in one place so the three "not wired" primary-action kinds and any future caller share the
- *  identical wording rather than each typing a close paraphrase. */
-export const NOT_WIRED_SUFFIX = "is not wired in this prototype.";
+export const SERVICE_SCOPE_NOTE = `One service, or all of them. ${SERVICE_SCOPED_SCREEN_LIST} narrow${SERVICE_SCOPED_SCREENS.length === 1 ? "s" : ""} their lists to it. The bed shortlist, whole-network figures, the rail counts and the drawers do not. Each count is the number Waiting shows for that service: people waiting in its emergency departments, or in another one for its wards.`;
 
 /** How long a drawer's closing Back may take to land before the bar stops waiting for it. */
 export const CLOSING_BACK_TIMEOUT_MS = 1500;

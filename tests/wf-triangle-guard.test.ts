@@ -23,7 +23,7 @@ import { describe, expect, it } from "vitest";
  *
  * KNOWN lists today's page offenders by file, kind and site snippet, each with a one-line reason. Each owning page's
  * thread removes its own; the list may only shrink, so delete the entry in the same change. Mock-up
- * copies under ward-redesign are left out, as in tests/wf-no-side-stripes.test.ts.
+ * routes are left out, as in tests/wf-no-side-stripes.test.ts.
  */
 type Kind = "control" | "raw" | "wait";
 /** `sites`: one snippet per offender, found in its line (or, for `control`, in the opening tag). */
@@ -204,7 +204,7 @@ describe("triangle guard (plan 2k, 3 Nov 2026)", () => {
     const root = process.cwd();
     const findings = tsxFiles(path.join(root, "src"))
       .map((full) => path.relative(root, full).split(path.sep).join("/"))
-      .filter((file) => !file.startsWith("src/components/wf/") && !/\/(?:ward-redesign|mockups)\//u.test(file))
+      .filter((file) => !file.startsWith("src/components/wf/") && !/\/mockups\//u.test(file))
       .flatMap((file) => triangleFindings(file, readFileSync(path.join(root, file), "utf8")));
     const { unlisted, stale } = matchKnown(findings);
     expect(unlisted, "new triangles at sites KNOWN does not list").toEqual([]);

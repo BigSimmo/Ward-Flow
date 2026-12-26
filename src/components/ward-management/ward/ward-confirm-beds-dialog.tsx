@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 
+import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
 import { BED_STATE_LABELS, networkNamedHolds, type BedStateCounts } from "@/components/ward-management/ward-bed-states";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import type { unitCapacity } from "@/components/ward-management/ward-derivations";
@@ -227,8 +228,8 @@ export function WardConfirmBedsDialog({
             </div>
           ) : null}
           <p id="ward-capacity-now" className={styles.now}>
-            {states.ready} ready now, last confirmed at {formatInstantWithDay(unit.allocatable.confirmedAt, now)}.
-            Writes to {unit.name} only &mdash; never any other ward.
+            {states.ready} ready now, last confirmed at {formatInstantWithDay(unit.allocatable.confirmedAt, now)}
+            {confirmedByText(unit)}. Writes to {unit.name} only &mdash; never any other ward.
           </p>
           {staleRevision ? (
             <button type="button" className={styles.linkish} onClick={onStartFromCurrent}>

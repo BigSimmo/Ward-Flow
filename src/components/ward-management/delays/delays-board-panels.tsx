@@ -6,7 +6,12 @@
 //
 // Waiting redesign (round 8, approved 31 Oct 2026): Summary and Wards tabs, pinned links, and the
 // recorded form time as typed, with no countdown (D-93).
-import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
+import { waitPlaceWords } from "@/components/ward-management/ward-movement-origin";
+import {
+  ESCALATION_CONTACTS,
+  ESCALATION_RECORDED_ONLY,
+  escalationContactLabel,
+} from "@/components/ward-management/ward-change-reasons";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -30,7 +35,11 @@ import { Glyph } from "./delays-board-parts";
 import { rowReason } from "./delays-board-stores";
 import { useWaitingDeskWords } from "./waiting-desk-words";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
-import { askWardsHref, movementNextStep } from "@/components/ward-management/movements/movement-next-step";
+import {
+  askWardsHref,
+  movementNextStep,
+  nextStepAction,
+} from "@/components/ward-management/movements/movement-next-step";
 import {
   SILENT_MINUTES,
   hoursWord,
@@ -63,6 +72,10 @@ import {
 } from "@/components/ward-management/movements/escalation-history";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import { useShowAll } from "@/components/ward-management/use-printing";
+import { useAddressPick } from "@/components/ward-management/ward-url-state";
+
+type RegisterTab = "escalated" | "attention" | "resolved";
+const REGISTER_TABS: readonly RegisterTab[] = ["escalated", "attention", "resolved"];
 
 /** Round 7: candidate wards shown before Show more. */
 const CANDIDATE_LIMIT = 5;
@@ -108,6 +121,8 @@ export function PersonPanel({
   const escalations = escalationHistory(movement);
   const escalation = escalations.at(-1);
   const earlierEscalations = escalations.slice(0, -1);
+  // R2-7-08: Escalate records the State bed desk and tells nobody. Once a ward accepts, no ring is owed.
+  const stillToRing = escalation?.contact === ESCALATION_CONTACTS[0] && movement.acceptedUnitId === undefined;
   const unitNameFor = (unitId: string) => units.find((unit) => unit.id === unitId)?.name ?? "a ward";
   const triedUnits = (escalation?.triedUnitIds ?? [])
     .map((unitId) => units.find((unit) => unit.id === unitId))
@@ -135,13 +150,15 @@ export function PersonPanel({
   // FLOW-1 (D-436): the filled button is the stage's next step, as the desktop Movement drawer's. With
   // no ward asked yet that is Ask wards (the placement peek, as the row's own Ask wards), and Escalate
   // steps down into the row below. Once a ward is asked, Escalate leads as before.
+  // D-677: every ward asked having wait-listed the person counts as asking again, so Ask more wards leads.
+  // REG-59 (D-675): with the clock, so a run-out pull is the coordinator's here as everywhere.
+  const nextStep = movementNextStep(movement, now);
   const askFirst =
     !wardDesk &&
     !edDesk &&
     escalation === undefined &&
     movement.acceptedUnitId === undefined &&
-    movement.referredUnitIds.length === 0 &&
-    movementNextStep(movement)?.kind === "refer";
+    nextStep?.kind === "refer";
   const escalateButton = (filled: boolean) => (
     // Hand check 099 (14 Nov 2026): a desk that can never escalate is not shown the button (D-192).
     <button
@@ -174,7 +191,7 @@ export function PersonPanel({
       className={buttonClass({ variant: "pri", size: "md" })}
       data-testid={`delays-panel-ask-wards-${movement.id}`}
     >
-      Ask wards
+      {nextStepAction(nextStep!)}
     </PatientPeekLink>
   ) : escalation !== undefined ? (
     <button
@@ -317,7 +334,7 @@ export function PersonPanel({
             ) : (
               <>
                 <Glyph tone={waitTone(row.waited)} />
-                <Units>{`${splitDuration(row.waited)} in ED`}</Units>
+                <Units>{`${splitDuration(row.waited)} ${waitPlaceWords(movement)}`}</Units>
               </>
             )}
           </span>
@@ -379,6 +396,7 @@ export function PersonPanel({
                   <span>
                     <strong>Escalated {ago(now - escalation.at)}</strong>
                     {` (${formatInstantWithDay(escalation.at, now)}) to ${escalationContactLabel(escalation.contact)}`}
+                    {stillToRing ? ` · ${ESCALATION_RECORDED_ONLY}` : null}
                     {/* The three escalation facts stay on the note: when, who to, and which wards were
                     tried, by name, since a ward tried but never asked is named nowhere else. */}
                     {triedUnits.length === 0 ? (
@@ -561,6 +579,7 @@ export function WaitingCandidates({
                 {candidate.text}
                 {candidate.waitlist ? ". In catchment, waiting list for a locked bed" : ""}
               </small>
+              {candidate.intakeNote ? <small>{candidate.intakeNote}</small> : null}
             </li>
           ))}
         </ul>
@@ -592,6 +611,7 @@ export function WaitingCandidates({
                     <span className={styles.ell}>{ward.name}</span>
                   </span>
                   <small>{`Unavailable: ${ward.reason}`}</small>
+                  {ward.intakeNote ? <small>{ward.intakeNote}</small> : null}
                 </li>
               ))}
             </ul>
@@ -614,7 +634,7 @@ export function WaitingCandidates({
               type="button"
               className={styles.inlineAction}
               // L11-2 (approved 1 Dec 2026): the finder starts at this patient's age group and
-              // gender; never their legal status (D-309).
+              // gender; never their legal status.
               onClick={(event) =>
                 requestToolsTool("bed-finder", event.currentTarget, {
                   cohort: movement.cohort,
@@ -796,9 +816,9 @@ export function Registers({
   const desk = useWaitingDeskWords();
   // Diagnosed issues W3 (Josh, 3 Nov 2026): "Today's follow-up" opens on whatever needs acting on
   // first: the urgent list when it has anyone, else today's escalations.
-  const [tab, setTab] = useState<"escalated" | "attention" | "resolved">(
-    initialTab ?? (attention.length > 0 ? "attention" : "escalated"),
-  );
+  const [openingTab] = useState<RegisterTab>(initialTab ?? (attention.length > 0 ? "attention" : "escalated"));
+  const [pickedTab, setTab] = useAddressPick("pane", REGISTER_TABS);
+  const tab = pickedTab ?? openingTab;
   const onBoard = (id: string) => rows.some((row) => row.movement.id === id);
   // Round 4 (Josh, 31 Oct 2026): four register tabs, each an icon, its count and its name in one
   // column, so the choice reads at a glance; the open one is lifted with its colour underneath.

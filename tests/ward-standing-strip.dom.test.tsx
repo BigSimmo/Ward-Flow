@@ -1,10 +1,8 @@
 // tests/ward-standing-strip.dom.test.tsx
-import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { clockState, DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
 import { isOpen, elapsedLabel } from "@/components/ward-management/ward-derivations";
-import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { wardAdmissions } from "@/components/ward-management/ward-admissions-seed";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { bedReleases, leaveBeds, wardMovements } from "@/components/ward-management/ward-movements";
@@ -12,7 +10,7 @@ import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-av
 import { serviceRollup } from "@/components/ward-management/ward-morning-rollup";
 import { edPressure } from "@/components/ward-management/ward-pressure";
 import { activeWardNetwork, allUnits, NOW_ANCHOR, wardSites } from "@/components/ward-management/ward-sites";
-import { standingFigures, WardStandingStrip } from "@/components/ward-management/ward-standing-strip";
+import { standingFigures } from "@/components/ward-management/ward-standing-strip";
 
 /**
  * **THE STANDING STRIP'S OWN CONTRACT, PINNED FROM THE OUTSIDE.**
@@ -31,38 +29,6 @@ import { standingFigures, WardStandingStrip } from "@/components/ward-management
  * re-derived here from the same exported primitives the component calls, over the same seeded
  * fixture (`wardMovements`, `allUnits()`, `wardSites`, `bedReleases`, `leaveBeds`, `NOW_ANCHOR`).
  */
-
-/**
- * 🔴 **`initialNow` CANNOT CROSS A DEADLINE — THE SAME TRAP `ward-delays-legal-deadline.dom.test.tsx`
- * DOCUMENTS, AND IT APPLIES HERE TOO.** A pinned `initialNow` re-seeds the whole world at that
- * offset (`seedWardFlowStateAt` -> `shiftInstants`), so every `dueAt` in the seed moves with it and a
- * deadline that is 90 minutes away at the anchor stays 90 minutes away at any `initialNow`. Only an
- * `ADVANCE_CLOCK` dispatch moves `now` independently of the seed, which is the only way to actually
- * put a real coordinator in front of a breached or critical deadline in a rendered test. Test-only
- * scaffold, copied from that file's own pattern rather than invented fresh.
- */
-function AdvanceClock({ minutes }: { minutes: number }) {
-  const { dispatch, now } = useWardFlow();
-  return (
-    <button
-      type="button"
-      data-testid="test-advance-clock"
-      onClick={() => dispatch({ type: "ADVANCE_CLOCK", role: "demo", now, minutes })}
-    >
-      advance clock
-    </button>
-  );
-}
-
-function renderAdvancedBy(minutes: number) {
-  render(
-    <WardFlowProvider initialNow={NOW_ANCHOR}>
-      <AdvanceClock minutes={minutes} />
-      <WardStandingStrip />
-    </WardFlowProvider>,
-  );
-  fireEvent.click(screen.getByTestId("test-advance-clock"));
-}
 
 /**
  * The seven-figure input the live provider hands `standingFigures` at `now`, built from the exact
@@ -249,80 +215,6 @@ describe("the standing strip never exceeds WardFigureStrip's two-flag ceiling", 
     expect(byKey.passed.value).toBe(String(legal.passed));
     expect(byKey["within-hour"].value).toBe(String(legal.withinHour));
   });
-
-  /**
-   * THE COMPONENT ITSELF, RENDERED THROUGH THE REAL PROVIDER — not the pure function in isolation.
-   * `WardFigureStrip` throws during render, not during a plain function call, so this is the test
-   * that would actually fail the way a coordinator's browser would: a crashed screen, not a wrong
-   * number. Advanced 70 minutes past `NOW_ANCHOR` (via `ADVANCE_CLOCK`, never `initialNow` — see the
-   * scaffold's own doc comment) so both legal figures are genuinely lit rather than quiet, which is
-   * the harder case for the ceiling to hold under.
-   */
-  it('renders under data-testid="ward-standing-strip" and does not throw once real deadlines breach', () => {
-    const now = NOW_ANCHOR + 70;
-    const expected = expectedLegalCounts(now);
-    // Anti-vacuity for this render specifically: if the offset stopped lighting both figures, this
-    // render would pass "did not throw" trivially, the same failure mode the fixture-sanity test
-    // above exists to catch for the pure-function versions of this assertion.
-    expect(expected.passed).toBeGreaterThan(0);
-    expect(expected.withinHour).toBeGreaterThan(0);
-
-    renderAdvancedBy(70);
-
-    const strip = screen.getByTestId("ward-standing-strip");
-    expect(strip).toBeInTheDocument();
-
-    /*
-     * 🔴 **THE FIGURES ARE BEHIND A TOGGLE NOW, SO THEY MUST BE OPENED BEFORE THEY CAN BE COUNTED.**
-     * Owner's change, 2026-09-07. This assertion previously read the tiles straight out of the DOM
-     * and would now pass over ZERO tiles — a collapsed panel and a panel that renders nothing look
-     * identical to `querySelectorAll`, which is why the exact count is asserted rather than a
-     * ceiling alone.
-     */
-    // Present in the DOM but NOT VISIBLE: the panel is always rendered and hidden with `hidden`, so
-    // the print rule has something to restore. "Absent" would be the wrong assertion and would
-    // pass again the day somebody made printing lose every figure.
-    expect(
-      screen.getByTestId("ward-stats-panel"),
-      "the figures are showing before anybody opened them",
-    ).not.toBeVisible();
-    fireEvent.click(screen.getByTestId("ward-stats-toggle"));
-
-    const flaggedTiles = strip.querySelectorAll('[data-flagged="true"]');
-    expect(
-      flaggedTiles.length,
-      "the strip rendered more amber tiles than WardFigureStrip should ever allow",
-    ).toBeLessThanOrEqual(2);
-    expect(flaggedTiles.length).toBe(2);
-  });
-
-  it("🔴 STATES THE ALARM ON THE CLOSED TOGGLE, so a collapsed panel can never mean 'nothing is wrong'", () => {
-    /*
-     * The safety property the toggle introduced, and the reason the owner's change did not simply
-     * hide the figures. **A breached statutory deadline must not be one click away.** So whatever is
-     * flagged is written on the button's own face, in WORDS — not as a bare badge count, which reads
-     * as "new since you looked", and not by colour alone.
-     *
-     * ⚠️ Both directions are asserted. A control that always says something alarming is exactly as
-     * useless as one that never does, so the quiet case is pinned too — at `NOW_ANCHOR` nothing is
-     * breached or critical, and the button must say so rather than going blank, because an empty
-     * control and an unread one are indistinguishable.
-     */
-    const loud = expectedLegalCounts(NOW_ANCHOR + 70);
-    expect(
-      loud.passed + loud.withinHour,
-      "nothing is flagged after the advance — this case proves nothing",
-    ).toBeGreaterThan(0);
-
-    renderAdvancedBy(70);
-    const toggle = screen.getByTestId("ward-stats-toggle");
-    expect(screen.getByTestId("ward-stats-panel"), "the panel starts open, so 'closed' is untested").not.toBeVisible();
-    expect(
-      toggle.textContent,
-      "the closed toggle does not name what is flagged — a collapsed panel would read as all clear",
-    ).toMatch(/deadline passed|due within/i);
-    expect(toggle.textContent).not.toMatch(/nothing flagged/i);
-  });
 });
 
 /**
@@ -356,8 +248,8 @@ describe("the ready figures say how many beds are pending, in the words each rol
     expect(ready, `no ready figure in the ${chromeRole} set`).toBeTruthy();
     // The count-age marker (item 2) is pinned in ward-bed-count-marker.test.ts; these tests are about the pending words.
     return ready!.sub
-      ?.replace(/ · (?:Oldest count: c|C)onfirmed .+ ago$/u, "")
-      .replace(/^(?:Oldest count: c|C)onfirmed .+ ago$/u, "");
+      ?.replace(/ · (?:Oldest count: c|C)onfirmed .+ ago(?: · Nurse in charge)?$/u, "")
+      .replace(/^(?:Oldest count: c|C)onfirmed .+ ago(?: · Nurse in charge)?$/u, "");
   };
 
   /** Derived, not typed: the one seeded ward carrying a pending bed. A literal here would pass on a

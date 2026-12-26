@@ -1,8 +1,10 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import type { Instant } from "../ward-clock";
 import type { Movement } from "../ward-model";
 import { lastRecordedActivity } from "./delays-derivations";
 import { legalDeadlineMinutes, type DelayCause } from "./delays-derivations";
 import { edHealthService } from "../ward-service-scope";
+import { sendingWardService } from "../ward-movement-origin";
 import { edWaitPast, edWaitStart, longestInEd, minutesInEd } from "../ward-shared-figures";
 import { HEALTH_SERVICES, type HealthService } from "../ward-model";
 import {
@@ -35,7 +37,8 @@ export function delayCatchments(records: readonly DelayRecord[], now: Instant) {
   return origins
     .map((origin) => {
       const people = records.filter(
-        ({ movement }) => (edHealthService(movement.originEdId) ?? "unrecorded") === origin,
+        ({ movement }) =>
+          (edHealthService(movement.originEdId) ?? sendingWardService(movement) ?? "unrecorded") === origin,
       );
       // Item 2c (D-296): no ED arrival recorded is never counted past a wait limit.
       const past = (movement: Movement, minutes: number) => edWaitPast(movement, now, minutes);
@@ -84,7 +87,7 @@ export function delayRadarGroups(records: readonly DelayRecord[], now: Instant, 
   const visible = timed.filter((record) => wait(record) <= windowMinutes);
   const beyond = timed
     .filter((record) => wait(record) > windowMinutes)
-    .sort((a, b) => a.movement.openedAt - b.movement.openedAt);
+    .sort((a, b) => a.movement.openedAt - b.movement.openedAt || byRecordOrder(a.movement, b.movement));
   const lanes = bands.map((band) => {
     const all = records.filter(({ movement }) => delayRadarBand(movement, now) === band);
     const inView = visible.filter(({ movement }) => delayRadarBand(movement, now) === band);

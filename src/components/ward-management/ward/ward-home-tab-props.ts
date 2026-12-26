@@ -2,13 +2,14 @@ import type React from "react";
 
 import type { Unit, Movement, Rejection, DeclineReason } from "@/components/ward-management/ward-model";
 import type { OverrideEntry } from "@/components/ward-management/ward-derivations";
+import type { ReferralOverrideEntry } from "@/components/ward-management/ward-referral-overrides";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import type { absentOnOrder } from "@/components/ward-management/ward-absence-tasks";
 import type { resolveSubjectPatient, ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
 import type { BedItem } from "./ward-bed-tone";
 import type { ComingRowUndo } from "./ward-coming-and-going";
-import type { WardBedFilter } from "./ward-telemetry-ribbon";
+import type { WardBedFilter } from "./ward-bed-filter";
 import type { WardFlowTab, WardShiftView } from "./ward-home-tab-model";
 
 // The props of `WardHomeTab`, split out of `ward-home-tab.tsx` to keep it under its line cap.
@@ -22,7 +23,7 @@ export interface WardHomeTabProps {
   /** Referral-inbox entries still waiting for this ward's answer (the Referrals tab's other half). */
   inboxWaiting?: number;
   withdrawn: Movement[];
-  overridesHere: OverrideEntry[];
+  overridesHere: (OverrideEntry | ReferralOverrideEntry)[];
   now: Instant;
   visibleIncoming: Movement[];
   declineOpenFor: string | null | undefined;
@@ -94,8 +95,10 @@ export interface WardHomeTabProps {
   /** Which view This shift shows. */
   shiftView?: WardShiftView;
   onShiftViewChange?: (view: WardShiftView) => void;
-  /** True once the morning rollup is past its time and still not confirmed. */
+  /** True once the morning rollup is past its time in this shift and still not confirmed. */
   morningRollupOverdue?: boolean;
+  /** REG-89: today's morning numbers were missed by a shift that has ended. */
+  morningRollupEarlier?: boolean;
   /** Opens every arrival in full (the arrivals view). */
   onOpenArrivals?: () => void;
   /** Opens the full bed list. */
@@ -134,7 +137,7 @@ export interface WardHomeTabProps {
   boardWaitingCount?: number;
 }
 
-/** The Movements card's empty line: referrals in the ward's inbox still count as waiting (FLOW-2). */
+/** The Coming and going card's empty line: referrals in the ward's inbox still count as waiting (FLOW-2). */
 export function referralsEmptyLine(inboxWaiting: number): string {
   if (inboxWaiting <= 0) return "No referrals waiting.";
   return `${inboxWaiting} ${inboxWaiting === 1 ? "referral is" : "referrals are"} waiting in the Referrals tab.`;

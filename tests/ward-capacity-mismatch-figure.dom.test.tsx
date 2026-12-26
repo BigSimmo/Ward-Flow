@@ -26,9 +26,11 @@ describe("Mismatch drawer figure", () => {
     expect(screen.getByText("1 more if today's discharge goes ahead")).toBeInTheDocument();
     expect(screen.getByText("5 with no bed yet")).toBeInTheDocument();
     // D-198: plain words, no "Likely".
-    expect(figure).toHaveTextContent("From ward dates: 6 short");
+    expect(figure).toHaveTextContent("From ward dates: 7 short to 2 spare that fit");
     expect(figure).not.toHaveTextContent(/likely/iu);
-    expect(figure).toHaveTextContent("Range 7 short to 2 spare that fit");
+    // FE-60 (D-710): the range runs from short to spare, so it leads and no single figure shows.
+    expect(figure).not.toHaveTextContent("From ward dates: 6 short");
+    expect(figure).not.toHaveTextContent(/Range/u);
     const dots = container.querySelectorAll('[aria-hidden="true"] > [data-kind]');
     expect(dots).toHaveLength(13);
   });
@@ -40,7 +42,7 @@ describe("Mismatch drawer figure", () => {
         waiting={2}
         bedsThatFit={2}
         freeingToday={0}
-        tomorrow={{ low: -1, likely: 0, high: 1 }}
+        tomorrow={{ low: -1, likely: 0, high: 0 }}
       />,
     );
     expect(screen.getByTestId("capacity-mismatch-figure")).toHaveTextContent("exactly enough");

@@ -1,5 +1,4 @@
-import { WARD_NAV_ICONS } from "@/components/ward-management/ward-nav-icons";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 const guard = vi.hoisted(() => ({ forbidRecords: false, push: vi.fn() }));
@@ -34,12 +33,10 @@ import { wardPlaceLookup } from "@/components/ward-management/ward-access-places
 import { allUnits } from "@/components/ward-management/ward-sites";
 import { installMatchMediaStub } from "./setup/jsdom.setup";
 import type { ExecutiveSearchCatalogue } from "@/components/ward-management/search/ward-smart-search";
-import { MenuSearchResults } from "@/components/ward-management/shell/ward-phone-menu-results";
 import { WardSearchCommands } from "@/components/ward-management/ward-global-search-commands";
 import { isOfficerJob } from "@/components/ward-management/officer/officer-jobs";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { WardShellPublicProvider } from "@/components/ward-management/shell/ward-shell-public-context";
 import { setWardAccess, resetWardAccessStoreForTests } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
@@ -222,41 +219,6 @@ describe("search choices follow caller-owned permissions", () => {
     fireEvent.change(input(), { target: { value: "ward" } });
     expect(screen.queryByTestId("ward-global-search-result-ward-SYN-WARD")).not.toBeInTheDocument();
   });
-  it("filters phone typed pages and retains public wards through a permitted Statistics link", async () => {
-    installMatchMediaStub(true);
-    act(() => {
-      setWardFeatureFlagOnDevice("role-access", true);
-      setWardAccess({ role: "executive", scope: { kind: "statewide" } });
-    });
-    const menu = (query: string) => (
-      <WardFlowProvider initialNow={100}>
-        <WardShellPublicProvider value={{ places, placeLabel: "Statewide", now: 100 }}>
-          <MenuSearchResults query={query} entries={[]} pageRow={() => null} onGo={() => {}} />
-        </WardShellPublicProvider>
-      </WardFlowProvider>
-    );
-    const view = render(menu("capacity"));
-    await waitFor(() => expect(screen.queryByRole("region", { name: "Searching" })).not.toBeInTheDocument());
-    // The Capacity page row itself; a Help "How do I" answer may also link there (Phase 2), and it
-    // passes the same permission filter, so it is checked with the other rows below.
-    expect(screen.queryAllByRole("link", { name: /^Capacity/ })).toHaveLength(
-      Number(roleCanOpenHref("/bedchart/capacity")),
-    );
-    expect(
-      screen.queryAllByRole("link", { name: /Capacity/ }).every((link) => roleCanOpenHref(link.getAttribute("href")!)),
-    ).toBe(true);
-    view.rerender(menu(units[0]!.name));
-    await waitFor(() =>
-      expect(
-        screen
-          .getAllByTestId("ward-phone-menu-result")
-          .some((link) => link.getAttribute("href") === `/bedchart/statistics/ward/${units[0]!.id}`),
-      ).toBe(true),
-    );
-    expect(
-      screen.getAllByTestId("ward-phone-menu-result").every((link) => canOpenHref(link.getAttribute("href")!)),
-    ).toBe(true);
-  });
 });
 
 describe("role menu destination adaptation", () => {
@@ -305,32 +267,9 @@ describe("role menu destination adaptation", () => {
     expect(recent.length).toBeGreaterThan(1);
     expect(recent.every((link) => link.getAttribute("href") === ownStats)).toBe(true);
   });
-  it("preserves phone keyword matches after Statistics has become an own-place link", async () => {
-    installMatchMediaStub(true);
-    useWardDesk();
-    render(
-      <WardFlowProvider initialNow={100}>
-        {scope(
-          <MenuSearchResults
-            query="metrics"
-            entries={[{ id: "statistics", label: "Statistics", href: ownStats, icon: WARD_NAV_ICONS.statistics }]}
-            pageRow={(entry) => (
-              <li key={entry.id}>
-                <a href={entry.href}>{entry.label}</a>
-              </li>
-            )}
-            onGo={() => {}}
-          />,
-        )}
-      </WardFlowProvider>,
-    );
-    await waitFor(() => expect(screen.getByRole("region", { name: "Pages" })).toBeInTheDocument());
-    expect(screen.getByRole("link", { name: "Statistics" })).toHaveAttribute("href", ownStats);
-    expect(screen.queryByTestId("ward-phone-menu-result")).not.toBeInTheDocument();
-  });
 });
 
-it("excludes Capacity for an officer in global search and phone menu search", async () => {
+it("excludes Capacity for an officer in global search", () => {
   installMatchMediaStub(false);
   act(() => {
     setWardFeatureFlagOnDevice("role-access", true);
@@ -339,19 +278,11 @@ it("excludes Capacity for an officer in global search and phone menu search", as
   const scope = (children: ReactNode) => (
     <WardShellPublicProvider value={{ places, placeLabel: "Jobs", now: 100 }}>{children}</WardShellPublicProvider>
   );
-  const view = render(scope(<WardGlobalSearch movements={[]} patients={[]} units={units} />));
+  render(scope(<WardGlobalSearch movements={[]} patients={[]} units={units} />));
   fireEvent.focus(input());
   expect(screen.queryByTestId("ward-global-search-result-view-capacity")).not.toBeInTheDocument();
   fireEvent.change(input(), { target: { value: "capacity" } });
   expect(screen.queryByTestId("ward-global-search-result-view-capacity")).not.toBeInTheDocument();
-  view.unmount();
-  render(
-    <WardFlowProvider initialNow={100}>
-      {scope(<MenuSearchResults query="capacity" entries={[]} pageRow={() => null} onGo={() => {}} />)}
-    </WardFlowProvider>,
-  );
-  await waitFor(() => expect(screen.queryByRole("region", { name: "Searching" })).not.toBeInTheDocument());
-  expect(screen.queryByRole("link", { name: /^Capacity/ })).not.toBeInTheDocument();
 });
 
 it("offers a page only to a desk that may open it, under that desk's own name for it (R2-30-7)", () => {
@@ -395,7 +326,6 @@ it("finds a person on the transport desk's own job list by the name shown there 
   const seed = seedWardFlowState();
   const job = seed.movements.find(isOfficerJob)!;
   const jobPerson = resolveSubjectPatient(job, seed).patient!;
-  const officerPatients = seed.patients.map((patient) => ({ ...patient, umrn: "" }));
   const onJobs = new Set(seed.movements.filter(isOfficerJob).map((m) => resolveSubjectPatient(m, seed).patient?.id));
   const noJob = seed.patients.find((patient) => !onJobs.has(patient.id))!;
   const access: WardAccess = { role: "officer", scope: { kind: "jobs" } };
@@ -407,7 +337,7 @@ it("finds a person on the transport desk's own job list by the name shown there 
     <WardShellPublicProvider value={{ places, placeLabel: "Jobs", now: 100 }}>
       <WardGlobalSearch
         movements={seed.movements}
-        patients={officerPatients}
+        patients={seed.patients}
         referrals={seed.referrals}
         units={units}
         canOpenHref={(href) => screenDecision(access, screenForPath(href), places).open}
@@ -420,6 +350,50 @@ it("finds a person on the transport desk's own job list by the name shown there 
   expect(result).toHaveAttribute("href", `/bedchart/transport/officer?job=${job.id}`);
   expect(result).toHaveTextContent(jobPerson.familyName);
   expect(result.textContent).not.toContain(jobPerson.umrn);
-  fireEvent.change(input(), { target: { value: `${noJob.givenName} ${noJob.familyName}` } });
-  expect(screen.queryByTestId(/^ward-global-search-result-(person|movement)-/u)).not.toBeInTheDocument();
+  // Privacy: a record number, a date of birth, or either beside the name never points to the named job.
+  const [year, month, day] = jobPerson.dateOfBirth.split("-");
+  for (const value of [
+    jobPerson.umrn,
+    jobPerson.umrn.slice(0, -1),
+    jobPerson.umrn.replace("UM", "UM "),
+    jobPerson.dateOfBirth,
+    `${day}/${month}/${year}`,
+    `${noJob.givenName} ${noJob.familyName}`,
+  ]) {
+    fireEvent.change(input(), { target: { value } });
+    expect(screen.queryByTestId(/^ward-global-search-result-(person|movement)-/u), value).not.toBeInTheDocument();
+  }
+  for (const value of [job.id, `${jobPerson.familyName}, ${jobPerson.givenName}`]) {
+    fireEvent.change(input(), { target: { value } });
+    expect(screen.getByTestId(`ward-global-search-result-movement-${job.id}`), value).toBeInTheDocument();
+  }
+});
+
+it("finds the bed meeting TV page only while its switch is on (R2-30-7)", () => {
+  installMatchMediaStub(false);
+  const access: WardAccess = { role: "coordinator", scope: { kind: "statewide" } };
+  act(() => {
+    setWardFeatureFlagOnDevice("role-access", true);
+    setWardFeatureFlagOnDevice("bed-meeting-tv", true);
+    setWardAccess(access);
+  });
+  render(
+    <WardShellPublicProvider value={{ places, placeLabel: "All", now: 100 }}>
+      <WardGlobalSearch
+        movements={[]}
+        patients={[]}
+        units={units}
+        canOpenHref={(href) => screenDecision(access, screenForPath(href), places).open}
+      />
+    </WardShellPublicProvider>,
+  );
+  fireEvent.focus(input());
+  fireEvent.change(input(), { target: { value: "bed meeting tv" } });
+  expect(screen.getByTestId("ward-global-search-result-view-bed-meeting-tv")).toHaveAttribute(
+    "href",
+    "/bedchart/bed-meeting",
+  );
+  act(() => setWardFeatureFlagOnDevice("bed-meeting-tv", false));
+  expect(screen.queryByTestId("ward-global-search-result-view-bed-meeting-tv")).not.toBeInTheDocument();
+  act(() => setWardFeatureFlagOnDevice("bed-meeting-tv", null));
 });

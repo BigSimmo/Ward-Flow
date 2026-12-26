@@ -5,8 +5,10 @@
  * for one journey) and the sign-off sheet, which is what the panel shows when no patient is picked
  * (Josh, 9 Oct 2026: "the placeholder on the right is a sign off sheet for the handover").
  */
+import { ESCALATION_RECORDED_ONLY, escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import Link from "next/link";
+import { withWardRang } from "@/components/ward-management/ward-rang";
 import { movementHref } from "../shell/ward-facade";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
@@ -35,7 +37,7 @@ import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles"
 import { type ColumnContext } from "./handover-columns";
 import { bedHold } from "@/components/ward-management/ward-bed-hold";
 import { noFormWords } from "@/components/ward-management/ward-legal-status";
-import { deliveredAwaitingWard } from "@/components/ward-management/ward-stage-copy";
+import { deliveredAwaitingWard, divertedAwaitingRelease } from "@/components/ward-management/ward-stage-copy";
 import {
   isbarLines,
   handoverEscortWords,
@@ -194,7 +196,9 @@ export function HandoverFlowPanel({
         : isCollected(row)
           ? deliveredAwaitingWard(row.movement)
             ? `Pulled; the patient has arrived at the ward (until ${formatInstantWithDay(row.pullExpiresAt, now)})`
-            : `Pulled while the patient is in transit (until ${formatInstantWithDay(row.pullExpiresAt, now)})`
+            : divertedAwaitingRelease(row.movement)
+              ? "Pulled; the patient was diverted, so the bed is to be released"
+              : `Pulled while the patient is in transit (until ${formatInstantWithDay(row.pullExpiresAt, now)})`
           : hold !== null && pullHasLapsed(row, now)
             ? `${bedHold(row.pullExpiresAt, now)!.label}, at ${formatInstantWithDay(row.pullExpiresAt, now)}`
             : `Until ${formatInstantWithDay(row.pullExpiresAt, now)}, ${bedHold(row.pullExpiresAt, now)!.short}`,
@@ -208,7 +212,12 @@ export function HandoverFlowPanel({
     // PJ-16: the shared arrival words, whatever the stage, so a late job says so here too.
     ...(arrivalWords ? ([["Arrival", arrivalWords]] as [string, string][]) : []),
     ["Owner", row.owner],
-    ["Escalated", row.escalated ? "Yes, State bed desk" : "No"],
+    [
+      "Escalated",
+      row.movement.escalation
+        ? `${escalationContactLabel(row.movement.escalation.contact)}. ${ESCALATION_RECORDED_ONLY}`
+        : "No",
+    ],
     ["Referred", formatInstantWithDay(row.openedAt, now)],
   ];
   // Item 2c: no ED arrival recorded shows the words in place of the wait (D-296).
@@ -319,7 +328,7 @@ export function HandoverFlowPanel({
                 ? `ETA ${formatInstantWithDay(row.eta, now)}`
                 : row.stage === "pulled"
                   ? "Bed pulled"
-                  : "Accepted"}
+                  : withWardRang("Accepted", row.wardRang)}
             </span>
           </div>
         ) : row.asked.length ? (
@@ -330,7 +339,7 @@ export function HandoverFlowPanel({
                 <b>{ward.name}</b>
                 <WardCapacity ward={wardOf(ward.unitId)} now={now} />
               </span>
-              <span className={styles.routeTime}>Reviewing</span>
+              <span className={styles.routeTime}>{ward.waitlisted ? "Wait-listed" : "Reviewing"}</span>
             </div>
           ))
         ) : (

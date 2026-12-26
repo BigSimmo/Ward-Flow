@@ -69,7 +69,7 @@ describe("Ward Flow Advanced Clinical Features DOM Suite", () => {
       view.rerender(page());
       const opened = await screen.findByRole("dialog", { name: /Record document details/i });
       expect(within(opened).getByLabelText("Select a file to record its details") !== null).toBe(true);
-      expect(opened.contains(document.activeElement)).toBe(true);
+      await waitFor(() => expect(opened.contains(document.activeElement)).toBe(true));
       fireEvent.keyDown(document.activeElement!, { key: "Escape" });
       await waitFor(() => expect(document.activeElement === trigger).toBe(true));
     });
@@ -85,7 +85,7 @@ describe("Ward Flow Advanced Clinical Features DOM Suite", () => {
       trigger.focus();
       fireEvent.click(trigger);
       const dialog = await screen.findByRole("dialog", { name: /Record document details/i });
-      expect(dialog.contains(document.activeElement)).toBe(true);
+      await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
       const kind = within(dialog).getByRole("combobox") as HTMLSelectElement;
       const initialKind = kind.value;
       fireEvent.change(kind, { target: { value: kind.options[1]!.value } });
@@ -205,7 +205,7 @@ describe("Ward Flow Advanced Clinical Features DOM Suite", () => {
       // A2 / CP 23a (5 Dec 2026): the board shows the one "why not leaving" answer read-only and
       // links to the bed record, where it is chosen; no second list here.
       expect(screen.queryByLabelText(/Long-stay barrier/i)).toBeNull();
-      expect(screen.getByTestId("ward-board-why-not-leaving")).toHaveTextContent(/^Why not leaving/);
+      expect(screen.getByTestId("ward-board-why-not-leaving")).toHaveTextContent(/^Held-up reason/);
       expect(screen.getByTestId("ward-board-why-not-leaving-link").getAttribute("href")).toMatch(
         /^\/bedchart\/ward\/rph-adult-secure(\?bed=\d+)?$/,
       );

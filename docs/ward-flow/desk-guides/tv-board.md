@@ -8,14 +8,14 @@ recording. It may be switched off in some builds.
 ## Who opens it
 
 The bed coordinator or a site bed manager: on **Capacity**, open **Bed meeting sheet** and press
-**Open on TV**. A ward: use **Open on TV** in the **My ward** toolbar for that ward's own screen. ED desks do not open the TV view.
+**Open on TV**. A ward: use **Open on TV** under **More** at the top of **My ward** for that ward's own screen. ED desks do not open the TV view.
 
 ## What it shows
 
 - Bed figures **By health service**, or for one service the **Wards in** that service.
 - **Beds that fit**, and for all services the **Brief for this meeting**.
 - **Longest ED waits**, in wait order.
-- **Waiting by cause**.
+- **Open movements by cause**.
 - A ward's own screen shows **Today at a glance**: beds ready now, who is coming in, who is
   **Going out** today and tomorrow, and people **Past expected date**.
 

@@ -196,15 +196,6 @@ export function patientHeldBedUnitId(
   )?.unitId;
 }
 
-/**
- * Whether one movement or referral is linked to one person: a yes or no for that record only.
- * Patient search's presence label reads the link here (D-122 item 7), where the archived D-14
- * patient-link guard can see it, instead of reading the field reflectively.
- */
-export function recordLinksPatient(record: Pick<Movement | Referral, "patientId">, patientId: string): boolean {
-  return record.patientId === patientId;
-}
-
 export const NAME_NOT_RECORDED = "Name not recorded";
 export const UMRN_NOT_RECORDED = "UMRN not recorded";
 /** The person is recorded, but this desk's access scope leaves their record out (Q29). */
@@ -430,6 +421,40 @@ function umrnFromIndex(index: ReturnType<typeof getOrBuildIndex>): (movementId: 
     const match = index.movementMap.get(movementId);
     return !match || match === DUPLICATE ? UNKNOWN_PATIENT.umrn : resolveSubjectWithIndex(match, index).umrn;
   };
+}
+
+/** What a notice says when this desk cannot see whose record it is about (D-766). */
+export const NOTICE_PATIENT_NOT_SHOWN = "patient not shown to this desk";
+
+/**
+ * PJ-20 (D-766): a notice in words that say which patient it is about. The patient is looked up here,
+ * when the notice is drawn, through the records this desk already holds, and is never stored in the
+ * notice. A desk that cannot see the patient is told so, instead of "UMRN not recorded".
+ */
+export function noticeTextForDesk(
+  notice: {
+    sentence: string;
+    about: { movementId?: string; referralId?: string; patientId?: string };
+  },
+  resolve: (subject: PatientResolutionSubject) => ResolvedPatientInfo,
+): string {
+  const label = (subject: PatientResolutionSubject) => {
+    const info = resolve(subject);
+    if (!info.patient) return undefined;
+    // A person added with the UMRN to allocate later (FLOW-17) has only a name to go by.
+    return info.umrn.trim() === "" ? info.formalName : info.umrn;
+  };
+  const text = withUmrnInPlaceOfMovementIds(notice.sentence, (movementId) => {
+    return label({ movementId }) ?? NOTICE_PATIENT_NOT_SHOWN;
+  });
+  const { movementId, referralId, patientId } = notice.about;
+  if (!movementId && !referralId && !patientId) return text;
+  const who =
+    (movementId && label({ movementId })) ||
+    (referralId && label({ referralId })) ||
+    (patientId && label({ patientId })) ||
+    NOTICE_PATIENT_NOT_SHOWN;
+  return text.includes(who) ? text : `${text.trimEnd()} (${who})`;
 }
 
 /** The plain words a refusal or notice uses in place of a record number (D-39, 15 Oct 2026). */

@@ -10,8 +10,6 @@ import { logger } from "@/lib/logger";
  */
 export const CLIENT_ROUTE_TEMPLATES: ReadonlySet<string> = new Set([
   "/",
-  "/mockups/ward-flow-redesign",
-  "/mockups/ward-flow-redesign/[id]",
   "/sign-in",
   "/bedchart",
   "/bedchart-sign-in",

@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import React from "react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -28,7 +27,6 @@ import { WardFlowProvider } from "@/components/ward-management/ward-flow-provide
 import { NextBar as WardBar } from "@/components/ward-management/shell-next/next-bar";
 import { CoordinatorScreen } from "@/components/ward-management/coordinator/coordinator-screen";
 import { PatientSearchPage } from "@/components/ward-management/search/patient-search";
-import { HubScreen } from "@/components/ward-management/hub/hub-screen";
 
 describe("INP responsiveness, deferred rendering, and font fallback contract", () => {
   beforeEach(() => {
@@ -115,34 +113,5 @@ describe("INP responsiveness, deferred rendering, and font fallback contract", (
 
     const consoleRegion = screen.getByTestId("ward-patient-search-results-console");
     expect(within(consoleRegion).getAllByText(/UM1000/i).length).toBeGreaterThan(0);
-  });
-
-  // Review point 21 (Josh approved 31 Oct 2026): the Places search narrows the list instead of
-  // dimming rows, and the kind and order switches yield through startTransition.
-  it("narrows HubScreen places when typing Royal Perth and memoizes place rows", () => {
-    const hubSource = readFileSync(resolve(process.cwd(), "src/components/ward-management/hub/hub-screen.tsx"), "utf8");
-    expect(hubSource).toContain("useDeferredValue");
-    expect(hubSource).toContain("startTransition");
-    const hubRowSource = readFileSync(
-      resolve(process.cwd(), "src/components/ward-management/hub/hub-place-row.tsx"),
-      "utf8",
-    );
-    expect(hubRowSource).toMatch(/memo\(/);
-
-    render(
-      <WardFlowProvider>
-        <OverlayRoot />
-        <HubScreen />
-      </WardFlowProvider>,
-    );
-
-    const searchInput = screen.getByLabelText("Search wards, EDs and community teams") as HTMLInputElement;
-    fireEvent.change(searchInput, { target: { value: "Royal Perth" } });
-
-    expect(screen.getByTestId("hub-shown-count")).toHaveTextContent(/of \d+ match/u);
-    const rows = Array.from(document.querySelectorAll<HTMLElement>("#hub-results [data-hub-row]"));
-    expect(rows.length).toBeGreaterThan(0);
-    // Every row left on the list is a Royal Perth place: the query narrowed it.
-    for (const row of rows) expect(row.textContent ?? "").toMatch(/royal perth|rph|dabakarn/iu);
   });
 });

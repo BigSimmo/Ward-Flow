@@ -8,7 +8,7 @@ import { useId, useMemo } from "react";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { edReferralStatus, edStageLabel } from "@/components/ward-management/ed/ed-referral-status";
 import { openWardReferralFor, referredToLabel } from "@/components/ward-management/ed/ed-bed-search-step";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
@@ -21,12 +21,13 @@ import {
   buttonClass,
   durMinutes,
   EmptyState,
+  cx,
 } from "@/components/wf";
 
-import type { EdDeskView } from "./referral-ed-desk";
+import { edRaisedReferredAt, type EdDeskView } from "./referral-ed-desk";
 import { ReferralRecordButton } from "./referral-sheet-button";
 import styles from "./referral-ed-raised-section.module.css";
-import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
+import { REFERRAL_TIME_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** Rows shown before "Show more" (owner rule: long lists open on the first rows). */
@@ -106,6 +107,7 @@ export function ReferralEdRaisedSection({
             <tbody>
               {shown.map((movement) => {
                 const who = resolveSubjectPatient(movement, resolverState);
+                const referredAt = edRaisedReferredAt(movement, referrals);
                 const wardReferral = openWardReferralFor(who.patient?.id, referrals);
                 const status = edReferralStatus(movement, {
                   acceptedUnitName: movement.acceptedUnitId ? unitName(movement.acceptedUnitId) : undefined,
@@ -122,7 +124,11 @@ export function ReferralEdRaisedSection({
                       <span className={styles.name}>{nameFor(who.formalName, who.umrn)}</span>
                       <span className={styles.umrn}>{who.umrn}</span>
                     </th>
-                    <td className={styles.mono}>{durMinutes(Math.max(now - queueWaitStartedAt(movement), 0))}</td>
+                    <td className={cx(styles.mono, referredAt === undefined && styles.noTime)}>
+                      {referredAt === undefined
+                        ? REFERRAL_TIME_NOT_RECORDED
+                        : durMinutes(Math.max(now - referredAt, 0))}
+                    </td>
                     <td className={styles.status}>
                       <span className={styles.statusTitle}>
                         <StatusGlyph tone={TONE[status.tone]} size={8} /> {status.title}

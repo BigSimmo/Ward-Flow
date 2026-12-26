@@ -10,8 +10,15 @@ import { Check, ChevronRight, UserRound } from "lucide-react";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import type { WardConfiguration } from "@/components/ward-management/ward-configuration";
+import { ESCALATION_RECORDED_ONLY } from "@/components/ward-management/ward-change-reasons";
 import { formatInstantWithDay, isClockBreached, type Instant } from "@/components/ward-management/ward-clock";
-import { PLANNED_ADMISSION_REASON_LABELS } from "@/components/ward-management/ward-admissions";
+import {
+  PLANNED_ADMISSION_REASON_LABELS,
+  plannedArrivalExactAt,
+  plannedArrivalLabel,
+  plannedArrivalText,
+  plannedStayText,
+} from "@/components/ward-management/ward-admissions";
 import { decisionTargetReading } from "@/components/ward-management/ward-decision-targets";
 import { inboxItemIsActNow, inboxItemSnoozeCapsAtShiftEnd } from "@/components/ward-management/ward-flow-reducer";
 import {
@@ -56,6 +63,7 @@ import { AlertMoreMenu, PullNowSentLine } from "./alert-more-menu";
 import { ReleaseOwnershipButton } from "./alert-release-ownership";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useCanUseAlertAction } from "./use-can-use-alert-action";
+import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import styles from "./alerts.module.css";
 import rd from "./alert-detail-redesign.module.css";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
@@ -164,10 +172,10 @@ export function AlertDetail({
         : kind === "nobed"
           ? "No ward in the network is eligible now."
           : kind === "planned" && item.plannedAdmission
-            ? `Expected at ${formatInstantWithDay(item.plannedAdmission.expectedArrivalAt, now)}. No arrival recorded.`
+            ? `Expected ${plannedArrivalExactAt(item.plannedAdmission) === null ? "" : "at "}${plannedArrivalText(item.plannedAdmission, now)}. No arrival recorded.`
             : kind === "transport"
               ? enRoute
-                ? "On the way and past its booking estimate. No arrival recorded."
+                ? `${movement?.transport?.collectedAt === undefined ? "On the way to collect" : "On the way"} and past its booking estimate. No arrival recorded.`
                 : "Accepted and booked. Not left yet."
               : kind === "notify"
                 ? // Only the parties still outstanding, as the inbox detail names them.
@@ -183,7 +191,9 @@ export function AlertDetail({
           ? "Release needs a reason. Pull again keeps the bed for another pull limit."
           : "Release needs a reason."
       : kind === "nobed"
-        ? "Escalate when the bed search is exhausted. It records that the State bed desk was rung."
+        ? isEscalated
+          ? ESCALATION_RECORDED_ONLY
+          : "Escalate when the bed search is exhausted. It is a record only, so someone still needs to ring."
         : kind === "planned"
           ? "Record the arrival, or open the booking to change the time or cancel it."
           : kind === "transport"
@@ -199,9 +209,12 @@ export function AlertDetail({
   const facts: [string, string][] = [];
   if (booking) {
     facts.push(["Planned ward", subject.from]);
-    facts.push(["Expected arrival", formatInstantWithDay(booking.expectedArrivalAt, now)]);
+    facts.push(["Expected arrival", plannedArrivalLabel(booking, now)]);
     facts.push(["Reason", PLANNED_ADMISSION_REASON_LABELS[booking.reason]]);
-    facts.push(["Expected stay", `${booking.expectedStayDays} days`]);
+    facts.push([
+      "Expected stay",
+      booking.expectedStayDays === null ? "Not known yet" : plannedStayText(booking.expectedStayDays),
+    ]);
     facts.push(["Legal status", booking.legalStatus]);
   } else {
     facts.push(["From", subject.from]);
@@ -235,10 +248,12 @@ export function AlertDetail({
     }
   } else if (kind === "planned" && booking) {
     // A booking made days ahead would stretch the track past reading, so only a same-shift one shows.
-    if (booking.expectedArrivalAt - booking.bookedAt <= 720) {
+    const expectedAt = plannedArrivalExactAt(booking);
+    if (expectedAt !== null && expectedAt - booking.bookedAt <= 720) {
       track.push({ at: booking.bookedAt, label: "Booked", shape: "wait" });
     }
-    track.push({ at: booking.expectedArrivalAt, label: "Expected", shape: "act" });
+    // D-701: no point on the track when the time is not known yet.
+    if (expectedAt !== null) track.push({ at: expectedAt, label: "Expected", shape: "act" });
   } else if (kind === "legal") {
     if (item.dueAt !== undefined) {
       track.push({
@@ -400,7 +415,11 @@ export function AlertDetail({
           {/* Transport officer: the age shows once, on Recorded times just below, when they show. */}
           {openAge}
         </div>
-        {stateNote ? <p className={rd.stateNote}>{stateNote}</p> : null}
+        {stateNote ? (
+          <p className={rd.stateNote}>
+            <SpelledCodes text={stateNote} />
+          </p>
+        ) : null}
         {pictureSection}
       </div>
 

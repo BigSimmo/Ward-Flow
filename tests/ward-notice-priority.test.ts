@@ -12,6 +12,8 @@ const PRIORITY = [
   // SD-02 (Josh, 5 Nov 2026): the "not saved on this device" note outranks broadcasts.
   "WardDemoNotSavedNote",
   "WardBroadcastBanner",
+  // BL-23 (D-715): every total leaves out a ward that did not load.
+  "WardNotLoadedNote",
   "WardRecoveryNotice",
   // SD-03 (audit, 5 Nov 2026): two demonstration tabs keeping separate days.
   "WardOtherTabDayNote",
@@ -22,6 +24,8 @@ const PRIORITY = [
   "WardDowntimePackLine",
   "WardAccessBanner",
   "WardPracticeLine",
+  // D-601 item 3 (Josh, 26 Dec 2026): every desk is told a recorded outage.
+  "WardOutageRecordedLine",
   "WardDemoTypedTextNote",
 ];
 

@@ -47,7 +47,7 @@ type HelpQuestion = { question: string; answer: string };
 const WHY_NO_ANSWER: HelpQuestion = {
   question: "Why can't I answer this referral?",
   answer:
-    "Only the ward itself accepts or declines its referrals. A site bed manager sees them but cannot answer, so ask the ward to answer from its own desk.",
+    "The ward accepts or declines its own referrals, and the bed coordinator can answer for any ward. A site bed manager sees them but cannot answer, so ask the ward or the coordinator.",
 };
 
 /**
@@ -252,7 +252,7 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
       {
         question: "How do I hand over to the next shift?",
         answer:
-          "Read Act now first, then what is due before the next handover. Work through Before you sign, then choose Sign off. Use More to print the sheet or present it at the meeting.",
+          "Read Act now first, then what is due before the next handover. Work through Before you sign, then choose Sign off. Print handover is under Share, and Open on TV shows the sheet at the meeting.",
       },
       {
         question: "What are ward promises?",
@@ -319,12 +319,12 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
     purpose: "The transport officer's jobs: who is moving, where and when.",
     actions: [
       "Open a job to see the pickup, the destination and the booking.",
-      "Each job's button is its next stage, such as En route, Record collected or Check in.",
+      "Each job's button is its next stage, such as On the way to collect, Record collected or Check in.",
       "Record booking records a booking already made by phone, with its CAD number.",
     ],
     phoneActions: [
       "Next action at the top is the job to do now. Tap a job for the pickup, destination and booking.",
-      "Each job's button is its next stage, such as En route, Record collected or Check in.",
+      "Each job's button is its next stage, such as On the way to collect, Record collected or Check in.",
       "Record booking records a booking already made by phone, with its CAD number.",
     ],
     questions: [
@@ -516,7 +516,7 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
       },
       {
         question: "Where do I record that the carer, PSP or MHAS were told?",
-        answer: "In the Carer, PSP and MHAS panel. Record who was told and when.",
+        answer: "In the Carer, personal support person and advocacy service panel. Record who was told and when.",
       },
     ],
   },
@@ -663,6 +663,7 @@ export const PAGE_HELP: readonly PageHelp[] = [
       "Fill in family name, given name, date of birth and UMRN. Everything else is optional.",
       "Read the Duplicate check first, so one person does not get two records.",
       "Choose Add patient to open the new record, or Add and start referral to go straight to a referral.",
+      "On an ED desk, for someone already here, choose Add to my ED now on the new record and type when they arrived.",
     ],
     questions: [
       {
@@ -700,7 +701,7 @@ export const PAGE_HELP: readonly PageHelp[] = [
       {
         question: "How do I change a destination?",
         answer:
-          "Open Destination on Now to ask other wards or move a pulled bed. If the plan has changed completely, Withdraw referral closes the movement and frees any pulled bed.",
+          "Open Destination on Now to ask other wards or move a pulled bed. If a bed is no longer needed, Withdraw referral ends the bed search, but only before a ward accepts. After that, use Release bed pull or Step back with recorded reason first.",
       },
       {
         question: "Why can't I book transport?",
@@ -1077,7 +1078,11 @@ const WARD_FLOW_TERMS: readonly GlossaryTerm[] = [
   },
   { term: "Activity", meaning: "The header drawer of recent changes and notices. Shift+A opens it." },
   { term: "Synthetic", meaning: "Invented. Every patient, bed figure and record in BedChart is made up." },
-  { term: "Demo", meaning: "The Demo panel: scenario, clock and reset for the invented data. Tools opens it." },
+  {
+    term: "Demo",
+    meaning:
+      "The Demo panel: scenario and clock for the invented data. Tools opens it. Reset demo is in the account menu.",
+  },
   {
     term: "Tentative diagnosis",
     meaning: "A broad ICD-10-AM Chapter V block chosen from a fixed list. It is never a confirmed diagnosis.",
@@ -1343,7 +1348,7 @@ export const KEYBOARD_SHORTCUTS: readonly {
 }[] = [
   {
     keys: "/",
-    action: "Search, from the box in the header. On Settings it finds a setting.",
+    action: "Search, from the box in the header. On Find, On-call and Settings it uses that page's own box.",
     short: "Search",
     group: "Find",
   },
@@ -1371,7 +1376,7 @@ export const KEYBOARD_SHORTCUTS: readonly {
   {
     keys: "G",
     action:
-      "Go to a page: press G, then H Home, E ED, W Waiting, B Wards, D Discharges, R Referrals, C Capacity, S Statistics. Pages your desk cannot open are skipped.",
+      "Go to a page: press G, then H Home, E ED, W Waiting, B Wards (Capacity for a desk that has it), D Discharges, R Referrals, C Capacity, S Statistics. Pages your desk cannot open are skipped.",
     // The short line names no page: type-ahead must not offer it for a page this desk cannot open.
     short: "Go to a main page: G, then that page's letter",
     group: "Move around",

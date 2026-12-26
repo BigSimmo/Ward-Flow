@@ -15,7 +15,7 @@ type Workspace = ReturnType<typeof useDischargeWorkspaceState>;
  * the same short Undo (`UNDO_RELEASE_STEP`, M37 words). A refusal is said as any step's is.
  */
 export function useConfirmReleaseDate(
-  s: Pick<Workspace, "dispatch" | "rejections" | "now" | "toast" | "recordActorFor">,
+  s: Pick<Workspace, "dispatch" | "rejections" | "now" | "toast" | "recordActorFor" | "releaseActor">,
   records: Parameters<typeof recordName>[0][] | readonly Parameters<typeof recordName>[0][],
   canChangeDate: boolean,
 ) {
@@ -53,9 +53,29 @@ export function useConfirmReleaseDate(
       },
     );
   };
+  /** FE-68 (D-707): Clear hold-up here is the ward's Clear, so it ends the delay and offers the same Undo. */
+  const clearHoldUp = (release: BedRelease) => {
+    const { role } = s.releaseActor;
+    const linked = records.find((candidate) => candidate.admissionId === release.admissionId);
+    const who = linked ? recordName(linked) : "The person";
+    const target = { releaseId: release.id, actingUnitId: release.unitId };
+    run(
+      { type: "CLEAR_BED_RELEASE_BLOCK", role, now: s.now, ...target, endsDelay: true },
+      {
+        success: `Hold cleared for ${who}`,
+        who,
+        undo: (at) => ({ type: "UNDO_RELEASE_STEP", role, now: at, ...target }),
+        undone: `Hold restored for ${who}`,
+      },
+    );
+  };
   // FLOW-19: a past date is never confirmed from the row; "Set new date" opens the date control.
   const confirmsDate = (release: BedRelease) =>
     releaseActionPart(release, canChangeDate) === "date" && !releaseDatePast(release, s.now);
   // MR-01: the confirmed row leaves Expected, so a double tap's second tap is ignored here.
-  return { confirmDate: (release: BedRelease) => onRowTap(() => confirmDate(release)), confirmsDate };
+  return {
+    confirmDate: (release: BedRelease) => onRowTap(() => confirmDate(release)),
+    confirmsDate,
+    clearHoldUp: (release: BedRelease) => onRowTap(() => clearHoldUp(release)),
+  };
 }

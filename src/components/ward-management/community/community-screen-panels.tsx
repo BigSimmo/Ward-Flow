@@ -22,13 +22,17 @@ import {
   formatInstantWithDay,
   perthDayLabel,
 } from "@/components/ward-management/ward-clock";
-import { withoutRecordNumbers, withUmrnInPlaceOfMovementIds } from "@/components/ward-management/ward-patient-resolver";
+import {
+  noticeTextForDesk,
+  resolveSubjectPatient,
+  withoutRecordNumbers,
+} from "@/components/ward-management/ward-patient-resolver";
 import { WARD_REFERRAL_INTAKE_HREF } from "@/components/ward-management/ward-nav";
 import {
   contactDecisionFor,
   contactForTeam,
 } from "@/components/ward-management/community/community-team-contact-mapping";
-import { REFERENCE_TEAM_CAVEAT } from "@/components/ward-management/reference/ward-reference-teams";
+import { NO_TEAM_CONTACT, REFERENCE_TEAM_CAVEAT } from "@/components/ward-management/reference/ward-reference-teams";
 import styles from "./community.module.css";
 import phoneCss from "./community-team-phone.module.css";
 import v6 from "./community-team-v6.module.css";
@@ -103,8 +107,8 @@ export function communityAttentionItems(view: CommunityScreenView) {
     const oldest = waitingReferrals[0];
     attentionItems.push(
       <>
-        <strong>{identityOf(oldest)}</strong> has waited {referralWaitLine(oldest, now)} for an answer from this team —
-        the longest of the {waitingReferrals.length} referral{waitingReferrals.length === 1 ? "" : "s"} waiting.
+        <strong>{identityOf(oldest)}</strong>: {referralWaitLine(oldest, now)} for an answer from this team — the
+        longest of the {waitingReferrals.length} referral{waitingReferrals.length === 1 ? "" : "s"} waiting.
       </>,
     );
   }
@@ -150,7 +154,7 @@ export function communityPhoneAttentionItems(view: CommunityScreenView) {
     const person = phonePerson(oldest.patientId);
     phoneAttentionItems.push(
       <>
-        <strong>Waiting {referralWaitLine(oldest, now)} for an answer</strong>
+        <strong>{referralWaitLine(oldest, now)} for an answer</strong>
         <span className={phoneCss.attentionMeta}>
           {phoneName(person, "No person on file")} · longest of {waitingReferrals.length} waiting
         </span>
@@ -209,9 +213,12 @@ export function communityNoticesSection(view: CommunityScreenView) {
   } = view;
   // An answer to a referral this team sent names the person, never the referral's number (D-39).
   const sentence = (notice: (typeof teamNotices)[number]) => {
-    const said = withoutRecordNumbers(withUmrnInPlaceOfMovementIds(notice.sentence, umrnLookup));
+    const said = withoutRecordNumbers(
+      noticeTextForDesk(notice, (subject) => resolveSubjectPatient(subject, umrnLookup)),
+    );
     const patientId = sentReferrals.sent.find((referral) => referral.id === notice.about.referralId)?.patientId;
-    return patientId ? `${identityOf({ patientId })}: ${said}` : said;
+    // D-766: a referral this team sent leads with who it is, so its UMRN is not said again.
+    return patientId ? `${identityOf({ patientId })}: ${withoutRecordNumbers(notice.sentence)}` : said;
   };
   // Question 26 (Josh, 26 Dec 2026): an answer to a referral this team sent carries its date only.
   const when = (notice: (typeof teamNotices)[number]) =>
@@ -329,7 +336,7 @@ export function communityHowToReachPanel(view: CommunityScreenView) {
             </div>
             <div className={v6.sideBody} role="region" aria-label="How to reach this team details">
               {contact === null ? (
-                <p className={v6.sideNote}>No contact detail is recorded for this team.</p>
+                <p className={v6.sideNote}>{NO_TEAM_CONTACT}</p>
               ) : (
                 <>
                   <dl className={v6.keyValues} data-testid="ward-community-contact-detail">

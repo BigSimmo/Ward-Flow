@@ -13,7 +13,6 @@ import styles from "./community-team-empty.module.css";
 
 export function communityTeamIsEmpty(view: CommunityScreenView): boolean {
   return (
-    !view.midlandDemo &&
     !view.isDemoMode &&
     view.caseloadRows.length === 0 &&
     view.waitingCount === 0 &&

@@ -421,7 +421,7 @@ describe("PIR chronology: one person's records", () => {
         "Transport need recorded",
         "Transport booked",
         "Transport accepted",
-        "Transport en route",
+        "Transport on the way to collect",
         "Document recorded",
       ]),
     );

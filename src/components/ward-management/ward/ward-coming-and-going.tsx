@@ -23,6 +23,8 @@ import {
   foldLimit,
   cx,
 } from "@/components/wf";
+import { bookingsNotTimedNote } from "@/components/ward-management/ward-admissions";
+import { forecastLead, runsShortToSpare } from "@/components/ward-management/ward-forecast-range";
 import type { WardTomorrowOutlook } from "./ward-home-outlook";
 import { onRowTap } from "@/components/ward-management/row-tap-guard";
 import type { ComingRow } from "./ward-coming-and-going-rows";
@@ -53,6 +55,8 @@ export type ComingAndGoingProps = {
   referrals: ReactNode;
   needsALook: { rows: ComingRow[]; heldUp: number; pastDate: number; heldUpPastDate?: number };
   dischargesToday: ComingRow[];
+  /** R2-5-02: tomorrow's leavers, named from midday the day before (`leavingTomorrowRows`). */
+  leavingTomorrow?: { title: string; rows: ComingRow[] };
   /** "Bed 07 freed 07:42." for the empty Discharges line. */
   lastFreed?: string;
   outlook: WardTomorrowOutlook | null;
@@ -69,6 +73,8 @@ export type ComingAndGoingProps = {
   onOpenBed: (bedNumber: number) => void;
   onOpenArrivals?: () => void;
   onOpenDischarges?: () => void;
+  /** R2-5-01: opens This shift, whatever is still due. */
+  onOpenShift?: () => void;
   /**
    * Fold the Bed board into Ward (item 13): people who have left the ward and are still waiting for
    * transport (item 18), each with the board's Collected step. Their bed was freed when they left.
@@ -85,6 +91,8 @@ function rangeEnd(value: number): string {
  * D-198 words, as Home's beds-gap foot reads): no "likely" in either case.
  */
 export function tomorrowLine(outlook: WardTomorrowOutlook): string {
+  // FE-60 (D-710): a range from short to spare is the figure; the single one is not shown.
+  if (runsShortToSpare(outlook)) return `${forecastLead(outlook, rangeEnd)} · From ward dates`;
   return `${rangeEnd(outlook.likely)} · range ${rangeEnd(outlook.low)} to ${rangeEnd(outlook.high)} · From ward dates`;
 }
 
@@ -287,6 +295,7 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
   // Audit four item 15: people back from leave sit under their own small head, so "0 Arrivals" never
   // heads a row with a person in it (the hero's Arrivals figure stays 0 too, D-191 item 9).
   const notPulledRows = arrivals.filter((row) => !row.hasPulledBed);
+  const leavingTomorrow = props.leavingTomorrow;
   const transportWait = props.waitingForTransport ?? [];
   // Audit three #23 (28 Nov 2026): a group at zero goes, as the hero and tabs already say it. Referrals
   // stays: it is the focus and tour anchor (#ward-awaiting-answer) and carries the decline notice.
@@ -302,7 +311,7 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
       aria-labelledby="ward-coming-and-going"
       data-testid="ward-coming-and-going"
     >
-      <CardHead id="ward-coming-and-going" title="Movements" meta={props.updated} />
+      <CardHead id="ward-coming-and-going" title="Coming and going" meta={props.updated} />
       {showArrivals ? (
         <section className={styles.group} aria-labelledby="ward-coming-arrivals">
           <GroupHead id="ward-coming-arrivals" n={arrivals.length} title="Arrivals" window="today" />
@@ -396,6 +405,16 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
           {renderRows("ward-coming-out", dischargesToday)}
         </section>
       ) : null}
+      {leavingTomorrow && leavingTomorrow.rows.length > 0 ? (
+        <section className={styles.group} aria-labelledby="ward-coming-tomorrow">
+          <h3 className={styles.groupHead} id="ward-coming-tomorrow" tabIndex={-1}>
+            <span className={styles.groupTitle}>
+              <b className={styles.n}>{leavingTomorrow.rows.length}</b> {leavingTomorrow.title}
+            </span>
+          </h3>
+          {renderRows("ward-coming-tomorrow", leavingTomorrow.rows)}
+        </section>
+      ) : null}
       {transportWait.length > 0 ? (
         <section
           className={styles.group}
@@ -436,9 +455,15 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
         {props.outlook ? (
           <p data-testid="ward-tomorrow-line">
             <span className={styles.footLabel}>Tomorrow</span> {tomorrowLine(props.outlook)}
+            {props.outlook.notTimed ? ` · ${bookingsNotTimedNote(props.outlook.notTimed)}` : null}
           </p>
         ) : null}
         <p className={styles.footLinks}>
+          {props.onOpenShift ? (
+            <button type="button" className={styles.footLink} onClick={props.onOpenShift}>
+              This shift
+            </button>
+          ) : null}
           {props.onOpenArrivals ? (
             <button type="button" className={styles.footButton} onClick={props.onOpenArrivals}>
               All arrivals

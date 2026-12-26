@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
 import { bedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
@@ -24,6 +25,9 @@ import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import {
   PLANNED_ADMISSION_REASON_LABELS,
   plannedAdmissionIsOverdue,
+  plannedArrivalExactAt,
+  plannedArrivalText,
+  plannedStayText,
   type PlannedAdmission,
 } from "@/components/ward-management/ward-admissions";
 import { dayOf, formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
@@ -77,11 +81,17 @@ export function PlannedMoveDrawer({
   const patientOf = usePatientOf();
   if (!planned) return null;
   const late = plannedAdmissionIsOverdue(planned, now);
-  const dueToday = dayOf(planned.expectedArrivalAt) <= dayOf(now);
+  // D-701: the clock time, or null when it is not known; the bar and countdown need a real one.
+  const exactAt = plannedArrivalExactAt(planned);
+  const dueToday = planned.expectedArrivalAt !== null && dayOf(planned.expectedArrivalAt) <= dayOf(now);
+  // With no day recorded the person may arrive at any time, so check-in stays offered.
+  const canArrive = dueToday || planned.expectedArrivalAt === null;
   const unit = units.find((candidate) => candidate.id === planned.unitId);
   const site = unit ? siteByCode(unit.siteCode) : undefined;
-  const span = Math.max(1, planned.expectedArrivalAt - planned.bookedAt);
-  const progress = Math.min(1, Math.max(0, (now - planned.bookedAt) / span));
+  const progress =
+    exactAt === null
+      ? null
+      : Math.min(1, Math.max(0, (now - planned.bookedAt) / Math.max(1, exactAt - planned.bookedAt)));
   const ward = api.unitName(planned.unitId);
   const linked = patientOf(planned).patient;
   const recordHref = linked ? patientHref(linked.id) : null;
@@ -100,7 +110,7 @@ export function PlannedMoveDrawer({
   const cancel = run(api.cancel);
   // One filled action in the foot: Record check-in when it is due, otherwise the first page link.
   const lead =
-    arrived && dueToday
+    arrived && canArrive
       ? "arrival"
       : recordHref && canOpen(recordHref)
         ? "record"
@@ -120,7 +130,7 @@ export function PlannedMoveDrawer({
       pager={pager}
       foot={
         <>
-          {arrived && dueToday ? (
+          {arrived && canArrive ? (
             <Button variant="pri" className={styles.pmFootWide} icon={CalendarCheck} onClick={arrived}>
               Check in on {ward}
             </Button>
@@ -128,7 +138,7 @@ export function PlannedMoveDrawer({
             <p className={styles.pmFootNext}>
               <StatusGlyph tone="neutral" size={9} />
               <span>
-                Next: <strong>Arrival</strong>, expected {formatInstantWithDay(planned.expectedArrivalAt, now)}
+                Next: <strong>Arrival</strong>, expected {plannedArrivalText(planned, now)}
               </span>
             </p>
           )}
@@ -174,23 +184,40 @@ export function PlannedMoveDrawer({
         <section className={cx(styles.pmHero, late && styles.pmHeroLate)} aria-label="When">
           <div className={styles.pmHeroTop}>
             <span className={styles.pmHeroWhen}>
-              <span className={styles.pmHeroTime}>{formatInstant(planned.expectedArrivalAt)}</span>
-              <span className={styles.pmHeroDay}>{dayLabel(planned.expectedArrivalAt, now)}</span>
+              {exactAt === null ? (
+                <span className={styles.pmHeroWard}>
+                  {planned.expectedArrivalAt === null ? "Day and time not known yet" : "Time not known yet"}
+                </span>
+              ) : (
+                <span className={styles.pmHeroTime}>{formatInstant(exactAt)}</span>
+              )}
+              {planned.expectedArrivalAt === null ? null : (
+                <span className={styles.pmHeroDay}>{dayLabel(planned.expectedArrivalAt, now)}</span>
+              )}
             </span>
-            <span className={styles.pmPill} data-tone={late ? "warning" : "neutral"}>
-              {late
-                ? `${durMinutes(Math.max(0, now - planned.expectedArrivalAt))} late`
-                : `${durMinutes(Math.max(0, planned.expectedArrivalAt - now))} to go`}
-            </span>
+            {exactAt !== null || late ? (
+              <span className={styles.pmPill} data-tone={late ? "warning" : "neutral"}>
+                {exactAt === null
+                  ? "Not arrived"
+                  : late
+                    ? `${durMinutes(Math.max(0, now - exactAt))} late`
+                    : `${durMinutes(Math.max(0, exactAt - now))} to go`}
+              </span>
+            ) : null}
           </div>
-          <span className={styles.pmBar} aria-hidden="true">
-            <span className={cx(styles.pmBarFill, late && styles.pmBarLate)} style={{ width: `${progress * 100}%` }} />
-          </span>
+          {progress === null ? null : (
+            <span className={styles.pmBar} aria-hidden="true">
+              <span
+                className={cx(styles.pmBarFill, late && styles.pmBarLate)}
+                style={{ width: `${progress * 100}%` }}
+              />
+            </span>
+          )}
           <div className={styles.pmTimeFoot}>
             <span>
               Booked {formatInstantWithDay(planned.bookedAt, now)} by {planned.bookedBy}
             </span>
-            <span>Due {formatInstant(planned.expectedArrivalAt)}</span>
+            {exactAt === null ? null : <span>Due {formatInstant(exactAt)}</span>}
           </div>
         </section>
 
@@ -205,7 +232,11 @@ export function PlannedMoveDrawer({
                 <b>
                   <SpelledCodes text={PLANNED_ADMISSION_REASON_LABELS[planned.reason]} />
                 </b>
-                <span className={styles.pmLegMeta}>Booked for {planned.expectedStayDays} days</span>
+                <span className={styles.pmLegMeta}>
+                  {planned.expectedStayDays === null
+                    ? "Stay not known yet"
+                    : `Booked for ${plannedStayText(planned.expectedStayDays)}`}
+                </span>
               </span>
             </p>
             <p className={styles.pmLeg}>
@@ -220,9 +251,11 @@ export function PlannedMoveDrawer({
                 </span>
               </span>
               {ready !== undefined ? (
-                <span className={styles.pmPill} data-tone={ready > 0 ? "success" : "neutral"}>
+                <span className={cx(styles.pmPill, styles.pmPillWrap)} data-tone={ready > 0 ? "success" : "neutral"}>
                   {ready} ready now
-                  {unit?.allocatable ? ` · ${bedCountMarker(unit.allocatable.confirmedAt, now).toLowerCase()}` : ""}
+                  {unit?.allocatable
+                    ? ` · ${bedCountMarker(unit.allocatable.confirmedAt, now).toLowerCase()}${confirmedByText(unit)}`
+                    : ""}
                 </span>
               ) : null}
             </p>
@@ -383,13 +416,12 @@ function Steps({ steps, current }: { steps: readonly string[]; current: number }
   );
 }
 
-/** "Today", "Tomorrow" or the clock's own day words, under the big expected time. */
+/** "Today", "Tomorrow" or "In 3 days", under the big expected time. */
 function dayLabel(at: Instant, now: Instant): string {
   const days = dayOf(at) - dayOf(now);
   if (days === 0) return "Today";
   if (days === 1) return "Tomorrow";
   if (days < 0) return "Overdue";
-  return formatInstantWithDay(at, now)
-    .replace(/^\d{1,2}:\d{2},?\s*/u, "")
-    .replace(/^in /u, "In ");
+  // The day alone: a booking may have a day and no time (D-701), so no part of a clock time shows here.
+  return `In ${days} days`;
 }

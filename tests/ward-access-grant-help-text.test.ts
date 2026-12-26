@@ -5,10 +5,6 @@ import * as helpContent from "../src/components/ward-management/help/ward-help-c
 import { CHECKLISTS } from "../src/components/ward-management/help/ward-help-checklists";
 import { DESK_JOBS } from "../src/components/ward-management/help/ward-help-howto-desks";
 import { TOUR_ROLE_LABELS, tourSteps } from "../src/components/ward-management/help/ward-tour-steps";
-import {
-  TOUR_ROLE_LABELS as PREVIEW_TOUR_ROLE_LABELS,
-  tourSteps as previewTourSteps,
-} from "../src/components/ward-redesign/pop-tour/tour-steps";
 import { CLINICAL_VALUES } from "../src/components/ward-management/ward-clinical-values";
 
 /**
@@ -27,11 +23,6 @@ const tours = [
   ...Object.keys(TOUR_ROLE_LABELS).flatMap((role) =>
     (["desk", "tablet", "phone"] as const).map((device) =>
       tourSteps(role as keyof typeof TOUR_ROLE_LABELS, device, {}),
-    ),
-  ),
-  ...Object.keys(PREVIEW_TOUR_ROLE_LABELS).flatMap((role) =>
-    (["desk", "phone"] as const).map((device) =>
-      previewTourSteps(role as keyof typeof PREVIEW_TOUR_ROLE_LABELS, device, {}),
     ),
   ),
 ];

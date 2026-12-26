@@ -45,8 +45,9 @@ import { scenarioEmergencyDepartments, scenarioSite } from "@/components/ward-ma
 import { stageCopy } from "@/components/ward-management/ward-stage-copy";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import type { ReferralSendEventHelpers, WardFlowState } from "./ward-flow-reducer";
+import { wardsOwingAnswer } from "@/components/ward-management/ward-waitlist";
 import { isCommunityReferralPurpose } from "@/components/ward-management/ward-model-referral-parts";
-import { communityPurposeOf } from "@/components/ward-management/ward-referrals";
+import { closeEdReview, communityPurposeOf } from "@/components/ward-management/ward-referrals";
 import { OPEN_BED_REQUEST_REFUSAL } from "@/components/ward-management/ward-refusal-words";
 import {
   ED_ARRIVAL_AFTER_REQUEST_REFUSAL,
@@ -464,6 +465,7 @@ export function reduceReferralSendEvent(
                 acceptedAt ?? event.now,
               ),
               acceptedAt,
+              ...(continuedAcceptance.wardRang ? { wardRangAt: acceptedAt } : {}),
               genderPlacements: raisedFrom?.genderPlacements,
               ...(continuedAcceptance.heldBedNumber === undefined
                 ? {}
@@ -502,6 +504,16 @@ export function reduceReferralSendEvent(
       return {
         ...state,
         movements: [...state.movements, created],
+        // R2-15-07 (Q26, Josh, 26 Dec 2026): this ED asked for a bed, so its review request is closed.
+        ...(raisedFrom && department
+          ? {
+              referrals: state.referrals.map((referral) =>
+                referral.id === raisedFrom.id
+                  ? closeEdReview(referral, "bed_request", event.now, department.id)
+                  : referral,
+              ),
+            }
+          : {}),
         referralSequence: sequence,
       };
     }
@@ -662,7 +674,7 @@ export function reduceReferralSendEvent(
         { role: "community", placeId: communityTeamSlug(event.team) },
         { movementId: movement.id, referralId },
         existingQueuedArm
-          ? `${originEd?.name ?? "Emergency Department"} referred a patient for ${purposeWords}: reusing the existing queued referral rather than raising a second one to the same team.`
+          ? `${originEd?.name ?? "Emergency Department"} referred a patient for ${purposeWords}: reusing the existing waiting referral rather than raising a second one to the same team.`
           : `${originEd?.name ?? "Emergency Department"} referred a patient for ${purposeWords}.`,
       );
 
@@ -904,13 +916,14 @@ export function reduceReferralSendEvent(
         referredUnitIds: Array.from(new Set([...liveUnitIds, ...permitted])),
         // The first referral's own moment, never rewritten by a re-referral.
         referredAt: movement.referredAt ?? event.now,
-        // Stream A decision targets: open a fresh wait when this act refers into an empty live set.
-        // Adding wards while others are live keeps the standing clock. A decline alone never writes
+        // Stream A decision targets: open a fresh wait when no ward asked still owes an answer (none
+        // live, or every one wait-listed, D-677), so a newly asked ward is never late at once.
+        // Adding wards while others still owe one keeps the standing clock. A decline alone never writes
         // this field.
         referralDecisionOpenedAt:
           permitted.length === 0
             ? movement.referralDecisionOpenedAt
-            : liveUnitIds.length === 0
+            : wardsOwingAnswer(movement).length === 0
               ? event.now
               : (movement.referralDecisionOpenedAt ?? movement.referredAt ?? event.now),
         // OD-3: the override reason is kept, appended rather than replaced, since a movement can be
@@ -1035,6 +1048,29 @@ export function reduceReferralSendEvent(
         );
       }
 
+      // Q40 (D-679): each desk that sent this person hears it in Alerts, except the one withdrawing.
+      const withdrawnBy =
+        event.role === "coordinator"
+          ? "coordinator"
+          : event.role === "ed"
+            ? "emergency department"
+            : event.role === "community"
+              ? "community team"
+              : "sending ward";
+      const senderWithdrawalNotices = (count: number) =>
+        senders
+          .filter((sender) => sender.placeId !== undefined && sender.role !== event.role)
+          .map((sender, index) =>
+            makeNotice(
+              event.now,
+              count + index,
+              "referral_withdrawn_referrer",
+              sender,
+              { movementId: movement.id },
+              `The ${withdrawnBy} withdrew your referral for ${movement.id}. The bed search has ended.`,
+            ),
+          );
+
       /**
        * WLQ-38 (owner): "This should also be the referring doctors responsibility as well to be
        * able to revoke the transport as well as referral in addition to the coordinator." The
@@ -1094,6 +1130,8 @@ export function reduceReferralSendEvent(
             `The referral for ${movement.id} was revoked after being accepted; the patient is no longer coming.`,
           ),
         ];
+        notices.push(...senderWithdrawalNotices(noticeCount));
+        noticeCount = state.notices.length + notices.length;
         if (hadLiveTransport) {
           notices.push(
             makeNotice(
@@ -1143,6 +1181,8 @@ export function reduceReferralSendEvent(
           `The referral for ${movement.id} was withdrawn by the ${actorLabel}.`,
         ),
       );
+      wardNotices.push(...senderWithdrawalNotices(noticeCount));
+      noticeCount = state.notices.length + wardNotices.length;
       if (hadLiveTransport) {
         wardNotices.push(
           makeNotice(

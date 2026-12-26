@@ -659,10 +659,12 @@ describe("the ward and ED TV views", () => {
       notConfirmed: 0,
       oldestAt: unit.allocatable.confirmedAt,
       staleAfter: CLINICAL_VALUES.bedCountFresh.value,
+      // FR-17 (D-711): one ward's count names the role that confirmed it.
+      confirmedBy: "Nurse in charge",
     });
     const first = render(<WardTvView sheet={fresh} now={NOW_ANCHOR} scenario="Synthetic" />);
     expect(screen.getByTestId("ward-tv-ready-age")).toHaveTextContent(
-      `Confirmed ${formatInstantWithDay(unit.allocatable.confirmedAt, NOW_ANCHOR)}`,
+      `Confirmed ${formatInstantWithDay(unit.allocatable.confirmedAt, NOW_ANCHOR)} · Nurse in charge`,
     );
     // Owner ruling 14 Nov 2026 supersedes P025 (27 Oct, each ward its own time): one signed time, no range.
     expect(screen.getByTestId("ward-tv-ready-age")).toHaveTextContent(

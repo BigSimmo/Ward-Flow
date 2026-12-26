@@ -15,7 +15,7 @@ import type { WardChromeRole } from "@/components/ward-management/ward-chrome-ro
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
 
-import type { TrackRecordDay } from "./forecast-history";
+import { dayDiffered, type TrackRecordDay } from "./forecast-history";
 
 export const FORECAST_MISS_REASONS_STORAGE_KEY = "ward-flow-forecast-miss-reasons";
 const REASONS_LIMIT = 200;
@@ -88,7 +88,7 @@ export function parseForecastMissReasons(raw: string | null): ForecastMissReason
 
 /** A day that differed from its forecast (the likely figure), the only days a reason applies to. */
 function missedDays(days: readonly TrackRecordDay[]): TrackRecordDay[] {
-  return days.filter((day) => day.miss !== 0);
+  return days.filter(dayDiffered);
 }
 
 export type MissReasonSummary = {

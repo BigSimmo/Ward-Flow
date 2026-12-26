@@ -1,5 +1,6 @@
 "use client";
 
+import { useAddressPick } from "@/components/ward-management/ward-url-state";
 import { useWardFormSave } from "../use-ward-form-save";
 import { wardScrollBehavior } from "../ward-scroll";
 
@@ -20,6 +21,7 @@ import {
 import { useDueSoonThresholds, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { sheetPatientLabel } from "@/components/ward-management/ward-patient-resolver";
+import { deskServiceOf, gapUnits } from "@/components/ward-management/ward-own-units";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { WardServiceScopeBar } from "@/components/ward-management/shell/ward-service-scope-bar";
@@ -140,7 +142,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
   // gone there; All wards is the hero chip row's last, quiet link to Find. The phone keeps its Wards tab.
   const shownChosenTab: PageTab = chosenTab === "wards" && !isPhone ? "overview" : chosenTab;
   const shownTab: PageTab = tab === "wards" && !isPhone ? "overview" : tab;
-  const [highlight, setHighlight] = useState<Highlight | null>(null);
+  const [highlight, setHighlight] = useAddressPick<Highlight>("mark", ["any", "stale"]);
   // R2b (5 Dec 2026): a phone opens on the Wards tab (the bed map, with its ready beds), once.
   // A link that opens a pop-up on load keeps the Overview, and the person's own later choice stands.
   const [phoneStarted, setPhoneStarted] = useState(false);
@@ -232,6 +234,8 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
             thresholds,
             service: sheetSite?.service ?? service,
             ...(sheetSite ? { scopeName: sheetSite.name } : {}),
+            // REG-41 (D-672): a service desk's gap sets its own people against its own wards.
+            ...(deskServiceOf(access) ? { gapUnits: gapUnits(access, units), gapScope: deskServiceOf(access) } : {}),
             // M103 (Josh, 10 Nov 2026): the printed sheet shows initials and UMRN only.
             nameOf: (movement) => sheetPatientLabel(patientOf(movement)),
             referrals,
@@ -239,6 +243,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
           })
         : null,
     [
+      access,
       popup,
       sheetSite,
       units,
@@ -260,11 +265,12 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
 
   const refreshSave = useWardFormSave(`capacity-refresh:${worldGeneration}`);
   const askedToConfirm = (unit: Unit) => askedToConfirmAt(unit, refreshRequests, broadcastAlerts, now);
-  // Asking a ward to confirm its beds is the coordinator's step (REQUEST_CAPACITY_REFRESH), as in the
-  // ward drawer. A site bed manager confirms on the ward's own page instead, and every other desk,
-  // the executive included, changes nothing here.
+  // Asking a ward to confirm its beds (REQUEST_CAPACITY_REFRESH), as in the ward drawer: the
+  // coordinator's step, and the site bed manager's for its own site (D-709), the only wards its model
+  // holds. Every other desk, the executive included, changes nothing here.
+  const askRole = access.role === "coordinator" || access.role === "bed_manager" ? access.role : undefined;
   const askWard =
-    access.role !== "coordinator" || siteDesk
+    askRole === undefined
       ? undefined
       : (unitId: string) => {
           const unit = units.find((candidate) => candidate.id === unitId);
@@ -277,7 +283,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
             return;
           }
           refreshSave.submit(
-            () => dispatch({ type: "REQUEST_CAPACITY_REFRESH", role: "coordinator", now, unitId }),
+            () => dispatch({ type: "REQUEST_CAPACITY_REFRESH", role: askRole, now, unitId }),
             () => toast?.push({ tone: "success", title: `Asked ${unit?.name ?? "the ward"} to confirm its beds.` }),
           );
         };
@@ -322,6 +328,8 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
         onHighlight={setHighlight}
         // Desktop: the highlights sit at the right of the page tabs (page tops, 9 Nov 2026).
         highlightsInCard
+        onAskWard={askWard}
+        askedToConfirm={askedToConfirm}
         // Every service starts open on a tablet or desktop; a phone folds all but the first two.
         foldLater={isPhone}
       />
@@ -394,6 +402,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
             onForecast={() => setPopup({ kind: "forecast" })}
             onWard={openWard}
             onAskWard={askWard}
+            askedToConfirm={askedToConfirm}
           />
         ) : (
           // Wave 4 (D-191, ruling 8): a shorter Overview. The bed map, with Held up · by tomorrow and
@@ -421,7 +430,13 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
       </main>
 
       {popup?.kind === "scenario" ? (
-        <ScenarioDialog open onClose={() => setPopup(null)} model={model.forecastModel} networkWide={networkWide} />
+        <ScenarioDialog
+          open
+          onClose={() => setPopup(null)}
+          model={model.forecastModel}
+          networkWide={networkWide}
+          ownWards={model.deskService}
+        />
       ) : null}
       {sheet ? <BedMeetingSheetDialog open onClose={() => setPopup(null)} sheet={sheet} now={now} /> : null}
       <PanelDrawer
@@ -462,7 +477,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
         onClose={() => setPopup(null)}
         // D-198: plain words, no "Bed forecast"; the Forecast card that opens it keeps its title.
         title="Beds ahead"
-        description={networkWide ? "From ward dates · Network-wide" : "From ward dates"}
+        description={["From ward dates", networkWide ? "Network-wide" : model.deskService].filter(Boolean).join(" · ")}
         mobileSize="viewport"
         testId="ward-capacity-forecast-sheet"
       >
@@ -496,6 +511,7 @@ function scopeToService(
   return {
     ...model,
     networkRows,
+    notLoaded: model.notLoaded.filter((unit) => unitHealthService(unit) === service),
     mapGroups: model.mapGroups.filter((group) => group.service === service),
     wardsToCheck: model.wardsToCheck.filter((row) => ids.has(row.unit.id)),
     confirmations: shiftConfirmations(units, model.now),

@@ -19,6 +19,7 @@
  *
  * Synthetic prototype. Not legal advice and not validated clinical decision support.
  */
+import { TRANSPORT_PAPERWORK_STATUS_WORDS } from "@/components/ward-management/ward-transport-exception-words";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { formatInstantWithDay, isClockBreached, type Instant } from "@/components/ward-management/ward-clock";
@@ -62,8 +63,7 @@ export const TRANSPORT_PAPERWORK: {
   ),
 };
 
-/** The words every screen adds to the check while the table is not signed. */
-export const TRANSPORT_PAPERWORK_STATUS_WORDS = "rule not signed";
+export { TRANSPORT_PAPERWORK_STATUS_WORDS };
 
 /** The one order matcher: an uploaded form named for one of the accepted codes. Group 1 is the code. */
 export const TRANSPORT_ORDER_PATTERN = new RegExp(

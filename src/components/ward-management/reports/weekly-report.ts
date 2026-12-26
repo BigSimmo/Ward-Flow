@@ -1,3 +1,4 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { bedIsOccupied, type Admission } from "@/components/ward-management/ward-admissions";
 import { MINUTES_PER_DAY, perthCalendarDay, type Instant } from "@/components/ward-management/ward-clock";
 import { OUT_OF_AREA_BANDS, travelBand } from "@/components/ward-management/ward-distance";
@@ -16,6 +17,7 @@ import { medianOf } from "@/components/ward-management/ward-statistics";
 import { occupiedBeds } from "@/components/ward-management/statistics/statistics-occupancy";
 import { edInpatientWaitEnd, isEdOriginJourney, isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { edWaitStart } from "@/components/ward-management/ward-shared-figures";
+import { endedBedSearches, type EndedBedSearches } from "./ended-bed-searches";
 import { reasonLabel } from "./patient-chronology";
 import { waitlistStands } from "@/components/ward-management/ward-waitlist";
 
@@ -87,7 +89,11 @@ export type WeeklyReport = {
     longestMinutes: number;
     rows: { movement: Movement; waitedMinutes: number; stillWaiting: boolean }[];
   };
-  outOfArea: { bedDays: number; people: number };
+  /**
+   * R2-40-04: `notRecorded` counts the people in a bed that week with no travel time recorded.
+   * `bedDays` is `null` when that is everyone, so an unknown figure is never read as nobody.
+   */
+  outOfArea: { bedDays: number | null; people: number; notRecorded: number };
   delayedDischarge: {
     bedDays: number;
     people: number;
@@ -118,6 +124,8 @@ export type WeeklyReport = {
     onWaitListsNow: number;
     acceptedToBed: { medianMinutes: number | null; arrived: number };
   };
+  /** R2-39-05: bed searches that ended in the week without a bed, by grouped reason. */
+  endedSearches: EndedBedSearches;
   occupancy: {
     beds: number;
     occupiedBedDays: number;
@@ -198,7 +206,7 @@ export function declinedTotal(declines: { placement: number | string; referral: 
 export function headlineFigures(
   report: {
     edWaits: { count: number | string };
-    outOfArea: { bedDays: number };
+    outOfArea: { bedDays: number | null };
     delayedDischarge: { bedDays: number; recordedFrom: Instant | null };
     occupancy: { averagePercent: number | null };
     /** Optional: the one-page print's fifth figure. Absent for callers that do not print it. */
@@ -210,7 +218,7 @@ export function headlineFigures(
     report.delayedDischarge.recordedFrom !== null && report.delayedDischarge.recordedFrom >= week.countedEnd;
   return {
     edWaits: report.edWaits.count,
-    outOfAreaDays: report.outOfArea.bedDays,
+    outOfAreaDays: report.outOfArea.bedDays ?? "not recorded",
     delayedDays: delayedUnknown ? "—" : report.delayedDischarge.bedDays,
     occupancy: report.occupancy.averagePercent === null ? "—" : `${report.occupancy.averagePercent}%`,
     declined: report.declines ? declinedTotal(report.declines) : undefined,
@@ -236,7 +244,7 @@ export function weeklyOperationsReport(input: WeeklyReportInput, week: ReportWee
       return { movement, waitedMinutes, stillWaiting: isWaitingInEd(movement) };
     })
     .filter((row): row is NonNullable<typeof row> => row !== null)
-    .sort((a, b) => b.waitedMinutes - a.waitedMinutes);
+    .sort((a, b) => b.waitedMinutes - a.waitedMinutes || byRecordOrder(a.movement, b.movement));
 
   // Stays: arrival to departure (or now), for admissions that reached a bed.
   const stays = admissions
@@ -253,6 +261,8 @@ export function weeklyOperationsReport(input: WeeklyReportInput, week: ReportWee
   const personOf = (admission: Admission) => resolve(admission).patient?.id ?? `stay:${admission.id}`;
   let outOfAreaMinutes = 0;
   const outOfAreaPeople = new Set<string>();
+  const travelRecorded = new Set<string>();
+  const travelNotRecorded = new Set<string>();
   let delayedMinutes = 0;
   const delayedPeople = new Set<string>();
   let occupiedMinutes = 0;
@@ -262,6 +272,7 @@ export function weeklyOperationsReport(input: WeeklyReportInput, week: ReportWee
     const unit = units.find((candidate) => candidate.id === stay.admission.unitId);
     const band =
       unit && stay.admission.homeRegion !== null ? travelBand(stay.admission.homeRegion, unit.siteCode) : undefined;
+    if (minutes > 0) (band === undefined ? travelNotRecorded : travelRecorded).add(personOf(stay.admission));
     if (band !== undefined && OUT_OF_AREA_BANDS.includes(band) && minutes > 0) {
       outOfAreaMinutes += minutes;
       outOfAreaPeople.add(personOf(stay.admission));
@@ -350,7 +361,11 @@ export function weeklyOperationsReport(input: WeeklyReportInput, week: ReportWee
       longestMinutes: edRows[0]?.waitedMinutes ?? 0,
       rows: edRows,
     },
-    outOfArea: { bedDays: days(outOfAreaMinutes), people: outOfAreaPeople.size },
+    outOfArea: {
+      bedDays: travelRecorded.size === 0 && travelNotRecorded.size > 0 ? null : days(outOfAreaMinutes),
+      people: outOfAreaPeople.size,
+      notRecorded: travelNotRecorded.size,
+    },
     delayedDischarge: {
       bedDays: days(delayedMinutes),
       people: delayedPeople.size,
@@ -380,6 +395,7 @@ export function weeklyOperationsReport(input: WeeklyReportInput, week: ReportWee
       onWaitListsNow,
       acceptedToBed: { medianMinutes: medianOf(toBedMinutes), arrived: toBedMinutes.length },
     },
+    endedSearches: endedBedSearches(movements, admissions, week, (subject) => resolve(subject).patient?.id),
     occupancy: {
       beds,
       occupiedBedDays: days(occupiedMinutes),

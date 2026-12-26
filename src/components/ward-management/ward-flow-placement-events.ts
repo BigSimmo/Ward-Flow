@@ -13,13 +13,17 @@ import {
   PULL_NEEDS_OBSERVATION_LEVEL,
 } from "@/components/ward-management/ward-observation";
 import { lockedBedsFree, openBedsFree, numberedBedKind } from "@/components/ward-management/ward-bed-designation";
+import { isWardTransferJourney } from "./ward-left-on-transfer";
+import { endedTransferJourney, withTransferAnswerReopened } from "./ward-transfer-journey";
 import { OVERRIDE_REASONS, RELEASE_PULL_REASONS } from "@/components/ward-management/ward-change-reasons";
+import { PULL_TIME_NOT_RUN_OUT_REASON, releasePullReasonTooEarly } from "@/components/ward-management/ward-bed-hold";
 import { heldUnitAuthorisationRefusal } from "@/components/ward-management/ward-held-legal-check";
 import { examinationOutcomeInSentence } from "@/components/ward-management/ward-legal-forms";
 import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-management/ward-examination-hold-up";
 import { pulledBedAvailability } from "@/components/ward-management/ward-ready-beds";
 import { type WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import {
+  BLOCKERS_MEANING_NOTHING_IS_BLOCKING,
   EXTRA_TRAVEL_HOLD_MINUTES,
   MOVEMENT_STAGES,
   STEP_BACK_REASONS,
@@ -38,7 +42,8 @@ import {
 } from "@/components/ward-management/ward-bed-hold-extension";
 import { movementBedReservation, pendingNumberedReservations } from "./ward-movement-bed-hold";
 import { chooseBedNumber, endPreparationForSeatedBed } from "./ward-bed-numbers";
-import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
+import { withReferralAcceptanceReopened } from "./referrals/referral-arm-reopen";
+import { sendingDeskOf } from "./ward-sending-desk";
 import type { PlacementEventHelpers, WardFlowState } from "./ward-flow-reducer";
 
 /**
@@ -59,6 +64,32 @@ export type PlacementEvent = Extract<
       | "RELEASE_AND_REOPEN_SEARCH";
   }
 >;
+
+/** The hold-up a one-tap pull's journey starts with (`ward-flow-referral-send-events.ts`). */
+const AWAITING_BED_PULL = "Awaiting bed pull";
+
+/**
+ * FE-24: the bed is pulled, so the hold-up note written before it no longer stands. The note goes
+ * from the live line and is kept on the pull's own stage change. The engine's own "waiting for a
+ * bed" sentences are cleared without a copy: nobody wrote them, and Undo restates them. A hold only
+ * a bed release can end (examination, diversion) is never cleared here.
+ */
+function holdUpClearedByPull(
+  movement: Movement,
+  sentences: PlacementEventHelpers["STAGE_TRANSITION_BLOCKERS"],
+): { blocker: string; kept: { clearedHoldUp?: string } } {
+  const note = movement.blocker.trim();
+  if (
+    note === "" ||
+    BLOCKERS_MEANING_NOTHING_IS_BLOCKING.some((inactive) => inactive === note) ||
+    isExaminationAwaitingReleaseBlocker(movement.blocker) ||
+    note === sentences.divertedAwaitingRelease ||
+    note === sentences.transportStoppedAwaitingRelease
+  )
+    return { blocker: movement.blocker, kept: {} };
+  const engineWords = note === sentences.accepted || note === AWAITING_BED_PULL;
+  return { blocker: "None — cleared", kept: engineWords ? {} : { clearedHoldUp: movement.blocker } };
+}
 
 export function reducePlacementEvent(
   state: WardFlowState,
@@ -206,8 +237,10 @@ export function reducePlacementEvent(
         // recorded reason, which `pullOverrides` keeps as an `authorisation` override.
         const restoreLegalRefusal = speciallingAnsweredRestore ? null : heldUnitAuthorisationRefusal(state, movement);
         if (restoreLegalRefusal) return reject(state, event, restoreLegalRefusal);
+        const restoredHoldUp = holdUpClearedByPull(movement, STAGE_TRANSITION_BLOCKERS);
         const restored: Movement = {
           ...movement,
+          blocker: restoredHoldUp.blocker,
           ...(source && movement.sourceAdmissionId === undefined ? { referralSourceAdmissionId: source.id } : {}),
           overrides: pullOverrides(movement, restoreUnit, admissionsExcludingOwn, event, false),
           stage: "pulled",
@@ -217,7 +250,7 @@ export function reducePlacementEvent(
           allocatedBed: movement.allocatedBed ?? held.id,
           stageChanges: [
             ...movement.stageChanges,
-            { at: event.now, from: movement.stage, to: "pulled", by: event.role },
+            { at: event.now, from: movement.stage, to: "pulled", by: event.role, ...restoredHoldUp.kept },
           ],
         };
         decision.outcome = "accepted";
@@ -434,9 +467,11 @@ export function reducePlacementEvent(
         stepDownCandidate: false,
       };
 
+      const holdUp = holdUpClearedByPull(movement, STAGE_TRANSITION_BLOCKERS);
       const updatedMovement: Movement = {
         ...movement,
         ...(source && movement.sourceAdmissionId === undefined ? { referralSourceAdmissionId: source.id } : {}),
+        blocker: holdUp.blocker,
         stage: "pulled",
         waitlistedUnitIds: undefined,
         pullExpiresAt: event.now + pullHoldMinutesFor(state, movement, event.unitId),
@@ -445,7 +480,10 @@ export function reducePlacementEvent(
         // The join `RELEASE_PULL` needs to undo exactly this record, and `PATIENT_ARRIVED` needs to
         // mark exactly this one as having arrived. See `Movement.admissionId`.
         admissionId: admission.id,
-        stageChanges: [...movement.stageChanges, { at: event.now, from: movement.stage, to: "pulled", by: event.role }],
+        stageChanges: [
+          ...movement.stageChanges,
+          { at: event.now, from: movement.stage, to: "pulled", by: event.role, ...holdUp.kept },
+        ],
         overrides: pullOverrides(movement, unit, state.admissions, event, true, bedKindTaken),
       };
       const withUnit = replaceUnit(state, unit.id, updatedUnit);
@@ -459,7 +497,20 @@ export function reducePlacementEvent(
       decision.outcome = "accepted";
       decision.reasonCode = "none";
       decision.overrideFactRecorded = updatedMovement.overrides.length > movement.overrides.length;
-      return replaceMovement(withPerson, movement.id, updatedMovement);
+      const pulled = replaceMovement(withPerson, movement.id, updatedMovement);
+      // FR-21 (D-790): a ward's own pull is told to the coordinator, and to the ED holding the patient.
+      if (event.role !== "ward") return pulled;
+      const sentence = `${unit.name} pulled a bed for ${movement.id}.`;
+      const about = { movementId: movement.id, unitId: unit.id };
+      const count = state.notices.length;
+      const referrer = sendingDeskOf(movement, movementSourceAdmission(state, movement)?.unitId);
+      return appendNotices(pulled, [
+        makeNotice(event.now, count, "bed_pulled_coordinator", { role: "coordinator" }, about, sentence),
+        // A patient already in another ward's bed is not held by an ED.
+        ...(referrer?.role === "ed" && !source
+          ? [makeNotice(event.now, count + 1, "bed_pulled_ed", referrer, about, sentence)]
+          : []),
+      ]);
     }
 
     case "EXTEND_PULL": {
@@ -570,6 +621,9 @@ export function reducePlacementEvent(
          */
         return reject(state, event, `RELEASE_PULL reason must be chosen from RELEASE_PULL_REASONS`);
       }
+      if (releasePullReasonTooEarly(event.reason, movement, event.now)) {
+        return reject(state, event, PULL_TIME_NOT_RUN_OUT_REASON);
+      }
       if (!movement.acceptedUnitId) {
         return reject(state, event, `movement ${movement.id} has no accepted unit with a bed pulled`);
       }
@@ -592,15 +646,19 @@ export function reducePlacementEvent(
       // Never closes the movement, never clears `legalForm`, never touches `referredUnitIds` —
       // the patient survives and keeps their acceptance; only the pull itself unwinds. D-262 is the
       // one exception: the Undo of a one-tap pull also ends the journey that same tap started.
-      const endsJourney = event.endsStartedJourney === true && event.expectedPull !== undefined;
+      // PJ-02: a ward to ward transfer's journey is open only while its bed is pulled.
+      const transfer = isWardTransferJourney(movement, state.referrals);
+      const endsJourney = transfer || (event.endsStartedJourney === true && event.expectedPull !== undefined);
       const released: Movement = {
         ...movement,
         stage: "accepted_awaiting_bed",
         referralSourceAdmissionId: undefined,
         // Restate the blocker as at first acceptance: once the bed is given back, a
         // transport-provider sentence is false. A standing job is flagged by `orphanedTransport`,
-        // not here.
-        blocker: STAGE_TRANSITION_BLOCKERS.accepted,
+        // not here. FE-24: an Undo of the pull puts back the note that pull cleared.
+        blocker:
+          (event.expectedPull && movement.stageChanges[event.expectedPull.stageIndex]?.clearedHoldUp) ??
+          STAGE_TRANSITION_BLOCKERS.accepted,
         pullExpiresAt: undefined,
         allocatedBed: undefined,
         heldBedNumber: undefined,
@@ -624,21 +682,46 @@ export function reducePlacementEvent(
             closure: {
               at: event.now,
               outcome: "did_not_proceed",
-              reason: "Bed pull undone; the journey did not start",
+              reason:
+                transfer && event.expectedPull === undefined
+                  ? "Bed pull released; the transfer waits for a bed"
+                  : "Bed pull undone; the journey did not start",
             },
           }
         : released;
       const next = replaceMovement(withoutPhantom, movement.id, updatedMovement);
       // Addendum §1.3: "a referrer not told goes on believing a bed is coming."
+      const reasonText = event.reason.replace(/_/g, " ");
+      const sender = sendingDeskOf(movement, movementSourceAdmission(state, movement)?.unitId);
       return appendNotices(next, [
-        makeNotice(
-          event.now,
-          state.notices.length,
-          "bed_pull_released",
-          referrerOf(state, movement, movementSourceAdmission),
-          { movementId: movement.id, unitId: unit.id },
-          `${unit.name} released the bed it had pulled for ${movement.id} (${event.reason.replace(/_/g, " ")}).`,
-        ),
+        ...(sender
+          ? [
+              makeNotice(
+                event.now,
+                state.notices.length,
+                "bed_pull_released",
+                sender,
+                { movementId: movement.id, unitId: unit.id },
+                // Q40 (D-679): the coordinator can release a ward's bed, so the desk that did is named.
+                event.role === "ward"
+                  ? `${unit.name} released the bed it had pulled for ${movement.id} (${reasonText}).`
+                  : `The coordinator released the bed pulled at ${unit.name} for ${movement.id} (${reasonText}).`,
+              ),
+            ]
+          : []),
+        // Q40 (D-679): the ward is told when another desk releases the bed it held.
+        ...(event.role === "ward"
+          ? []
+          : [
+              makeNotice(
+                event.now,
+                state.notices.length + 1,
+                "held_bed_released_ward",
+                { role: "ward", placeId: unit.id },
+                { movementId: movement.id, unitId: unit.id },
+                `The coordinator released the bed pulled here for ${movement.id} (${reasonText}).`,
+              ),
+            ]),
       ]);
     }
 
@@ -713,7 +796,19 @@ export function reducePlacementEvent(
               : "Pulled bed released",
         },
       };
-      return replaceMovement(withoutHeldBed, movement.id, released);
+      const next = replaceMovement(withoutHeldBed, movement.id, released);
+      // Q40 (D-679): the ward is told when another desk releases the bed it held.
+      if (event.role === "ward" || movement.acceptedUnitId === undefined) return next;
+      return appendNotices(next, [
+        makeNotice(
+          event.now,
+          state.notices.length,
+          "held_bed_released_ward",
+          { role: "ward", placeId: movement.acceptedUnitId },
+          { movementId: movement.id, unitId: movement.acceptedUnitId },
+          `The bed held here for ${movement.id} was released by the ${event.role === "ed" ? "emergency department" : "coordinator"}. The patient is not coming.`,
+        ),
+      ]);
     }
 
     /** Item 29 (T4a) / OA-29: release a bed left held by a diversion. */
@@ -794,6 +889,10 @@ export function reducePlacementEvent(
       if (!MOVEMENT_STAGES.includes(event.to)) {
         return reject(state, event, `STEP_BACK_STAGE target must be chosen from MOVEMENT_STAGES`);
       }
+      // PJ-02: the sending stay has ended, so an earlier stage would describe somebody still on that ward.
+      if (movement.sendingWardLeftAt !== undefined) {
+        return reject(state, event, "The patient has left the sending ward, so this transfer cannot be stepped back");
+      }
       const fromIndex = MOVEMENT_STAGES.indexOf(movement.stage);
       const toIndex = MOVEMENT_STAGES.indexOf(event.to);
       if (toIndex >= fromIndex) {
@@ -863,6 +962,9 @@ export function reducePlacementEvent(
       if (!RELEASE_PULL_REASONS.includes(event.reason)) {
         return reject(state, event, `RELEASE_AND_REOPEN_SEARCH reason must be chosen from RELEASE_PULL_REASONS`);
       }
+      if (releasePullReasonTooEarly(event.reason, movement, event.now)) {
+        return reject(state, event, PULL_TIME_NOT_RUN_OUT_REASON);
+      }
       if (event.role === "ward" && event.actingUnitId !== movement.acceptedUnitId) {
         return reject(
           state,
@@ -870,10 +972,16 @@ export function reducePlacementEvent(
           `RELEASE_AND_REOPEN_SEARCH was raised acting as unit ${event.actingUnitId} but movement ${movement.id}'s bed is at ${movement.acceptedUnitId}`,
         );
       }
-      const withoutPhantom = withoutReferralBedHold(releasePulledBedAndAdmission(state, movement, event.now), movement);
+      // Q39 (D-678): the ward's yes is taken back on the referral too, or the ward still reads "Pull the bed".
+      const withoutPhantom = withReferralAcceptanceReopened(
+        withoutReferralBedHold(releasePulledBedAndAdmission(state, movement, event.now), movement),
+        movement,
+        event.now,
+      );
       // A stepped-back movement keeps its bed and admission at `accepted_awaiting_bed` (same rule
       // as `releasePulledBedAndAdmission`).
       const heldBed = movement.stage === "pulled" || movement.admissionId !== undefined;
+      const transfer = isWardTransferJourney(movement, state.referrals);
       const releasedUnitId = movement.acceptedUnitId;
       const updatedMovement: Movement = {
         ...movement,
@@ -891,40 +999,51 @@ export function reducePlacementEvent(
         blocker: STAGE_TRANSITION_BLOCKERS.wardRequestWithdrawn,
         unwinds: [
           ...movement.unwinds,
-          // From accepted_awaiting_bed no bed was ever held: this undoes the ward's acceptance, not a pull.
-          {
-            at: event.now,
-            kind: heldBed ? "pull_released" : "acceptance_withdrawn",
-            by: event.role,
-            reason: event.reason,
-            // Name the former accepting ward: `acceptedUnitId` is cleared in this same update.
-            ...(releasedUnitId !== undefined ? { unitId: releasedUnitId } : {}),
-          },
+          // The ward's acceptance is always undone; a held bed is released as well, and both facts are kept.
+          ...(heldBed ? (["pull_released", "acceptance_withdrawn"] as const) : (["acceptance_withdrawn"] as const)).map(
+            (kind) => ({
+              at: event.now,
+              kind,
+              by: event.role,
+              reason: event.reason,
+              // Name the former accepting ward: `acceptedUnitId` is cleared in this same update.
+              ...(releasedUnitId !== undefined ? { unitId: releasedUnitId } : {}),
+            }),
+          ),
         ],
         stageChanges: [
           ...movement.stageChanges,
           { at: event.now, from: movement.stage, to: "placement_requested", by: event.role, reason: event.reason },
         ],
+        ...(transfer ? endedTransferJourney(event.now, "Bed released and search reopened") : {}),
       };
-      const next = replaceMovement(withoutPhantom, movement.id, updatedMovement);
+      const next = replaceMovement(
+        // PJ-02: a transfer is searched for on its referral, so that ward's answer goes back to waiting.
+        transfer ? withTransferAnswerReopened(withoutPhantom, movement, event.now) : withoutPhantom,
+        movement.id,
+        updatedMovement,
+      );
       const reasonText = event.reason.replace(/_/g, " ");
       // Clinical owner ruling, 14 Oct 2026: the ED is ALWAYS notified, whether a bed was released
       // or only an acceptance was withdrawn.
-      const notices = [
-        makeNotice(
-          event.now,
-          state.notices.length,
-          heldBed ? "bed_pull_released" : "acceptance_withdrawn_referrer",
-          referrerOf(state, movement, movementSourceAdmission),
-          { movementId: movement.id, unitId: releasedUnitId },
-          heldBed
-            ? `Bed released and search reopened for ${movement.id} (${reasonText}).`
-            : `Acceptance withdrawn and search reopened for ${movement.id} (${reasonText}).`,
-        ),
-      ];
-      // No bed was held: the accepting ward is told its acceptance was released when someone else
-      // (the coordinator) made that call (main's ruling, 2026-10-13 22:13 AWST).
-      if (!heldBed && releasedUnitId !== undefined && event.role !== "ward") {
+      const sender = sendingDeskOf(movement, movementSourceAdmission(state, movement)?.unitId);
+      const notices = sender
+        ? [
+            makeNotice(
+              event.now,
+              state.notices.length,
+              heldBed ? "bed_pull_released" : "acceptance_withdrawn_referrer",
+              sender,
+              { movementId: movement.id, unitId: releasedUnitId },
+              heldBed
+                ? `Bed released and search reopened for ${movement.id} (${reasonText}).`
+                : `Acceptance withdrawn and search reopened for ${movement.id} (${reasonText}).`,
+            ),
+          ]
+        : [];
+      // The accepting ward is told when someone else (the coordinator) made that call (main's ruling,
+      // 2026-10-13 22:13 AWST), and since Q39 (D-678) also when it had pulled a bed.
+      if (releasedUnitId !== undefined && event.role !== "ward") {
         notices.push(
           makeNotice(
             event.now,
@@ -932,7 +1051,9 @@ export function reducePlacementEvent(
             "acceptance_withdrawn_ward",
             { role: "ward", placeId: releasedUnitId },
             { movementId: movement.id, unitId: releasedUnitId },
-            `The acceptance for ${movement.id} was released and the search reopened (${reasonText}).`,
+            heldBed
+              ? `The coordinator reopened the search for ${movement.id} (${reasonText}). This ward's acceptance was taken back and its pulled bed released.`
+              : `The acceptance for ${movement.id} was released and the search reopened (${reasonText}).`,
           ),
         );
       }
@@ -951,19 +1072,4 @@ function pullHoldMinutesFor(state: WardFlowState, movement: Movement, unitId: st
     movement.acceptedAt === movement.extendedHoldAt &&
     movement.acceptedUnitId === unitId;
   return state.configuration.pullHoldMinutes + (extended ? EXTRA_TRAVEL_HOLD_MINUTES : 0);
-}
-
-/** D-76: the referrer told about a released bed is the origin ED, or the referring community team. */
-function referrerOf(
-  state: WardFlowState,
-  movement: Movement,
-  sourceAdmission: PlacementEventHelpers["movementSourceAdmission"],
-) {
-  if (movement.sourceAdmissionId !== undefined) {
-    return { role: "ward" as const, placeId: sourceAdmission(state, movement)?.unitId };
-  }
-  const team = movement.originCommunity?.teamName;
-  return team === undefined
-    ? { role: "ed" as const, placeId: movement.originEdId }
-    : { role: "community" as const, placeId: communityTeamSlug(team) };
 }

@@ -291,9 +291,7 @@ export const PLACE_RULES: readonly PlaceRule[] = [
         // The stay a journey leaves names its sender before the referral does: a repatriation keeps the
         // referral that brought the patient in (review on PR #617).
         const sendingWard =
-          movementSourceAdmission(state, movement)?.unitId ??
-          referral?.originUnitId ??
-          (movement as { originUnitId?: string }).originUnitId;
+          movementSourceAdmission(state, movement)?.unitId ?? referral?.originUnitId ?? movement.originUnitId;
         if (!sendingWard || !unitInScope(scope, sendingWard, places)) return OUTSIDE_PLACE;
       }
       if (
@@ -429,6 +427,20 @@ export const PLACE_RULES: readonly PlaceRule[] = [
       !registrationIsInScope(command.registrationScope, access, places)
         ? OUTSIDE_PLACE
         : null,
+    fixed: false,
+  },
+  {
+    // R2-14-6 (Josh, 26 Dec 2026): away from the coordinator, only the desk that recorded the person
+    // corrects their identity details. The command names that desk, which must be this one, and the
+    // reducer holds it to the desk on the record.
+    id: "correct-identity-recording-desk",
+    types: ["CORRECT_PATIENT_IDENTITY"],
+    check: ({ access, command, places, state }) =>
+      access.role === "coordinator" ||
+      (isPatientRegistrationScope(command.registrationScope, state.units) &&
+        registrationIsInScope(command.registrationScope, access, places))
+        ? null
+        : OUTSIDE_PLACE,
     fixed: false,
   },
   {

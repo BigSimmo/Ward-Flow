@@ -88,13 +88,21 @@ describe("community team: referrals it sent", () => {
     const projected = communitySentReferral(accepted);
     expect(projected?.state).toBe("accepted");
     expect(projected?.addressings).toEqual([
-      { destination: ward(WARD_A), state: "accepted", answer: "Accepted." },
+      { destination: ward(WARD_A), state: "accepted", answer: "Accepted.", open: false },
       {
         destination: ward("rph-adult-secure"),
         state: "cancelled",
         answer: "Cancelled — this referral was accepted somewhere else.",
+        open: false,
       },
     ]);
+  });
+
+  it("never carries a decline reason", () => {
+    const declined = withAnswers(sentReferral(TEAM.name), [
+      { destination: ward(WARD_A), state: "declined", decidedAt: NOW_ANCHOR, declineReason: "no_suitable_bed" },
+    ]);
+    expect(communitySentReferral(declined)?.addressings[0]?.answer).toBe("Declined.");
   });
 
   it("carries no field beyond what the sending team may read", () => {
@@ -102,6 +110,7 @@ describe("community team: referrals it sent", () => {
     expect(Object.keys(projected ?? {}).sort()).toEqual([
       "addressings",
       "id",
+      "outcome",
       "patientId",
       "raisedAt",
       "sendingTeamName",
@@ -113,7 +122,7 @@ describe("community team: referrals it sent", () => {
 
 /** D-77 group A: the Sent tab's columns and filters, in the words the team reads. */
 describe("community team: the Sent tab's wording", () => {
-  const UNITS = seedWardFlowState().units;
+  const DAY_ZERO = new Date("2026-12-25T16:00:00Z");
   const secureWard = { ...ward("rph-adult-secure"), secureBedNeeded: true };
   const project = (destinations: ReferralAddressing[]) =>
     communitySentReferral(withAnswers(sentReferral(TEAM.name), destinations))!;
@@ -124,11 +133,11 @@ describe("community team: the Sent tab's wording", () => {
       { destination: secureWard, state: "queued" },
     ]);
     expect(sentAskedFor(sent)).toBe("Ward bed and Ward bed, locked");
-    expect(sentToLine(sent, UNITS)).toBe("Asked 2 wards");
+    expect(sentToLine(sent)).toBe("Asked 2 wards");
   });
 
   it("names the one place when only one was asked, never by its id", () => {
-    const line = sentToLine(project([{ destination: ward(WARD_A), state: "queued" }]), UNITS);
+    const line = sentToLine(project([{ destination: ward(WARD_A), state: "queued" }]));
     expect(line).toMatch(/^Asked /);
     expect(line).not.toContain(WARD_A);
   });
@@ -142,14 +151,14 @@ describe("community team: the Sent tab's wording", () => {
     const accepted = project([{ destination: ward(WARD_A), state: "accepted", decidedAt: NOW_ANCHOR }]);
     const declined = project([{ destination: ward(WARD_A), state: "declined", decidedAt: NOW_ANCHOR }]);
 
-    expect(sentAnswer(waiting, UNITS)).toEqual({ text: "Waiting for an answer.", tone: "waiting" });
-    expect(sentAnswer(partDeclined, UNITS)).toEqual({
-      text: "Declined by 1. Waiting for the others.",
+    expect(sentAnswer(waiting, DAY_ZERO)).toEqual({ text: "Waiting on a ward.", tone: "waiting" });
+    expect(sentAnswer(partDeclined, DAY_ZERO)).toEqual({
+      text: "Declined by 1. Waiting on a ward.",
       tone: "declined",
     });
-    expect(sentAnswer(accepted, UNITS).tone).toBe("accepted");
-    expect(sentAnswer(accepted, UNITS).text).toMatch(/ accepted\.$/);
-    expect(sentAnswer(declined, UNITS)).toEqual({ text: "Declined everywhere it was sent.", tone: "declined" });
+    // PJ-06: what happened and its date, never which ward or why.
+    expect(sentAnswer(accepted, DAY_ZERO)).toEqual({ text: "Accepted 26 Dec.", tone: "accepted" });
+    expect(sentAnswer(declined, DAY_ZERO)).toEqual({ text: "Declined 26 Dec.", tone: "declined" });
 
     // A community team's acceptance does not settle the referral while a ward is still open, so the
     // answer and the filters agree that it is waiting.
@@ -161,7 +170,7 @@ describe("community team: the Sent tab's wording", () => {
       },
       { destination: ward(WARD_A), state: "queued" },
     ]);
-    expect(sentAnswer(teamAcceptedWardOpen, UNITS)).toEqual({ text: "Waiting for an answer.", tone: "waiting" });
+    expect(sentAnswer(teamAcceptedWardOpen, DAY_ZERO)).toEqual({ text: "Waiting on a ward.", tone: "waiting" });
     expect(sentMatches(teamAcceptedWardOpen, "waiting")).toBe(true);
 
     const all = [waiting, partDeclined, accepted, declined];

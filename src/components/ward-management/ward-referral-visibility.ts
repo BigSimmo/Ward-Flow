@@ -3,6 +3,7 @@ import type {
   Cohort,
   CommunityDeclineReason,
   HomeRegion,
+  Movement,
   Referral,
   ReferralAddressing,
   ReferralAddressingState,
@@ -18,7 +19,11 @@ import type {
   WardAddressing,
 } from "@/components/ward-management/ward-model";
 import {
+  acceptedAddressing,
+  isAwaitingAnswer,
   referralAddressingStateLabel,
+  referralClosedByEd,
+  referralDecidedAt,
   referralState,
   referralWithdrawn,
 } from "@/components/ward-management/ward-referrals";
@@ -739,21 +744,22 @@ export function communityScopedReferrals(referrals: Referral[]): CommunityScoped
 }
 
 /** One place a community team's own referral went, and that place's answer, as the sending team
- *  may read it. The sender chose every place itself (D-74 item 2), so it reads the place as it
- *  addressed it. The team page words the rest (`community-sent-referrals.ts`), which keeps this
+ *  may read it. A ward is never named (Q26, D-657); any other place reads as the team addressed it. The team page words the rest (`community-sent-referrals.ts`), which keeps this
  *  projection, loaded on every page by the provider, small. */
 export type CommunitySentAddressing = {
   destination: ReferralDestination;
   state: ReferralAddressingState;
-  /** That place's answer in words, from `referralAddressingStateLabel`. */
+  /** That place's answer in words, never with a decline reason (PJ-06). */
   answer: string;
+  /** Still to answer: not answered, and not withdrawn by the team that sent it (FE-37). */
+  open: boolean;
 };
 
 /**
  * D-74 item 2 (fix plan item 17): a referral as the community team that SENT it may see it.
  *
- * FD-23 limits what a RECEIVING ward or team sees of somewhere else. The sender is not receiving: it
- * picked every place on the list, so it sees each one and its answer. It still sees no referral
+ * FD-23 limits what a RECEIVING ward or team sees of somewhere else. The sender is not receiving, so
+ * it sees each place's answer, with no ward name and no reason (Q26, D-657). It still sees no referral
  * another team sent, and that filtering is the caller's (`referralsSentByTeam`), because this
  * module takes no viewer. Field by field, like every projection here, except that each place is
  * copied whole: the sending team wrote it.
@@ -765,15 +771,79 @@ export type CommunitySentReferral = {
   sendingTeamName: string;
   state: ReferralState;
   withdrawn: boolean;
+  outcome: CommunitySentOutcome;
   addressings: CommunitySentAddressing[];
 };
+
+/**
+ * PJ-06 (Q26, D-497 item 2): how the referral ended up, as a word and a date. It names no ward and
+ * carries no reason, clinical detail or absence. `closed` is an ED review that ED closed itself.
+ */
+export type CommunitySentOutcome = {
+  kind: "waiting" | "accepted" | "declined" | "admitted" | "closed";
+  at?: Instant;
+};
+
+/** The journey that carries this referral on, such as a bed request its ED raised: the open one, or
+ *  one that ended in an admission. One that did not proceed carries nothing. */
+function journeyFor(referral: Referral, movements: readonly Movement[]): Movement | undefined {
+  const linked = movements.filter((movement) => movement.referralId === referral.id);
+  return (
+    linked.find((movement) => movement.closure?.outcome === "arrived" || movement.stage === "arrived") ??
+    linked.find((movement) => !movement.closure)
+  );
+}
+
+/**
+ * The copy of its own referral a community team is sent (`communitySenderReferral`), with the answer
+ * already worked out from records the team is not sent. Never saved, so it is not on `Referral`.
+ */
+export type CommunitySenderCopy = Referral & { sentOutcome?: CommunitySentOutcome };
+
+export function sentOutcome(referral: CommunitySenderCopy, movements: readonly Movement[]): CommunitySentOutcome {
+  if (referral.sentOutcome) return referral.sentOutcome;
+  const journey = journeyFor(referral, movements);
+  if (journey) {
+    if (journey.closure || journey.stage === "arrived")
+      return {
+        kind: "admitted",
+        at:
+          journey.transport?.arrivedAt ??
+          journey.closure?.at ??
+          journey.stageChanges.find((change) => change.to === "arrived")?.at,
+      };
+    if (journey.acceptedUnitId) return { kind: "accepted", at: journey.acceptedAt };
+    // A ward the team asked itself may answer the referral while the journey is still asking.
+    const wardLines = referral.destinations.filter(({ destination }) => destination.kind === "psychiatric_ward");
+    const wardYes = wardLines.find(({ state }) => state === "accepted");
+    if (wardYes) return { kind: "accepted", at: wardYes.decidedAt };
+    if (wardLines.some(isAwaitingAnswer)) return { kind: "waiting" };
+    const stillAsked = journey.referredUnitIds.length + (journey.waitlistedUnitIds?.length ?? 0) > 0;
+    if (stillAsked || journey.declines.length === 0) return { kind: "waiting" };
+    return { kind: "declined", at: Math.max(...journey.declines.map((decline) => decline.at)) };
+  }
+  const state = referralState(referral);
+  if (state === "accepted") return { kind: state, at: acceptedAddressing(referral)?.decidedAt };
+  if (state === "declined") return { kind: state, at: referralDecidedAt(referral) };
+  return referralClosedByEd(referral) ? { kind: "closed", at: referralDecidedAt(referral) } : { kind: "waiting" };
+}
+
+/** A place's answer without the reason for a no, or what the ED did next (PJ-06). */
+function sentPlaceAnswer(addressing: ReferralAddressing): string {
+  if (addressing.state === "declined") return "Declined.";
+  if (addressing.closedByEd !== undefined) return "Closed.";
+  return referralAddressingStateLabel(addressing);
+}
 
 /** Every referral a community team is recorded as having sent, sender-scoped, and how many community
  *  referrals record no sending team (a count only, never guessed onto a team). Which team's they are
  *  is the caller's filter, as everywhere in this module. */
 export type CommunitySentView = { sent: CommunitySentReferral[]; unattributed: number };
 
-export function communitySentView(referrals: readonly Referral[]): CommunitySentView {
+export function communitySentView(
+  referrals: readonly Referral[],
+  movements: readonly Movement[] = [],
+): CommunitySentView {
   const sent: CommunitySentReferral[] = [];
   let unattributed = 0;
   for (const referral of referrals) {
@@ -788,10 +858,12 @@ export function communitySentView(referrals: readonly Referral[]): CommunitySent
         sendingTeamName: referral.sendingTeamName,
         state: referralState(referral),
         withdrawn: referralWithdrawn(referral),
+        outcome: sentOutcome(referral, movements),
         addressings: referral.destinations.map((addressing) => ({
           destination: addressing.destination,
           state: addressing.state,
-          answer: referralAddressingStateLabel(addressing),
+          answer: sentPlaceAnswer(addressing),
+          open: isAwaitingAnswer(addressing),
         })),
       });
   }

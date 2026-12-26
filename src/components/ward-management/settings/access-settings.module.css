@@ -129,6 +129,8 @@
 
 .siteFeatures {
   display: grid;
+  gap: var(--wf-s-3);
+  align-content: start;
   min-width: 0;
 }
 

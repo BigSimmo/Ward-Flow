@@ -1,12 +1,13 @@
 "use client";
 
+import { WARDS_DIFFER_NOTE } from "@/components/ward-management/statistics/ward-case-mix-note";
 import type { ExecutiveReportingFoundation } from "./executive-statistics-contract";
 import type { StatisticsFigure } from "./statistics-absence";
 import type { Unit } from "../ward-model";
 
 import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeftRight, ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
 
 import {
   BarList,
@@ -45,18 +46,16 @@ import type { HealthService } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 
 import { admissionStagePosition } from "./statistics-derivations";
-import { HeroTool } from "./statistics-hero-tools";
 import { useBrowseAside, useBrowseEmbedded } from "./statistics-browse-slot";
 import { StatCard, StatisticsPage, useStatisticsLive } from "./statistics-hero";
 import { HeldBackLine, everyCountHeld } from "./statistics-count-list";
-import { STATISTICS_COMPARE_HREF, statisticsSectionById } from "./statistics-sections";
+import { statisticsSectionById } from "./statistics-sections";
 import { ServiceDot } from "./statistics-services-index";
 import { PhoneBody, PhoneDotKey, PhoneFullBar, PhoneList, phoneBodyStyles as phone } from "./statistics-phone-parts";
 import styles from "./statistics-v6.module.css";
 import index from "./statistics-index.module.css";
 import list from "./statistics-wards-list.module.css";
 import { useExecutiveStatistics, useExecutiveStatisticsControl } from "./executive-statistics-context";
-import { useCanOpenHref } from "../shell/ward-access";
 import {
   Bars,
   Foot,
@@ -246,7 +245,6 @@ function WardsIndexView({
   releasedBlockedTotal?: StatisticsCount;
 }) {
   // Compare is offered only to a desk that may open it (access audit, 31 Oct 2026).
-  const canCompare = useCanOpenHref()(STATISTICS_COMPARE_HREF);
   const section = statisticsSectionById("units");
   if (!section) throw new Error("statistics-sections.ts no longer defines the units section");
   const shown = (count: StatisticsCount) => statisticsCountText(count);
@@ -386,21 +384,25 @@ function WardsIndexView({
           />
         </div>
       )}
-      {!blockedHeld && blockedRows.length > FIRST_ROWS ? (
+      {!blockedHeld && blockedRows.length > 0 ? (
         <Foot
           link={
-            <button
-              type="button"
-              className={redesign.link}
-              aria-expanded={blockedAll}
-              onClick={() => setBlockedAll((all) => !all)}
-            >
-              {blockedAll ? "Show fewer" : `Show all ${blockedRows.length}`}
-              <ChevronRight size={14} aria-hidden="true" />
-            </button>
+            blockedRows.length > FIRST_ROWS ? (
+              <button
+                type="button"
+                className={redesign.link}
+                aria-expanded={blockedAll}
+                onClick={() => setBlockedAll((all) => !all)}
+              >
+                {blockedAll ? "Show fewer" : `Show all ${blockedRows.length}`}
+                <ChevronRight size={14} aria-hidden="true" />
+              </button>
+            ) : null
           }
         >
-          {`Showing ${blockedAll ? blockedRows.length : FIRST_ROWS} of ${blockedRows.length} wards`}
+          {blockedRows.length > FIRST_ROWS
+            ? `Showing ${blockedAll ? blockedRows.length : FIRST_ROWS} of ${blockedRows.length} wards · ${WARDS_DIFFER_NOTE}`
+            : WARDS_DIFFER_NOTE}
         </Foot>
       ) : null}
     </StatCard>
@@ -417,17 +419,6 @@ function WardsIndexView({
       now={now}
       paused={paused}
       onTogglePause={togglePause ?? undefined}
-      tools={
-        canCompare ? (
-          <HeroTool
-            href={STATISTICS_COMPARE_HREF}
-            icon={<ArrowLeftRight size={14} aria-hidden="true" />}
-            testId="ward-statistics-wards-compare"
-          >
-            Compare wards
-          </HeroTool>
-        ) : undefined
-      }
       phone={{
         // the title names the page, as on desktop. It said "14 wards over 85%", the same
         // fact as the Over 85% figure under it, which stays because it is the phone's highlight toggle.
@@ -569,7 +560,7 @@ function WardsIndexView({
           </PhoneList>
           {moreButton}
           <PhoneDotKey testId="ward-statistics-wards-dot-key">
-            {`Amber dot: ${BED_ALERT_THRESHOLD_PERCENT}% or more of beds in use`}
+            {`Amber dot: ${BED_ALERT_THRESHOLD_PERCENT}% or more of beds in use. ${WARDS_DIFFER_NOTE}`}
           </PhoneDotKey>
         </PhoneBody>
       ) : (
@@ -719,7 +710,7 @@ function WardsIndexView({
                   ) : null
                 }
               >
-                Ready leaves out beds being made ready · stays count whole days since arrival
+                Ready leaves out beds being made ready · stays count whole days since arrival · {WARDS_DIFFER_NOTE}
               </Foot>
             </StatCard>
           )}
@@ -759,7 +750,7 @@ function WardsIndexView({
                   ) : null
                 }
               >
-                From each person’s recorded arrival
+                From each person’s recorded arrival · {WARDS_DIFFER_NOTE}
               </Foot>
             </StatCard>
 
@@ -799,6 +790,8 @@ type WardMeasures = Omit<PublicWard["statistics"], CountStatistics> & {
     missed: StatisticsCount;
     moved: StatisticsCount;
     consideredCount: StatisticsCount;
+    /** R2-42-03: left by the date, but when it moved is not recorded. Operational desks only. */
+    moveTimeUnknown?: number;
   };
 };
 export type ReadyView = {

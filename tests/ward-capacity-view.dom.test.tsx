@@ -247,7 +247,7 @@ describe("ward capacity board", () => {
    * specialling halves stay parked, because nothing reachable shows either of them.**
    */
   // D-189 items 6 and 8(a) kept Yes or No off this row. D-209 item 9 (Josh, 14 Nov 2026): it now reads
-  // the Chief Psychiatrist register (7 Sep 2026), whatever the sample flag says.
+  // the Chief Psychiatrist register (7 Sept 2026), whatever the sample flag says.
   it("reads each ward's involuntary admissions from the register, whatever the sample flag says", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
@@ -256,10 +256,10 @@ describe("ward capacity board", () => {
     );
 
     expect(drawerFact(openWardDrawer("sjgs-adult-secure"), "Involuntary admissions")).toBe(
-      "Not on the authorised register (7 Sep 2026)",
+      "Not on the authorised register (7 Sept 2026)",
     );
     expect(drawerFact(openWardDrawer("scgh-adult-open"), "Involuntary admissions")).toBe(
-      "Authorised for the hospital (Chief Psychiatrist register, 7 Sep 2026), ward not checked",
+      "Authorised for the hospital (Chief Psychiatrist register, 7 Sept 2026), ward not checked",
     );
     expect(drawerFact(openWardDrawer("scgh-older-adult"), "Involuntary admissions")).toBe("Not stated");
   });

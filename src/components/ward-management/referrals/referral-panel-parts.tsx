@@ -17,6 +17,7 @@ import {
 } from "@/components/ward-management/ward-operational-defaults";
 import { isOverdue, wardArm } from "./referral-board-parts";
 import { demographicLabel } from "./referral-board-model";
+import { ReferralAlsoOpen } from "./referral-also-open";
 import { ReferralWorkedOn } from "./referral-worked-on-note";
 import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
 import { referralPresentation } from "@/components/ward-management/ward-partial-view-presenters";
@@ -39,7 +40,8 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
   const summary = sender.referralFor(referral);
   const presentation = referralPresentation(referral, summary);
   if (presentation.kind === "unavailable") return <p role="status">Referral progress unavailable.</p>;
-  const settled = summary !== undefined && (presentation.state !== "queued" || presentation.withdrawn);
+  const settled =
+    summary !== undefined && (presentation.state !== "queued" || presentation.withdrawn || presentation.closed);
   const base = referralClocks(
     referral,
     settled ? (presentation.decidedAt ?? referral.triagedAt ?? referral.raisedAt) : now,
@@ -103,6 +105,7 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
           title and the Timeline tab. */}
       {/* Smart features idea 3: who has this in hand. A courtesy note; the clock keeps running. */}
       <ReferralWorkedOn referral={referral} />
+      <ReferralAlsoOpen id={referral.id} />
       {/* Item 111: the quiet receipt, "Opened by the ward 10:42". */}
       <ReferralOpenedLine
         referral={referral}

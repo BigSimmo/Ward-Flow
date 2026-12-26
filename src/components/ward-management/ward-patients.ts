@@ -1,3 +1,5 @@
+import { everyWordIsWhole, readPatientQuery } from "@/components/ward-management/ward-patient-query";
+import { TYPED_TEXT_NOT_KEPT } from "@/components/ward-management/ward-flow-demo-storage-constants";
 import { calendarDateOf, perthCalendarDay, type Instant } from "@/components/ward-management/ward-clock";
 import {
   OLDER_ADULT_AGE_BAND_FROM_YEARS,
@@ -202,6 +204,8 @@ export type Patient = {
    * Absent on every seeded patient and on any patient saved before this field existed.
    */
   addedAt?: Instant;
+  /** R2-14-6: identity details a correction replaced, kept and marked Corrected. Absent when none. */
+  identityCorrections?: import("./ward-corrections").IdentityCorrection[];
   /**
    * Care plans (Josh, 9 Nov 2026, care plans and safety flags thread: defaults approved). Newest
    * last; recording a new one marks the previous Current one Superseded, never deleted. An
@@ -273,6 +277,7 @@ export const PATIENT_FIELDS = [
   "communityTreatmentOrder",
   "addedAt",
   "registrationScope",
+  "identityCorrections",
   "mobilePhone",
   "otherPhone",
   "email",
@@ -527,10 +532,20 @@ function getPatientOptionalField(
   return undefined;
 }
 
+/**
+ * The recorded preferred name, shown on search rows as "Goes by" (Josh, card 27, 26 Dec 2026), or
+ * `undefined` when none is recorded, this device did not keep it, or it is the given name anyway.
+ */
+export function patientGoesBy(patient: Pick<Patient, "givenName" | "preferredName"> | undefined): string | undefined {
+  const name = patient?.preferredName?.trim();
+  return !name || name === TYPED_TEXT_NOT_KEPT || name === patient?.givenName ? undefined : name;
+}
+
 // The context argument is part of the public signature that search callers already pass; matching is
 // currently patient-record-only, so it is accepted and deliberately unused.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function findPatients(patients: readonly Patient[], query: string, _context?: PatientSearchContext): Patient[] {
+export function findPatients(patients: readonly Patient[], typed: string, _context?: PatientSearchContext): Patient[] {
+  const query = readPatientQuery(typed);
   const needle = fold(commaNameAsGivenFamily(query));
   if (needle.length === 0) return [];
   // "UM 100001" is the same UMRN as "UM100001".
@@ -545,6 +560,10 @@ export function findPatients(patients: readonly Patient[], query: string, _conte
     ) {
       return true;
     }
+    // Card 27 (26 Dec 2026): surname and first name in either order, and the recorded preferred
+    // name, by whole words only.
+    const spokenName = `${patientDisplayName(patient)} ${patientGoesBy(patient) ?? ""}`;
+    if (everyWordIsWhole(needle, foldPatientSearchHaystack(spokenName))) return true;
 
     // 2. Date of birth matching (supports DD/MM/YYYY, YYYY-MM-DD, D/M/YYYY, etc.)
     if (matchDateOfBirth(patient.dateOfBirth, query)) {
@@ -834,6 +853,7 @@ export function sameRecordNumber(left: string, right: string): boolean {
  * Whether a typed UMRN is only a placeholder word ("UMRN not recorded", "to allocate", "TBC"), which
  * is no record number. No format is enforced beyond that: the app accepts the UMRNs the wards use.
  */
+export const UMRN_PLACEHOLDER_REFUSAL = "Type the real UMRN, not a placeholder.";
 export function umrnIsPlaceholder(umrn: string): boolean {
   const letters = umrn.toLowerCase().replace(/[^a-z]/gu, "");
   if (/\d/u.test(umrn)) return false;

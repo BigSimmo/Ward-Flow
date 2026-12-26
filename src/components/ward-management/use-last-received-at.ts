@@ -1,6 +1,6 @@
 "use client";
 
-import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { lastDowntimeSyncAt } from "@/components/ward-management/reports/downtime-pack";
 
@@ -10,7 +10,7 @@ import { lastDowntimeSyncAt } from "@/components/ward-management/reports/downtim
  * under two minutes old is current, and before any reading (or on a held page) `now` stands.
  */
 export function useLastReceivedAt(now: Instant): Instant {
-  const { worldGeneration } = useWardFlowSelect("worldGeneration");
+  const worldGeneration = useOptionalWardFlowSelect("worldGeneration")?.worldGeneration;
   const last = lastDowntimeSyncAt(worldGeneration ?? null, now);
   return last !== null && now - last > 1 ? last : now;
 }

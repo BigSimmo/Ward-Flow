@@ -2,6 +2,7 @@ import { CircleAlert } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
 import {
+  overridesAllReviewed,
   overridesToReview,
   REPEAT_DECLINE_THRESHOLD,
   todaysReview,
@@ -109,6 +110,19 @@ describe("todaysReview", () => {
     expect(repeats).toHaveLength(REPEAT_DECLINE_THRESHOLD);
     const raised = todaysReview(input({ declines: repeats })).todos;
     expect(raised).toEqual([expect.objectContaining({ kind: "repeat-declines", unitId: "u1", count: 3 })]);
+    // R2-29-03: one line a ward, counting every decline today with all its reasons.
+    const withAnother = todaysReview(
+      input({ declines: [decline(D, "u1", NOW - 5, DECLINE_REASONS[1]), ...repeats] }),
+    ).todos;
+    expect(withAnother).toEqual([
+      expect.objectContaining({
+        count: 4,
+        reasons: [
+          { reason: repeats[0]!.decline.reason, count: 3 },
+          { reason: DECLINE_REASONS[1], count: 1 },
+        ],
+      }),
+    ]);
     const mixed = [...repeats.slice(0, 2), decline(D, "u1", NOW - 5, DECLINE_REASONS[1])];
     expect(todaysReview(input({ declines: mixed })).todos).toEqual([]);
   });
@@ -142,6 +156,35 @@ describe("todaysReview", () => {
     const reviews = [review("o1"), review("o1", 0, "follow-up-required", "r-o1-later")];
     const result = todaysReview(input({ auditEvents: [override("o1", NOW - 10)], auditReviews: reviews }));
     expect(overridesToReview(result.todos)).toBe(1);
+  });
+});
+
+// D-716: 7 am is not a review.
+describe("unreviewed overrides carry past the day change", () => {
+  const reviewedAt = (eventId: string, at: number) => ({ ...review(eventId), at });
+
+  it("keeps an earlier day's unreviewed override to settle, outside today's list", () => {
+    const result = todaysReview(input({ auditEvents: [override("o1", NOW - 10), override("o2", YESTERDAY)] }));
+    expect(result.todos.map((todo) => todo.id)).toEqual(["todo-override-o1", "todo-override-o2"]);
+    expect(overridesToReview(result.todos)).toBe(2);
+    expect(result.counts.override).toBe(1);
+  });
+
+  it("ticks a carried override reviewed today, and drops one reviewed on an earlier day", () => {
+    const result = todaysReview(
+      input({
+        auditEvents: [override("o1", YESTERDAY), override("o2", YESTERDAY)],
+        auditReviews: [reviewedAt("o1", NOW - 5), reviewedAt("o2", YESTERDAY + 1)],
+      }),
+    );
+    expect(result.todos).toEqual([expect.objectContaining({ id: "todo-override-o1", done: true })]);
+    expect(overridesAllReviewed(result.todos)).toBe(true);
+  });
+
+  it("claims overrides were reviewed only when one was, and none is waiting", () => {
+    expect(overridesAllReviewed([])).toBe(false);
+    const both = { auditEvents: [override("o1", NOW - 10), override("o2", YESTERDAY)], auditReviews: [review("o1")] };
+    expect(overridesAllReviewed(todaysReview(input(both)).todos)).toBe(false);
   });
 });
 

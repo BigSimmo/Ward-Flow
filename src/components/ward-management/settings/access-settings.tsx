@@ -54,6 +54,7 @@ import {
   managesAccess,
   membershipStatus,
   reviewNotes,
+  longerLiveRoles,
   sameLiveRole,
   scopeWithinScope,
   type AccessMembership,
@@ -67,7 +68,12 @@ import { UNDO_WINDOW_TOAST_MS } from "@/components/ward-management/ward-operatio
 import { MINUTES_PER_DAY, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { useUnscopedWardFlow } from "@/components/ward-management/shell/ward-access";
-import { accessPlaceLabel, placeOptions } from "@/components/ward-management/shell/ward-access-labels";
+import {
+  accessPlaceLabel,
+  accessRoleLabel,
+  placeOptions,
+  tvPlaceOptions,
+} from "@/components/ward-management/shell/ward-access-labels";
 import {
   endCover,
   giveCover,
@@ -84,10 +90,12 @@ import {
   localRevoke,
   useLocalAccessAdmin,
 } from "@/components/ward-management/shell/ward-access-admin-store";
+import { wardTvSignInOffered } from "@/components/ward-management/front-door/ward-tv-sign-in";
 import { useStepUp, type StepUpResult } from "@/components/ward-management/shell/ward-step-up";
 import { useSharedAdminSource, useSharedCoverSource } from "@/components/ward-management/settings/access-shared-source";
 import { useSettingsDeskProfile } from "@/components/ward-management/settings/settings-desk-profile";
 import { SiteFeaturesCard } from "@/components/ward-management/settings/site-features-card";
+import { SiteAuthorisationCard } from "@/components/ward-management/settings/site-authorisation-card";
 import { SharedAccessContext } from "@/components/ward-management/shell/ward-shared-access-context";
 
 import styles from "@/components/ward-management/settings/access-settings.module.css";
@@ -101,8 +109,8 @@ export function showsAccessTab(desk: WardAccess): boolean {
 type AccessAdminSource = {
   readonly memberships: readonly AccessMembership[];
   readonly requests: readonly AccessRequest[];
-  /** Who can be picked to grant to. `null` in the shared workspace, where an account id is typed. */
-  readonly people: readonly { readonly id: string; readonly label: string }[] | null;
+  /** Who can be picked to grant to: the demo staff, or the accounts the server knows (REG-286). */
+  readonly people: readonly { readonly id: string; readonly label: string; readonly access?: WardAccess | null }[];
   readonly label: (actorId: string) => string;
   /** The signed-in account. An admin cannot remove their own admin role here. */
   readonly self?: string | null;
@@ -307,7 +315,7 @@ function AccessAdminPanel() {
     source.reopen ? { run: () => guard(() => source.reopen!(request.id)), done: undone } : undefined;
   // Polish r2: the place's synthetic "(placeholder)" tag is left off; the footer says every record is synthetic.
   const place = (access: WardAccess) => accessPlaceLabel(access, units).replace(/ \(placeholder\)$/, "");
-  const describe = (access: WardAccess) => `${ACCESS_ROLE_LABELS[access.role]}, ${place(access)}`;
+  const describe = (access: WardAccess) => `${accessRoleLabel(access)}, ${place(access)}`;
   const live = source.memberships.filter((m) => membershipStatus(m, now) !== "ended");
   const [roleQuery, setRoleQuery] = useState("");
   const wanted = roleQuery.trim().toLowerCase();
@@ -395,6 +403,9 @@ function AccessAdminPanel() {
       {siteFeatures ? (
         <div className={styles.siteFeatures}>
           <SiteFeaturesCard />
+          <SiteAuthorisationCard
+            units={units.filter((unit) => scopeWithinScope({ kind: "ward", unitIds: [unit.id] }, desk.scope, places))}
+          />
         </div>
       ) : null}
 
@@ -445,7 +456,7 @@ function AccessAdminPanel() {
                     <span className={styles.name}>{source.label(m.actorId)}</span>
                     {/* Polish r2: the app's " · " meta line, not three sentences. */}
                     <span className={styles.meta}>
-                      {ACCESS_ROLE_LABELS[m.access.role]} · {place(m.access)} · ends {whenText(m.expiresAt, now)} ·{" "}
+                      {accessRoleLabel(m.access)} · {place(m.access)} · ends {whenText(m.expiresAt, now)} ·{" "}
                       {m.lastUsedAt === null ? "never used" : `used ${whenText(m.lastUsedAt, now)}`}
                     </span>
                   </span>
@@ -534,21 +545,29 @@ function GrantForm({
   // Audit (31 Oct 2026): nothing is chosen for the admin. Each field starts empty, so a role is never
   // given to whoever happened to be first in a list.
   const [person, setPerson] = useState("");
-  const [role, setRole] = useState<WardAccessRole | "">("");
-  const options = useMemo(() => (role ? placeOptions(role, units) : []), [role, units]);
+  // "tv" is not a role of its own: it is a ward role that opens one ward's TV board and nothing else (D-772).
+  const [role, setRole] = useState<WardAccessRole | "tv" | "">("");
+  const options = useMemo(
+    () => (role === "tv" ? tvPlaceOptions(units) : role ? placeOptions(role, units) : []),
+    [role, units],
+  );
   const [placeKey, setPlaceKey] = useState<string>("");
   const [days, setDays] = useState<number | null>(null);
   // A role with only one place (statewide) needs no choice.
   const place = options.find((option) => option.key === placeKey) ?? (options.length === 1 ? options[0] : undefined);
   const [sending, setSending] = useState(false);
-  const same =
+  const wanted =
     person && role && place && days !== null
-      ? sameLiveRole(
-          source.memberships,
-          { actorId: person, access: { role, scope: place.scope }, expiresAt: now + days * MINUTES_PER_DAY },
-          now,
-        )
-      : undefined;
+      ? {
+          actorId: person,
+          access: { role: role === "tv" ? "ward" : role, scope: place.scope },
+          expiresAt: now + days * MINUTES_PER_DAY,
+        }
+      : null;
+  // REG-50: a shorter end replaces the longer role, or the person would keep the later end.
+  const longer = wanted ? longerLiveRoles(source.memberships, wanted, now) : [];
+  const held = wanted ? sameLiveRole(source.memberships, wanted, now) : undefined;
+  const same = longer.length === 0 ? held : undefined;
   const missing = sending
     ? "Giving the role."
     : !person
@@ -564,31 +583,29 @@ function GrantForm({
               : undefined;
 
   return (
-    <Card data-testid="ward-access-grant">
+    <Card data-leave-form="" data-testid="ward-access-grant">
       <CardHead title="Give a role" icon={KeyRound} meta="Every role has an end date" />
       <div className={styles.form}>
         <p className={cx(styles.intro, styles.formNote)}>{note}</p>
-        <Field label={source.people ? "Person" : "Account id"}>
-          {source.people ? (
-            <Select value={person} onChange={(event) => setPerson(event.target.value)}>
-              <option value="" disabled>
-                Choose a person
+        <Field label="Person">
+          <Select value={person} onChange={(event) => setPerson(event.target.value)}>
+            <option value="" disabled>
+              {source.loading || source.people.length > 0 ? "Choose a person" : "Nobody has asked for access yet"}
+            </option>
+            {source.people.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.access
+                  ? `${option.label} · ${ACCESS_ROLE_LABELS[option.access.role]}, ${accessPlaceLabel(option.access, units)}`
+                  : option.label}
               </option>
-              {source.people.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </Select>
-          ) : (
-            <TextInput value={person} onChange={(event) => setPerson(event.target.value.trim())} autoComplete="off" />
-          )}
+            ))}
+          </Select>
         </Field>
         <Field label="Role">
           <Select
             value={role}
             onChange={(event) => {
-              setRole(event.target.value as WardAccessRole);
+              setRole(event.target.value as WardAccessRole | "tv");
               setPlaceKey("");
             }}
           >
@@ -600,6 +617,7 @@ function GrantForm({
                 {ACCESS_ROLE_LABELS[option]}
               </option>
             ))}
+            {wardTvSignInOffered() ? <option value="tv">Ward TV</option> : null}
           </Select>
         </Field>
         <Field label="Place">
@@ -633,12 +651,22 @@ function GrantForm({
           size="sm"
           disabledReason={missing}
           onClick={() => {
-            if (!place || !person || !role || days === null) return;
-            const access: WardAccess = { role, scope: place.scope };
+            if (!wanted || !place || !role) return;
             setSending(true);
             void onRun(
-              () => source.grant({ actorId: person, access, expiresAt: now + days * MINUTES_PER_DAY }),
-              `Given: ${source.label(person)}, ${ACCESS_ROLE_LABELS[role]}, ${place.label}, for ${days} days.`,
+              async () => {
+                // The new end first, so a failure part way never leaves the person with no access.
+                const refused = held ? null : await source.grant(wanted);
+                if (refused !== null) return refused;
+                for (const old of longer) {
+                  if ((await source.revoke(old.id)) !== null)
+                    return `The new end is saved, but the role ending ${whenText(old.expiresAt, now)} is still there. Remove it below.`;
+                }
+                return null;
+              },
+              longer.length > 0
+                ? `End changed: ${source.label(person)}, ${accessRoleLabel(wanted.access)}, ${place.label}, now ends in ${days} days.`
+                : `Given: ${source.label(person)}, ${accessRoleLabel(wanted.access)}, ${place.label}, for ${days} days.`,
             ).then((given) => {
               setSending(false);
               // REG-50: an empty form cannot give the same role again, nor ask before leaving the page.
@@ -747,7 +775,7 @@ function CoverPanel() {
       sameDesk(cover.recipient, desk) ||
       (desk.role === "coordinator" && scopeWithinScope(cover.scope, desk.scope, places)),
   );
-  const label = (access: WardAccess) => `${ACCESS_ROLE_LABELS[access.role]}, ${accessPlaceLabel(access, units)}`;
+  const label = (access: WardAccess) => `${accessRoleLabel(access)}, ${accessPlaceLabel(access, units)}`;
 
   const given = (refusal: string | null, done: string, change: string) => {
     setSending(false);
@@ -812,7 +840,13 @@ function CoverPanel() {
   return (
     <>
       {result}
-      <Card data-testid="ward-access-cover" data-setting="cover">
+      {/* D-768: the role to ring, never a phone number. A desk that removes roles itself is not told to. */}
+      {managesAccess(desk) ? null : (
+        <p className={styles.intro} data-testid="ward-access-end-contact">
+          To end someone&apos;s access at any hour, ring the statewide bed coordinator.
+        </p>
+      )}
+      <Card data-leave-form="" data-testid="ward-access-cover" data-setting="cover">
         <CardHead title="Give cover" icon={KeyRound} meta="One ward or one ED" />
         {givable.length === 0 ? (
           <p className={styles.empty}>This desk has no ward or ED to give cover of.</p>

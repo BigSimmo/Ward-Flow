@@ -27,6 +27,7 @@ import {
 import { REFERRAL_SOURCE_WORDS, isOverdue, openArms, referralTimeline, wardArm } from "./referral-board-parts";
 import { CLEARANCE_CHECKS, CLEARANCE_CHECK_LABELS, CLEARANCE_STATUS_LABELS } from "./referral-clearance-checks";
 import { ReferralOwnerAndCalls } from "./referral-owner-and-calls-lazy";
+import { referralClosedForFollowUp } from "./referral-owner-and-calls-model";
 import { ReferralOpenedLine } from "./referral-no-reply-flag";
 import { ReferralCommitments } from "./referral-commitments-lazy";
 import { ReferralInformationNeedsPanel } from "./referral-information-needs-lazy";
@@ -297,11 +298,14 @@ export function TimelineTab({
   referral,
   units,
   now,
+  readOnly = false,
   children,
 }: {
   referral: Referral;
   units: Unit[];
   now: Instant;
+  /** D-80: a read-only board records no call. */
+  readOnly?: boolean;
   /** History and corrections, folded below the rail. */
   children?: ReactNode;
 }) {
@@ -309,13 +313,14 @@ export function TimelineTab({
   const summary = sender.referralFor(referral);
   const presentation = referralPresentation(referral, summary);
   if (presentation.kind === "unavailable") return <p role="status">Referral progress unavailable.</p>;
-  const settled = summary !== undefined && (presentation.state !== "queued" || presentation.withdrawn);
+  const settled =
+    summary !== undefined && (presentation.state !== "queued" || presentation.withdrawn || presentation.closed);
   const open = summary === undefined ? openArms(referral).length > 0 : !settled;
   const clocks = referralClocks(referral, now);
   const running = open && clocks.sinceReferralRunning;
   const dueAt = referral.raisedAt + decisionWindow(referral);
   const overdue = isOverdue(referral, now);
-  const rows: Row[] = referralTimeline(referral, units, summary).map((entry) => ({ ...entry }));
+  const rows: Row[] = referralTimeline(referral, units, summary, now).map((entry) => ({ ...entry }));
   if (running) {
     rows.push({
       at: dueAt,
@@ -351,6 +356,15 @@ export function TimelineTab({
           </li>
         ))}
       </ol>
+      {/* FE-15: the Patient tab's own forms, opened where the calls are listed. */}
+      {readOnly || referralClosedForFollowUp(referral) !== undefined ? null : (
+        <div className={s.folds}>
+          <Fold label="Record a call">
+            <ReferralOwnerAndCalls referral={referral} now={now} />
+            <ReferralCommitments referral={referral} now={now} />
+          </Fold>
+        </div>
+      )}
       <ReferralInformationNeedsPanel referral={referral} now={now} />
       {/* Referrals redesign (31 Oct 2026): the build notes keep Written history and Corrections in
           full on the Timeline tab; only the decision pane folds them. */}

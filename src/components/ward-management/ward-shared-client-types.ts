@@ -5,6 +5,7 @@ import type { EventLogEntry } from "./ward-event-log";
 import type { BoundWardPartialView } from "./ward-partial-view-contract";
 import type { ExecutiveAggregateSnapshot } from "./ward-shared-executive-snapshot";
 import type { SharedBoardAnchor } from "./ward-shared-clock";
+import type { UnsavedChanges } from "./ward-unsaved-changes";
 
 // The shared client's public types, kept apart so ward-shared-client.ts stays under the line limit.
 export type SharedSnapshot = {
@@ -33,7 +34,15 @@ export type SharedSnapshot = {
  */
 type SharedStatus = "loading" | "ready" | "saving" | "unavailable" | "not-authorised" | "choose-role" | "no-role";
 /** One role this account may work as: the membership id (or "bootstrap") and its role and place. */
-export type SharedRoleChoice = { workingAs: string; role: string; scope: unknown };
+export type SharedRoleChoice = {
+  workingAs: string;
+  role: string;
+  scope: unknown;
+  /** Card 26: act-now rows waiting there, a number only. Absent for a desk that hears none. */
+  waiting?: number;
+};
+/** Card 26: cover this account holds now. `joined`: the open desk already works the covered place. */
+export type SharedCover = { id: string; role: string; scope: unknown; until: number; joined: boolean };
 export type SharedView = {
   /** The authoritative server workspace; absent on older servers until a full read supplies it. */
   workspaceId?: string;
@@ -49,6 +58,8 @@ export type SharedView = {
   error: string | null;
   /** Payload stays in this tab; only opaque receipt identity may survive a reload. */
   unconfirmedSave?: boolean;
+  /** D-769: with `not-authorised`, what ending the session lost (a count only). */
+  unsaved?: UnsavedChanges;
   /** Saves waiting on this page while the connection is down; they go by themselves when it returns. */
   waiting?: number;
   /** Audit 24-3 SM-4: `unavailable` only because a save waits on Retry; the board itself is current. */
@@ -60,13 +71,14 @@ export type SharedView = {
   workingAs?: string | null;
   /** With `choose-role`: the roles to choose from. */
   choices?: readonly SharedRoleChoice[];
-  /** With `no-role`: whether this server takes requests for access, and its refusal code (`role-needs-service`). */
+  /** With `no-role`: whether this server takes requests for access, and its refusal code (`role-needs-service`, `no-role-ended`). */
   canRequest?: boolean;
   noRoleReason?: string;
   /** The signed-in account's id, to say "You" in the access lists. */
   actorId?: string | null;
   /** This tab chose its role, so it can go back and choose another. */
   canSwitch?: boolean;
+  covers?: readonly SharedCover[];
   /** Server-bounded retention authorisation; a failed poll never renews it. */
   accessUntil?: number;
   receiptScope?: string;

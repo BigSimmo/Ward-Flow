@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useState, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { EdPlanPicker, EdReviewStatus } from "@/components/ward-management/ed/ed-board-controls";
+import { EdPlanPicker } from "@/components/ward-management/ed/ed-board-controls";
 
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: { children: ReactNode; href: string }) => (
@@ -125,34 +125,6 @@ describe("ED compact draft selectors", () => {
       }
       view.unmount();
     }
-  });
-
-  it("supports review status keyboard navigation, selection and Escape with focus return", () => {
-    const onChange = vi.fn();
-    render(
-      <EdReviewStatus
-        patientName="Synthetic patient"
-        value="Awaiting review"
-        options={["Awaiting review", "Awaiting collateral", "Examination recorded"]}
-        className="review"
-        tone="warn"
-        onChange={onChange}
-      />,
-    );
-    const trigger = screen.getByRole("button", { name: /^Review status/ });
-    fireEvent.click(trigger);
-    const options = screen.getAllByRole("option");
-    expect(options[0]).toHaveFocus();
-    fireEvent.keyDown(options[0], { key: "ArrowDown" });
-    expect(options[1]).toHaveFocus();
-    fireEvent.click(options[1]);
-    expect(onChange).toHaveBeenCalledWith("Awaiting collateral");
-    expect(trigger).toHaveFocus();
-    fireEvent.click(trigger);
-    fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
-    expect(trigger).toHaveAttribute("aria-expanded", "false");
-    expect(trigger).toHaveFocus();
-    expect(onChange).toHaveBeenCalledTimes(1);
   });
 
   // Finding 9 (Josh, 27 Oct 2026): legal form, clearance and review status are read-only views of

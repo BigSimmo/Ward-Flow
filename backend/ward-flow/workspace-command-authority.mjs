@@ -48,6 +48,9 @@ async function findRemovedRecords(client, workspaceId, version, row, commandRefe
   return [...byKey.values()];
 }
 
+/** D-757: what a ward is told when it accepts a request that was taken back from it first. */
+export const REQUEST_ENDED = "This request was withdrawn or closed. Nothing was saved.";
+
 export function createCommandAuthority({ workspaceId, engine, version, reviewIdsFor, breakGlassReviewRefusal }) {
   function commandScopeRefusal(row, view, event, at, world = row.payload) {
     if (!view) return null;
@@ -77,5 +80,24 @@ export function createCommandAuthority({ workspaceId, engine, version, reviewIds
     return removals[0].collection;
   }
 
-  return { commandScopeRefusal, removedRecordConflict };
+  /**
+   * D-757: a refused accept whose request was withdrawn or closed after this ward was asked for it.
+   * The proof is the movement's own latest answer for the named ward, and the usual write rules must
+   * pass as if the ward were still asked, so every other refusal stays word for word the same.
+   */
+  function endedOwnRequest(row, view, event, at) {
+    if (view?.access?.role !== "ward" || event.type !== "ACCEPT_IN_PRINCIPLE") return false;
+    const { state } = row.payload;
+    const movement = state.movements.find(({ id }) => id === event.movementId);
+    const ofWard = ({ unitId }) => unitId === event.unitId;
+    const taken = movement?.withdrawnReferrals?.findLast(ofWard);
+    // Another ward's acceptance ends the request too, but is not a withdrawal: it keeps the old words.
+    if (!taken || taken.reason === "another_unit_accepted") return false;
+    if (movement.referralAnswerHistory?.findLast(ofWard)?.answer !== "withdrawn") return false;
+    const asked = { ...movement, closure: undefined, referredUnitIds: [...movement.referredUnitIds, event.unitId] };
+    const movements = state.movements.map((record) => (record === movement ? asked : record));
+    return !commandScopeRefusal(row, view, event, at, { ...row.payload, state: { ...state, movements } });
+  }
+
+  return { commandScopeRefusal, removedRecordConflict, endedOwnRequest };
 }

@@ -271,7 +271,7 @@ export const SUPPORT_NOTIFICATION_TASK_LOOKBACK_MINUTES = CLINICAL_VALUES.suppor
  */
 export const LEAVE_BED_OPEN_WARNING_MINUTES = CLINICAL_VALUES.leaveOpenWarning.value;
 /** Patient search's wait filter: the band under this many hours, then up to the long wait. */
-export const WAIT_FILTER_SHORT_MINUTES = 6 * MINUTES_PER_HOUR;
+const WAIT_FILTER_SHORT_MINUTES = 6 * MINUTES_PER_HOUR;
 
 /** Occupancy colour bands on the side rail, as whole-number percentages of beds. */
 export const OCCUPANCY_ALERT_PERCENT = CLINICAL_VALUES.occupancyAmber.value;
@@ -328,7 +328,7 @@ function hoursText(minutes: number): string {
 export const VERY_LONG_WAIT_MINUTES = CLINICAL_VALUES.veryLongWait.value;
 
 /**
- * Feature 6 (9 Nov 2026): a stay is listed under "Discharge dates slipping" on the Discharges board
+ * Feature 6 (9 Nov 2026): a stay is listed under "Dates that keep moving" on the Discharges board
  * once its expected discharge date sits more than this many days after the first date the ward set.
  * It flags a stay and colours its bed, so its figure is a synthetic clinical value (not a legal limit).
  */

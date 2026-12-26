@@ -54,7 +54,7 @@ export function stayBedKind(
 }
 
 /** Each bed number a current stay sits in on this ward (its recorded bed, else its fixed seat). */
-function bedNumbersInUse(unit: Unit, admissions: readonly Admission[]): Map<number, string> {
+export function bedNumbersInUse(unit: Unit, admissions: readonly Admission[]): Map<number, string> {
   const seats = wardStaySeats(unit, admissions);
   const used = new Map<number, string>();
   for (const admission of admissions) {
@@ -188,7 +188,7 @@ export function endPreparationForSeatedBed<R extends BedRelease>(
 }
 
 /** The empty numbers of each kind (nobody in them, not closed by number), held beds included. */
-function emptyBedNumbersByKind(unit: Unit, admissions: readonly Admission[]): Record<BedKind, number> {
+export function emptyBedNumbersByKind(unit: Unit, admissions: readonly Admission[]): Record<BedKind, number> {
   return {
     locked: freeBedNumbers(unit, admissions, "locked").length,
     open: freeBedNumbers(unit, admissions, "open").length,

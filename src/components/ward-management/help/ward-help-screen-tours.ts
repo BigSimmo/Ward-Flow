@@ -110,7 +110,7 @@ const MORE_SCREENS: readonly Around[] = [
     name: "All wards",
     keywords: "ward list every ward occupancy beds ready stale",
     steps: [
-      step([named("Statewide counts", '[role="group"]'), id("wf-occupancy-ring"), HERO], {
+      step([named("Statewide counts", '[role="group"]'), HERO], {
         title: "Beds ready now",
         body: "Ready beds across the wards you can see, those expected to leave today, and how many are short or full.",
       }),
@@ -267,7 +267,7 @@ const MORE_SCREENS: readonly Around[] = [
       }),
       step([id("ward-officer-need"), id("ward-officer-act"), id("ward-officer-top")], {
         title: "Needs transport",
-        body: "Beds pulled with no transport logged yet, most urgent first. The list shows only while a pulled bed has none.",
+        body: "Beds pulled with no transport logged yet, most urgent first, then longest wait. The list shows only while a pulled bed has none.",
       }),
       step(named("Find transport jobs", '[role="search"]'), {
         device: "desk",
@@ -280,7 +280,7 @@ const MORE_SCREENS: readonly Around[] = [
       }),
       step([starts("ward-officer-next-"), named("Next action", "section")], {
         title: "The next step",
-        body: "Each job's button is its next stage, such as En route or Check in. It is recorded with the time.",
+        body: "Each job's button is its next stage, such as On the way to collect or Check in. It is recorded with the time.",
       }),
     ],
   },
@@ -292,7 +292,7 @@ const AROUND: readonly Around[] = [
     name: "Capacity",
     keywords: "beds occupancy full ready mismatch",
     steps: [
-      step([named("Network beds", '[role="group"]'), id("wf-occupancy-ring"), HERO], {
+      step([named("Network beds", '[role="group"]'), HERO], {
         title: "How full the beds are",
         body: "Ready beds, people who need a bed and the share in use, from each ward's last confirmed figures. Home's Beds that fit card says how many beds short.",
       }),
@@ -303,7 +303,7 @@ const AROUND: readonly Around[] = [
       step(id("capacity-bed-meeting"), {
         device: "desk",
         title: "Bed meeting and TV",
-        body: "Bed meeting sheet opens the sheet in one tap. Open on TV is in the sheet's footer, when a TV is available, and puts the meeting on the room screen, read only. The arrow beside it, where shown, holds Open the meeting agenda.",
+        body: "Bed meeting sheet opens the sheet in one tap. Open on TV is in the sheet's footer, when a TV is available, and puts the meeting on the room screen, read only. Meeting agenda beside it, where shown, opens the running meeting.",
       }),
       step(id("capacity-mismatch"), {
         title: "By bed type",
@@ -336,7 +336,7 @@ const AROUND: readonly Around[] = [
       // Item 104 (Josh, 19 Dec 2026): on a phone Age, Bed and Gender are in one Filter sheet.
       step([id("capacity-map-filters"), id("capacity-map-filter-fold")], {
         title: "Filter and switch view",
-        body: "Age, Bed and Gender narrow the map; on a phone they are under Filter. Clear filters shows while one is on. On a computer, Cards and Table switch the wards between cards and a table.",
+        body: "Age, Bed and Ward for narrow the map; on a phone they are under Filter. Clear filters shows while one is on. On a computer, Cards and Table switch the wards between cards and a table.",
       }),
       step(id("capacity-hero-find-bed"), {
         device: "desk",
@@ -389,7 +389,7 @@ const AROUND: readonly Around[] = [
       }),
       step(id("movements-tabs"), {
         title: "All and Resolved today",
-        body: "All shows the open movements and today's resolved ones. Resolved today shows only those closed since midnight.",
+        body: "All shows the open movements and today's resolved ones. Resolved today shows only those closed since 7:00 am.",
       }),
       // D-265: the timeline shows by default; light the Graph or Table bar when Table is chosen.
       // Simplification (26 Nov 2026): the graph shows only once Graph is chosen on the list head.
@@ -422,7 +422,7 @@ const AROUND: readonly Around[] = [
         ],
         {
           title: "Open a movement",
-          body: "Movements are listed by stage. A transport leg's next step, such as Mark en route, is on its row. Open one to see its bed, transport and legal form in one place.",
+          body: "Movements are listed by stage. A transport leg's next step, such as On the way to collect, is on its row. Open one to see its bed, transport and legal form in one place.",
         },
       ),
       step(id("ward-movements-share"), {
@@ -1133,8 +1133,8 @@ const AROUND: readonly Around[] = [
         body: "Ready, pulled, closed and occupied beds, with when the ward last confirmed them.",
       }),
       step(id("ward-coming-and-going"), {
-        title: "Movements",
-        body: "Arrivals today and the patients due to leave, past their date first.",
+        title: "Coming and going",
+        body: "Arrivals today and the patients due to leave, past their date first. From midday it names who leaves tomorrow. This shift at its foot opens the to do list.",
       }),
       step(id("ward-walk-round"), {
         device: "phone",

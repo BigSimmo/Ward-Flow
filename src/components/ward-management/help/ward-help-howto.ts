@@ -198,11 +198,7 @@ const JOBS: readonly HowTo[] = [
         body: "Press Release pulled bed for the patient. The message after it offers Undo.",
       },
       {
-        target: [
-          tid("ward-cancel-transport-toggle"),
-          tid("ward-patient-cancel-transport"),
-          tid("ward-release-pull-toggle"),
-        ],
+        target: [tid("ward-patient-cancel-transport"), tid("ward-release-pull-toggle")],
         title: "Transport booked? Cancel it first",
         body: "A bed with booked transport cannot be released. Cancel the transport on the movement first, so the officer is not sent.",
       },
@@ -214,7 +210,7 @@ const JOBS: readonly HowTo[] = [
     title: "Accept or decline a referral",
     keywords: "decide answer approve reject refuse referral",
     answer:
-      "Press Decide on the referral and read it, with the destination's own checks. Then press Accept or choose a reason and Decline referral. A decline needs a reason. Only the ward or team it was sent to can answer for itself.",
+      "Press Decide on the referral and read it, with the destination's own checks. Then press Accept or choose a reason and Decline referral. A decline needs a reason. A coordinator answering for a ward can tick Ward rang. Only the ward or team it was sent to can answer for itself.",
     desks: ["coordinator", "ward", "community"],
     acts: ["ACCEPT_REFERRAL", "DECLINE_REFERRAL"],
     go: "home",
@@ -332,7 +328,7 @@ const JOBS: readonly HowTo[] = [
         body: `Asks only the wards with a date that has passed. A ward asked in the last ${ASK_WARDS_WINDOW_TEXT} is not asked again.`,
       },
       {
-        target: [tidStart("ward-discharge-cards-"), tidStart("ward-discharge-group-")],
+        target: tidStart("ward-discharge-group-"),
         title: "Find the person",
         body: "Rows are grouped by status. Open a person whose date has passed to see the date and the hold-up.",
       },
@@ -513,9 +509,9 @@ const JOBS: readonly HowTo[] = [
         body: "Choose the reason from the list.",
       },
       {
-        target: [tid("ward-console-cancel-transport-not-yours"), tid("ward-console-cancel-transport")],
+        target: tid("ward-console-cancel-transport"),
         title: "Cancel the transport job",
-        body: "Works only for the sending ward recorded as booker. Otherwise the screen says so; ask the coordinator.",
+        body: "Shown only to the sending ward recorded as booker. Otherwise ask the coordinator.",
       },
     ],
   },
@@ -573,23 +569,17 @@ const JOBS: readonly HowTo[] = [
         body: "Opens Destination and placement, where booked transport is cancelled.",
       },
       {
-        target: [tid("ward-patient-cancel-transport"), tid("ward-cancel-transport-toggle")],
+        target: tid("ward-patient-cancel-transport"),
         title: "Cancel transport",
         body: "Under Review and corrections. Open it to see the reasons.",
       },
       {
-        target: [
-          { sel: '[data-testid="ward-patient-cancel-transport"] [role="group"]' },
-          { sel: '[data-testid="ward-cancel-transport"] select' },
-        ],
+        target: { sel: '[data-testid="ward-patient-cancel-transport"] [role="group"]' },
         title: "Choose the reason",
         body: "Choose one reason. The line under it names the patient and says the bed stays pulled.",
       },
       {
-        target: [
-          { sel: '[data-testid="ward-patient-cancel-transport"] button', text: "Cancel transport" },
-          { sel: '[data-testid="ward-cancel-transport"] button', text: "Cancel transport" },
-        ],
+        target: { sel: '[data-testid="ward-patient-cancel-transport"] button', text: "Cancel transport" },
         title: "Cancel transport",
         body: "The officer's job is cancelled and says why. The message after it offers Undo.",
       },
@@ -598,10 +588,10 @@ const JOBS: readonly HowTo[] = [
   {
     id: "log-call",
     topic: "Beds and referrals",
-    title: "Log a call",
-    keywords: "phone rang contact follow up callback",
+    title: "Record a call",
+    keywords: "log phone rang follow up callback",
     answer:
-      "Open the referral. Under Log a call, choose Who was rung and What they said, then press Log a call. The next person sees who was called and when. A call does not answer the referral; the decision time keeps running.",
+      "Open the referral. Under Record a call, choose Who was rung and What they said, then press Record a call. The next person sees who was called and when. A call does not answer the referral; the decision time keeps running.",
     desks: ["coordinator"],
     acts: ["LOG_REFERRAL_CONTACT"],
     go: "referrals",
@@ -612,7 +602,7 @@ const JOBS: readonly HowTo[] = [
           { sel: '[data-testid^="ward-referral-board-card-select-"]' },
         ],
         title: "Open the referral",
-        body: "Log a call is in the referral's panel, with the desk that owns it.",
+        body: "Record a call is in the referral's panel, with the desk that owns it.",
       },
       {
         target: tidStart("ward-referral-assign-"),
@@ -631,7 +621,7 @@ const JOBS: readonly HowTo[] = [
       },
       {
         target: tidStart("ward-referral-call-log-"),
-        title: "Log a call",
+        title: "Record a call",
         body: "Records the call with the time. It does not answer the referral; the decision time keeps running.",
       },
       {
@@ -748,7 +738,7 @@ const JOBS: readonly HowTo[] = [
     title: "Confirm the ward's bed numbers",
     keywords: "morning count bed state update numbers census",
     answer:
-      "On your ward's home, press Confirm numbers. Check the staffed, in use, ready and closed figures, set Ready beds now, then press Confirm beds (with the morning numbers while they are due). The time you confirm shows on every screen, so others know how fresh the figure is.",
+      "On your ward's home, press Confirm numbers. Check the staffed, in use, ready and closed figures, set Ready beds now, then press Confirm beds (with the morning numbers while they are due). When an older count is still right, press No change instead. Every screen shows the time you confirmed.",
     desks: ["ward"],
     acts: ["CONFIRM_CAPACITY"],
     go: "home",
@@ -889,9 +879,9 @@ const JOBS: readonly HowTo[] = [
         body: "On Capacity, the Bed meeting sheet opens the printable sheet, with Open on TV in its footer. On a ward's home, More holds Open on TV, the ward's own TV view.",
       },
       {
-        target: [tid("capacity-bed-meeting-more"), tid("ward-open-tv"), tid("ward-hero-more")],
-        title: "More bed meeting views",
-        body: "The arrow beside Bed meeting sheet holds the meeting agenda, for some desks.",
+        target: [tid("capacity-bed-meeting-agenda"), tid("ward-open-tv"), tid("ward-hero-more")],
+        title: "Meeting agenda",
+        body: "Meeting agenda, beside Bed meeting sheet, opens the running meeting, for some desks.",
       },
       {
         target: [
@@ -1062,7 +1052,7 @@ const JOBS: readonly HowTo[] = [
     title: "Go to another desk",
     keywords: "switch role desk change view ward ed workstation",
     answer:
-      "Open your account menu. It is your name at the foot of the side menu, or the menu button on a phone. Choose Switch desk if your account has more than one desk. In the demo, choose Try another desk (demo). Each desk shows the screens its role uses.",
+      "Open your account menu. It is your name at the foot of the side menu, or the menu button on a phone. Choose Switch desk if your account has more than one desk. The list shows the urgent work waiting at each. In the demo, choose Try another desk (demo). Each desk shows the screens its role uses.",
     desks: EVERY_DESK,
     showMe: [
       {
@@ -1108,7 +1098,7 @@ const JOBS: readonly HowTo[] = [
     title: "See alerts for my desk",
     keywords: "alerts tasks notifications bell to do",
     answer:
-      "Press Alerts in the header. Shift+T opens it on a keyboard. Each alert opens the record it is about. Open alerts at the foot of the panel goes to the full Alerts page. An alert in Needs attention leaves when it is no longer true; a commitment leaves when it is marked done.",
+      "Press Alerts in the header. Shift+T opens it on a keyboard. Each alert opens the record it is about. Open alerts at the foot of the panel goes to the full Alerts page. An alert in Act now leaves when it is no longer true; a commitment leaves when it is marked done.",
     desks: EVERY_DESK,
     needs: "alerts",
     showMe: [
@@ -1152,6 +1142,8 @@ const STOP = new Set(
 /** Lower case with a few endings off, so "pulled", "pulls" and "pull", or "times" and "time", meet. */
 function bareStem(word: string): string {
   let w = word.toLowerCase().replace(/[^a-z0-9]/g, "");
+  // Leaving is going home; leave is a patient away with their bed kept.
+  if (w === "leaving") return w;
   if (w.length > 4 && w.endsWith("ing")) w = w.slice(0, -3);
   else if (w.length > 3 && w.endsWith("ed")) w = w.slice(0, -2);
   else if (w.length > 3 && /(ch|sh|x|ss)es$/.test(w)) w = w.slice(0, -2);

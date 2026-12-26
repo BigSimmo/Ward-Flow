@@ -7,6 +7,7 @@ import { startsAcceptedJourney } from "@/components/ward-management/ward-accepte
 import { wardTransferNeedsCoordinator } from "@/components/ward-management/ward-referrals";
 import type { WaitingReferral } from "./ward-bed-board";
 import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 
 /**
  * The Bed board's waiting list: the referrals waiting for this ward that it can place, straight from
@@ -32,13 +33,18 @@ export function boardWaitingReferrals({
   now: Instant;
   resolvePatientIdentity: (subject: Parameters<typeof resolveSubjectPatient>[0]) => ResolvedPatientInfo;
 }): WaitingReferral[] {
-  return [
+  const waiting: WaitingReferral[] = [
     ...inboxEntries
       .filter(
         (entry) =>
           (entry.state === "queued" || entry.state === "accepted") &&
           entry.withdrawnAt === undefined &&
-          !movements.some((movement) => movement.referralId === entry.id) &&
+          !movements.some(
+            (movement) =>
+              movement.referralId === entry.id &&
+              // PJ-02: a transfer whose bed pull was released waits here for a bed again.
+              !(entry.source === "psychiatric_ward" && movement.closure?.outcome === "did_not_proceed"),
+          ) &&
           !admissions.some(
             (admission) =>
               admission.referralId === entry.id &&
@@ -49,6 +55,8 @@ export function boardWaitingReferrals({
         id: entry.id,
         accepted: entry.state === "accepted",
         startsJourney: startsAcceptedJourney(entry),
+        // An ED or community pull names its bed on the Pull the bed sheet instead.
+        heldBed: entry.source === "psychiatric_ward" ? entry.heldBedNumber : undefined,
         name: resolvePatientIdentity(entry).formalName,
         umrn: resolvePatientIdentity(entry).umrn,
         sex: entry.destination.sex === "Female" ? "F" : entry.destination.sex === "Male" ? "M" : entry.destination.sex,
@@ -69,4 +77,6 @@ export function boardWaitingReferrals({
       secureBedNeeded: movement.security === "Secure",
     })),
   ];
+  // R2-10-15: longest wait first (D-71 item 3, D-602 item 2), and the list says so.
+  return waiting.sort((a, b) => b.waitedMinutes - a.waitedMinutes || byRecordOrder(a, b));
 }

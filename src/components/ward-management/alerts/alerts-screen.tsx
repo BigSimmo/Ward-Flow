@@ -1,5 +1,7 @@
 "use client";
 
+import { useAddressFilter } from "@/components/ward-management/ward-url-state";
+import { useFormModalFocus } from "@/components/ward-management/ward-modal-focus";
 import { useWardFormSave } from "../use-ward-form-save";
 import { useAlertCommandFeedback, type TrackAlertCommand } from "./use-alert-command-feedback";
 
@@ -31,8 +33,9 @@ import { ACCESS_ROLE_LABELS } from "@/components/ward-management/ward-role-acces
 import { CHROME_ROLE_LABELS } from "@/components/ward-management/ward-chrome-role";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { Movement } from "@/components/ward-management/ward-model";
-import { ESCALATION_CONTACTS } from "@/components/ward-management/ward-change-reasons";
+import { ESCALATION_CONTACTS, ESCALATION_RECORDED_ONLY } from "@/components/ward-management/ward-change-reasons";
 import { AlertReleaseSheet } from "./alert-release-sheet";
+import { pullReleaseDesk } from "@/components/ward-management/ward-pull-release-desk";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { recordIdFromParam } from "@/components/ward-management/shell/ward-record-address";
 import { useOptionalSearchParams } from "@/components/ward-management/ward/ward-screen-helpers";
@@ -117,7 +120,7 @@ import {
   OpenFilters,
   TodayPhoneCard,
   handoverText,
-  useAlertsHashTab,
+  useAlertsTab,
   useOpenFilter,
   type AlertsTab,
 } from "./alerts-log-filters";
@@ -129,15 +132,7 @@ import { liveBedCallFor, useBroadcastAudience } from "./use-broadcast-audience";
 import { ForecastAlertsGroup } from "@/components/ward-management/forecast/forecast-alerts-group";
 import styles from "./alerts.module.css";
 import parts from "./alerts-screen-parts.module.css";
-import {
-  Card,
-  PhoneSheet,
-  StatusGlyph,
-  TabPanel,
-  useIsPhone,
-  useIsTabletPortrait,
-  useModalFocus,
-} from "@/components/wf";
+import { Card, PhoneSheet, StatusGlyph, TabPanel, useIsPhone, useIsTabletPortrait } from "@/components/wf";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 
 /** Alerts addressed to the current role. Highlights never hide rows.
@@ -184,6 +179,7 @@ function AlertsWorkspace() {
     "bedReleases",
     "supportNotifications",
     "leaveBeds",
+    "homeServiceReturns",
     "eventLog",
     "dayZero",
     "rejections",
@@ -236,6 +232,7 @@ function AlertsWorkspace() {
           plannedAdmissions,
           broadcastAlerts,
           leaveBeds,
+          homeServiceReturns: state.homeServiceReturns,
           stuckHandoverMinutes: configuration.transportBookedTargetMinutes,
           dayZero: state.dayZero,
         },
@@ -256,6 +253,7 @@ function AlertsWorkspace() {
       plannedAdmissions,
       broadcastAlerts,
       leaveBeds,
+      state.homeServiceReturns,
       now,
     ],
   );
@@ -276,9 +274,8 @@ function AlertsWorkspace() {
     );
   }
 
-  const [tab, setTab] = useState<AlertsTab>("now");
-  useAlertsHashTab(setTab);
-  const [arrangeBy, setArrangeBy] = useState<ArrangeBy>("urgency");
+  const [tab, setTab] = useAlertsTab();
+  const [arrangeBy, setArrangeBy] = useAddressFilter<ArrangeBy>("group", ["urgency", "owner"], "urgency");
   const [ownerHighlight, setOwnerHighlight] = useState<string | null>(null);
   const [watchHighlight, setWatchHighlight] = useState<AlertKind | null>(null);
   const [chosenId, setChosenId] = useState<string | undefined>(undefined);
@@ -437,7 +434,7 @@ function AlertsWorkspace() {
 
   // The shared modal contract: the page behind is inert and held still, focus starts on the close
   // button, Tab wraps inside, Escape closes only this top layer, and focus returns to the trigger.
-  useModalFocus({
+  useFormModalFocus({
     open: isBroadcastModalOpen,
     onClose: handleCloseBroadcastModal,
     panelRef: modalRef,
@@ -764,8 +761,10 @@ function AlertsWorkspace() {
         () => dispatch({ type: "UNSNOOZE_INBOX_ITEM", role: "coordinator", now: clockNow, inboxItemId: item.id }),
       );
     },
+    // R2-12-05: the ward holding the bed releases it here too, in the same sheet as its row's button.
     onRelease: (item) => {
-      if (actionDisabledReason || !item.movementId) return;
+      const movement = movements.find((candidate: Movement) => candidate.id === item.movementId);
+      if (!item.movementId || !pullReleaseDesk(access, movement)) return;
       setSheetOpen(false);
       setReleaseForId(item.id);
     },
@@ -779,7 +778,7 @@ function AlertsWorkspace() {
         const completion = track(
           {
             type: "RECORD_ESCALATION",
-            ok: `Escalated "${item.title}" for ${nameOf(item)} to ${ESCALATION_CONTACTS[0]}.`,
+            ok: `${nameOf(item)}: ${ESCALATION_RECORDED_ONLY}`,
             refused: "Escalation was not accepted.",
           },
           () =>
@@ -794,7 +793,7 @@ function AlertsWorkspace() {
             if (outcome?.status !== "accepted" || outcome.isCurrent?.() === false) return;
             offerStep(
               {
-                success: `Escalated to ${ESCALATION_CONTACTS[0]}`,
+                success: ESCALATION_RECORDED_ONLY,
                 who: nameOf(item),
                 undo: (at) => ({ type: "UNDO_ED_STEP", role: routeRole, now: at, movementId }),
                 undone: `Escalation to ${ESCALATION_CONTACTS[0]} undone for ${nameOf(item)}`,

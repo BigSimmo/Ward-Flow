@@ -132,7 +132,7 @@ export function WardAcceptedReferralPlacementForm({
         }),
       (outcome) => {
         const failure = wardCommandFailure(outcome);
-        const started = "Placement started. Open Ward flow, Admissions, then choose Pull the bed.";
+        const started = "Placement started. Next, choose Pull the bed under Arrivals.";
         onMessage(failure ?? (mismatch ? `${started} ${mismatch}` : started));
         if (!failure && currentDraft.current === placementDraft) {
           setPlacementDraft(null);

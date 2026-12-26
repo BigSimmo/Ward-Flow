@@ -10,6 +10,7 @@ import { WardAccessScope } from "@/components/ward-management/shell/ward-access"
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { givePlannedBookingWhen } from "./helpers/planned-booking-when";
 
 const captured = vi.hoisted(() => ({ events: [] as WardFlowEvent[] }));
 vi.mock("@/components/ward-management/ward-flow-provider", async (original) => {
@@ -59,6 +60,7 @@ describe("planned booking command role", () => {
       fireEvent.change(select, { target: { value: first.value } });
     }
     fireEvent.change(screen.getByTestId("ward-planned-unit"), { target: { value: "rph-adult-secure" } });
+    givePlannedBookingWhen();
     fireEvent.click(screen.getByTestId("ward-planned-submit"));
     expect(captured.events.find((event) => event.type === "BOOK_PLANNED_ADMISSION")?.role).toBe("bed_manager");
     await screen.findByTestId("ward-planned-PA-01");
@@ -99,6 +101,7 @@ describe("planned booking command role", () => {
       const option = Array.from(select.options).find((entry) => entry.value && !entry.disabled)!;
       fireEvent.change(select, { target: { value: option.value } });
     }
+    givePlannedBookingWhen();
     fireEvent.click(screen.getByTestId("ward-planned-submit"));
     const booked = await screen.findByTestId("ward-planned-PA-01");
     fireEvent.click(within(booked).getByRole("button", { name: "Change" }));

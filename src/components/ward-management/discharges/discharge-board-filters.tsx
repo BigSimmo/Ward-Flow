@@ -2,12 +2,12 @@
 
 import { useRef, type KeyboardEvent } from "react";
 import { LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
-import { DUE_SORT_OPTIONS, type DueSortMode } from "@/components/ward-management/ward-due-sort";
+import type { DueSortMode } from "@/components/ward-management/ward-due-sort";
 import { ArrowDownUp, ChevronDown } from "lucide-react";
 import { AppliedFilter, Button, Card, Menu } from "@/components/wf";
 import releaseList from "./discharge-release-list.module.css";
 import pageStyles from "./discharges-third-edition.module.css";
-import { WORK_STATUS_LABELS, BLOCKER_CATEGORIES } from "./discharge-board-model";
+import { DISCHARGE_SORT_OPTIONS, WORK_STATUS_LABELS, BLOCKER_CATEGORIES } from "./discharge-board-model";
 import { useDischargeDeskView } from "./discharge-desk-view";
 import { HELD_UP } from "./discharge-release-actions";
 import type { DischargeWorkspaceState } from "./use-discharge-workspace-state";
@@ -31,6 +31,7 @@ export const DISCHARGE_TAB_IDS = {
 export function DischargePopulationSwitch({ s, className }: { s: DischargeWorkspaceState; className?: string }) {
   const {
     releaseGroups,
+    heldStays,
     population,
     setPopulation,
     setStatus,
@@ -41,7 +42,8 @@ export function DischargePopulationSwitch({ s, className }: { s: DischargeWorksp
     clearSelection,
     sessionAdopted,
   } = s;
-  const toWork = releaseGroups.blocked.length + releaseGroups.confirmed.length + releaseGroups.expected.length;
+  const toWork =
+    releaseGroups.blocked.length + heldStays.length + releaseGroups.confirmed.length + releaseGroups.expected.length;
   const nowRef = useRef<HTMLButtonElement>(null);
   const recordedRef = useRef<HTMLButtonElement>(null);
   function choose(next: "releases" | "records") {
@@ -264,7 +266,7 @@ export function DischargeFilterCard({ s, bare = false }: { s: DischargeWorkspace
             <Menu
               label="Sort the list"
               align="end"
-              items={DUE_SORT_OPTIONS.map((option) => ({
+              items={DISCHARGE_SORT_OPTIONS.map((option) => ({
                 id: option.id,
                 label: option.label,
                 checkable: "radio" as const,
@@ -273,7 +275,7 @@ export function DischargeFilterCard({ s, bare = false }: { s: DischargeWorkspace
               }))}
               trigger={(props) => (
                 <Button {...props} variant="sec" size="sm" icon={ArrowDownUp} data-testid="ward-discharges-sort">
-                  {`Sort: ${DUE_SORT_OPTIONS.find((option) => option.id === sortMode)?.label ?? ""}`}
+                  {`Sort: ${DISCHARGE_SORT_OPTIONS.find((option) => option.id === sortMode)?.label ?? ""}`}
                 </Button>
               )}
             />

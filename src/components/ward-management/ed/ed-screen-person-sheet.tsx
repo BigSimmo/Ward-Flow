@@ -34,7 +34,7 @@ import { EdRecordGender } from "./ed-record-gender";
  * One commit later the popup opens over a sheet that is already open, which is the path the sheet's
  * own actions take and the stacking the popups were built for.
  */
-export function AfterSheetOpens({ children }: { children: ReactNode }) {
+function AfterSheetOpens({ children }: { children: ReactNode }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- the one re-render this exists to cause, after the sheet's own effects joined the stack
   useEffect(() => setSheetOpen(true), []);

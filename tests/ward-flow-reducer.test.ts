@@ -1726,7 +1726,8 @@ describe("release and cancel", () => {
       const after = wardFlowReducer(seeded, {
         type: "RELEASE_PULL",
         role: "coordinator",
-        now: NOW_ANCHOR,
+        // REG-254: "Pull time ran out" is true only once this pull's own limit has passed.
+        now: reason === "pull_time_ran_out" ? movement.pullExpiresAt! + 1 : NOW_ANCHOR,
         movementId: movement.id,
         reason,
       });

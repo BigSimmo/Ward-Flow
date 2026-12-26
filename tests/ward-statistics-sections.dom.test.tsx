@@ -13,14 +13,8 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { StatisticsCompareScreen } from "@/components/ward-management/statistics/statistics-compare-screen";
 import { StatisticsEdScreen } from "@/components/ward-management/statistics/statistics-ed-screen";
-import { StatisticsOverviewScreen } from "@/components/ward-management/statistics/statistics-overview-screen";
-import {
-  statisticsSectionById,
-  STATISTICS_UNIT_CHOOSER_HREF,
-  STATISTICS_UNIT_CHOOSER_ID,
-} from "@/components/ward-management/statistics/statistics-sections";
+import { STATISTICS_UNIT_CHOOSER_HREF } from "@/components/ward-management/statistics/statistics-sections";
 import { StatisticsScreen } from "@/components/ward-management/statistics/statistics-screen";
 import { StatisticsWardScreen } from "@/components/ward-management/statistics/statistics-ward-screen";
 import { MODEL_CLAIMS } from "@/components/ward-management/statistics/statistics-claims-register";
@@ -42,7 +36,7 @@ import { allEmergencyDepartments, allUnits, NOW_ANCHOR } from "@/components/ward
  *      the overview page's entire main region had to contain NO numeral at all. The overview page
  *      LEFT THAT RULE BY BEING BUILT, exactly as the comparisons and ward pages did before it: it
  *      now carries real derived figures, so "no numeral anywhere" is no longer a property it can
- *      have. What replaced it is stronger, in `tests/ward-statistics-overview-parked.dom.test.tsx`:
+ *      have. What replaced it was stronger, until that screen was removed (SA-20, D-606):
  *      every figure is recomputed independently from the same state and the same derivations the
  *      screen itself calls, and every figure leaf is checked to be pure digits — no dash, no blank,
  *      standing in for a number nobody measured. Every screen still in this file's scope — currently
@@ -63,12 +57,6 @@ import { allEmergencyDepartments, allUnits, NOW_ANCHOR } from "@/components/ward
 
 function renderInProvider(node: ReactNode) {
   return render(<WardFlowProvider initialNow={NOW_ANCHOR}>{node}</WardFlowProvider>);
-}
-
-/** The page's own main region — never the navigation rail, which is chrome shared with every
- *  other Ward Flow screen and is not this page's claim about anything. */
-function mainOf(testId: string): HTMLElement {
-  return within(screen.getByTestId(testId)).getByRole("main");
 }
 
 /**
@@ -102,8 +90,6 @@ function aUnit(overrides: Partial<Unit> = {}): Unit {
 
 describe("every statistics section page carries the disclaimer", () => {
   const pages: { name: string; testId: string; node: ReactNode }[] = [
-    { name: "overview", testId: "ward-statistics-overview-screen", node: <StatisticsOverviewScreen /> },
-    { name: "comparisons", testId: "ward-statistics-compare-screen", node: <StatisticsCompareScreen /> },
     {
       name: "one ward",
       testId: "ward-statistics-ward-screen",
@@ -149,30 +135,6 @@ describe("every statistics section page carries the disclaimer", () => {
         ...page,
         statementTestId: [
           /*
-           * ⚠️ THE OVERVIEW PAGE LEFT THIS LIST BY BEING BUILT ON 2026-09-06, exactly as the
-           * comparisons and ward pages did before it. It has no "not built" paragraph any more — it
-           * now carries real network-wide figures (admission-stage counts, declines by reason, beds
-           * being prepared, refused-and-nothing-pending, and network capacity) plus one clearly
-           * labelled demonstration chart. "States the absence without a numeral" is not a property
-           * this page can have or should have any more. What replaces it is stronger and lives in
-           * `tests/ward-statistics-overview-parked.dom.test.tsx`: every one of those figures is
-           * recomputed independently from the same state and the same derivations the screen itself
-           * calls, and every figure leaf is checked to be pure digits — no dash, no blank standing in
-           * for a number nobody measured — while the one invented series stays confined to the
-           * labelled demonstration wrapper. Do not add an overview row back here — add it there.
-           */
-          null,
-          /*
-           * ⚠️ THE COMPARISONS PAGE LEFT THIS LIST BY BEING BUILT, exactly as the ward page did, and
-           * for it the rule does not merely relocate — it STOPS APPLYING. This page now carries two
-           * tables of real figures, so "states the absence without a numeral" is not a property it
-           * can have or should have. What replaces it is stronger and lives in
-           * `tests/ward-statistics-compare-two-tables.dom.test.tsx`: no empty cell in either table,
-           * because a blank in a comparison reads as a measured zero — the same defect this no-numeral
-           * rule was guarding against, on a page that now has numerals in it.
-           */
-          null,
-          /*
            * ⚠️ THE WARD PAGE LEFT THIS LIST BY BEING BUILT, NOT BY BEING EXEMPTED, and its rule got
            * STRONGER on the way out. It has no single "not built" paragraph any more, so there is
            * nothing here to point at. The same requirement — no numeral inside a statement that
@@ -195,61 +157,6 @@ describe("every statistics section page carries the disclaimer", () => {
   );
 });
 
-describe("across all services — the overview section", () => {
-  /*
-   * 🔴 **THIS TEST LEFT THE FILE BY THE PAGE BEING BUILT, ON 2026-09-06.** It asserted the strongest
-   * possible form of "skeleton means skeleton" — that the overview page's entire main region carried
-   * no numeral at all, plus the unbuilt-section notice that said so in words. Both are now false of
-   * this page on purpose: it carries real network-wide figures (admission-stage counts, declines by
-   * reason, beds being prepared, refused-and-nothing-pending, network capacity) and no longer says
-   * "not built" anywhere.
-   *
-   * What replaces it is stronger, in `tests/ward-statistics-overview-parked.dom.test.tsx`: every one
-   * of those figures is recomputed independently from the same state and the same derivations the
-   * screen itself calls (so no invented number can substitute for a real one), every figure leaf is
-   * checked to be pure digits — no dash, no blank standing in for a number nobody measured — and the
-   * one deliberately invented series is checked to stay confined to the labelled demonstration
-   * wrapper that admits it is not real. Do not restore a no-numeral test here — extend the parked
-   * file instead.
-   */
-
-  it("takes its section name from the shared list and states its current scope", () => {
-    renderInProvider(<StatisticsOverviewScreen />);
-
-    const section = statisticsSectionById("overview");
-    expect(section).toBeDefined();
-    expect(screen.getByTestId("ward-statistics-section-eyebrow").textContent).toBe(section?.label);
-    expect(screen.queryByTestId("ward-statistics-overview-scope")).toBeNull();
-    expect(
-      within(mainOf("ward-statistics-overview-screen")).getByTestId("ward-statistics-overview-capacity"),
-    ).toBeVisible();
-  });
-
-  /*
-   * 🔴 **THIS TEST'S TARGET PARAGRAPH IS GONE ENTIRELY, AND WITH IT BOTH SENTENCES IT CHECKED.** It
-   * used to read the `ward-statistics-overview-not-built-body` paragraph and check two things: that
-   * an already-deleted 2026-09-01 sentence ("There is no way in from the statistics home page yet —
-   * the index that will link here is separate work") had not come back, and that the surviving
-   * refusal sentence — "No whole-of-prototype figure has been derived" — was still there. The page
-   * rebuild of 2026-09-06 removed that whole paragraph, refusal included, and replaced it with real
-   * figures, so there is no longer any element for `screen.getByTestId` to find here.
-   *
-   * Both halves are still guarded, just not by this test:
-   *   - The retired 2026-09-01 sentence describes a reachability gap that has been closed twice over
-   *     now — once when the hub index landed, and again when this page stopped having any "not
-   *     built" prose at all for the sentence to hide inside. The companion test below still proves
-   *     the hub really does link this page, which is the only observable half of that old claim.
-   *   - The surviving refusal sentence ("No whole-of-prototype figure has been derived") is now
-   *     itself the retired one — `tests/ward-statistics-overview-parked.dom.test.tsx` forbids it by
-   *     name ("never claims no whole-of-prototype figure has been derived"), because a page that
-   *     renders real figures and still says none has been derived would be contradicting itself.
-   */
-
-  it("uses visible operational panels instead of the retired explanation: is linked from the hub index, which is what made that sentence false", () => {
-    assertStatisticsPresentation("overview", "ward-statistics-index");
-  });
-});
-
 /**
  * ⚠️ **THE CLAIMS THESE PAGES MAKE ABOUT THE DATA MODEL, PINNED — because this is the failure this
  * screen keeps producing.** Three times in one day a passage here has stated a correct conclusion
@@ -264,16 +171,6 @@ describe("across all services — the overview section", () => {
  */
 describe("what the pages say about the model is true of the model", () => {
   const claims: { name: string; node: ReactNode; testId: string }[] = [
-    {
-      name: "the comparisons page's declines example",
-      node: <StatisticsCompareScreen />,
-      testId: "ward-statistics-compare-declines-example",
-    },
-    {
-      name: "the overview page's precedent note",
-      node: <StatisticsOverviewScreen />,
-      testId: "ward-statistics-overview-precedent",
-    },
     {
       // The home screen belongs to Task 2 and is imported read-only. This guard is deliberately
       // narrow — a negative on one retracted clause plus the field that replaced it — so a
@@ -327,8 +224,6 @@ describe("what the pages say about the model is true of the model", () => {
        * developer reads.
        */
       const claimIdByTestId: Record<string, string> = {
-        "ward-statistics-compare-declines-example": "statistics-compare-screen/declines/addressing-has-one-unit-field",
-        "ward-statistics-overview-precedent": "statistics-overview-screen/precedent/addressing-has-one-unit-field",
         "ward-statistics-declines-withheld": "statistics-screen/declines/addressing-has-one-unit-field",
       };
       const claimId = claimIdByTestId[testId];
@@ -340,49 +235,6 @@ describe("what the pages say about the model is true of the model", () => {
       expect(registered?.falsifiedBy, `${claimId} has no falsifier`).toBeTruthy();
     },
   );
-});
-
-describe("ward and ED comparisons — the way into one unit", () => {
-  /**
-   * D-91 (Josh, 31 Oct 2026): Compare's own chooser is gone. Its "Open a unit" on the tab row links
-   * to the one unit finder on the statistics home page, already open, by the same constant every
-   * other "choose a ward" link uses. The finder's own tests (every ward and ED, an unknown site, an
-   * empty network) live with the finder.
-   */
-  it("draws no Open a unit tool or second chooser; the Browse card is the way into a unit (audit two #118)", () => {
-    renderInProvider(<StatisticsCompareScreen />);
-
-    expect(screen.queryByTestId("ward-statistics-compare-tool-open-unit")).toBeNull();
-    expect(document.getElementById(STATISTICS_UNIT_CHOOSER_ID)).toBeNull();
-    expect(screen.queryByTestId("ward-statistics-compare-chooser")).toBeNull();
-  });
-
-  /**
-   * Finding 7. `Movement.referredUnitIds` is a LIST — one referral can be live at several wards at
-   * once — so a per-ward "referrals received" column sums to more than the number of referrals that
-   * exist. This is a second failure mode beside the declines one and it fails differently: the
-   * declines column silently narrows its population, this one silently inflates it, and the
-   * inflation reconciles to nothing and gets blamed on the arithmetic. Both are named on the page
-   * because both decide whether a column may be built at all.
-   */
-  it("uses visible operational panels instead of the retired explanation: names the two ways a per-ward column goes wrong, and the rule that catches both", () => {
-    assertStatisticsPresentation("compare", "ward-statistics-compare-attributability-rule");
-  });
-
-  it("uses visible operational panels instead of the retired explanation: carries the anchor the per-unit section links to, and denies that the list is an ordering", () => {
-    assertStatisticsPresentation("compare", "ward-statistics-compare-order-note");
-  });
-
-  it("says so in both charts rather than drawing empty cards when there is nothing to compare", () => {
-    renderInProvider(<StatisticsCompareScreen units={[]} emergencyDepartments={[]} />);
-
-    // Polish items 13 and 14 (Josh approved, 26 Sept 2026): the two chart cards say so, rather
-    // than an empty card under a heading.
-    expect(screen.getByTestId("ward-statistics-compare-ward-chart-empty").textContent).toBe("No wards recorded.");
-    expect(screen.getByTestId("ward-statistics-compare-ed-chart-empty").textContent).toBe(
-      "No emergency departments recorded.",
-    );
-  });
 });
 
 /**

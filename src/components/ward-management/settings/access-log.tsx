@@ -11,16 +11,17 @@
  * The shared workspace reads the server's log (`useSharedRecordViews`). The local demo has no
  * server log, so it shows a few made-up openings by the demo staff, said so on the card.
  */
+import { isOnBehalfReason, onBehalfReasonLabel } from "../ward-on-behalf-reason";
 import { useContext, useMemo, useState } from "react";
 import { History } from "lucide-react";
 
 import { Card, CardBody, CardHead, Field, FilterChip, TextInput } from "@/components/wf";
-import { ACCESS_ROLE_LABELS, BREAK_GLASS_REASONS } from "@/components/ward-management/ward-role-access";
+import { BREAK_GLASS_REASONS } from "@/components/ward-management/ward-role-access";
 import { formatDatedMoment, type Instant } from "@/components/ward-management/ward-clock";
 import { agoText } from "@/components/ward-management/ward-ago-text";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { useUnscopedWardFlow } from "@/components/ward-management/shell/ward-access";
-import { accessPlaceLabel } from "@/components/ward-management/shell/ward-access-labels";
+import { accessPlaceLabel, accessRoleLabel } from "@/components/ward-management/shell/ward-access-labels";
 import { demoStaffLabel } from "@/components/ward-management/shell/ward-access-admin-store";
 import { SharedAccessContext } from "../shell/ward-shared-access-context";
 import { useSharedRecordViews, type RecordOpening } from "./access-shared-source";
@@ -47,8 +48,10 @@ const SENT_WHOLE: Record<string, string> = {
  * scope; a break glass opening names the reason picked from the list (the typed words for "Other"
  * are never sent or kept).
  */
-function openingReason(opening: Pick<RecordOpening, "breakGlassReason">): string {
+function openingReason(opening: Pick<RecordOpening, "breakGlassReason" | "onBehalfReason">): string {
   const reason = opening.breakGlassReason;
+  if (typeof reason !== "string" && isOnBehalfReason(opening.onBehalfReason))
+    return onBehalfReasonLabel(opening.onBehalfReason);
   if (reason === undefined) return "Reason not sent by the server";
   if (reason === null) return "Within desk scope";
   const label = BREAK_GLASS_REASONS.find((option) => option.id === reason)?.label;
@@ -184,5 +187,5 @@ export function AccessLog() {
 }
 
 function deskText(access: NonNullable<RecordOpening["access"]>, units: readonly Unit[]): string {
-  return `${ACCESS_ROLE_LABELS[access.role]}, ${accessPlaceLabel(access, units)}`;
+  return `${accessRoleLabel(access)}, ${accessPlaceLabel(access, units)}`;
 }

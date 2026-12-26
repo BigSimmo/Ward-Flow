@@ -104,18 +104,6 @@ describe("WardBar Single-Row Stress Test & CSS Contracts", () => {
   });
 
   describe("Interactive Stress Testing: Referral & Drawers", () => {
-    it.each([
-      { kind: "record-decision", label: "Record a decision" },
-      { kind: "contact-team", label: "Contact a team" },
-      { kind: "export-figures", label: "Export the figures" },
-    ] as const)("keeps the shared header treatment for $label", (action) => {
-      renderBar(action);
-      const trigger = screen.getByTestId("ward-bar-primary-action");
-      expect(trigger).toHaveAccessibleName(action.label);
-      expect(trigger.className).toMatch(/referralPrimary/u);
-      expect(trigger.querySelector('[class*="referralChevron"] .lucide-chevron-down')).toBeInTheDocument();
-    });
-
     // Triage and risk (built 7 Nov 2026): the referral action reads "New" with a caret.
     it("renders the New primary action with exact text available", () => {
       renderBar({ kind: "new-referral", label: "New referral", menu: WARD_NEW_REFERRAL_MENU });
@@ -195,21 +183,6 @@ describe("WardBar Single-Row Stress Test & CSS Contracts", () => {
       await waitFor(() => {
         expect(document.activeElement).toBe(toolsBtn);
       });
-    });
-
-    it("renders unwired primary action kinds properly and responds to clicks", async () => {
-      const user = userEvent.setup();
-      renderBar({ kind: "record-decision", label: "Record a decision" });
-
-      const trigger = screen.getByTestId("ward-bar-primary-action");
-      expect(trigger).toHaveTextContent("Record a decision");
-      expect(trigger.tagName).toBe("BUTTON");
-
-      await user.click(trigger);
-      expect(screen.getByTestId("ward-bar-primary-panel")).toHaveTextContent("Not wired in this prototype.");
-
-      await user.keyboard("{Escape}");
-      expect(screen.queryByTestId("ward-bar-primary-panel")).toBeNull();
     });
 
     it("renders no primary action when kind is none or absent", () => {

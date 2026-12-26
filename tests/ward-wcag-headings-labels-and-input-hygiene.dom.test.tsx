@@ -24,7 +24,7 @@ import { PatientNowScreen } from "@/components/ward-management/patients/patient-
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { wardMovements } from "@/components/ward-management/ward-movements";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { Field, Textarea, TextInput } from "@/components/wf/form";
+import { Field, Textarea, TextInput } from "@/components/wf";
 
 function assertSequentialHeadingHierarchy(container: HTMLElement | Document = document) {
   const headings = Array.from(container.querySelectorAll("h1, h2, h3, h4, h5, h6")).filter(
@@ -58,7 +58,7 @@ describe("WCAG 2.5.3 labels, sequential heading hierarchy, and clinical input hy
     // Appraisal (Josh Q8, 3 Nov 2026): EDs with nobody waiting fold into one "N EDs clear" tile.
     const buttons = screen.getAllByTestId(/^ward-ed-/);
     const folded = (screen.queryByTestId("ward-home-ed-clear")?.dataset.edIds ?? "").split(" ").filter(Boolean);
-    expect(buttons.length + folded.length).toBe(10);
+    expect(buttons.length + folded.length).toBe(14);
 
     for (const button of buttons) {
       const ariaLabel = (button.getAttribute("aria-label") ?? "").toLowerCase();

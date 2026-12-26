@@ -4,6 +4,7 @@
  * `ward-model.ts` (F-17 file split, 26 Oct 2026), which re-exports it so importers are unchanged.
  */
 import type { Instant } from "@/components/ward-management/ward-clock";
+import type { ConfirmationCorrection } from "./ward-corrections";
 import type { DischargeLogisticsFields } from "@/components/ward-management/discharges/discharge-dependencies";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import type {
@@ -167,6 +168,8 @@ export type BedRelease = {
    * over or derived without being recorded, and on records saved before 31 Oct 2026.
    */
   blockerRecordedAt?: Instant;
+  /** R2-37-2: confirmations taken back to expected, kept and marked Corrected. Absent when none. */
+  confirmationCorrections?: readonly ConfirmationCorrection[];
   /**
    * Q4 of the 2026-08-28 decisions: this bed is being MADE READY (cleaning and the like).
    * **Informational only — it must NEVER gate allocation.** A bed being prepared is still

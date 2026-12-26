@@ -63,7 +63,9 @@ describe("community demonstration queue totals", () => {
 
   it("shows zero when a configured team has no sample referrals", () => {
     renderTeam("mead-centre-armadale");
-    expectTotals(0, 0);
+    expect(screen.getByRole("tab", { name: /^Referrals/u })).toHaveTextContent(/^Referrals0?$/u);
+    // REG-229: with every count at zero, one line says so in place of a row of zeros.
+    expect(screen.getByTestId("ward-community-nothing-waiting")).toHaveTextContent("Nothing waiting");
     expect(screen.queryByTestId("ward-community-waiting-list")).not.toBeInTheDocument();
   });
 
@@ -102,7 +104,7 @@ describe("community demonstration queue totals", () => {
       })),
     );
     renderTeam();
-    expect(screen.getByRole("radio", { name: /^Waiting/u })).toHaveTextContent("Waiting2");
+    expect(screen.getByRole("radio", { name: /^Asked us/u })).toHaveTextContent("Asked us2");
     expect(within(screen.getByTestId("ward-community-phone-list-waiting")).getAllByRole("listitem")).toHaveLength(2);
   });
 

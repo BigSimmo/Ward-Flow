@@ -650,7 +650,7 @@ export function wardLiveFormAlerts({
       tone: "critical" as const,
       title: "Return time has passed",
       countdown: `Due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}`,
-      text: `${resolvePatientIdentity(admission).formalName} was due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}, as typed by the ward. No return recorded.`,
+      text: `${resolvePatientIdentity(admission).formalName} was due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}. No return recorded.`,
     })),
     // D-332 item 12: a voluntary person's typed return time has passed. Amber, words only.
     ...voluntaryReturnPassed.map(({ leaveBed, admission }) => ({
@@ -658,7 +658,7 @@ export function wardLiveFormAlerts({
       tone: "warning" as const,
       title: "Return time has passed",
       countdown: `Due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}`,
-      text: `${resolvePatientIdentity(admission).formalName} (voluntary) was due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}, as typed by the ward. No return recorded.`,
+      text: `${resolvePatientIdentity(admission).formalName} (voluntary) was due back ${formatInstantWithDay(leaveBed.expectedReturn, now)}. No return recorded.`,
     })),
     // D-332 item 13: a community treatment order's typed end, in the same bands as a form.
     ...communityOrderEnds.map(({ admission, dueAt, standing }) => ({

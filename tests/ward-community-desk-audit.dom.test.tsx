@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { act, cleanup, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/link", () => ({
@@ -15,7 +15,6 @@ import { CommunityScreen } from "@/components/ward-management/community/communit
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
 import { ALL_TEAMS_HREF } from "@/components/ward-management/community/community-screen-helpers";
 import { registerDateLabel } from "@/components/ward-management/ward-register-date-label";
-import { useMidlandDemoReferrals } from "@/components/ward-management/use-desk-nav-counts";
 import { WardAccessScope } from "@/components/ward-management/shell/ward-access";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
@@ -135,23 +134,8 @@ describe("All community teams (SA-30)", () => {
   });
 });
 
-describe("Midland's figures and dates", () => {
-  it("opens the caseload on the reviews due when CTO reviews is pressed (REG-291)", () => {
-    renderTeam("midland");
-    fireEvent.click(screen.getByRole("button", { name: /CTO reviews/ }));
-    expect(screen.getByRole("radio", { name: /CTO review due/ })).toBeChecked();
-  });
-
+describe("Contact register dates", () => {
   it("writes a contact register date the way other screens do (REG-216)", () => {
     expect(registerDateLabel("2026-09-11")).toMatch(/^11 Sept? 2026$/);
-  });
-
-  it("counts the Midland demo page's referrals only while no account is signed in (FE-18)", () => {
-    const scope = { kind: "team", teamName: "Midland" } as const;
-    const wrapper = ({ children }: { children: ReactNode }) => <WardFlowProvider>{children}</WardFlowProvider>;
-    expect(renderHook(() => useMidlandDemoReferrals(scope), { wrapper }).result.current).toBeGreaterThan(0);
-    vi.stubEnv("NEXT_PUBLIC_WARD_SHARED_ENABLED", "true");
-    expect(renderHook(() => useMidlandDemoReferrals(scope)).result.current).toBeUndefined();
-    vi.unstubAllEnvs();
   });
 });

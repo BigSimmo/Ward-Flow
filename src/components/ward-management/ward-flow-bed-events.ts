@@ -25,6 +25,8 @@ import {
   type DischargeDelayClearReason,
 } from "@/components/ward-management/ward-change-reasons";
 import { nextDischargeCriteria } from "@/components/ward-management/ward-discharge-criteria";
+import { withDelayEnded } from "@/components/ward-management/ward-delayed-discharge";
+import { hasHoldUp, withoutSpentChase } from "@/components/ward-management/ward-hold-up";
 import { type WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { leaveBedNeedsOpenWarning } from "@/components/ward-management/ward-legal-clock";
 import { CLINICAL_VALUES, formatClinicalFigure } from "@/components/ward-management/ward-clinical-values";
@@ -40,6 +42,7 @@ import {
 } from "@/components/ward-management/ward-model";
 import { isUploadedFileType, uploadedFileTypeOf } from "@/components/ward-management/ward-uploaded-file";
 import type { BedEventHelpers, WardFlowState } from "./ward-flow-reducer";
+import { withStayBlocker } from "./ward-flow-state-records";
 import { nextBedReleaseId } from "./ward-runtime-ids";
 import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 
@@ -69,6 +72,7 @@ export type BedEvent = Extract<
       | "SET_STEP_DOWN_CANDIDATE"
       | "SET_DISCHARGE_BARRIER"
       | "SET_CLINICALLY_READY"
+      | "SET_HOLD_UP_CHASE"
       | "SET_DISCHARGE_CRITERIA"
       | "UPLOAD_PATIENT_FORM"
       | "EVALUATE_LEAVE_BED_WARNINGS";
@@ -131,7 +135,6 @@ export function reduceBedEvent(
     replaceBedRelease,
     replaceUnit,
     withAdmissionDischargeDecision,
-    withStayBlocker,
   } = helpers;
   switch (event.type) {
     case "PLACE_IN_BED": {
@@ -339,13 +342,17 @@ export function reduceBedEvent(
       const clearance = { at: event.now, by: event.role, ...reasonPatch, blocker: admission.blockReason };
       if (!linkedRelease) {
         // No bed release to hold the clearance, so the stay keeps it rather than losing it.
-        return replaceAdmission(state, admission.id, {
-          ...admission,
-          blockReason: null,
-          stayBlockClearances: [...(admission.stayBlockClearances ?? []), clearance],
-        });
+        return replaceAdmission(
+          state,
+          admission.id,
+          withoutSpentChase({
+            ...admission,
+            blockReason: null,
+            stayBlockClearances: [...(admission.stayBlockClearances ?? []), clearance],
+          }),
+        );
       }
-      const next = replaceAdmission(state, admission.id, { ...admission, blockReason: null });
+      const next = replaceAdmission(state, admission.id, withoutSpentChase({ ...admission, blockReason: null }));
       return replaceBedRelease(next, linkedRelease.id, {
         ...linkedRelease,
         blocker: null,
@@ -594,6 +601,11 @@ export function reduceBedEvent(
         state: "expected",
         waitingOn: event.waitingOn,
         confirmedAt: event.now,
+        // R2-37-2 (Josh, 26 Dec 2026): the confirmation taken back stays on the record, marked Corrected.
+        confirmationCorrections: [
+          ...(release.confirmationCorrections ?? []),
+          { at: event.now, by: event.role, confirmedAt: release.confirmedAt },
+        ],
       };
       decision.outcome = "accepted";
       decision.reasonCode = "none";
@@ -679,7 +691,9 @@ export function reduceBedEvent(
       };
       decision.outcome = "accepted";
       decision.reasonCode = "none";
-      return withStayBlocker(replaceBedRelease(state, release.id, unblocked), release.admissionId, null);
+      const cleared = withStayBlocker(replaceBedRelease(state, release.id, unblocked), release.admissionId, null);
+      const stay = event.endsDelay === true ? findAdmission(cleared, release.admissionId) : undefined;
+      return stay ? replaceAdmission(cleared, stay.id, withDelayEnded(stay, event.now)) : cleared;
     }
 
     case "SET_BED_PREPARATION": {
@@ -877,11 +891,11 @@ export function reduceBedEvent(
       )
         return reject(state, event, "A delay reason needs a clinically ready day and a word from the list");
 
-      const updatedAdmission: Admission = {
+      const updatedAdmission: Admission = withoutSpentChase({
         ...admission,
         dischargeBarrier: event.barrier === "None" ? null : event.barrier,
         ...(readyReason !== undefined ? { delayedDischargeReason: readyReason } : {}),
-      };
+      });
       const updated = replaceAdmission(state, admission.id, updatedAdmission);
       if (blocker) return withStayHoldUp(updated, updatedAdmission, blocker, event);
       if (blocker === null) {
@@ -955,17 +969,57 @@ export function reduceBedEvent(
           return reject(state, event, "SET_CLINICALLY_READY chase-by date must be today or later");
         }
       }
-      const updatedAdmission: Admission = {
-        ...admission,
-        clinicallyReadySince: ready?.since ?? null,
-        delayedDischargeReason: ready?.reason ?? null,
-        delayedDischargeOwner: ready?.owner ?? null,
-        delayedDischargeChaseBy: ready?.chaseBy ?? null,
-      };
+      // FR-18 (D-708): clearing the ready day keeps who chases a hold-up that still stands.
+      const updatedAdmission: Admission =
+        ready === null
+          ? withoutSpentChase({ ...admission, clinicallyReadySince: null, delayedDischargeReason: null })
+          : {
+              ...admission,
+              clinicallyReadySince: ready.since,
+              delayedDischargeReason: ready.reason,
+              delayedDischargeOwner: ready.owner ?? null,
+              delayedDischargeChaseBy: ready.chaseBy ?? null,
+            };
       return {
         ...state,
         admissions: state.admissions.map((a) => (a.id === admission.id ? updatedAdmission : a)),
       };
+    }
+
+    // FR-18 (D-708): who chases the recorded hold-up, and by which day. A role from the fixed list
+    // and a day, never a name or typed words; refused when nothing is recorded holding them up.
+    case "SET_HOLD_UP_CHASE": {
+      const admission = findAdmission(state, event.admissionId);
+      if (!admission) return reject(state, event, `no admission found for id ${event.admissionId}`);
+      if (event.actingUnitId !== admission.unitId) {
+        return reject(
+          state,
+          event,
+          `SET_HOLD_UP_CHASE was raised acting as unit ${event.actingUnitId} but admission ${admission.id} is at ${admission.unitId}`,
+        );
+      }
+      if (admission.state !== "occupied") {
+        return reject(state, event, "SET_HOLD_UP_CHASE applies only to a patient on the ward");
+      }
+      if (!hasHoldUp(admission)) {
+        return reject(state, event, "SET_HOLD_UP_CHASE needs a recorded hold-up");
+      }
+      if (event.owner !== null && !isDelayOwner(event.owner)) {
+        return reject(state, event, "SET_HOLD_UP_CHASE owner must be chosen from DELAY_OWNERS");
+      }
+      // As SET_CLINICALLY_READY: only a changed day is checked, so an owner still saves beside a passed day.
+      if (
+        event.chaseBy !== null &&
+        event.chaseBy !== admission.delayedDischargeChaseBy &&
+        (!Number.isSafeInteger(event.chaseBy) || dayOf(event.chaseBy) < dayOf(event.now))
+      ) {
+        return reject(state, event, "SET_HOLD_UP_CHASE chase-by date must be today or later");
+      }
+      return replaceAdmission(state, admission.id, {
+        ...admission,
+        delayedDischargeOwner: event.owner,
+        delayedDischargeChaseBy: event.chaseBy,
+      });
     }
 
     case "SET_DISCHARGE_CRITERIA": {

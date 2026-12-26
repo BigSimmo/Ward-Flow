@@ -319,15 +319,16 @@ export function worstEdSummary(summaries: readonly EdSummary[]): EdSummary | und
  * East Metro, then North Metro, then South Metro — the approved design's own band order.
  * Deliberately NOT `wardServiceOrder` (`ward-derivations.ts`, North/East/South): that constant is
  * the app's general listing order and this screen's three-band layout was approved in a different
- * order. Restricted to the services a real ED sits in; WACHS and Private carry none. CAHS comes
- * last: Perth Children's emergency department moved under it (owner ruling 2026-09-25), and a band
- * list without it drops that department from every band.
+ * order. Restricted to the services a listed ED sits in; Private carries none. CAHS comes after
+ * metro: Perth Children's emergency department moved under it (owner ruling 2026-09-25), and a band
+ * list without it drops that department from every band. WACHS, the country EDs, is last (D-760).
  */
 export const ED_HOME_SERVICE_BAND_ORDER: readonly HealthService[] = [
   "East Metro",
   "North Metro",
   "South Metro",
   "CAHS",
+  "WACHS",
 ];
 
 export type ServiceBand = { service: HealthService; departments: EdSummary[] };

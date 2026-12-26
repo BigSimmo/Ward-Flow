@@ -1,5 +1,5 @@
-/** Reload recovery deliberately holds identities, never command bodies or typed content. */
-export const COMMAND_RECOVERY_KEY = "wardflow:pending-commands-v2";
+import { COMMAND_RECOVERY_KEY } from "./ward-command-recovery-words";
+export { COMMAND_RECOVERY_KEY };
 export const LEGACY_COMMAND_RECOVERY_KEY = "wardflow:pending-command-v1";
 export type RecoveryEntry = { commandId: string; receiptScope: string; expiresAt: number; phase: "queued" | "sent" };
 export { type RecoveryResult } from "./ward-command-recovery-words";

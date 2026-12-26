@@ -112,6 +112,27 @@ describe("approved four-tab referral drawer journey", () => {
     expect(screen.queryByRole("textbox", { name: /Patient story/ })).not.toBeInTheDocument();
   });
 
+  it("marks the wards of the confirmed catchment Local and leaves the order alone (REG-131)", () => {
+    setup();
+    const names = () =>
+      within(screen.getByRole("list", { name: "Destinations" }))
+        .getAllByRole("listitem")
+        .map((row) => row.querySelector("strong")!.textContent);
+    changeCatchment();
+    tab("Wards");
+    const before = names();
+    expect(screen.queryByText("Local")).not.toBeInTheDocument();
+    tab("Patient");
+    confirmCatchment();
+    tab("Wards");
+    expect(names()).toEqual(before);
+    const rows = within(screen.getByRole("list", { name: "Destinations" })).getAllByRole("listitem");
+    const local = rows.filter((row) => within(row).queryByText("Local"));
+    expect(local.length).toBeGreaterThan(0);
+    for (const row of local) expect(row).not.toHaveTextContent("Outside catchment");
+    for (const row of rows) if (!local.includes(row)) expect(row).toHaveTextContent("Outside catchment");
+  });
+
   it("keeps draft text through tabs and clears patient-specific catchment and documentation on switching patient", async () => {
     setup();
     render(<ConfirmHost />);
@@ -131,7 +152,12 @@ describe("approved four-tab referral drawer journey", () => {
     const confirmation = await screen.findByRole("alertdialog", { name: "Change patient?" });
     fireEvent.click(within(confirmation).getByRole("button", { name: "Discard and change patient" }));
     await waitFor(() => expect(confirmation).not.toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Confirm catchment" })).toBeInTheDocument();
+    // PJ-24: the next person's region comes from their own record with a check note, so the catchment is
+    // one line still to accept, never the last person's confirmed one.
+    const line = screen.getByTestId("ward-referral-catchment-line");
+    expect(line).toHaveTextContent("· suggested");
+    expect(line).toHaveTextContent(/Home region .+\. From .+\. Check it\./);
+    expect(line).not.toHaveTextContent("Inner City Clinic");
     tab("Referral");
     expect(screen.getByLabelText(/Patient story/)).toHaveValue("");
     tab("Clearance");
@@ -397,5 +423,27 @@ describe("an ED referral's expected arrival time (PR #1474 review)", () => {
     expect(none.checked).toBe(false);
     nextFromReferral();
     expect(screen.queryByText(/Tick the risks that apply/u)).not.toBeInTheDocument();
+  });
+});
+
+describe("locked wards when an open bed is chosen (FE-05)", () => {
+  it("lists them after the open wards, marked Locked, and none when a locked bed is chosen", () => {
+    setup();
+    tab("Referral");
+    answer("Bed security", "Open");
+    tab("Wards");
+    const rows = within(screen.getByRole("list", { name: "Destinations" })).getAllByRole("listitem");
+    const locked = rows.map((row) => within(row).queryByText("Locked") !== null);
+    expect(locked).toContain(true);
+    expect(locked).toContain(false);
+    // Every open ward comes first.
+    expect(locked).toEqual([...locked].sort((a, b) => Number(a) - Number(b)));
+    const box = within(rows.at(-1)!).getByRole("checkbox");
+    fireEvent.click(box);
+    expect(box).toBeChecked();
+    tab("Referral");
+    answer("Bed security", "Locked");
+    tab("Wards");
+    expect(within(screen.getByRole("list", { name: "Destinations" })).queryByText("Locked")).toBeNull();
   });
 });

@@ -167,11 +167,13 @@ export function WardAnswerInReferrals({
   movementId,
   acceptStep,
   onAcceptAndPull,
+  onAcceptOpenChange,
 }: {
   unitId: string;
   movementId?: string;
   acceptStep?: ComponentProps<typeof WardAnswerEmbedded>["acceptStep"];
   onAcceptAndPull: (movementId: string, unitId: string, extendedHold: boolean) => void;
+  onAcceptOpenChange?: (open: boolean) => void;
 }) {
   return (
     <WardAnswerEmbedded
@@ -179,6 +181,7 @@ export function WardAnswerInReferrals({
       initialMovementId={movementId}
       acceptStep={acceptStep}
       onAcceptAndPull={onAcceptAndPull}
+      onAcceptOpenChange={onAcceptOpenChange}
     />
   );
 }
@@ -196,4 +199,10 @@ export const WardBoardPart = dynamic(
     // Review fix: a quiet kit state line while the part loads, never an empty gap that then jumps.
     loading: () => <StateLine kind="loading" compact title="Loading" reason="Long stays and Before handover" />,
   },
+);
+
+/** Card 26: the other wards this desk holds. Most desks hold no cover, so it loads after the page. */
+export const WardCoverLine = dynamic(
+  withLoadRetry(() => import("./ward-cover-line").then((m) => m.WardCoverLine)),
+  { ssr: false },
 );

@@ -5,20 +5,9 @@ export type FrontDoorNotice = { tone: DoorBannerTone; icon: DoorBannerIcon; titl
 /** What the front door says after a deliberate sign-out. The app's sign-out sets it. */
 export const SIGNED_OUT_NOTICE = "You have signed out. On a shared computer, close the browser too.";
 
-/**
- * TE-03 (audit, 5 Nov 2026): Sign out with unconfirmed changes asks first, but when that question's
- * code cannot load (offline) the sign-out still goes ahead, and the front door says what was cleared.
- */
-export const SIGNED_OUT_UNCONFIRMED_NOTICE =
-  "You have signed out. Changes not yet confirmed on this page were cleared, and a change already sent may still have been saved. Check the board after you sign in. On a shared computer, close the browser too.";
-
-/**
- * D-125 (audit M8 gap A): added after the reason when the session limit or a refused session signs
- * the person out while changes were still waiting or held in an Undo window. Forced expiry never
- * waits, so those were dropped. It names no record.
- */
-export const UNSENT_CHANGES_DROPPED_NOTICE =
-  "Changes still waiting on this page were not saved, and a change already sent may still have been saved. Check the board after you sign in.";
+/** The same after a sign-out that lost waiting changes (`unsavedNotice`, D-769). */
+export const signedOutNotice = (lost: string | null) =>
+  lost ? SIGNED_OUT_NOTICE.replace("You have signed out.", (said) => `${said} ${lost}`) : SIGNED_OUT_NOTICE;
 
 /**
  * Why the sign-in screen is showing, as one banner: the reason the app gave when it signed this

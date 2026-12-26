@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { buildCensus } from "@/components/ward-management/search/patient-census";
-import { matchesWait } from "@/components/ward-management/search/search-filters";
 import { questionFor } from "@/components/ward-management/search/search-answers";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
 import { CANCEL_TRANSPORT_REASONS } from "@/components/ward-management/ward-change-reasons";
@@ -114,11 +113,6 @@ describe("consolidated census contracts", () => {
     const state = occupiedFixture();
     state.admissions[0] = { ...state.admissions[0]!, expectedDischargeAt: now + 15 };
     expect(census(state).rows.find((r) => r.kind === "admission")?.to).toContain("today");
-  });
-  it("uses referral raised time for the assistive wait band", () => {
-    const referral = { ...seedWardFlowState().referrals[0]!, raisedAt: now - 1500 };
-    expect(matchesWait({ kind: "referral", referral }, "over24", now)).toBe(true);
-    expect(matchesWait({ kind: "referral", referral }, "under6", now)).toBe(false);
   });
   it("requires an actual reservation for the reserved-bed question", () => {
     const accepted = census(seedWardFlowState()).rows.find((r) => r.group === "found")!;

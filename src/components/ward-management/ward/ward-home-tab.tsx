@@ -1,14 +1,13 @@
 "use client";
 
+import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
+import type { ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
+import { crewArrivalTime } from "@/components/ward-management/ward-crew-arrival-time";
 import { arrivedEvent } from "@/components/ward-management/ward-entered-late";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
-import {
-  bedsPendingPreparation,
-  openBedReleases,
-  stalePreparingReleases,
-} from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparation, openBedReleases, stalePreparingReleases } from "../ward-bed-availability";
 import { useDueSoonThresholds, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import Link from "next/link";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
@@ -17,14 +16,14 @@ import { patientIdentityLine } from "@/components/ward-management/ward-patient-r
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { arrivalGaps } from "@/components/ward-management/ward-arrival-gaps";
-import React, { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import styles from "./ward-home-tab.module.css";
 import { pendingDepartureLogRows, type WardShiftLogRow } from "./ward-departure-log";
 import { wardSafeRejectionReason } from "./ward-rejection-text";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { EXTRA_TRAVEL_HOLD_MINUTES } from "@/components/ward-management/ward-model";
 import { withdrawalReasonLabels } from "@/components/ward-management/ward-change-reasons";
-import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, workingDayOf, type Instant } from "@/components/ward-management/ward-clock";
 import { overduePullNowActNowForWard } from "@/components/ward-management/ward-act-now-items";
 import { currentShiftStartInstant, releasesDueByShiftEnd } from "@/components/ward-management/ward-board-time-features";
 import { pullHoldText } from "@/components/ward-management/ward-bed-hold";
@@ -58,6 +57,7 @@ import {
   dischargeTodayRows,
   lastFreedToday,
   leaveRows as comingLeaveRows,
+  leavingTomorrow,
   needsALookRows,
   shortDateLabel,
   type ComingRow,
@@ -65,7 +65,7 @@ import {
 import { WardBedKey } from "./ward-bed-key";
 import { bedRowNote, bedStateWord } from "./ward-bed-row-words";
 import { WardMakeReadyList } from "./ward-make-ready-list";
-import { WardDeskChecks } from "./ward-desk-checks";
+import { WardDeskChecks, WardPhoneChecks } from "./ward-desk-checks";
 import { makeReadyListProps } from "./ward-make-ready-model";
 import { useMakeReadyFilter } from "./ward-make-ready-print";
 import {
@@ -98,11 +98,19 @@ import {
 } from "@/components/wf";
 import { MissingValue } from "@/components/wf/missing-value";
 import { WardRequestLeftNotice } from "./ward-request-left-notice";
-import { bedGlyphTone, namedBedWord, NOT_BACK_FROM_LEAVE, stayWord, type BedItem } from "./ward-bed-tone";
-import { CriteriaLedTag } from "./ward-criteria-led-tag";
+import {
+  bedGlyphTone,
+  DATE_MOVED,
+  eddMovedBadge,
+  namedBedWord,
+  NOT_BACK_FROM_LEAVE,
+  stayWord,
+  type BedItem,
+} from "./ward-bed-tone";
+import { CriteriaLedTag, DateMovedTag } from "./ward-criteria-led-tag";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { useWalkRound, WardWalkRound, bedStripWord, walkRoundBeds, type WalkRoundMark } from "./ward-walk-round";
-import type { WardBedFilter } from "./ward-telemetry-ribbon";
+import type { WardBedFilter } from "./ward-bed-filter";
 import { declineTargetLeftNote } from "./decline-target-left";
 import { WardPhoneRoundList } from "./ward-phone-round-list";
 import { NOT_CONFIRMED_SINCE_OUTAGE, OutageMeta, useWardOutageCatchUp } from "./ward-outage-tags";
@@ -129,6 +137,7 @@ export {
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { isSecondRowTap, onRowTap } from "@/components/ward-management/row-tap-guard";
+import { FROM_EARLIER_SHIFT } from "./ward-shift-decisions";
 
 // The arrival identity check loads on first use, so it adds nothing to the ward page's first load.
 /** One column below this width (`.homeTop` in the CSS module repeats it). */
@@ -207,6 +216,7 @@ export function WardHomeTab({
   shiftView: shiftViewProp,
   onShiftViewChange,
   morningRollupOverdue = false,
+  morningRollupEarlier = false,
   onOpenArrivals,
   onOpenBeds,
   registerBedTrigger,
@@ -293,18 +303,10 @@ export function WardHomeTab({
   }
 
   // Wave 4: Ward flow's list switch is gone, so a "referrals" pick only scrolls to the part.
-  const setFlowTab = (next: WardFlowTab) => {
-    startTransition(() => {
-      onFlowTabChange?.(next);
-    });
-  };
+  const setFlowTab = (next: WardFlowTab) => startTransition(() => onFlowTabChange?.(next));
   const [innerShiftView, setInnerShiftView] = useState<WardShiftView>("todo");
   const shiftView = shiftViewProp ?? innerShiftView;
-  const setShiftView = (next: WardShiftView) => {
-    startTransition(() => {
-      (onShiftViewChange ?? setInnerShiftView)(next);
-    });
-  };
+  const setShiftView = (next: WardShiftView) => startTransition(() => (onShiftViewChange ?? setInnerShiftView)(next));
   const [innerShiftSheetOpen, setInnerShiftSheetOpen] = useState(false);
   const shiftSheetOpen = shiftSheetOpenProp ?? innerShiftSheetOpen;
   const setShiftSheetOpen = onShiftSheetOpenChange ?? setInnerShiftSheetOpen;
@@ -344,10 +346,7 @@ export function WardHomeTab({
   }, [flowAsked, onPhonePanelChange]);
 
   function runAlert(alert: (typeof liveFormAlerts)[number]) {
-    if (alert.actionTarget === "answer") {
-      focusAwaiting();
-      return;
-    }
+    if (alert.actionTarget === "answer") return focusAwaiting();
     if (alert.actionTarget === "arrival" && alert.movementId) onOpenArrival?.(alert.movementId);
     if (alert.actionTarget === "discharges") onOpenDischarges?.();
   }
@@ -369,7 +368,7 @@ export function WardHomeTab({
       timeLabel: formatInstantWithDay(unit.allocatable.confirmedAt, now),
       title: "Capacity confirmed",
       detail: `${capacity.available} ready now`,
-      status: "Confirmed by ward",
+      status: `Confirmed${confirmedByText(unit)}`,
     });
   }
   logRows.push(...pendingDepartureLogRows(pendingBedReleases, admissions, now));
@@ -453,6 +452,9 @@ export function WardHomeTab({
     const stripWord = bedStripWord(bed, { free, preparing, awayAtEd, leaving });
     // D-64: when a higher note takes the tile (Past date, Due out), the CLD state still shows as a tag.
     const criteriaTag = bed.criteriaLedChip && note !== bed.criteriaLedChip.label ? bed.criteriaLedChip : null;
+    // R2-3-18 (D-703): a date the ward keeps moving shows on the tile, by the same rule as the bed card.
+    const dateMoved =
+      bed.patientAlias && bed.status !== "ready" ? eddMovedBadge(bed.dischargeDateMoves, bed.eddDriftDays) : null;
     const number = String(bed.bedNumber).padStart(2, "0");
     const person = bed.patientAlias ?? (held ? bed.heldFor : undefined);
     const name = free ? "Ready" : (person ?? stateWord);
@@ -469,24 +471,29 @@ export function WardHomeTab({
       bed.criteriaLedChip && note === bed.criteriaLedChip.label ? bed.criteriaLedChip.phrase : note,
       bed.criteriaLedChip && note !== bed.criteriaLedChip.label ? bed.criteriaLedChip.phrase : "",
     ];
-    const accessibleName = [bed.bedLabel, free ? "" : (person ?? ""), ...spokenState].filter(Boolean).join(", ");
+    const accessibleName = [bed.bedLabel, free ? "" : (person ?? ""), ...spokenState, dateMoved ?? ""]
+      .filter(Boolean)
+      .join(", ");
     // CB-3 (axe 4.14 label-content-name-mismatch): the tile's name reads its own words first, in order.
     const shownNote = free ? (stateWord !== name ? stateWord : placeHint) : note === name ? "" : tileNote;
     // FM-11: a pulled bed names who it is for ("For Marrowvale, Gianna"), shown and spoken.
     const pulledFor = held || (bed.status === "incoming" && bed.patientAlias !== undefined);
     // Fable fix C: beside a status glyph a ready tag shows "CLD" alone, so the name reads that word in
     // its place and says the full words at the end (axe label-content-name-mismatch keeps the order).
-    const bareTag = criteriaTag !== null && glyph != null && criteriaTag.tone === "success";
+    // Beside the "Date moved" mark the tag is short too, so both fit the tile.
+    const bareTag = criteriaTag !== null && ((glyph != null && criteriaTag.tone === "success") || dateMoved !== null);
     const stateLine = tileStateLine(shownNote, days);
     const tileName = [
       bed.bedLabel,
       bareTag ? (criteriaTag?.short.split(" ")[0] ?? "") : (criteriaTag?.label ?? ""),
       sameNameUmrn ? "Same name" : "",
+      dateMoved ? DATE_MOVED : "",
       pulledFor ? `For ${name}` : sameNameUmrn ? `${name} · ${sameNameUmrn}` : name,
       stateLine,
       // A pulled tile's shown line already says "Pulled · …": don't read the state twice.
       ...(pulledFor ? [] : notYetSaid(stateLine, spokenState)),
       bareTag ? (criteriaTag?.label ?? "") : "",
+      dateMoved ?? "",
     ]
       .filter(Boolean)
       .join(", ");
@@ -510,6 +517,7 @@ export function WardHomeTab({
       tileNote,
       stripWord,
       criteriaTag,
+      dateMoved,
       glyph,
       number,
       name,
@@ -600,6 +608,8 @@ export function WardHomeTab({
       .filter(Boolean)
       .join(", ");
   const walkingOnPhone = isPhone && phoneSheets && walkRound.walking !== null;
+  // On a phone with Grid on, or while walking the round, the bed list's own head is not drawn.
+  const phoneBedsHeadShown = phoneSheets && !bedArea && !walkingOnPhone && bedView !== "grid";
   useEffect(() => {
     onWalkingChange?.(walkingOnPhone);
   }, [onWalkingChange, walkingOnPhone]);
@@ -771,7 +781,7 @@ export function WardHomeTab({
     doneRows.push({
       key: "capacity",
       title: "Capacity numbers",
-      detail: `Confirmed ${formatInstantWithDay(unit.allocatable.confirmedAt, now)}`,
+      detail: `Confirmed ${formatInstantWithDay(unit.allocatable.confirmedAt, now)}${confirmedByText(unit)}`,
       tone: "success",
     });
   } else {
@@ -812,7 +822,9 @@ export function WardHomeTab({
     laterToday.push({
       key: "rollup",
       title: "Morning discharge and bed numbers",
-      detail: "Still due",
+      detail: morningRollupEarlier
+        ? `Not confirmed, due ${morningRollupTimeLabel} · ${FROM_EARLIER_SHIFT}`
+        : "Still due",
       tone: "neutral",
       action: { label: "Confirm numbers", run: () => onConfirmMorningRollup?.() },
       secondaryAction:
@@ -1080,13 +1092,13 @@ export function WardHomeTab({
   const routeRole = useRouteRole();
   const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
   const arriveRowMovement = movements.find((item) => item.id === arriveRowId);
-  function recordRowArrival(movement: Movement, happenedAt?: number) {
+  function recordRowArrival(movement: Movement, late: ArrivalTimes) {
     setArriveRowId(null);
     priorRejectionCountRef.current = rejections.length;
     const who = resolvePatientIdentity(movement).formalName;
     runStep(
       // Screens send the route's role; the shell's desk stamp decides (D-222).
-      arrivedEvent({ role: routeRole, now, movementId: movement.id, actingUnitId: unit.id }, happenedAt),
+      arrivedEvent({ role: routeRole, now, movementId: movement.id, actingUnitId: unit.id }, late),
       {
         success: arrivalRecordedWords(who, movement, bedsList ?? []),
         who,
@@ -1111,7 +1123,11 @@ export function WardHomeTab({
         laterArrivals={laterArrivals}
         backFromLeave={comingLeave}
         referralsWaiting={incoming.length + inboxWaiting}
-        answeredToday={recentAnswers.length}
+        // D-338 item 3: the ward's day runs 07:00 to 07:00. An answer with no recorded time is not counted.
+        answeredToday={
+          recentAnswers.filter((answer) => answer.at !== undefined && workingDayOf(answer.at) === workingDayOf(now))
+            .length
+        }
         referrals={
           <>
             <section
@@ -1259,6 +1275,7 @@ export function WardHomeTab({
         }
         needsALook={needsALook}
         dischargesToday={dischargesToday}
+        leavingTomorrow={leavingTomorrow(pendingBedReleases, admissions, bedsList ?? [], now)}
         lastFreed={lastFreedToday(dischargedBedReleases, bedsList ?? [], now)}
         outlook={outlook}
         openReleases={pendingBedReleases.length}
@@ -1295,6 +1312,7 @@ export function WardHomeTab({
         onOpenBed={(bedNumber) => onSelectBed?.(bedNumber)}
         onOpenArrivals={onOpenArrivals}
         onOpenDischarges={onOpenDischarges}
+        onOpenShift={() => (phoneSheets ? onPhonePanelChange?.("shift") : setShiftSheetOpen(true))}
       />
     );
   }
@@ -1450,7 +1468,7 @@ export function WardHomeTab({
         {bedArea ? <div className={styles.boardArea}>{bedArea}</div> : null}
         {/* Final look (26 Nov 2026): on a phone with Grid on, the grid above stands for every bed, so
             the round list (and its head) is not drawn a second time. */}
-        {phoneSheets && !bedArea && !walkingOnPhone && bedView !== "grid" ? (
+        {phoneBedsHeadShown ? (
           <div className={styles.phoneBedsHead}>
             <h2 className={styles.phoneSectionHead}>
               <span id="ward-home-every-bed">Round</span>
@@ -1469,7 +1487,9 @@ export function WardHomeTab({
           data-walking={walkingOnPhone ? "true" : undefined}
           id="bed-capacity"
           tabIndex={-1}
-          aria-labelledby="ward-home-every-bed"
+          // F24: named by its heading only while that heading is drawn.
+          aria-labelledby={!phoneSheets || phoneBedsHeadShown ? "ward-home-every-bed" : undefined}
+          aria-label={!phoneSheets || phoneBedsHeadShown ? undefined : "Round"}
         >
           {phoneSheets ? null : (
             <CardHead
@@ -1523,8 +1543,7 @@ export function WardHomeTab({
                   },
                   { id: "free", label: "Ready", count: bedRows.filter((row) => row.readyNow).length },
                   { id: "making", label: "Being made ready", count: makeReady.rows.length },
-                  // The hero's Occupied figure sets a filter this group does not list, so it joins
-                  // the group while on and a radio is always checked.
+                  // The hero's Occupied filter is not in this group, so it joins it while on and a radio is always checked.
                   ...(bedFilter === "occupied"
                     ? [{ id: "occupied" as const, label: "Occupied", count: bedTally.occupied }]
                     : []),
@@ -1642,6 +1661,8 @@ export function WardHomeTab({
                           />
                         ) : null}
                         {row.sameNameUmrn ? <span className={styles.sameName}>Same name</span> : null}
+                        {row.dateMoved ? " " : null}
+                        {row.dateMoved ? <DateMovedTag badge={row.dateMoved} className={styles.bedTileTag} /> : null}
                         {row.glyph ? <StatusGlyph tone={row.glyph} size={10} /> : null}
                       </span>{" "}
                       <WardHomeTileText
@@ -1693,17 +1714,7 @@ export function WardHomeTab({
         {phoneSheets && !bedArea && !walkingOnPhone ? renderFlowCard() : null}
         {phoneBoardHint !== null && boardWaitingCount === 0 ? phoneBoardHint : null}
         {phoneSheets && !bedArea && !walkingOnPhone ? (
-          <details className={styles.phoneFigures} data-testid="ward-phone-figures">
-            <summary>
-              {/* Audit 11 Oct 2026: the bed counts here repeated the hero and the group headings, so
-                  the fold keeps only the ward's details and what is not checked. */}
-              <span className={styles.phoneFiguresTitle}>Checks and ward details</span>
-              {phoneFiguresSummary ? <span className={styles.phoneFiguresLine}>{phoneFiguresSummary}</span> : null}
-            </summary>
-            <div className={styles.phoneFiguresBody}>
-              {phoneHeroFoot ? <div className={styles.phoneFiguresFoot}>{phoneHeroFoot}</div> : null}
-            </div>
-          </details>
+          <WardPhoneChecks line={phoneFiguresSummary} foot={phoneHeroFoot} />
         ) : null}
 
         {phoneSheets ? null : <div className={styles.flowWrap}>{renderFlowCard()}</div>}
@@ -1789,7 +1800,8 @@ export function WardHomeTab({
           comingFrom={arriveRowMovement ? originPlaceLabel(arriveRowMovement) : undefined}
           onClose={() => setArriveRowId(null)}
           enteredLate={arriveRowMovement}
-          onConfirm={(late) => recordRowArrival(arriveRowMovement, late.happenedAt)}
+          crewArrivedAt={crewArrivalTime(arriveRowMovement)}
+          onConfirm={(late) => recordRowArrival(arriveRowMovement, late)}
         />
       ) : null}
 

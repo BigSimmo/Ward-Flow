@@ -25,6 +25,7 @@ import {
   type DischargeDependencyState,
   type DischargePlanChange,
 } from "./discharge-dependencies";
+import { holdUpLine, listedHoldUps } from "./discharge-hold-ups";
 import styles from "./discharge-logistics.module.css";
 
 /**
@@ -140,7 +141,9 @@ export function DischargeDependenciesPanel({
               )}`
             : "Destination: not recorded"}
         </li>
-        {release.blocker ? <li className={styles.meta}>Held up by: {release.blocker}</li> : null}
+        {release.blocker ? (
+          <li className={styles.meta}>Held up by: {holdUpLine(listedHoldUps({ blocker: release.blocker }))}</li>
+        ) : null}
       </ul>
       <p className={styles.note} data-testid="ward-discharge-dependency-summary">
         {list.length === 0
@@ -314,7 +317,7 @@ function DependencyRow({
   const label = DISCHARGE_DEPENDENCY_KIND_LABELS[item.kind];
   const verb = item.state === "done" ? "confirmed" : "recorded";
   return (
-    <li className={styles.item} data-testid={`ward-discharge-dependency-${item.kind}`}>
+    <li className={styles.item} data-leave-form="" data-testid={`ward-discharge-dependency-${item.kind}`}>
       <span className={styles.itemHead}>
         {label}
         <Badge tone={stateTone(item.state)} size="sm">

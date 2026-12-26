@@ -8,6 +8,9 @@
 // inference, no risk scoring, no diagnoses. Forked from `PatientHistoryTab` in
 // `patient-dossier-tabs.tsx` (removed 1 November 2026, Q141).
 
+import { diversionHistory } from "@/components/ward-management/ward-diversion-destination";
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
+import { noWardText } from "@/components/ward-management/ward-withheld";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -39,6 +42,7 @@ import { ABSENCE_STEP_LABELS, returnTimeChanges, type LeaveBed, type Movement, t
 import { LEAVING_DESTINATIONS, type Admission } from "../ward-admissions";
 import type { Patient } from "../ward-patients";
 import type { PatientRegistrationScope } from "../ward-patient-registration";
+import { arrivalTimeCheckWords } from "@/components/ward-management/ward-crew-arrival-time";
 import { calendarDateOf, perthDateLabel, perthDayLabel } from "../ward-clock";
 import { MONTH_SHORT, monthIndexOfShort } from "@/components/ward-management/ward-month-names";
 import { CLINICAL_VALUES } from "../ward-clinical-values";
@@ -50,6 +54,8 @@ import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { patientHistoryLines } from "./patient-history-lines";
 import { finishedStaysNotListed } from "./patient-history-count";
 import { originPlace } from "../origin-place";
+import { plannedAdmissionReasons } from "./patient-open-work";
+import { transportExceptionText } from "../ward-transport-checks";
 import s from "./patient-history-tab.module.css";
 
 /** The readmission window, read from the register (`readmissionWindow`), never typed in a label. */
@@ -280,7 +286,10 @@ function movementEvents(movement: Movement, unitName: (id: string) => string | u
     events.push({
       at: movement.acceptedAt,
       tone: "success",
-      text: `Accepted by ${unitName(movement.acceptedUnitId) ?? movement.acceptedUnitId}`,
+      text: withWardRang(
+        `Accepted by ${unitName(movement.acceptedUnitId) ?? movement.acceptedUnitId}`,
+        acceptedByPhone(movement),
+      ),
     });
   if (movement.medicalClearance)
     events.push({
@@ -288,12 +297,16 @@ function movementEvents(movement: Movement, unitName: (id: string) => string | u
       tone: movement.medicalClearance.cleared ? "success" : "danger",
       text: movement.medicalClearance.cleared ? "Cleared fit to travel" : "Not cleared to travel",
     });
-  for (const change of movement.stageChanges)
+  for (const change of movement.stageChanges) {
     events.push({
       at: change.at,
       tone: "info",
       text: `${STAGES.find((stage) => stage.id === change.to)?.label ?? change.to}, by ${change.by}`,
     });
+    // FE-24: the note a bed pull cleared, word for word.
+    if (change.clearedHoldUp !== undefined)
+      events.push({ at: change.at, tone: "info", text: `Hold-up note removed: ${change.clearedHoldUp}` });
+  }
   // Feature 11: each extension of the current pull's hold.
   for (const extension of movement.pullExtensions ?? [])
     events.push({
@@ -310,9 +323,18 @@ function movementEvents(movement: Movement, unitName: (id: string) => string | u
   }
   const job = movement.transport;
   if (job?.acceptedAt !== undefined) events.push({ at: job.acceptedAt, tone: "info", text: "Transport accepted" });
-  if (job?.enRouteAt !== undefined) events.push({ at: job.enRouteAt, tone: "info", text: "Transport en route" });
+  if (job?.enRouteAt !== undefined)
+    events.push({ at: job.enRouteAt, tone: "info", text: "Transport on the way to collect" });
   if (job?.collectedAt !== undefined) events.push({ at: job.collectedAt, tone: "info", text: "Collected" });
+  for (const entry of diversionHistory(job)) events.push({ at: entry.at, tone: "warning", text: entry.text });
   if (job?.arrivedAt !== undefined) events.push({ at: job.arrivedAt, tone: "success", text: "Arrived" });
+  // R2-7-17: when the ward checked in and which arrival time it confirmed.
+  if (movement.arrivalTimeCheck)
+    events.push({
+      at: movement.arrivalTimeCheck.at,
+      tone: "info",
+      text: `${arrivalTimeCheckWords(movement.arrivalTimeCheck)}, by ${movement.arrivalTimeCheck.by}`,
+    });
   if (movement.closure)
     events.push({
       at: movement.closure.at,
@@ -320,6 +342,14 @@ function movementEvents(movement: Movement, unitName: (id: string) => string | u
       text: movement.closure.outcome === "arrived" ? "Closed on arrival" : "Closed, did not proceed",
     });
   return events;
+}
+
+/** R2-15-01: a check-in with fit to travel open, and the reason chosen for it. */
+function arrivalExceptionEvent(movement: Pick<Movement, "arrivalException">): LogEvent[] {
+  const exception = movement.arrivalException;
+  return exception
+    ? [{ at: exception.at, tone: "warning", text: `Checked in with: ${transportExceptionText(exception)}` }]
+    : [];
 }
 
 /** One label per admission state: a pulled bed is kept for them ("hold" is for a leave bed only). */
@@ -436,6 +466,8 @@ export function PatientHistoryTab({
   const readAuditEvents = useOptionalWardFlowSelect("readAuditEvents")?.readAuditEvents;
   const coordinatorDesk = useEffectiveWardAccess().role === "coordinator";
   const patients = useOptionalWardFlowSelect("patients")?.patients ?? [];
+  const flow = useOptionalWardFlowSelect("movements", "plannedAdmissions");
+  const movements = flow?.movements ?? [];
   const extras = recordExtrasFor(patientId ?? record.id);
   const current = record.presentations.find((p) => p.current);
   const rows: EpisodeRow[] = [
@@ -479,6 +511,15 @@ export function PatientHistoryTab({
         text: "Away at an emergency department",
       });
   }
+  if (movement) events.push(...arrivalExceptionEvent(movement));
+  // An arrival closes its journey, so a stay's own journey is read for the gap it was checked in with.
+  for (const stay of stays) {
+    const arrival = movements.find((row) => row.id !== movement?.id && row.admissionId === stay.id);
+    if (arrival) events.push(...arrivalExceptionEvent(arrival));
+  }
+  // R2-37-3: why a planned admission was cancelled, or booked on a ward not set up for it.
+  for (const line of plannedAdmissionReasons(patientId, flow?.plannedAdmissions))
+    events.push({ ...line, tone: "neutral" });
   if (absence) events.push(...absenceEvents(absence, absenceWord));
   // who created this record and when, from the registration itself.
   const created = createdEvent(
@@ -495,7 +536,10 @@ export function PatientHistoryTab({
     movementIds: movement ? [movement.id] : [],
     referralIds: [movement ? movement.referralId : referral?.id].filter((id) => id !== undefined),
     admissionIds: stays.map((stay) => stay.id),
-    places: { unit: unitName },
+    places: {
+      unit: unitName,
+      when: (at, day) => (day ? dayLabel(at, dayZero) : `${timeLabel(at, dayZero)} ${dayLabel(at, dayZero)}`),
+    },
   });
 
   const chronology = chronologyHref ? (
@@ -864,7 +908,7 @@ function StayRow({
         <BedSingle size={14} aria-hidden="true" />
       </span>
       <div className={s.stayMain}>
-        <strong>{unitName(stay.unitId) ?? "Ward not recorded"}</strong>
+        <strong>{unitName(stay.unitId) ?? noWardText(stay.unitId)}</strong>
         <span className={s.sub}>
           {dates}
           {closed ? ` · ${[destination, followUp].filter(Boolean).join(", ") || "Left"}` : ""}

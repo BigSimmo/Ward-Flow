@@ -69,6 +69,11 @@ export const HUMAN_ONLY_TEXT_FIELDS: readonly string[] = [
   "^patients[].givenName",
   "^patients[].familyName",
   "^patients[].dateOfBirth",
+  // R2-14-6: the identity details a correction replaced.
+  "^patients[].identityCorrections[].umrn",
+  "^patients[].identityCorrections[].givenName",
+  "^patients[].identityCorrections[].familyName",
+  "^patients[].identityCorrections[].dateOfBirth",
   "^patients[].suburb",
   "^patients[].preferredName",
   "^patients[].address",
@@ -156,6 +161,8 @@ export const HUMAN_ONLY_TEXT_FIELDS: readonly string[] = [
  */
 export const MIXED_TEXT_FIELDS: readonly string[] = [
   "^movements[].blocker",
+  // FE-24: the same note, kept on the pull that cleared it.
+  "^movements[].stageChanges[].clearedHoldUp",
   "^movements[].closure.reason",
   "^broadcastAlerts[].title",
   "^broadcastAlerts[].message",

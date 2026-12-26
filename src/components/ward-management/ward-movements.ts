@@ -10,7 +10,13 @@ import type {
 } from "@/components/ward-management/ward-model";
 import type { Patient, PatientId } from "@/components/ward-management/ward-patients";
 import { generateSeedPatient } from "@/components/ward-management/ward-patients-seed";
-import { NOW_ANCHOR, allEmergencyDepartments, allUnits, siteByCode } from "@/components/ward-management/ward-sites";
+import {
+  NOW_ANCHOR,
+  allEmergencyDepartments,
+  isCountryEmergencyDepartment,
+  allUnits,
+  siteByCode,
+} from "@/components/ward-management/ward-sites";
 import { unitHasLockedBeds, unitHasOpenBeds } from "@/components/ward-management/ward-bed-designation";
 import { requiresAuthorisedDestination } from "@/components/ward-management/ward-eligibility";
 import { generatedOccupantPatients, wardAdmissions } from "@/components/ward-management/ward-admissions-seed";
@@ -1370,7 +1376,9 @@ export const SAMPLE_STORIES: readonly SampleStory[] = [
 export const SAMPLE_STORY_START = 300;
 
 function routineMovements(count: number, startIndex: number): Movement[] {
-  const eds = allEmergencyDepartments().filter((ed) => !EDS_WITH_NO_ADULT_PATHWAY.has(ed.id));
+  const eds = allEmergencyDepartments().filter(
+    (ed) => !EDS_WITH_NO_ADULT_PATHWAY.has(ed.id) && !isCountryEmergencyDepartment(ed),
+  );
   return Array.from({ length: count }, (_, offset) => {
     const index = startIndex + offset;
     // D-186 item 3: this person's tier, wait, status, form, review and reason, from one story line.
@@ -2051,10 +2059,6 @@ export const generatedMovementPatients: Patient[] = wardMovements
 /** Returns `undefined` for an unknown id. Never falls back to a different movement. */
 export function movementById(id: string): Movement | undefined {
   return wardMovements.find((movement) => movement.id === id);
-}
-
-export function movementsByStage(stage: MovementStage): Movement[] {
-  return wardMovements.filter((movement) => movement.stage === stage);
 }
 
 /**

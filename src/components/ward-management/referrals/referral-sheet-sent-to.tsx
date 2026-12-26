@@ -4,9 +4,14 @@
 // sent, with that place's own answer and when it gave it. Shown only to the coordinator and the
 // desk that sent the referral (`referralSentToVisible`). Read from the record; nothing inferred.
 
+import { WARD_RANG_LABEL, withWardRang } from "@/components/ward-management/ward-rang";
 import { formatInstantWithDay, keepTimesWhole, type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral, ReferralAddressing, Unit } from "@/components/ward-management/ward-model";
-import { COORDINATOR_TO_PLACE, referralDestinationLabel } from "@/components/ward-management/ward-referrals";
+import {
+  COORDINATOR_TO_PLACE,
+  referralAddressingStateLabel,
+  referralDestinationLabel,
+} from "@/components/ward-management/ward-referrals";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
 import { Badge, type WfTone } from "@/components/wf";
 
@@ -45,14 +50,28 @@ function answer(addressing: ReferralAddressing, units: readonly Unit[]): { word:
         ? units.find((candidate) => candidate.id === addressing.acceptedUnitId)
         : undefined;
       const bed = addressing.heldBedNumber !== undefined ? `Bed ${addressing.heldBedNumber}` : undefined;
-      const note = [unit && addressing.destination.kind === "psychiatric_ward" ? unit.name : undefined, bed]
+      const note = [
+        unit && addressing.destination.kind === "psychiatric_ward" ? unit.name : undefined,
+        bed,
+        addressing.wardRang && WARD_RANG_LABEL,
+      ]
         .filter(Boolean)
         .join(", ");
       return { word: "Accepted", tone: "success", ...(note ? { note } : {}) };
     }
     case "declined":
-      return { word: "Declined", tone: "danger", note: `Reason: ${declineReasonWords(addressing.declineReason)}.` };
+      return {
+        word: "Declined",
+        tone: "danger",
+        note: withWardRang(`Reason: ${declineReasonWords(addressing.declineReason)}.`, addressing.wardRang),
+      };
     case "cancelled":
+      if (addressing.closedByEd !== undefined)
+        return {
+          word: "Closed",
+          tone: "closed",
+          note: referralAddressingStateLabel(addressing).replace(/^Closed\. /u, ""),
+        };
       return { word: "Cancelled", tone: "closed", note: "Accepted somewhere else." };
     case "queued":
       return addressing.waitlistedAt !== undefined

@@ -1,18 +1,29 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { Clock } from "lucide-react";
 
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
+import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { useWardAccessSnapshot } from "@/components/ward-management/shell/ward-access-store";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { Button, Card, SrOnly } from "@/components/wf";
 import { SinceLastLookSheet } from "@/components/ward-management/since-last-look-pill";
 
-import { SINCE_BANNER_MAX_PARTS, sinceBannerCounts, sinceBannerLeadParts, sinceBannerText } from "./home-since-text";
+import {
+  SINCE_BANNER_MAX_PARTS,
+  sinceBannerCounts,
+  sinceBannerCountsNote,
+  sinceBannerLeadParts,
+  sinceBannerText,
+} from "./home-since-text";
 import styles from "./home-pinned.module.css";
 import type { ChangesSinceLastLook } from "./since-last-look";
 import { sinceLastLookCount, useSinceLastLook } from "./since-last-look-panel";
+
+const ACTIVITY_HREF = "/bedchart/activity";
 
 /**
  * Home's "What changed since my last shift" line (feature 40, 9 Nov 2026), first in Home's work
@@ -39,6 +50,8 @@ export function HomeSinceBanner({ now, inline = false }: { now: Instant; inline?
     () => ({ scenario, referrals, movements, units, bedReleases, admissions, worldGeneration }),
     [scenario, referrals, movements, units, bedReleases, admissions, worldGeneration],
   );
+  const networkWide = useServiceScope() !== null;
+  const canOpen = useCanOpenHref();
   const { changes, markSeen } = useSinceLastLook(world, now, { explicit: true });
   // A coordinator previewing another desk saves no review, so the sheet does not claim one.
   const preview = useWardAccessSnapshot().previewOf !== null;
@@ -103,6 +116,17 @@ export function HomeSinceBanner({ now, inline = false }: { now: Instant; inline?
                   </span>
                 ) : null;
               })}
+            </span>
+            {/* D-680: says what is counted; the rest is in Activity. D-674: the review marks every
+                service's changes seen, so the line stays whole and says "network-wide" instead. */}
+            <span className={styles.bannerNote} data-testid="home-since-counts-note">
+              {networkWide ? "Network-wide. " : null}
+              {sinceBannerCountsNote(shown)}{" "}
+              {canOpen(ACTIVITY_HREF) ? (
+                <Link href={ACTIVITY_HREF} className={styles.bannerLink}>
+                  All in Activity
+                </Link>
+              ) : null}
             </span>
           </p>
           <Button

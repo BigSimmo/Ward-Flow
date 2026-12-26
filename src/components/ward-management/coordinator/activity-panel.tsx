@@ -42,7 +42,7 @@ import {
   useWardFlowSelect,
   useWardNetwork,
 } from "@/components/ward-management/ward-flow-provider";
-import { useUmrnText } from "@/components/ward-management/ward-patient-name";
+import { useNoticeText } from "@/components/ward-management/ward-patient-name";
 import { wardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useWardNavCounts } from "@/components/ward-management/use-ward-nav-counts";
 
@@ -163,7 +163,7 @@ function OpenActivityPanel({
     "dispatch",
   );
   // The same role and place the bar's Activity drawer reads, so the notices are this desk's.
-  const { role, placeId } = useWardNavCounts();
+  const { role, noticePlaces } = useWardNavCounts();
   const derivedActivity = useMemo(
     () =>
       deriveCommandActivity({
@@ -202,11 +202,11 @@ function OpenActivityPanel({
   const deskNotices = useMemo(
     () =>
       notices
-        .filter((notice) => noticeIsForWardChrome(notice, role, placeId, now))
+        .filter((notice) => noticeIsForWardChrome(notice, role, noticePlaces, now))
         .sort((a, b) => b.raisedAt - a.raisedAt),
-    [notices, role, placeId, now],
+    [notices, role, noticePlaces, now],
   );
-  const umrnText = useUmrnText();
+  const noticeText = useNoticeText();
   const unitName = useMemo(() => new Map(units.map((unit) => [unit.id, unit.name])), [units]);
   const noticeViews: NoticeView[] = deskNotices.map((notice) => {
     const unit = notice.about.unitId ? unitName.get(notice.about.unitId) : undefined;
@@ -214,7 +214,7 @@ function OpenActivityPanel({
       id: notice.id,
       raisedAt: notice.raisedAt,
       source: unit ? `${noticeKindWords(notice.kind)} · ${unit}` : noticeKindWords(notice.kind),
-      text: umrnText(notice.sentence),
+      text: noticeText(notice),
       read: notice.readAt !== undefined,
     };
   });
@@ -228,8 +228,9 @@ function OpenActivityPanel({
     wasOpen.current = open;
   }, [open, initialTab, live.length, capture, unreadCount]);
   const markRead = (noticeId: string) => {
-    // The bar's own notice action: only a person's click marks a notice read.
-    wardRaise(dispatch, role, now)("MARK_NOTICE_READ", { noticeId, actingPlaceId: placeId });
+    // The bar's own notice action: only a person's click marks a notice read, from the place it names.
+    const actingPlaceId = deskNotices.find((notice) => notice.id === noticeId)?.to.placeId;
+    wardRaise(dispatch, role, now)("MARK_NOTICE_READ", { noticeId, actingPlaceId });
   };
   // B3 P170 and audit 0c5yr2: a row is a link only where this desk may open the page it names.
   const canOpenHref = useCanOpenHref();

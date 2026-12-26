@@ -164,32 +164,32 @@ sub-labels under those four, in order: **Referred**, **Review**, **Accepted**, *
 
 Added 26 October 2026 with the Help glossary, so the two stay in step.
 
-| Say                      | Means                                                                                                |
-| ------------------------ | ---------------------------------------------------------------------------------------------------- |
-| **Being made ready**     | A released bed still being prepared. It may not be offered as Ready yet.                             |
-| **Confirmed out**        | A discharge the ward has confirmed. An expected discharge is not confirmed yet.                      |
-| **Past date**            | Still on the ward after the expected discharge date.                                                 |
-| **Short**                | More people waiting than beds that fit, for one kind of bed. Spare and Enough are the other two.     |
-| **Cohort**               | The age group a bed is for: Adult, Older adult or Youth.                                             |
-| **Locked bed**           | A bed designated locked. Describes the bed, not the patient's legal status. Never "secure bed".      |
-| **CLD**                  | Criteria led discharge, with the criteria the treating psychiatrist set.                             |
-| **CLD ready**            | Every criterion for criteria led discharge is met.                                                   |
-| **Fit to travel**        | The ED doctor's recorded medical clearance, needed before transport.                                 |
-| **Road distance**        | Indicative distance by road on public map data. Never live traffic or a clinical travel time.        |
-| **Access target**        | An ED performance target set in Settings. Never a legal deadline.                                    |
-| **Overdue waits**        | Patients waiting longer than the target for their urgency tier.                                      |
-| **T1**                   | Urgency tier 1, most urgent, as recorded on the referral.                                            |
-| **T2**                   | Urgency tier 2, urgent.                                                                              |
-| **T3**                   | Urgency tier 3, least urgent.                                                                        |
-| **Tier**                 | The urgency recorded on the referral, T1 to T3. Lists stay in wait order; the tier only marks a row. |
-| **Catchment**            | The area a community mental health team covers.                                                      |
-| **Constant observation** | Staff stay with the patient, shown as 1:1 or 2:1. A person records it.                               |
-| **Shift brief**          | A ward's sheet for the shift: who came in, is going, is held up or is overdue.                       |
-| **Notices**              | A ward's own messages under the bell: buzzes, urgent tasks and notices.                              |
-| **Activity**             | The header drawer of recent changes and notices.                                                     |
-| **Board time**           | The clock every screen works from, shown at the top of the menu: Perth time (AWST) when signed in.   |
-| **Demo**                 | The Demo panel: scenario, clock and reset for the invented data. The live pill reads "Demo 10:42".   |
-| **Synthetic**            | Invented. Every patient, bed figure and record in BedChart is made up.                               |
+| Say                      | Means                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Being made ready**     | A released bed still being prepared. It may not be offered as Ready yet.                                                       |
+| **Confirmed out**        | A discharge the ward has confirmed. An expected discharge is not confirmed yet.                                                |
+| **Past date**            | Still on the ward after the expected discharge date.                                                                           |
+| **Short**                | More people waiting than beds that fit, for one kind of bed. Spare and Enough are the other two.                               |
+| **Cohort**               | The age group a bed is for: Adult, Older adult or Youth.                                                                       |
+| **Locked bed**           | A bed designated locked. Describes the bed, not the patient's legal status. Never "secure bed".                                |
+| **CLD**                  | Criteria led discharge, with the criteria the treating psychiatrist set.                                                       |
+| **CLD ready**            | Every criterion for criteria led discharge is met.                                                                             |
+| **Fit to travel**        | The ED doctor's recorded medical clearance, needed before transport.                                                           |
+| **Road distance**        | Indicative distance by road on public map data. Never live traffic or a clinical travel time.                                  |
+| **Access target**        | An ED performance target set in Settings. Never a legal deadline.                                                              |
+| **Overdue waits**        | Patients waiting longer than the target for their urgency tier.                                                                |
+| **T1**                   | Urgency tier 1, most urgent, as recorded on the referral.                                                                      |
+| **T2**                   | Urgency tier 2, urgent.                                                                                                        |
+| **T3**                   | Urgency tier 3, least urgent.                                                                                                  |
+| **Tier**                 | The urgency recorded on the referral, T1 to T3. Lists stay in wait order; the tier only marks a row.                           |
+| **Catchment**            | The area a community mental health team covers.                                                                                |
+| **Constant observation** | Staff stay with the patient, shown as 1:1 or 2:1. A person records it.                                                         |
+| **Shift brief**          | A ward's sheet for the shift: who came in, is going, is held up or is overdue.                                                 |
+| **Notices**              | A ward's own messages under the bell: buzzes, urgent tasks and notices.                                                        |
+| **Activity**             | The header drawer of recent changes and notices.                                                                               |
+| **Board time**           | The clock every screen works from, shown at the top of the menu: Perth time (AWST) when signed in.                             |
+| **Demo**                 | The Demo panel: scenario and clock for the invented data. Reset demo is in the account menu. The live pill reads "Demo 10:42". |
+| **Synthetic**            | Invented. Every patient, bed figure and record in BedChart is made up.                                                         |
 
 ## Help glossary additions (5 November 2026)
 
@@ -308,9 +308,9 @@ Held is only for a patient's own leave or away bed (D-85). Held up is for delays
 | Release pulled bed             | Release bed (for a pulled bed)          |
 | Error reference                | Digest                                  |
 
-## Mock-up terms (30 November 2026, on the tick page, not yet ruled)
+## Mock-up terms (30 November 2026, ruled by D-314)
 
-Builder A's mock-up words. Each stands only if Josh ticks its item; an unticked item's row comes out.
+Builder A's mock-up words. Josh ticked every item but U52 (D-314), and D-325 later built U52.
 
 | Say                            | Means                                                                                                         | Do not say                        |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------- | --------------------------------- |

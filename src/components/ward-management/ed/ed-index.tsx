@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { minutesInEd, minutesSinceReferral } from "@/components/ward-management/ward-shared-figures";
 import {
   acceptedInEdAt,
@@ -48,7 +49,7 @@ import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provid
 import { useDeviceChoice } from "@/components/ward-management/shell/use-device-choice";
 import type { HealthService, MovementStage } from "@/components/ward-management/ward-model";
 import { HEALTH_SERVICES } from "@/components/ward-management/ward-model-vocabulary";
-import { useAddressTab } from "@/components/ward-management/ward-url-state";
+import { useAddressPick, useAddressTab } from "@/components/ward-management/ward-url-state";
 import { createPatientResolver } from "@/components/ward-management/ward-patient-resolver";
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 
@@ -103,6 +104,8 @@ const ORDERS: readonly OrderBy[] = ["longest", "most"];
 const VIEWS: readonly ViewMode[] = ["cards", "table", "lanes"];
 // Device audit 11 Oct 2026: By service left the phone; its figures are the service chips.
 type PhoneView = "list" | "lanes" | "snapshot";
+const PHONE_VIEWS: readonly PhoneView[] = ["list", "lanes", "snapshot"];
+const ED_INDEX_MARKS: readonly Highlight[] = ["past", "severe", "no-bed", "held", "form"];
 
 const STAGE_LABEL = ED_STAGE_LABELS;
 const HELD = ED_INDEX_ACCEPTED_STAGES;
@@ -149,9 +152,9 @@ export function EdIndex({
   // Smart features idea 9: the order and layout last chosen on this device, never a filter.
   const [order, setOrder] = useDeviceChoice("ward_flow_choice_ed_index_order", ORDERS, "longest");
   const [view, setView] = useDeviceChoice("ward_flow_choice_ed_index_view", VIEWS, "cards");
-  const [highlight, setHighlight] = useState<Highlight | null>(null);
+  const [highlight, setHighlight] = useAddressPick("mark", ED_INDEX_MARKS);
   const [previewId, setPreviewId] = useState<string | null>(null);
-  const [phoneView, setPhoneView] = useState<PhoneView>("list");
+  const [phoneView, setPhoneView] = useAddressTab("pane", PHONE_VIEWS, "list");
   const isPhone = useIsPhone();
 
   // D-91: the keyword box over these ~15 EDs went in the search and forms review (Josh, 30 Oct
@@ -189,7 +192,7 @@ export function EdIndex({
             destination,
           };
         })
-        .sort((a, b) => b.wait - a.wait);
+        .sort((a, b) => b.wait - a.wait || byRecordOrder(a.movement, b.movement));
       const trend = edWaitingSeries(movements, summary.ed.id, now);
       // The last point is now: it reads the same open count as the card, by construction.
       trend[trend.length - 1] = summary.waiting;

@@ -4,6 +4,7 @@
 // Waiting pages. Three lists only: Awaiting review, Expected and Forms. Medical clearance is in the
 // handover table's Checks column and Referred is in Review, so both tabs left. Each person is one
 // row, surname first with the UMRN, under quiet capital column heads.
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { buttonClass, StatusGlyph, Units } from "@/components/wf";
 import { formatElapsed, formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
@@ -42,7 +43,7 @@ function listParts(ctx: EdScreenContext) {
   // An unknown arrival sorts as if the wait ran from the request, never last.
   const orderMinutes = (m: (typeof awaitingReviewPatients)[number]) =>
     minutesHere(m) ?? Math.max(endOf(m) - requestMadeAt(m), 0);
-  const review = [...awaitingReviewPatients].sort((a, b) => orderMinutes(b) - orderMinutes(a));
+  const review = [...awaitingReviewPatients].sort((a, b) => orderMinutes(b) - orderMinutes(a) || byRecordOrder(a, b));
   const name = (id: string, formal: string, umrn: string) => (
     <span className={handover.listWho}>
       <button type="button" className={handover.listName} onClick={() => setSelectedPatientId(id)}>
@@ -63,18 +64,32 @@ export function edListCounts(ctx: EdScreenContext) {
   };
 }
 
-/** Everything My list holds: the sum of its parts, so the tab count matches the rows (audit two, B13). */
+/**
+ * How many people My list holds, each counted once however many of its parts list them (REG-56). The
+ * parts keep their own counts beside their headings.
+ */
 export function edMyListCount(ctx: EdScreenContext) {
-  const counts = edListCounts(ctx);
-  return (
-    ctx.needsYouItems.length +
-    counts.review +
-    ctx.clearedPatients.length +
-    counts.expected +
-    counts.forms +
-    ctx.outbox.length +
-    ctx.answeredAll.length
+  const { movements, referrals, registryPatients } = ctx;
+  const records = { patients: registryPatients, referrals, movements };
+  // A person nobody linked to a patient record is still one person per referral and its movement.
+  const personKey = (record: { id: string; referralId?: string }) =>
+    resolveSubjectPatient(record, records).patient?.id ?? record.referralId ?? record.id;
+  const needsYou = ctx.needsYouItems.flatMap(
+    ({ recordId }) =>
+      movements.find((movement) => movement.id === recordId) ??
+      referrals.find((referral) => referral.id === recordId) ??
+      [],
   );
+  const listed = [
+    ...needsYou,
+    ...ctx.awaitingReviewPatients,
+    ...ctx.clearedPatients,
+    ...ctx.underFormPatients,
+    ...ctx.outbox,
+    // REG-56: an answered review is finished, so it is listed but not counted.
+    ...[...ctx.inbox, ...ctx.expects].map(({ referral }) => referral),
+  ];
+  return new Set(listed.map(personKey)).size;
 }
 
 /** Awaiting review, with its New referral group first. Columns as on the Lists card. */
@@ -437,7 +452,9 @@ export function EdFormsTable({ ctx }: { ctx: EdScreenContext }) {
       </colgroup>
       <thead>
         <tr>
-          <th scope="col">Person</th>
+          <th scope="col">
+            Person <span className={handover.bandNote}>in the order recorded</span>
+          </th>
           <th scope="col">Bay</th>
           <th scope="col">Form</th>
           <th scope="col">End time</th>

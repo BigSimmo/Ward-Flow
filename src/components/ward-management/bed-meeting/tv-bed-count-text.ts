@@ -11,7 +11,7 @@ import type { TvBedCountAge } from "./tv-derivations";
  * TV says that single time, never a range.
  */
 export function bedCountText(
-  { wards, notConfirmed, oldestAt, oldestLateWard, staleAfter }: TvBedCountAge,
+  { wards, notConfirmed, oldestAt, oldestLateWard, staleAfter, confirmedBy }: TvBedCountAge,
   now: number,
 ): string {
   if (oldestAt === undefined) return "";
@@ -26,7 +26,7 @@ export function bedCountText(
           ? `${notConfirmed} ${notConfirmed === 1 ? "ward" : "wards"} not confirmed since ${at}`
           : `${lastCountedWords(oldestLateWard, oldestAt, now)}${late}`
       : wards === 1
-        ? `Confirmed ${at}`
+        ? `Confirmed ${at}${confirmedBy === undefined ? "" : ` · ${confirmedBy}`}`
         : `Oldest count confirmed ${at}`;
   if (staleAfter === undefined) return said;
   return `${said} · late after ${staleAfter} min`;

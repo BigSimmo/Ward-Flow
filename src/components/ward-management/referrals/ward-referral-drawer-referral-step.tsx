@@ -415,6 +415,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                       ))}
                   </select>
                 </SelectBox>
+                <CarriedNote note={s.siteNote} field="origin" />
               </Field>
               {sourceKind === "community" && (
                 <Field

@@ -17,8 +17,10 @@ import type { WaitingReferral } from "./ward-bed-board";
 import type { BoardPick } from "./ward-bed-board-logic";
 import type { BedItem } from "./ward-beds-matrix";
 import { type WardFlowTab, WardHomeTab, type WardShiftView } from "./ward-home-tab";
-import type { WardBedFilter } from "./ward-telemetry-ribbon";
+import type { WardBedFilter } from "./ward-bed-filter";
+import type { MorningNumbersState } from "./ward-shift-decisions";
 import { shiftLine } from "./ward-screen-helpers";
+import { askedByLabel } from "./ward-buzz-keys";
 import { WardBedBoard, WardOutageCatchUpCard } from "./ward-screen-lazy";
 import type { Dispatch, ReactElement, RefObject, SetStateAction } from "react";
 import type {
@@ -31,6 +33,7 @@ import type {
 import type { BedStateCounts } from "@/components/ward-management/ward-bed-states";
 import type { PatientResolutionSubject, ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
 import type { OverrideEntry } from "@/components/ward-management/ward-derivations";
+import type { ReferralOverrideEntry } from "@/components/ward-management/ward-referral-overrides";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import type { CapacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { wardLiveFormAlerts, type WardScreenBed } from "./ward-screen-derivations";
@@ -67,7 +70,7 @@ type WardScreenHomeSectionProps = {
   heldAfterStop: Movement[];
   incoming: Movement[];
   withdrawn: Movement[];
-  overridesHere: OverrideEntry[];
+  overridesHere: (OverrideEntry | ReferralOverrideEntry)[];
   visibleIncoming: Movement[];
   declineOpenFor: string | undefined;
   toggleDecline: (movementId: string) => void;
@@ -81,7 +84,7 @@ type WardScreenHomeSectionProps = {
   recentAnswers: {
     key: string;
     movementId: string;
-    outcome: "Accepted" | "Declined" | "Waitlisted";
+    outcome: "Accepted" | "Declined" | "Waitlisted" | "No bed yet";
     at?: number | undefined;
     reason?: DeclineReason | undefined;
   }[];
@@ -112,7 +115,7 @@ type WardScreenHomeSectionProps = {
   selectFlowTab: (next: WardFlowTab) => void;
   shiftView: WardShiftView;
   selectShiftView: (next: WardShiftView) => void;
-  morningRollupDeadlinePassed: boolean;
+  morningNumbers: MorningNumbersState;
   bedTriggerRefs: RefObject<Map<number, HTMLButtonElement>>;
   isMixed: boolean;
   boardWaiting: WaitingReferral[];
@@ -206,7 +209,7 @@ export function WardScreenHomeSection({
   selectFlowTab,
   shiftView,
   selectShiftView,
-  morningRollupDeadlinePassed,
+  morningNumbers,
   bedTriggerRefs,
   isMixed,
   boardWaiting,
@@ -227,7 +230,7 @@ export function WardScreenHomeSection({
   "use no memo";
   // Q4 (D-330): "Accept and pull bed" records the accept, then the existing pull once it has landed.
   const { movements, wardReferralInbox } = useWardFlowSelect("movements", "wardReferralInbox");
-  // FLOW-2 (7 Dec 2026): the Movements card counts the ward's referral inbox too, as the Referrals tab does.
+  // FLOW-2 (7 Dec 2026): the Coming and going card counts the ward's referral inbox too, as the Referrals tab does.
   const inboxWaiting = (wardReferralInbox?.(unit.id) ?? []).filter(
     (entry) => entry.state === "queued" && entry.withdrawnAt === undefined,
   ).length;
@@ -244,7 +247,7 @@ export function WardScreenHomeSection({
       aria-labelledby="tabBtn-attn"
       data-active={activeTab === "attn" || activeTab === "board"}
     >
-      {/* Batch 4 item 25 (D-142): after a recorded outage, until this ward confirms its beds. Each
+      {/* Batch 4 item 25 (D-142): after a recorded outage, until this ward has caught up. Each
           row opens the ward's existing place for that work. */}
       <WardOutageCatchUpCard
         unit={unit}
@@ -345,7 +348,8 @@ export function WardScreenHomeSection({
         onFlowTabChange={selectFlowTab}
         shiftView={shiftView}
         onShiftViewChange={selectShiftView}
-        morningRollupOverdue={!isRollupConfirmedToday && morningRollupDeadlinePassed}
+        morningRollupOverdue={morningNumbers === "overdue"}
+        morningRollupEarlier={morningNumbers === "earlier"}
         onOpenArrivals={() => {
           setPhonePanel(null);
           selectActiveTab("coming");
@@ -383,7 +387,8 @@ export function WardScreenHomeSection({
         refreshMark={
           latestRefreshRequest ? (
             <p className={styles.refreshRequestMark} data-testid="ward-refresh-request-mark">
-              Asked to refresh at {formatInstant(latestRefreshRequest.at)} by {latestRefreshRequest.byRole}
+              Asked to refresh at {formatInstant(latestRefreshRequest.at)} by the{" "}
+              {askedByLabel(latestRefreshRequest.byRole).toLowerCase()}
             </p>
           ) : null
         }
@@ -391,7 +396,8 @@ export function WardScreenHomeSection({
           <>
             {latestRefreshRequest ? (
               <p className={styles.refreshRequestMark} data-testid="ward-refresh-request-mark">
-                Asked to refresh at {formatInstant(latestRefreshRequest.at)} by {latestRefreshRequest.byRole}
+                Asked to refresh at {formatInstant(latestRefreshRequest.at)} by the{" "}
+                {askedByLabel(latestRefreshRequest.byRole).toLowerCase()}
               </p>
             ) : null}
             {/* Wave 4 (D-191): the mock's "What the squares mean", keeping the old figures' explanation.

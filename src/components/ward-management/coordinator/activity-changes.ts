@@ -16,6 +16,7 @@ import { patientHref } from "@/components/ward-management/shell/ward-patient-hre
 import { activeTaskItems } from "@/components/ward-management/ward-act-now-items";
 import { isQueueItem } from "@/components/ward-management/alerts/alerts-model";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { useSinceLastLook } from "./since-last-look-panel";
 import { currentShiftStartInstant } from "@/components/ward-management/ward-board-time-features";
@@ -24,7 +25,7 @@ import { nightMovementChanges, type NightMovementChange } from "@/components/war
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import type { Admission } from "@/components/ward-management/ward-admissions";
-import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import type { ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
 import { allEmergencyDepartments } from "@/components/ward-management/ward-sites";
 
@@ -114,7 +115,7 @@ function person(info: ResolvedPatientInfo): Pick<ChangeLine, "who" | "href"> {
 
 function originOf(movement: Movement, edNames: ReadonlyMap<string, string>): string {
   return movement.originEdId === undefined
-    ? communityOriginLabel(movement.originCommunity)
+    ? nonEdOriginLabel(movement)
     : (edNames.get(movement.originEdId) ?? movement.originEdId);
 }
 
@@ -167,12 +168,14 @@ function changeLines(changes: ChangesSinceLastLook, context: LineContext): Chang
     const movement = movementById.get(row.movementId);
     if (!movement) continue;
     const last = movement.unwinds.filter((unwind) => unwind.kind === "acceptance_withdrawn").at(-1);
+    const withdrawnBy = last ? (WARD_FLOW_ROLE_LABELS as Record<string, string>)[last.by] : undefined;
     lines.push({
       id: `withdrawn:${row.movementId}:${last?.at ?? 0}`,
       group: "acceptances",
       tone: "warning",
       ...person(nameOf(movement)),
-      text: `acceptance withdrawn${row.unitName ? ` by ${row.unitName}` : ""}`,
+      // PJ-20 (D-766): the desk that acted, then the ward whose acceptance it was.
+      text: `${row.unitName ? `${row.unitName} acceptance` : "acceptance"} withdrawn${withdrawnBy ? ` by ${withdrawnBy}` : ""}`,
       at: last?.at,
     });
   }

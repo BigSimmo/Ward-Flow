@@ -1,22 +1,14 @@
 /*
- * The community team screen's referral assign dialog, and its contact, handover and crisis dialogs.
+ * The community team screen's referral assign dialog, and its contact and handover dialogs.
  *
  * Split out of `community-screen.tsx` (fix list 2.5 and 9.6, 15 Oct 2026). Redesign (Josh, approved
  * 31 Oct 2026): both sit on the kit Dialog. The commands, their answers, the text and the test ids
  * are unchanged; the frame, layout and buttons are the redesign.
  */
 
-import { DEMO_FIGURES } from "./team-2026/midland-demo";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { HOME_REGION_NOT_RECORDED } from "@/components/ward-management/ward-model";
-import { Button, Dialog, Segmented } from "@/components/wf";
-import {
-  CLINICAL_FOLLOW_UP_RESULTS,
-  CLINICAL_FOLLOW_UP_WORDS,
-  type ClinicalFollowUpResult,
-} from "@/components/ward-management/ward-clinical-follow-up";
-import { useMidlandDischarged } from "./team-2026/use-midland-demo";
-import { setMidlandFollowUpTarget, useMidlandFollowUpTarget } from "./team-2026/midland-follow-up-target";
+import { Button, Dialog } from "@/components/wf";
 import { SAVE_NOT_CONFIRMED } from "@/components/ward-management/ward-save-failure";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { formatInstant, formatInstantWithDay, formatSheetMoment } from "@/components/ward-management/ward-clock";
@@ -137,13 +129,12 @@ function AssignReferralDialog({ view, referral }: { view: CommunityScreenView; r
 const NOTE_TITLES = {
   contact: "Record clinical contact",
   handover: "Print catchment counts",
-  crisis: "Catchment crisis response & outreach duty",
 } as const;
 
 /** The dialogs' element ids, kept from the earlier frame (print and tests find them by id). */
-const NOTE_IDS = { contact: "contactModal", handover: "handoverModal", crisis: "crisisModal" } as const;
+const NOTE_IDS = { contact: "contactModal", handover: "handoverModal" } as const;
 
-/** Record contact, catchment counts and crisis dialogs. */
+/** Record contact and catchment counts dialogs. */
 export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }) {
   const zone = useClockZoneLabel();
   const {
@@ -162,24 +153,10 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
     caseloadRows,
     recordedCtoCount,
     isDemoMode,
-    midlandDemo,
   } = view;
   // Audit four #3: the print view's figures are the page's own (hero caseload, Referrals tab count).
-  const caseloadCount = midlandDemo ? DEMO_FIGURES.caseload : isDemoMode ? teamConfig.caseload : caseloadRows.length;
+  const caseloadCount = isDemoMode ? teamConfig.caseload : caseloadRows.length;
   const flow = useOptionalWardFlowSelect("dayZero");
-  // Item 120: what happened at a 7-day follow-up. Nothing is pre-picked. The person is the one whose
-  // row opened the sheet (no second "Who" pick). The result is saved on the contact record itself
-  // (`RECORD_CLINICAL_CONTACT`), so it is kept only when the contact is, and a failed save keeps
-  // nothing. Closing the sheet clears both the person and the pick.
-  const discharged = useMidlandDischarged();
-  const followTarget = useMidlandFollowUpTarget();
-  const followPerson = midlandDemo ? discharged.find((d) => d.u === followTarget?.umrn) : undefined;
-  // The pick belongs to the opening it was made in, so a sheet opened again starts with nothing picked.
-  const [followPick, setFollowPick] = useState<{ opening: number; result: ClinicalFollowUpResult } | null>(null);
-  const followResult = followPick && followPick.opening === followTarget?.opening ? followPick.result : "";
-  useEffect(() => {
-    if (activeModalType === null) setMidlandFollowUpTarget(null);
-  }, [activeModalType]);
   // The page's own modal-focus hook (inert page, Tab wrap, Escape, focus return) holds these two
   // refs; they point at the kit Dialog's panel and scrim, so that hook keeps working round the frame.
   // The panel also keeps the dialog's element id.
@@ -207,7 +184,7 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
       onClose={close}
       title={NOTE_TITLES[activeModalType]}
       closeLabel="Close dialog"
-      size={activeModalType === "crisis" ? "lg" : "md"}
+      size="md"
       className={activeModalType === "handover" ? styles.handoverPrint : undefined}
     >
       <div ref={bindPage} className={styles.body}>
@@ -227,23 +204,6 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
                 </dd>
               </div>
             </dl>
-            {followPerson ? (
-              <fieldset className={styles.followUp} data-testid="ward-community-followup">
-                <legend className={styles.followUpLegend}>7-day follow-up result (optional)</legend>
-                <p className={styles.note} data-testid="ward-community-followup-person">
-                  For {followPerson.n}
-                </p>
-                <Segmented<ClinicalFollowUpResult | "">
-                  label="What happened at the follow-up"
-                  layout="answers"
-                  value={followResult}
-                  onChange={(result) =>
-                    setFollowPick(result === "" || !followTarget ? null : { opening: followTarget.opening, result })
-                  }
-                  items={CLINICAL_FOLLOW_UP_RESULTS.map((id) => ({ id, label: CLINICAL_FOLLOW_UP_WORDS[id] }))}
-                />
-              </fieldset>
-            ) : null}
             {contactSaveMessage ? (
               <p role="status" id="ward-community-contact-message" className={styles.note}>
                 {contactSaveMessage}
@@ -264,11 +224,7 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
                       ? "Wait for confirmation or use Retry before submitting again."
                       : "Contact cannot be recorded here."
                 }
-                onClick={() =>
-                  handleSaveClinicalContact(
-                    followPerson && followResult !== "" ? { umrn: followPerson.u, result: followResult } : undefined,
-                  )
-                }
+                onClick={handleSaveClinicalContact}
               >
                 Record
               </Button>
@@ -313,46 +269,6 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
                 }}
               >
                 Print report
-              </Button>
-            </div>
-          </>
-        )}
-
-        {activeModalType === "crisis" && (
-          <>
-            {/* Audit 24-7 (CT-21): every detail here is invented. It is labelled a synthetic example,
-                never shown as a live deployment, and the number is from the fictional 0491 570 range. */}
-            <p className={styles.lead} data-testid="ward-community-crisis-synthetic">
-              Synthetic example. Not a live roster, vehicle or deployment.
-            </p>
-            <section className={styles.card} aria-label="Mobile outreach vehicle 2 (car 2)">
-              <div className={styles.cardHead}>
-                <h3 className={styles.cardTitle}>Mobile outreach vehicle 2 (car 2)</h3>
-                <span className={styles.pill}>Synthetic example</span>
-              </div>
-              <p className={styles.cardMeta}>
-                Catchment: {team.name} · {teamConfig.campus} · {teamConfig.service}
-              </p>
-            </section>
-            <dl className={styles.duty}>
-              <div className={styles.dutyCard}>
-                <dt className={styles.dutyRole}>Duty consultant</dt>
-                <dd className={styles.dutyName}>{teamConfig.consultant} (MBBS, FRANZCP)</dd>
-                <dd className={styles.dutyMeta}>Direct mobile: 0491 570 110</dd>
-              </div>
-              <div className={styles.dutyCard}>
-                <dt className={styles.dutyRole}>Crisis clinical specialist</dt>
-                <dd className={styles.dutyName}>CNS E. Kowalski (RN, Cred. MHN)</dd>
-                <dd className={styles.dutyMeta}>Vehicle satellite: channel 4B</dd>
-              </div>
-            </dl>
-            <p className={styles.note}>
-              <b>Example deployment (synthetic):</b> Urgent joint assessment with the WA Police co-response team,
-              referred through MHERL, travelling from {teamConfig.campus} to a catchment residence.
-            </p>
-            <div className={styles.actions}>
-              <Button variant="ghost" onClick={close}>
-                Close
               </Button>
             </div>
           </>

@@ -263,7 +263,14 @@ test("sign-out return: cancelling preserves a waiting change and confirmed sign-
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Ask the ward", exact: true })).toBeHidden();
     const status = page.getByTestId("ward-shared-status-bar");
-    await status.getByRole("button", { name: "Sign out", exact: true }).click();
+    // R2-50-03: this desk's downtime pack is not printed, so sign-out asks about that first, then about
+    // the waiting change.
+    const signOutPastPack = async () => {
+      await status.getByRole("button", { name: "Sign out", exact: true }).click();
+      const pack = page.getByRole("alertdialog", { name: "Sign out without printing the pack?" });
+      await pack.getByRole("button", { name: "Sign out", exact: true }).click();
+    };
+    await signOutPastPack();
     const confirm = page.getByRole("alertdialog", { name: "Sign out with changes waiting?" });
     await expect(confirm).toContainText("A change already sent may still have been saved");
     // r10 dialog words: the quiet way out is "Cancel" (was "Stay here").
@@ -271,7 +278,7 @@ test("sign-out return: cancelling preserves a waiting change and confirmed sign-
     await expect(confirm).toBeHidden();
     await expect(status).toContainText("Not confirmed yet");
     await expectAccessible(page, info, "voluntary sign-out cancelled, pending command retained");
-    await status.getByRole("button", { name: "Sign out", exact: true }).click();
+    await signOutPastPack();
     await confirm.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(page.getByLabel("Email")).toBeVisible();
     expect(await page.evaluate(() => sessionStorage.getItem("wardflow:pending-commands-v2"))).toBeNull();

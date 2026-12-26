@@ -75,7 +75,7 @@ describe("movement sender presentation and existing action roles", () => {
     expect(causeOf(movement, NOW_ANCHOR, new Map(), { kind: "unavailable" })).toBe("progress_unavailable");
   });
 
-  function renderRow(progress: "escalated" | "none_found" | null) {
+  function renderRow(progress: "escalated" | "none_found" | "wait_listed" | null) {
     const state = seedWardFlowState();
     const movement = {
       ...state.movements[0],
@@ -86,11 +86,20 @@ describe("movement sender presentation and existing action roles", () => {
       acceptedUnitId: undefined,
       escalation: undefined,
       closure: undefined,
+      ...(progress === "wait_listed"
+        ? {
+            referredUnitIds: ["a", "b"],
+            waitlistedUnitIds: ["a", "b"],
+            referralAnswerHistory: ["a", "b"].map((unitId) => ({ unitId, at: 1, answer: "waitlisted" as const })),
+          }
+        : {}),
     };
-    senderMode.required = true;
+    senderMode.required = progress !== "wait_listed";
     senderMode.summary =
-      progress === null
-        ? null
+      progress === null || progress === "wait_listed"
+        ? progress === null
+          ? null
+          : undefined
         : {
             id: movement.id,
             kind: "sender",
@@ -131,6 +140,13 @@ describe("movement sender presentation and existing action roles", () => {
     renderRow("none_found");
     expect(screen.getByRole("link", { name: "Escalate" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Ask wards" })).not.toBeInTheDocument();
+  });
+
+  it("says how many wards wait-listed them, with Ask more wards as the button (D-677)", () => {
+    renderRow("wait_listed");
+    expect(screen.getByRole("link", { name: "Ask more wards" })).toBeInTheDocument();
+    expect(screen.getByText("Wait-listed by 2 wards")).toBeInTheDocument();
+    expect(screen.queryByText("Ward answer")).not.toBeInTheDocument();
   });
 
   it("shows required missing progress explicitly rather than offering inferred refer advice", () => {

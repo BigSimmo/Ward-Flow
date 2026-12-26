@@ -1,6 +1,7 @@
 import { isObservation, type Observation } from "./ward-observation";
 import { communityTeamById, communityTeamSlug } from "./community/community-derivations";
 import { stepUndoSubjectId } from "./ward-flow-subject-id";
+import { noBedWithoutPlaceStands } from "./ward-waitlist";
 import { validCareChange, type CareChange } from "./ward-care-journey";
 import {
   ADMISSION_STATES,
@@ -37,8 +38,10 @@ import {
   type BedRelease,
   type BedReleaseWaitingOn,
   type LegalStatus,
+  type TransportException,
   SUPPORT_SERVICE_TYPES,
   type SupportServiceType,
+  type ArrivalTimeCheck,
 } from "./ward-model";
 import { validateConfiguration, type WardConfiguration } from "./ward-configuration";
 import { SELECTABLE_LEGAL_FORMS, CONTINUATION_LEGAL_FORMS } from "./ward-legal-forms";
@@ -59,6 +62,8 @@ import {
 } from "./ward-audit-categories";
 import { eventDesk } from "./ward-desk-stamp-shape";
 import type { HistoryLineDetails } from "./ward-history-lines";
+import { answerCameByPhone, capturedFacts } from "./ward-history-facts-capture";
+import { sharedLineFacts } from "./ward-history-facts";
 import { BROADCAST_ANSWER_LABELS, type BroadcastAnswer } from "./alerts/ward-broadcast-model";
 import { TRIBUNAL_OUTCOMES } from "./ward-patient-care-plans";
 import type { WardFlowState } from "./ward-flow-reducer";
@@ -209,6 +214,8 @@ type OverrideDetails = {
   secondSignOff?: { role: WardFlowRole | null; name: string };
   /** Top 25 item 2: the reason for asking more wards than the referral cap; absent when within it. */
   overCapReason?: ReferralCapReason;
+  /** FE-66: the coordinator recorded the yes because the ward rang with it. Absent when nobody said. */
+  wardRang?: true;
 };
 export type BedReleaseAuditFacts = {
   state: BedRelease["state"] | null;
@@ -368,14 +375,27 @@ type TypedAuditEvent = AuditBase &
         // decline count can be checked against the trail. Fixed-list reason and ward only.
         category: "referral-answer";
         action: "DECLINE" | "DECLINE_REFERRAL";
-        details: { answer: "declined" | "waitlisted" | null; unitId: string | null; reason: string | null };
+        details: {
+          answer: "declined" | "waitlisted" | "no_bed" | null;
+          unitId: string | null;
+          reason: string | null;
+          wardRang?: true;
+        };
       }
     | {
         // M35 (Josh, 10 Nov 2026): a patient reaching the ward (or the officer's Delivered step).
         category: "arrival";
         action: "PATIENT_ARRIVED";
         /** `happenedAt`: D-339 item 3, the typed real time when entered late after an outage. */
-        details: { step: "delivered" | "arrived"; unitId: string | null; happenedAt?: Instant };
+        details: {
+          step: "delivered" | "arrived";
+          unitId: string | null;
+          happenedAt?: Instant;
+          /** R2-7-17: both times and the ward's choice, when the ward was asked. The actor confirmed it. */
+          timeCheck?: Pick<ArrivalTimeCheck, "crewArrivedAt" | "at" | "used">;
+          /** R2-15-01: the fit to travel gap open at check-in, and its chosen reason. */
+          exception?: Pick<TransportException, "gaps" | "reason">;
+        };
       }
     | {
         category: "configuration";
@@ -418,16 +438,20 @@ export type AuditEvent = TypedAuditEvent | HistoryLineAuditEvent;
 /**
  * D-222 (choice 1): a line as a desk other than the coordinator sees it, or `null` when it may not.
  * Accepted lines only; refusals stay with the coordinator, and so do record-access receipts (their
- * own rule) and reviews. A typed line's before and after facts are withheld: what changed, the desk
- * and the time remain. The one shape the stored-state check pins (`RECORD_ADMISSION_CARE`) keeps it.
+ * own rule) and reviews. A typed line's before and after facts are withheld, except the dates, form
+ * and fixed-list reason a ward, ED or bed manager desk may read (`sharedLineFacts`, R2-15-02), passed
+ * with `withFacts`. The one shape the stored-state check pins (`RECORD_ADMISSION_CARE`) keeps it.
  */
-export function sharedHistoryLine(event: AuditEvent): AuditEvent | null {
+export function sharedHistoryLine(event: AuditEvent, withFacts = false): AuditEvent | null {
   if (event.outcome !== "accepted" || event.category === "record-access" || event.category === "review") return null;
   if (isHistoryLine(event) && event.details.line === null) return event;
+  const facts = withFacts ? sharedLineFacts(event) : [];
+  const own =
+    isHistoryLine(event) && event.details.line && !("facts" in event.details.line) ? event.details.line : null;
   const details =
     event.action === "RECORD_ADMISSION_CARE"
       ? { kind: "care", operation: null, recorded: null }
-      : { kind: "history-line", line: isHistoryLine(event) ? event.details.line : null };
+      : { kind: "history-line", line: own ?? (facts.length > 0 ? { facts } : null) };
   return { ...event, details } as AuditEvent;
 }
 /** A line written by the D-222 table rather than a typed capture. Never on the Review list. */
@@ -521,6 +545,7 @@ function typedAuditCategory(event: WardFlowEvent): AuditCategory | null {
       return "review";
     case "UNDO_REFERRAL_DECISION":
     case "UNDO_REFER_TO_UNITS":
+    case "UNDO_ASK_MORE_WARDS":
     case "UNDO_ACCEPT_IN_PRINCIPLE":
     case "UNDO_WARD_DECLINE":
     case "UNDO_LEGAL_FORM_RECORD":
@@ -566,7 +591,7 @@ function typedAuditCategory(event: WardFlowEvent): AuditCategory | null {
 
 const FLOW_ROLES = Object.keys(WARD_FLOW_ROLE_LABELS) as WardFlowRole[];
 
-function auditActor(state: WardFlowState, event: WardFlowEvent): AuditActor {
+export function auditActor(state: WardFlowState, event: WardFlowEvent): AuditActor {
   // X1b-5 (D-221 item 7): the server's five-minute sweep raises due late notices with no desk.
   if (event.type === "EVALUATE_ARRIVAL_LATENESS" && event.automatic === true)
     return { role: null, actingUnitId: null, attribution: "system" };
@@ -760,7 +785,7 @@ export function auditSubject(state: WardFlowState, event: WardFlowEvent): AuditS
  * D-222: the subject of a line no record above names: a bed call, a person, or a ward. Only ids the
  * state knows; anything else stays unresolved, which no narrower desk ever sees.
  */
-function otherSubject(state: WardFlowState, event: WardFlowEvent): AuditSubject {
+export function otherSubject(state: WardFlowState, event: WardFlowEvent): AuditSubject {
   const fields = event as { alertId?: unknown; patientId?: unknown; unitId?: unknown };
   const alert = uniqueRecord(state.broadcastAlerts ?? [], fields.alertId);
   if (alert) return { kind: "alert", alertId: alert.id };
@@ -914,6 +939,7 @@ export function captureAuditEvent(
       break;
     }
     case "UNDO_REFER_TO_UNITS":
+    case "UNDO_ASK_MORE_WARDS":
     case "UNDO_ACCEPT_IN_PRINCIPLE":
     case "UNDO_WARD_DECLINE":
     case "UNDO_LEGAL_FORM_RECORD":
@@ -1079,6 +1105,7 @@ export function captureAuditEvent(
       const overCapReason =
         event.type === "REFER_TO_UNITS" ? enumValue(REFERRAL_CAP_REASONS, event.overCapReason) : null;
       if (overCapReason !== null && decision.overCapRecorded === true) details.overCapReason = overCapReason;
+      if (answerCameByPhone(event) && decision.outcome === "accepted") details.wardRang = true;
       // v10 pass 3: the second sign-off, kept only with an override this event actually recorded.
       const signOff = "overrideSignOff" in event ? event.overrideSignOff : undefined;
       if (signOff !== undefined && decision.overrideFactRecorded === true && typeof signOff.name === "string")
@@ -1223,22 +1250,31 @@ export function captureAuditEvent(
         event.type === "DECLINE_REFERRAL"
           ? event.waitlist === true
           : (uniqueRecord(after.movements, event.movementId)?.referredUnitIds ?? []).includes(event.unitId);
+      const answered = event.type === "DECLINE" ? uniqueRecord(after.movements, event.movementId) : undefined;
+      const withoutPlace = answered !== undefined && noBedWithoutPlaceStands(answered, event.unitId ?? "");
       captured = {
         ...base,
         category: "referral-answer",
         action: event.type,
         details: {
-          answer: accepted ? (waitlisted ? "waitlisted" : "declined") : null,
+          answer: accepted ? (waitlisted ? (withoutPlace ? "no_bed" : "waitlisted") : "declined") : null,
           // A ward answer that names no ward is kept to the ward that sent it, so a refused row
           // never falls out of ward scope.
           unitId: uniqueRecord(before.units, event.unitId ?? event.actingUnitId)?.id ?? null,
           reason: declineAnswerReason(event.reason),
+          ...(accepted && answerCameByPhone(event) ? { wardRang: true as const } : {}),
         },
       };
       break;
     }
     case "PATIENT_ARRIVED": {
       const movement = mayResolveSubject ? uniqueRecord(before.movements, event.movementId) : undefined;
+      const check = movement && uniqueRecord(after.movements, movement.id)?.arrivalTimeCheck;
+      const recorded = uniqueRecord(after.movements, movement?.id)?.arrivalException;
+      const exception =
+        decision.outcome === "accepted" && recorded?.at === event.now
+          ? { exception: { gaps: recorded.gaps, reason: recorded.reason } }
+          : {};
       captured = {
         ...base,
         category: "arrival",
@@ -1247,6 +1283,10 @@ export function captureAuditEvent(
           step: event.role === "officer" ? "delivered" : "arrived",
           unitId: uniqueRecord(before.units, movement?.acceptedUnitId)?.id ?? null,
           ...lateDetail(event),
+          ...(decision.outcome === "accepted" && check
+            ? { timeCheck: { crewArrivedAt: check.crewArrivedAt, at: check.at, used: check.used } }
+            : {}),
+          ...exception,
         },
       };
       break;
@@ -1429,16 +1469,16 @@ function lineFacts(before: WardFlowState, after: WardFlowState, event: WardFlowE
     case "RECORD_TRIBUNAL_OUTCOME":
       return { outcome: enumValue(TRIBUNAL_OUTCOMES, event.outcome) };
     default:
-      return null;
+      return capturedFacts(before, after, event);
   }
 }
 
 /**
- * The newest audit entries kept in the saved day. The server's audit table is the full record; the
- * day's copy only feeds the on-screen views, and an unbounded copy eventually passes the 8 MB row
+ * The newest audit entries kept in the shared server's saved day (`engine.ts`). The server's audit
+ * table is the full, append-only record, which is what D-162 item 3 asks for; the day's copy only feeds the on-screen views, and an unbounded copy eventually passes the 8 MB row
  * limit so every save fails. Entries an audit review names are always kept, and so are this
  * scenario's newest record-access receipts, because an open record is read against its receipt.
- * The demo and the shared server keep the same bound (D-222).
+ * The demo has no server table, so its saved day is the only record and is not capped (RR-18).
  */
 export const PERSISTED_AUDIT_EVENTS = 1000;
 export function boundAudit<S extends Pick<WardFlowState, "auditEvents" | "auditReviews" | "worldGeneration">>(
@@ -1483,7 +1523,7 @@ export function appendAudit(
   captured.id = `audit-${sequence}`;
   captured.sequence = sequence;
   // captureAuditEvent already returns a deep copy that nothing else holds, so it is stored as is.
-  return boundAudit({ ...after, auditSequence: sequence, auditEvents: [...after.auditEvents, captured] });
+  return { ...after, auditSequence: sequence, auditEvents: [...after.auditEvents, captured] };
 }
 
 export function readAuditEvents(state: WardFlowState, actor: WardRecordActor): RecordRead<readonly AuditEvent[]> {

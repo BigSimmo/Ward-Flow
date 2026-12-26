@@ -1,14 +1,26 @@
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import type { WardConfiguration } from "@/components/ward-management/ward-configuration";
-import { bedIsOccupied, type Admission, type PlannedAdmission } from "@/components/ward-management/ward-admissions";
-import { isTimePassed, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
+import {
+  bedIsOccupied,
+  plannedArrivalDueAt,
+  plannedArrivalText,
+  type Admission,
+  type PlannedAdmission,
+} from "@/components/ward-management/ward-admissions";
+import { bedHold } from "@/components/ward-management/ward-bed-hold";
+import {
+  dueSoonThresholdsOf,
+  isTimePassed,
+  splitDuration,
+  type Instant,
+} from "@/components/ward-management/ward-clock";
 import { targetHoursText } from "@/components/ward-management/ward-target-hours";
 import { decisionTargetReading } from "@/components/ward-management/ward-decision-targets";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
-import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import type { ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
 import { allEmergencyDepartments } from "@/components/ward-management/ward-sites";
 
@@ -32,6 +44,8 @@ type PlannedKind = "move" | "transport" | "discharge" | "admission" | "target";
 export type PlannedRow = {
   id: string;
   at: Instant;
+  /** D-701: the words to show in place of `at` when a booking's time is not known; `at` then only orders it. */
+  when?: (now: Instant) => string;
   kind: PlannedKind;
   what: string;
   /** Surname first (D-83), or the initials a booking holds when no person is linked. */
@@ -43,7 +57,13 @@ export type PlannedRow = {
   later: boolean;
   /** The time has passed and nobody has acted yet ("Past planned time"). Targets are never listed here. */
   past: boolean;
+  /** REG-14: a pull in its last minutes by the one bed-hold rule (`bedHold`, the Settings act-now warning). */
+  endingSoon?: true;
 };
+
+function untimed(booking: PlannedAdmission): Pick<PlannedRow, "when"> {
+  return booking.arrivalTimeNotKnown ? { when: (now) => plannedArrivalText(booking, now) } : {};
+}
 
 type PlannedInput = {
   movements: readonly Movement[];
@@ -89,7 +109,7 @@ export function plannedRows(input: PlannedInput): PlannedRow[] {
   const edName = new Map(allEmergencyDepartments().map((ed) => [ed.id, ed.name]));
   const origin = (movement: Movement) =>
     movement.originEdId === undefined
-      ? communityOriginLabel(movement.originCommunity)
+      ? nonEdOriginLabel(movement)
       : (edName.get(movement.originEdId) ?? movement.originEdId);
   const ward = (unitId: string | undefined) =>
     unitId ? (unitName.get(unitId) ?? placeDisplayName(unitId)) : "Ward not chosen";
@@ -154,7 +174,9 @@ export function plannedRows(input: PlannedInput): PlannedRow[] {
         id: `pull-limit:${movement.id}`,
         at: movement.pullExpiresAt,
         kind: "target",
-        what: "Pull time limit ends",
+        ...(bedHold(movement.pullExpiresAt, now, dueSoonThresholdsOf(configuration))?.state === "at-risk"
+          ? { what: "Pull time limit ends soon", endingSoon: true as const }
+          : { what: "Pull time limit ends" }),
         ...person,
         where: ward(movement.acceptedUnitId),
       });
@@ -191,14 +213,16 @@ export function plannedRows(input: PlannedInput): PlannedRow[] {
   }
 
   for (const booking of plannedAdmissions) {
+    // D-701: a day with no time sits at the end of its day; no day yet is on no day's list.
+    const at = plannedArrivalDueAt(booking);
     // A late booking stays until the arrival is recorded or the booking is changed or cancelled.
-    if (booking.state !== "booked" || !(today(booking.expectedArrivalAt) || passed(booking.expectedArrivalAt)))
-      continue;
+    if (booking.state !== "booked" || !at || !(today(at) || passed(at))) continue;
     // The resolver reads the booking's own link (archived D-14 keeps that read in one place).
     const info = nameOf(booking);
     rows.push({
       id: `admission:${booking.id}`,
-      at: booking.expectedArrivalAt,
+      at,
+      ...untimed(booking),
       kind: "admission",
       what: "Planned admission, expected arrival",
       ...(info.patient ? who(info) : { who: booking.initials ? `Initials ${booking.initials}` : "Name not recorded" }),
@@ -267,11 +291,13 @@ export function tomorrowOutlook(
 
   const booked: PlannedRow[] = [];
   for (const booking of plannedAdmissions) {
-    if (booking.state !== "booked" || !tomorrow(booking.expectedArrivalAt)) continue;
+    const at = plannedArrivalDueAt(booking);
+    if (booking.state !== "booked" || !tomorrow(at)) continue;
     const info = nameOf(booking);
     booked.push({
       id: `tomorrow-admission:${booking.id}`,
-      at: booking.expectedArrivalAt,
+      at,
+      ...untimed(booking),
       kind: "admission",
       what: "Planned admission, expected arrival",
       ...(info.patient ? who(info) : { who: booking.initials ? `Initials ${booking.initials}` : "Name not recorded" }),

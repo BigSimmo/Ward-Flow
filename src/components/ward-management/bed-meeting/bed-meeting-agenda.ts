@@ -1,3 +1,4 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { stayIsHeldUp } from "@/components/ward-management/ward-bed-availability";
 import { durMinutes } from "@/components/wf";
 
@@ -70,7 +71,7 @@ export function bedMeetingAgenda(
   const edWaits = open
     .filter(isWaitingInEd)
     // Item 2c (D-296): no recorded ED arrival sorts by when the bed request was made, never last.
-    .sort((a, b) => edSortStart(a) - edSortStart(b) || a.id.localeCompare(b.id))
+    .sort((a, b) => edSortStart(a) - edSortStart(b) || byRecordOrder(a, b))
     .map((movement) => {
       const start = edWaitStart(movement);
       return {
@@ -268,8 +269,10 @@ const DAY_WORD: Record<number, string> = { [-1]: "yesterday", 0: "today", 1: "to
 
 /**
  * D-339 item 5: stays whose expected discharge falls on today or tomorrow (the 7:00 am to
- * 7:00 am day, D-338 item 3, as the TV "Going out" panel counts it), grouped by ward in the units'
- * own order and then by expected time. The caption is still the calendar day, so a time reads true. The expected time is the open release's, when one is recorded, else the stay's own date. A
+ * 7:00 am day, D-338 item 3, as the TV "Going out" panel counts it), by expected time, so today
+ * comes before tomorrow and the most overdue lead (card 28, 26 Dec 2026). The caption is still the
+ * calendar day, so a time reads true. The expected time is the open release's, when one is recorded,
+ * else the stay's own date. A
  * "Held up" reason is shown as recorded: the ward's hold, else the D-101 delay reason of a
  * clinically ready person. Read only; nothing is inferred.
  */
@@ -309,9 +312,9 @@ export function dischargesTodayAndTomorrow(
   }
   rows.sort(
     (a, b) =>
+      a.expected - b.expected ||
       (unitOrder.get(a.admission.unitId) ?? Number.MAX_SAFE_INTEGER) -
         (unitOrder.get(b.admission.unitId) ?? Number.MAX_SAFE_INTEGER) ||
-      a.expected - b.expected ||
       a.admission.id.localeCompare(b.admission.id),
   );
   return rows.map((row) => row.entry);

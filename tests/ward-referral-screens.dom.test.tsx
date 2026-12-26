@@ -1608,7 +1608,7 @@ describe("referralAddressingStateLabel — exhaustive over ReferralAddressingSta
   it("returns the one sentence for every state", () => {
     const labels = REFERRAL_ADDRESSING_STATES.map((state) => referralAddressingStateLabel(addressingFixtureFor(state)));
     expect(labels).toEqual([
-      "Queued.",
+      "Waiting.",
       "Accepted.",
       "Declined — Belongs to another service.",
       "Cancelled — this referral was accepted somewhere else.",

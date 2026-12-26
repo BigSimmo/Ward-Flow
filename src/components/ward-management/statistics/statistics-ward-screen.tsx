@@ -40,7 +40,7 @@ import {
 import { STATISTICS_UNIT_FINDER_HREF } from "./statistics-view-switch";
 import { wardStatisticsHref } from "@/components/ward-management/shell/ward-facade";
 import { STAY_BANDS, daysInBed, stayBand, type Admission } from "@/components/ward-management/ward-admissions";
-import { bedsPendingPreparation, openBedsNow } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer, openBedsNow } from "@/components/ward-management/ward-bed-availability";
 import { MINUTES_PER_DAY, dayOf, formatSheetMoment } from "@/components/ward-management/ward-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { SMALL_NUMBER_NOT_SHOWN } from "@/components/ward-management/ward-access-scope";
@@ -275,7 +275,7 @@ function OperationalWardScreen({
     [unit, admissions, bedReleases, namedHolds],
   );
   const pendingPreparation = useMemo(
-    () => (unit ? bedsPendingPreparation(unit.id, bedReleases) : 0),
+    () => (unit ? bedsPendingPreparationToOffer(unit, bedReleases) : 0),
     [unit, bedReleases],
   );
   const openBeds = useMemo(() => (unit ? openBedsNow(unit, bedReleases) : 0), [unit, bedReleases]);
@@ -484,6 +484,7 @@ function WardDetailView({ model, slots }: { model: WardDetailModel; slots: WardS
   const outcomes = statistics.dischargeDateOutcomes;
   const [metShown = 0, missedShown = 0] = parts([outcomes.met, outcomes.missed]);
   const movedShown = small(outcomes.moved);
+  const notJudged = outcomes.moveTimeUnknown ? `${outcomes.moveTimeUnknown} not judged` : null;
 
   return (
     <StatisticsPage
@@ -641,13 +642,14 @@ function WardDetailView({ model, slots }: { model: WardDetailModel; slots: WardS
                     <div data-testid="ward-stat-discharge-outcomes">
                       <SrOnly>
                         {exact(outcomes.consideredCount) === 0 ? (
-                          <>No resolved discharge dates.</>
+                          <>No discharge outcome can be judged yet.</>
                         ) : (
                           <>
                             Of {small(outcomes.consideredCount)} whose date can be judged, written down and the person
                             has since left, {said(metShown)} met and {said(missedShown)} missed.
                           </>
                         )}{" "}
+                        {notJudged ? <>{notJudged}, as when the date moved is not recorded. </> : null}
                         {exact(outcomes.moved) === 0 ? (
                           <>No admission on this ward has had its discharge date revised.</>
                         ) : (
@@ -663,9 +665,10 @@ function WardDetailView({ model, slots }: { model: WardDetailModel; slots: WardS
                           <span className={styles.tileLabel}>Dates met</span>
                           <span className={styles.tileValue}>
                             {exact(outcomes.consideredCount) === 0
-                              ? "none yet"
+                              ? "none judged"
                               : `${metShown} of ${small(outcomes.consideredCount)}`}
                           </span>
+                          {notJudged ? <span className={styles.tileLabel}>{notJudged}</span> : null}
                         </div>
                         <div className={styles.tile}>
                           <span className={styles.tileLabel}>Revised</span>

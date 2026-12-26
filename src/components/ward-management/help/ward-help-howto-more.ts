@@ -399,8 +399,8 @@ export const CRAWL_JOBS: readonly HowTo[] = [
     title: "Mark a patient ready to move",
     keywords: "ready to move handover ready transport officer accept job sending team ready to go",
     answer:
-      "On the ED board, press Ready to move as the row's next step, or Mark ready to move in its actions. A sending community team uses Mark ready to move on the patient's transit panel. The transport officer can then accept the job.",
-    desks: ["ed", "community", "coordinator"],
+      "On the ED board, press Ready to move as the row's next step, or Mark ready to move in its actions. A sending community team uses Mark ready to move on the patient's transit panel. A ward sending a patient to another hospital or ward uses it on the patient's page. The transport officer can then accept the job.",
+    desks: ["ed", "ward", "community", "coordinator"],
     acts: ["HANDOVER_READY"],
     go: ["ed", "home"],
     showMe: [
@@ -609,8 +609,8 @@ export const CRAWL_JOBS: readonly HowTo[] = [
     title: "Ask a ward to confirm its bed numbers",
     keywords: "ask ward confirm beds stale old figures refresh update numbers chase",
     answer:
-      "On Capacity, open the ward and press Ask the ward. On Places, press Ask to confirm. The ward is asked to confirm its beds. Capacity then reads Update requested, and Places reads Asked, with the time. The ward confirms on its own home.",
-    desks: ["coordinator"],
+      "On Capacity, press Ask on a ward whose count is old, or open the ward and press Ask the ward. On Places, choose the ward, then press Ask to confirm. A site bed manager can ask wards at its own site. Capacity then reads Update requested, and Places reads Asked, with the time. The ward confirms on its own home.",
+    desks: ["coordinator", "bed_manager"],
     acts: ["REQUEST_CAPACITY_REFRESH"],
     go: "capacity",
     showMe: [
@@ -621,7 +621,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
         body: "The panel says when the ward last confirmed its beds.",
       },
       {
-        target: [button("Ask the ward"), button("Ask to confirm")],
+        target: button("Ask the ward"),
         title: "Ask the ward",
         body: "Sends the ward a request.",
       },
@@ -677,9 +677,9 @@ export const CRAWL_JOBS: readonly HowTo[] = [
     topic: "Beds and referrals",
     title: "Say why a ready patient is held up",
     keywords:
-      "hold-up held-up blocker delay discharge waiting barrier reason why not going delay reason record reason change reason",
+      "hold-up held-up blocker delay discharge waiting barrier reason why not leaving why not going delay reason record reason change reason",
     answer:
-      "Open the bed, go to the Leaving tab and press Record why not leaving (or Change why not leaving). Tap a word under Why are they not leaving?; one tap saves. A clinically ready patient is asked what is holding them up. Clear the reason removes it. The bed board has Record held-up reason.",
+      "Open the bed, go to the Leaving tab and press Record held-up reason (or Change held-up reason). Tap a word under Held-up reason; one tap saves. A clinically ready patient is asked what is holding them up. Clear the reason removes it. The bed board has the same button.",
     desks: ["ward", "bed_manager", "coordinator"],
     acts: ["BLOCK_BED_RELEASE", "CLEAR_BED_RELEASE_BLOCK"],
     go: ["wards", "home"],
@@ -690,9 +690,9 @@ export const CRAWL_JOBS: readonly HowTo[] = [
         body: "Select the patient's bed, then go to the Leaving tab.",
       },
       {
-        target: [button("Record why not leaving"), button("Change why not leaving"), button("Record held-up reason")],
-        title: "Record why not leaving",
-        body: "Change why not leaving once one is set. On the bed board the button reads Record held-up reason.",
+        target: [button("Record held-up reason"), button("Change held-up reason")],
+        title: "Record held-up reason",
+        body: "It reads Change held-up reason once one is set.",
       },
       {
         target: [
@@ -700,7 +700,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
           { sel: '[data-testid="ward-board-blocker-dialog"] fieldset' },
           { sel: '[data-testid="ward-why-not-leaving-picker"]' },
         ],
-        title: "Why are they not leaving?",
+        title: "Held-up reason",
         body: "Tap the word that fits. In the drawer one tap saves. On the bed board, choose it and press Confirm blocker.",
       },
       {
@@ -714,12 +714,12 @@ export const CRAWL_JOBS: readonly HowTo[] = [
       {
         target: tid("ward-why-not-leaving-back"),
         title: "Back",
-        body: "Undoes the first pick and returns to Why are they not leaving?.",
+        body: "Undoes the first pick and returns to Held-up reason.",
       },
       {
         target: [{ sel: '[data-testid="ward-drawer-hold-up-today"]' }, ...BED_PANEL],
         title: "Where it shows",
-        body: "The bed's panel shows the reason on Why not leaving. Choose Clear the reason to remove it; the stage does not change.",
+        body: "The bed's panel shows it as Held-up reason. Choose Clear the reason to remove it; the stage does not change.",
       },
     ],
   },
@@ -729,7 +729,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
     title: "Record that a patient is clinically ready",
     keywords: "clinically ready since ready for discharge delayed bed days record ready update clear",
     answer:
-      "Open the bed. On the Leaving tab, first pick a delay reason under Why are they not leaving?; Why not gone then shows it. Enter Clinically ready since and press Record ready, which stays off until a reason is set. It reads Update once saved; Clear removes the date.",
+      "Open the bed. On the Leaving tab, first pick a delay reason under Held-up reason. Enter Clinically ready since and press Record ready, which stays off until a reason is set. It reads Update once saved; Clear removes the date.",
     desks: ["ward", "coordinator"],
     acts: ["SET_CLINICALLY_READY"],
     go: ["wards", "home"],
@@ -742,7 +742,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
       {
         target: [tid("ward-board-ready-since"), tid("ward-board-ready-form"), ...BED_PANEL],
         title: "Clinically ready since",
-        body: "Pick the delay reason under Why are they not leaving? first; Why not gone shows it. Then enter the date as DD/MM/YYYY.",
+        body: "Pick the delay reason under Held-up reason first. Then enter the date as DD/MM/YYYY.",
       },
       {
         target: [tid("ward-board-ready-record"), tid("ward-board-ready-clear")],
@@ -772,7 +772,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
         body: "Shows the provider, the CAD number and the time quoted. Ring the provider and quote the CAD number.",
       },
       {
-        target: [tid("ward-patient-cancel-transport"), tid("ward-cancel-transport-toggle")],
+        target: tid("ward-patient-cancel-transport"),
         title: "Cancel transport",
         body: "For the ED and coordinator; a ward asks the coordinator. If it will not come, choose the reason and cancel. The bed stays pulled; book transport again as a new booking.",
       },
@@ -897,7 +897,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
     title: "Record an escalation when no bed is found",
     keywords: "escalate escalation no bed found exhausted search contact next manager",
     answer:
-      "In the placement panel from Home, press Record escalation. Choose the role or service being contacted next and press Record escalation. Escalate also shows on an exhausted bed search alert. The escalation shows on the movement and in handover.",
+      "In the placement panel from Home, press Record escalation. Choose the role or service being contacted next and press Record escalation. Escalate also shows on an exhausted bed search alert. It saves a record only, so someone still needs to ring. The escalation shows on the movement and in handover.",
     desks: ["coordinator"],
     acts: ["RECORD_ESCALATION"],
     go: "home",
@@ -923,7 +923,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
       {
         target: { sel: '[data-testid="ward-shortlist-escalation-submit"]' },
         title: "Save it",
-        body: "Stays greyed until you choose who. The escalation shows on the movement and in handover.",
+        body: "Stays greyed until you choose who. It saves a record only, so someone still needs to ring. The escalation shows on the movement and in handover.",
       },
       {
         target: { sel: '[data-testid="ward-shortlist-escalation-record"]' },

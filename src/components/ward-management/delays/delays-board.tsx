@@ -6,10 +6,12 @@
  * one tap away on the list head, and graphs under it (simplification mock-up, 26 Nov 2026).
  * Figures come from `delays-board-model.ts`; the one write is Escalate, which the screen dispatches.
  */
+import { waitPlaceWords } from "@/components/ward-management/ward-movement-origin";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { CoordinatorFootMenu } from "./delays-board-foot";
 import { edById } from "@/components/ward-management/ward-sites";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { askedByDeskWards } from "@/components/ward-management/referrals/home-ward-offers";
 import { holdInPlace, returnFocusInPlace, wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -44,7 +46,7 @@ import { bandIncludes, SHORT_LIST_PEOPLE, WAIT_BANDS, windowText, type WaitBandI
 import { ShowMoreRow, InfoTip, StatusGlyph, buttonClass, Units } from "@/components/wf";
 import { usePrinting } from "@/components/ward-management/use-printing";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
-import { askWardsHref } from "@/components/ward-management/movements/movement-next-step";
+import { askWardsHref, movementNextStep } from "@/components/ward-management/movements/movement-next-step";
 import { useKeepPlaceOnResize } from "./use-keep-place-on-resize";
 import { ListShareMenu } from "@/components/ward-management/ward-list-share-menu";
 import { rowReason, transitNoteBeside, useSideScroll } from "./delays-board-stores";
@@ -434,8 +436,14 @@ export function DelaysBoard({
   // Referrals in the Referrals decision queue are not movements yet, so the list only counts them.
   // REG-77: a ward or site desk also counts the beds offered to its wards, by the menu's own rule.
   const ownPlace = wardDesk || effectiveAccess.role === "bed_manager";
+  // PJ-21: on a ward desk, a request the ward sent is not its own to decide, as Referrals counts it.
+  const deskScope = effectiveAccess.scope;
   const queuedReferrals = useMemo(() => {
-    const queued = queuedReferralCount(allReferrals, scope, units, ownPlace);
+    const toDecide =
+      deskScope.kind === "ward"
+        ? allReferrals.filter((referral) => !askedByDeskWards(referral, deskScope.unitIds))
+        : allReferrals;
+    const queued = queuedReferralCount(toDecide, scope, units, ownPlace);
     return ownPlace
       ? referralDeskCount(
           wardDesk
@@ -449,7 +457,7 @@ export function DelaysBoard({
           allReferrals,
         )
       : queued;
-  }, [allReferrals, allMovements, scope, units, wardDesk, ownPlace, effectiveAccess]);
+  }, [allReferrals, allMovements, scope, units, wardDesk, ownPlace, effectiveAccess, deskScope]);
   const answerWords =
     effectiveAccess.role === "bed_manager"
       ? "waiting for your wards to answer"
@@ -462,7 +470,7 @@ export function DelaysBoard({
         : `${queuedReferrals} ${queuedReferrals === 1 ? "referral" : "referrals"} ${answerWords}${wardDesk || effectiveAccess.role === "bed_manager" ? "" : ", not yet on this list"}.`}{" "}
       {acceptedWaiting > 0 ? `${acceptedNotPulledNote(acceptedWaiting)} ` : null}
       <Link href="/bedchart/referrals" className={styles.lnk}>
-        {wardDesk ? "Open Referrals to answer" : "Open Referrals"}
+        Open Referrals
       </Link>
     </p>
   );
@@ -493,7 +501,8 @@ export function DelaysBoard({
     // so it never wraps in bold beside the time column.
     // Audit four item 14: a row with no ward asked gets the Movements row's Ask wards, which opens
     // the placement peek over Waiting (one drawer, not a second stacked on the person's).
-    const asksHere = asksWards && !movement.acceptedUnitId && movement.referredUnitIds.length === 0;
+    const asksAgain = movement.referredUnitIds.length > 0 && movementNextStep(movement)?.kind === "refer";
+    const asksHere = asksWards && !movement.acceptedUnitId && (movement.referredUnitIds.length === 0 || asksAgain);
     const askOutlined = asksHere && !askMarked;
     if (askOutlined) askMarked = true;
     const transit = transitNoteBeside(row, now);
@@ -503,9 +512,9 @@ export function DelaysBoard({
         href={askWardsHref(movement.id)}
         className={buttonClass({ variant: askOutlined ? "sec" : "ghost", size: "sm" })}
         data-testid={`delays-ask-wards-${movement.id}`}
-        aria-label={`Ask wards for ${patient.formalName}`}
+        aria-label={`${asksAgain ? "Ask more wards" : "Ask wards"} for ${patient.formalName}`}
       >
-        Ask wards
+        {asksAgain ? "Ask more wards" : "Ask wards"}
       </PatientPeekLink>
     ) : null;
     // WORDS-30: a row with no Ask wards button says why in a few words.
@@ -606,7 +615,7 @@ export function DelaysBoard({
                   status line under the name (the cell below), so the figure keeps its column. */}
               {row.arrivalNotRecorded ? null : (
                 <span className={styles.lg} data-inline={row.sinceReferral === undefined ? undefined : "true"}>
-                  {" in ED"}
+                  {` ${waitPlaceWords(movement)}`}
                 </span>
               )}
             </span>

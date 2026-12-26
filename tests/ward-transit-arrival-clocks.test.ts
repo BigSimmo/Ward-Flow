@@ -11,7 +11,6 @@ vi.mock("next/link", () => ({
     React.createElement("a", { href, ...rest }, children),
 }));
 
-import { PriorityQueue } from "@/components/ward-management/coordinator/priority-queue";
 import { ShortlistPanel } from "@/components/ward-management/coordinator/shortlist-panel";
 import { EdScreen } from "@/components/ward-management/ed/ed-screen";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -142,78 +141,6 @@ vi.mock("@/components/ward-management/ward-flow-provider", async (importOriginal
 
 describe("Coordinator & ED Transit Clocks and Telemetry", () => {
   afterEach(cleanup);
-
-  describe("Priority Queue transit clocks", () => {
-    it("renders active ETA countdown pill when arrivalDetails has future estimatedArrivalAt", () => {
-      render(
-        React.createElement(PriorityQueue, {
-          movements: [movementEta],
-          now: NOW,
-          selectedId: undefined,
-          onSelect: () => {},
-          filterEdId: undefined,
-          onClearFilter: () => {},
-        }),
-      );
-
-      const pill = screen.getByTestId(`ward-queue-transit-eta-${movementEta.id}`);
-      expect(pill).toBeInTheDocument();
-      expect(pill).toHaveTextContent(`ETA ${at(NOW + 45)} · St John Ambulance`);
-    });
-
-    it("renders overdue warning pill when now > estimatedArrivalAt + 60", () => {
-      render(
-        React.createElement(PriorityQueue, {
-          movements: [movementOverdue],
-          now: NOW,
-          selectedId: undefined,
-          onSelect: () => {},
-          filterEdId: undefined,
-          onClearFilter: () => {},
-        }),
-      );
-
-      const pill = screen.getByTestId(`ward-queue-transit-overdue-${movementOverdue.id}`);
-      expect(pill).toBeInTheDocument();
-      expect(pill).toHaveTextContent(`Late arrival · ETA ${at(NOW - 125)} · late since ${at(NOW - 65)} · RFDS`);
-    });
-
-    it("renders transit hold pill when arrivalDetails has no estimatedArrivalAt", () => {
-      render(
-        React.createElement(PriorityQueue, {
-          movements: [movementHoldArrival],
-          now: NOW,
-          selectedId: undefined,
-          onSelect: () => {},
-          filterEdId: undefined,
-          onClearFilter: () => {},
-        }),
-      );
-
-      const pill = screen.getByTestId(`ward-queue-transit-eta-${movementHoldArrival.id}`);
-      expect(pill).toBeInTheDocument();
-      // D-187 (F-46): no limit recorded on this pull, so it says so rather than the configured 4h.
-      expect(pill).toHaveTextContent("In transit, bed pulled · No limit recorded · Self Arrival");
-    });
-
-    it("says no limit is recorded when movement.stage is pulled without arrivalDetails (D-187)", () => {
-      render(
-        React.createElement(PriorityQueue, {
-          movements: [movementPulled],
-          now: NOW,
-          selectedId: undefined,
-          onSelect: () => {},
-          filterEdId: undefined,
-          onClearFilter: () => {},
-        }),
-      );
-
-      const pill = screen.getByTestId(`ward-queue-transit-hold-${movementPulled.id}`);
-      expect(pill).toBeInTheDocument();
-      expect(pill).toHaveTextContent("Bed pulled · No limit recorded");
-      expect(pill).not.toHaveTextContent("4h");
-    });
-  });
 
   describe("Shortlist Panel telemetry card", () => {
     it("renders transit card for pulled movement with arrival details", () => {

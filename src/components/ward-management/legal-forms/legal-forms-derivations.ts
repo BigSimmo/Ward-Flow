@@ -1,3 +1,4 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import type { WardChipLevel } from "@/components/ward-management/ward-chip";
 import {
   clockState,
@@ -114,7 +115,7 @@ export function legalFormGroupRows(movements: Movement[], now: Instant, group: L
     return rows.sort((a, b) => minutesUntil(currentLegalDueAt(a)!, now) - minutesUntil(currentLegalDueAt(b)!, now));
   }
   // Item 2c (D-296): an unknown ED arrival sorts as if the wait ran from the request, never last.
-  return rows.sort((a, b) => waitOrderStart(a) - waitOrderStart(b));
+  return rows.sort((a, b) => waitOrderStart(a) - waitOrderStart(b) || byRecordOrder(a, b));
 }
 
 /** A real, passed deadline — never true for a form with no `dueAt`, matching the canonical breach
@@ -159,7 +160,7 @@ export function legalFormOrdered(movements: Movement[], now: Instant): Movement[
       const ka = legalSortKey(a, now);
       const kb = legalSortKey(b, now);
       if (ka !== kb) return ka - kb;
-      return waitedMinutes(b, now) - waitedMinutes(a, now);
+      return waitedMinutes(b, now) - waitedMinutes(a, now) || byRecordOrder(a, b);
     });
 }
 

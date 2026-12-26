@@ -226,35 +226,6 @@ export const LATE_JOBS: readonly HowTo[] = [
     ],
   },
   {
-    id: "buzz",
-    topic: "Settings and display",
-    title: "Turn the buzz sound on or off",
-    keywords: "sound chime audio noise mute buzz",
-    answer:
-      "Settings, Alerts, Buzz sound: switch it on or off. It plays a chime on an urgent buzz. On a computer, press Test to hear it. It changes this device only.",
-    desks: EVERY_DESK,
-    needs: "alerts",
-    go: "settings#alerts",
-    showMe: [
-      {
-        target: setting("buzz", "alerts"),
-        title: "Buzz sound",
-        body: "In Settings, Alerts. A chime on an urgent buzz.",
-      },
-      {
-        device: "desk",
-        target: [{ sel: '[data-setting="buzz"] button', text: "Test" }, setting("buzz", "alerts")],
-        title: "Test",
-        body: "Plays the chime now, so you can check the volume.",
-      },
-      {
-        target: [tid("ward-settings-alerts-check"), setting("alerts-check", "alerts")],
-        title: "Will alerts reach you here?",
-        body: "Counts the buzz as one of the ways alerts reach this device.",
-      },
-    ],
-  },
-  {
     id: "rules",
     topic: "Settings and display",
     title: "Change the pull time limit or ED target",
@@ -305,7 +276,7 @@ export const LATE_JOBS: readonly HowTo[] = [
     title: "How form times and warnings work",
     keywords: "mha legal form time expiry due calculate detention 72 1a 6a as typed early warning final warning",
     answer:
-      "BedChart never works out a legal time limit. It shows the time you typed, as in Ends 3:42 pm as typed. Warnings come from Form early warning and Form final warning in Settings, for every form, such as Form 1A. Check the paper form.",
+      "BedChart never works out a legal time limit. It shows the time you typed, as in Ends 3:42 pm. Warnings come from Form early warning and Form final warning in Settings, for every form, such as Form 1A. Check the paper form.",
     desks: EVERY_DESK,
   },
   {
@@ -424,12 +395,9 @@ export const LATE_JOBS: readonly HowTo[] = [
         body: "Every role has an end date. Fill in the four choices in order.",
       },
       {
-        target: [
-          { sel: '[data-testid="ward-access-grant"] label', text: "Person", up: 2 },
-          { sel: '[data-testid="ward-access-grant"] label', text: "Account id", up: 2 },
-        ],
+        target: [{ sel: '[data-testid="ward-access-grant"] label', text: "Person", up: 2 }],
         title: "Person",
-        body: "Choose the person, or type their account id.",
+        body: "Choose the person. Someone new signs in and asks for access first.",
       },
       {
         target: { sel: '[data-testid="ward-access-grant"] label', text: "Role", up: 2 },

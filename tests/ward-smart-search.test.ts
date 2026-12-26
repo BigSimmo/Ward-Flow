@@ -268,6 +268,24 @@ describe("words across the supplied record's fields", () => {
   });
 });
 
+describe("a typed ward name (D-23, RR-17)", () => {
+  it("finds the ward but nobody going to it, not even through an alert that names it", () => {
+    const ward = units.find((unit) => unit.id === "rph-adult-secure")!;
+    const going = wardMovements.find((item) => isOpen(item) && item.acceptedUnitId === ward.id)!;
+    const alert = {
+      ...buildActionInbox(wardMovements.filter(isOpen), NOW_ANCHOR, units)[0]!,
+      title: "Transport awaiting departure",
+      detail: `to ${ward.name}`,
+      movementId: going.id,
+    };
+    const input = { patients: wardPatients, movements: wardMovements, units, precomputedTasks: [alert] };
+    const found = searchWardFlow({ ...input, query: ward.name });
+    expect(found.wards.map((item) => item.unit.id)).toContain(ward.id);
+    expect(found.movements).toEqual([]);
+    expect(searchWardFlow({ ...input, query: `transport ${ward.name}` }).tasks).toEqual([]);
+  });
+});
+
 describe("movement display names", () => {
   const movement = wardMovements.find((item) => item.id === "WF-001");
   if (!movement?.patientId) throw new Error("fixture drifted: WF-001 has no patient id");
@@ -434,6 +452,8 @@ describe("pages by their own name (SA-15, R2-30-7)", () => {
     "Out of area",
     "Bed meeting",
     "New referral",
+    "Start a triage",
+    "Bed meeting TV",
     "Downtime pack",
     "Patient chronology",
     "Privacy and data",

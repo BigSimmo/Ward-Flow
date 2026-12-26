@@ -1,3 +1,5 @@
+import { capacityConfirmer } from "@/components/ward-management/ward-capacity-confirmer";
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import {
   dailySheetGroups,
   dailySheetPeople,
@@ -61,10 +63,9 @@ import {
 } from "@/components/ward-management/ward-service-scope";
 import { allEmergencyDepartments, edById, edShortName, siteByCode } from "@/components/ward-management/ward-sites";
 import { originPlace } from "@/components/ward-management/origin-place";
-import { isAwaitingAnswer } from "@/components/ward-management/ward-referrals";
-import { waitlistStands } from "@/components/ward-management/ward-waitlist";
+import { referralsAskingWard, waitingOnWard } from "@/components/ward-management/bed-meeting/tv-referrals-asking";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
-import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { deliveredAwaitingWard, movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
 
 /**
@@ -115,44 +116,7 @@ type TvInputs = {
 };
 
 function byWaitThenId(a: TvJourneyRow, b: TvJourneyRow): number {
-  return (b.waitMinutes ?? -1) - (a.waitMinutes ?? -1) || a.id.localeCompare(b.id);
-}
-
-/**
- * Waiting on this ward's answer: referred here, accepted nowhere, and not already answered by this
- * ward with a waitlist that still stands (the reducer keeps a waitlisted ward in `referredUnitIds`).
- */
-function waitingOnWard(movement: Movement, unitId: string): boolean {
-  return (
-    movement.acceptedUnitId === undefined &&
-    movement.referredUnitIds.includes(unitId) &&
-    !waitlistStands(movement, unitId)
-  );
-}
-
-/**
- * PJ-17: a new referral asks this ward before any journey exists, so the ward TV counts those too, as
- * the ward's Referrals page does. One whose journey already asks this ward is counted once, by that journey.
- */
-function referralsAskingWard(
-  referrals: readonly Referral[] | undefined,
-  open: readonly Movement[],
-  unitId: string,
-): { referral: Referral; askedAt: Instant }[] {
-  const asJourney = new Set(
-    open.filter((movement) => waitingOnWard(movement, unitId)).flatMap((movement) => movement.referralId ?? []),
-  );
-  return (referrals ?? []).flatMap((referral) => {
-    if (asJourney.has(referral.id)) return [];
-    const arm = referral.destinations.find(
-      (entry) =>
-        entry.destination.kind === "psychiatric_ward" &&
-        entry.destination.unitId === unitId &&
-        entry.waitlistedAt === undefined &&
-        isAwaitingAnswer(entry),
-    );
-    return arm ? [{ referral, askedAt: arm.referredAt ?? referral.raisedAt }] : [];
-  });
+  return (b.waitMinutes ?? -1) - (a.waitMinutes ?? -1) || byRecordOrder(a, b);
 }
 
 /**
@@ -170,7 +134,7 @@ function stageText(movement: Movement, label: string, now: Instant): string {
 }
 
 function originLabel(movement: Movement): string {
-  if (movement.originEdId === undefined) return communityOriginLabel(movement.originCommunity);
+  if (movement.originEdId === undefined) return nonEdOriginLabel(movement);
   const ed = edById(movement.originEdId);
   return ed ? edShortName(ed) : movement.originEdId;
 }
@@ -189,6 +153,8 @@ export type TvBedCountAge = {
   oldestLateWard?: string;
   /** The one signed bed count time (minutes), so the TV can say which it used. */
   staleAfter: number | undefined;
+  /** FR-17 (D-711): the role that confirmed it, for one ward's count only. */
+  confirmedBy?: string;
 };
 
 function bedCountAge(units: Unit[], now: Instant): TvBedCountAge {
@@ -196,8 +162,16 @@ function bedCountAge(units: Unit[], now: Instant): TvBedCountAge {
   const counted = late.length > 0 ? late : units;
   const oldestAt = counted.length === 0 ? undefined : Math.min(...counted.map((unit) => unit.allocatable.confirmedAt));
   const staleAfter = units.length === 0 ? undefined : BED_COUNT_FRESH_MINUTES;
+  const confirmedBy = units.length === 1 ? capacityConfirmer(units[0]!) : undefined;
   const oldestLateWard = late.find((unit) => unit.allocatable.confirmedAt === oldestAt)?.name;
-  return { wards: units.length, notConfirmed: late.length, oldestAt, oldestLateWard, staleAfter };
+  return {
+    wards: units.length,
+    notConfirmed: late.length,
+    oldestAt,
+    oldestLateWard,
+    staleAfter,
+    ...(confirmedBy === undefined ? {} : { confirmedBy }),
+  };
 }
 
 /** A bed meeting discharge row, with the person it belongs to from the Shift brief's own rows. */
@@ -550,7 +524,11 @@ export type MeetingTvExtras = {
   bedCount: TvBedCountAge;
 };
 
-type MeetingInputs = TvInputs & { service: HealthService | null };
+type MeetingInputs = TvInputs & {
+  service: HealthService | null;
+  /** REG-41 (D-672): a service desk's own wards, for "Beds that fit" on the all-services view. */
+  gapUnits?: readonly Unit[];
+};
 
 /**
  * One pass for the whole service rather than a ward sheet each: ready and locked from Capacity's
@@ -613,7 +591,14 @@ export function meetingTvExtras(input: MeetingInputs): MeetingTvExtras {
   return {
     services: service === null ? tvHealthServices(units).map((each) => serviceRow(input, each)) : [],
     wards: service === null ? [] : serviceWardRows(input, scopedUnits),
-    gaps: bedKindGaps(scopedMovements, scopedUnits, now, input.admissions, input.namedHolds ?? [], bedReleases),
+    gaps: bedKindGaps(
+      scopedMovements,
+      service === null && input.gapUnits ? [...input.gapUnits] : scopedUnits,
+      now,
+      input.admissions,
+      input.namedHolds ?? [],
+      bedReleases,
+    ),
     pendingPreparation: scopedUnits.reduce((sum, unit) => sum + bedsPendingPreparationToOffer(unit, bedReleases), 0),
     bedCount: bedCountAge(scopedUnits, now),
   };

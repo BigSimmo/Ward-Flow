@@ -23,7 +23,10 @@ import { GatedButton } from "@/components/ward-management/shell/gated-action";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-nav";
-import { BED_MEETING_AGENDA_HREF } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
+import {
+  BED_MEETING_AGENDA_HREF,
+  bedMeetingActionLabel,
+} from "@/components/ward-management/bed-meeting/bed-meeting-actions";
 import {
   outstandingWardSignOffs,
   siteSignOffChecks,
@@ -185,6 +188,20 @@ export function HandoverSiteSignOff({
   const bedCallTitles = (record?.unansweredBedCallIds ?? [])
     .map((id) => broadcastAlerts.find((alert) => alert.id === id)?.title)
     .filter((title): title is string => Boolean(title));
+  // FE-69: the checks left open when the site signed, in the checks' own words. A hold-up names its ward, not the person.
+  const left = record?.openItems;
+  const unique = (values: readonly string[]) => namesInProse([...new Set(values)]);
+  const leftOpen = [
+    left?.unconfirmedBedUnitIds.length
+      ? `Bed numbers not confirmed: ${unique(left.unconfirmedBedUnitIds.map(wardName))}.`
+      : null,
+    left?.unreviewedBlockers.length
+      ? `Discharge hold-ups not reviewed: ${left.unreviewedBlockers.length} on ${unique(left.unreviewedBlockers.map((row) => wardName(row.unitId)))}.`
+      : null,
+    left?.meetingActions.length
+      ? `Bed meeting actions open: ${unique(left.meetingActions.map((action) => bedMeetingActionLabel(action.kind)))}.`
+      : null,
+  ].filter((line): line is string => line !== null);
 
   return (
     <section
@@ -270,13 +287,13 @@ export function HandoverSiteSignOff({
               {unsignedNames.length > 0
                 ? ` ${namesInProse(unsignedNames)} ${unsignedNames.length === 1 ? "was" : "were"} not signed yet.`
                 : ""}
-              {bedCallTitles.map((title) => ` Bed call “${title}” was not answered yet.`).join("")} Recorded in History.
+              {bedCallTitles.map((title) => ` Bed call “${title}” was not answered yet.`).join("")}
+              {leftOpen.map((line) => ` ${line}`).join("")} Recorded in History.
             </p>
           ) : null}
+          {/* FE-38 (D-717): no note box; the desk is told where a note goes instead. */}
+          <p className={styles.status}>Keep notes for the next shift outside BedChart.</p>
           <div className={styles.foot}>
-            <span className={styles.count}>
-              {openCount > 0 ? `${openCount} ${openCount === 1 ? "item" : "items"} open` : null}
-            </span>
             {record ? (
               <GatedButton permit={undoPermit} onPress={undoSignOff} data-testid="ward-handover-site-undo">
                 Undo sign-off
@@ -289,7 +306,9 @@ export function HandoverSiteSignOff({
                 onPress={signOff}
                 data-testid="ward-handover-site-sign-off-button"
               >
+                {/* FE-69: what is still open is said on the button that signs. It never blocks (Q63). */}
                 Sign off at {formatInstantWithDay(now, now)}
+                {openCount > 0 ? ` · ${openCount} ${openCount === 1 ? "item" : "items"} open` : null}
               </GatedButton>
             )}
           </div>

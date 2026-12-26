@@ -7,11 +7,12 @@ import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import { calendarDateOf, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { typedClock } from "@/components/ward-management/ward-legal-time-as-typed";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { DemoPhoneNumber } from "@/components/ward-management/demo-phone-number";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { tentativeDiagnosisPhrase } from "@/components/ward-management/ward-diagnosis";
 import { legalFormNameLabelFirst } from "@/components/ward-management/ward-legal-forms";
-import { eligibility } from "@/components/ward-management/ward-eligibility";
+import { eligibility, readyBedsFor, withReadyWords } from "@/components/ward-management/ward-eligibility";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { uploadedFileLabel } from "@/components/ward-management/ward-uploaded-file";
 import { referralChartLabel } from "@/components/ward-management/referrals/referral-document-links";
@@ -33,6 +34,7 @@ import {
   CLEARANCE_STATUS_LABELS,
   type ReferralIntakeDetails,
 } from "@/components/ward-management/referrals/referral-submission";
+import { ReferralAlsoOpen } from "@/components/ward-management/referrals/referral-also-open";
 import { documentLabel } from "@/components/ward-management/referrals/referral-document-links";
 import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
 import { observationStaffOnWard } from "@/components/ward-management/ward-admissions";
@@ -144,9 +146,8 @@ export function WardReferralDetail({
   const [openDocumentId, setOpenDocumentId] = useState<string | null>(null);
   const patient = identity.patient;
   // Ward projections do not expose another ward's stay. Never turn that missing link into an ED.
-  const origin = movement.sourceAdmissionId
-    ? undefined
-    : movement.originEdId || movement.originCommunity
+  const origin =
+    movement.originUnitId || (!movement.sourceAdmissionId && (movement.originEdId || movement.originCommunity))
       ? originName(movement)
       : undefined;
   const openDocument = dossier?.documents.find((document) => document.id === openDocumentId);
@@ -553,7 +554,10 @@ export function WardReferralDetailDrawer({
   const { dayZero, wardReferralInbox, admissions } = useWardFlowSelect("dayZero", "wardReferralInbox", "admissions");
   // FD-23: the ward's own inbox entry, the same source the referral tray reads, never the record.
   const intake = wardReferralInbox(unit.id).find((entry) => entry.id === movement.referralId)?.intake;
-  const fit = referralFit(eligibility(movement, unit, now).gates, unit, now);
+  // R2-4-6: the bed line names the shared Ready, the figure the ward header prints.
+  const ready = useSharedReadyLookup();
+  const verdict = withReadyWords(eligibility(movement, unit, now), readyBedsFor(unit, ready));
+  const fit = referralFit(verdict.gates, unit, now);
   const ageYears = identity.patient ? patientAgeYears(identity.patient, calendarDateOf(now, dayZero)) : undefined;
   // Since D-79 this shows the name, UMRN and documents, so opening it is a record view (D-80).
   // Logged on the server in the signed-in shared workspace only; nothing in the local demo.
@@ -574,6 +578,7 @@ export function WardReferralDetailDrawer({
       }
       testId="ward-referral-detail-drawer"
     >
+      <ReferralAlsoOpen id={movement.referralId ?? movement.id} />
       <WardReferralDetail
         movement={movement}
         now={now}

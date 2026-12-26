@@ -1722,6 +1722,8 @@
    worklist. A long ward name wraps after its arrow, never before it. */
 .route.route.route {
   flex-direction: row;
+  /* The phone rule for .main clips; a route wraps, so nothing of it (or its link's tap area) is cut. */
+  overflow: visible;
   align-items: baseline;
   gap: 0 4px;
 }
@@ -1772,5 +1774,20 @@
 
   .row {
     break-inside: avoid;
+  }
+}
+
+/* F14: the ward link reaches a 44px tap area that does not show. It grows downward only, clear of the
+   name above it. */
+@media (max-width: 46.4375rem), (pointer: coarse) {
+  .wardLink {
+    position: relative;
+    z-index: 1;
+  }
+
+  .wardLink::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 -20px;
   }
 }

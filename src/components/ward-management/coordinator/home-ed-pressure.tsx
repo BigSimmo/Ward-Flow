@@ -19,6 +19,7 @@ import {
 } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { edShortName, siteByCode } from "@/components/ward-management/ward-sites";
 import { WARD_ED_HREF } from "@/components/ward-management/ward-nav";
+import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { EdCrewsWaitingLine } from "@/components/ward-management/ed-crews-waiting-line";
 
 import heroStyles from "./home-hero.module.css";
@@ -116,9 +117,15 @@ export function HomeEdPressure({
   const needsSomething = (row: (typeof sorted)[number]) =>
     row.waiting > 0 || row.breaching > 0 || openFor(row.ed.id).some(isUnderAForm);
   const rows = sorted.filter(needsSomething);
-  const clear = sorted.filter((row) => !needsSomething(row));
-  const clearCodes = clear.map((row) => row.ed.siteCode).join(", ");
-  const clearNames = clear.map((row) => edShortName(row.ed)).join(", ");
+  // D-673: a service desk is not given people outside its service, so an ED there with nobody listed
+  // is "not in your view", never "no wait".
+  const { scope } = useEffectiveWardAccess();
+  const outOfView = (row: (typeof sorted)[number]) =>
+    scope.kind === "service" && edHealthService(row.ed.id) !== scope.service;
+  const quiet = sorted.filter((row) => !needsSomething(row));
+  const clear = quiet.filter((row) => !outOfView(row));
+  const unseen = quiet.filter(outOfView);
+  const namesOf = (eds: typeof sorted) => eds.map((row) => edShortName(row.ed)).join(", ");
 
   // The hero strip has its own class names with the same roles as the card's.
   const c = onHero ? heroStyles : styles;
@@ -271,22 +278,32 @@ export function HomeEdPressure({
           </li>
         );
       })}
-      {clear.length > 0 ? (
-        <li
-          className={`${c.edCell} ${c.edClearCell}`}
-          data-testid="ward-home-ed-clear"
-          data-ed-ids={clear.map((row) => row.ed.id).join(" ")}
-        >
-          {/* Josh, 3 Nov 2026: the folded line names the clear EDs, "KEMH, PCH: no wait". */}
-          <p className={c.edClear} title={clearNames}>
-            <span className={c.edClearCodes} aria-hidden="true">
-              {onHero ? clear.map((row) => row.ed.siteCode).join(" · ") : `${clearCodes}:`}
-            </span>{" "}
-            <span aria-hidden="true">no wait</span>
-            <span className="sr-only">{`${clearNames}: nobody waiting`}</span>
-          </p>
-        </li>
-      ) : null}
+      {(
+        [
+          ["ward-home-ed-clear", clear, "no wait", "nobody waiting"],
+          ["ward-home-ed-unseen", unseen, "not in your view", "not in your view"],
+        ] as const
+      ).map(([testId, eds, words, spokenWords]) =>
+        eds.length > 0 ? (
+          <li
+            key={testId}
+            className={`${c.edCell} ${c.edClearCell}`}
+            data-testid={testId}
+            data-ed-ids={eds.map((row) => row.ed.id).join(" ")}
+          >
+            {/* Josh, 3 Nov 2026: the folded line names the clear EDs, "KEMH, PCH: no wait". */}
+            <p className={c.edClear} title={namesOf(eds)}>
+              <span className={c.edClearCodes} aria-hidden="true">
+                {onHero
+                  ? eds.map((row) => row.ed.siteCode).join(" · ")
+                  : `${eds.map((row) => row.ed.siteCode).join(", ")}:`}
+              </span>{" "}
+              <span aria-hidden="true">{words}</span>
+              <span className="sr-only">{`${namesOf(eds)}: ${spokenWords}`}</span>
+            </p>
+          </li>
+        ) : null,
+      )}
     </ul>
   );
   // Item 9 (10 Nov 2026): police and ambulance crews still recorded as waiting, across the

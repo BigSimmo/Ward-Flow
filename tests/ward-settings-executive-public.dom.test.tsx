@@ -73,7 +73,7 @@ import {
   WardShellPublicProvider,
 } from "@/components/ward-management/shell/ward-shell-public-context";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
-import { applyAppearance, useAppearanceStore } from "@/components/ward-management/shell/ward-bar";
+import { applyAppearance, useAppearanceStore } from "@/components/ward-management/shell/ward-appearance-store";
 const switchRole = vi.fn();
 function PublicExecutive({ children }: { children: ReactNode }) {
   return (

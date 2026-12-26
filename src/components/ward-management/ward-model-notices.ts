@@ -76,6 +76,10 @@ export type Addressee = {
 export type NoticeKind =
   // RELEASE_PULL — told to the referrer (`ward-flow-reducer.ts`, `movement.originEdId`).
   | "bed_pull_released"
+  // PULL_PATIENT by a ward (FR-21) — told to the coordinator, who has no place.
+  | "bed_pulled_coordinator"
+  // PULL_PATIENT by a ward (FR-21) — told to the ED holding the patient, when an ED does.
+  | "bed_pulled_ed"
   // DECLINE (a movement) or DECLINE_REFERRAL (a front-door referral) — told to the referrer. One
   // shared kind: both are the same decision — "a destination said no" — reaching the referrer
   // through two different records, and each event raises at most one notice, so the two can never
@@ -93,7 +97,9 @@ export type NoticeKind =
   // RA1 (item 18, owner answer 18, 2026-09-17) — WITHDRAW_WARD_REQUEST, told to the one ward whose
   // live request was withdrawn. Distinct from `referral_revoked_ward` (an ACCEPTED referral pulled
   // back after WLQ-38) and from `acceptance_withdrawn_ward` (a ward's own "yes" undone): this ward
-  // never said yes and never held a bed — only a live request, now taken back.
+  // never said yes and never held a bed — only a live request, now taken back. PJ-22 (Q25): also
+  // RECORD_REFERRER_WITHDRAWAL, told to each ward or ED the referral asked directly and which had
+  // not answered; that one names the referral, not a journey.
   | "ward_request_withdrawn"
   // CANCEL_TRANSPORT, the officer's half.
   | "transport_cancelled_officer"
@@ -116,6 +122,9 @@ export type NoticeKind =
   | "transport_stopped_officer"
   // Build plan item 29 (T4a, 2026-09-17) — RECORD_DIVERSION, told to the accepting ward.
   | "diversion_recorded_ward"
+  // PJ-02 (26 Dec 2026) — the sending ward recorded the patient left on an accepted transfer, told to
+  // the receiving ward, which has the bed pulled.
+  | "transfer_on_the_way_ward"
   // Build plan item 29 (T4a, 2026-09-17) — RECORD_DIVERSION, told to the referring ED.
   | "diversion_recorded_ed"
   // Build plan item 29 (T4a, 2026-09-17) — RELEASE_DIVERTED_BED, told to the accepting ward unless
@@ -132,10 +141,7 @@ export type NoticeKind =
   | "movement_gender_recorded_after_placement"
   // Owner ruling 11 (2026-09-17) — RECORD_REFERRER_WITHDRAWAL's `destinationKind: "community_team"`
   // variant, told to the one community team whose still-queued arm was taken back. The whole-
-  // referral withdrawal above raises no notice at all (nobody in this model currently holds a
-  // resolvable identity for most referrers to be told anything back — see `referralReferrer`'s own
-  // doc comment, `ward-flow-reducer.ts`); this scoped act names a real, resolvable addressee (the
-  // community team itself), so it is the one variant of this event that can tell anybody at all.
+  // referral withdrawal tells the wards and EDs still to answer instead (`ward_request_withdrawn`).
   | "community_referral_withdrawn"
   // SET_ARRIVAL_DETAILS / EVALUATE_ARRIVAL_LATENESS — estimated arrival more than 60 minutes past
   // and the person has not arrived. Told to the referrer role AND the destination ward (two notices).
@@ -143,6 +149,13 @@ export type NoticeKind =
   | "arrival_late_ward"
   // DECLINE redirected to waitlist (no_bed / bed_pulled_for_earlier_referral) — told to the referrer.
   | "referral_waitlisted"
+  // Q40 (D-679): the desk that sent the person is told, in Alerts only, when another desk withdraws
+  // its referral (WITHDRAW_REFERRAL) or stops its transport (STOP_TRANSPORT).
+  | "referral_withdrawn_referrer"
+  | "transport_stopped_referrer"
+  // Q40 (D-679): RELEASE_PULL, RELEASE_HELD_BED or RELEASE_REFERRAL_BED by another desk, told to the
+  // ward that held the bed.
+  | "held_bed_released_ward"
   // Leave bed past 24 hours — consider opening. Told to the ward that recorded the leave.
   | "leave_bed_open_warning";
 

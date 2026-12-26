@@ -27,7 +27,9 @@ import {
   orderedDuplicateMatches,
   GENDERS,
   type Gender,
+  UMRN_PLACEHOLDER_REFUSAL,
   UMRN_TO_ALLOCATE,
+  umrnIsPlaceholder,
 } from "@/components/ward-management/ward-patients";
 import { genderLabel } from "@/components/ward-management/ward-model-vocabulary";
 import {
@@ -230,7 +232,7 @@ const GENDER_ITEMS: ChoiceItem<GenderChoice>[] = [
  * safety fields block. A value over LONG_TEXT_WARNING characters, typed, pasted or carried in from
  * search, shows a plain warning under the field and still saves.
  */
-export const LONG_TEXT_WARNING = 100;
+const LONG_TEXT_WARNING = 100;
 
 function isLongText(value: string) {
   return value.trim().length > LONG_TEXT_WARNING;
@@ -305,7 +307,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
   const deskEdSiteCode = deskEdId ? (edById(deskEdId)?.siteCode ?? "") : "";
   const registrationUnavailable =
     access.scope.kind === "ward" && !registrationScope
-      ? "Open a referral from a single source ward before registering the patient."
+      ? "Your desk holds more than one ward. Open one ward's page and start the referral there."
       : undefined;
   const router = useRouter();
 
@@ -592,7 +594,9 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
               : {
                   // a new record is on no board until something brings them in; say so and
                   // offer the next step there and then.
-                  body: "Not on a board yet. Start a referral to add this presentation.",
+                  body: deskEdId
+                    ? "Not on a board yet. If they are here, choose Add to my ED now on this page."
+                    : "Not on a board yet. Start a referral to add this presentation.",
                   nextStep: {
                     label: "Start referral",
                     onNextStep: () =>
@@ -669,6 +673,11 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
     }
     if (!answered) {
       showMissingFields();
+      return;
+    }
+    if (!umrnLater && umrnIsPlaceholder(answered.umrn)) {
+      setAttemptedSubmit(true);
+      document.getElementById("ward-add-patient-umrn")?.focus();
       return;
     }
     setIsSubmitting(true);
@@ -811,6 +820,8 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
     const value = draft[key].trim();
     if (key === "umrn" && duplicateUmrn !== null && value.toLowerCase() === duplicateUmrn.toLowerCase())
       return "This UMRN is already on file.";
+    // REG-45 (D-771): said on the box once Add is pressed, so a word half typed is not told off.
+    if (key === "umrn" && attemptedSubmit && value !== "" && umrnIsPlaceholder(value)) return UMRN_PLACEHOLDER_REFUSAL;
     if (key === "dateOfBirth" && value > latestBirthDay) return "The date of birth is after today.";
     if (!attemptedSubmit || value !== "") return undefined;
     return REQUIRED_CONTROLS.find((control) => control.key === key)?.missing;

@@ -31,7 +31,6 @@ vi.mock("next/link", () => ({
 }));
 
 import { StatisticsScreen } from "@/components/ward-management/statistics/statistics-screen";
-import { StatisticsOverviewScreen } from "@/components/ward-management/statistics/statistics-overview-screen";
 import { serviceStatisticsHref } from "@/components/ward-management/shell/ward-facade";
 import { resetServiceScopeForTests, setServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -65,50 +64,50 @@ afterEach(() => {
   resetServiceScopeForTests();
 });
 
-describe.each([
-  ["the statistics home page", StatisticsScreen, "ward-statistics-screen"],
-  ["the statistics overview section", StatisticsOverviewScreen, "ward-statistics-overview-screen"],
-] as const)("%s — service scope sentence", (_label, Screen, rootTestId) => {
-  it("renders no scope sentence under All services", () => {
-    const { root, unmount } = renderScreen(Screen, null, rootTestId);
-    expect(within(root).queryByTestId("ward-statistics-service-scope-sentence")).toBeNull();
-    unmount();
-  });
+describe.each([["the statistics home page", StatisticsScreen, "ward-statistics-screen"]] as const)(
+  "%s — service scope sentence",
+  (_label, Screen, rootTestId) => {
+    it("renders no scope sentence under All services", () => {
+      const { root, unmount } = renderScreen(Screen, null, rootTestId);
+      expect(within(root).queryByTestId("ward-statistics-service-scope-sentence")).toBeNull();
+      unmount();
+    });
 
-  it("says the sentence and link exactly, per §3, while a service is chosen", () => {
-    const { root, unmount } = renderScreen(Screen, CHOSEN_SERVICE, rootTestId);
+    it("says the sentence and link exactly, per §3, while a service is chosen", () => {
+      const { root, unmount } = renderScreen(Screen, CHOSEN_SERVICE, rootTestId);
 
-    const sentence = within(root).getByTestId("ward-statistics-service-scope-sentence");
-    expect(normalise(sentence.textContent)).toBe(
-      `Set to ${CHOSEN_SERVICE}. This page is the whole network's own, so these figures already include ` +
-        `${CHOSEN_SERVICE}. Open ${CHOSEN_SERVICE} statistics`,
-    );
+      const sentence = within(root).getByTestId("ward-statistics-service-scope-sentence");
+      expect(normalise(sentence.textContent)).toBe(
+        `Set to ${CHOSEN_SERVICE}. This page is the whole network's own, so these figures already include ` +
+          `${CHOSEN_SERVICE}. Open ${CHOSEN_SERVICE} statistics`,
+      );
 
-    const link = within(sentence).getByTestId("ward-statistics-service-scope-link");
-    expect(normalise(link.textContent)).toBe(`Open ${CHOSEN_SERVICE} statistics`);
-    expect(link).toHaveAttribute("href", serviceStatisticsHref(CHOSEN_SERVICE));
+      const link = within(sentence).getByTestId("ward-statistics-service-scope-link");
+      expect(normalise(link.textContent)).toBe(`Open ${CHOSEN_SERVICE} statistics`);
+      expect(link).toHaveAttribute("href", serviceStatisticsHref(CHOSEN_SERVICE));
 
-    unmount();
-  });
+      unmount();
+    });
 
-  /**
-   * ⚠️ **THE WHOLE PAGE, NOT A HAND-PICKED FIGURE LIST.** Choosing a service must change nothing
-   * below the one sentence above — S3/S4's whole point. Rather than re-typing which figures "matter"
-   * (the exact shape that let a placement test above go stale on this file once already), this diffs
-   * every character of rendered text once the one legitimately-different node — the sentence itself
-   * — is removed from both sides.
-   */
-  it("changes no figure anywhere on the page when a service is chosen", () => {
-    const without = renderScreen(Screen, null, rootTestId);
-    const withoutText = normalise(without.root.textContent);
-    without.unmount();
+    /**
+     * ⚠️ **THE WHOLE PAGE, NOT A HAND-PICKED FIGURE LIST.** Choosing a service must change nothing
+     * below the one sentence above — S3/S4's whole point. Rather than re-typing which figures "matter"
+     * (the exact shape that let a placement test above go stale on this file once already), this diffs
+     * every character of rendered text once the one legitimately-different node — the sentence itself
+     * — is removed from both sides.
+     */
+    it("changes no figure anywhere on the page when a service is chosen", () => {
+      const without = renderScreen(Screen, null, rootTestId);
+      const withoutText = normalise(without.root.textContent);
+      without.unmount();
 
-    const withService = renderScreen(Screen, CHOSEN_SERVICE, rootTestId);
-    const sentence = within(withService.root).getByTestId("ward-statistics-service-scope-sentence");
-    sentence.remove();
-    const withServiceText = normalise(withService.root.textContent);
-    withService.unmount();
+      const withService = renderScreen(Screen, CHOSEN_SERVICE, rootTestId);
+      const sentence = within(withService.root).getByTestId("ward-statistics-service-scope-sentence");
+      sentence.remove();
+      const withServiceText = normalise(withService.root.textContent);
+      withService.unmount();
 
-    expect(withServiceText).toBe(withoutText);
-  });
-});
+      expect(withServiceText).toBe(withoutText);
+    });
+  },
+);

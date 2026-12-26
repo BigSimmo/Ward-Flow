@@ -13,11 +13,9 @@ vi.mock("next/link", () => ({
 
 import { PatientDetailsTab } from "@/components/ward-management/patients/patient-details-tab";
 import { interpreterLanguageRequired } from "@/components/ward-management/patients/patient-interpreter";
-import { RecordPreview } from "@/components/ward-management/search/record-preview";
 import { ABORIGINAL_OR_TORRES_STRAIT_ISLANDER_STATUSES } from "@/components/ward-management/ward-patient-aboriginal-status";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { GENDERS, type Patient } from "@/components/ward-management/ward-patients";
-import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**
  * M119 (master audit list, 10 Nov 2026): identity and cultural facts shown exactly as recorded.
@@ -51,21 +49,6 @@ function details(patient: Patient) {
   return within(screen.getByRole("region", { name: "Patient details" }));
 }
 
-function preview(patient: Patient, kind: "person" | "movement") {
-  render(
-    <RecordPreview
-      selection={kind === "person" ? { kind: "person", patient } : { kind: "movement", movement }}
-      referrals={seed.referrals}
-      movements={[movement]}
-      patients={[patient]}
-      units={allUnits()}
-      now={NOW_ANCHOR}
-      onClose={() => {}}
-    />,
-  );
-  return within(screen.getByTestId("ward-patient-search-preview"));
-}
-
 describe("M119: the Details tab shows each recorded answer word for word", () => {
   for (const status of ABORIGINAL_OR_TORRES_STRAIT_ISLANDER_STATUSES) {
     it(`shows "${status}"`, () => {
@@ -97,31 +80,4 @@ describe("M119: the interpreter tag reads the recorded words", () => {
     expect(interpreterLanguageRequired({ interpreterLanguage: "English — no interpreter required" })).toBeUndefined();
     expect(interpreterLanguageRequired({ interpreterLanguage: undefined })).toBeUndefined();
   });
-});
-
-describe("M119: the search record preview shows the identity as recorded (fixed by #1591, D-123)", () => {
-  const LABELS: Record<string, string | null> = {
-    "Aboriginal, not Torres Strait Islander": "Aboriginal",
-    "Torres Strait Islander, not Aboriginal": "Torres Strait Islander",
-    "Aboriginal and Torres Strait Islander": "Aboriginal and Torres Strait Islander",
-    "Neither Aboriginal nor Torres Strait Islander": null,
-    "Not stated": null,
-  };
-  for (const kind of ["person", "movement"] as const) {
-    for (const status of ABORIGINAL_OR_TORRES_STRAIT_ISLANDER_STATUSES) {
-      it(`${kind}: "${status}" shows ${LABELS[status] ? `"${LABELS[status]}"` : "no identity tag"}, never "Aboriginal (ATSI)"`, () => {
-        const pane = preview(person({ aboriginalOrTorresStraitIslanderStatus: status }), kind);
-        expect(pane.queryByText("Aboriginal (ATSI)")).not.toBeInTheDocument();
-        const label = LABELS[status];
-        if (label) expect(pane.getByText(label)).toBeInTheDocument();
-        else expect(pane.queryByText(/\bATSI\b|^Aboriginal$|^Torres Strait Islander$/u)).not.toBeInTheDocument();
-      });
-    }
-    it(`${kind}: no recorded answer shows no identity tag`, () => {
-      const pane = preview(person({ aboriginalOrTorresStraitIslanderStatus: undefined }), kind);
-      expect(pane.queryByText("Aboriginal (ATSI)")).not.toBeInTheDocument();
-    });
-  }
-
-  // M119 gender gap closed by D-186 item 13: tests/ward-clinical-d186-wording.test.ts covers it.
 });

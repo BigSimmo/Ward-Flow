@@ -9,7 +9,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
-import { heldUpNetworkNamesShown } from "@/components/ward-management/discharges/discharge-held-up-network";
+import {
+  DischargeHeldUpNetwork,
+  heldUpNetworkNamesShown,
+} from "@/components/ward-management/discharges/discharge-held-up-network";
 import { hearingsThisWeek } from "@/components/ward-management/legal-forms/legal-forms-hearings-week";
 import {
   currentExpectedBedTime,
@@ -25,7 +28,6 @@ import { ToolCallLog } from "@/components/ward-management/tools/ward-tool-call-l
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { scopeWardFlowState } from "@/components/ward-management/ward-access-state";
 import { keepTimesWhole } from "@/components/ward-management/ward-clock";
-import { latestFollowUps } from "@/components/ward-management/ward-clinical-follow-up";
 import { WardFlowProvider, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";
@@ -404,7 +406,7 @@ describe("Item 120: a 7-day follow-up result is stored on the contact record", (
       teamId,
       followUp: { umrn: "UM200270", result: "rebooked" },
     });
-    expect(latestFollowUps(later.clinicalContacts).get("UM200270")).toEqual({ result: "rebooked", at: NOW + 5 });
+    expect(later.clinicalContacts.at(-1)).toMatchObject({ at: NOW + 5, followUp: { result: "rebooked" } });
   });
 
   it("refuses a result off the list or anything but a synthetic UMRN, and keeps a contact with none", () => {
@@ -447,6 +449,22 @@ describe("Item 122: held up across the network", () => {
     expect(heldUpNetworkNamesShown("bed_manager")).toBe(true);
     for (const role of ["ward", "executive", "ed", "community", "transport", undefined])
       expect(heldUpNetworkNamesShown(role)).toBe(false);
+  });
+
+  it("tallies who recorded each hold-up by role only, one count a role, never a ward (R2-29-04, D-756)", () => {
+    const state = seedWardFlowState();
+    const template = state.bedReleases.find((release) => release.state !== "discharged")!;
+    const by = ["NUM Dabakarn", "NUM Mental Health Unit", "Nurse in charge", "Bed coordinator", "Dabakarn", null];
+    const releases = by.map((blockedBy, index) => ({
+      ...template,
+      id: `R2-29-04-${index}`,
+      blocker: "Awaiting transport" as const,
+      blockedBy,
+    }));
+    render(<DischargeHeldUpNetwork releases={releases} units={state.units} showNames dayZero={new Date(0)} />);
+    expect(screen.getByTestId("ward-network-recorded-by")).toHaveTextContent(
+      /^Recorded by: Nurse in charge 3 · Not recorded 2 · Bed coordinator 1$/,
+    );
   });
 });
 

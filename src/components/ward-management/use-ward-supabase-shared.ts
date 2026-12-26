@@ -1,4 +1,5 @@
 "use client";
+import { askUnprintedPack, unprintedPackWarning } from "@/components/ward-management/ward-unprinted-pack";
 import { forgetDowntimePack } from "./reports/downtime-pack";
 import { useEffect, useRef, useState } from "react";
 import { getActNowNotificationPreference, setActNowAppBadge } from "./shell/ward-act-now-notifications";
@@ -53,12 +54,22 @@ import {
 import type { WardBrowserAuthAdapter } from "./ward-supabase-auth";
 import { createWardAuth, tabStorage } from "./ward-auth-session";
 import { renewFrontDoorPass } from "@/components/ward-management/front-door/front-door-pass-client";
+import { signedOutNotice } from "@/components/ward-management/front-door/front-door-notice";
 import {
-  SIGNED_OUT_NOTICE,
-  SIGNED_OUT_UNCONFIRMED_NOTICE,
-  UNSENT_CHANGES_DROPPED_NOTICE,
-} from "@/components/ward-management/front-door/front-door-notice";
-import { heldActionsWaiting, sendHeldActions } from "./ward-held-actions";
+  NOT_A_TV_ACCOUNT,
+  setTvSetup,
+  tvAnswer,
+  tvSetupOn,
+} from "@/components/ward-management/front-door/ward-tv-sign-in";
+import { heldActionsCount, heldActionsWaiting, sendHeldActions } from "./ward-held-actions";
+import { COMMAND_RECOVERY_KEY } from "./ward-command-recovery-words";
+import {
+  NOTHING_UNSAVED,
+  unsavedInJournal,
+  unsavedNotice,
+  withUnsaved,
+  type UnsavedChanges,
+} from "./ward-unsaved-changes";
 import { signInStartedAt } from "@/components/ward-management/ward-sign-in-started-at";
 
 /** #805, #839: fetch the shared client and every chunk its first read awaits (state checks and the
@@ -276,6 +287,14 @@ export function useWardSupabaseShared(
         channel.postMessage({ ask: id, userId: auth.userId, within: CLINICAL_VALUES.idleLock.value * 60_000 });
       });
     let stopExportLog: (() => void) | undefined;
+    // D-769: what an earlier load of this tab (one the browser discarded, say) left unsaved. Read before
+    // the saved sign-in is checked, because a refused one clears this tab's storage.
+    let leftBehind = NOTHING_UNSAVED;
+    /** D-769: what ending the session now loses. Ask before `disconnect`, which drops the client. */
+    const unsavedNow = (ending?: UnsavedChanges): UnsavedChanges => {
+      const { count, unsure } = ending ?? connection.current?.unsavedNow() ?? leftBehind;
+      return { count: count + heldActionsCount(), unsure };
+    };
     const disconnect = (forgetDrafts = true) => {
       forgetDowntimePack();
       // Invalidate outgoing autosaves before React unmounts the old account's drawers.
@@ -306,8 +325,12 @@ export function useWardSupabaseShared(
       if (closed || (error instanceof WardAuthError && error.kind === "cancelled")) return;
       const expired = error instanceof WardAuthError && error.kind === "session";
       // A lapsed session keeps typed work for the same account signing back in (D-338 item 5).
-      if (expired) disconnect(false);
-      const message = error instanceof WardAuthError ? error.message : "Shared sign-in is unavailable. Try again.";
+      const reason = error instanceof WardAuthError ? error.message : "Shared sign-in is unavailable. Try again.";
+      const message = expired ? withUnsaved(reason, unsavedNow())! : reason;
+      if (expired) {
+        leftBehind = NOTHING_UNSAVED;
+        disconnect(false);
+      }
       const messageKind: WardCredentialMessageKind =
         error instanceof WardAuthError && error.kind === "credentials"
           ? "credentials"
@@ -342,9 +365,9 @@ export function useWardSupabaseShared(
       const baseUrl = process.env.NEXT_PUBLIC_WARD_API_BASE_URL!;
       const instance = auth;
       let landed = false;
+      // D-772: a ward TV reads its board and nothing else, so none of the desk's other calls are made.
+      let wardTv = false;
       let latestEpoch: number | undefined;
-      // The last published view had a save in flight or queued, which a forced sign-out drops.
-      let waitingBefore = false;
       const client = new SharedWorkspaceClient({
         baseUrl: baseUrl.replace(/\/$/, ""),
         token: (options) => instance.token(options),
@@ -371,16 +394,24 @@ export function useWardSupabaseShared(
             // A session limit sign-out turns this device's phone alerts off too (the server lets
             // that one request through), so a signed-out phone is not sent them.
             const token = instance.captureAccessTokenForSignOut();
+            // Forced expiry never waits (D-125), so say how many waiting changes were lost (D-769).
+            next = { ...next, error: withUnsaved(next.error, unsavedNow(next.unsaved)) };
             disconnect();
             setActNowAppBadge(0);
             releasePhoneAlerts(baseUrl, token, workingAs.get(), actorId);
             void instance.signOut().catch(() => {});
-            // D-125 (audit M8 gap A): forced expiry never waits, so say that what was still waiting
-            // on this page, or held in an Undo window, was not saved. No record is named.
-            if (waitingBefore || heldActionsWaiting())
-              next = { ...next, error: [next.error, UNSENT_CHANGES_DROPPED_NOTICE].filter(Boolean).join(" ") };
           }
-          waitingBefore = unconfirmedNow.current = !!next.unconfirmedSave;
+          const answer = tvAnswer(next);
+          if (answer) wardTv = answer === "tv";
+          if (answer && tvSetupOn()) {
+            if (answer === "other") {
+              // Signed out before anything of this account's is drawn, and the sign-in page stays in TV mode.
+              void actions.current?.signOut(NOT_A_TV_ACCOUNT, false);
+              return;
+            }
+            setTvSetup(false);
+          }
+          unconfirmedNow.current = !!next.unconfirmedSave;
           // The state and this ownership receipt must match in the very render that publishes data.
           // An effect that clears the previous account after rendering would be one frame too late.
           setOwnership({ auth: instance, view: next, client, actorId });
@@ -392,7 +423,7 @@ export function useWardSupabaseShared(
           }
           latestEpoch = next.viewEpoch;
           publishedEpoch.current = next.viewEpoch;
-          if (!landed && next.status === "ready" && next.snapshot && next.access) {
+          if (!landed && !wardTv && next.status === "ready" && next.snapshot && next.access) {
             landed = true;
             void Promise.all([
               import("./ward-screen-return"),
@@ -440,21 +471,23 @@ export function useWardSupabaseShared(
           toldNotKept = true;
           return false;
         }
+        const message = withUnsaved(SESSION_ENDED_MESSAGE, unsavedNow())!;
         disconnect();
         // Drop the in-memory sign-in as well, so a token refresh already on its way cannot store
         // it again, and clear this tab's Ward Flow data as a sign-out here would. This tab only:
         // the stored key went from this tab, so no server sign-out reaches another tab.
         void instance.signOut(true).catch(() => {});
         endWardFlowTabSession();
-        setForm((old) => ({ ...old, message: SESSION_ENDED_MESSAGE, messageKind: "info" }));
-        setView({ ...emptyView, status: "ready", error: SESSION_ENDED_MESSAGE });
+        setForm((old) => ({ ...old, message, messageKind: "info" }));
+        setView({ ...emptyView, status: "ready", error: message });
         return true;
       };
       connection.current = client;
+      leftBehind = NOTHING_UNSAVED; // The client reads the journal itself from here.
       // Item 39 (30 Nov 2026 rulings): each print, copy and download on this board is logged.
       stopExportLog = setWardExportReporter(
         (kind, revision) => {
-          if (connection.current === client) void client.logExport(kind, revision);
+          if (connection.current === client && !wardTv) void client.logExport(kind, revision);
         },
         () => (connection.current === client ? client.heldRevision() : null),
       );
@@ -468,21 +501,23 @@ export function useWardSupabaseShared(
       // Time audit C2 (13 Nov 2026): the limit is a moment on the server's clock, so it moves onto
       // this device's clock by the offset the first read saw, as the access deadline does (TC2-05).
       // The notice and the report lifetime then compare it with `Date.now()` like every other deadline.
+      // A ward TV has no such limit (D-772): the server ends it with its role.
       void instance.token().then(
         (token) => {
-          if (closed || connection.current !== client) return;
+          if (closed || connection.current !== client || wardTv) return;
           const end = sessionEndsAt(token);
           setEndsAt(end === null ? null : client.toDeviceClock(end));
         },
         () => {},
       );
-      void rememberPhonePushOwnership({
-        ownerId: actorId,
-        pushKey: () => client.pushKey(),
-        pushStatus: (endpoint) => client.pushStatus(endpoint),
-        pushSubscribe: (subscription) => client.pushSubscribe(subscription),
-        pushUnsubscribe: (endpoint) => client.pushUnsubscribe(endpoint),
-      });
+      if (!wardTv)
+        void rememberPhonePushOwnership({
+          ownerId: actorId,
+          pushKey: () => client.pushKey(),
+          pushStatus: (endpoint) => client.pushStatus(endpoint),
+          pushSubscribe: (subscription) => client.pushSubscribe(subscription),
+          pushUnsubscribe: (endpoint) => client.pushUnsubscribe(endpoint),
+        });
       onVisibilityChange = () => {
         if (!closed && connection.current === client && document.visibilityState === "visible") {
           if (sessionEnded()) return;
@@ -565,6 +600,11 @@ export function useWardSupabaseShared(
         } catch {
           // Storage unavailable: the client loads at connect, as before.
         }
+        try {
+          leftBehind = unsavedInJournal(window.sessionStorage.getItem(COMMAND_RECOVERY_KEY));
+        } catch {
+          // Storage unavailable: nothing was kept to count.
+        }
         if (savedSignIn) prefetchSharedClient();
         const created = await createAuthRef.current();
         if (closed) {
@@ -622,6 +662,7 @@ export function useWardSupabaseShared(
           // `reason` is shown on the sign-in screen; a deliberate sign-out (no reason) ends every tab.
           signOut: async (reason, everyTab = reason === undefined, askOtherTabs = false) => {
             const returnPath = window.location.pathname;
+            const lost = unsavedNow();
             // D-338 item 5: an idle lock (it carries a reason and asks the other tabs) keeps typed work
             // for the same account signing back in; a deliberate sign-out clears it (D-300 item 13).
             keepDraftsThroughNextSessionEnd(askOtherTabs);
@@ -647,7 +688,7 @@ export function useWardSupabaseShared(
                   () => {},
                 );
                 if (!closed) {
-                  setView({ ...emptyView, status: "ready", error: reason ?? null });
+                  setView({ ...emptyView, status: "ready", error: withUnsaved(reason, lost) });
                   if (failure)
                     setForm({ open: true, recovery: false, busy: false, message: failure, messageKind: "warning" });
                 }
@@ -670,9 +711,9 @@ export function useWardSupabaseShared(
             // here too, so it goes even when the session had already ended or auth was swapped.
             endWardFlowBrowserSession();
             setForm({ open: false, recovery: false, busy: false, message: null });
-            if (reason && !closed) setView({ ...emptyView, status: "ready", error: reason });
+            if (reason && !closed) setView({ ...emptyView, status: "ready", error: withUnsaved(reason, lost) });
             // A deliberate sign-out says so on the sign-in screen, with the shared computer reminder.
-            if (!closed) setFarewell(!reason && everyTab ? SIGNED_OUT_NOTICE : null);
+            if (!closed) setFarewell(!reason && everyTab ? signedOutNotice(unsavedNotice(lost)) : null);
             // The next account on a shared phone never sees this one's act-now count, even when
             // the session has expired and the phone alert cleanup could not run.
             setActNowAppBadge(0);
@@ -825,7 +866,7 @@ export function useWardSupabaseShared(
         void actions.current?.signOut(why, undefined, why !== undefined);
         return true;
       };
-      const guarded = (pending: boolean) => {
+      const askChanges = (pending: boolean) => {
         if (!pending) return void finish();
         void import("./ward-sign-out-guard")
           .then(({ allowWardSignOut }) => allowWardSignOut(true, false))
@@ -834,11 +875,16 @@ export function useWardSupabaseShared(
               if (allowed) finish();
             },
             // TE-03: the question could not load (offline). Never leave the person signed in
-            // without telling them: sign out, and say what the unconfirmed changes mean.
-            () => {
-              if (finish()) setFarewell(SIGNED_OUT_UNCONFIRMED_NOTICE);
-            },
+            // without telling them: sign out, and the sign-in screen says what was lost.
+            () => void finish(),
           );
+      };
+      const guarded = (pending: boolean) => {
+        // R2-50-03: signing out clears the downtime pack held here, so an unprinted one is asked about first.
+        if (!unprintedPackWarning()) return askChanges(pending);
+        void askUnprintedPack().then((allowed) => {
+          if (allowed) askChanges(pending);
+        });
       };
       if (why !== undefined) return void finish();
       // D-125: actions held in an Undo window are sent first, and sign-out waits for them. A refused

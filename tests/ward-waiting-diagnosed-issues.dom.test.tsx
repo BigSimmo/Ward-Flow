@@ -1,10 +1,9 @@
 import { openFollowUp } from "./helpers/delays-interactions";
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { DailyCheckHeroTile, DailyCheckList } from "@/components/ward-management/delays/daily-check-line";
 import { DelaysScreen } from "@/components/ward-management/delays/delays-screen";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -23,16 +22,6 @@ vi.mock("next/link", () => ({
 }));
 
 const inProvider = (node: ReactNode) => render(<WardFlowProvider initialNow={NOW_ANCHOR}>{node}</WardFlowProvider>);
-
-function Laptop() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <DailyCheckHeroTile open={open} onToggle={() => setOpen((current) => !current)} listId="check-list" />
-      <DailyCheckList open={open} listId="check-list" onClose={() => setOpen(false)} />
-    </>
-  );
-}
 
 describe("W2: whose-move tiles", () => {
   it("gives the longest wait on every chip that has anyone", () => {
@@ -57,22 +46,5 @@ describe("W3: Today's follow-up", () => {
     fireEvent.click(within(rail).getByRole("tab", { name: /Escalated$/u }));
     expect(rail).toHaveTextContent("Raised to another desk today.");
     expect(within(rail).getByRole("region", { name: "Delays with no named person" })).toBeInTheDocument();
-  });
-});
-
-describe("W4: the daily check by reason", () => {
-  it("says what the check is and heads each reason with what to do", () => {
-    inProvider(<Laptop />);
-    fireEvent.click(screen.getByRole("button", { name: "Show list" }));
-    const list = screen.getByRole("region", { name: /^(Missed requests|No ward asked yet)$/ });
-    expect(list).toHaveTextContent("may have been missed or sent twice");
-    const reasons = within(list).getAllByRole("heading", { level: 3 });
-    expect(reasons.length).toBeGreaterThan(0);
-    for (const reason of reasons) {
-      const group = reason.closest("section");
-      expect(group).not.toBeNull();
-      expect(group).toHaveTextContent(/Open (each one|it|both)/u);
-      expect(within(group as HTMLElement).getAllByRole("link").length).toBeGreaterThan(0);
-    }
   });
 });

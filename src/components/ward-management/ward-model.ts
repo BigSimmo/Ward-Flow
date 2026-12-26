@@ -564,6 +564,13 @@ export type Decline = {
 export const DECLINE_REASON_NOT_SHARED = "Reason not shared";
 
 /** One recorded escalation (item 28). `by` is absent only on one carried over from an older save. */
+/**
+ * R2-7-17 (Josh, 26 Dec 2026): the crew had recorded reaching the ward earlier than the check-in, so
+ * the ward was shown both times and chose which one is the arrival. `at` is when the ward checked the
+ * person in, `by` the desk that confirmed.
+ */
+export type ArrivalTimeCheck = { crewArrivedAt: Instant; at: Instant; used: "crew" | "now"; by: WardFlowRole };
+
 export type EscalationRecord = { at: Instant; by?: WardFlowRole; triedUnitIds: string[]; contact: string };
 
 export type MovementClosure = {
@@ -852,8 +859,8 @@ export type Movement = MovementBase & {
   referredAt?: Instant;
   /**
    * When the current referral-decision wait began — written by `REFER_TO_UNITS` when it adds wards
-   * into an empty live set (first referral, or re-refer after every ward declined/withdrew).
-   * Adding wards while others are still live, and declines themselves, leave this alone. Stream A
+   * while none owes an answer (first referral, or after every ward declined/wait-listed/withdrew).
+   * Adding wards while others still owe one, and declines themselves, leave this alone. Stream A
    * decision targets read it (falling back to `referredAt` on older records). Distinct from
    * `referredAt`, which stays the first referral's moment for the ED board. Absent on every seeded
    * movement, same discipline as `referredAt`.
@@ -900,8 +907,9 @@ export type Movement = MovementBase & {
    *   - `STAGE_TRANSITION_BLOCKERS` (ward-flow-reducer.ts), restated by the reducer at every
    *     transition that CONTRADICTS the standing sentence. A blocker the record beside it
    *     disproves is wrong by construction, not merely out of date. ⚠️ The property is not "never
-   *     older than the stage": `PULL_PATIENT` and `HANDOVER_READY` both advance the stage and
-   *     deliberately leave the sentence alone, because neither is told anything that falsifies it.
+   *     older than the stage": `HANDOVER_READY` advances the stage and deliberately leaves the
+   *     sentence alone, because it is told nothing that falsifies it. `PULL_PATIENT` clears it and
+   *     keeps the words on its own stage change (`clearedHoldUp`, FE-24).
    *     See that constant's own comment for why the stronger-sounding claim is the false one.
    *
    * A human's prose overwrites the machine's and stands until the situation next changes — the
@@ -986,6 +994,11 @@ export type Movement = MovementBase & {
    * carries it. `undefined` when the standard hold applies.
    */
   extendedHoldAt?: Instant;
+  /**
+   * FE-66: the `acceptedAt` of the acceptance the coordinator recorded because the ward rang, so a
+   * withdrawn or replaced acceptance never carries it. Absent: nobody said how the answer came.
+   */
+  wardRangAt?: Instant;
   /** Smart features idea 5: actions the bed meeting agreed for this request. Absent when none. */
   meetingActions?: BedMeetingAction[];
   /** Closing the loop D1 and D2: a cancelled move's checklist marks; the accepting ward's conditions (display only). */
@@ -1073,11 +1086,15 @@ export type Movement = MovementBase & {
    * Ordered ward answers, including answers recorded in the same provider minute. This is kept
    * separately from the per-answer history below because timestamps alone cannot order a waitlist
    * answer and a subsequent decline when both clocks report the same minute.
+   *
+   * `no_bed` (R2-7-14, Josh, 26 Dec 2026): the ward answered "No suitable bed" when the person was
+   * already on as many wait lists as allowed. The request stays live and it is not a decline, but
+   * the ward is not in `waitlistedUnitIds`.
    */
   referralAnswerHistory?: {
     unitId: string;
     at: Instant;
-    answer: "waitlisted" | "declined" | "withdrawn";
+    answer: "waitlisted" | "no_bed" | "declined" | "withdrawn";
   }[];
   /** Referrals ended because another unit accepted. A shrinking `referredUnitIds` tells nobody. */
   /** ⚠️ `reason` is a CODE from `WITHDRAWAL_REASONS`, never free text, and it may never name a
@@ -1124,6 +1141,8 @@ export type Movement = MovementBase & {
    * travel was not recorded. Never blocks; records the open check and a coded reason.
    */
   arrivalException?: TransportException;
+  /** R2-7-17: both arrival times and the ward's choice. Absent when the ward was not asked. */
+  arrivalTimeCheck?: ArrivalTimeCheck;
   /** D-34: explicit ED deterioration; ordinary unknown clearance is not this event.
    * The unwind/stage trails retain every occurrence, including after fresh re-clearance. */
   medicalDeterioration?: { at: Instant; by: "ed"; resumedAt?: Instant };
@@ -1391,9 +1410,14 @@ export type ReferralAddressing = {
   state: ReferralAddressingState;
   /** When this destination answered, or when acceptance elsewhere cancelled it. */
   decidedAt?: Instant;
+  /** R2-15-07: only on a `cancelled` ED review, closed by that ED's own act (the arrival, or its bed
+   *  request) rather than by an acceptance elsewhere. Absent on records saved before it. */
+  closedByEd?: "arrived" | "bed_request";
   /** A ROLE, never a person — see `WARD_FLOW_ROLE_LABELS`. Absent on a `cancelled` addressing,
    *  because nobody decided it: it is a consequence of an acceptance, not an act. */
   decidedBy?: string;
+  /** FE-66: the coordinator recorded this ward's answer because the ward rang. Absent: not said. */
+  wardRang?: true;
   /**
    * Only on a `declined` addressing. From `REFERRAL_DECLINE_REASONS` when `destination.kind` is
    * `psychiatric_ward` or `emergency_department` (the latter further narrowed to
@@ -1519,6 +1543,8 @@ export type Referral = {
   ownerHistory?: ReadonlyArray<ReferralOwnerEntry>;
   /** Fix plan item 4: every call logged about this referral, oldest first. Append-only. */
   contactLog?: ReadonlyArray<ReferralContactEntry>;
+  /** R2-15-06: each override used to accept this referral, oldest first. An Undo marks its entry. */
+  acceptOverrides?: ReadonlyArray<import("./ward-model-movement-parts").ReferralAcceptOverride>;
   /** Confirmed drawer submission; typed text and chart bytes stay in memory under D-18. */
   intake?: import("./referrals/referral-submission").ReferralIntakeDetails;
   id: string;

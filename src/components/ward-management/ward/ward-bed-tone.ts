@@ -12,6 +12,9 @@ import type { MovementStage } from "@/components/ward-management/ward-model";
  * in the Every bed grid, which loads only when it is opened (phone script budget, 19 October 2026).
  */
 
+/** The short word a tile shows for `eddMovedBadge`, which always begins with it. */
+export const DATE_MOVED = "Date moved";
+
 /**
  * Top 25 item 21: the badge for a discharge date the ward has moved several times (two or more).
  * Counts the ward's own date moves (`dischargeDateMoves`), never a measure of the person.
@@ -26,7 +29,7 @@ export function eddMovedBadge(moves: number | null | undefined, driftDays?: numb
   });
   if (!badge.requiresConsultantReview && !(badge.revisionCount > 0 && badge.driftDays > EDD_SLIP_FLAG_DAYS))
     return null;
-  const moved = `Date moved ${moves} ${moves === 1 ? "time" : "times"}`;
+  const moved = `${DATE_MOVED} ${moves} ${moves === 1 ? "time" : "times"}`;
   return badge.driftDays > 0 ? `${moved}, ${badge.driftDays} ${badge.driftDays === 1 ? "day" : "days"} later` : moved;
 }
 

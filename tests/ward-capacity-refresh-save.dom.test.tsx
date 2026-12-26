@@ -47,7 +47,7 @@ describe("Capacity This shift request confirmation", () => {
       </WardFlowProvider>,
     );
     // This is the screen's ShiftChecks consumer, not the ward drawer's separate request handler.
-    fireEvent.click(screen.getByRole("button", { name: /^Ask .+ to confirm its beds$/u }));
+    fireEvent.click(screen.getAllByRole("button", { name: /^Ask .+ to confirm its beds$/u })[0]!);
     expect(requestRefresh).toHaveBeenCalledWith(expect.objectContaining({ type: "REQUEST_CAPACITY_REFRESH" }));
     expect(/Asked .+ to confirm its beds/u.test(screen.getByTestId("toast-region").textContent ?? "")).toBe(false);
     await act(async () => {
@@ -64,7 +64,7 @@ describe("Capacity This shift request confirmation", () => {
       status: "failed",
       confirmation,
     });
-    const ask = screen.getByRole("button", { name: /^Ask .+ to confirm its beds$/u });
+    const ask = screen.getAllByRole("button", { name: /^Ask .+ to confirm its beds$/u })[0]!;
     fireEvent.click(ask);
     fireEvent.click(ask);
     expect(requestRefresh).toHaveBeenCalledTimes(2);

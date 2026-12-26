@@ -176,7 +176,7 @@
 }
 .panelTitleShown {
   color: var(--wf-hero-ink);
-  font: 600 19px / 26px var(--wf-font);
+  font: 600 var(--wf-fs-20) / 26px var(--wf-font);
   letter-spacing: -0.01em;
   white-space: nowrap;
 }

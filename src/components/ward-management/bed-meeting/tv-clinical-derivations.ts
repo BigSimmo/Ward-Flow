@@ -1,3 +1,4 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import {
   daysInBed,
   isPastExpectedDischarge,
@@ -386,7 +387,7 @@ export type EdClinicalInputs = RecordInputs & {
 
 /** Longest in ED first. No arrival recorded sorts last, as on the bed meeting board (`byWaitThenId`). */
 function byInEdThenId(left: EdClinicalRow, right: EdClinicalRow): number {
-  return (right.waitMinutes ?? -1) - (left.waitMinutes ?? -1) || left.id.localeCompare(right.id);
+  return (right.waitMinutes ?? -1) - (left.waitMinutes ?? -1) || byRecordOrder(left, right);
 }
 
 export function edClinicalRows(input: EdClinicalInputs): EdClinicalRow[] | undefined {

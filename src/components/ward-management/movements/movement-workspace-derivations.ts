@@ -17,7 +17,12 @@ import {
   restrictionNotice,
   transportNeedState,
 } from "@/components/ward-management/ward-derivations";
-import { changeReasonLabels, escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
+import {
+  changeReasonLabels,
+  ESCALATION_CONTACTS,
+  ESCALATION_RECORDED_ONLY,
+  escalationContactLabel,
+} from "@/components/ward-management/ward-change-reasons";
 import { legalFormNameLabelFirst } from "@/components/ward-management/ward-legal-forms";
 import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
@@ -27,11 +32,9 @@ import {
   type DeclineReason,
   type LegalForm,
   type Movement,
-  type MovementStage,
   type Unit,
 } from "@/components/ward-management/ward-model";
 import { type WardChipLevel } from "@/components/ward-management/ward-chip";
-import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { movementProgressText, type MovementPresentation } from "../ward-partial-view-presenters";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
@@ -115,163 +118,6 @@ export function legalFormReadinessLine(legalForm: LegalForm, now: Instant, dayZe
   // Legal times only as typed (31 Oct 2026): "ends 15:42 as typed", or "ended … as typed" once
   // passed, which still says the breach in words; never "1h 15m overdue".
   return `${named} · ${typedTimePhrase(position.dueAt, now, dayZero)}`;
-}
-
-/**
- * WHEN THIS MOVEMENT REACHED A GIVEN STAGE, or `undefined` when nothing recorded it.
- *
- * ⚠️ `stageChanges` FIRST, ALWAYS. It is the only field that records a stage transition as such;
- * the per-stage fields below are the model's older, partial coverage of the same events and exist
- * for the stages `stageChanges` may not carry on a hand-authored fixture.
- *
- * ⚠️ FOUR OF THE SEVEN STAGES HAVE NO TIMESTAMP FIELD AT ALL — `pulled`, `handover_ready`, and
- * `destination_review`/`arrived` in some shapes. That is why this returns `undefined` rather than
- * substituting `openedAt` or `now`: a completed step whose time nobody recorded says so in words
- * on screen. A guessed instant would be indistinguishable from a recorded one.
- */
-/**
- * Exported ONLY so `tests/ward-stage-reached-at.test.ts` can drive the real function.
- *
- * ⚠️ IT WAS PRIVATE, AND THE TEST MIRRORED IT — WHICH GUARDED NOTHING. A re-implementation
- * agrees with itself forever: reverting either decision below left every behavioural assertion
- * green, because they were exercising the copy. Measured, not assumed — the mutation caught only
- * the source-text pin. Exporting deletes the mirror and the whole class of drift with it.
- */
-/**
- * WHAT TO SAY WHEN A MOVEMENT'S RECORDED ORIGIN DEPARTMENT CANNOT BE RESOLVED.
- *
- * ⚠️ IT NAMES THE ID, AND IT NEVER SAYS "NOT RECORDED". `Movement.originEdId` is a REQUIRED
- * `string`, so an origin id is always recorded; `allEmergencyDepartments().find(...)` returns
- * `undefined` only when that recorded id matches no department. Saying "no origin department is
- * recorded" therefore reports the wrong absence entirely — a lookup miss dressed as a missing
- * record — and sends whoever reads it to look for the wrong thing.
- *
- * The wording is not new. Five other surfaces already render exactly this sentence for exactly this
- * case (`escalation-board`, `handover-page`, `officer-screen`, `patient-search`, `live-tracker`).
- * This file was the sixth and said something else, in TWO places.
- *
- * ⚠️ AND THE SECOND PLACE IS THE POINT. One site was reported to me; the other was fifteen lines
- * from a row I had repaired earlier the same night in the same panel. **When you repair a row, read
- * the panel. When you repair a panel, read the page.** A function, rather than a sixth and seventh
- * copy of the string, is what makes the next site inherit this instead of re-earning it.
- */
-/**
- * Which figures carry amber, and which urgent fact the ceiling withheld.
- *
- * 🔴 **EXTRACTED SO THE PROPERTY CAN BE TESTED OVER EVERY COMBINATION, not over whichever one the
- * fixture happens to produce.** While this lived inline it was reachable only through a patient who
- * met all three conditions at once, so the case it exists for — the sickest movement on the board —
- * was the single hardest case to construct and therefore the one nobody checked.
- *
- * ⚠️ **`WardFigureStrip` THROWS above two flagged tiles**, and that ceiling is deliberate: amber
- * means "look here" and directs the eye nowhere when everything carries it. So a third urgent fact
- * cannot be given amber. Before 2026-09-06 it was simply dropped and nothing said so, which made
- * the screen assert "these two are the urgent things" on the one patient for whom three were.
- *
- * ⚠️ **A REORDER IS NOT A FIX.** Whichever key sorts third still vanishes; only the identity of the
- * vanished fact changes. What this returns instead is the withheld fact BY NAME, for the caller to
- * state in words — the ceiling keeps deciding the colour and stops deciding what the reader is told.
- *
- * Order is the owner's ruling, 2026-09-06: a breached deadline, then the declines, and the expired
- * hold yields. A refusal is a fact a coordinator must act on; an expired hold is usually already
- * known to whoever let it expire.
- */
-export const URGENT_FIGURE_FLAG_CEILING = 2;
-
-export function urgentFigureFlags(conditions: { deadlineBreached: boolean; declined: boolean; pullExpired: boolean }): {
-  flagged: Set<string>;
-  withheldFlags: string[];
-} {
-  const labels: Record<string, string> = {
-    deadline: "the passed end time on the legal form",
-    declines: "the wards that have declined",
-    pull: "the pull on the bed, which has run out",
-  };
-  const urgent = [
-    conditions.deadlineBreached ? "deadline" : undefined,
-    conditions.declined ? "declines" : undefined,
-    conditions.pullExpired ? "pull" : undefined,
-  ].filter((key): key is string => key !== undefined);
-
-  return {
-    flagged: new Set(urgent.slice(0, URGENT_FIGURE_FLAG_CEILING)),
-    withheldFlags: urgent.slice(URGENT_FIGURE_FLAG_CEILING).map((key) => labels[key] ?? key),
-  };
-}
-
-/**
- * ⚠️ **The sentence comes from `ward-absence-labels.ts` — Ward Lead's 2026-09-11 ruling.** This
- * function used to spell it out, and `tests/ward-origin-department-absence.test.ts` pinned that
- * spelling as correct while describing it as the wording "five sibling surfaces render
- * independently". 🔴 **Five surfaces rendering one sentence independently is what made the ruling
- * un-appliable: no one of them could move without disagreeing with the other four.**
- *
- * **It takes no `name` argument because it never had one** — this helper is called where the lookup
- * has already failed, so the unresolved branch is the only branch.
- */
-export function unresolvedOriginDepartment(movement: Movement): string {
-  return movementOriginLabel(movement, undefined);
-}
-
-export function stageReachedAt(movement: Movement, stage: MovementStage): Instant | undefined {
-  /*
-   * 🔴 `findLast`, NOT `find` — THE CURRENT VISIT, NOT THE FIRST ONE EVER.
-   *
-   * A movement can return to an earlier stage and reach it again: accept, withdraw the acceptance,
-   * re-refer, re-accept. `find` returns the FIRST `accepted_awaiting_bed` transition, so the
-   * current-step sentence dated the movement from the decision that was WITHDRAWN, while
-   * `acceptedAt` beside it held the newer one. Two fields on one screen disagreeing, with the
-   * older one presented as the current state.
-   */
-  const recorded = movement.stageChanges.findLast((change) => change.to === stage);
-  if (recorded) return recorded.at;
-  if (stage === "placement_requested") return movement.openedAt;
-  if (stage === "destination_review") return movement.referredAt;
-  if (stage === "accepted_awaiting_bed") return movement.acceptedAt;
-  /*
-   * 🔴 `collectedAt`, NOT `enRouteAt`. The reducer enters `moving` on `PATIENT_COLLECTED`
-   * (ward-flow-reducer.ts case at 1584, `stage: "moving"` at 1595) — never on
-   * `TRANSPORT_EN_ROUTE`, which leaves the movement at `handover_ready`. So `enRouteAt` is the
-   * time the CREW set off, not the time the PATIENT began moving, and it is always the earlier of
-   * the two.
-   *
-   * Measured on the seeded fixture: three movements carry both and all three differ —
-   * WF-006 en route -15 / collected -7, WF-007 -25 / -10, WF-014 -10 / -4. The workspace was
-   * claiming WF-006 had been moving for eight minutes longer than it had.
-   *
-   * No fallback to `enRouteAt`: a movement with transport en route but not collected has not
-   * reached `moving` at all, so there is no time to report. `undefined` makes the screen say the
-   * step's time was not recorded, which is true — and the doc comment above is explicit that a
-   * guessed instant would be indistinguishable from a recorded one.
-   */
-  if (stage === "moving") return movement.transport?.collectedAt;
-  if (stage === "arrived") {
-    if (movement.transport?.arrivedAt !== undefined) return movement.transport.arrivedAt;
-    return movement.closure?.outcome === "arrived" ? movement.closure.at : undefined;
-  }
-  return undefined;
-}
-
-export type StepState = "done" | "current" | "stopped" | "ahead";
-
-/**
- * ONE PLAIN SENTENCE PER STEP, and every absence is one of them.
- *
- * Leads with what is still true and only then names what is missing — "reached, but no time was
- * recorded" describes the patient; "no time recorded" alone describes the database.
- */
-export function trackStepSentence(movement: Movement, state: StepState, at: Instant | undefined, now: Instant): string {
-  if (state === "ahead") return "Not reached.";
-  if (state === "stopped") {
-    const stopped = movement.closure
-      ? `Stopped here: ${movement.closure.reason}.`
-      : "Stopped here. No reason recorded.";
-    return at === undefined ? `${stopped} No time recorded.` : `${stopped} Reached ${formatInstantWithDay(at, now)}.`;
-  }
-  if (state === "current") {
-    return at === undefined ? "Current. No time recorded." : `Current since ${formatInstantWithDay(at, now)}.`;
-  }
-  return at === undefined ? "Passed. No time recorded." : `Passed ${formatInstantWithDay(at, now)}.`;
 }
 
 export type Attention = { key: string; who: string; chip: string; level: WardChipLevel; say: string };
@@ -458,7 +304,9 @@ export function attentionItems({
       who: escalationContactLabel(movement.escalation.contact),
       chip: "Escalated",
       level: "stalled",
-      say: `Escalated to ${escalationContactLabel(movement.escalation.contact)} at ${formatInstantWithDay(movement.escalation.at, now)}. No answer recorded.`,
+      say: `Escalated to ${escalationContactLabel(movement.escalation.contact)} at ${formatInstantWithDay(movement.escalation.at, now)}. ${
+        movement.escalation.contact === ESCALATION_CONTACTS[0] ? ESCALATION_RECORDED_ONLY : "No answer recorded."
+      }`,
     });
   }
 

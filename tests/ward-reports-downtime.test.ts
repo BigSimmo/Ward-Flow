@@ -40,7 +40,7 @@ describe("downtimePack", () => {
     expect(packFor(NOW_ANCHOR + 17).pack.generatedAt).toBe(NOW_ANCHOR + 17);
   });
 
-  it("names the wards that have not confirmed their beds since a recorded outage (R2-50-05)", () => {
+  it("names the wards that have not caught up since a recorded outage (R2-50-05)", () => {
     expect(packFor().pack.outage).toBeUndefined();
     const state = seedWardFlowState();
     const [caughtUp, behind] = state.units;
@@ -61,13 +61,21 @@ describe("downtimePack", () => {
         wardConfirmedAt: NOW_ANCHOR - 5,
       },
     } as typeof caughtUp & object;
-    const take = (bedUnits: typeof state.units) =>
+    const answered = (["admissions", "discharges", "moves", "beds"] as const).map((item) => ({
+      id: `OE-${item}`,
+      unitId: caughtUp!.id,
+      item,
+      answer: "none" as const,
+      at: NOW_ANCHOR - 4,
+    }));
+    const take = (bedUnits: typeof state.units, entries = answered) =>
       downtimePack({
         ...state,
         bedUnits,
         now: NOW_ANCHOR,
         identify: () => "Synthetic person",
         outageWindows: [outage as never],
+        outageEntries: entries as never,
       });
     const older = {
       ...behind!,
@@ -75,6 +83,10 @@ describe("downtimePack", () => {
     };
     expect(take([confirmed, older]).outage).toEqual({ from: outage.from, to: outage.to, notCaughtUp: [behind!.name] });
     expect(take([confirmed]).outage).toBeUndefined();
+    // Beds confirmed, but one paper check still unanswered: the ward stays named (D-601 item 3).
+    expect(take([confirmed], answered.slice(1)).outage?.notCaughtUp).toEqual([caughtUp!.name]);
+    // An ED desk has no wards of its own to confirm, so its pack still names the outage.
+    expect(take([]).outage).toEqual({ from: outage.from, to: outage.to, notCaughtUp: [] });
   });
 
   it("lists every ward once with the live bed-state counts, and totals them", () => {

@@ -35,7 +35,7 @@ import {
   SharedAccessContext,
   type SharedAccessApi,
 } from "@/components/ward-management/shell/ward-shared-access-context";
-import { WardPhoneMenu } from "@/components/ward-management/shell/ward-phone-menu";
+import { NextPhoneMenu } from "@/components/ward-management/shell-next/next-phone-menu";
 import { NextRailBody as WardRail } from "@/components/ward-management/shell-next/next-rail-body";
 import {
   OUT_OF_SIDEBAR_IDS,
@@ -385,7 +385,7 @@ function renderDock() {
   installMatchMediaStub(true);
   render(
     wrap(
-      <WardPhoneMenu
+      <NextPhoneMenu
         returnFocusRef={createRef<HTMLButtonElement>()}
         tasksCount={4}
         activityUnread={2}
@@ -421,14 +421,6 @@ describe("the phone bar follows the desk (C2)", () => {
     renderDock();
     expect(screen.getByTestId("ward-phone-dock-bed-finder")).toHaveTextContent("Find a bed");
     expect(screen.getByTestId("ward-phone-menu-alerts")).toBeInTheDocument();
-    expect(screen.queryByTestId("ward-phone-menu-activity")).toBeNull();
-  });
-
-  // Josh, 8 Nov 2026: the coordinator's dock reads Home, Capacity, +, Alerts, Tools.
-  it("gives the coordinator Capacity beside Home and Tools after Alerts", () => {
-    renderDock();
-    expect(screen.getByTestId("ward-phone-menu-tasks")).toBeInTheDocument();
-    expect(screen.getByTestId("ward-phone-dock-tools")).toHaveTextContent("Tools");
     expect(screen.queryByTestId("ward-phone-menu-activity")).toBeNull();
   });
 });

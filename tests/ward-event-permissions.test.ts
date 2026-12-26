@@ -60,6 +60,8 @@ describe("who may raise which event", () => {
     RELEASE_REFERRAL_BED: ["ward", "coordinator"],
     ADD_PATIENT: ["ed", "community", "ward", "coordinator"],
     // FLOW-17 (D-441 item 5): the same desks fill a UMRN that was to allocate later.
+    // R2-14-6 (Josh, 26 Dec 2026): the recording desk or the coordinator.
+    CORRECT_PATIENT_IDENTITY: ["ed", "community", "ward", "coordinator"],
     RECORD_PATIENT_UMRN: ["ed", "community", "ward", "coordinator"],
     ARCHIVE_PATIENT: ["coordinator"],
     // RB7, build plan item 27 (2026-09-17): the referrer's own team and the coordinator, never a
@@ -168,7 +170,7 @@ describe("who may raise which event", () => {
     END_LEAVE_BED: ["ward", "coordinator"],
     CHANGE_LEAVE_RETURN_TIME: ["ward", "coordinator"],
     FLAG_BED_RELEASE: ["ward", "bed_manager", "coordinator"],
-    HANDOVER_READY: ["ed", "community", "coordinator"],
+    HANDOVER_READY: ["ed", "ward", "community", "coordinator"],
     /* Widened from ["ward"] on 2026-09-01 by owner ruling: a pull is a person's act, from the ward
      * menu OR the coordinator. Named here deliberately rather than widened by accident, per this
      * file's own instruction. */
@@ -235,6 +237,9 @@ describe("who may raise which event", () => {
     RECORD_LEAVING: ["ward", "coordinator"],
     // Item 18: Collected ends a wait for transport; whoever may record the departure may record it.
     MARK_TRANSPORT_COLLECTED: ["ward", "coordinator"],
+    CLOSE_TRANSFER_ARRIVAL_CHECK: ["ward", "coordinator"],
+    // R2-14-7 (Josh, 26 Dec 2026).
+    CORRECT_DEPARTURE: ["ward", "coordinator"],
     /* ADDED 2026-09-01. Two new events, one fact: a ward records that one of its own occupants has
      * gone out to an emergency department, and that they are back. Ward-only for the reason
      * `RECORD_LEAVING` directly above is — it is a statement about that ward's own bed, and the
@@ -348,7 +353,8 @@ describe("who may raise which event", () => {
     // Build plan item 29 (T4a) / OA-29: the coordinator, the accepting ward, or the original referrer.
     RELEASE_DIVERTED_BED: ["coordinator", "ward", "ed"],
     RELEASE_PULL: ["coordinator", "ward"],
-    REQUEST_CAPACITY_REFRESH: ["coordinator"],
+    // FR-08 (D-709): the site bed manager asks the wards at its own site.
+    REQUEST_CAPACITY_REFRESH: ["coordinator", "bed_manager"],
     RESET_SCENARIO: ["demo"],
     REVERT_BED_RELEASE: ["ward", "bed_manager", "coordinator"],
     SET_BED_PREPARATION: ["ward", "bed_manager", "coordinator"],
@@ -497,6 +503,7 @@ describe("who may raise which event", () => {
     RECORD_CHIEF_PSYCHIATRIST_NOTIFIED: ["ward", "coordinator"],
     SET_DISCHARGE_BARRIER: ["ward", "coordinator"],
     SET_CLINICALLY_READY: ["ward", "coordinator"],
+    SET_HOLD_UP_CHASE: ["ward", "bed_manager", "coordinator"],
     SET_DISCHARGE_CRITERIA: ["ward", "coordinator"],
     RECORD_ED_MEDICAL_DETERIORATION: ["ed", "coordinator"],
     RECORD_MOVEMENT_MEDICAL_CLEARANCE: ["ed", "coordinator"],
@@ -527,6 +534,8 @@ describe("who may raise which event", () => {
     SET_SITE_FEATURE_SWITCH: ["coordinator"],
     RECORD_DOWNTIME_PACK_PRINTED: ["coordinator", "bed_manager", "ward", "ed"],
     RECORD_OUTAGE_WINDOW: ["coordinator"],
+    // R2-50-02 (Josh, 26 Dec 2026): a ward answers for its own paper changes.
+    RECORD_OUTAGE_ENTRIES: ["ward"],
     RAISE_EXPECT_FLAG: ["ward", "coordinator", "ed", "community"],
     FLAG_LEGAL_MISMATCH: ["ward", "coordinator"],
     EVALUATE_LEAVE_BED_WARNINGS: ["ward", "coordinator"],
@@ -587,6 +596,7 @@ describe("who may raise which event", () => {
     // v10 pass 3 (Josh, 10 Oct 2026): each step undo carries its step's roles; the reducer narrows
     // it to the role that acted (a ward to its own unit), or the coordinator.
     UNDO_REFER_TO_UNITS: ["coordinator"],
+    UNDO_ASK_MORE_WARDS: ["coordinator"],
     UNDO_ACCEPT_IN_PRINCIPLE: ["ward", "coordinator"],
     UNDO_WARD_DECLINE: ["ward", "coordinator"],
     UNDO_LEGAL_FORM_RECORD: ["ed", "coordinator", "ward", "community"],

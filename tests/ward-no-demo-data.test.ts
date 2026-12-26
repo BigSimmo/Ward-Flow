@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
-import loadNextConfig, { LIVE_BUILD_DEMO_DATA, LIVE_BUILD_MOCKUP_VIEWER } from "../next.config";
+import loadNextConfig, { LIVE_BUILD_DEMO_DATA } from "../next.config";
 import * as standIn from "@/components/ward-management/live-build/ward-no-demo-data";
 import * as AdmissionsSeed from "@/components/ward-management/ward-admissions-seed";
 import * as CommunityDemoCohort from "@/components/ward-management/community/community-demo-cohort";
@@ -12,7 +12,6 @@ import * as DemoStageTimes from "@/components/ward-management/ward-demo-stage-ti
 import * as DemoWaitlist from "@/components/ward-management/ward-demo-waitlist";
 import * as GovernanceSeed from "@/components/ward-management/ward-governance-seed";
 import * as LoopChecksDemo from "@/components/ward-management/ward-loop-checks-demo";
-import * as MidlandDemo from "@/components/ward-management/community/team-2026/midland-demo";
 import * as Movements from "@/components/ward-management/ward-movements";
 import * as PatientRecordExtras from "@/components/ward-management/patients/patient-record-extras";
 import * as PatientsSeed from "@/components/ward-management/ward-patients-seed";
@@ -42,7 +41,6 @@ const DEMO_MODULES = [
   "ward-loop-checks-demo",
   "ward-staff-names-seed",
   "ward-demo-waitlist",
-  "community/team-2026/midland-demo",
   "coordinator/since-last-look-seed",
   "ward-demo-stage-times",
   "ward-seed-clock",
@@ -187,13 +185,6 @@ describe("a live shared build carries no demo records", () => {
     expectTypeOf(standIn.withSeedClockFaceRecords).toEqualTypeOf(SeedClock.withSeedClockFaceRecords);
     expectTypeOf(standIn.SIGNED_IN_COORDINATOR_NAME).toEqualTypeOf(StaffNamesSeed.SIGNED_IN_COORDINATOR_NAME);
     expectTypeOf(standIn.staffEmail).toEqualTypeOf(StaffNamesSeed.staffEmail);
-    expectTypeOf(standIn.staffName).toEqualTypeOf(MidlandDemo.staffName);
-    expectTypeOf(standIn.MIDLAND_DEMO_TEAM).toEqualTypeOf(MidlandDemo.MIDLAND_DEMO_TEAM);
-    expectTypeOf(standIn.MIDLAND_SAMPLE_PEOPLE).toEqualTypeOf(MidlandDemo.MIDLAND_SAMPLE_PEOPLE);
-    expect(Object.keys(standIn.MIDLAND_SAMPLE_PEOPLE).sort()).toEqual(
-      Object.keys(MidlandDemo.MIDLAND_SAMPLE_PEOPLE).sort(),
-    );
-    expect(Object.keys(standIn.DEMO_FIGURES).sort()).toEqual(Object.keys(MidlandDemo.DEMO_FIGURES).sort());
   });
 
   it.each(["demo", "surge", "quiet", "winter", "ed-crisis"] as const)(
@@ -236,10 +227,8 @@ describe("a live shared build carries no demo records", () => {
       }
     };
     expect(plugins(false)).toEqual([]);
-    const [replacement, viewer] = plugins(true);
-    // D-440 (SEC-1): the mock-up viewer, whose notes name sample people, is swapped too.
-    expect(viewer.pattern).toBe(LIVE_BUILD_MOCKUP_VIEWER);
-    expect(viewer.replacement).toBe(path.join(root, "app/mockups/ward-flow-redesign/_preview/mockup-viewer-live.tsx"));
+    const [replacement, ...others] = plugins(true);
+    expect(others).toEqual([]);
     expect(replacement.pattern).toBe(LIVE_BUILD_DEMO_DATA);
     expect(replacement.replacement).toBe(path.join(root, "components/ward-management/live-build/ward-no-demo-data.ts"));
     expect(replacement.pattern.test("@/components/ward-management/ward-demo-network")).toBe(true);

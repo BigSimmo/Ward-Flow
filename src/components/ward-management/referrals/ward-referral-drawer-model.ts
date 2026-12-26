@@ -27,7 +27,7 @@ import {
 } from "@/components/ward-management/ward-model";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { patientAgeYears, type Patient } from "@/components/ward-management/ward-patients";
+import { patientAgeYears, UMRN_TO_ALLOCATE, type Patient } from "@/components/ward-management/ward-patients";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
 import { edById, siteByCode, siteDirectory } from "@/components/ward-management/ward-sites";
 import { type NotOnSendingWardReason } from "@/components/ward-management/ward-change-reasons";
@@ -302,7 +302,7 @@ export function sampleProfile(
       name: `${registered.familyName}, ${registered.givenName}`,
       age: Number.isFinite(years) && years >= 0 ? String(years) : "",
       gender: sexOrGender ? sexOrGender.charAt(0).toUpperCase() : "",
-      umrn: registered.umrn || NOT_RECORDED,
+      umrn: registered.umrn || UMRN_TO_ALLOCATE,
       dob: registered.dateOfBirth || NOT_RECORDED,
       origin: NOT_RECORDED,
       // A registered person with no ED stay has no legal status on record here; never assume one.
@@ -542,18 +542,22 @@ export function documentationItems(draft: DocumentationDraft): number {
  * Per-field contact warnings for display. FORM-REF (Josh, 5 Nov 2026): none of them blocks a send,
  * and the email (finding 44) is never named.
  */
-export function contactFieldErrors(contact: ReferralContact): Partial<Record<keyof ReferralContact, string>> {
+export function contactFieldErrors(
+  contact: ReferralContact,
+  /** REG-175: required items are still left, so Send is locked and no warning may say you can send. */
+  sendLocked = false,
+): Partial<Record<keyof ReferralContact, string>> {
   const errors: Partial<Record<keyof ReferralContact, string>> = {};
-  if (!contact.name.trim()) errors.name = "Name not recorded. You can still send.";
   // C14: a typed number Send refuses says so in Send's own words; only a short one is a warning.
   const phoneRefused = referrerPhoneError(contact.phone);
+  // REG-175: while Send refuses that number, no other field says you can still send.
+  const gap = (words: string) => (phoneRefused || sendLocked ? words : `${words} You can still send.`);
+  if (!contact.name.trim()) errors.name = gap("Name not recorded.");
   if (phoneRefused) errors.phone = phoneRefused;
   else if (!/^[+\d\s().-]+$/.test(contact.phone) || contact.phone.replace(/\D/g, "").length < 8)
-    errors.phone = contact.phone.trim()
-      ? "This phone number cannot be rung. You can still send."
-      : "Phone number not recorded. You can still send.";
-  if (!contact.role.trim()) errors.role = "Role not recorded. You can still send.";
-  if (!contact.location.trim()) errors.location = "Location or service not recorded. You can still send.";
+    errors.phone = contact.phone.trim() ? gap("This phone number cannot be rung.") : gap("Phone number not recorded.");
+  if (!contact.role.trim()) errors.role = gap("Role not recorded.");
+  if (!contact.location.trim()) errors.location = gap("Location or service not recorded.");
   return errors;
 }
 
@@ -700,7 +704,8 @@ export function referralOriginLabel(from: {
   sendingTeam: string;
 }): string {
   if (from.sendingWard) return from.sendingWard.name;
-  if (!from.originValid) return "";
+  // REG-175: the team is known before its location is chosen, so From names it straight away.
+  if (!from.originValid) return from.sourceKind === "community" ? from.sendingTeam.trim() : "";
   const site = siteDirectory.find((listed) => listed.code === from.originSiteCode);
   if (from.sourceKind === "ed") return site?.emergencyDepartment?.name ?? from.originSiteCode;
   // REG-175: a community referral comes from its team; the location is where the team works.

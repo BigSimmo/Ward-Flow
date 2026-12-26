@@ -1,6 +1,5 @@
 "use client";
 
-import { useContext } from "react";
 import {
   useDueSoonThresholds,
   useWardFlowClock,
@@ -8,24 +7,9 @@ import {
   useWardNetwork,
 } from "@/components/ward-management/ward-flow-provider";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
-import type { WardAccessScope } from "@/components/ward-management/ward-role-access";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { wardNavCounts, type WardNavCounts } from "@/components/ward-management/ward-nav-counts";
-import { useMidlandDecisions } from "@/components/ward-management/community/team-2026/midland-decisions";
-import {
-  MIDLAND_DEMO_TEAM,
-  teamReferralsToAnswer,
-} from "@/components/ward-management/community/team-2026/team-referral-count";
-
-/** The Midland demo page's "Referrals to answer"; undefined for any other desk and on the signed-in site. */
-export function useMidlandDemoReferrals(scope: WardAccessScope): number | undefined {
-  const decided = useMidlandDecisions();
-  const signedIn = useContext(SharedSessionContext) !== null || process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED === "true";
-  return !signedIn && scope.kind === "team" && MIDLAND_DEMO_TEAM.test(scope.teamName)
-    ? teamReferralsToAnswer(decided)
-    : undefined;
-}
+import { teamReferralsToAnswer } from "@/components/ward-management/community/team-referral-count";
 
 /**
  * The rail's counts for the signed-in desk: `wardNavCounts` over the board, the chosen service and
@@ -46,7 +30,6 @@ export function useDeskNavCounts(): WardNavCounts {
   const network = useWardNetwork();
   const service = useServiceScope();
   const { scope } = useEffectiveWardAccess();
-  const teamReferrals = useMidlandDemoReferrals(scope);
   return wardNavCounts({
     movements,
     units,
@@ -59,6 +42,6 @@ export function useDeskNavCounts(): WardNavCounts {
     thresholds,
     service,
     scope,
-    teamReferrals,
+    teamReferrals: scope.kind === "team" ? teamReferralsToAnswer(referrals, scope.teamName) : undefined,
   });
 }

@@ -8,7 +8,14 @@ import type { BedItem } from "./ward-beds-matrix";
 export type BoardPick = { name: string; umrn?: string } &
   /** A referral waiting for this ward's answer, placed with `ACCEPT_REFERRAL` and a bed number. */
   (
-    | { kind: "referral"; referralId: string; secureBedNeeded: boolean; accepted?: boolean; startsJourney?: boolean }
+    | {
+        kind: "referral";
+        referralId: string;
+        secureBedNeeded: boolean;
+        accepted?: boolean;
+        startsJourney?: boolean;
+        heldBed?: number;
+      }
     /** A person the coordinator referred to this ward, placed with `ACCEPT_IN_PRINCIPLE` and a bed number. */
     | { kind: "movement"; movementId: string; secureBedNeeded: boolean }
     /** A current stay moved to another bed with `PLACE_IN_BED`. */
@@ -32,9 +39,15 @@ export function boardReadyCounts(beds: readonly BoardBed[]): { ready: number; be
   return { ready: free.length - beingMadeReady, beingMadeReady };
 }
 
-/** A free bed, not held for anyone, not still being made ready, and locked when the referral needs a secure bed on a mixed ward. */
+function heldForPick(bed: BoardBed, pick: BoardPick): boolean {
+  return pick.kind === "referral" && pick.accepted === true && pick.heldBed === Number(bed.bedNumber);
+}
+
+/** A free bed, not held for anyone else, not still being made ready, and locked when the referral needs a secure bed on a mixed ward. */
 export function bedFits(bed: BoardBed, pick: BoardPick | null, isMixed: boolean): boolean {
-  if (pick === null || bed.status !== "ready" || bed.heldFor !== undefined || bed.preparing) return false;
+  if (pick === null || bed.status !== "ready" || bed.preparing) return false;
+  // PJ-02: a bed already named for this same person is theirs to pull.
+  if (bed.heldFor !== undefined && !heldForPick(bed, pick)) return false;
   if (pick.kind !== "stay" && pick.secureBedNeeded && isMixed && bed.designation !== "Locked") return false;
   return true;
 }
@@ -81,6 +94,7 @@ export function fitCount(beds: readonly BoardBed[], pick: BoardPick | null, isMi
  * rules already chose which beds fit, so this only says which rule the bed met.
  */
 export function fitReason(bed: BoardBed, pick: BoardPick, isMixed: boolean): string {
+  if (heldForPick(bed, pick)) return "Held for them";
   if (pick.kind !== "stay" && pick.secureBedNeeded && isMixed) return "Locked, as needed";
   if (isMixed && bed.designation === "Open") return "Open bed";
   if (isMixed && bed.designation === "Locked") return "Locked bed";
@@ -122,7 +136,8 @@ export function bedNumberLabel(bed: number | string): string {
 /** What the board says after a pick up. */
 export function pickedUpSay(pick: BoardPick, fits: number): string {
   const who = pick.kind === "stay" ? `${pick.name} from bed ${bedNumberLabel(pick.fromBed)}` : pick.name;
-  if (fits === 0) return `Picked up ${who}. No free bed fits. Put down and answer from Ward flow.`;
+  if (fits === 0)
+    return `Picked up ${who}. No free bed fits. Put down${pick.kind === "stay" ? "" : ", then use Coming and going"}.`;
   return `Picked up ${who}. ${fits} ${fits === 1 ? "bed fits" : "beds fit"}. Choose a lit bed, then confirm, or Put down.`;
 }
 

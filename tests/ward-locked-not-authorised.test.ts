@@ -67,7 +67,7 @@ describe("a locked ward that cannot lawfully detain", () => {
 
       expect(authorisation, `${unit.id}: no authorisation gate found`).toBeDefined();
       expect(authorisation).toMatchObject({ pass: true, info: true, need: true });
-      expect(authorisation?.detail).toBe("Involuntary admissions: not on the authorised register (7 Sep 2026)");
+      expect(authorisation?.detail).toBe("Involuntary admissions: not on the authorised register (7 Sept 2026)");
 
       // The bed-kind gate still passes: the doors decide security, never authorisation.
       const security = verdict.gates.find((gate) => gate.gate === "security");

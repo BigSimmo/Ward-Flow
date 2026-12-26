@@ -11,12 +11,15 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { ChevronDown, Tv } from "lucide-react";
+import { ChevronDown, LogOut, Tv } from "lucide-react";
 
+import { useWardsNotLoaded } from "@/components/ward-management/use-wards-not-loaded";
+import { wardsNotLoadedText, wardsUnknownText } from "@/components/ward-management/ward-not-loaded";
 import { bedMeetingSheet, type BedMeetingSheet } from "@/components/ward-management/capacity/bed-meeting-derivations";
 import type { BedKindGap, BedKindId } from "@/components/ward-management/capacity/capacity-derivations";
 import { asAtStamp, type DailySheetPerson } from "@/components/ward-management/board/ward-daily-sheet-model";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
+import { deskServiceOf, gapUnits } from "@/components/ward-management/ward-own-units";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { useWardFeatureFlag, useWardFeatureFlags } from "@/components/ward-management/shell/ward-feature-flag-store";
@@ -58,6 +61,7 @@ import {
   type WardTvSheet,
 } from "./tv-derivations";
 import { ForecastBriefPanel } from "@/components/ward-management/forecast/forecast-brief-panel";
+import { forecastLead, runsShortToSpare } from "@/components/ward-management/ward-forecast-range";
 import type { KindForecast } from "@/components/ward-management/forecast/forecast-by-kind";
 import { FORECAST_METHOD_LINE } from "@/components/ward-management/ward-forecast-method";
 import { useForecastModel } from "@/components/ward-management/forecast/use-forecast-model";
@@ -424,7 +428,9 @@ function BedsThatFit({ gaps, tomorrow }: { gaps: BedKindGap[]; tomorrow?: readon
                 {gapText(row.gap)}
               </td>
               {tomorrow ? (
-                <td className={styles.num}>{tomorrowText(tomorrow.find((kind) => kind.id === row.id))}</td>
+                <td className={`${styles.num} ${styles.numRange}`}>
+                  {tomorrowText(tomorrow.find((kind) => kind.id === row.id))}
+                </td>
               ) : null}
             </tr>
           ))}
@@ -439,9 +445,13 @@ function BedsThatFit({ gaps, tomorrow }: { gaps: BedKindGap[]; tomorrow?: readon
   );
 }
 
-/** Forecasting build (23 Oct 2026): tomorrow's likely figure for the bed type, network-wide. */
+/** Forecasting build (23 Oct 2026): tomorrow's figure for the bed type, network-wide. */
 function tomorrowText(kind: KindForecast | undefined): string {
-  return kind ? gapText(kind.likely) : "";
+  if (!kind) return "";
+  // FE-60 (D-710): "Short 4 to spare 2" when the range runs from short to spare.
+  return runsShortToSpare(kind)
+    ? `${gapText(kind.low)} to ${gapText(kind.high).toLowerCase()}`
+    : forecastLead(kind, gapText);
 }
 
 function ServiceTable({ rows }: { rows: MeetingTvExtras["services"] }) {
@@ -547,10 +557,17 @@ function WardTable({ rows }: { rows: MeetingTvExtras["wards"] }) {
 }
 
 /** Core pages redesign (31 Oct 2026): what the figures leave out, in one line at reading size. */
-function meetingCheckingText(sheet: BedMeetingSheet, extras: MeetingTvExtras, now: number): string {
+function meetingCheckingText(
+  sheet: BedMeetingSheet,
+  extras: MeetingTvExtras,
+  now: number,
+  /** BL-23 (D-715): the wards that did not load, in words, or "". */
+  notLoaded: string,
+): string {
   // TV-12: the printed sheet's stuck referrals, as one count here. Its rows hold places, never people.
   const stuck = sheet.stuckReferrals ? sheet.stuckReferrals.places.length + sheet.stuckReferrals.morePlaces : 0;
   return [
+    notLoaded.replace(/\.$/u, ""),
     upperFirst(bedCountText(extras.bedCount, now)),
     extras.pendingPreparation > 0
       ? upperFirst(preparingSentence(extras.pendingPreparation).replace(/^[.,]\s*/, ""))
@@ -865,6 +882,8 @@ function Trend({ values }: { values: number[] }) {
 
 function EdTvView({ sheet, now, scenario }: { sheet: EdTvSheet; now: number; scenario: string }) {
   const { summary } = sheet;
+  // BL-23 (D-715): this service's wards that did not load are left out of its beds ready.
+  const notLoaded = useWardsNotLoaded({ service: sheet.service });
   const target =
     sheet.accessTargetMinutes % 60 === 0
       ? `${sheet.accessTargetMinutes / 60} hours`
@@ -941,6 +960,7 @@ function EdTvView({ sheet, now, scenario }: { sheet: EdTvSheet; now: number; sce
           <p className={styles.panelFigure} data-testid="ed-tv-beds-ready">
             <b>{sheet.readyInService}</b> ready now{preparingSentence(sheet.pendingPreparation)}
             {sheet.bedCount.oldestAt === undefined ? "" : `. ${bedCountText(sheet.bedCount, now)}`}
+            {notLoaded.length > 0 ? ` · ${wardsUnknownText(notLoaded.length)}` : ""}
           </p>
           {sheet.wards.length === 0 ? (
             <Empty>No ward in this service has a bed ready</Empty>
@@ -1150,6 +1170,15 @@ function ScreenPicker({
   );
 }
 
+function TvSignOut({ className, onSignOut }: { className: string; onSignOut: () => void }) {
+  return (
+    <button type="button" className={className} onClick={onSignOut} data-testid="ward-tv-sign-out">
+      <LogOut aria-hidden="true" />
+      Sign out
+    </button>
+  );
+}
+
 export type BedMeetingTvScreenProps = {
   /**
    * `?service=` a health service's acronym (`nmhs`) or `all`: that bed meeting. Without it the bed
@@ -1162,6 +1191,11 @@ export type BedMeetingTvScreenProps = {
   ed?: string;
   /** `?board=` on a ward or ED screen: one of the boards in `tv-board-switch.tsx`. Bed flow without it. */
   board?: string;
+  /**
+   * A ward TV account's screen (D-772): only the ward's boards and Sign out. No screen picker, lock or
+   * way into another page.
+   */
+  onSignOut?: () => void;
 };
 
 export function BedMeetingTvScreen({
@@ -1169,6 +1203,7 @@ export function BedMeetingTvScreen({
   ward,
   ed,
   board: boardParam,
+  onSignOut,
 }: BedMeetingTvScreenProps = {}) {
   const thresholds = useDueSoonThresholds();
   const liveRecords = useWardFlowSelect(
@@ -1238,6 +1273,7 @@ export function BedMeetingTvScreen({
   // A9-16 (Q12, Josh 13 Nov 2026): a site bed manager's bed meeting is its own site, whatever the link
   // asks for: its people are that site's, so its beds and title are too.
   const siteScope = useMemo(() => tvSiteScope(access, units), [access, units]);
+  const deskService = deskServiceOf(access);
   // Resolve names against the same selected records as the rows and counts. A supported scenario
   // change while offline must not pair the previous world's movements with the new world's people.
   const patientOf = useMemo(
@@ -1255,6 +1291,8 @@ export function BedMeetingTvScreen({
   const siteService = access.scope.kind === "site" ? siteByCode(access.scope.siteCode)?.service : undefined;
   const service =
     serviceParam === undefined ? (deviceService ?? siteService ?? null) : tvServiceFromParam(serviceParam, units);
+  // BL-23 (D-715): this screen's wards that did not load; its checking line says so.
+  const notLoaded = useWardsNotLoaded({ siteCode: siteScope?.siteCode, service: siteScope ? null : service });
 
   const view = useMemo(() => {
     // Full names, as on every other screen (Josh, 26 Oct 2026), surname first (D-83, core pages redesign).
@@ -1347,19 +1385,24 @@ export function BedMeetingTvScreen({
       };
     }
     if (service === undefined) return { kind: "missing" as const, what: "health service" };
+    // REG-41 (D-672): a service desk's gap sets its own people against its own wards.
+    const ownGap = deskService ? { gapUnits: gapUnits(access, units), gapScope: deskService } : undefined;
     return {
       kind: "network" as const,
       sheet: bedMeetingSheet({
         ...inputs,
         service,
+        ...(ownGap ?? {}),
         thresholds,
         referrals,
         referralLimitMinutes: configuration.referralDecisionTargetMinutes,
       }),
-      extras: meetingTvExtras({ ...inputs, service, thresholds }),
+      extras: meetingTvExtras({ ...inputs, service, thresholds, gapUnits: ownGap?.gapUnits }),
       site: undefined,
     };
   }, [
+    access,
+    deskService,
     units,
     movements,
     bedReleases,
@@ -1398,11 +1441,13 @@ export function BedMeetingTvScreen({
       <main id="main-content" className={styles.off} data-testid="bed-meeting-tv-off">
         <h1 className={styles.offTitle}>TV views are switched off</h1>
         <p>
-          {deviceCanChange
+          {deviceCanChange && !onSignOut
             ? "Turn them on in Settings, under Data and about, Feature flags."
             : "They are switched off on this site."}
         </p>
-        {tvLocked ? (
+        {onSignOut ? (
+          <TvSignOut className={styles.offLink} onSignOut={onSignOut} />
+        ) : tvLocked ? (
           <TvLockControl href={selfHref} className={styles.offLink} shared={shared?.enabled === true} />
         ) : (
           <Link href={WARD_CAPACITY_HREF} className={styles.offLink}>
@@ -1483,7 +1528,7 @@ export function BedMeetingTvScreen({
           sheet={view.sheet}
           scope={meetingScope}
           longestPlace={longestRecordedPlace(view.sheet.ed.longestWaits)}
-          checking={meetingCheckingText(view.sheet, view.extras, shownNow)}
+          checking={meetingCheckingText(view.sheet, view.extras, shownNow, wardsNotLoadedText(notLoaded))}
           live={live}
           demoClock={demoClock}
           asAt={stamp.time}
@@ -1549,16 +1594,22 @@ export function BedMeetingTvScreen({
               TV screen, and moving around has its own row below, so changing screen or view never
               shifts a button. */}
           <div className={styles.actions}>
-            <TvLockControl
-              href={selfHref}
-              className={styles.action}
-              shared={shared?.enabled === true}
-              onLock={fullscreen.supported ? fullscreen.enter : undefined}
-            />
-            {tvLocked ? null : <TvLeaveLink className={styles.action} />}
+            {onSignOut ? (
+              <TvSignOut className={styles.action} onSignOut={onSignOut} />
+            ) : (
+              <>
+                <TvLockControl
+                  href={selfHref}
+                  className={styles.action}
+                  shared={shared?.enabled === true}
+                  onLock={fullscreen.supported ? fullscreen.enter : undefined}
+                />
+                {tvLocked ? null : <TvLeaveLink className={styles.action} />}
+              </>
+            )}
           </div>
           <div className={styles.navBar} data-testid="bed-meeting-tv-nav">
-            {tvLocked ? null : (
+            {tvLocked || onSignOut ? null : (
               <div className={styles.navGroup}>
                 <span className={styles.navLabel} aria-hidden="true">
                   Screen
@@ -1621,7 +1672,8 @@ export function BedMeetingTvScreen({
       ) : (
         <>
           <p className={styles.empty} data-testid="bed-meeting-tv-missing">
-            This {view.what} is not in the network. Choose another screen above.
+            This {view.what} is not in the network.{" "}
+            {onSignOut ? "Tell an access admin." : "Choose another screen above."}
           </p>
           {/* The app's own prototype marks are hidden on the TV, so this screen keeps its own. */}
           <Footer scope="Bed meeting TV" scenario={scenarioLabel} now={now} />

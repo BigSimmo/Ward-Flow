@@ -112,13 +112,12 @@ export const BLOCKERS_MEANING_NOTHING_IS_BLOCKING = [
   "None — handover complete",
   /** Written by the reducer at the two closures that are not an arrival. */
   "None — the movement did not proceed",
-  /** Written by `CLEAR_MOVEMENT_BLOCKER` — a person saying the obstruction is gone. Distinct from
+  /** Written by `CLEAR_MOVEMENT_BLOCKER` — a person saying the obstruction is gone — and by
+   *  `PULL_PATIENT`, which keeps the cleared words on its stage change (FE-24). Distinct from
    *  "No blocker", which means nobody ever recorded one: an absence with its reason, the same
    *  distinction the two "None — …" values above exist to preserve. */
   "None — cleared",
 ] as const;
-
-export type BlockerMeaningNothingIsBlocking = (typeof BLOCKERS_MEANING_NOTHING_IS_BLOCKING)[number];
 
 export const SEXES = ["Female", "Male"] as const;
 export type Sex = (typeof SEXES)[number];

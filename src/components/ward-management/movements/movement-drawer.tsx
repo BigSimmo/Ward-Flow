@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client-types";
 import type { Rejection } from "@/components/ward-management/ward-model";
+import { CrewClashLine } from "@/components/ward-management/ward-crew-clash-line";
 import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import {
   BedSingle,
@@ -31,6 +32,7 @@ import {
   referralForMovement,
   stageCopy,
   transportLeg,
+  transportLegWord,
   transportNeedState,
 } from "@/components/ward-management/ward-derivations";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
@@ -70,7 +72,7 @@ import {
 } from "@/components/wf";
 import { CAD_TO_FOLLOW, cadNumberToFollow } from "@/components/ward-management/ward-cad-number";
 
-import { movementNextStep, nextStepTarget } from "./movement-next-step";
+import { movementNextStep, nextStepAction, nextStepTarget } from "./movement-next-step";
 import { declineReasonLabels } from "./movement-workspace-derivations";
 import { PullNowButton } from "@/components/ward-management/alerts/global-alert-panels";
 import { WithPullNowItem } from "@/components/ward-management/alerts/alert-more-menu";
@@ -192,7 +194,7 @@ const STEPS: { stage: Movement["stage"]; label: string }[] = [
 const LEG_WORD: Record<string, string> = {
   Requested: "Requested",
   Accepted: "Accepted",
-  "En route": "En route",
+  "On the way to collect": "On the way to collect",
   Collected: "Collected",
   Arrived: "Arrived",
   Cancelled: "Cancelled",
@@ -307,7 +309,7 @@ export function MovementDrawer({
   const titleId = `ward-movement-drawer-title-${movement.id}`;
   const recordHref = movementHref(movement.id);
 
-  const step = movementNextStep(movement);
+  const step = movementNextStep(movement, now);
   const blocker = movement.blocker.trim();
   const hasBlocker = blocker !== "" && !BLOCKERS_MEANING_NOTHING_IS_BLOCKING.some((inactive) => inactive === blocker);
 
@@ -337,10 +339,10 @@ export function MovementDrawer({
 
   // Transport: the leg's latest recorded step and when.
   const leg = movement.transport;
-  const legState = transportLeg(leg);
+  const legState = transportLegWord(leg);
   // The time of the step the derived state names: a cancel or an arrival, not the step before it.
   const legAt = leg
-    ? (leg.cancelledAt ?? leg.arrivedAt ?? leg.collectedAt ?? leg.enRouteAt ?? leg.acceptedAt)
+    ? (leg.cancelledAt ?? leg.arrivedAt ?? leg.diversion?.at ?? leg.collectedAt ?? leg.enRouteAt ?? leg.acceptedAt)
     : undefined;
   const need = transportNeedState(movement);
   const via = leg
@@ -442,7 +444,9 @@ export function MovementDrawer({
       escalateInRow = canEscalateHere;
       // "Open placement" so the next step never reads like the "Patient record" link beside it.
       const label =
-        step.kind === "escalate" ? `${step.label} on ${target.where}` : `Open placement to ${step.label.toLowerCase()}`;
+        step.kind === "escalate"
+          ? `${step.label} on ${target.where}`
+          : `Open placement to ${nextStepAction(step).toLowerCase()}`;
       nextAction = (
         <PatientPeekLink
           movementId={step.kind === "refer" ? movement.id : undefined}
@@ -749,6 +753,12 @@ export function MovementDrawer({
                   : "Not recorded"}
             </dd>
           </div>
+          {leg?.diversion ? (
+            <div data-testid="ward-movement-drawer-new-destination">
+              <dt>New destination</dt>
+              <dd>{leg.diversion.newDestination ?? "Not recorded"}</dd>
+            </div>
+          ) : null}
           <div>
             <dt>CAD</dt>
             <dd className={d.mono} data-testid="ward-movement-drawer-cad">
@@ -771,6 +781,7 @@ export function MovementDrawer({
             <dd>{movementHealthService(movement) ?? "Not identified"}</dd>
           </div>
         </dl>
+        <CrewClashLine journey={movement} now={now} className={d.text} testId="ward-movement-drawer-crew-clash" />
         {hasBlocker && !closure ? (
           <p className={d.blocker}>
             <StatusGlyph tone={waitTone === "danger" ? "danger" : "warning"} size={9} />
@@ -863,7 +874,7 @@ export function MovementDrawer({
             <Section title="Transport leg">
               <p className={d.text}>
                 {leg.provider}
-                {leg.escortRequired ? ` · ${escortText(leg).toLowerCase()}` : ""}
+                {` · ${escortText(leg).toLowerCase()}`}
                 {leg.formRequired ? " · a form is required" : ""}
                 {leg.acceptedAt === undefined ? "" : ` · accepted ${formatInstantWithDay(leg.acceptedAt, now)}`}
                 {/* Closing-the-loop package B (24 Oct 2026): how long ago the transport was confirmed, and who booked it. */}
@@ -930,7 +941,7 @@ function MovementPhoneSheet({
   const canOpen = useCanOpenHref();
   const acceptedBoard = accepted && canOpen(`/bedchart/ward/${accepted.id}?view=grid`) ? accepted : undefined;
   const router = useRouter();
-  const step = open ? movementNextStep(movement) : undefined;
+  const step = open ? movementNextStep(movement, now) : undefined;
   const target = step && step.kind !== "wait" ? nextStepTarget(step, movement.id) : undefined;
   // Audit four item 11 (A3-13): a person whose leg is booked, en route or collected gets Check in in
   // the foot, for the same desks as the desktop row (those that may open Transport). It opens the
@@ -940,7 +951,8 @@ function MovementPhoneSheet({
     onCheckIn !== undefined &&
     canOpen(CHECK_IN_TRANSPORT_HREF) &&
     movement.transport?.acceptedAt !== undefined &&
-    (leg === "Accepted" || leg === "En route" || leg === "Collected");
+    movement.transport.diversion === undefined &&
+    (leg === "Accepted" || leg === "On the way to collect" || leg === "Collected");
   const closure = movement.closure;
   return (
     <PhoneSheet
@@ -974,12 +986,17 @@ function MovementPhoneSheet({
       primary={
         checksIn
           ? {
-              label: leg === "Accepted" ? "Mark en route" : leg === "En route" ? "Record collected" : "Check in",
+              label:
+                leg === "Accepted"
+                  ? "On the way to collect"
+                  : leg === "On the way to collect"
+                    ? "Record collected"
+                    : "Check in",
               onAction: () => onCheckIn?.(movement.id),
             }
           : step && target
             ? {
-                label: step.label,
+                label: nextStepAction(step),
                 onAction: () => {
                   if (step.kind === "escalate") onFocusMovement?.(movement.id);
                   router.push(target.href);

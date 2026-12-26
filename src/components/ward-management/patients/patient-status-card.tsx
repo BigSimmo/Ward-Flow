@@ -1,3 +1,5 @@
+import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { leaveSpanOf } from "@/components/ward-management/ward-model-leave";
 import { recordedByWords } from "@/components/ward-management/ward-flow-roles";
@@ -60,7 +62,7 @@ import { movementPresentation } from "../ward-partial-view-presenters";
 import type { SenderMovementPartialView } from "../ward-partial-view-contract";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { useRouteRole } from "../ward-role-gate";
-import { usePatientNameDisplay } from "../settings/discreet-names";
+import { usePatientNameDisplay } from "../ward-discreet-names";
 import { canDispatch } from "../ward-role-permissions";
 import { unitInScope } from "../ward-role-access";
 import { wardPlaceLookup } from "../ward-access-places";
@@ -69,7 +71,7 @@ import { useOptionalWardFlowSelect } from "../ward-flow-provider";
 import { edById } from "../ward-sites";
 import { TRANSPORT_WHEREABOUTS } from "../ward-change-reasons";
 import { BLOCKERS_MEANING_NOTHING_IS_BLOCKING } from "../ward-model-vocabulary";
-import { awaitingWardAnswer, refusalDeclines } from "../ward-waitlist";
+import { awaitingWardAnswer, noBedWithoutPlaceStands, refusalDeclines } from "../ward-waitlist";
 
 /** One gate or fact on the status card: value, who owns it, when it last changed, at most one action. */
 interface StatusCell {
@@ -220,7 +222,7 @@ export interface PatientStatusContext {
    */
   referralWaitingForTriage?: boolean;
   /** A16-11: the person's booked planned admission (`bookedPlannedAdmissionFor`), when there is one. */
-  plannedAdmission?: { unitName: string; expectedArrivalAt: number };
+  plannedAdmission?: { unitName: string; expectedText: string };
   /**
    * Flag `awol-bed-hold-review` (paused by D-65, on everywhere since Josh's 20 Oct 2026 "turn on all
    * features"): with the tracker on, whether it also asks for a review of the held bed past
@@ -318,7 +320,7 @@ function transportCell(
       value: job.provider,
       // Audit round 2, A4-19: a number recorded as "CAD-11111" is not prefixed again.
       sub: job.cadNumber ? cadNumberLine(job.cadNumber) : "CAD to follow",
-      time: job.estimatedAt !== undefined ? `ETA ${clockOn(job.estimatedAt, now)}, typed by the booker` : undefined,
+      time: job.estimatedAt !== undefined ? `Booking estimate ${clockOn(job.estimatedAt, now)}` : undefined,
       clear: true,
       action: bookingInCard
         ? {
@@ -490,12 +492,14 @@ function divertedStatus(movement: Movement, ctx: PatientStatusContext): PatientS
   if (diversion === undefined) return undefined;
   const edName = edById(movement.originEdId)?.name;
   const backAtEd = diversion.place === TRANSPORT_WHEREABOUTS[0];
-  const where = backAtEd ? `back to ${edName ?? "the sending ED"}` : `to ${diversion.place.toLowerCase()}`;
+  const where = backAtEd
+    ? `back to ${edName ?? (movement.originUnitId ? "the sending ward" : "the sending ED")}`
+    : `to ${diversion.place.toLowerCase()}`;
   const job = movement.transport;
   return {
     tone: "danger",
     verdict: `Diverted ${where}`,
-    meta: `${recordedByWords(diversion.by)} · ${clock(diversion.at)} · ${diversion.reason}`,
+    meta: `${recordedByWords(diversion.by)} · ${clock(diversion.at)} · ${diversion.reason} · ${newDestinationLine(diversion)}`,
     cells: [
       {
         key: "collected",
@@ -605,7 +609,8 @@ function statusFor(
     // A9-05: a ward that waitlisted ("No suitable bed") keeps its live request but has answered, so it
     // counts as waitlisted, neither awaiting an answer nor declined.
     const pending = movement.referredUnitIds.filter((unitId) => awaitingWardAnswer(movement, unitId)).length;
-    const waitlisted = movement.referredUnitIds.length - pending;
+    const noBedYet = movement.referredUnitIds.filter((unitId) => noBedWithoutPlaceStands(movement, unitId)).length;
+    const waitlisted = movement.referredUnitIds.length - pending - noBedYet;
     const refusals = refusalDeclines(movement);
     const declined = refusals.length;
     const lastDecline = refusals.at(-1);
@@ -614,18 +619,25 @@ function statusFor(
       key: "bed",
       icon: BedSingle,
       label: `${movement.security} ${movement.cohort.toLowerCase()} bed`,
-      owner: "Bed coordinator",
-      tone: pending === 0 && waitlisted === 0 ? "danger" : "warning",
+      // D-675: the Movements rule. While a ward owes an answer, it is the ward's step.
+      owner: pending > 0 ? "Receiving ward" : "Bed coordinator",
+      tone: pending === 0 && waitlisted === 0 && noBedYet === 0 ? "danger" : "warning",
       value: noneAsked
         ? "No ward asked"
         : pending > 0
           ? `${pending} awaiting answer`
           : waitlisted > 0
-            ? `${waitlisted} waitlisted`
-            : "None found",
+            ? `Wait-listed by ${waitlisted} ${waitlisted === 1 ? "ward" : "wards"}`
+            : noBedYet > 0
+              ? `${noBedYet} no bed yet`
+              : "None found",
       sub: noneAsked
         ? "Ask wards that fit"
-        : [`${declined} declined`, pending > 0 && waitlisted > 0 ? `${waitlisted} waitlisted` : undefined]
+        : [
+            `${declined} declined`,
+            pending > 0 && waitlisted > 0 ? `${waitlisted} waitlisted` : undefined,
+            noBedYet > 0 && pending + waitlisted > 0 ? `${noBedYet} no bed yet` : undefined,
+          ]
             .filter(Boolean)
             .join(" · "),
       time: lastDecline ? `Last decline ${clockOn(lastDecline.at, now)}` : undefined,
@@ -672,7 +684,9 @@ function statusFor(
           : `Bed pulled · ${PULL_NO_LIMIT_RECORDED}`
         : "Accepted, no bed pulled yet",
       time:
-        movement.acceptedAt !== undefined ? `Accepted ${formatInstantWithDay(movement.acceptedAt, now)}` : undefined,
+        movement.acceptedAt !== undefined
+          ? withWardRang(`Accepted ${formatInstantWithDay(movement.acceptedAt, now)}`, acceptedByPhone(movement))
+          : undefined,
       clear: ctx.hasBedHold && !lapsed,
       action: !ctx.hasBedHold
         ? { kind: "button", label: "Pull the bed", onClick: ctx.onOpenPlacement, event: "PULL_PATIENT" }
@@ -743,20 +757,25 @@ function statusFor(
     const late = timing.state === "late";
     // F47: the same step Movements offers. A phone keeps Update booking on the row and pins this one.
     const enRoute: StatusAction | undefined = ctx.onEnRoute
-      ? { kind: "button", label: "Mark en route", icon: Ambulance, onClick: ctx.onEnRoute }
+      ? { kind: "button", label: "On the way to collect", icon: Ambulance, onClick: ctx.onEnRoute }
       : undefined;
     return {
       ...(enRoute && ctx.bookingInCard ? { next: enRoute } : {}),
       tone: late ? "danger" : "info",
       verdict: ctx.acceptedUnitName ? `Moving to ${ctx.acceptedUnitName}` : "Moving",
-      meta: movement.stage === "moving" ? "Collected and on the way" : "Awaiting collection",
+      meta:
+        movement.stage !== "moving"
+          ? "Awaiting collection"
+          : movement.sendingWardLeftAt !== undefined && job?.collectedAt === undefined
+            ? "Left the sending ward and on the way"
+            : "Collected and on the way",
       cells: [
         {
           key: "collected",
           icon: Ambulance,
           href: ctx.transportHref,
           label: "Collected",
-          owner: "ED nurse in charge",
+          owner: movement.originUnitId === undefined ? "ED nurse in charge" : "Sending ward",
           tone: job?.collectedAt !== undefined ? "success" : "warning",
           // Device audit (11 Oct 2026): a ticked cell counts as clear, so the phone's "N of 3 Clear"
           // agrees with the ticks on this card.
@@ -1029,7 +1048,7 @@ function statusFor(
         owner: "Ward",
         tone: "info",
         value: `Booked on ${ctx.plannedAdmission.unitName}`,
-        sub: `Expected ${formatInstantWithDay(ctx.plannedAdmission.expectedArrivalAt, now)}`,
+        sub: `Expected ${ctx.plannedAdmission.expectedText}`,
       }
     : undefined;
   const openCells = [acceptedBedCell ?? openReferralCell, plannedCell].filter(

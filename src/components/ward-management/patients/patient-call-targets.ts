@@ -6,9 +6,11 @@ import { originName as movementOriginName } from "@/components/ward-management/w
 import { originPlace } from "@/components/ward-management/origin-place";
 import { startsAcceptedJourneyAtEd } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { allEmergencyDepartments, edById } from "@/components/ward-management/ward-sites";
+import { edActingPlaceId, type WardAccess } from "@/components/ward-management/ward-role-access";
 import type { CallTarget } from "./patient-call-list";
 import { PATIENT_MODES, type PatientMode } from "./patient-mode";
 import type { ContactRow } from "./patient-now-cards";
+import { wardsOwingAnswer } from "@/components/ward-management/ward-waitlist";
 import { clockOn } from "./patient-now-records";
 import { recordExtrasFor } from "./patient-record-extras";
 
@@ -20,9 +22,11 @@ export function patientCallTargets({
   wardUnit,
   acceptingUnit,
   acceptedWard,
+  sender,
   policeNotifiedAt,
   units,
   now,
+  access,
 }: {
   mode: PatientMode;
   movement?: Movement;
@@ -32,9 +36,13 @@ export function patientCallTargets({
   acceptingUnit?: Unit;
   /** An accepted referral whose bed is not pulled yet. */
   acceptedWard?: { referral: Referral; unitName: string };
+  /** The sending desk's words: a ward, an ED or a community team (D-76). */
+  sender: string;
   policeNotifiedAt?: Instant;
   units: readonly Unit[];
   now: Instant;
+  /** The reader's desk. A ward asked is not told to call itself, nor the sending ED its own number. */
+  access?: WardAccess;
 }): CallTarget[] {
   const originName = movement ? (movementOriginName(movement) ?? "Origin not recorded") : undefined;
   const isTransportBooked = movement?.transport !== undefined && movement.transport.cancelledAt === undefined;
@@ -45,9 +53,13 @@ export function patientCallTargets({
     acceptedWard && startsAcceptedJourneyAtEd(acceptedWard.referral.source)
       ? allEmergencyDepartments().find((ed) => ed.siteCode === acceptedWard.referral.originSiteCode)
       : undefined;
-  // D-76: a journey from a community team has the team as its sender, not an ED.
-  const sender = movement?.originEdId === undefined && movement ? "Sending community team" : "Sending ED";
   if (mode === "find" || mode === "held") {
+    // D-676: the wards that still owe an answer come first. Only wards this desk's own copy names.
+    if (mode === "find" && movement && access?.role !== "ward")
+      for (const unitId of wardsOwingAnswer(movement)) {
+        const askedUnit = units.find((unit) => unit.id === unitId);
+        if (askedUnit) contacts.push({ name: askedUnit.name, role: "Yet to answer, nurse in charge" });
+      }
     if (originName)
       contacts.push({ name: originName, role: sender === "Sending ED" ? "Sending ED, nurse in charge" : sender });
     if (acceptingUnit) contacts.push({ name: acceptingUnit.name, role: "Receiving ward" });
@@ -94,9 +106,10 @@ export function patientCallTargets({
 
   /* Who to call: the same people, each looked up in the On-call directory for a mock number. */
   const originEd = movement ? edById(movement.originEdId) : acceptedFromEd;
+  const ownEd = access?.role === "ed" && originEd !== undefined && edActingPlaceId(access, originEd.id) === originEd.id;
   return contacts.map((row): CallTarget => {
     if (originEd && row.name === (originName ?? contacts[0]?.name))
-      return { kind: "ed", name: row.name, role: row.role, siteCode: originEd.siteCode, line: "liaison" };
+      return { kind: "ed", name: row.name, role: row.role, siteCode: originEd.siteCode, line: "liaison", own: ownEd };
     const ward = units.find((unit) => unit.name === row.name);
     if (ward) return { kind: "ward", name: row.name, role: row.role, unitId: ward.id };
     if (row.name === patient?.catchmentCommunityTeam) return { kind: "team", name: row.name, role: row.role };

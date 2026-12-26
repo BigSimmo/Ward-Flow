@@ -8,7 +8,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import { useIsPhone } from "@/components/wf";
 
 import { workingDayOf } from "@/components/ward-management/ward-clock";
-import { ESCALATION_CONTACTS } from "@/components/ward-management/ward-change-reasons";
+import { ESCALATION_CONTACTS, ESCALATION_RECORDED_ONLY } from "@/components/ward-management/ward-change-reasons";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import {
   useDueSoonThresholds,
@@ -202,7 +202,7 @@ export function DelaysScreen({ movements: movementsOverride }: DelaysScreenProps
         showNotice(null);
         offerStep(
           {
-            success: `Escalated to ${ESCALATION_CONTACT}`,
+            success: ESCALATION_RECORDED_ONLY,
             who: patientOf(movement).formalName,
             undo: (at) => ({ type: "UNDO_ED_STEP", role: routeRole, now: at, movementId: movement.id }),
             undone: `Escalation to ${ESCALATION_CONTACT} undone for ${patientOf(movement).formalName}`,

@@ -80,9 +80,9 @@ describe("F47: Mark en route on the patient page follows the Movements rule", ()
         <PatientNowScreen movementId={due.id} />
       </WardFlowProvider>,
     );
-    expect(screen.queryAllByRole("button", { name: "Mark en route" })).toHaveLength(count);
+    expect(screen.queryAllByRole("button", { name: "On the way to collect" })).toHaveLength(count);
     if (count === 0) return;
-    fireEvent.click(screen.getByRole("button", { name: "Mark en route" }));
-    expect(screen.queryByRole("button", { name: "Mark en route" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "On the way to collect" }));
+    expect(screen.queryByRole("button", { name: "On the way to collect" })).not.toBeInTheDocument();
   });
 });

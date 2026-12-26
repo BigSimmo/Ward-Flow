@@ -5,6 +5,7 @@
 // is made by phone; Ward Flow logs it (owner's third ruling, 17 Sep 2026), so the button never says
 // "Book transport". Only a desk that may raise `BOOK_TRANSPORT` sees the list.
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useState } from "react";
 import { Phone } from "lucide-react";
 
@@ -65,7 +66,7 @@ function sendingWardOf(movement: Movement, records: BookingRecords, referral: Re
   const source = movement.sourceAdmissionId
     ? records.admissions.find((admission) => admission.id === movement.sourceAdmissionId)
     : undefined;
-  return source?.unitId ?? referral?.originUnitId ?? (movement as { originUnitId?: string }).originUnitId;
+  return source?.unitId ?? referral?.originUnitId ?? movement.originUnitId;
 }
 
 /** Josh, 5 Dec 2026: a lapsed pull still books once a person confirms the bed is still held. */
@@ -135,7 +136,7 @@ export function scrollToNeedsTransport() {
 function movementsNeedingTransport(movements: readonly Movement[]): Movement[] {
   return movements
     .filter((movement) => !movement.closure && bookTransportBlockedReason(movement) === undefined)
-    .sort((a, b) => a.urgency - b.urgency || a.openedAt - b.openedAt);
+    .sort((a, b) => a.urgency - b.urgency || a.openedAt - b.openedAt || byRecordOrder(a, b));
 }
 
 /**
@@ -201,7 +202,9 @@ export function NeedsTransportCard({
           <>
             <span className={styles.needCount}>{needing.length}</span>
             <span className={styles.needNote}>
-              {isPhone ? "Bed pulled, nothing booked" : "Bed pulled, no transport logged. Most urgent first."}
+              {isPhone ? "Bed pulled, nothing booked. " : "Bed pulled, no transport logged. "}
+              Most urgent first, then longest wait.
+              {shown.length < needing.length ? ` Showing ${shown.length} of ${needing.length}.` : null}
             </span>
           </>
         }

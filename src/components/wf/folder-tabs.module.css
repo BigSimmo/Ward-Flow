@@ -629,7 +629,7 @@
 
   .more.more.more.more {
     height: 32px;
-    border-radius: 9px;
+    border-radius: var(--wf-r-sm);
     color: var(--wf-ink-3);
   }
 
@@ -656,7 +656,7 @@
     height: 32px;
     min-height: 32px;
     padding: 0 11px;
-    border-radius: 9px;
+    border-radius: var(--wf-r-sm);
     background: transparent;
     outline: 0;
     color: var(--wf-ink-3);

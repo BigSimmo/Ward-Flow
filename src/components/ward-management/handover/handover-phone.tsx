@@ -216,7 +216,13 @@ function GroupSection({
   const bodyId = `ward-handover-phone-group-${group.id}`;
   return (
     <section className={styles.sec} aria-label={group.title}>
-      <button type="button" className={styles.secHead} aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
+      <button
+        type="button"
+        className={styles.secHead}
+        aria-expanded={open}
+        aria-controls={open ? bodyId : undefined}
+        onClick={onToggle}
+      >
         <StatusGlyph tone={GROUP_TONE[group.id] ?? "neutral"} />
         <span className={styles.secTitle}>{group.title}</span>
         <b className={styles.secCount}>{group.rows.length}</b>

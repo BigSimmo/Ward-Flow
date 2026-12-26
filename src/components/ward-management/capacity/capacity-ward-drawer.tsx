@@ -3,8 +3,9 @@
 // The ward drawer on Capacity (October 2026 redesign): one ward's beds as a picture, whether its
 // count is fresh, its facts, closing the ward behind its own button, and its discharge records.
 
+import { staffingClosure, staffingClosureText } from "./staffing-closures";
 import { useWardFormSave } from "../use-ward-form-save";
-import { capacityConfirmer } from "./capacity-confirmer";
+import { capacityConfirmer } from "../ward-capacity-confirmer";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
@@ -13,6 +14,7 @@ import type { DischargeOpenHandle, DischargeRecord } from "@/components/ward-man
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { patientListName } from "@/components/ward-management/ward-patients";
 import { useCanOpenHref, useWardRecordActors } from "@/components/ward-management/shell/ward-access";
+import { usePermit } from "@/components/ward-management/shell/use-permit";
 import { BarChart2, BookUser, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   Button,
@@ -126,6 +128,9 @@ export function CapacityWardSidebar({
   useEffect(() => {
     if (opened) recordHeading.current?.focus();
   }, [opened]);
+  // D-709: the coordinator, or the site bed manager for a ward at its own site (permit() asks the place).
+  const askRole = recordActor.role === "bed_manager" ? "bed_manager" : "coordinator";
+  const askPermit = usePermit({ type: "REQUEST_CAPACITY_REFRESH", role: askRole, now, unitId: row.unit.id });
   const site = siteByCode(row.unit.siteCode);
   const records = readDischargeRecords(recordActor, row.unit.id);
   const detail = opened ? readDischargeRecord(recordActor, opened.admissionId, opened.handle) : null;
@@ -180,11 +185,14 @@ export function CapacityWardSidebar({
       : row.freeing === 0
         ? "No beds freeing today"
         : `${row.freeing} ${row.freeing === 1 ? "bed" : "beds"} freeing today`;
+  // FR-11: beds that exist but have no staff are named as their own reason.
+  const staffing = staffingClosure(row.unit);
   const bedNotes = [
     `${countCellText(row.occupied)} ${BED_STATE_LABELS.occupied.toLowerCase()}`,
     row.onLeave > 0 ? `${row.onLeave} ${BED_STATE_LABELS.onLeave.toLowerCase()}` : "",
     row.pulled > 0 ? `${row.pulled} ${BED_STATE_LABELS.pulled.toLowerCase()}` : "",
     row.closed > 0 ? `${row.closed} ${BED_STATE_LABELS.closed.toLowerCase()}` : "",
+    staffing ? staffingClosureText(staffing) : "",
     (row.pendingPreparation ?? 0) > 0 ? `${row.pendingPreparation} being made ready` : "",
     extra?.dischargesToday
       ? `${extra.dischargesToday} ${extra.dischargesToday === 1 ? "discharge" : "discharges"} today`
@@ -257,7 +265,7 @@ export function CapacityWardSidebar({
               </div>
               {/* Redesign (Josh, 30 Oct): one name for this request, "Ask the ward". Polish (31 Oct): a
                   desk that may not ask sees no button, rather than a locked one with a reason. */}
-              {recordActor.role === "coordinator" ? (
+              {askPermit.kind === "allow" ? (
                 <Button
                   size="sm"
                   variant="sec"
@@ -265,8 +273,7 @@ export function CapacityWardSidebar({
                   disabled={askedAt !== undefined || refreshSave.pending}
                   onClick={() =>
                     refreshSave.submit(
-                      () =>
-                        dispatch({ type: "REQUEST_CAPACITY_REFRESH", role: "coordinator", now, unitId: row.unit.id }),
+                      () => dispatch({ type: "REQUEST_CAPACITY_REFRESH", role: askRole, now, unitId: row.unit.id }),
                       // 16 Nov walk: say the request was sent, as the Capacity page's own Ask does.
                       () => toast?.push({ tone: "success", title: `Asked ${row.unit.name} to confirm its beds.` }),
                     )

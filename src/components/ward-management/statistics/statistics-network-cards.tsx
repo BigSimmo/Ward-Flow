@@ -141,7 +141,7 @@ const ADMISSION_STAGE_LABELS: Record<AdmissionStagePosition, string> = {
  * written list of the four members: TypeScript requires every key of the union to be present, so a
  * fifth stage added to that type fails this file to compile rather than silently missing a row.
  */
-export function admissionStageTallies(
+function admissionStageTallies(
   admissions: Admission[],
 ): { position: AdmissionStagePosition; label: string; count: number }[] {
   const counts: Record<AdmissionStagePosition, number> = {
@@ -189,7 +189,7 @@ export function networkCapacity(
  * wards in the ward table beside it. Without one (the Network page, which has no such table) the
  * services are plain figures and the card does not offer a selection it cannot act on.
  */
-export function ServiceOccupancyCard({
+function ServiceOccupancyCard({
   className,
   services,
   serviceFilter = null,
@@ -350,7 +350,7 @@ export function ServiceOccupancyCard({
 }
 
 /** Physically empty and allocatable across the network, with the ready split (D-337: no "open for placement"). */
-export function EmptyToReadyCard({
+function EmptyToReadyCard({
   capacity,
   closedTotal,
   preparingCount,
@@ -400,7 +400,7 @@ export function EmptyToReadyCard({
 }
 
 /** Admissions in each of the four stages, as a chart or a table. Small counts follow executive mode. */
-export function AdmissionStagesCard({ admissions }: { admissions: Admission[] }) {
+function AdmissionStagesCard({ admissions }: { admissions: Admission[] }) {
   const stageTallies = useMemo(() => admissionStageTallies(admissions), [admissions]);
   return <AdmissionStagesCardView stageTallies={stageTallies} total={admissions.length} />;
 }

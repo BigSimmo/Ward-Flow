@@ -5,6 +5,7 @@
  * the live workspace (`useWardFlowSelect`), with each person's open referral and last signed triage.
  * Synthetic data only.
  */
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useMemo } from "react";
 
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -140,7 +141,7 @@ export function useTriagePeople(): {
           },
         ];
       })
-      .sort((a, b) => a.raisedAt - b.raisedAt);
+      .sort((a, b) => a.raisedAt - b.raisedAt || byRecordOrder(a.referral, b.referral));
     return { people, awaiting, byId };
   }, [patients, movements, referrals, triages, now, dayZero, admissions, units, plannedAdmissions]);
 }

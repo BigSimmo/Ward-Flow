@@ -123,6 +123,13 @@
   text-align: end;
 }
 
+.foot {
+  margin: 0;
+  padding: 0 var(--wf-s-4) var(--wf-s-2);
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+}
+
 .mono {
   font-family: var(--wf-mono);
 }

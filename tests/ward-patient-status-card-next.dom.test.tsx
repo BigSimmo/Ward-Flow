@@ -242,7 +242,7 @@ describe("F47: Mark en route on the patient page", () => {
   it("sits on the Collected row, ahead of Update arrival", () => {
     const onEnRoute = vi.fn();
     const status = buildPatientStatus("transit", contextFor(seeded, { onEnRoute }));
-    expect(cell(status, "collected")).toMatchObject({ label: "Mark en route" });
+    expect(cell(status, "collected")).toMatchObject({ label: "On the way to collect" });
     expect(cell(status, "arrival")).toMatchObject({ secondary: true });
     expect(status.next).toBeUndefined();
   });
@@ -250,7 +250,7 @@ describe("F47: Mark en route on the patient page", () => {
   it("is the pinned step on a phone, where the row keeps Update booking", () => {
     const status = buildPatientStatus("transit", contextFor(seeded, { onEnRoute: noop, bookingInCard: true }));
     expect(cell(status, "collected")).toMatchObject({ label: "Update booking" });
-    expect(status.next).toMatchObject({ label: "Mark en route" });
+    expect(status.next).toMatchObject({ label: "On the way to collect" });
   });
 
   it("leaves Update arrival plain once en route, until the person is collected", () => {

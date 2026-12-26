@@ -118,7 +118,7 @@ describe("command-specific action feedback", () => {
       fireEvent.click(screen.getByTestId("ward-officer-select-WF-005"));
       const button = screen.getByTestId("ward-officer-enroute-WF-005");
       fireEvent.click(button);
-      expect(screen.queryByText(/^Transport en route for/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Transport on the way to collect/)).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
       fireEvent.click(button);
       expect(dispatch).toHaveBeenCalledTimes(1);
@@ -130,11 +130,11 @@ describe("command-specific action feedback", () => {
         }),
       );
       if (status === "accepted") {
-        expect(screen.getByText(/^Transport en route for/)).toBeInTheDocument();
+        expect(screen.getByText(/^Transport on the way to collect/)).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
       } else {
         expect(screen.getByText("Not accepted by the workspace.")).toBeInTheDocument();
-        expect(screen.queryByText(/^Transport en route for/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/^Transport on the way to collect/)).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
       }
     },
@@ -151,7 +151,7 @@ describe("command-specific action feedback", () => {
     fireEvent.click(screen.getByTestId("ward-officer-select-WF-005"));
     fireEvent.click(screen.getByTestId("ward-officer-enroute-WF-005"));
     await act(async () => command.fail(new Error("Synthetic offline failure")));
-    expect(screen.getByText(/En route was not confirmed/)).toBeInTheDocument();
+    expect(screen.getByText(/On the way to collect was not confirmed/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
   });
 

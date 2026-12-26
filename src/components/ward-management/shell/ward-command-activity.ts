@@ -1,3 +1,4 @@
+import { wardsUnknownText } from "@/components/ward-management/ward-not-loaded";
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import { HOME_REGION_NOT_RECORDED } from "@/components/ward-management/ward-model";
@@ -21,6 +22,7 @@ import type {
 } from "@/components/ward-management/ward-model";
 import { wardNavCounts } from "@/components/ward-management/ward-nav-counts";
 import { refusalReasonText, refusedActionText } from "@/components/ward-management/ward-refusal-words";
+import { askedByLabel } from "@/components/ward-management/ward/ward-buzz-keys";
 
 /** A reason that starts a sentence starts with a capital. */
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -39,7 +41,7 @@ import { staffRequestReasonText, type StaffRequestRecord } from "@/components/wa
 
 import type { WardActivityCategory, WardActivityContent } from "./ward-shell-types";
 import { patientChronologyHref } from "@/components/ward-management/reports/report-routes";
-import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 
 export type WardActivityEventTone = "info" | "warning" | "danger";
 
@@ -92,7 +94,7 @@ export function deriveCommandActivity(input: CommandActivityInput): CommandActiv
   for (const movement of movements) {
     const department =
       movement.originEdId === undefined
-        ? communityOriginLabel(movement.originCommunity)
+        ? nonEdOriginLabel(movement)
         : (departmentNames.get(movement.originEdId) ?? movement.originEdId);
     // The opening tier is whatever the FIRST recorded urgency change moved it FROM. An empty
     // `urgencyChanges` means the tier never changed, so the current tier was also the opening
@@ -210,7 +212,7 @@ export function deriveCommandActivity(input: CommandActivityInput): CommandActiv
     events.push({
       at: request.at,
       id: `capacity-refresh:${request.unitId}:${request.at}:${index}`,
-      text: `Capacity refresh requested from ${unitNames.get(request.unitId) ?? request.unitId} by ${request.byRole}.`,
+      text: `Capacity refresh requested from ${unitNames.get(request.unitId) ?? request.unitId} by the ${askedByLabel(request.byRole).toLowerCase()}.`,
       tone: "info",
       category: "other",
     });
@@ -269,8 +271,14 @@ export function deriveCommandActivity(input: CommandActivityInput): CommandActiv
         { label: "Open movements", value: String(openMovements) },
         counts.capacity?.unknown === true
           ? { label: "Beds ready", value: "Unknown", tone: "warning" }
-          : { label: "Beds ready", value: String(bedsReady), tone: bedsReady > 0 ? "good" : "warning" },
-        { label: "Queued referrals", value: String(queuedReferrals), tone: queuedReferrals > 0 ? "warning" : "good" },
+          : {
+              label: counts.capacity?.wardsUnknown
+                ? `Beds ready, ${wardsUnknownText(counts.capacity.wardsUnknown)}`
+                : "Beds ready",
+              value: String(bedsReady),
+              tone: bedsReady > 0 ? "good" : "warning",
+            },
+        { label: "Waiting referrals", value: String(queuedReferrals), tone: queuedReferrals > 0 ? "warning" : "good" },
         { label: "Urgent delays", value: String(urgentDelays), tone: urgentDelays > 0 ? "danger" : "good" },
       ],
       changes: shown.map((event) => ({

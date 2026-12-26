@@ -175,9 +175,10 @@ describe("consolidated domain audit regressions", () => {
       estimatedAt: now + 120,
     });
     expect(plan.rejections).toHaveLength(seed.rejections.length);
-    expect(scenarioEmergencyDepartments(seed.scenario).some((ed) => ed.id === plan.movements.at(-1)?.originEdId)).toBe(
-      true,
-    );
+    // PJ-25: the return starts at the ward that has the patient, on this scenario's own network.
+    expect(plan.movements.at(-1)?.originUnitId).toBe(stay.unitId);
+    expect(seed.units.some((unit) => unit.id === plan.movements.at(-1)?.originUnitId)).toBe(true);
+    expect(plan.movements.at(-1)?.originEdId).toBeUndefined();
   });
 
   it("released return-bed notices go to the sending ward", () => {
@@ -195,8 +196,7 @@ describe("consolidated domain audit regressions", () => {
       reason: "pull_made_in_error",
     });
     expect(released.rejections).toHaveLength(state.rejections.length);
-    expect(released.notices.at(-1)).toMatchObject({
-      kind: "bed_pull_released",
+    expect(released.notices.findLast((row) => row.kind === "bed_pull_released")).toMatchObject({
       to: { role: "ward", placeId: sender.unitId },
     });
     const withdrawn = apply(state, {

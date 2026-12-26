@@ -29,49 +29,13 @@ import styles from "./ed.module.css";
 import foldRow from "./ed-phone-fold.module.css";
 
 /**
- * The Board, My list and Lists switch with the board's Filter fold, as one phone row. The ED page now
- * uses `EdBoardTabs`; the redesigned ED board (`ed-board-redesign.tsx`) keeps this row.
- */
-export function EdPhonePanes({ ctx }: { ctx: EdScreenContext }) {
-  const { phonePane, setPhonePane, patients, boardFilter } = ctx;
-  return (
-    <div className={`${styles.phonePanes} ${foldRow.paneRow}`}>
-      <div>
-        <Segmented
-          label="Show"
-          size="md"
-          value={phonePane}
-          onChange={setPhonePane}
-          items={[
-            { id: "board" as const, label: "Board", count: patients.length },
-            { id: "needs" as const, label: "My list", count: edMyListCount(ctx) },
-            { id: "lists" as const, label: "Lists" },
-          ]}
-        />
-      </div>
-      {phonePane === "board" ? (
-        <PhoneFilterFold
-          count={boardFilter === "all" ? 0 : 1}
-          title="Filter the board"
-          description="Everyone stays on the board."
-          data-testid="ward-ed-filter-fold"
-        >
-          <EdBoardChips ctx={ctx} className={foldRow.sheetChips} />
-        </PhoneFilterFold>
-      ) : null}
-    </div>
-  );
-}
-
-/**
  * The ED board's tabs (page tops, Josh 9 Nov 2026): Board and My list on every size (Lists joined My
  * list, 26 Nov 2026), as curved folder tabs under the hero (underline tabs on a desktop). C1 (19 Oct 2026): on a
  * phone the board's filter chips fold into one Filter button at the row's end, shown on the Board
  * only, where they apply. Wider screens end the row with Enlarge (the handover view).
  */
 export function EdBoardTabs({ ctx }: { ctx: EdScreenContext }) {
-  const { phonePane, setPhonePane, patients, acceptedNotPulled, boardFilter, isPhone, fullscreenBoard } = ctx;
-  const { setFullscreenBoard } = ctx;
+  const { phonePane, setPhonePane, boardFilter, isPhone, fullscreenBoard, setFullscreenBoard } = ctx;
   // Batch 1 item 14 (26 Nov 2026): Lists joined My list, so a stale "lists" pane reads as My list.
   const pane = phonePane === "lists" ? "needs" : phonePane;
   return (
@@ -121,7 +85,7 @@ export function EdBoardTabs({ ctx }: { ctx: EdScreenContext }) {
         value={pane}
         onChange={setPhonePane}
         items={[
-          { id: "board" as const, label: "Board", count: patients.length + acceptedNotPulled.length },
+          { id: "board" as const, label: "Board", count: ctx.boardTotal },
           { id: "needs" as const, label: "My list", count: edMyListCount(ctx) },
         ]}
       />
@@ -149,12 +113,15 @@ export function renderEdBoardPhoneRow(
         : pullExpired
           ? "Pull expired"
           : nextAction?.label;
+  const referral = edRowReferralStatus(row, ctx);
   const metaWords = [
     // No em-dash and no truncated destination; the form lives in the sheet. Change 2 (D-77):
     // the second line says where the referral stands, the same words as the board.
     // R2-23-5: "Pull expired" takes the next-step slot, so the booking still owed is said here.
     pullExpired && movement.transportNeed?.needed !== false ? "No transport is booked" : undefined,
-    edRowReferralStatus(row, ctx).phone,
+    referral.phone,
+    // FR-20 (D-791): the crew's time, on the row rather than only on the patient page.
+    referral.eta,
     ...(isPhone
       ? []
       : [

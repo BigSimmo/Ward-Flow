@@ -327,3 +327,59 @@ test("the response derives its allowed opening IDs against the resulting world, 
   assert.equal(response.status, 200);
   assert.deepEqual(response.body.snapshot.payload.state.auditReviews, []);
 });
+
+test("a ward accepting a request just withdrawn from it is told so; every other refusal is unchanged (D-757)", async () => {
+  const movementId = "WF-013";
+  const unitId = "bty-older-adult";
+  const base = engine.seedWorld(at);
+  const change = (world, event) => {
+    const result = engine.applyCommand(world, { now: 0, role: "coordinator", movementId, ...event }, at);
+    assert.equal(result.outcome, "accepted", event.type);
+    return result.world;
+  };
+  const withdrawn = change(base, { type: "WITHDRAW_WARD_REQUEST", unitId, reason: "referred_in_error" });
+  const closed = change(base, { type: "WITHDRAW_REFERRAL" });
+  const ward = (id) => ({ role: "ward", scope: { kind: "ward", unitIds: [id] } });
+  let sent = 0;
+  const accept = async (world, currentAccess, event = {}) => {
+    const { store, view, world: stored } = setup({ world, openings: [] }, { currentAccess });
+    const command = { type: "ACCEPT_IN_PRINCIPLE", role: "ward", now: 0, movementId, unitId, ...event };
+    const result = await store.command(actorId, `synthetic-accept-${++sent}`, 7, command, {
+      view: { ...view, access: currentAccess },
+    });
+    assert.deepEqual(stored(), world, "Nothing is saved");
+    const answer = { ...result.body };
+    delete answer.snapshot;
+    return { status: result.status, answer };
+  };
+  for (const world of [withdrawn, closed])
+    assert.deepEqual(await accept(world, ward(unitId)), {
+      status: 422,
+      answer: {
+        outcome: "denied",
+        commandRevision: 7,
+        error: "This request was withdrawn or closed. Nothing was saved.",
+        code: "request-ended",
+      },
+    });
+
+  const other = base.state.units.find(
+    (unit) =>
+      unit.id !== unitId &&
+      !JSON.stringify(base.state.movements.find((row) => row.id === movementId)).includes(`"${unit.id}"`),
+  ).id;
+  const unknown = await accept(withdrawn, ward(unitId), { movementId: "WF-999999" });
+  assert.equal(unknown.status, 422);
+  assert.equal(unknown.answer.code, "scope");
+  // A ward never asked, one naming the asked ward, and a ward whose own last answer was a decline.
+  assert.deepEqual(await accept(withdrawn, ward(other), { unitId: other }), unknown);
+  assert.deepEqual(await accept(withdrawn, ward(other)), unknown);
+  const declined = change(base, { type: "DECLINE", unitId, reason: "acuity_mix" });
+  assert.deepEqual(await accept(declined, ward(unitId)), unknown);
+  // Only an accept says it, and only to a ward: the wrong role keeps its own role refusal.
+  assert.deepEqual(await accept(withdrawn, ward(unitId), { type: "DECLINE", reason: "acuity_mix" }), unknown);
+  const ed = { role: "ed", scope: { kind: "ed", edId: "fsh-ed" } };
+  const wrongRole = await accept(withdrawn, ed);
+  assert.equal(wrongRole.answer.code, "scope");
+  assert.deepEqual(wrongRole, await accept(withdrawn, ed, { movementId: "WF-999999" }));
+});

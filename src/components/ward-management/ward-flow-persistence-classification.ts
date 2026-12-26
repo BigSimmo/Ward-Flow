@@ -92,6 +92,8 @@ export const WARD_FLOW_TYPED_TEXT_EVENT_TYPES: ReadonlySet<WardFlowEvent["type"]
   "AMEND_TRANSPORT_BOOKING",
   // FLOW-17 (D-441 item 5): a UMRN allocated later is typed, as on ADD_PATIENT.
   "RECORD_PATIENT_UMRN",
+  // R2-14-6: the corrected UMRN, name and date of birth are typed, as on ADD_PATIENT.
+  "CORRECT_PATIENT_IDENTITY",
   "SET_ARRIVAL_DETAILS",
   "UPLOAD_PATIENT_FORM",
   "DISPATCH_BROADCAST_ALERT",
@@ -285,6 +287,10 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   "RECORD_LEAVING",
   // Item 18: an admission id, the acting unit id, a time and the caller's role. No typed text.
   "MARK_TRANSPORT_COLLECTED",
+  // R2-3-6: the same four facts. No typed text.
+  "CLOSE_TRANSFER_ARRIVAL_CHECK",
+  // R2-14-7: the same ids, time and role as RECORD_LEAVING. No typed text.
+  "CORRECT_DEPARTURE",
   "RECORD_LEFT_DEPARTMENT",
   // Item 9 (10 Nov 2026): a movement id and up to three typed clock times. No typed text.
   "RECORD_CREW_TIMES",
@@ -374,6 +380,8 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   "SET_SITE_FEATURE_SWITCH",
   "RECORD_DOWNTIME_PACK_PRINTED",
   "RECORD_OUTAGE_WINDOW",
+  // R2-50-02: ward ids, a listed item and a listed answer, all checked by the reducer. No typed text.
+  "RECORD_OUTAGE_ENTRIES",
   // Batch 3 item 21: an item reference (ids and a closed bed meeting action kind, rebuilt by the
   // reducer from its checked fields), a closed role, a reducer-minted "HI-N" id and a ward id.
   "HAND_OVER_ITEM",
@@ -388,6 +396,8 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   // Item 5: an admission id, a day's instant and one reason from DELAYED_DISCHARGE_REASONS,
   // membership-checked by the reducer. No typed text.
   "SET_CLINICALLY_READY",
+  // FR-18 (D-708): an admission id, a role from DELAY_OWNERS and a day's instant. No typed text.
+  "SET_HOLD_UP_CHASE",
   // D-60: criteria are a closed list chosen from checkboxes. D-65 adds typed patient specific
   // criteria, so a dispatch naming any criterion off that list locks storage at payload level
   // (`eventCarriesTypedTextPayload` below). A save or tick of fixed criteria only stays safe.
@@ -444,6 +454,7 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   // v10 pass 3, 10 Oct 2026: the step undos. Ids and instants only; an undo restores records the
   // session already held and adds no typed text.
   "UNDO_REFER_TO_UNITS",
+  "UNDO_ASK_MORE_WARDS",
   "UNDO_ACCEPT_IN_PRINCIPLE",
   "UNDO_WARD_DECLINE",
   "UNDO_LEGAL_FORM_RECORD",
@@ -591,6 +602,9 @@ type WardFlowReviewedStringOrUnknownKey =
   // reducer refuses anything but a short slug. Neither is about a person; neither is typed.
   | "homeHospital"
   | "entryId"
+  // FE-02: `RECORD_DIVERSION.destination` is a site, emergency department or ward id from the app's own
+  // lists, membership-checked by the reducer (`isDiversionDestination`). Picked, never typed.
+  | "destination"
   // Q61 (31 Oct 2026): the site handover sign-off names a site code; the reducer refuses a code with
   // no wards, and the shared server any site but the caller's own. Not about a person; never typed.
   | "siteCode"

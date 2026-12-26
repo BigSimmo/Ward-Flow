@@ -39,7 +39,7 @@ import { buildCensus } from "@/components/ward-management/search/patient-census"
 import { answerQuestion } from "@/components/ward-management/search/search-answers";
 import { dueSoonThresholdsOf } from "@/components/ward-management/ward-clock";
 import { useIsPhone, WF_PHONE_QUERY } from "@/components/wf";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
@@ -70,6 +70,7 @@ import { WardSearchCommands } from "./ward-global-search-commands";
 import { WardSearchKeyHints } from "./ward-global-search-key-hints";
 import { askWardHelp, looksLikeHelpQuestion } from "./help/ward-help-events";
 import { useWardFeatureFlag } from "./shell/ward-feature-flag-store";
+import { WARD_BED_MEETING_TV_HREF } from "./ward-nav";
 import { useAccessNavFilter } from "./shell/ward-access";
 import { useSearchMyViews } from "./ward-global-search-my-views";
 import { recentsLifetimeNow, rememberRecent, useSessionRecents } from "./ward-global-search-recents";
@@ -84,15 +85,8 @@ import {
   withGoTo,
 } from "./ward-global-search-smart";
 
-export {
-  patientResultTitle,
-  smartSearchGroups,
-  type SearchResultGroup,
-  type SearchResultItem,
-} from "./ward-global-search-groups";
-export { SearchResultIcon } from "./ward-global-search-icon";
+export { patientResultTitle, type SearchResultItem } from "./ward-global-search-groups";
 export { clearGlobalSearchRecents } from "./ward-global-search-recents";
-export { permittedSearchResult } from "./ward-global-search-smart";
 
 /**
  * Global search keeps its position, width and keyboard shortcut across desks (owner ruling).
@@ -332,15 +326,23 @@ export function WardGlobalSearch({
   const router = useRouter();
   const deskSwitch = useDeskRoleSwitch();
   // Search audit, 8 Nov 2026: the desk's role leads with its own kind of place (`searchGroupOrder`).
-  const deskRole = useEffectiveWardAccess().role;
+  const deskAccess = useEffectiveWardAccess();
+  const deskRole = deskAccess.role;
+  const deskUnitIds = deskAccess.scope.kind === "ward" ? deskAccess.scope.unitIds : undefined;
   const nameFor = usePatientNameDisplay();
   const wardFlow = useOptionalWardFlow();
   const demoOff = wardFlow?.demoControlsAvailable === false;
   const preparing = wardFlow?.sessionAdopted === false;
   const accessNav = useAccessNavFilter();
   const lookup = useMemo(() => ({ patients, referrals, movements }), [patients, referrals, movements]);
+  const [query, setQuery] = useState(initialQuery);
+  const deferredQuery = useDeferredValue(query);
+  // R2-30-7: found by name only where the menu lists it, on a wide screen with its switch on.
+  const tvOff = !useWardFeatureFlag("bed-meeting-tv");
+  const isPhone = useIsPhoneSearch();
   const permittedResult = useCallback(
     (item: SearchResultItem) => {
+      if (item.href === WARD_BED_MEETING_TV_HREF && (tvOff || isPhone)) return [];
       // Match the catalogue first, then apply the menu's own-place destination and gate.
       // The own-place entry takes its menu name too ("My ward"), since it opens that place (R2-30-7).
       const adapted =
@@ -349,14 +351,12 @@ export function WardGlobalSearch({
               ...view,
               title: view.label,
             }))
-          : officerJobResults(item, deskRole, lookup);
+          : officerJobResults(item, deskRole, lookup, deferredQuery);
       return adapted.flatMap((shown) => permittedSearchResult(shown, canOpenHref, canRunAction));
     },
-    [accessNav, canOpenHref, canRunAction, deskRole, lookup],
+    [accessNav, canOpenHref, canRunAction, deskRole, lookup, deferredQuery, tvOff, isPhone],
   );
 
-  const [query, setQuery] = useState(initialQuery);
-  const deferredQuery = useDeferredValue(query);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [hoverIndex, setHoverIndex] = useState(-1);
@@ -389,8 +389,11 @@ export function WardGlobalSearch({
             admissions: wardFlow?.admissions,
             bedReleases: wardFlow?.bedReleases,
             dayZero: wardFlow?.dayZero,
+            canOpenHref,
+            deskUnitIds,
           }),
     [
+      canOpenHref,
       trimmed,
       patients,
       movements,
@@ -401,6 +404,7 @@ export function WardGlobalSearch({
       wardFlow?.admissions,
       wardFlow?.bedReleases,
       wardFlow?.dayZero,
+      deskUnitIds,
     ],
   );
 
@@ -511,6 +515,7 @@ export function WardGlobalSearch({
           now,
           plannedAdmissions,
           admissions,
+          canOpenHref,
           limitPerGroup: Number.POSITIVE_INFINITY,
         });
         const item = smartSearchGroups(current, query, units, lookup)
@@ -520,6 +525,7 @@ export function WardGlobalSearch({
       }),
     [
       open,
+      canOpenHref,
       recentRecords,
       tasks,
       lookup,
@@ -715,7 +721,6 @@ export function WardGlobalSearch({
 
   /** The preview follows the pointer, then the keyboard, then falls back to the first row. */
   const previewIndex = hoverIndex >= 0 ? hoverIndex : activeIndex >= 0 ? activeIndex : 0;
-  const isPhone = useIsPhoneSearch();
   const previewItem = refusal || isPhone ? undefined : options[previewIndex];
   /*
    * PHONE PREVIEW SHEET (Josh, 3 Nov 2026). The phone has no preview pane, so a tap on a person,

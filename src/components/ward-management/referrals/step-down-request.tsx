@@ -18,12 +18,15 @@ import { openReferralSheet } from "@/components/ward-management/shell/ward-drawe
 import { raiseReferralHref } from "@/components/ward-management/shell/ward-facade";
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { deriveStepDownBoard, type StepDownBoardRow } from "@/components/ward-management/ward-step-down";
+import { NOT_RECORDED_LABEL, TRAVEL_BAND_LABELS, travelBand } from "@/components/ward-management/ward-distance";
+import { LocalMark } from "@/components/ward-management/ward-local-mark";
+import { homeCatchment } from "./referral-home-catchment";
 import styles from "./step-down-request.module.css";
 
 /**
  * The New referral link for a step-down request: the person by id only (never a name), source
  * psychiatric_ward, to a ward. The step-down wards are preselected, in the board's own fixed
- * name order, only when they fit within the parallel referral cap; otherwise none is, and the
+ * order, only when they fit within the parallel referral cap; otherwise none is, and the
  * referrer chooses. Nothing is sent until the referrer confirms.
  */
 function stepDownRequestHref(patientId: string, wardUnitIds: readonly string[], cap: number): string {
@@ -47,12 +50,28 @@ export function useStepDownRequestGate(fromUnitId: string | undefined, admission
   const gate = useRoleGate({ patientId })("RECEIVE_REFERRAL", fromUnitId);
   const routeRole = useRouteRole();
   const access = useEffectiveWardAccess();
-  // The referral sheet takes its sending ward from the desk, so only a single-ward desk can send:
-  // a desk holding several wards would open a sheet that cannot tell which ward is asking.
-  const ownWard =
-    !!fromUnitId &&
-    (access.scope.kind !== "ward" || (access.scope.unitIds.length === 1 && access.scope.unitIds[0] === fromUnitId));
+  // R2-24-12 (Josh, 26 Dec 2026): a desk covering several wards asks for a patient on any ward it
+  // holds. The referral sheet sends from the patient's own ward (`useSheetSender`).
+  const ownWard = !!fromUnitId && (access.scope.kind !== "ward" || access.scope.unitIds.includes(fromUnitId));
   return { asWard: routeRole === "ward" && ownWard, gate };
+}
+
+/**
+ * REG-131 (Josh, 26 Dec 2026): how far each step-down ward is from the person's home, and whether it is
+ * their local one. Facts beside the ward: the list keeps the network's fixed order. Read from the stay
+ * and the person only: a ward desk draws this, so it never reads the referrals (FD-23).
+ */
+export function useStepDownTravel(row: StepDownBoardRow) {
+  const { resolvePatientIdentity } = useWardFlowSelect("resolvePatientIdentity");
+  const { admission } = row;
+  const home = homeCatchment(admission.homeRegion ?? undefined, undefined, resolvePatientIdentity(admission).patient);
+  const travelOf = (siteCode: string) => {
+    const band = travelBand(home.region, siteCode);
+    return band && TRAVEL_BAND_LABELS[band];
+  };
+  // As the Decide sheet: when no ward has a travel time, that is said once instead of on every row.
+  const noTravel = row.wards.length > 0 && !row.wards.some((ward) => travelOf(ward.unit.siteCode));
+  return { home, noTravel, travelWords: (siteCode: string) => travelOf(siteCode) ?? NOT_RECORDED_LABEL };
 }
 
 /** One stay's step-down row, read the board's way, or undefined when it is not a candidate. */
@@ -67,8 +86,8 @@ function useStepDownRow(admission: Admission | undefined): StepDownBoardRow | un
 }
 
 /**
- * The button and the wards it offers. The ward names are listed as the board lists them, by name,
- * with their Ready figure: no ward is put first or marked as a better match.
+ * The button and the wards it offers. The ward names are listed as the board lists them, in the
+ * network's fixed order, with their Ready figure: no ward is put first or marked as a better match.
  */
 export function StepDownRequestButton({
   row,
@@ -87,6 +106,7 @@ export function StepDownRequestButton({
     : !patientId
       ? "No person on file for this bed, so the request cannot name them."
       : undefined;
+  const { home, noTravel, travelWords } = useStepDownTravel(row);
   const wardIds = row.wards.map((ward) => ward.unit.id);
   const preselected = wardIds.length > 0 && wardIds.length <= configuration.parallelReferralCap;
   const button = (
@@ -122,7 +142,7 @@ export function StepDownRequestButton({
         </p>
       ) : (
         <details className={styles.disclosure}>
-          <summary>{preselected ? "Wards offered in the request, by name" : "Show wards, by name"}</summary>
+          <summary>{preselected ? "Wards offered in the request, not ranked" : "Show wards, not ranked"}</summary>
           <ul
             className={styles.wards}
             data-testid="step-down-request-wards"
@@ -130,11 +150,16 @@ export function StepDownRequestButton({
           >
             {row.wards.map((ward) => (
               <li key={ward.unit.id}>
-                <span className={styles.name}>{ward.unit.name}</span>
+                <span className={styles.name}>
+                  {ward.unit.name}
+                  <LocalMark siteCode={ward.unit.siteCode} home={home} />
+                  {noTravel ? null : <span className={styles.travel}>{travelWords(ward.unit.siteCode)}</span>}
+                </span>
                 <span className={styles.figure}>{ward.readyBeds} ready</span>
               </li>
             ))}
           </ul>
+          {noTravel ? <p className={styles.note}>{NOT_RECORDED_LABEL}</p> : null}
           {preselected ? null : (
             <p className={styles.note}>Choose up to {configuration.parallelReferralCap} in the request.</p>
           )}

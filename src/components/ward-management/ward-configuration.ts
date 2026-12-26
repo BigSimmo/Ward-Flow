@@ -242,3 +242,12 @@ export function mergeConfiguration(
   if (fields.length) return { status: "conflict", fields };
   return validateConfiguration(configuration) ? { status: "merged", configuration } : { status: "invalid" };
 }
+
+/** Why a settings draft could not be merged, as the reducer refuses it. */
+export function configurationMergeRefusal(
+  merge: Exclude<ReturnType<typeof mergeConfiguration>, { status: "merged" }>,
+): string {
+  return merge.status === "conflict"
+    ? `Configuration changed while this draft was open: ${merge.fields.join(", ")}. Review the latest settings.`
+    : "Configuration draft or its baseline is invalid; review the latest settings.";
+}

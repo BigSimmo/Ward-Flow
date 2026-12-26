@@ -39,7 +39,7 @@ function offlinePageRevision(html: string) {
   return createHash("sha256").update(html.replace(/\r\n/g, "\n")).digest("hex").slice(0, 12);
 }
 
-function loadWorker() {
+function loadWorker(scope = `${ORIGIN}/bedchart`) {
   const listeners: Record<string, (event: unknown) => void> = {};
   const skipped: string[] = [];
   const context: Record<string, unknown> = {
@@ -57,7 +57,7 @@ function loadWorker() {
       },
       skipWaiting: () => skipped.push("skipWaiting"),
       clients: { claim: async () => {} },
-      registration: {},
+      registration: { scope },
     },
   };
   runInNewContext(WORKER_SOURCE, context);
@@ -140,6 +140,16 @@ describe("the worker's caching rule (D-18)", () => {
     expect(rule(request("/bedchart-sign-in-other", { mode: "navigate" }), ORIGIN)).toBeNull();
     expect(rule(request("/mockups/ward-flow-digest", { mode: "navigate" }), ORIGIN)).toBeNull();
     expect(rule(request("/", { mode: "navigate" }), ORIGIN)).toBeNull();
+  });
+
+  it("at the front door answers only for /sign-in itself, and keeps nothing else (P9)", () => {
+    const door = loadWorker(`${ORIGIN}/sign-in`).rule;
+    expect(door(request("/sign-in?next=%2Fbedchart", { mode: "navigate" }), ORIGIN)).toBe("navigate");
+    for (const path of ["/bedchart", "/sign-in-other", "/"])
+      expect(door(request(path, { mode: "navigate" }), ORIGIN)).toBeNull();
+    for (const path of ["/_next/static/chunks/app.js", "/icon.svg", "/manifest.webmanifest", "/api/session"])
+      expect(door(request(path), ORIGIN)).toBeNull();
+    expect(rule(request("/sign-in", { mode: "navigate" }), ORIGIN)).toBeNull();
   });
 });
 

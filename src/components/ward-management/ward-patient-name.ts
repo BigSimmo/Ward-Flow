@@ -13,6 +13,7 @@ import { useCallback, useMemo } from "react";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import {
   resolveSubjectPatient,
+  noticeTextForDesk,
   withUmrnInPlaceOfMovementIds,
   type PatientLookup,
   type ResolvedPatientInfo,
@@ -33,6 +34,12 @@ export function usePatientOf(): (subject: Subject | { movementId: string }) => R
 export function useUmrnText(): (text: string) => string {
   const state = useProviderLookup();
   return (text) => withUmrnInPlaceOfMovementIds(text, state);
+}
+
+/** PJ-20 (D-766): a notice naming its patient, for a desk that can already see them. */
+export function useNoticeText(): (notice: Parameters<typeof noticeTextForDesk>[0]) => string {
+  const patientOf = usePatientOf();
+  return useCallback((notice) => noticeTextForDesk(notice, patientOf as never), [patientOf]);
 }
 
 const NONE: readonly never[] = [];

@@ -1,3 +1,4 @@
+import { reduceDepartureCorrection } from "./ward-departure-correction-reducer";
 import { liveMovementForAdmission } from "./ward-admissions";
 import { stepUndoSubjectId } from "./ward-flow-subject-id";
 import type { AuditDecision } from "./ward-audit";
@@ -11,7 +12,6 @@ import type {
   reject,
   replaceAdmission,
   replaceReferral,
-  UNDO_STEP_NOTHING,
   WardFlowState,
 } from "./ward-flow-reducer";
 import {
@@ -24,6 +24,7 @@ import {
   stepUndoFor,
   undoRoleRefusal,
   undoWindowRefusal,
+  UNDO_STEP_NOTHING,
   withdrawnNotice,
   withoutUndoRecord,
 } from "./ward-undo";
@@ -43,6 +44,7 @@ export type UndoEvent = Extract<
       | "UNDO_REFERRAL_DECISION"
       | "UNDO_PLACE_IN_BED"
       | "UNDO_REFER_TO_UNITS"
+      | "UNDO_ASK_MORE_WARDS"
       | "UNDO_ACCEPT_IN_PRINCIPLE"
       | "UNDO_WARD_DECLINE"
       | "UNDO_LEGAL_FORM_RECORD"
@@ -58,7 +60,8 @@ export type UndoEvent = Extract<
       | "UNDO_BED_MEETING_ACTION"
       | "UNDO_BED_STEP"
       | "UNDO_RELEASE_STEP"
-      | "UNDO_PATIENT_RECORD";
+      | "UNDO_PATIENT_RECORD"
+      | "CORRECT_DEPARTURE";
   }
 >;
 
@@ -67,7 +70,6 @@ export type UndoEvent = Extract<
  * import each other at run time (tests/architecture-boundaries.test.ts forbids runtime import cycles).
  */
 export type UndoEventHelpers = {
-  UNDO_STEP_NOTHING: typeof UNDO_STEP_NOTHING;
   bedNumberRefusal: typeof bedNumberRefusal;
   findAdmission: typeof findAdmission;
   findReferral: typeof findReferral;
@@ -86,7 +88,6 @@ export function reduceUndoEvent(
   helpers: UndoEventHelpers,
 ): WardFlowState {
   const {
-    UNDO_STEP_NOTHING,
     bedNumberRefusal,
     findAdmission,
     findReferral,
@@ -143,7 +144,16 @@ export function reduceUndoEvent(
           state.admissions.some((admission) => admission.referralId === referral.id && bedIsOccupied(admission)))
       )
         return reject(state, event, "This acceptance is already used by a journey or bed, so it cannot be undone");
-      const restored = replaceReferral(state, referral.id, structuredClone(record.before));
+      // R2-15-06: the override the undone yes used stays in the register, marked undone.
+      const acceptOverrides = referral.acceptOverrides?.map((entry) =>
+        record.action === "ACCEPT_REFERRAL" && entry.at === record.at && entry.undoneAt === undefined
+          ? { ...entry, undoneAt: event.now }
+          : entry,
+      );
+      const restored = replaceReferral(state, referral.id, {
+        ...structuredClone(record.before),
+        ...(acceptOverrides ? { acceptOverrides } : {}),
+      });
       const raised = new Set(record.noticeIds);
       decision.outcome = "accepted";
       decision.reasonCode = "none";
@@ -286,6 +296,7 @@ export function reduceUndoEvent(
     }
 
     case "UNDO_REFER_TO_UNITS":
+    case "UNDO_ASK_MORE_WARDS":
     case "UNDO_ACCEPT_IN_PRINCIPLE":
     case "UNDO_WARD_DECLINE":
     case "UNDO_LEGAL_FORM_RECORD":
@@ -437,6 +448,18 @@ export function reduceUndoEvent(
       );
       return { ...undone, undoRecords: remaining };
     }
+
+    // Not an Undo, but it restores a stay to its bed under the same ownership checks.
+    case "CORRECT_DEPARTURE":
+      return reduceDepartureCorrection(state, event, decision, {
+        reject,
+        sameLinkedPatient,
+        bedTakenRefusal: (unit, admission) =>
+          admission.bedNumber === undefined
+            ? null
+            : (bedNumberRefusal(state, unit, admission.bedNumber, admission.id) ??
+              restoredStayHoldRefusal(state, unit, admission, admission.bedNumber)),
+      });
 
     default: {
       // Sub-reducer slice narrowed via `Extract<WardFlowEvent, ...>`; ensure every UndoEvent case is handled.

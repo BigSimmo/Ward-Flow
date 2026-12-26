@@ -51,6 +51,7 @@ type WeeklyWaitRow = {
 export type WeeklyBodyProps = {
   isPhone: boolean;
   pilot: PilotFigures;
+  exampleJourneysLeftOut?: boolean;
   /** "24h": the ED access target in whole hours, from Settings. */
   targetText: string;
   edWaits: {
@@ -62,7 +63,8 @@ export type WeeklyBodyProps = {
     rows?: WeeklyWaitRow[];
     waitedTo: string;
   };
-  outOfArea: { bedDays: number; people: Count; meta: string };
+  /** `bedDays` null: nobody's travel time is recorded. `notRecorded`: "3 people", when some are not. */
+  outOfArea: { bedDays: number | null; people: Count; notRecorded?: string; meta: string };
   delayed: { bedDays: Count; people: Count; unknown: boolean; note?: string | null };
   occupancy: {
     percent: string;
@@ -76,6 +78,8 @@ export type WeeklyBodyProps = {
   overrides: Decisions;
   /** D-331: operational desks only. `typicalToBed` is the median acceptance-to-arrival time, "—" when none. */
   referralPressure?: { waited: number; onListsNow: number; typicalToBed: string; arrived: number };
+  /** R2-39-05: bed searches that ended without a bed. Operational desks only. */
+  endedSearches?: { total: number; byReason: { reason: string; count: number }[] };
   waitingHref: string;
   /** The phone's week switch (the desktop picker is on the band). */
   week: { value: string; onChange: (value: string) => void };
@@ -391,12 +395,15 @@ export function WeeklyBody(props: WeeklyBodyProps) {
                   <span>
                     Longest step: <b>{longestStep.label.toLowerCase()}</b> ·
                   </span>
-                ) : null}
+                ) : (
+                  <span data-testid="ward-pilot-longest-note">{pilot.longestStepNote} ·</span>
+                )}
                 <span>
-                  {longestStep ? "steps finished in the week" : "Steps finished in the week"}
-                  {pilot.replayedSampleJourneys ? " ·" : null}
+                  steps finished in the week
+                  {pilot.replayedSampleJourneys || props.exampleJourneysLeftOut ? " ·" : null}
                 </span>
                 {pilot.replayedSampleJourneys ? <span>includes example journeys replayed through the app</span> : null}
+                {props.exampleJourneysLeftOut ? <span>example journeys not included</span> : null}
               </Foot>
             }
           >
@@ -490,10 +497,18 @@ export function WeeklyBody(props: WeeklyBodyProps) {
               />
               <Tile
                 title="Out of area"
-                now={<Now>{plural(outOfArea.people, "person", "people")}</Now>}
-                fig={<span data-testid="ward-weekly-ooa-days">{outOfArea.bedDays}</span>}
-                unit="bed days"
-                sub={outOfArea.meta}
+                now={
+                  <Now>
+                    {outOfArea.bedDays === null ? outOfArea.notRecorded : plural(outOfArea.people, "person", "people")}
+                  </Now>
+                }
+                fig={<span data-testid="ward-weekly-ooa-days">{outOfArea.bedDays ?? "Not recorded"}</span>}
+                unit={outOfArea.bedDays === null ? undefined : "bed days"}
+                sub={
+                  outOfArea.bedDays !== null && outOfArea.notRecorded
+                    ? `${outOfArea.meta}, ${outOfArea.notRecorded} not recorded`
+                    : outOfArea.meta
+                }
               />
               {delayed.unknown ? (
                 <Tile title="Delayed discharge">
@@ -575,6 +590,31 @@ export function WeeklyBody(props: WeeklyBodyProps) {
                 </span>
               </li>
             </ul>
+          </WeeklyCard>
+        ) : null}
+
+        {props.endedSearches ? (
+          <WeeklyCard
+            id="rd-ended-searches"
+            fold={`${props.endedSearches.total} in the week`}
+            title="Bed searches ended without a bed"
+            meta={`${props.endedSearches.total} in the week`}
+            foot={<Foot>Leaves out undone pulls and anyone who later reached a bed</Foot>}
+          >
+            {props.endedSearches.total === 0 ? (
+              <p className={s.empty} data-testid="ward-weekly-ended-searches">
+                No bed search ended without a bed in this week.
+              </p>
+            ) : (
+              <ul className={s.support} data-testid="ward-weekly-ended-searches">
+                {props.endedSearches.byReason.map((row) => (
+                  <li key={row.reason}>
+                    <span>{row.reason}</span>
+                    <span>{row.count}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </WeeklyCard>
         ) : null}
 
@@ -664,15 +704,12 @@ export function WeeklyBody(props: WeeklyBodyProps) {
             }
             foot={<Foot>Placement and referral decisions in the week</Foot>}
           >
-            {/* both are drawn so a printed report carries both; the switch hides the other on screen only. */}
-            <div className={reasons === "declines" ? undefined : s.printOnly}>
-              <h3 className={s.printOnly}>Declines</h3>
+            {/* The printed page is the one-page summary, so only the picked list is drawn here. */}
+            {reasons === "declines" ? (
               <ReasonBars decisions={props.declines} label="Declines by reason" testId="ward-weekly-declines" />
-            </div>
-            <div className={reasons === "overrides" ? undefined : s.printOnly}>
-              <h3 className={s.printOnly}>Overrides</h3>
+            ) : (
               <ReasonBars decisions={props.overrides} label="Overrides by reason" testId="ward-weekly-overrides" />
-            </div>
+            )}
           </WeeklyCard>
         </Grid>
       </WeeklyFolds>

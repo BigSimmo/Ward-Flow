@@ -51,6 +51,7 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
     cover: "popup",
     why: "r10: the list holds filters and folds only; a person's edits open in the movement drawer, a Sheet the board holds.",
   },
+  "discharges/discharge-back-to-expected.tsx": { cover: "held", why: "Held while the waiting on chips are open." },
   "discharges/discharge-board.tsx": {
     cover: "popup",
     why: "r10: the slipping fold and Record or release panels open only inside the discharge PanelDrawer, which the board holds.",
@@ -87,7 +88,6 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
     why: "Batch 3 item 23: the Best after box and Save call back sit in one form; Call made is one tap with no fields.",
   },
   "handover/handover-page.tsx": { cover: "popup" },
-  "hub/hub-screen.tsx": { cover: "popup" },
   "legal-forms/legal-forms-screen.tsx": { cover: "popup", why: "Record a form opens in a sheet." },
   "legal-forms/legal-form-details.tsx": {
     cover: "popup",
@@ -104,6 +104,10 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
   "movements/movement-workspace-cockpit.tsx": { cover: "held" },
   "movements/sent-journey-changes.tsx": { cover: "held" },
   "movements/support-notification-checklist.tsx": { cover: "held" },
+  "ward-diversion-destination-field.tsx": {
+    cover: "held",
+    why: "Holds the board while the new destination of a diverted journey is being changed (FE-02).",
+  },
   "officer/use-officer-diversion-save.ts": {
     cover: "held",
     why: "Holds the board while the diversion form (rendered in officer-job-detail.tsx) is open.",
@@ -142,8 +146,8 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
   },
   "ward-global-search.tsx": { cover: "no form", why: "Search only; it saves nothing to a record." },
   "ward-release-cancel-controls.tsx": {
-    cover: "no form",
-    why: "Release bed and Cancel transport fold open reason chips; each chip saves in one tap, with Undo (item 154).",
+    cover: "held",
+    why: "Chips save in one tap with Undo (item 154); No longer coming holds while its acceptance tick is open (FE-10).",
   },
   "ward-shared-access.tsx": { cover: "no form", why: "Sign-in, not a shared board save." },
   "ward-tasks-drawer.tsx": { cover: "popup" },
@@ -169,6 +173,10 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
   "ward/ward-drawer-discharge-date.tsx": { cover: "popup", why: "Opens only inside the bed drawer (WT-16)." },
   "ward/ward-observation-control.tsx": { cover: "held" },
   "ward/ward-screen.tsx": { cover: "held" },
+  "ward/ward-referrals-tab-body.tsx": {
+    cover: "no form",
+    why: "No fields: acceptOpen only notes that the answer view's Accept box, a modal there, is open (R2-11-7).",
+  },
   "ward/ward-under-18-notice.tsx": {
     cover: "popup",
     why: "The Chief Psychiatrist notified time renders only inside the bed drawer and phone bed sheet (item 4).",

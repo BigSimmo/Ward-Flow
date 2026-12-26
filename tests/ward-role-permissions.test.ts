@@ -55,7 +55,11 @@ describe("canDispatch", () => {
 
   it("lets the coordinator take every action apart from the demonstration controls (Josh, 10 Oct 2026)", () => {
     // Q75 (Josh, 31 Oct 2026): the coordinator may sign a site sign-off as cover but never undo one.
-    const NOT_THE_COORDINATORS = new Set<string>(["UNDO_SITE_HANDOVER_SIGN_OFF"]);
+    const NOT_THE_COORDINATORS = new Set<string>([
+      "UNDO_SITE_HANDOVER_SIGN_OFF",
+      // D-601 item 3 (Josh, 26 Dec 2026): only the ward says Entered or None for its own paper changes.
+      "RECORD_OUTAGE_ENTRIES",
+    ]);
     for (const type of EVENT_TYPES) {
       const expected = !EVENT_ROLE[type].includes("demo") && !NOT_THE_COORDINATORS.has(type);
       expect(EVENT_ROLE[type].includes("coordinator"), type).toBe(expected);
@@ -176,7 +180,6 @@ const ROLE_SCREENS: Record<string, WardChromeRole> = {
   // Split from discharge-board.tsx (15 Oct 2026): the record dossier dispatches its own date change.
   "discharges/discharge-detail-panes.tsx": "coordinator",
   "out-of-area/out-of-area-board.tsx": "coordinator",
-  "hub/hub-screen.tsx": "coordinator",
   "settings/settings-screen.tsx": "coordinator",
   "governance-registers.tsx": "coordinator",
   "patients/add-patient.tsx": "coordinator",

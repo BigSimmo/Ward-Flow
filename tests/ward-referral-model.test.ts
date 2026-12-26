@@ -464,6 +464,9 @@ describe("front-door contract — an ED may close to all admissions, never refus
     RECORD_LEAVING: false,
     // Item 18: the end of a wait for transport home. Not a refusal of anyone.
     MARK_TRANSPORT_COLLECTED: false,
+    CLOSE_TRANSFER_ARRIVAL_CHECK: false,
+    // R2-14-7: puts a stay back in its own bed. Refuses nobody a placement.
+    CORRECT_DEPARTURE: false,
     RECORD_LEFT_DEPARTMENT: false,
     // Item 9: a police or ambulance crew's typed times. Records when a crew waited; refuses nobody.
     RECORD_CREW_TIMES: false,
@@ -615,6 +618,7 @@ describe("front-door contract — an ED may close to all admissions, never refus
     // FLOW-15 / FLOW-17 (D-441): correct a booking, fill a UMRN; neither refuses anybody.
     AMEND_TRANSPORT_BOOKING: false,
     RECORD_PATIENT_UMRN: false,
+    CORRECT_PATIENT_IDENTITY: false,
     CANCEL_TRANSPORT: false,
     // WLQ-38 (owner, 2026-09-15): the referrer or the coordinator stopping a collected journey.
     // Same shape as CANCEL_TRANSPORT and RELEASE_PULL above: it unwinds an earlier reservation of
@@ -720,6 +724,7 @@ describe("front-door contract — an ED may close to all admissions, never refus
     FLAG_RETURN_EARLY: false,
     SET_DISCHARGE_BARRIER: false,
     SET_CLINICALLY_READY: false,
+    SET_HOLD_UP_CHASE: false,
     SET_DISCHARGE_CRITERIA: false,
     // D-34 cancels an accepted psychiatric allocation; it does not decline admission to ED.
     RECORD_ED_MEDICAL_DETERIORATION: false,
@@ -748,6 +753,7 @@ describe("front-door contract — an ED may close to all admissions, never refus
     SET_SITE_FEATURE_SWITCH: false,
     RECORD_DOWNTIME_PACK_PRINTED: false,
     RECORD_OUTAGE_WINDOW: false,
+    RECORD_OUTAGE_ENTRIES: false,
     RAISE_EXPECT_FLAG: false,
     FLAG_LEGAL_MISMATCH: false,
     EVALUATE_LEAVE_BED_WARNINGS: false,
@@ -799,6 +805,7 @@ describe("front-door contract — an ED may close to all admissions, never refus
     UNDO_PLACE_IN_BED: false,
     // v10 pass 3: each step undo restores the state before one recorded step. None declines anybody.
     UNDO_REFER_TO_UNITS: false,
+    UNDO_ASK_MORE_WARDS: false,
     UNDO_ACCEPT_IN_PRINCIPLE: false,
     // D-271 (2): undoing a ward decline puts the referral back; it declines nobody.
     UNDO_WARD_DECLINE: false,
@@ -1315,6 +1322,8 @@ describe("Referral privacy — structural", () => {
     // ALLOWED_CONTACT_ENTRY_FIELDS below.
     "ownerHistory",
     "contactLog",
+    // R2-15-06: overrides used to accept: a listed reason and check, a ward id, times and a role label.
+    "acceptOverrides",
     // Feature 26 (Josh, 9 Nov 2026): alternatives to admission marked before a bed request. Each
     // entry is a listed option and a listed outcome only (`alternativesConsideredError`); nothing typed.
     "alternativesConsidered",
@@ -1599,6 +1608,15 @@ describe("Referral privacy — structural", () => {
       originUnitId: "rph-adult-secure",
       // Fix plan item 4: present because `Required<Referral>` demands every optional field. On a
       // real referral their absence means nobody has been assigned and no call has been logged.
+      acceptOverrides: [
+        {
+          at: NOW_ANCHOR + 2,
+          by: "Nurse in charge",
+          reason: "Clinical urgency outweighs the mismatch",
+          unitId: "rph-adult-secure",
+          gate: "age",
+        },
+      ],
       ownerHistory: [{ owner: "coordinator", at: NOW_ANCHOR + 3, by: "Bed coordinator" }],
       contactLog: [
         {

@@ -1,10 +1,11 @@
 import { useWardRecordActors } from "@/components/ward-management/shell/ward-access";
+import { useAddressFilter, useAddressSeed, useAddressTab } from "@/components/ward-management/ward-url-state";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { useEffect, useRef, useState } from "react";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
 import { formatSheetMoment } from "@/components/ward-management/ward-clock";
 import { MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
-import { type LeavingDestination } from "@/components/ward-management/ward-admissions";
+import { LEAVING_DESTINATIONS, type LeavingDestination } from "@/components/ward-management/ward-admissions";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import type { DischargeRecord, DischargeOpenHandle } from "@/components/ward-management/ward-discharge-records";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -18,6 +19,7 @@ import {
   type GroupKey,
   GROUP_ORDER,
   groupDischarges,
+  heldUpStaysWithoutRelease,
   unitLabel,
   healthServiceLabel,
   type Population,
@@ -36,6 +38,7 @@ import {
   matchesHighlight,
   stageTone,
 } from "./discharge-board-model";
+import { recordHoldUps, releaseHoldUps } from "./discharge-hold-ups";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { rememberReturnRow, rowWithAttribute, useReturnedView, useReturnToPlace } from "../use-return-to-place";
 import type { OnBehalfReasonId } from "../ward-on-behalf-reason";
@@ -101,16 +104,30 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   const now = useWardFlowClock();
   // Return to your place (usability item 3, 24 Oct 2026): null unless Back brought us here.
   const returned = useReturnedView<DischargesPlace>(DISCHARGES_ROUTE);
-  const [population, setPopulation] = useState<Population>(returned?.population ?? "releases");
-  const [status, setStatus] = useState<WorkStatus | "all">(returned?.status ?? "all");
-  const [service, setService] = useState(returned?.service ?? "all");
-  const [ward, setWard] = useState(returned?.ward ?? "all");
+  const kept = (value: string | undefined, plain: string) => (value === plain ? undefined : value);
+  useAddressSeed({
+    pane: kept(returned?.population, "releases"),
+    status: kept(returned?.status, "all"),
+    service: kept(returned?.service, "all"),
+    ward: kept(returned?.ward, "all"),
+    to: kept(returned?.destination, "all"),
+    order: kept(returned?.sortMode, "due-first"),
+  });
+  const [population, setPopulation] = useAddressTab<Population>("pane", ["releases", "records"], "releases");
+  const [status, setStatus] = useAddressFilter<WorkStatus | "all">("status", ["all", ...WORK_ORDER], "all");
+  const [service, setService] = useAddressFilter<string>("service", ["all", ...units.map(healthServiceLabel)], "all");
+  const [ward, setWard] = useAddressFilter<string>("ward", ["all", ...units.map((unit) => unit.id)], "all");
   const [identity, setIdentity] = useState(returned?.identity ?? "all");
-  const [destination, setDestination] = useState<string>(returned?.destination ?? "all");
+  const [destination, setDestination] = useAddressFilter<string>(
+    "to",
+    ["all", ...LEAVING_DESTINATIONS.map((entry) => entry.id)],
+    "all",
+  );
   // R5 review fix (5 Dec 2026): no control sets a barrier filter now, so one saved by an earlier build
   // is not restored (it would narrow the list with no way to see or lift it but Clear all).
   const [blockerCategory, setBlockerCategory] = useState<string>("all");
-  const [sortMode, setSortMode] = useState<DueSortMode>(returned?.sortMode ?? "default");
+  // Card 28 (26 Dec 2026): Discharges go by date, so the most overdue lead until another order is chosen.
+  const [sortMode, setSortMode] = useAddressFilter<DueSortMode>("order", ["default", "due-first"], "due-first");
   // D-80 item 17: a null handle is a coordinator's choice still waiting for its "on behalf of the
   // ward" reason; nothing is opened or logged until the reason is given (`openOnBehalf`).
   const [selected, setSelected] = useState<{ admissionId: string; handle: DischargeOpenHandle | null } | null>(null);
@@ -203,7 +220,13 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
     }
     setPopulation("records");
     setSelected({ admissionId: initialAdmissionId, handle });
-  }, [initialAdmissionId, linkedRecordExists, openDischargeRecord, recordActors, records]);
+  }, [initialAdmissionId, linkedRecordExists, openDischargeRecord, recordActors, records, setPopulation]);
+  // PJ-11 (D-764): every kind of recorded hold-up reason, the stay's own from its guarded record.
+  const recordByAdmission = new Map(records.map((record) => [record.admissionId, record]));
+  const holdUpsOf = (release: BedRelease) => releaseHoldUps(release, recordByAdmission.get(release.admissionId));
+  const isHeldUp = (release: BedRelease) => holdUpsOf(release).length > 0;
+  const inBlockerCategory = (holdUps: readonly string[]) =>
+    blockerCategory === "all" || holdUps.some((word) => word.toLowerCase().includes(blockerCategory.toLowerCase()));
   const services = [...new Set(units.map(healthServiceLabel))].sort();
   const scopedUnits = units.filter((unit) => service === "all" || healthServiceLabel(unit) === service);
   const inScope = (unitId: string) => {
@@ -211,15 +234,17 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
     return (ward === "all" || ward === unitId) && (service === "all" || healthServiceLabel(unit) === service);
   };
   const scopedReleases = bedReleases.filter(
-    (release) =>
-      inScope(release.unitId) &&
-      (blockerCategory === "all" ||
-        (release.blocker !== null && release.blocker.toLowerCase().includes(blockerCategory.toLowerCase()))),
+    (release) => inScope(release.unitId) && inBlockerCategory(holdUpsOf(release)),
   );
-  // WT-17: held up counts every blocked release on this board, as on the ward.
-  const groupedReleases = groupDischarges(scopedReleases, now, { heldUpAnyDate: true });
+  // WT-17: held up counts every held-up release on this board, whatever its date.
+  const groupedReleases = groupDischarges(scopedReleases, now, { heldUpAnyDate: true, isHeldUp });
+  // N-07: held-up stays with no release (no expected discharge date) are listed and counted too.
+  const heldStays = heldUpStaysWithoutRelease(
+    records.filter((record) => inScope(record.unitId) && inBlockerCategory(recordHoldUps(record))),
+    bedReleases,
+  );
   // Stream A, 9 Oct 2026: "Due first" orders each release group by its expected time, earliest
-  // first; the groups themselves keep their order. Default keeps the band order.
+  // first; the groups themselves keep their order. "Time band" keeps the band order.
   const releaseDue = (release: BedRelease) => release.expectedAt;
   const releaseGroups =
     sortMode === "due-first"
@@ -236,13 +261,12 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
       (identity === "all" ||
         (identity === "linked" ? record.identity.kind === "linked" : record.identity.kind !== "linked")) &&
       (destination === "all" || record.leavingDestination === destination) &&
-      (blockerCategory === "all" ||
-        (record.blockReason !== null && record.blockReason.toLowerCase().includes(blockerCategory.toLowerCase()))),
+      inBlockerCategory(recordHoldUps(record)),
   );
   const counts: Record<WorkStatus, number> =
     population === "releases"
       ? {
-          blocked: releaseGroups.blocked.length,
+          blocked: releaseGroups.blocked.length + heldStays.length,
           confirmed: releaseGroups.confirmed.length,
           expected: releaseGroups.expected.length,
           departed: releaseGroups["discharged-today"].length,
@@ -259,11 +283,12 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
     highlight?.kind === "status"
       ? recordStatus(record) === highlight.status
       : recordStage(record) !== "departed" &&
-        matchesHighlight(highlight, record.expectedDischargeAt, record.blockReason, now);
+        matchesHighlight(highlight, record.expectedDischargeAt, recordHoldUps(record)[0] ?? null, now);
   const releaseLit = (release: BedRelease) =>
     highlight?.kind === "status"
       ? releaseStatus.get(release.id) === highlight.status
-      : release.state !== "discharged" && matchesHighlight(highlight, release.expectedAt, release.blocker, now);
+      : release.state !== "discharged" &&
+        matchesHighlight(highlight, release.expectedAt, holdUpsOf(release)[0] ?? null, now);
   // Highlights dim the rest; every row stays.
   const dimmed = (lit: boolean) => (highlight !== null && !lit ? "true" : undefined);
   const statusHighlight = highlight?.kind === "status" ? highlight.status : null;
@@ -310,7 +335,7 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   // Walk C item 6 (F-107, 13 Nov 2026): a record opened from the slipped-dates list opens over Now
   // without moving the page to Recorded. Changing tab clears the selection, so none carries across.
   const opened =
-    selected && visibleRecords.some((record) => record.admissionId === selected.admissionId)
+    selected && [...visibleRecords, ...heldStays].some((record) => record.admissionId === selected.admissionId)
       ? readDischargeRecord(
           recordActorFor(records.find((record) => record.admissionId === selected.admissionId)?.unitId),
           selected.admissionId,
@@ -356,7 +381,8 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   const phoneClearBlocker =
     canChangeRelease && isPhone && !!detailRelease?.blocker && detailRelease.state !== "discharged";
   const selectedUnit = units.find((unit) => unit.id === selectedUnitId);
-  const shown = population === "records" ? visibleRecords.length : visibleReleaseIds.length;
+  const shownHeldStays = visibleReleaseGroups.includes("blocked") ? heldStays : [];
+  const shown = population === "records" ? visibleRecords.length : visibleReleaseIds.length + shownHeldStays.length;
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
   const closeDrawer = () => {
     setSelected(null);
@@ -460,7 +486,7 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
       id,
       label: barrierLabel(id),
       count: openScopedRecords.filter(
-        (record) => record.blockReason !== null && barrierCategory(record.blockReason) === id,
+        (record) => recordHoldUps(record).length > 0 && barrierCategory(recordHoldUps(record)[0]!) === id,
       ).length,
     }))
     .sort((a, b) => b.count - a.count);
@@ -486,7 +512,8 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   const highlightedCount =
     population === "records"
       ? visibleRecords.filter(recordLit).length
-      : visibleReleaseGroups.reduce((sum, key) => sum + releaseGroups[key].filter(releaseLit).length, 0);
+      : visibleReleaseGroups.reduce((sum, key) => sum + releaseGroups[key].filter(releaseLit).length, 0) +
+        shownHeldStays.filter(recordLit).length;
   const datePassed =
     population === "records"
       ? openScopedRecords
@@ -509,7 +536,7 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   const detailTone: WfTone | null = activeRecord
     ? stageTone(recordStatus(activeRecord))
     : detailRelease
-      ? detailRelease.blocker
+      ? isHeldUp(detailRelease)
         ? "warning"
         : detailRelease.state === "expected"
           ? "neutral"
@@ -520,7 +547,7 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
       ? "Held up"
       : WORK_STATUS_LABELS[recordStage(activeRecord)]
     : detailRelease
-      ? detailRelease.blocker
+      ? isHeldUp(detailRelease)
         ? "Held up"
         : detailRelease.state === "discharged"
           ? "Discharged"
@@ -544,12 +571,12 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   const barrierRows: BarrierRow[] =
     population === "records"
       ? visibleRecords
-          .filter((record) => recordStage(record) !== "departed" && record.blockReason !== null)
+          .filter((record) => recordStatus(record) === "blocked")
           .map((record) => {
             const unit = units.find((candidate) => candidate.id === record.unitId);
             return {
               id: record.id,
-              blocker: record.blockReason as string,
+              blocker: recordHoldUps(record)[0]!,
               lit: recordLit(record),
               selected: selected?.admissionId === record.admissionId,
               title: recordName(record),
@@ -564,7 +591,7 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
           const linked = records.find((candidate) => candidate.admissionId === release.admissionId);
           return {
             id: release.id,
-            blocker: release.blocker as string,
+            blocker: holdUpsOf(release)[0]!,
             lit: releaseLit(release),
             selected: releaseId === release.id,
             title: unitLabel(unit, release.unitId),
@@ -576,7 +603,8 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
         });
   const unblockedCount =
     population === "records"
-      ? visibleRecords.filter((record) => recordStage(record) !== "departed" && record.blockReason === null).length
+      ? visibleRecords.filter((record) => recordStage(record) !== "departed" && recordHoldUps(record).length === 0)
+          .length
       : (["confirmed", "expected"] as const)
           .filter((key) => visibleReleaseGroups.includes(key))
           .reduce((sum, key) => sum + releaseGroups[key].length, 0);
@@ -661,10 +689,13 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
     services,
     scopedUnits,
     inScope,
+    holdUpsOf,
+    isHeldUp,
     scopedReleases,
     groupedReleases,
     releaseDue,
     releaseGroups,
+    heldStays,
     scopedRecords,
     counts,
     releaseStatus,

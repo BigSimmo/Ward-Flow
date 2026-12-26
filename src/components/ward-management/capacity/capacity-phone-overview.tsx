@@ -7,10 +7,12 @@ import { Card, CardHead, ShowMoreRow, WindowWord } from "@/components/wf";
 import { BedSquares, bedSquaresTag } from "@/components/ward-management/bed-squares";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { closedBedsPastReview } from "@/components/ward-management/ward-bed-closure-review";
-import type { BedRelease } from "@/components/ward-management/ward-model";
+import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 
 import { isConfirmationFresh } from "./capacity-gap-words";
 import { useStaffAsked, wardExtras, wardNotes, wardSquareCounts } from "./capacity-bed-map-cards";
+import { WardCountAge } from "./ward-count-age";
+import ageStyles from "./ward-count-age.module.css";
 import { ForecastCard } from "./capacity-forecast-card";
 import { HeldUpCard } from "./capacity-held-up-rail";
 import { ReadyByRoadTime } from "./capacity-road-time";
@@ -32,6 +34,7 @@ export function PhoneOverview({
   onForecast,
   onWard,
   onAskWard,
+  askedToConfirm,
   onAllWards,
   networkWide = false,
 }: {
@@ -43,6 +46,7 @@ export function PhoneOverview({
   onForecast: () => void;
   onWard: (unitId: string) => void;
   onAskWard?: (unitId: string) => void;
+  askedToConfirm?: (unit: Unit) => number | undefined;
   /** Shows every ward (the Wards tab). */
   onAllWards?: () => void;
   /** A service is chosen: the forecast still counts the whole network, and says so. */
@@ -82,7 +86,7 @@ export function PhoneOverview({
               const ward = wardOf.get(row.unit.id);
               const stale = !isConfirmationFresh(row.unit, now);
               return (
-                <li key={row.unit.id}>
+                <li key={row.unit.id} className={ageStyles.cell}>
                   <button
                     type="button"
                     className={`${styles.wardCard} ${styles.wardTile}`}
@@ -112,6 +116,13 @@ export function PhoneOverview({
                       </span>
                     ) : null}
                   </button>
+                  <WardCountAge
+                    unit={row.unit}
+                    now={now}
+                    onAsk={onAskWard}
+                    askedAt={askedToConfirm?.(row.unit)}
+                    ageSaid
+                  />
                 </li>
               );
             })}

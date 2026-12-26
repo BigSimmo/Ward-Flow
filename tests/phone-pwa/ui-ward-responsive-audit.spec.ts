@@ -33,7 +33,7 @@ test("@mockup global alert title remains readable on small and large phones", as
     expect(geometry.clipped, `alert title must remain fully readable at ${width}px`).toBe(false);
     expect(geometry.required).toBeLessThanOrEqual(geometry.rendered + 1);
     await expect(strip).toContainText("Critical directive");
-    await expect(strip).toContainText("0 of 32 acknowledged");
+    await expect(strip).toContainText("0 of 36 acknowledged");
     const link = strip.getByRole("link");
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect((await strip.boundingBox())!.height).toBeLessThan(120);

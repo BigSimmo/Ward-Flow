@@ -4,7 +4,13 @@
 // highlight stat, the phone group heading and the tier pill. Split out of movements-screen.tsx to
 // keep that file under the line cap.
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
-import { currentLegalPosition, FORM_RECORDED_ENDED } from "@/components/ward-management/ward-legal-form-progression";
+import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
+import {
+  currentLegalPosition,
+  FORM_RECORDED_ENDED,
+  legalEndMissing,
+  NO_END_TIME_RECORDED,
+} from "@/components/ward-management/ward-legal-form-progression";
 import Link from "next/link";
 import { usePrintClock } from "@/components/ward-management/use-print-clock";
 import { type Instant, splitDuration } from "@/components/ward-management/ward-clock";
@@ -24,7 +30,7 @@ import {
 } from "@/components/ward-management/legal-mismatch-badge";
 import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { WardChipLevel } from "@/components/ward-management/ward-chip";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { edById } from "@/components/ward-management/ward-sites";
 import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
@@ -50,14 +56,14 @@ import {
   useIsPhone,
 } from "@/components/wf";
 import { expectReviewDue, expectReviewTag } from "@/components/ward-management/ward-expect-review";
-import { movementNextStep, nextStepTarget, type MovementNextStep } from "./movement-next-step";
+import { movementNextStep, nextStepAction, nextStepTarget, type MovementNextStep } from "./movement-next-step";
 import { useSenderPresentation } from "../ward-sender-presentation";
 import { movementPresentation } from "../ward-partial-view-presenters";
 import flow from "./movement-flow.module.css";
 import legalRow from "./movements-stage-row.module.css";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
 import {
-  LEG_STATE_LABEL,
+  legStateWord,
   MS_PER_MINUTE,
   meaningfulBlocker,
   transportRouteLabels,
@@ -72,52 +78,6 @@ import { ED_ARRIVAL_NOT_RECORDED, minutesInEdUntil } from "@/components/ward-man
 
 /** The ED wait cue's words on a Movements row (P099): wait time, never a form deadline. */
 const WAIT_FLAG_WORDS = { soon: "Long wait", over: "Over target" };
-
-export function HighlightStat({
-  label,
-  value,
-  tone,
-  pressed,
-  onToggle,
-}: {
-  label: string;
-  value: number;
-  tone?: WfTone;
-  pressed: boolean;
-  onToggle: () => void;
-}) {
-  // The persistent highlight is spoken too, not only drawn (it is no longer a pressed toggle). The
-  // note sits outside the button, so the button's name stays "Tier 1 18".
-  const highlightedNoteId = useId();
-  return (
-    // `data-testid` for D-b/D-f coverage: these whole-network figures must read the same with and
-    // without a chosen service. The DOM reads label then value ("Tier 1 18"); CSS draws the number first.
-    <>
-      <button
-        type="button"
-        className={flow.highlight}
-        aria-haspopup="dialog"
-        data-highlighted={pressed ? "true" : undefined}
-        aria-describedby={pressed ? highlightedNoteId : undefined}
-        onClick={onToggle}
-        data-testid="movements-day-metric"
-      >
-        <span className={flow.highlightFigure}>
-          <span className={flow.highlightLabel}>
-            {tone && value > 0 ? <StatusGlyph tone={tone} size={9} /> : null}
-            {label}
-          </span>
-          <strong className={flow.highlightValue}>{value}</strong>
-        </span>
-      </button>
-      {pressed ? (
-        <span id={highlightedNoteId} className="sr-only">
-          Highlighted in worklist
-        </span>
-      ) : null}
-    </>
-  );
-}
 
 /** Phone group heading: the title with a bare count beside it ("21", not "21 people"), then the longest wait. */
 /**
@@ -267,7 +227,7 @@ export function StageRow({
       // A person recorded the form ended: its typed expiry is history, not a deadline.
       legalText = FORM_RECORDED_ENDED;
     } else if (dueAt === undefined) {
-      legalText = "No end time recorded";
+      legalText = NO_END_TIME_RECORDED;
     } else {
       if (standing.word) legalTagTone = standing.urgent ? "danger" : "warn";
       legalText = `${typedTimePhrase(dueAt, now, dayZero, face)}${standingSuffix(standing)}`;
@@ -284,8 +244,8 @@ export function StageRow({
   let routeSub = "";
   if (leg && legState) {
     const stateLabel =
-      legState === "Requested" ? "Requested" : (LEG_STATE_LABEL[legState as MovementLegState] ?? legState);
-    routeSub = `${stateLabel}, ${leg.provider}${leg.escortRequired ? ` · ${escortBadge(leg).toLowerCase()}` : ""}`;
+      legState === "Requested" ? "Requested" : (legStateWord(movement, legState as MovementLegState) ?? legState);
+    routeSub = `${stateLabel}, ${leg.provider} · ${escortBadge(leg).toLowerCase()}`;
   } else if (movement.acceptedUnitId) {
     routeSub =
       movement.stage === "accepted_awaiting_bed"
@@ -351,9 +311,9 @@ export function StageRow({
     .filter(Boolean)
     .join(" · ");
   // Item 77 (Josh, 19 Dec 2026, built from mock-up 77): the step the Transport now panel offered
-  // (Mark en route, Record collected, Check in) sits on the row, for those who may open Transport.
+  // (On the way to collect, Record collected, Check in) sits on the row, for those who may open Transport.
   const checkInWord =
-    !closure && canOpen("/bedchart/transport/officer") && legState && legState !== "Requested"
+    !closure && !leg?.diversion && canOpen("/bedchart/transport/officer") && legState && legState !== "Requested"
       ? nextStepWord(legState as MovementLegState)
       : undefined;
   // Item 77: the booked, collected and arrived times the Transport now panel drew per leg, as a second line.
@@ -409,7 +369,7 @@ export function StageRow({
   );
   // D-275: the Home Flow row's plan-review flag shows here too, for the same people.
   const expectReview = closure ? null : expectReviewDue(movement, now);
-  const recordedStep = movementNextStep(movement);
+  const recordedStep = movementNextStep(movement, now);
   let step: MovementNextStep | null = presentation.kind === "record" ? recordedStep : null;
   if (presentation.kind === "sender" && presentation.nextStep !== "none") {
     if (recordedStep?.kind === presentation.nextStep) step = recordedStep;
@@ -561,7 +521,9 @@ export function StageRow({
           {/* H-32 (5 Dec 2026): the journey and the patient record hold different legal statuses. */}
           <StatusesDifferBadge movement={movement} patient={patientInfo.patient} />
         </span>
-        {legalText ? (
+        {legalEndMissing(movement) ? (
+          <NoEndTimeRecorded />
+        ) : legalText ? (
           <span className={cx(flow.sub, legalRow.legalLine)} data-tone={legalTagTone}>
             {dueAt !== undefined && legalTagTone ? (
               <StatusGlyph
@@ -628,15 +590,18 @@ export function StageRow({
         ) : step === null ? (
           <span className={flow.nextOwner}>{closure ? clockWithDay(closure.at, now) : ""}</span>
         ) : step.kind !== "wait" ? (
-          <PatientPeekLink
-            movementId={step.kind === "refer" ? movement.id : undefined}
-            className={stepButton}
-            href={nextStepTarget(step, movement.id).href}
-            title={`${step.label} on ${nextStepTarget(step, movement.id).where}`}
-            onClick={step.kind === "escalate" ? () => onFocusMovement(movement.id) : undefined}
-          >
-            {step.label}
-          </PatientPeekLink>
+          <>
+            <PatientPeekLink
+              movementId={step.kind === "refer" ? movement.id : undefined}
+              className={stepButton}
+              href={nextStepTarget(step, movement.id).href}
+              title={`${nextStepAction(step)} on ${nextStepTarget(step, movement.id).where}`}
+              onClick={step.kind === "escalate" ? () => onFocusMovement(movement.id) : undefined}
+            >
+              {nextStepAction(step)}
+            </PatientPeekLink>
+            {step.action ? <span className={flow.nextOwner}>{step.label}</span> : null}
+          </>
         ) : (
           <>
             <span className={flow.nextLabel}>{step.label}</span>

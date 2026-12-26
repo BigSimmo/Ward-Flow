@@ -26,6 +26,7 @@ import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search
 import { referralIntakeExpected } from "@/components/ward-management/ward-referral-seed-time";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
+import { ReferralAlsoOpen } from "./referral-also-open";
 import { REFERRAL_SOURCE_WORDS, askingForShort, waitWords } from "./referral-board-parts";
 import { isbarText, type IsbarRecorded } from "./referral-board-sheets";
 import { UNIDENTIFIED_REFERRAL_PREFIX } from "./referral-inbox";
@@ -48,7 +49,9 @@ function patientStory(referral: Referral): string {
 }
 
 function CopyButton({ text }: { text: string }) {
-  const [result, setResult] = useState<"copied" | "failed" | null>(null);
+  // The result belongs to the text it copied, so a changed summary offers the copy again.
+  const [copied, setCopied] = useState<{ text: string; result: "copied" | "failed" } | null>(null);
+  const result = copied?.text === text ? copied.result : null;
   return (
     <Button
       variant="pri"
@@ -59,11 +62,11 @@ function CopyButton({ text }: { text: string }) {
         // shows on the button rather than looking as if nothing happened.
         void copyTextToClipboard(text).then(
           () => {
-            setResult("copied");
+            setCopied({ text, result: "copied" });
             announceToWardShell("Copied to the clipboard.");
           },
           () => {
-            setResult("failed");
+            setCopied({ text, result: "failed" });
             announceToWardShell("Could not copy. Check clipboard access and try again.");
           },
         );
@@ -196,6 +199,7 @@ export function ReferralSummarySheet({
         </>
       }
     >
+      <ReferralAlsoOpen id={referral.id} />
       <div className={s.sum}>
         {/* The wait strip: one hero band, the tier tile then how long they have waited and when it
             is due. The name and UMRN are in the head. */}

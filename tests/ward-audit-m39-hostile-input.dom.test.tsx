@@ -17,7 +17,8 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { applyCommand, seedWorld } from "../backend/ward-flow/engine";
-import { isbarText, IsbarSheet } from "@/components/ward-management/referrals/referral-board-sheets";
+import { isbarText } from "@/components/ward-management/referrals/referral-board-sheets";
+import { ReferralSummarySheet } from "@/components/ward-management/referrals/referral-summary-sheet";
 import { ReferralHistoryAndCorrections } from "@/components/ward-management/referrals/referral-history-corrections";
 import { AlertsScreen } from "@/components/ward-management/alerts/alerts-screen";
 import { WardNotificationCenter } from "@/components/ward-management/ward/ward-notification-center";
@@ -210,7 +211,7 @@ describe("M39 hostile input", () => {
     expect(text).toContain(HOSTILE[0]);
     const { baseElement } = render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <IsbarSheet
+        <ReferralSummarySheet
           open
           onClose={() => {}}
           referral={referral}

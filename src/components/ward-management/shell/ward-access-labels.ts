@@ -6,6 +6,7 @@
  */
 import {
   ACCESS_ROLE_LABELS,
+  isTvAccess,
   ROLE_SCOPE_KINDS,
   type WardAccess,
   type WardAccessRole,
@@ -35,6 +36,8 @@ export function accessPlaceLabel(access: WardAccess, units: readonly Unit[]): st
       return [...new Set(scope.unitIds.map((id) => units.find((unit) => unit.id === id)?.name ?? "your ward"))].join(
         ", ",
       );
+    case "tv":
+      return units.find((unit) => unit.id === scope.unitId)?.name ?? "your ward";
     case "ed":
       return edById(scope.edId)?.name ?? scope.edId;
     case "team":
@@ -44,12 +47,17 @@ export function accessPlaceLabel(access: WardAccess, units: readonly Unit[]): st
   }
 }
 
+/** What the role is called on screen. A ward's wall TV is not a nurse in charge (D-772). */
+export function accessRoleLabel(access: WardAccess): string {
+  return isTvAccess(access) ? "Ward TV" : ACCESS_ROLE_LABELS[access.role];
+}
+
 /** The standard network's wards, for naming places before the shared board is read. */
 export const SEED_UNITS: readonly Unit[] = STANDARD_WARD_SITES.flatMap((site) => site.units);
 
 /** A role and place in words on the standard network, for the shared workspace's status line. */
 export function sharedDeskLabel(access: WardAccess, units: readonly Unit[] = SEED_UNITS): string {
-  return `${ACCESS_ROLE_LABELS[access.role]}, ${accessPlaceLabel(access, units)}`;
+  return `${accessRoleLabel(access)}, ${accessPlaceLabel(access, units)}`;
 }
 
 /** Every place a role may hold, in words. Built from the workspace, never a literal list of wards. */
@@ -75,4 +83,12 @@ export function placeOptions(
     label: accessPlaceLabel({ role, scope }, units),
     scope,
   }));
+}
+
+/** The wards a ward TV can be given (D-772): always exactly one, never a service or the State. */
+export function tvPlaceOptions(units: readonly Unit[]): { key: string; label: string; scope: WardAccessScope }[] {
+  return units.map((unit) => {
+    const scope: WardAccessScope = { kind: "tv", unitId: unit.id };
+    return { key: JSON.stringify(scope), label: accessPlaceLabel({ role: "ward", scope }, units), scope };
+  });
 }

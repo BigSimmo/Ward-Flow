@@ -1,5 +1,6 @@
 "use client";
 
+import { wardAskedAt } from "@/components/ward-management/movement-referral-time";
 import { placeDisplayName, placeShortCode } from "@/components/ward-management/ward-place-names";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
@@ -9,11 +10,12 @@ import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { offersAwaitingDeskAnswer, wardOffersOutsideQueue } from "./home-ward-offers";
+import { movementNextStep } from "@/components/ward-management/movements/movement-next-step";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { Button, Count, StateLine, TierTile, cx, durMinutes, Units } from "@/components/wf";
+import { Button, buttonClass, Count, StateLine, TierTile, cx, durMinutes, Units } from "@/components/wf";
 import { edById } from "@/components/ward-management/ward-sites";
 import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { openMeetingAction } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
@@ -22,7 +24,14 @@ import { useBedMeetingRecord } from "@/components/ward-management/bed-meeting/us
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { movementOfferNoReplyWaits } from "./referral-no-reply";
 import { EscalateNoReply, NoReplyTimer } from "./referral-no-reply-timers";
-import { awaitingWardAnswer, waitlistStands } from "@/components/ward-management/ward-waitlist";
+import {
+  awaitingWardAnswer,
+  noBedAnswerStands,
+  noBedWithoutPlaceStands,
+  waitlistStands,
+  wardsOwingAnswer,
+} from "@/components/ward-management/ward-waitlist";
+import { wardReferralInboxEntries } from "./referral-inbox";
 import { nextDischargeWords, waitListAhead } from "@/components/ward-management/ward/ward-wait-list";
 
 import board from "./referral-board.module.css";
@@ -108,24 +117,31 @@ export function WardOffersTable({
   // Note 11 (Josh, 9 Nov 2026): the list's state before its rows. Offers are oldest first, so the
   // first one is the longest wait; the bar on each row compares against it (no threshold, no colour).
   // REG-136 (D-210 item 4): only a recorded referral time is "sent"; ED arrival never stands in.
-  const longest = Math.max(0, ...offers.flatMap((movement) => sinceSent(movement.referredAt, now) ?? []));
-  const anySent = offers.some((movement) => movement.referredAt !== undefined);
+  // With no time on the journey, the linked referral's own time is read.
+  const sentAt = (movement: Movement) =>
+    wardAskedAt(
+      movement,
+      referrals.find((referral) => referral.id === movement.referralId),
+    );
+  const longest = Math.max(0, ...offers.flatMap((movement) => sinceSent(sentAt(movement), now) ?? []));
+  const anySent = offers.some((movement) => sentAt(movement) !== undefined);
   const declinedTotal = offers.reduce(
     (sum, movement) =>
       sum +
       movement.declines.filter(
-        (decline) => movement.referredUnitIds.includes(decline.unitId) && !waitlistStands(movement, decline.unitId),
+        (decline) => movement.referredUnitIds.includes(decline.unitId) && !noBedAnswerStands(movement, decline.unitId),
       ).length,
     0,
   );
   // Items 24 and 41 (30 Nov 2026 rulings, C2), words only: when every offer here stands on the
-  // ward's own wait list, the ward has answered them all, so the note says so.
-  const allOnWaitList =
+  // ward's own wait list (or answered "no bed yet"), the ward has answered them all, so the note says so.
+  const allAnswered =
     wardDesk && access.scope.kind === "ward" && offersAwaitingDeskAnswer(offers, access.scope.unitIds).length === 0;
   // Review fix (5 Dec 2026): every ward the desk holds, not only the first, so an offer to any of them
   // gets its Answer button; the drawer answers for the ward the offer awaits.
   const deskUnitIds = wardDesk && access.scope.kind === "ward" ? access.scope.unitIds : [];
   const ownWardId = deskUnitIds[0];
+  const onOwnWaitList = (movement: Movement) => deskUnitIds.some((unitId) => waitlistStands(movement, unitId));
   const awaitingAnswerIds = new Set(offersAwaitingDeskAnswer(offers, deskUnitIds).map((movement) => movement.id));
   const unitToAnswer = (movement: Movement) =>
     movement.referredUnitIds.find((unitId) => deskUnitIds.includes(unitId) && awaitingWardAnswer(movement, unitId));
@@ -136,7 +152,8 @@ export function WardOffersTable({
     const declined = new Set(movement.declines.map((decline) => decline.unitId));
     const toAnswer = movement.referredUnitIds.find((unitId) => !declined.has(unitId));
     const chased = openMeetingAction(movement.meetingActions, "chase_ward");
-    const waited = sinceSent(movement.referredAt, now);
+    const askMore = movementNextStep(movement, now)?.kind === "refer";
+    const waited = sinceSent(sentAt(movement), now);
     const waits = configuration ? movementOfferNoReplyWaits(movement, now, configuration, units) : [];
     const overdue = waits.find((wait) => wait.pastLimit);
     return (
@@ -176,15 +193,19 @@ export function WardOffersTable({
             // Ward wait list (Josh, 9 Nov 2026): a wait list answer keeps the referral live,
             // so it reads as "Wait list", never as a decline.
             const listed = waitlistStands(movement, unitId);
-            const no = declined.has(unitId) && !listed;
-            const ahead = listed ? waitListAhead(movements, unitId, movement.id) : undefined;
+            // R2-7-14: "No suitable bed" with no wait list place is an answer, not a decline.
+            const noBed = noBedWithoutPlaceStands(movement, unitId);
+            const no = declined.has(unitId) && !listed && !noBed;
+            const ahead = listed
+              ? waitListAhead(movements, unitId, movement.id, wardReferralInboxEntries(referrals, unitId))
+              : undefined;
             const wait = waits.find((entry) => entry.unitId === unitId);
             return (
               <span key={unitId} className={styles.answer}>
                 <span className={styles.answerWard}>{wardName(unitId)}</span>
                 <span className={styles.answerWord}>
                   <span className="sr-only">: </span>
-                  {no ? "Declined" : listed ? "Wait list" : "No answer"}
+                  {no ? "Declined" : listed ? "Wait list" : noBed ? "No bed yet" : "No answer"}
                 </span>
                 {wait ? (
                   <span className={styles.answerTime}>
@@ -218,6 +239,16 @@ export function WardOffersTable({
                 >
                   Chased · due {formatInstantWithDay(chased.dueAt, now)}
                 </span>
+              ) : askMore ? (
+                // D-677: every ward asked has wait-listed them, so there is nobody left to chase.
+                <Link
+                  href={movementHref(movement.id)}
+                  className={buttonClass({ variant: "sec", size: "sm", className: styles.offerAction })}
+                  data-testid={`ward-offer-ask-more-${movement.id}`}
+                >
+                  Ask more wards
+                  <span className="sr-only"> for {nameFor(who.formalName, who.umrn)}</span>
+                </Link>
               ) : (
                 <Button
                   variant="sec"
@@ -297,9 +328,13 @@ export function WardOffersTable({
   // first under "To answer", and the ones the ward already put on its wait list follow under a
   // quieter "On your wait list", so the tab, the rail and the rows all count the same 1.
   const toAnswerRows = ownWardId ? offers.filter((movement) => awaitingAnswerIds.has(movement.id)) : [];
-  // D-446: `offers` already holds only this desk's wards' offers, so the rest are its wait list.
-  const waitListRows = ownWardId ? offers.filter((movement) => !awaitingAnswerIds.has(movement.id)) : [];
-  const grouped = ownWardId !== undefined && toAnswerRows.length > 0 && waitListRows.length > 0;
+  // D-446: `offers` already holds only this desk's wards' offers, so the rest are its wait list, less
+  // any it answered with no wait list place (R2-7-14).
+  const answeredRows = ownWardId ? offers.filter((movement) => !awaitingAnswerIds.has(movement.id)) : [];
+  const waitListRows = answeredRows.filter(onOwnWaitList);
+  const noBedRows = answeredRows.filter((movement) => !onOwnWaitList(movement));
+  const grouped =
+    [toAnswerRows, waitListRows, noBedRows].filter((rows) => rows.length > 0).length > 1 && ownWardId !== undefined;
   const columnCount = coordinatorDesk || ownWardId ? 6 : 5;
   return (
     <section className={styles.offers} data-testid="ward-referral-board-ward-offers" aria-labelledby={titleId}>
@@ -325,7 +360,15 @@ export function WardOffersTable({
             </span>
           ) : null}
           <span className={styles.offersNote}>
-            {wardDesk ? (allOnWaitList ? "On your wait list" : "Waiting on your answer") : "Waiting on a ward"}
+            {!wardDesk
+              ? offers.some((movement) => wardsOwingAnswer(movement).length > 0)
+                ? "Waiting on a ward"
+                : "Wait-listed, ask more wards"
+              : !allAnswered
+                ? "Waiting on your answer"
+                : offers.every(onOwnWaitList)
+                  ? "On your wait list"
+                  : "No bed yet"}
           </span>
         </span>
       </h2>
@@ -365,10 +408,18 @@ export function WardOffersTable({
         <tbody>
           {grouped ? (
             <>
-              <OfferGroupRow label="To answer" count={toAnswerRows.length} columns={columnCount} />
+              {toAnswerRows.length > 0 ? (
+                <OfferGroupRow label="To answer" count={toAnswerRows.length} columns={columnCount} />
+              ) : null}
               {toAnswerRows.map(renderRow)}
-              <OfferGroupRow label="On your wait list" count={waitListRows.length} columns={columnCount} quiet />
+              {waitListRows.length > 0 ? (
+                <OfferGroupRow label="On your wait list" count={waitListRows.length} columns={columnCount} quiet />
+              ) : null}
               {waitListRows.map(renderRow)}
+              {noBedRows.length > 0 ? (
+                <OfferGroupRow label="No bed yet" count={noBedRows.length} columns={columnCount} quiet />
+              ) : null}
+              {noBedRows.map(renderRow)}
             </>
           ) : (
             offers.map(renderRow)

@@ -29,7 +29,7 @@ import { OBSERVATION_LEVELS, observationAt } from "@/components/ward-management/
 import { activeSnooze, SNOOZE_REASON_IDS } from "@/components/ward-management/ward-inbox-snooze";
 import { referralState } from "../../src/components/ward-management/ward-referrals";
 import { afterAll, expect } from "vitest";
-import type { AuditDecision } from "../../src/components/ward-management/ward-audit";
+import { boundAudit, type AuditDecision } from "../../src/components/ward-management/ward-audit";
 import { createPreparationProfile } from "../../scripts/ward-flow/test-preparation-profile.mjs";
 
 import {
@@ -649,6 +649,16 @@ function candidatesForMovements(
         admissionId: admission.id,
         actingUnitId: admission.unitId,
         ready: { since: admission.arrivedAt ?? now, reason: "Accommodation / Housing" },
+      }));
+    case "SET_HOLD_UP_CHASE":
+      return state.admissions.map((admission) => ({
+        type,
+        role,
+        now,
+        admissionId: admission.id,
+        actingUnitId: admission.unitId,
+        owner: "social_work",
+        chaseBy: null,
       }));
     case "SET_DISCHARGE_CRITERIA":
       return state.admissions.map((admission) => ({
@@ -1540,6 +1550,8 @@ function candidatesForMovements(
     case "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT":
     // Item 18: Collected names the stay and its ward, nothing else.
     case "MARK_TRANSPORT_COLLECTED":
+    case "CLOSE_TRANSFER_ARRIVAL_CHECK":
+    case "CORRECT_DEPARTURE":
       // One candidate per admission already in `state.admissions`, `actingUnitId` mirroring the
       // admission's own unit — the same discipline `RECORD_LEAVING` above uses, and for the same
       // reason: a mismatched acting unit is refused before the reducer body runs, and a refused
@@ -1860,7 +1872,7 @@ function candidatesForMovements(
           plannedAdmissionId: planned.id,
           reason: planned.reason,
           unitId: planned.unitId,
-          expectedArrivalAt: Math.max(now, planned.expectedArrivalAt),
+          expectedArrivalAt: planned.expectedArrivalAt === null ? null : Math.max(now, planned.expectedArrivalAt),
           expectedStayDays: planned.expectedStayDays,
           legalStatus: planned.legalStatus,
         }));
@@ -1964,6 +1976,10 @@ function candidatesForMovements(
       return [{ type, role, now, unitIds: state.units.slice(0, 2).map((unit) => unit.id) }];
     case "RECORD_OUTAGE_WINDOW":
       return [{ type, role, now, from: now - 120, to: now - 10 }];
+    case "RECORD_OUTAGE_ENTRIES":
+      return state.units
+        .slice(0, 1)
+        .map(({ id }) => ({ type, role, now, unitId: id, actingUnitId: id, item: "moves", answer: "entered" }));
     // Batch 3 items 21 and 23: hand-overs and carer call backs carry ids, times and desks only.
     case "HAND_OVER_ITEM":
       return (state.carerCallbacks ?? [])
@@ -2543,7 +2559,9 @@ export function applyFirstAccepted(
     if (next.rejections.length === state.rejections.length) {
       preparationProfile.count("acceptedTransitions");
       preparationProfile.count(`accepted.${code ?? "unrestricted"}.${supplyDueAt ? "supplied" : "absent"}.${type}`);
-      return { applied: next, event };
+      // The day's copy of the history is held to the shared server's limit, as every live save is
+      // (`boundAudit`), so thousands of steps do not each copy an ever longer list.
+      return { applied: boundAudit(next), event };
     }
     preparationProfile.count("refusedTransitions");
   }
@@ -3393,6 +3411,24 @@ export function runDueAtSweep(supplyDueAt: boolean, codes: readonly string[]): v
       `RECORD_PATIENT_UMRN for Form ${code} was refused: ${umrnAdded.rejections.at(-1)?.reason}`,
     ).toEqual([]);
     accepted.add("RECORD_PATIENT_UMRN");
+    // R2-14-6 (26 Dec 2026): the same person's UMRN corrected by the coordinator.
+    const corrected = umrnAdded.patients.at(-1)!;
+    const identityCorrected = wardFlowReducer(umrnAdded, {
+      type: "CORRECT_PATIENT_IDENTITY",
+      role: "coordinator",
+      now: NOW_ANCHOR,
+      patientId: corrected.id,
+      umrn: "UM900003",
+      givenName: corrected.givenName,
+      familyName: corrected.familyName,
+      dateOfBirth: corrected.dateOfBirth,
+    });
+    expect(
+      identityCorrected.rejections,
+      `CORRECT_PATIENT_IDENTITY for Form ${code} was refused: ${identityCorrected.rejections.at(-1)?.reason}`,
+    ).toEqual([]);
+    accepted.add("CORRECT_PATIENT_IDENTITY");
+    offenders.push(...offendingFormsIn(identityCorrected, `CORRECT_PATIENT_IDENTITY(${code})`));
     offenders.push(...offendingFormsIn(umrnAdded, `RECORD_PATIENT_UMRN(${code})`));
     const readyForHandover = wardFlowReducer(cadAdded, {
       type: "HANDOVER_READY",
@@ -3769,7 +3805,7 @@ export function runDueAtSweep(supplyDueAt: boolean, codes: readonly string[]): v
     // NAMED ward, to copy its bed questions from. The seed has none open, and this sweep's only new
     // referral is the broad RECEIVE_REFERRAL_CANDIDATE, which asks no named ward. Named, not "at most
     // N"; its acceptance is pinned in tests/ward-referral-ask-more-wards.test.ts.
-    const NO_NAMED_WARD_REFERRAL_TO_ASK_FROM = new Set(["ASK_MORE_WARDS"]);
+    const NO_NAMED_WARD_REFERRAL_TO_ASK_FROM = new Set(["ASK_MORE_WARDS", "UNDO_ASK_MORE_WARDS"]);
     const unscoped = ALL_EVENT_TYPES.filter(
       (type) =>
         !MOVEMENT_TARGETED_EVENTS.has(type) &&

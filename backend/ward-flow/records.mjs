@@ -491,6 +491,9 @@ const MAX_COVERED = 200;
 /**
  * The records a command changes (adds, rewrites or removes) or names, by `partKey`, each with its
  * part. Rows kept by position (`index`) are never named.
+ * @param {any} before
+ * @param {any} after
+ * @param {any} event
  */
 function commandRecords(before, after, event) {
   const was = splitWorld(before).parts;
@@ -506,6 +509,12 @@ function commandRecords(before, after, event) {
   for (const [key, part] of now) if (!was.has(key)) records.set(key, part);
   const named = namedValues(event);
   for (const [key, part] of was) if (part.kind !== "index" && named.has(part.recordId)) records.set(key, part);
+  // R2-11-5 (Josh, 26 Dec 2026): leave that starts or changes is a clash for a discharge date on that
+  // stay, though the leave is its own record.
+  if (event?.type === "UPDATE_EXPECTED_DISCHARGE")
+    for (const [key, part] of was)
+      if (part.collection === "leaveBeds" && /** @type {any} */ (part.body)?.admissionId === event.admissionId)
+        records.set(key, part);
   return records;
 }
 

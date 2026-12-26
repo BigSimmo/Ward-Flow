@@ -1,3 +1,5 @@
+import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
+import { WARD_RANG_LABEL, acceptedByPhone } from "@/components/ward-management/ward-rang";
 import {
   clockZoneLabel,
   formatInstant,
@@ -12,7 +14,7 @@ import { MOVEMENT_STAGES } from "@/components/ward-management/ward-model";
 import type { CommunityTreatmentOrder, Patient } from "@/components/ward-management/ward-patients";
 import { activeCommunityTreatmentOrder, patientDisplayName } from "@/components/ward-management/ward-patients";
 import { edById } from "@/components/ward-management/ward-sites";
-import { stageCopy, transportLeg } from "@/components/ward-management/ward-derivations";
+import { stageCopy, transportLeg, transportLegWord } from "@/components/ward-management/ward-derivations";
 import {
   type PatientNowRecord,
   type DocumentRecord,
@@ -23,6 +25,7 @@ import type { Admission } from "@/components/ward-management/ward-admissions";
 import { leavingDestinationLabel } from "@/components/ward-management/community/community-derivations";
 import { movementHasBedHold } from "@/components/ward-management/ward-movement-bed-hold";
 import { originName } from "@/components/ward-management/ward-movement-origin";
+import { noBedWithoutPlaceStands } from "@/components/ward-management/ward-waitlist";
 import { DECLINE_REASON_LABELS, referralQueueOrder } from "@/components/ward-management/ward-referrals";
 import { acceptedWardOf, acceptedWardReferralFor } from "@/components/ward-management/referrals/accepted-ward-referral";
 import { originPlace } from "@/components/ward-management/origin-place";
@@ -199,7 +202,9 @@ function movementVerdict(
     return {
       tone: "good",
       short: "Moving",
-      title: `En route to ${acceptedUnit?.name ?? "receiving unit"}.`,
+      title: movement.transport?.diversion
+        ? `Diverted. ${newDestinationLine(movement.transport.diversion)}.`
+        : `En route to ${acceptedUnit?.name ?? "receiving unit"}.`,
       gates: [],
     };
   if (acceptedUnit) {
@@ -368,12 +373,13 @@ function presentationAnswers(
 ): PatientNowRecord["presentations"][number]["asked"] {
   const ward = (id: string) => units.find((unit) => unit.id === id)?.name ?? id;
   const history = movement.referralAnswerHistory ?? [];
+  const keptOpen = (answer: string) => answer === "waitlisted" || answer === "no_bed";
   const declineFor = (answer: { unitId: string; at: Instant }) =>
     movement.declines.find((decline) => decline.unitId === answer.unitId && decline.at === answer.at);
   // A "no suitable bed" or "bed pulled" answer also leaves a decline entry, but it waitlists and keeps
   // the referral live: it is shown once, as Waitlisted, never as a refusal (Codex review of #1331).
   const answers = movement.declines
-    .filter((d) => !history.some((a) => a.answer === "waitlisted" && a.unitId === d.unitId && a.at === d.at))
+    .filter((d) => !history.some((a) => keptOpen(a.answer) && a.unitId === d.unitId && a.at === d.at))
     .map((decline) => ({
       ward: ward(decline.unitId),
       outcome: "Declined",
@@ -384,8 +390,15 @@ function presentationAnswers(
     if (answer.answer === "declined" && decline) continue;
     answers.push({
       ward: ward(answer.unitId),
-      outcome: answer.answer === "waitlisted" ? "Waitlisted" : answer.answer === "declined" ? "Declined" : "Withdrawn",
-      why: answer.answer === "waitlisted" && decline?.reason ? DECLINE_REASON_LABELS[decline.reason] : "",
+      outcome:
+        answer.answer === "waitlisted"
+          ? "Waitlisted"
+          : answer.answer === "no_bed"
+            ? "No bed yet"
+            : answer.answer === "declined"
+              ? "Declined"
+              : "Withdrawn",
+      why: keptOpen(answer.answer) && decline?.reason ? DECLINE_REASON_LABELS[decline.reason] : "",
     });
   }
   for (const withdrawn of movement.withdrawnReferrals) {
@@ -396,9 +409,18 @@ function presentationAnswers(
     )
       answers.push({ ward: ward(withdrawn.unitId), outcome: "Withdrawn", why: "" });
   }
-  if (movement.acceptedUnitId) answers.push({ ward: ward(movement.acceptedUnitId), outcome: "Accepted", why: "" });
+  if (movement.acceptedUnitId)
+    answers.push({
+      ward: ward(movement.acceptedUnitId),
+      outcome: "Accepted",
+      why: acceptedByPhone(movement) ? WARD_RANG_LABEL : "",
+    });
   for (const id of movement.referredUnitIds)
-    if (id !== movement.acceptedUnitId && !movement.waitlistedUnitIds?.includes(id))
+    if (
+      id !== movement.acceptedUnitId &&
+      !movement.waitlistedUnitIds?.includes(id) &&
+      !noBedWithoutPlaceStands(movement, id)
+    )
       answers.push({ ward: ward(id), outcome: "Referred — awaiting response", why: "" });
   return answers;
 }
@@ -532,7 +554,7 @@ export function resolvePatientNowRecord(
       next: movementNextSteps(movement, acceptedUnit, departed, departureLabel, origin.kind),
       transport: movement.transport
         ? [
-            ["Status", transportLeg(movement.transport) ?? "Booked"],
+            ["Status", transportLegWord(movement.transport) ?? "Booked"],
             ["Provider", movement.transport.provider ?? "Patient transport"],
             ...(movement.transport.cadNumber
               ? [["CAD (dispatch) number", movement.transport.cadNumber] as [string, string]]
@@ -745,7 +767,7 @@ export function resolvePatientNowRecord(
         next: movementNextSteps(activeMovement, acceptedUnit, latestDeparture, departureLabel, origin.kind),
         transport: activeMovement.transport
           ? [
-              ["Status", transportLeg(activeMovement.transport) ?? "Booked"],
+              ["Status", transportLegWord(activeMovement.transport) ?? "Booked"],
               ["Provider", activeMovement.transport.provider ?? "Patient transport"],
               ...(activeMovement.transport.cadNumber
                 ? [["CAD (dispatch) number", activeMovement.transport.cadNumber] as [string, string]]

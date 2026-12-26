@@ -1,14 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  DailyCheckHeroTile,
-  DailyCheckLine,
-  DailyCheckList,
-  markAllLabel,
-} from "@/components/ward-management/delays/daily-check-line";
+import { DailyCheckLine, markAllLabel } from "@/components/ward-management/delays/daily-check-line";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -29,16 +24,6 @@ vi.mock("next/link", () => ({
 }));
 
 const MARK_ALL = /^Mark all (?:\d+ )?checked$/u;
-
-function Laptop() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <DailyCheckHeroTile open={open} onToggle={() => setOpen((current) => !current)} listId="check-list" />
-      <DailyCheckList open={open} listId="check-list" onClose={() => setOpen(false)} />
-    </>
-  );
-}
 
 const inProvider = (node: ReactNode) => <WardFlowProvider initialNow={NOW_ANCHOR}>{node}</WardFlowProvider>;
 
@@ -68,51 +53,7 @@ describe("Daily check: Mark all checked", () => {
 
     const line = screen.getByTestId("ward-missed-check");
     expect(line).toHaveTextContent(`all checked by Bed coordinator at ${formatInstantWithDay(NOW_ANCHOR, NOW_ANCHOR)}`);
-    expect(line).toHaveTextContent(/Missed requests|No ward asked yet/u);
+    expect(line).toHaveTextContent(/Missed requests|No ward asked, over 2 h/u);
     expect(screen.queryByRole("button", { name: MARK_ALL })).toBeNull();
-  });
-
-  it("laptop tile: shows the count in the header, and the list with its tick only once opened", () => {
-    render(inProvider(<Laptop />));
-    const tile = screen.getByTestId("ward-missed-check");
-    expect(tile).toHaveTextContent(/(Missed requests|No ward asked yet)\s*\d+ to check/u);
-    expect(screen.queryByRole("button", { name: MARK_ALL })).toBeNull();
-
-    fireEvent.click(within(tile).getByRole("button", { name: "Show list" }));
-    const list = screen.getByRole("region", { name: /^(Missed requests|No ward asked yet)$/ });
-    fireEvent.click(within(list).getByRole("button", { name: MARK_ALL }));
-
-    expect(list).toHaveTextContent(`Checked by Bed coordinator at ${formatInstantWithDay(NOW_ANCHOR, NOW_ANCHOR)}`);
-    expect(tile).toHaveTextContent("all checked by Bed coordinator");
-    // The tap closes nothing and hides nothing: the people stay listed.
-    expect(within(list).getAllByRole("link").length).toBeGreaterThan(0);
-  });
-
-  it("Reopen undoes a tick made by mistake, on the phone line and the laptop list (D-240)", () => {
-    const phone = render(inProvider(<DailyCheckLine />));
-    fireEvent.click(screen.getByRole("button", { name: "Show list" }));
-    expect(screen.queryByRole("button", { name: "Reopen" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: MARK_ALL }));
-    fireEvent.click(screen.getByRole("button", { name: "Reopen" }));
-    expect(screen.getByRole("button", { name: MARK_ALL })).toBeInTheDocument();
-    expect(screen.getByTestId("ward-missed-check")).not.toHaveTextContent("all checked by");
-    phone.unmount();
-
-    render(inProvider(<Laptop />));
-    fireEvent.click(screen.getByRole("button", { name: "Show list" }));
-    const list = screen.getByRole("region", { name: /^(Missed requests|No ward asked yet)$/ });
-    fireEvent.click(within(list).getByRole("button", { name: MARK_ALL }));
-    fireEvent.click(within(list).getByRole("button", { name: "Reopen" }));
-    expect(list).toHaveTextContent("Not checked today");
-    expect(within(list).getByRole("button", { name: MARK_ALL })).toBeInTheDocument();
-  });
-
-  it("laptop tile: Hide closes the list under the header", () => {
-    render(inProvider(<Laptop />));
-    fireEvent.click(screen.getByRole("button", { name: "Show list" }));
-    const list = screen.getByRole("region", { name: /^(Missed requests|No ward asked yet)$/ });
-    fireEvent.click(within(list).getByRole("button", { name: "Hide" }));
-    expect(screen.queryByRole("region", { name: /^(Missed requests|No ward asked yet)$/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Show list" })).toHaveAttribute("aria-expanded", "false");
   });
 });

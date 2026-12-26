@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
-import { WardPatientWorkspace } from "@/components/ward-management/ward-management-console";
+import { MovementWorkspaceCockpit } from "@/components/ward-management/movements/movement-workspace-cockpit";
 import type { MovementId } from "@/components/ward-management/ward-model";
 import { movementById } from "@/components/ward-management/ward-movements";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -136,7 +136,7 @@ function WardOriginJourney() {
   return journey ? (
     <>
       <WorkspaceTestControls movementId={journey.id} />
-      <WardPatientWorkspace movementId={journey.id} />
+      <MovementWorkspaceCockpit movementId={journey.id} />
     </>
   ) : (
     <button
@@ -208,7 +208,7 @@ function renderWorkspaceWithControls(movementId: MovementId) {
   render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
       <WorkspaceTestControls movementId={movementId} />
-      <WardPatientWorkspace movementId={movementId} />
+      <MovementWorkspaceCockpit movementId={movementId} />
     </WardFlowProvider>,
   );
 }

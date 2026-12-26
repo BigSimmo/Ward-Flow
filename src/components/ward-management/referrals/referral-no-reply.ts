@@ -59,6 +59,8 @@ export function referralNoReplyWaits(
     // A ward or community team answers with accept or decline. A front-door referral to an
     // emergency department is answered by triage, which has its own wait clock on the board.
     if (!isAwaitingAnswer(arm) || arm.destination.kind === "emergency_department") continue;
+    // D-677: a ward that answered with its wait list has replied.
+    if (arm.waitlistedAt !== undefined) continue;
     const askedAt = arm.referredAt ?? referral.raisedAt;
     if (!Number.isFinite(askedAt)) continue;
     const waitedMinutes = Math.max(0, now - askedAt);

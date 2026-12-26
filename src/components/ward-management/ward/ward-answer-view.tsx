@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { WardUnresolvedBody } from "@/components/ward-management/ward-unresolved-body";
 import { ChevronLeft, ChevronRight, ChevronRight as RowChevron, ShieldCheck, UserRound, Info } from "lucide-react";
@@ -97,6 +98,8 @@ export interface WardAnswerViewProps {
    * goes with the last request. Left out, this view raises them. */
   acceptStep?: ReturnType<typeof useUndoableStep>["run"];
   onAcceptAndPull?: (movementId: string, unitId: string, extendedHold: boolean) => void;
+  /** R2-11-7: says when an Accept box opens or closes, for a parent that removes this panel with its last request. */
+  onAcceptOpenChange?: (open: boolean) => void;
 }
 
 /** A decline reason in the one list's wording (D-78); a value off the list shows as written. */
@@ -114,7 +117,13 @@ function declineReasonLabel(reason: DeclineReason): string {
  * Referrals page's answer drawer; the separate Ward answer page went (F69, 26 Dec 2026), and the ward
  * page's hero, Confirm numbers and "This ward's answers" carry its beds, squares and answers.
  */
-export function WardAnswerView({ unitId, initialMovementId, acceptStep, onAcceptAndPull }: WardAnswerViewProps) {
+export function WardAnswerView({
+  unitId,
+  initialMovementId,
+  acceptStep,
+  onAcceptAndPull,
+  onAcceptOpenChange,
+}: WardAnswerViewProps) {
   const [, startTransition] = useTransition();
   const {
     movements,
@@ -241,12 +250,14 @@ export function WardAnswerView({ unitId, initialMovementId, acceptStep, onAccept
               (movement) =>
                 isOpen(movement) && movement.stage === "destination_review" && awaitingWardAnswer(movement, unit.id),
             )
-            .sort((left, right) => left.openedAt - right.openedAt),
+            .sort((left, right) => left.openedAt - right.openedAt || byRecordOrder(left, right)),
     [movements, unit],
   );
   const { awaitingRef, markAccepted } = useAwaitingFocus(incoming);
   const acceptModalMovement = incoming.find((movement) => movement.id === acceptModalFor);
   const acceptModalOpen = acceptModalMovement !== undefined;
+  const acceptOpen = acceptModalOpen || phoneSheet === "accept";
+  useEffect(() => onAcceptOpenChange?.(acceptOpen), [acceptOpen, onAcceptOpenChange]);
   useWardModalFocus(acceptModalOpen, modalRef, () => {
     setAcceptModalFor(undefined);
     openerRef.current?.focus();
@@ -362,7 +373,7 @@ export function WardAnswerView({ unitId, initialMovementId, acceptStep, onAccept
                 ).then(
                   (undone) => {
                     if (!undone || undone.status === "accepted")
-                      triggerToast(undoneToastTitle(waitlisted ? "Waiting list place" : "Decline", who));
+                      triggerToast(undoneToastTitle(waitlisted ? "No bed yet" : "Decline", who));
                     else
                       triggerToast(
                         undone.message ? refusalReasonText(undone.message) : DECLINE_UNDO_NOT_RECORDED,
@@ -840,9 +851,8 @@ export function WardAnswerView({ unitId, initialMovementId, acceptStep, onAccept
                               controls="ward-answer-facts"
                               onClick={() => setShowAllFacts((open) => !open)}
                             >
-                              {showAllFacts
-                                ? "Show fewer"
-                                : `Show all ${activeMovement.gender === activeMovement.sex ? 8 : 9}`}
+                              {/* No figure: beside "8/8 Gates pass" the two read as one count (FE-57). */}
+                              {showAllFacts ? "Show fewer" : "Show all details"}
                             </ShowMoreRow>
                           ) : null}
                           {isPhone ? (

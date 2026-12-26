@@ -169,7 +169,7 @@ function ExecutiveEdsIndex() {
         const next = ED_WAIT_BANDS[position + 1]?.fromMinutes;
         return {
           id: band.label,
-          label: next === undefined ? `${from}h+` : position === 0 ? `<${next / 60}h` : `${from}-${next / 60}h`,
+          label: next === undefined ? `${from} h+` : position === 0 ? `<${next / 60} h` : `${from}-${next / 60} h`,
           value: band.count,
         };
       })}
@@ -241,7 +241,7 @@ function OperationalEdsIndex() {
     const from = band.fromMinutes / 60;
     return {
       id: band.label,
-      label: next === undefined ? `${from}h+` : position === 0 ? `<${next / 60}h` : `${from}-${next / 60}h`,
+      label: next === undefined ? `${from} h+` : position === 0 ? `<${next / 60} h` : `${from}-${next / 60} h`,
       value: departments.reduce((sum, row) => sum + (edWaitBands(movements, row.id, now)[position]?.count ?? 0), 0),
     };
   });

@@ -3,10 +3,13 @@ import {
   SERVICE_META,
   availability,
   buildOnCallDirectory,
+  coverDaysAt,
   hhmm,
+  notConfirmedText,
   numberAt,
   type DirectoryEntry,
 } from "@/components/ward-management/on-call/on-call-directory";
+import { NO_TEAM_CONTACT } from "@/components/ward-management/reference/ward-reference-teams";
 import type { HealthService } from "@/components/ward-management/ward-model";
 
 /**
@@ -24,7 +27,15 @@ function entries(): DirectoryEntry[] {
 
 /** A contact the patient page wants to show, named by what the directory can look it up by. */
 export type CallTarget =
-  | { kind: "ed"; name: string; role: string; siteCode: string; line: "liaison" | "epic" | "registrar" }
+  | {
+      kind: "ed";
+      name: string;
+      role: string;
+      siteCode: string;
+      line: "liaison" | "epic" | "registrar";
+      /** The reader's own ED: left off Who to call, kept in the pack that goes to the ward (D-676). */
+      own?: boolean;
+    }
   | { kind: "ward"; name: string; role: string; unitId: string }
   | { kind: "team"; name: string; role: string }
   | { kind: "bedFlow"; name: string; role: string; service: HealthService | undefined }
@@ -44,6 +55,8 @@ export type CallRow = {
   number: string | null;
   /** "until 17:00", "all day" or "opens 08:30". */
   hours?: string;
+  /** What to say instead of a number, where the place has its own wording (D-759). */
+  missing?: string;
   /** The directory row, for the call action's accessible name. */
   lineLabel?: string;
 };
@@ -94,7 +107,9 @@ function findEntry(target: CallTarget): DirectoryEntry | undefined {
   }
 }
 
-export function callRows(targets: readonly CallTarget[], now: Instant): CallRow[] {
+/** `dayZero` lets a weekend or public holiday say its office hours are not confirmed (D-762). */
+export function callRows(targets: readonly CallTarget[], now: Instant, dayZero: Date | undefined): CallRow[] {
+  const days = coverDaysAt(now, dayZero);
   const minute = minuteOfDay(now);
   return targets.map((target, index) => {
     const entry = findEntry(target);
@@ -104,21 +119,24 @@ export function callRows(targets: readonly CallTarget[], now: Instant): CallRow[
         name: target.name,
         role: target.role,
         number: target.kind === "plain" ? (target.phone ?? null) : null,
+        ...(target.kind === "team" ? { missing: NO_TEAM_CONTACT } : {}),
       };
-    const state = availability(entry, minute);
+    const state = availability(entry, minute, days);
     const hours =
       state.kind === "on"
         ? state.allDay
           ? "Answers all day"
           : `Until ${hhmm(state.until)}`
-        : state.kind === "off" && "opens" in state
+        : state.kind === "off"
           ? `Opens ${hhmm(state.opens)}`
-          : undefined;
+          : state.kind === "unconfirmed"
+            ? notConfirmedText(state.day)
+            : undefined;
     return {
       key: `${index}-${target.name}`,
       name: target.name,
       role: target.role,
-      number: numberAt(entry, minute),
+      number: numberAt(entry, minute, days),
       hours,
       lineLabel: `${entry.name}, ${entry.place}`,
     };

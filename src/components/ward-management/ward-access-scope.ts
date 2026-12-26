@@ -1,3 +1,4 @@
+import { dischargeStillOpen, withTransferArrivals } from "./ward-discharge-still-open";
 import { registrationIsInScope } from "./ward-patient-registration";
 import { communityDischargeCriteria } from "./ward-discharge-criteria";
 import {
@@ -29,6 +30,7 @@ import {
  */
 import { communityTeamOptions } from "@/components/ward-management/referrals/referral-destination-options";
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
+import { communitySenderSentence } from "@/components/ward-management/ward-referral-addressee";
 import { homeTeamHeadsUps, type HomeTeamHeadsUp } from "@/components/ward-management/community/home-team-heads-up";
 import { communityEpisodeTeamsOf } from "@/components/ward-management/patients/community-episode-teams";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
@@ -37,18 +39,9 @@ import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Admission, PlannedAdmission } from "@/components/ward-management/ward-admissions";
 import { TYPED_TEXT_NOT_KEPT } from "@/components/ward-management/ward-flow-demo-storage-constants";
 import { STAGE_TRANSITION_BLOCKERS } from "@/components/ward-management/ward-flow-reducer";
-import type {
-  BedRelease,
-  LeaveBed,
-  Movement,
-  Notice,
-  ReadyCounts,
-  Referral,
-  Unit,
-} from "@/components/ward-management/ward-model";
+import type { BedRelease, LeaveBed, Movement, Notice, Referral, Unit } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
-import { seatReplayOrder, seatStart } from "@/components/ward-management/ward/ward-bed-layout";
-import { readyPartition } from "@/components/ward-management/ward-shared-ready";
+import { withReadyOutOfView, withSeatHistory } from "@/components/ward-management/ward-access-scope-units";
 import {
   edInScope,
   unitInScope,
@@ -57,9 +50,17 @@ import {
   type WardAccessScope,
   accessIsWholeNetwork,
 } from "@/components/ward-management/ward-role-access";
+import { type CommunitySenderCopy, sentOutcome } from "@/components/ward-management/ward-referral-visibility";
 import { NOT_RECORDED_OBSERVATION } from "@/components/ward-management/ward-observation";
 import { WAITLIST_INSTEAD_OF_DECLINE_REASONS } from "@/components/ward-management/ward-legal-clock";
-import { acceptedAddressing, referralState } from "@/components/ward-management/ward-referrals";
+import {
+  acceptedAddressing,
+  edReviewClosedByEd,
+  edStillHoldsPerson,
+  referralState,
+} from "@/components/ward-management/ward-referrals";
+import { referralPersonInEd } from "@/components/ward-management/ward-ed-presence";
+import { WARD_WITHHELD_ID } from "@/components/ward-management/ward-withheld";
 
 // Moved to `ward-access-scope-records.ts` (F-17); re-exported so existing importers keep working.
 export {
@@ -285,7 +286,8 @@ function trimReferral(
   if (
     destinations.length === referral.destinations.length &&
     referral.genderPlacements === undefined &&
-    referral.contactLog === undefined
+    referral.contactLog === undefined &&
+    referral.acceptOverrides === undefined
   )
     return referral;
   const kept = new Set(destinations);
@@ -299,6 +301,11 @@ function trimReferral(
       const unitIds = placement.unitIds.filter((id) => keptUnits.has(id));
       return unitIds.length || (!keepEmpty && !placement.unitIds.length) ? [{ ...placement, unitIds }] : [];
     });
+  // R2-15-06: an override names the ward that accepted, so a desk keeps only its own wards'.
+  if (referral.acceptOverrides)
+    trimmed.acceptOverrides = referral.acceptOverrides.filter(
+      ({ unitId }) => keptUnits.has(unitId) || destinations.some((line) => line.acceptedUnitId === unitId),
+    );
   if (referral.contactLog === undefined) return trimmed;
   const keptTeams = new Set(
     destinations.flatMap((line) =>
@@ -429,6 +436,7 @@ const COLLECTION_FIELDS = [
   "arrivalMode",
   "arrivalDetails",
   "arrivalException",
+  "arrivalTimeCheck",
   "medicalClearance",
   "uploadedForms",
 ] as const satisfies readonly (keyof Movement)[];
@@ -449,7 +457,10 @@ function collectionMovement(
 ): Movement {
   const trimmed: Record<string, unknown> = {
     id: movement.id,
-    originEdId: movement.originEdId,
+    ...(movement.originUnitId === undefined
+      ? { originEdId: movement.originEdId }
+      : { originUnitId: movement.originUnitId }),
+    ...(movement.sendingWardLeftAt === undefined ? {} : { sendingWardLeftAt: movement.sendingWardLeftAt }),
     openedAt: movement.openedAt,
     flaggedUrgent: movement.flaggedUrgent,
     urgency: movement.urgency,
@@ -516,6 +527,8 @@ function countsOnlyMovement(movement: Movement): Movement {
       "id",
       "patientId",
       "originEdId",
+      "originUnitId",
+      "sendingWardLeftAt",
       "openedAt",
       // Item 2 (30 Nov 2026 rulings): without it a scoped count would read the raise time as arrival.
       "edArrivalNotRecorded",
@@ -713,6 +726,7 @@ function countsOnlyAdmission(admission: Admission): Admission {
       "delayedDischargeReason",
       "delayedDischargeOwner",
       "delayedDischargeChaseBy",
+      "endedDischargeDelays",
       "stepDownCandidate",
       // Redacted to counts and tick times below, after grant expansion (#403).
       "dischargeCriteria",
@@ -764,6 +778,7 @@ export function countsOnlyPlannedAdmission(booking: PlannedAdmission): PlannedAd
       "reason",
       "unitId",
       "expectedArrivalAt",
+      "arrivalTimeNotKnown",
       "expectedStayDays",
       "legalStatus",
       "ageBand",
@@ -814,6 +829,7 @@ export function officerJobInService(
     (movement.originEdId !== undefined && places.edService(movement.originEdId) === service) ||
     unitIn(endedJob === undefined ? movement.acceptedUnitId : endedJob.destinationUnitId) ||
     (movement.sourceAdmissionId !== undefined && unitIn(admissionUnits.get(movement.sourceAdmissionId))) ||
+    unitIn(movement.originUnitId) ||
     unitIn(movement.collectionFromUnitId);
 }
 
@@ -945,6 +961,61 @@ function datesOnlyAdmission(admission: Admission): Admission {
   };
 }
 
+/**
+ * REG-174 (Josh: "Dates-only list. They see that the person is in hospital and the dates. No ward or
+ * clinical detail."). A stay the team knows of only because the person lives in its catchment: the
+ * ward and where they left to go stay on the server.
+ */
+function catchmentAdmission(admission: Admission): Admission {
+  return { ...datesOnlyAdmission(admission), unitId: WARD_WITHHELD_ID, leavingDestination: null };
+}
+
+/** The same person's registration without its legal and care planning facts (REG-174). */
+function catchmentPatient(patient: Patient): Patient {
+  const copy = { ...patient };
+  delete copy.legalStatus;
+  delete copy.communityTreatmentOrder;
+  delete copy.carePlans;
+  delete copy.tribunalHearing;
+  delete copy.culturalSupportRequested;
+  delete copy.advanceHealthDirective;
+  delete copy.enduringGuardian;
+  return copy;
+}
+
+/**
+ * D-657 item 3: a journey the community team only sent. It names no ward, so the wards kept beside a
+ * booking, a cancelled job and a turnaround flag go too. `placeId` stays: it is the team that booked.
+ */
+function communitySenderMovement(movement: Movement): Movement {
+  const copy = ownReferredUnits(movement, () => false, false);
+  // An accepted referral's journey is owned by the accepting ward, by name.
+  copy.owner = "The hospital";
+  delete copy.turnaroundPriority;
+  delete copy.collectionFromUnitId;
+  if (copy.transport) {
+    const { cancelledDestinationUnitId: _destination, ...transport } = copy.transport;
+    void _destination;
+    copy.transport = transport;
+    if (transport.bookedBy) {
+      const { unitId: _bookingWard, ...bookedBy } = transport.bookedBy;
+      void _bookingWard;
+      copy.transport.bookedBy = bookedBy;
+    }
+  }
+  return copy;
+}
+
+/**
+ * D-657 item 3: a notice about a referral the community team only sent says what happened, with no
+ * ward and no reason. The stored sentence names both, so it is replaced, never edited down.
+ */
+function communitySenderNotice(notice: Notice): Notice {
+  const { unitId: _ward, ...about } = notice.about;
+  void _ward;
+  return { ...notice, about, sentence: communitySenderSentence(notice.kind, notice.sentence) };
+}
+
 function noticeInScope(notice: Notice, access: WardAccess, places: PlaceLookup): boolean {
   if (notice.to.role !== access.role) return false;
   const placeId = notice.to.placeId;
@@ -965,8 +1036,56 @@ function noticeInScope(notice: Notice, access: WardAccess, places: PlaceLookup):
       return places.unitSiteCode(placeId) === scope.siteCode || places.edSiteCode(placeId) === scope.siteCode;
     case "jobs":
       return true;
+    // A ward TV has no inbox (D-772).
+    case "tv":
+      return false;
   }
 }
+
+/**
+ * Q26 (D-657): a referral as the community team that sent it may read it: what happened and when.
+ * A ward line keeps its state and dates, and loses the ward, its bed, its reasons and its notes. The
+ * outcome is worked out here, because the journey it comes from is trimmed too.
+ */
+function communitySenderReferral(
+  referral: Referral,
+  movements: readonly Movement[],
+  own: OwnLine,
+): CommunitySenderCopy {
+  // The parent copy of a hidden line's reassessments, its placement history and its calls go too.
+  const keptLines = trimReferral(referral, own, true) ?? referral;
+  const copy: CommunitySenderCopy = {
+    ...keptLines,
+    sentOutcome: sentOutcome(referral, movements),
+    destinations: referral.destinations.map((line) => {
+      if (own(line)) return line;
+      const kept = { ...line };
+      for (const key of HIDDEN_FROM_COMMUNITY_SENDER) delete kept[key];
+      if (kept.destination.kind === "psychiatric_ward") {
+        const destination = { ...kept.destination };
+        delete destination.unitId;
+        kept.destination = destination;
+      }
+      return kept;
+    }),
+  };
+  // Ward ids sit in the reassessments and placements of an older copy too, so none is kept.
+  if (!referral.destinations.some(own)) delete copy.genderPlacements;
+  return copy;
+}
+
+type OwnLine = (addressing: Addressing) => boolean;
+
+const HIDDEN_FROM_COMMUNITY_SENDER = [
+  "declineReason",
+  "acceptOverrideReason",
+  "acceptedUnitId",
+  "heldBedNumber",
+  "reassessmentHistory",
+  "reassessmentNote",
+  "commitments",
+  "decidedBy",
+] as const satisfies readonly (keyof Addressing)[];
 
 const KEPT_ON_ED_COPY: readonly string[] = WAITLIST_INSTEAD_OF_DECLINE_REASONS;
 
@@ -1022,96 +1141,6 @@ const WHOLE_OWN_WARD_ROLES: ReadonlySet<WardAccess["role"]> = new Set([
 ]);
 
 /**
- * Josh, 14 Nov 2026 ("all screens align"; Demo-Rules-RV2-17): "Beds ready now" read 24 on the ED,
- * community and Transport desks and 23 on the coordinator's, because those desks are not sent the
- * bed being made ready (a released stay's record) or other desks' named holds and pulls, so the
- * one rule (`readyPartition`) ran on less. Each ward whose records the desk is not sent now carries
- * its partition, worked out here from the whole workspace: seven counts, nothing about a person or
- * a record. The desk's own wards are left to its own records, so its own changes show at once.
- */
-function withReadyOutOfView(
-  units: readonly Unit[],
-  whole: ScopableWorkspace,
-  wholeRecordsSent: (unitId: string) => boolean,
-): readonly Unit[] {
-  const releases = whole.bedReleases;
-  if (releases === undefined) return units;
-  const holds = [...whole.movements, ...whole.referrals];
-  return units.map((unit) => {
-    if (wholeRecordsSent(unit.id)) return unit;
-    const counts = readyPartition(unit, whole.admissions, releases, holds);
-    const staysOnly = readyPartition(unit, whole.admissions, releases, []);
-    // The same object while the counts hold, so a desk's steady lists do not redraw every ward.
-    const before = readyOutOfViewCopies.get(unit);
-    if (
-      before?.readyOutOfView &&
-      before.readyOutOfViewStaysOnly &&
-      sameReadyCounts(before.readyOutOfView, counts) &&
-      sameReadyCounts(before.readyOutOfViewStaysOnly, staysOnly)
-    )
-      return before;
-    const copy = { ...unit, readyOutOfView: counts, readyOutOfViewStaysOnly: staysOnly };
-    readyOutOfViewCopies.set(unit, copy);
-    return copy;
-  });
-}
-
-const readyOutOfViewCopies = new WeakMap<Unit, Unit>();
-
-function sameReadyCounts(a: ReadyCounts, b: ReadyCounts): boolean {
-  return (Object.keys(a) as (keyof ReadyCounts)[]).every((key) => a[key] === b[key]);
-}
-
-/**
- * F-150 (audit G FS-4): a ward's bed numbers come from replaying all its stays (`wardStaySeats`).
- * A desk not sent some of an own ward's stays (a ward desk drops a departed stay after its hand-off
- * window) replayed fewer stays, so Dabakarn's beds 10, 11 and 12 read 12, 10 and 11 on the ward
- * desk. Each own ward now carries those stays as seat history: bed times only, under a stand-in id,
- * so nothing names the stay or the person. The replay breaks a tie on time by id, so each stand-in
- * is the id of the stay it follows in the replay order (or none), then a NUL and its rank: it sorts
- * exactly where the real id would among everything the desk replays.
- */
-function withSeatHistory(
-  units: readonly Unit[],
-  whole: readonly Admission[],
-  sent: readonly Admission[],
-  unitIn: (unitId: string) => boolean,
-): readonly Unit[] {
-  const sentIds = new Set(sent.map((admission) => admission.id));
-  return units.map((unit) => {
-    const stays = whole.filter((stay) => stay.unitId === unit.id && stay.state !== "waitlisted");
-    if (!unitIn(unit.id) || stays.every((stay) => sentIds.has(stay.id))) return unit;
-    // The released pull spans replay as `released:<id>` on every desk (`wardStaySeats`).
-    const order: { start: number; id: string; stay?: Admission }[] = [
-      ...stays.map((stay) => ({ start: seatStart(stay), id: stay.id, stay: sentIds.has(stay.id) ? undefined : stay })),
-      ...(unit.releasedPullSpans ?? []).map((span) => ({ start: span.pulledAt, id: `released:${span.admissionId}` })),
-    ].sort(seatReplayOrder);
-    let before = "";
-    const seatHistoryStays = order.flatMap(({ start, id, stay }, rank) => {
-      if (rank > 0 && order[rank - 1].start !== start) before = "";
-      if (stay === undefined) {
-        before = id;
-        return [];
-      }
-      const { state, pulledAt, arrivedAt, leftAt, bedKind, bedNumber } = stay;
-      return [
-        {
-          id: `${before}\u0000${String(rank).padStart(6, "0")}`,
-          state,
-          pulledAt,
-          arrivedAt,
-          leftAt,
-          // No key for an absent value: the shared state check refuses one set to undefined.
-          ...(bedKind !== undefined && { bedKind }),
-          ...(bedNumber !== undefined && { bedNumber }),
-        },
-      ];
-    });
-    return { ...unit, seatHistoryStays };
-  });
-}
-
-/**
  * The workspace one role at one place may see. Returns the input itself, untouched, for a
  * statewide coordinator, so the whole view costs nothing.
  */
@@ -1149,10 +1178,19 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
   let referrals: Referral[] = [];
   let admissions: Admission[] = [];
   const datesOnlyAdmissionIds = new Set<string>();
+  /** Community only: what was asked OF this team, whose notices keep their full sentence. */
+  let askedOfCommunity: { referralIds: ReadonlySet<string>; movementIds: ReadonlySet<string> } = {
+    referralIds: new Set(),
+    movementIds: new Set(),
+  };
   let communityEdArrivals: HomeTeamHeadsUp[] | undefined;
   let anonymise = false;
   let officer = false;
   let officerAwaitingBooking: number | undefined;
+  // PJ-25: a journey that starts at a ward is that ward's own. One that names its sending stay
+  // follows that stay, so the sending ward loses sight of it when the handoff window ends.
+  const startsIn = (movement: Movement) =>
+    movement.originUnitId !== undefined && movement.sourceAdmissionId === undefined && unitIn(movement.originUnitId);
 
   switch (access.role) {
     case "coordinator":
@@ -1175,6 +1213,7 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
         (movement) =>
           edIn(movement.originEdId) ||
           movementUnitIds(movement).some(unitIn) ||
+          startsIn(movement) ||
           (movement.sourceAdmissionId !== undefined && ownAdmissionIds.has(movement.sourceAdmissionId)) ||
           (movement.referralId !== undefined && ownReferralIds.has(movement.referralId)),
       );
@@ -1210,6 +1249,7 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
           (movement) =>
             edIn(movement.originEdId) ||
             movementUnitIds(movement).some(unitIn) ||
+            startsIn(movement) ||
             (movement.sourceAdmissionId !== undefined && ownAdmissionIds.has(movement.sourceAdmissionId)) ||
             (movement.referralId !== undefined && sentReferralIds.has(movement.referralId)),
         )
@@ -1218,6 +1258,7 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
             movement,
             unitIn,
             edIn(movement.originEdId) ||
+              startsIn(movement) ||
               (movement.sourceAdmissionId !== undefined && ownAdmissionIds.has(movement.sourceAdmissionId)) ||
               (movement.referralId !== undefined && sentReferralIds.has(movement.referralId)),
           ),
@@ -1259,15 +1300,27 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
     }
     case "ward": {
       admissions = workspace.admissions.filter(
-        (admission) => unitIn(admission.unitId) && (admission.leftAt === null || now - admission.leftAt <= wardWindow),
+        (admission) =>
+          unitIn(admission.unitId) &&
+          (admission.leftAt === null ||
+            now - admission.leftAt <= wardWindow ||
+            // R2-3-5, R2-3-6 (Josh): a named row stays until a person closes it.
+            (admission.patientId !== null && dischargeStillOpen(admission, workspace) !== undefined)),
       );
-      const ownAdmissionIds = new Set(admissions.map((admission) => admission.id));
+      // A row kept only until someone closes it (R2-3-5) keeps the stay, not the onward journey: the
+      // sending ward still loses sight of where the person went when the handover window ends.
+      const ownAdmissionIds = new Set(
+        admissions
+          .filter((admission) => admission.leftAt === null || now - admission.leftAt <= wardWindow)
+          .map((admission) => admission.id),
+      );
       const sentReferralIds = new Set(
         workspace.referrals.filter((referral) => referralSentByWard(referral, unitIn)).map((referral) => referral.id),
       );
       movements = workspace.movements.filter((movement) => {
         const touchesWard =
           movementUnitIds(movement).some(unitIn) ||
+          startsIn(movement) ||
           (movement.sourceAdmissionId !== undefined && ownAdmissionIds.has(movement.sourceAdmissionId)) ||
           (movement.referralId !== undefined && sentReferralIds.has(movement.referralId));
         if (!touchesWard) return false;
@@ -1278,7 +1331,8 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
         ownReferredUnits(
           movement,
           unitIn,
-          (movement.sourceAdmissionId !== undefined && ownAdmissionIds.has(movement.sourceAdmissionId)) ||
+          startsIn(movement) ||
+            (movement.sourceAdmissionId !== undefined && ownAdmissionIds.has(movement.sourceAdmissionId)) ||
             (movement.referralId !== undefined && sentReferralIds.has(movement.referralId)),
         ),
       );
@@ -1341,10 +1395,32 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
         const edSite = places.edSiteCode(scope.edId);
         if (edSite) ownEdSiteCodes.add(edSite);
       }
+      // MR-04 (Josh: "An ED sees every referral for people in it"): whoever sent it, while the
+      // person is in this ED. A journey that ended, or a bed they reached, says they have gone.
+      const gone = new Set<string | null | undefined>([
+        ...workspace.movements
+          .filter((movement) => {
+            const outcome = movement.closure?.outcome;
+            return movementEndedAt(movement) !== undefined && outcome !== "did_not_proceed";
+          })
+          .map((movement) => movement.referralId),
+        ...workspace.admissions
+          .filter((admission) => admission.arrivedAt !== null)
+          .map((admission) => admission.referralId),
+      ]);
+      const personHere = (referral: Referral) =>
+        referral.originSiteCode !== undefined &&
+        ownEdSiteCodes.has(referral.originSiteCode) &&
+        referralPersonInEd(referral) &&
+        !gone.has(referral.id) &&
+        referral.destinations.some(
+          (line) => line.withdrawnAt === undefined && (line.state === "queued" || line.state === "accepted"),
+        );
       // An ED sees its own referrals whole: it sent them, so it knows where they went.
       referrals = workspace.referrals.filter(
         (referral) =>
           referralIds.has(referral.id) ||
+          personHere(referral) ||
           (referral.source === "ed_medical" &&
             referral.originSiteCode !== undefined &&
             ownEdSiteCodes.has(referral.originSiteCode) &&
@@ -1353,7 +1429,9 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
             (addressing) =>
               addressing.destination.kind === "emergency_department" &&
               edIn(addressing.destination.edId) &&
-              lineIsCurrent(referral, addressing, now, edWindow),
+              (lineIsCurrent(referral, addressing, now, edWindow) ||
+                // R2-15-07: a person still in this ED with no bed journey never drops off with time.
+                (edReviewClosedByEd(addressing) && edStillHoldsPerson(referral, workspace.movements))),
           ),
       );
       break;
@@ -1361,33 +1439,29 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
     case "community": {
       const teamKey = communityTeamKey(scope.kind === "team" ? scope.teamName : undefined);
       const ownTeam = (name: string | undefined) => teamKey !== "" && communityTeamKey(name) === teamKey;
+      const ownLine: OwnLine = ({ destination }) =>
+        destination.kind === "community_team" && ownTeam(destination.teamName);
       referrals = workspace.referrals.flatMap((referral) => {
         // Only a community referral is the team's own: another source's typed team name grants nothing.
-        if (referral.source === "community" && ownTeam(referral.sendingTeamName)) return [referral];
-        const trimmed = trimReferral(
-          referral,
-          (addressing) => addressing.destination.kind === "community_team" && ownTeam(addressing.destination.teamName),
-        );
+        if (referral.source === "community" && ownTeam(referral.sendingTeamName))
+          return [communitySenderReferral(referral, workspace.movements, ownLine)];
+        const trimmed = trimReferral(referral, ownLine);
         return trimmed ? [trimmed] : [];
       });
       const referralIds = new Set(referrals.map((referral) => referral.id));
-      // Referrals asked of this team. A referral the team only sent shows its stay as ward and
-      // dates only, never the receiving ward's record (review on PR #365).
+      // Referrals asked of this team. A referral the team only sent shows its stay as dates only,
+      // with no ward (D-657), never the receiving ward's record (review on PR #365).
       const askedOfTeam = new Set(
-        referrals
-          .filter((referral) =>
-            referral.destinations.some(
-              (addressing) =>
-                addressing.destination.kind === "community_team" && ownTeam(addressing.destination.teamName),
-            ),
-          )
-          .map((referral) => referral.id),
+        referrals.filter((referral) => referral.destinations.some(ownLine)).map((referral) => referral.id),
       );
-      movements = workspace.movements.filter(
-        (movement) => movement.referralId !== undefined && referralIds.has(movement.referralId),
+      // Q26 (D-657): the journey of a referral the team only sent names no ward and carries no reason.
+      movements = workspace.movements.flatMap((movement) =>
+        movement.referralId === undefined || !referralIds.has(movement.referralId)
+          ? []
+          : [askedOfTeam.has(movement.referralId) ? movement : communitySenderMovement(movement)],
       );
-      // Own team's stays in full, and catchment clients' stays as ward and dates only (round 3,
-      // decision 2) so the team can make the 7 day follow up.
+      // Own team's stays in full, and catchment clients' stays as dates only (round 3, decision 2,
+      // narrowed by REG-174: no ward) so the team can make the 7 day follow up.
       const catchment = new Set(
         workspace.patients.filter((patient) => ownTeam(patient.catchmentCommunityTeam)).map((patient) => patient.id),
       );
@@ -1396,6 +1470,7 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
           .filter((movement) => movement.referralId !== undefined && askedOfTeam.has(movement.referralId))
           .map((movement) => movement.id),
       );
+      askedOfCommunity = { referralIds: askedOfTeam, movementIds: askedMovementIds };
       const movementIds = new Set(movements.map((movement) => movement.id));
       // D-154 (Josh, 11 Nov 2026): the team's patients with an open episode who are in an ED now,
       // as UMRN, ED name and time only. Read from the whole workspace, so the ED stay itself is
@@ -1418,11 +1493,14 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
           return [admission];
         if (
           (admission.referralId !== null && referralIds.has(admission.referralId)) ||
-          (admission.movementId !== null && movementIds.has(admission.movementId)) ||
-          (admission.patientId !== null && catchment.has(admission.patientId))
+          (admission.movementId !== null && movementIds.has(admission.movementId))
         ) {
           datesOnlyAdmissionIds.add(admission.id);
-          return [datesOnlyAdmission(admission)];
+          return [catchmentAdmission(admission)];
+        }
+        if (admission.patientId !== null && catchment.has(admission.patientId)) {
+          datesOnlyAdmissionIds.add(admission.id);
+          return [catchmentAdmission(admission)];
         }
         return [];
       });
@@ -1450,7 +1528,8 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
         collectionMovement(
           movement,
           movement.referralId === undefined ? undefined : referrals.get(movement.referralId),
-          movement.sourceAdmissionId === undefined ? undefined : admissionUnits.get(movement.sourceAdmissionId),
+          movement.originUnitId ??
+            (movement.sourceAdmissionId === undefined ? undefined : admissionUnits.get(movement.sourceAdmissionId)),
           inService,
           unitInService,
         ),
@@ -1555,6 +1634,9 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
     referrals = referrals.map(edReferralCopy);
   }
 
+  // R2-3-6: the receiving ward's stay is not in this copy, so say only that the person arrived.
+  if (!anonymise) admissions = withTransferArrivals(admissions, workspace);
+
   const patientIds = new Set<string>(grantIds);
   for (const movement of movements) if (movement.patientId) patientIds.add(movement.patientId);
   for (const admission of admissions) if (admission.patientId) patientIds.add(admission.patientId);
@@ -1572,10 +1654,30 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
     }
   let patients = workspace.patients.filter((patient) => patientIds.has(patient.id));
   if (officer) patients = patients.map(officerPatient);
+  // REG-174: a person known only through a catchment stay is an identity, with no clinical facts.
+  if (access.role === "community") {
+    const byCatchmentOnly = new Set(
+      admissions.filter((admission) => datesOnlyAdmissionIds.has(admission.id)).map((admission) => admission.patientId),
+    );
+    patients = patients.map((patient) =>
+      byCatchmentOnly.has(patient.id) && !ownPatientIds.has(patient.id) && !grantIds.has(patient.id)
+        ? catchmentPatient(patient)
+        : patient,
+    );
+  }
   if (anonymise) patients = workspace.patients.filter((patient) => patientIds.has(patient.id)).map(anonymousPatient);
 
   let notices = anonymise ? [] : workspace.notices.filter((notice) => noticeInScope(notice, access, places));
   if (access.role === "ed") notices = notices.map(edNoticeCopy);
+  if (access.role === "community") {
+    const asked = askedOfCommunity;
+    notices = notices.map((notice) =>
+      (notice.about.referralId !== undefined && asked.referralIds.has(notice.about.referralId)) ||
+      (notice.about.movementId !== undefined && asked.movementIds.has(notice.about.movementId))
+        ? notice
+        : communitySenderNotice(notice),
+    );
+  }
   // A service's officer hears only about its own service's jobs, including ones since cancelled.
   if (officer) notices = officerNotices(notices, workspace, scope, places);
 

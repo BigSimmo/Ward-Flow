@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import { Badge, Button, DisabledReason, Field, Select, StatusGlyph } from "@/components/wf";
 
 import { movementHref, unitHref } from "../shell/ward-facade";
+import { plannedArrivalText } from "../ward-admissions";
 import { formatInstantWithDay, type Instant } from "../ward-clock";
 import type { WardRecordActor } from "../ward-discharge-records";
 import { useWardFlowSelect } from "../ward-flow-provider";
@@ -269,7 +270,7 @@ export function ClosureTransitionChecklist({ unit, now, actor }: { unit: Unit; n
             >
               <span className={styles.itemHead}>
                 {href ? <Link href={href}>{label}</Link> : <strong>{label}</strong>}
-                {booking ? <span>expected {formatInstantWithDay(booking.expectedArrivalAt, now)}</span> : null}
+                {booking ? <span>expected {plannedArrivalText(booking, now)}</span> : null}
                 {booking ? <span className={styles.line}>(in Planned admissions)</span> : null}
               </span>
               {mark ? (

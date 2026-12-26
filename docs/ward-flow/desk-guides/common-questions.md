@@ -34,7 +34,7 @@ Source: Help, When it is down (`WHEN_IT_IS_DOWN`). Screen: Downtime.
 
 ### Why can't I answer this referral?
 
-> Only the ward itself accepts or declines its referrals. A site bed manager sees them but cannot answer, so ask the ward to answer from its own desk.
+> The ward accepts or declines its own referrals, and the bed coordinator can answer for any ward. A site bed manager sees them but cannot answer, so ask the ward or the coordinator.
 
 Source: Help, screen questions (`screenHelpFor`). Screen: Referrals.
 
@@ -52,7 +52,7 @@ Source: Help, screen questions (`screenHelpFor`). Screen: Movements.
 
 ### How do I change a destination?
 
-> Open Destination on Now to ask other wards or move a pulled bed. If the plan has changed completely, Withdraw referral closes the movement and frees any pulled bed.
+> Open Destination on Now to ask other wards or move a pulled bed. If a bed is no longer needed, Withdraw referral ends the bed search, but only before a ward accepts. After that, use Release bed pull or Step back with recorded reason first.
 
 Source: Help, screen questions (`screenHelpFor`). Screen: Movements.
 
@@ -92,7 +92,7 @@ Source: Help, Transport officer desk guide limits (`DESK_GUIDES.officer`).
 
 ### How do I hand over to the next shift?
 
-> Read Act now first, then what is due before the next handover. Work through Before you sign, then choose Sign off. Use More to print the sheet or present it at the meeting.
+> Read Act now first, then what is due before the next handover. Work through Before you sign, then choose Sign off. Print handover is under Share, and Open on TV shows the sheet at the meeting.
 
 Source: Help, screen questions (`screenHelpFor`). Screen: Handover.
 

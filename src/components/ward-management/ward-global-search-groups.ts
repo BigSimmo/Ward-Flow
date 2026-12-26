@@ -16,7 +16,7 @@ import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search
 import { destinationUnit, stageCopy, type InboxItem } from "@/components/ward-management/ward-derivations";
 import { movementHref, patientHref, unitHref } from "@/components/ward-management/shell/ward-facade";
 import type { Unit } from "@/components/ward-management/ward-model";
-import { formatDateOfBirth, patientListName } from "@/components/ward-management/ward-patients";
+import { formatDateOfBirth, patientGoesBy, patientListName } from "@/components/ward-management/ward-patients";
 import {
   resolveSubjectPatient,
   withUmrnInPlaceOfMovementIds,
@@ -35,6 +35,8 @@ export type SearchResultItem = GlobalSearchPreviewItem & {
   kindLabel: string;
   umrn?: string;
   dateOfBirth?: string;
+  /** The person's recorded preferred name, shown as "Goes by". */
+  goesBy?: string;
   readyBeds?: number;
   siteName?: string;
   /** A movement, referral or ward-stay row's patient UMRN, used only to show its title discreetly on a phone. */
@@ -170,6 +172,7 @@ export function smartSearchGroups(
         meta: `${p.umrn} · born ${formatDateOfBirth(p.dateOfBirth)}`,
         umrn: p.umrn,
         dateOfBirth: p.dateOfBirth,
+        goesBy: patientGoesBy(p),
         href: patientHref(p.id),
       })),
     });
@@ -226,7 +229,7 @@ export function smartSearchGroups(
         kindLabel: "Bed",
         id: `${b.unit.id}:${b.bedNumber}`,
         title: `Bed ${b.bedNumber} · ${b.unit.name}`,
-        meta: b.siteName,
+        meta: b.occupied ? `${b.siteName} · Occupied` : b.siteName,
         href: b.href,
       })),
     });

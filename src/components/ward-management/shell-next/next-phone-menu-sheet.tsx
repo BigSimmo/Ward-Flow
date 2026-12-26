@@ -1,6 +1,6 @@
 "use client";
 
-// Fork of src/components/ward-management/shell/ward-phone-menu-sheet.tsx (shell-next, Josh, 31 Oct 2026):
+// Fork of the retired ward-phone-menu-sheet (removed by SA-20, D-606) (shell-next, Josh, 31 Oct 2026):
 // the phone Menu gains a top block (the desk's capacity card and Activity) passed in as `top`.
 
 import Link from "next/link";
@@ -18,6 +18,7 @@ import {
   LogOut,
   Plus,
   Repeat,
+  RotateCcw,
   Settings,
   UserPlus,
   Wrench,
@@ -33,6 +34,7 @@ import { OperatorSwitcherModal } from "@/components/ward-management/settings/ope
 
 import { useWardDataMode } from "@/components/ward-management/ward-shared-access";
 import { useCanLeaveDemo, useLeaveDemo } from "@/components/ward-management/shell/leave-demo";
+import { useResetDemo } from "@/components/ward-management/demo-reset/ward-reset-demo";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { settingsHref, unitHref } from "@/components/ward-management/shell/ward-facade";
 import { lockNow } from "@/components/ward-management/shell/ward-menu-events";
@@ -66,7 +68,7 @@ import {
   useDeskPersona,
 } from "@/components/ward-management/shell/ward-desk-personas";
 import { useShellPersonaRole } from "@/components/ward-management/settings/persona-sync";
-import type { CountMap, DrawerId, PhoneMenuModel } from "@/components/ward-management/shell/ward-phone-menu";
+import type { CountMap, DrawerId, PhoneMenuModel } from "./next-phone-menu";
 import type { DockOption } from "@/components/ward-management/shell-next/next-phone-menu";
 import { updateBedHref } from "@/components/ward-management/shell-next/update-bed-href";
 import { NEW_CHOICES, NEW_SHEET_DESCRIPTION } from "@/components/ward-management/shell-next/next-new-choices";
@@ -276,6 +278,7 @@ function MoreSection({
         </li>
         <PhoneAppearanceRow />
         <DeskRow onSwitch={onSwitch} onClose={onClose} />
+        <ResetDemoRow onClose={onClose} />
         <SignOutRow />
         <DataModeRow />
       </ul>
@@ -301,6 +304,26 @@ function DataModeRow() {
         <span className={styles.rowLabel}>Data mode: Prototype</span>
         <span className={styles.dataModeDetail}>{dataMode.detail}</span>
       </span>
+    </li>
+  );
+}
+
+/** D-693: Reset demo beside Leave the demo, in demo workspaces only. It asks first, over the Menu. */
+function ResetDemoRow({ onClose }: { onClose: () => void }) {
+  const resetDemo = useResetDemo(onClose);
+  if (!resetDemo.offered) return null;
+  return (
+    <li>
+      <button
+        type="button"
+        className={styles.row}
+        aria-haspopup="dialog"
+        data-testid="ward-phone-menu-reset-demo"
+        onClick={resetDemo.ask}
+      >
+        <RowBody icon={RotateCcw} label="Reset demo" />
+      </button>
+      {resetDemo.confirm}
     </li>
   );
 }
@@ -904,6 +927,7 @@ function EditBarSheet({
         role="group"
         aria-label="Bottom bar spots"
         data-testid="ward-phone-edit-bar-preview"
+        data-leave-free=""
       >
         {current.map((key, index) => {
           const option = key === null ? undefined : byKey.get(key);
@@ -941,7 +965,7 @@ function EditBarSheet({
       <h3 className={styles.createHeading} id="ward-edit-bar-choices">
         {name(selected)} opens
       </h3>
-      <div className={editStyles.barGroups} aria-labelledby="ward-edit-bar-choices">
+      <div className={editStyles.barGroups} data-leave-free="" aria-labelledby="ward-edit-bar-choices">
         {groups.map((group) => (
           <section key={group} className={editStyles.barGroup} aria-label={group}>
             <p className={editStyles.barGroupName}>{group}</p>

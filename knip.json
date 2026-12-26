@@ -6,9 +6,7 @@
         "scripts/**/*.{ts,mjs,cjs}",
         "eslint-rules/**/*.mjs",
         "tests/**/*.{test.ts,dom.test.tsx,spec.ts}",
-        "*.config.{ts,mts,mjs,cjs}!",
-        "src/app/mockups/ward-flow-redesign/_preview/preview-screen-production.tsx!",
-        "src/app/mockups/ward-flow-redesign/_preview/mockup-viewer-live.tsx!"
+        "*.config.{ts,mts,mjs,cjs}!"
       ],
       "project": ["src/**/*.{ts,tsx}!", "scripts/**/*.{ts,mjs,cjs}", "eslint-rules/**/*.mjs"],
       "vitest": {

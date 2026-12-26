@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 
 import { Dialog, SyntheticMark, WindowWord, durMinutes } from "@/components/wf";
+import { useWardsNotLoaded } from "@/components/ward-management/use-wards-not-loaded";
+import { wardsUnknownText } from "@/components/ward-management/ward-not-loaded";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { tvServiceParam } from "@/components/ward-management/bed-meeting/tv-derivations";
@@ -17,6 +19,7 @@ import {
 } from "@/components/ward-management/ward-clock";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { useOptionalRouter } from "@/components/ward-management/ward/ward-screen-helpers";
+import { useLastReceivedAt } from "@/components/ward-management/use-last-received-at";
 import { bedMeetingSheetScope, type BedMeetingSheet } from "./bed-meeting-derivations";
 import { BedMeetingSheetPrintCopy } from "./bed-meeting-sheet";
 
@@ -49,6 +52,8 @@ export function BedMeetingSheetDialog({
   now: number;
 }) {
   const { capacity, short, discharges, ed, delays } = sheet;
+  // BL-23 (D-715): wards that did not load are left out of these figures, and said.
+  const wardsLeftOut = wardsUnknownText(useWardsNotLoaded({ service: sheet.service }).length);
   const flow = useOptionalWardFlowSelect("dayZero");
   const dayZero = flow?.dayZero;
   const canOpen = useCanOpenHref();
@@ -62,8 +67,10 @@ export function BedMeetingSheetDialog({
     dayZero
       ? perthDateText(calendarDateOf(dueAt, dayZero), { day: "numeric", month: "short" })
       : formatInstantWithDay(dueAt, now);
+  // N-36: in an outage the figures are as last received, so the sheet says that time, not the clock.
+  const receivedAt = useLastReceivedAt(now);
   const asAtDay = dayZero
-    ? `, ${perthDateText(calendarDateOf(now, dayZero), { weekday: "long", day: "numeric", month: "long" })}`
+    ? `, ${perthDateText(calendarDateOf(receivedAt, dayZero), { weekday: "long", day: "numeric", month: "long" })}`
     : "";
 
   // D-251: a gap of 0 reads "Enough" with no number, not "Short 0".
@@ -79,6 +86,7 @@ export function BedMeetingSheetDialog({
         `of ${capacity.beds}`,
         `${capacity.pulled} pulled`,
         ...(capacity.pendingPreparation ? [`${capacity.pendingPreparation} being made ready`] : []),
+        ...(wardsLeftOut ? [wardsLeftOut] : []),
       ].join(" · "),
     },
     {
@@ -92,7 +100,15 @@ export function BedMeetingSheetDialog({
       // D11 (friction challenge): one short line, the spare beds and the network note on a second line.
       sub: [
         `${short.waiting} need a bed`,
-        [...(sheet.service === null || sheet.scopeName !== undefined ? [] : ["Network-wide"]), ...spare].join(" · "),
+        [
+          // REG-41: a service desk's gap is over its own wards, so it names the service instead.
+          ...(short.scope
+            ? [short.scope]
+            : sheet.service === null || sheet.scopeName !== undefined
+              ? []
+              : ["Network-wide"]),
+          ...spare,
+        ].join(" · "),
       ],
     },
     {
@@ -121,7 +137,7 @@ export function BedMeetingSheetDialog({
         // The kit's SyntheticMark in the dialog header (shared spec 7).
         <span className={sheetStyles.descRow}>
           <span>
-            As at {formatInstant(now)}
+            As at {formatInstant(receivedAt)}
             {asAtDay}. Same figures as Capacity and the TV view.
           </span>
           <SyntheticMark />

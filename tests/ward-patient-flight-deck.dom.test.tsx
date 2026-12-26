@@ -55,7 +55,7 @@ function referAndAccept(): number {
   fireEvent.click(screen.getByLabelText("Placement checked with the ward"));
   fireEvent.click(refer);
   expect(screen.getByTestId("live-stage")).toHaveTextContent("destination_review");
-  fireEvent.click(screen.getByRole("button", { name: /^Accept at / }));
+  fireEvent.click(screen.getByRole("button", { name: /^Record that .+ said yes/ }));
   expect(screen.getByTestId("live-stage")).toHaveTextContent("accepted_awaiting_bed");
   expect(screen.getByRole("heading", { name: "Receiving ward and transport" })).toHaveFocus();
   return Number(screen.getByTestId("live-bed-count").textContent);
@@ -109,7 +109,7 @@ describe("unified Patient Now clinical flight deck", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mark ready to move, record reason" }));
     expect(screen.getByRole("button", { name: "Record collected" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByRole("button", { name: "Provider accepted job" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Mark en route" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "On the way to collect" }));
     fireEvent.click(screen.getByRole("button", { name: "Record collected" }));
     // Item 5 (30 Nov 2026 rulings): the arrival identity check comes first at collection.
     fireEvent.click(

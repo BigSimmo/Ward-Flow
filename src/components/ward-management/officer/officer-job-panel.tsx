@@ -19,7 +19,7 @@ import {
 } from "@/components/wf";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
-import { transportLeg } from "@/components/ward-management/ward-derivations";
+import { transportLegWord } from "@/components/ward-management/ward-derivations";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { escortBadge } from "@/components/ward-management/ward-model-movement-parts";
 import { UMRN_NOT_SHOWN } from "@/components/ward-management/ward-patient-resolver";
@@ -95,7 +95,7 @@ export function OfficerJobPanel({ job, name, umrn, dob, context, tools, onClose,
     ) : (
       <span key="umrn">{UMRN_NOT_SHOWN}</span>
     ),
-    transport.escortRequired ? <span key="escort">{escortBadge(transport)}</span> : null,
+    <span key="escort">{escortBadge(transport)}</span>,
   ]
     .filter(Boolean)
     .flatMap((part, index) =>
@@ -116,7 +116,9 @@ export function OfficerJobPanel({ job, name, umrn, dob, context, tools, onClose,
       title={name}
       titleId="ward-officer-detail-heading"
       subtitle={<span className={styles.drawerSubtitle}>{subtitle}</span>}
-      tag={<StatusPill tone={LEG_TONE[leg]}>{transportLeg(transport)}</StatusPill>}
+      tag={
+        <StatusPill tone={transport.diversion ? "warning" : LEG_TONE[leg]}>{transportLegWord(transport)}</StatusPill>
+      }
       closeLabel="Close job panel"
       tabs={tabs}
       tab={context.detailTab}

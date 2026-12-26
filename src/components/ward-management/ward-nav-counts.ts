@@ -1,3 +1,4 @@
+import { wardsNotLoaded, wardsUnknownText } from "@/components/ward-management/ward-not-loaded";
 import { BED_RELEASE_BLOCKED_FIGURE_LABEL, isOpen } from "@/components/ward-management/ward-derivations";
 import { SEVERE_CAUSES, delayGroups } from "@/components/ward-management/delays/delays-derivations";
 import { serviceRollup } from "@/components/ward-management/ward-morning-rollup";
@@ -18,17 +19,16 @@ import {
   movementBelongsToService,
   referralBelongsToService,
   unitHealthService,
+  waitingUnderService,
 } from "@/components/ward-management/ward-service-scope";
 import {
   acceptedNotPulled,
   acceptedReferralsAwaitingPull,
-  acceptedWaitingInEd,
 } from "@/components/ward-management/ward-accepted-awaiting-pull";
-import { waitingInEds } from "@/components/ward-management/ward-shared-figures";
 import { readyBedsByWard } from "@/components/ward-management/ward-bed-states";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { referralsAwaitingDecision } from "@/components/ward-management/figures/decision-counts";
-import { referralDeskCount } from "@/components/ward-management/referrals/home-ward-offers";
+import { askedByDeskWards, referralDeskCount } from "@/components/ward-management/referrals/home-ward-offers";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { unitInScope, type WardAccessScope } from "@/components/ward-management/ward-role-access";
 
@@ -80,6 +80,8 @@ export type WardNavCount = {
    * and never prints that 0, which a coordinator would read as "no beds ready".
    */
   unknown?: boolean;
+  /** BL-23 (D-715): wards that did not load, so `value` leaves them out and the words say so. */
+  wardsUnknown?: number;
   /** What the number counts, in words. Becomes part of the link's accessible name. */
   noun: string;
   /**
@@ -107,10 +109,26 @@ export type WardNavCount = {
  * G6: the beds-ready figure and noun for a ready count, in words. A count that is unknown (no wards
  * loaded) reads "Unknown" beside "bed count", never "0 beds ready now".
  */
-export function readyBedsWords(count: Pick<WardNavCount, "value" | "unknown"> | undefined, fallback: number) {
+export function readyBedsWords(
+  count: Pick<WardNavCount, "value" | "unknown" | "wardsUnknown"> | undefined,
+  fallback: number,
+) {
   if (count?.unknown === true) return { figure: "Unknown", noun: "bed count", known: false as const };
   const value = count?.value ?? fallback;
-  return { figure: String(value), noun: `${value === 1 ? "bed" : "beds"} ready now`, known: true as const };
+  const leftOut = wardsUnknownText(count?.wardsUnknown ?? 0);
+  return {
+    figure: String(value),
+    noun: `${value === 1 ? "bed" : "beds"} ready now${leftOut ? `, ${leftOut}` : ""}`,
+    known: true as const,
+  };
+}
+
+/** D-672: a service's own share of the ready beds a figure counts, from the same rows. */
+export function serviceReadyBeds(count: Pick<WardNavCount, "readyWards"> | undefined, service: HealthService): number {
+  return (count?.readyWards ?? []).reduce(
+    (sum, ward) => sum + (unitHealthService(ward.unit) === service ? ward.ready : 0),
+    0,
+  );
 }
 
 /**
@@ -203,9 +221,12 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
     ? movements.filter((movement) => movementBelongsToService(movement, service, units))
     : movements;
 
-  const open = movements.filter(isOpen);
+  // D-674: with a service chosen, the Movements badge counts that service's, as its page leads with.
+  const open = waitingMovements.filter(isOpen);
   // FLOW-1: accepted, bed not pulled, counts beside Home's list (`accepted-awaiting-pull.ts`).
-  const acceptedItems = acceptedReferralsAwaitingPull(referrals, units, movements);
+  const acceptedItems = acceptedReferralsAwaitingPull(referrals, units, movements).filter(
+    (item) => !service || referralBelongsToService(item.referral, service, units),
+  );
   // Item 11 (30 Nov 2026 rulings, R2): with a service chosen, the held-up figure counts that service's
   // wards, as Capacity does. A ward with no recorded service stays in, as `movementBelongsToService` keeps one.
   const serviceUnits = service
@@ -237,6 +258,13 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
     scope?.kind === "site" || scope?.kind === "service" || scope?.kind === "ward" ? wardPlaceLookup(units) : null;
   const placeUnits = places && scope ? units.filter((unit) => unitInScope(scope, unit.id, places)) : units;
   const readyWards = readyBedsByWard(placeUnits, admissions ?? [], bedReleases, [...movements, ...referrals]);
+  // BL-23 (D-715): the desk's own wards that did not load are unknown, never counted as 0 ready.
+  const missing = wardsNotLoaded(sites, units);
+  const missingPlaces = places && missing.length > 0 ? wardPlaceLookup(missing) : null;
+  const wardsUnknown =
+    missingPlaces && scope
+      ? missing.filter((unit) => unitInScope(scope, unit.id, missingPlaces)).length
+      : missing.length;
   // Item 11 (30 Nov 2026 rulings, R2): with a service chosen, the referrals to decide are that
   // service's, as Home's Needs you count filters them (`referralBelongsToService`).
   const queued = referralsAwaitingDecision(
@@ -250,7 +278,8 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
       value: readyWards.reduce((sum, ward) => sum + ward.ready, 0),
       noun: "beds ready now",
       // G6: no wards at all means the ward list has not loaded, not that no bed is ready.
-      ...(units.length === 0 ? { unknown: true } : {}),
+      ...(units.length === 0 || (readyWards.length === 0 && wardsUnknown > 0) ? { unknown: true } : {}),
+      ...(wardsUnknown > 0 ? { wardsUnknown } : {}),
       urgent: false,
       readyWards,
     },
@@ -258,14 +287,7 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
     // Overall review, 20 Oct 2026: the badge is Waiting's own title figure, in its words. The severe
     // causes (Josh, 25 Sept 2026) stay as the Needs you figure, which opens Waiting filtered to them.
     delays: {
-      value:
-        waitingInEds(waitingMovements, now).total +
-        acceptedWaitingInEd(
-          referrals,
-          units,
-          movements,
-          service ? (referral) => referralBelongsToService(referral, service, units) : null,
-        ),
+      value: waitingUnderService(movements, referrals, units, now, service),
       noun: "waiting in ED",
       urgent: false,
       need: { value: severe, noun: "at a time limit or with nowhere to go" },
@@ -296,7 +318,12 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
                     ? { kind: "ed", edId: scope.edId }
                     : { kind: "queue" },
               // The ward and site desks count the whole referral queue (their boards list it unfiltered by service).
-              scope?.kind === "ward" || scope?.kind === "site" ? referralQueueOrder(referrals).length : queued,
+              // PJ-21: a ward's own request to another ward is not its to answer.
+              scope?.kind === "ward"
+                ? referralQueueOrder(referrals).filter((referral) => !askedByDeskWards(referral, scope.unitIds)).length
+                : scope?.kind === "site"
+                  ? referralQueueOrder(referrals).length
+                  : queued,
               movements,
               referrals,
             ),

@@ -1,5 +1,7 @@
 // Registers every reducer slice before the engine runs a command (see ward-flow-reducer-slice-registry.ts).
+import { accessPlaceLabel } from "@/components/ward-management/shell/ward-access-labels";
 import "../../src/components/ward-management/ward-flow-reducer-slices";
+export { planWardDetails } from "./ward-details";
 export { dropDanglingArchived } from "../../src/components/ward-management/ward-archive-links";
 import { commandMetadata } from "../../src/components/ward-management/ward-command-metadata";
 import { projectWardPartialView } from "../../src/components/ward-management/ward-partial-view-projector";
@@ -47,9 +49,11 @@ import {
   accessIsValid,
   accessIsWholeNetwork,
   canBreakGlass,
+  isTvAccess,
   type WardAccess,
   type WardAccessScope,
 } from "../../src/components/ward-management/ward-role-access";
+import { edStillHoldsPerson } from "../../src/components/ward-management/ward-referrals";
 import { deskFor } from "../../src/components/ward-management/ward-desk";
 import { NOT_YOUR_ROLE, UNKNOWN_CHANGE, permit } from "../../src/components/ward-management/ward-permit";
 import { EVENT_ROLE, type WardFlowEvent } from "../../src/components/ward-management/ward-flow-events";
@@ -69,14 +73,41 @@ import {
   governanceSeedEnabled,
   syntheticGovernanceAuditEvents,
 } from "../../src/components/ward-management/ward-governance-seed";
+import { refusedLine } from "../../src/components/ward-management/ward-refused-lines";
 import { stampDesk, stampedRole } from "../../src/components/ward-management/ward-desk-stamp";
 import { withoutDeskStamp } from "../../src/components/ward-management/ward-desk-stamp-shape";
 import { cleanReferralFields } from "../../src/components/ward-management/referrals/referral-text-clean";
+import { wardActedOn } from "../../src/components/ward-management/ward-action-ward";
 import { offlineEntryTime } from "../../src/components/ward-management/ward-offline-entry";
 
 export { checkSyntheticPayload, governanceSeedEnabled, hasFullPatientAccess, syntheticGovernanceAuditEvents };
 
+export { isOnBehalfReason } from "../../src/components/ward-management/ward-on-behalf-reason";
+
 export type SharedWorld = { version: 1; state: WardFlowState; dayZero: string; startedAt: string };
+
+/**
+ * R2-15-04: a refused save for the coordinator's Governance list, stored with the audit row the
+ * refusal already writes. It names the patient by record id and gives the app's own words; it is
+ * never logged.
+ */
+export function refusedSave(
+  world: SharedWorld,
+  supplied: Record<string, unknown>,
+  reason: string,
+  outcome: string,
+  access: WardAccess | null,
+  at: Date,
+) {
+  if (!Object.hasOwn(EVENT_ROLE, supplied.type as string)) return null;
+  const sent = { ...supplied, now: worldNow(world, at) } as WardFlowEvent;
+  return refusedLine(
+    world.state,
+    access ? stampDesk(sent, deskFor(access)) : sent,
+    reason,
+    outcome === "stale" ? "stale" : "denied",
+  );
+}
 
 /** The full world stays on the server; executive desks receive only its reporting contract. */
 export function executiveReport(world: SharedWorld, access: WardAccess, at: Date) {
@@ -593,6 +624,10 @@ export function parseAccess(role: unknown, scope: unknown): WardAccess | null {
           ? { kind: "ward", unitIds: [...(fields.unitIds as string[])] }
           : null;
       break;
+    case "tv":
+      // D-772: one ward's wall TV. A server from before this kind gives such a role nothing.
+      parsed = only("unitId") && text(fields.unitId, 100) ? { kind: "tv", unitId: fields.unitId } : null;
+      break;
     case "ed":
       parsed = only("edId") && text(fields.edId, 100) ? { kind: "ed", edId: fields.edId } : null;
       break;
@@ -708,6 +743,7 @@ export function archivePartialViewForWorld(
   grants: readonly StoredGrant[] = [],
 ) {
   const empty = { version: 1 as const, referrals: [], movements: [] };
+  if (isTvAccess(access)) return empty;
   if ((access.role !== "ward" && access.role !== "bed_manager") || !archived.length) return empty;
   const shown = new Set(
     scopeArchive(world, archived, access, at, grants).map((record) => `${record.collection}\0${record.id}`),
@@ -788,6 +824,8 @@ export function commandRefusal(
 ): string | null {
   const type = supplied.type as WardFlowEvent["type"];
   if (!Object.hasOwn(EVENT_ROLE, type)) return UNKNOWN_CHANGE;
+  // D-772: a ward TV changes nothing (`permit` says the same).
+  if (isTvAccess(access)) return NOT_YOUR_ROLE;
   // The server's desk never switches, so every refusal is final. `permit` also answers, in the
   // server's order, the site feature switch (D-142), the access admin and executive, the
   // demonstration controls and the outage record (D-142) before the role. The whole network is asked
@@ -925,6 +963,11 @@ export function revokeRefusal(
   });
 }
 
+/** The place a desk works, in the words the screens use: a phone alert names the desk it is for (R2-24-4). */
+export function deskPlace(world: SharedWorld, access: WardAccess): string {
+  return accessPlaceLabel(access, validWorld(world) ? world.state.units : []);
+}
+
 /** Who hears phone alerts by role (feature 10). One list, in the access admin's rules. */
 export { PUSH_ROLES };
 
@@ -934,7 +977,7 @@ export { PUSH_ROLES };
  * rows only (D-80).
  */
 export function scopedActNowAlerts(world: SharedWorld, access: WardAccess, at: Date): PushAlert[] {
-  if (!validWorld(world) || !PUSH_ROLES.includes(access.role)) return [];
+  if (!validWorld(world) || !PUSH_ROLES.includes(access.role) || isTvAccess(access)) return [];
   const heard: PushAlert["kind"] =
     access.role === "officer" ? "job" : access.role === "community" ? "community" : "act-now";
   let alertWorld = accessIsWholeNetwork(access) ? world : scopeWorld(world, access, at);
@@ -1014,7 +1057,8 @@ export const BREAK_GLASS_SHIFT_HOURS = CLINICAL_VALUES.breakGlassShift.value;
 export const BREAK_GLASS_NOT_OPENED = "That record cannot be opened outside your care from here.";
 
 export function breakGlassRefusal(world: SharedWorld, access: WardAccess, patientId: unknown, at: Date): string | null {
-  if (!canBreakGlass(access.role)) return "Opening a record outside your care is not part of your role.";
+  if (!canBreakGlass(access.role) || isTvAccess(access))
+    return "Opening a record outside your care is not part of your role.";
   if (typeof patientId !== "string" || !world.state.patients.some((patient) => patient.id === patientId))
     return BREAK_GLASS_NOT_OPENED;
   const { state, scoped } = scopeWardFlowState(world.state, access, {
@@ -1029,7 +1073,8 @@ export function breakGlassRefusal(world: SharedWorld, access: WardAccess, patien
     state.referrals.some(
       (referral) =>
         referral.patientId === patientId &&
-        referral.destinations.some((line) => line.state === "queued" && line.withdrawnAt === undefined),
+        (referral.destinations.some((line) => line.state === "queued" && line.withdrawnAt === undefined) ||
+          edStillHoldsPerson(referral, state.movements)),
     ) ||
     state.admissions.some(
       (admission) =>
@@ -1146,6 +1191,8 @@ export function applyCommand(
       // A plain key (undefined when not offline) keeps every `changes` shape one object literal, so
       // `changes.facts` stays readable on the shared result; JSON storage drops the undefined key.
       enteredOffline: enteredOffline ?? undefined,
+      // D-706: the ward this action was for, read by that ward's Activity (`desk-audit.mjs`).
+      wardUnitId: wardActedOn(world.state, event),
     },
     reason: null,
     partly,
@@ -1248,7 +1295,12 @@ export function actNowAlerts(world: SharedWorld, at: Date): PushAlert[] {
   }
   // D-76: a community journey has no ED, so its referring location names the site.
   const origins = new Map<string, string | undefined>(
-    state.movements.map((movement) => [movement.id, movement.originEdId ?? movement.originCommunity?.siteCode]),
+    state.movements.map((movement) => [
+      movement.id,
+      movement.originEdId ??
+        movement.originCommunity?.siteCode ??
+        state.units.find((unit) => unit.id === movement.originUnitId)?.siteCode,
+    ]),
   );
   const siteOf = (movementId: string | undefined) => {
     const origin = movementId === undefined ? undefined : origins.get(movementId);

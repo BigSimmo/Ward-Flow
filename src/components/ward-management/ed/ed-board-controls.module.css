@@ -52,7 +52,7 @@
   width: 100%;
   padding: 4px 7px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--wf-r-xs);
   background: var(--surface-2);
   color: var(--muted);
   min-height: 28px;
@@ -149,7 +149,7 @@
   margin: 0 6px 6px;
   padding: 0 10px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--wf-r-xs);
   background: var(--surface-2);
   color: var(--ink);
 }
@@ -409,7 +409,7 @@ input.planInput {
   width: 32px;
   height: 32px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--wf-r-sm);
   background: var(--surface);
   color: var(--muted);
   cursor: pointer;
@@ -465,7 +465,7 @@ input.planInput {
 .dialog footer button {
   height: 36px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--wf-r-sm);
   padding: 0 12px;
   background: var(--surface-2);
   color: var(--ink);

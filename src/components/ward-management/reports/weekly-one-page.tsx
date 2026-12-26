@@ -59,11 +59,27 @@ export function weekChange(value: string, last: string | undefined, unit?: strin
   };
 }
 
+/**
+ * N-40: while this week is still running, last week's figure stands alone as a full week. Part of a
+ * week is never compared with seven days, so there is no direction and no change word.
+ */
+function fullLastWeek(last: string | undefined, unit?: string): WeekChange {
+  if (last === undefined) return { direction: "none", words: "No earlier week" };
+  const amount = asNumber(last);
+  const suffix = unit === "days" && amount !== null ? ` ${amount === 1 ? "day" : "days"}` : "";
+  return { direction: "none", words: `Last full week ${last}${suffix}` };
+}
+
 /** The five printed figures. A held-back or unknown count prints as a dash, never a guess. */
 export function onePageFigures(input: {
+  /** N-40: this week has not ended, so last week's figure is shown without a comparison. */
+  readonly unfinished?: boolean;
   readonly hoursText: string;
   readonly edWaits: number | string;
-  readonly outOfAreaDays: number;
+  /** `null` when nobody's travel time is recorded (R2-40-04). */
+  readonly outOfAreaDays: number | null;
+  /** "3 people", or undefined when every travel time is recorded or the count is held back. */
+  readonly outOfAreaNotRecorded?: string;
   readonly delayedDays: number | string;
   readonly delayedUnknown: boolean;
   readonly occupancy: string;
@@ -77,11 +93,16 @@ export function onePageFigures(input: {
     readonly occupancy: string;
     readonly declined?: number | string;
   };
+  /** REG-299: "3 waiting over 24 h now", so a week with no new long wait never hides the ones still going. */
+  readonly waitingNow?: string;
 }): readonly OnePageFigure[] {
   const { last } = input;
   const figure = (entry: Omit<OnePageFigure, "change">): OnePageFigure => ({
     ...entry,
-    change: weekChange(entry.value, entry.last, entry.unit),
+    // "days" is said even when this week's own figure is held back, as last week's was counted in days.
+    change: input.unfinished
+      ? fullLastWeek(entry.last, entry.id === "delayed" ? "days" : entry.unit)
+      : weekChange(entry.value, entry.last, entry.unit),
   });
   return [
     figure({
@@ -89,15 +110,18 @@ export function onePageFigures(input: {
       label: "New ED waits",
       value: count(input.edWaits),
       last: last && count(last.edWaits),
-      sentence: `People whose wait in ED passed ${input.hoursText} this week.`,
+      sentence: `People whose wait in ED passed ${input.hoursText} this week${input.waitingNow ? `, ${input.waitingNow}` : ""}.`,
     }),
     figure({
       id: "out-of-area",
       label: "Out of area",
-      value: count(input.outOfAreaDays),
-      unit: "days",
+      value: input.outOfAreaDays === null ? "Not recorded" : count(input.outOfAreaDays),
+      unit: input.outOfAreaDays === null ? undefined : "days",
       last: last && count(last.outOfAreaDays),
-      sentence: "Bed days used by people placed outside their area.",
+      sentence:
+        input.outOfAreaDays === null
+          ? `Travel time not recorded${input.outOfAreaNotRecorded ? ` for ${input.outOfAreaNotRecorded}` : ""}.`
+          : `Bed days used by people placed outside their area${input.outOfAreaNotRecorded ? `, ${input.outOfAreaNotRecorded} not recorded` : ""}.`,
     }),
     figure({
       id: "delayed",

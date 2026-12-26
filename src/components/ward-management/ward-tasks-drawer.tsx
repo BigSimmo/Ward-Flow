@@ -34,7 +34,7 @@ import { currentLegalPosition } from "@/components/ward-management/ward-legal-fo
 import { callRows, type CallRow, type CallTarget } from "./patients/patient-call-list";
 import { edHealthService } from "./ward-service-scope";
 import { resolveSubjectPatient } from "./ward-patient-resolver";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { edById } from "./ward-sites";
 import { stageCopy } from "./ward-derivations";
 import type { Admission } from "./ward-admissions";
@@ -76,9 +76,15 @@ import { useDirtyStateGuard } from "./use-dirty-state-guard";
 import { DISCARD_ESCALATION, useEscalationDiscard } from "./use-escalation-discard";
 import { AcknowledgeVisibleButton, acknowledgeVisibleRow, useHeldAcknowledgements } from "./tasks-acknowledge-visible";
 
+import { SpelledCodes } from "./ward-abbreviations";
 import styles from "./ward-tasks-drawer.module.css";
 import { AlertKindGroupRow, groupByTitle } from "./ward-tasks-drawer-group";
-import { originName, originSiteCode } from "@/components/ward-management/ward-movement-origin";
+import {
+  originName,
+  originSiteCode,
+  sendingWardName,
+  sendingWardService,
+} from "@/components/ward-management/ward-movement-origin";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 type WardTasksDrawerProps = {
@@ -152,7 +158,7 @@ const isTasksDrawerLink = (anchor: HTMLAnchorElement) => anchor.closest("[data-w
 /** Ops-6 (remaining-pages audit, 13 Oct 2026): each escalation pick with the number that answers now, from the
  * On-call directory for the patient's service. Every number is a mock. */
 function escalationTargets(movement: Movement): CallTarget[] {
-  const service = edHealthService(movement.originEdId);
+  const service = edHealthService(movement.originEdId) ?? sendingWardService(movement);
   return [
     {
       kind: "consultant",
@@ -183,6 +189,9 @@ function contactTargets(item: InboxItem, movement: Movement, units: readonly Uni
       line: "liaison",
     });
   }
+  const sendingWard = sendingWardName(movement);
+  if (sendingWard && movement.originUnitId)
+    targets.push({ kind: "ward", name: sendingWard, role: "Nurse in charge", unitId: movement.originUnitId });
   const ward = movement.acceptedUnitId
     ? units?.find((candidate) => candidate.id === movement.acceptedUnitId)
     : undefined;
@@ -431,7 +440,7 @@ export function WardTasksDrawer({
           <span>{row.role}</span>
         </span>
         <span className={styles.callNumber}>
-          {row.number ? <b className={styles.mono}>{row.number}</b> : <span>No line recorded</span>}
+          {row.number ? <b className={styles.mono}>{row.number}</b> : <span>{row.missing ?? "No line recorded"}</span>}
           {row.hours ? <span>{row.hours}</span> : null}
         </span>
       </li>
@@ -678,7 +687,7 @@ export function WardTasksDrawer({
 
   function renderContacts(item: InboxItem, movement?: Movement) {
     if (contacting !== item.id || !movement) return null;
-    const rows = callRows(contactTargets(item, movement, records?.units), now);
+    const rows = callRows(contactTargets(item, movement, records?.units), now, dayZero);
     return (
       <div className={styles.escalationForm} data-ward-task-contacts data-testid={`ward-task-contacts-${item.id}`}>
         <ul className={styles.callList} aria-label="Who to call, synthetic numbers">
@@ -764,7 +773,7 @@ export function WardTasksDrawer({
         </div>
         {/* Ops-6: each pick's number. Nothing is recorded until Record escalation is pressed. */}
         <ul className={styles.callList} aria-label="Escalation contacts, synthetic numbers">
-          {callRows(escalationTargets(movement), now).map((row) => renderCallRow(row))}
+          {callRows(escalationTargets(movement), now, dayZero).map((row) => renderCallRow(row))}
         </ul>
         {escalationSave.error ? (
           <p className={styles.escalationNote} role="alert">
@@ -938,7 +947,9 @@ export function WardTasksDrawer({
 
         {isExpanded ? (
           <div className={styles.rowDetail}>
-            <p className={styles.detailLine}>{detail}</p>
+            <p className={styles.detailLine}>
+              <SpelledCodes text={detail} />
+            </p>
             {movement ? (
               <p className={styles.detailMeta}>
                 <Clock aria-hidden="true" />
@@ -1088,6 +1099,7 @@ export function WardTasksDrawer({
       ) : null}
       <aside
         ref={drawerRef}
+        data-own-leave=""
         className={styles.drawer}
         role={withBackdrop ? "dialog" : "complementary"}
         aria-modal={withBackdrop ? "true" : undefined}
@@ -1306,7 +1318,15 @@ export function WardTasksDrawer({
                 {snoozedItems.map((item) => {
                   const entry = activeSnooze(snoozes?.[item.id], now, item.since);
                   const movement = records?.movements.find((row) => row.id === item.movementId);
-                  const patient = records ? resolveSubjectPatient(movement, records) : undefined;
+                  const patient = records
+                    ? resolveSubjectPatient(
+                        movement ??
+                          stayOf(item) ??
+                          item.plannedAdmission ??
+                          (item.personId ? { id: "", patientId: item.personId } : undefined),
+                        records,
+                      )
+                    : undefined;
                   return (
                     <li
                       key={item.id}

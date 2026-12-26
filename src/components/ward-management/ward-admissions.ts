@@ -1,5 +1,7 @@
+import type { TransferArrival } from "@/components/ward-management/ward-discharge-still-open";
 import type { BedMeetingAction } from "./bed-meeting/bed-meeting-actions";
 import type { CareJourney } from "./ward-care-journey";
+import type { DepartureCorrection } from "./ward-corrections";
 import type { DischargeDateTrail } from "./ward-discharge-date-trail";
 import type { DischargeChecks, FollowUpReply } from "./ward-discharge-checklist";
 import {
@@ -9,7 +11,13 @@ import {
   type OverrideReason,
 } from "@/components/ward-management/ward-change-reasons";
 import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "@/components/ward-management/ward-flow-roles";
-import { dayOf, type Instant, isTimePassed, MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
+import {
+  dayOf,
+  formatInstantWithDay,
+  type Instant,
+  isTimePassed,
+  MINUTES_PER_DAY,
+} from "@/components/ward-management/ward-clock";
 import type { TentativeDiagnosisBlock } from "@/components/ward-management/ward-diagnosis";
 import {
   observationStaff,
@@ -406,8 +414,6 @@ export const PULL_RELEASE_REASONS = [
   "Admission declined",
   "Pulled in error",
 ] as const;
-export type PullReleaseReason = (typeof PULL_RELEASE_REASONS)[number];
-
 /**
  * The permitted values for `dischargeDateSetBy` and `dischargeConfirmedBy` — the ward's own role,
  * one spelling, and the field's entire runtime vocabulary.
@@ -847,6 +853,10 @@ export type Admission = {
    * a name or typed text. Absent on every other stay and on older saves.
    */
   waitingForTransport?: { readonly since: Instant; readonly by: WardFlowRole };
+  /** R2-3-6: how a move to another ward was settled. Absent while no arrival is recorded. See `ward-discharge-still-open`. */
+  transferArrival?: TransferArrival;
+  /** R2-14-7: departures recorded in error and put back, kept and marked Corrected. */
+  departureCorrections?: DepartureCorrection[];
   /**
    * WHETHER ANYBODY ARRANGED FOLLOW-UP, AND WHETHER ANYBODY SAID.
    *
@@ -888,6 +898,16 @@ export type Admission = {
   delayedDischargeOwner?: DelayOwner | null;
   /** D-333 item 2: the Perth midnight of the day to chase it by. Absent when not set. */
   delayedDischargeChaseBy?: Instant | null;
+  /**
+   * FE-68 (D-707): each clinically ready delay that ended because its hold-up was cleared, oldest
+   * first, so the days already lost keep their reason in the counts. Times and a listed reason only.
+   * Absent until the first.
+   */
+  endedDischargeDelays?: Array<{
+    readonly since: Instant;
+    readonly endedAt: Instant;
+    readonly reason: DelayedDischargeReason;
+  }>;
   /** Criteria led discharge (D-60): set by the treating psychiatrist for a voluntary patient only. */
   dischargeCriteria?: DischargeCriteriaRecord | null;
   /**
@@ -929,6 +949,7 @@ const ADMISSION_FIELD_PRESENCE: Record<keyof Admission, true> = {
   delayedDischargeReason: true,
   delayedDischargeOwner: true,
   delayedDischargeChaseBy: true,
+  endedDischargeDelays: true,
   dischargeCriteria: true,
   stepDownCandidate: true,
   state: true,
@@ -952,6 +973,8 @@ const ADMISSION_FIELD_PRESENCE: Record<keyof Admission, true> = {
   leavingDestination: true,
   leftAt: true,
   waitingForTransport: true,
+  transferArrival: true,
+  departureCorrections: true,
   followUp: true,
   careJourney: true,
   dischargeChecks: true,
@@ -1344,10 +1367,17 @@ export type PlannedAdmission = {
   reason: PlannedAdmissionReason;
   /** Target ward. Its health service is the ward's site's service. */
   unitId: string;
-  /** Expected arrival: the day and the clock time together. */
-  expectedArrivalAt: Instant;
-  /** Expected length of stay in whole days, as the booking ward gave it. */
-  expectedStayDays: number;
+  /**
+   * Expected arrival: the day and the clock time together. `null` when the day is not known yet
+   * (D-701). With `arrivalTimeNotKnown`, only the day is real: this is the start of that day, and
+   * no clock time may be shown or counted from it. Read it through `plannedArrivalExactAt`,
+   * `plannedArrivalDueAt` and `plannedArrivalText`.
+   */
+  expectedArrivalAt: Instant | null;
+  /** D-701: the day is known and the clock time is not. Absent on every booking with a time. */
+  arrivalTimeNotKnown?: true;
+  /** Expected length of stay in whole days, as the booking ward gave it; `null` when not known yet. */
+  expectedStayDays: number | null;
   legalStatus: LegalStatus;
   /**
    * The age group the booking was made for, read by the cohort gate at arrival. For a linked
@@ -1389,5 +1419,63 @@ export type PlannedAdmissionAuthorisationOverride = {
 
 /** Booked, and its expected arrival has passed without the arrival being recorded. */
 export function plannedAdmissionIsOverdue(planned: PlannedAdmission, now: Instant): boolean {
-  return planned.state === "booked" && isTimePassed(planned.expectedArrivalAt, now);
+  return planned.state === "booked" && isTimePassed(plannedArrivalDueAt(planned), now);
+}
+
+type PlannedArrival = Pick<PlannedAdmission, "expectedArrivalAt" | "arrivalTimeNotKnown">;
+
+/** The recorded arrival time, or `null` when the day or the clock time is not known yet (D-701). */
+export function plannedArrivalExactAt(planned: PlannedArrival): Instant | null {
+  return planned.arrivalTimeNotKnown ? null : planned.expectedArrivalAt;
+}
+
+/**
+ * The latest the person is expected: the recorded time, the last minute of the day when only the day
+ * is known, or `null` when the day is not known (so the booking is never late).
+ */
+export function plannedArrivalDueAt(planned: PlannedArrival): Instant | null {
+  if (planned.expectedArrivalAt === null || !planned.arrivalTimeNotKnown) return planned.expectedArrivalAt;
+  return (dayOf(planned.expectedArrivalAt) + 1) * MINUTES_PER_DAY - 1;
+}
+
+/** "10:00 am tomorrow", "tomorrow, time not known yet" or "day and time not known yet". */
+export function plannedArrivalText(planned: PlannedArrival, now: Instant): string {
+  if (planned.expectedArrivalAt === null) return "day and time not known yet";
+  if (!planned.arrivalTimeNotKnown) return formatInstantWithDay(planned.expectedArrivalAt, now);
+  return `${plannedArrivalDayWord(planned.expectedArrivalAt, now)}, time not known yet`;
+}
+
+/** `plannedArrivalText` at the start of a line: "Day and time not known yet". */
+export function plannedArrivalLabel(planned: PlannedArrival, now: Instant): string {
+  const text = plannedArrivalText(planned, now);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function plannedArrivalDayWord(at: Instant, now: Instant): string {
+  const days = dayOf(at) - dayOf(now);
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  if (days === -1) return "yesterday";
+  return days < 0 ? `${-days} days ago` : `in ${days} days`;
+}
+
+/** Soonest first; a booking whose day is not known goes last. */
+export function byPlannedArrival(a: PlannedAdmission, b: PlannedAdmission): number {
+  const due = (planned: PlannedAdmission) => plannedArrivalDueAt(planned) ?? Number.POSITIVE_INFINITY;
+  const [left, right] = [due(a), due(b)];
+  return left === right ? a.id.localeCompare(b.id) : left - right;
+}
+
+/** D-701: what a forecast says about bookings it cannot place in time; null when it leaves none out. */
+export function bookingsNotTimedNote(count: number): string | null {
+  if (count === 0) return null;
+  return count === 1
+    ? "1 booked admission is left out: its arrival day or time is not known yet."
+    : `${count} booked admissions are left out: their arrival day or time is not known yet.`;
+}
+
+/** "7 days", "1 day" or "stay not known yet". */
+export function plannedStayText(days: number | null): string {
+  if (days === null) return "stay not known yet";
+  return `${days} ${days === 1 ? "day" : "days"}`;
 }

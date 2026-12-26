@@ -26,9 +26,7 @@ import {
   Frac,
   GroupHead,
   Hero,
-  OccupancyRing,
   SinceYouLooked,
-  StepsDots,
   WardCapacityRow,
   registerWfBandHero,
 } from "@/components/wf";
@@ -72,41 +70,6 @@ describe("Frac and StepsDots", () => {
     render(<Frac done={7} total={9} label="checks done" />);
     expect(screen.getByTestId("wf-frac")).toHaveTextContent("7/9");
     expect(screen.getByText("7 of 9 checks done")).toBeInTheDocument();
-  });
-
-  it("draws one dot per leg and names the progress", () => {
-    render(<StepsDots steps={["done", "done", "now", "todo"]} label="Transfer legs" />);
-    const dots = screen.getByRole("img", { name: "Transfer legs: 2 of 4 done, step 3 under way" });
-    expect(dots.querySelectorAll("i")).toHaveLength(4);
-  });
-});
-
-describe("OccupancyRing", () => {
-  it("says at risk at or over the alert line, with the figure to one decimal", () => {
-    render(<OccupancyRing percent={90.34} alertAt={90} scope="Statewide" />);
-    const ring = screen.getByTestId("wf-occupancy-ring");
-    expect(ring).toHaveAccessibleName("Statewide 90% of beds occupied. Alert line 90%. At risk, over 90%.");
-  });
-
-  it("tests the whole percent it shows, so 84.6% reads 85% and at risk (D-122, extending D-109)", () => {
-    render(<OccupancyRing percent={84.6} alertAt={85} scope="Statewide" />);
-    expect(screen.getByTestId("wf-occupancy-ring")).toHaveAccessibleName(
-      "Statewide 85% of beds occupied. Alert line 85%. At risk, over 85%.",
-    );
-  });
-
-  it("stays under the line when the whole percent shown is under it", () => {
-    render(<OccupancyRing percent={84.4} alertAt={85} scope="Statewide" />);
-    expect(screen.getByTestId("wf-occupancy-ring")).toHaveAccessibleName(
-      "Statewide 84% of beds occupied. Alert line 85%. Under the 85% line.",
-    );
-  });
-
-  it("says Not recorded rather than drawing a value it does not hold", () => {
-    render(<OccupancyRing percent={null} alertAt={85} scope="East Metro" />);
-    expect(screen.getByTestId("wf-occupancy-ring")).toHaveAccessibleName(
-      "East Metro occupancy not recorded. Alert line 85%. Not recorded.",
-    );
   });
 });
 

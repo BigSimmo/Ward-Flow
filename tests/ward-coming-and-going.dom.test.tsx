@@ -107,9 +107,7 @@ describe("Coming and going (wave 4)", () => {
     expect(within(part).queryByRole("heading", { name: /Expected to leave/u })).toBeNull();
     expect(part).toHaveTextContent("Bed 07 freed 07:42.");
     expect(part).not.toHaveTextContent("None still due today.");
-    expect(screen.getByTestId("ward-tomorrow-line")).toHaveTextContent(
-      "Tomorrow 1 short · range 1 short to 2 spare · From ward dates",
-    );
+    expect(screen.getByTestId("ward-tomorrow-line")).toHaveTextContent("Tomorrow 1 short to 2 spare · From ward dates");
     expect(within(part).getByRole("button", { name: "All discharges · 11 open" })).toBeInTheDocument();
 
     const pull = within(part).getByRole("button", { name: "Pull the bed Pellingworth, Keira" });
@@ -266,7 +264,7 @@ describe("Checking words in the ward's checks card (UX review, D-270)", () => {
     expect(text).toContain(BED_RELEASE_BLOCKED_FIGURE_LABEL);
     // Audit V5-7 (13 Dec 2026): Past expected date left the counts; Needs a look names those beds.
     expect(text).not.toContain("Past expected date");
-    expect(text).toMatch(/Obs not recorded ?\d+/u);
+    expect(text).toMatch(/Obs not recorded, including pulled beds ?\d+/u);
     expect(screen.queryByTestId("ward-hero-checking")).toBeNull();
   });
 });

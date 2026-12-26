@@ -11,6 +11,7 @@ import {
 import { WardAccessibility } from "@/components/ward-management/shell/ward-accessibility";
 import { WardDetailsLightDismiss } from "@/components/ward-management/shell/ward-details-light-dismiss";
 import { WardActNowNotifier } from "@/components/ward-management/shell/ward-act-now-notifier-lazy";
+import { PageFormLeaveGuard } from "@/components/ward-management/page-form-leave-guard-lazy";
 import { WardPhoneAlertsPrompt } from "@/components/ward-management/shell/ward-phone-alerts-prompt-lazy";
 import { WardPwaRegistration } from "@/components/ward-management/shell/ward-pwa-registration";
 import { NextBarMount as WardBarMount } from "@/components/ward-management/shell-next/next-bar";
@@ -20,10 +21,12 @@ import { WardFirstDocumentOnly } from "@/components/ward-management/shell/ward-f
 import { WARD_RAIL_EARLY_SCRIPT } from "@/components/ward-management/shell/ward-rail-early";
 import { WardPhoneDesktopOnly } from "@/components/ward-management/shell/ward-phone-desktop-only";
 import { WardBroadcastBanner } from "@/components/ward-management/shell/ward-broadcast-banner";
+import { WardNotLoadedNote } from "@/components/ward-management/shell/ward-not-loaded-note";
 import { WardOfflineBanner, WardPracticeLine } from "@/components/ward-management/shell/ward-offline-banner";
 import { WardTrainingBanner } from "@/components/ward-management/shell/ward-training-banner";
 import { WardSignInEnding } from "@/components/ward-management/shell/ward-sign-in-ending";
 import { WardViewingAsBar } from "@/components/ward-management/shell/ward-viewing-as-bar";
+import { WardOutageRecordedLine } from "@/components/ward-management/shell/ward-outage-recorded-line";
 import { WardDowntimePackLine } from "@/components/ward-management/shell/ward-downtime-pack-line";
 import { WardSiteFeatureSwitchSync } from "@/components/ward-management/shell/ward-site-feature-switch-sync";
 import { WARD_OFFLINE_SAVED_NOTE } from "@/components/ward-management/ward-offline-copy";
@@ -238,6 +241,8 @@ export default async function WardFlowMockupLayout({ children }: { children: Rea
               <WardActNowNotifier />
               {/* D-339 item 1: asks once per sign-in to turn this phone's alerts on. Renders nothing. */}
               <WardPhoneAlertsPrompt />
+              {/* R2-25-05: a half-filled form on the page asks before it is left. Renders nothing. */}
+              <PageFormLeaveGuard />
               {/* Reset demo closes any Undo toast still waiting (live walk 16 Nov 2026). Renders nothing. */}
               <WardUndoWorldClear />
               {/* RQ9: the Referral sheet any patient panel's Referral button opens (referral-sheet-bus.ts). */}
@@ -311,6 +316,8 @@ export default async function WardFlowMockupLayout({ children }: { children: Rea
                     {/* SD-02 (Josh, 5 Nov 2026): lost device saving outranks every other note. */}
                     <WardDemoNotSavedNote />
                     <WardBroadcastBanner />
+                    {/* BL-23 (D-715): totals on every page leave out a ward that did not load, and this says which. */}
+                    <WardNotLoadedNote />
                     <WardRecoveryNotice />
                     <WardOtherTabDayNote />
                     {/* Item 17: reopens a page as it was left earlier this shift, and says so. */}
@@ -321,6 +328,8 @@ export default async function WardFlowMockupLayout({ children }: { children: Rea
                     <WardDowntimePackLine />
                     <WardAccessBanner />
                     <WardPracticeLine />
+                    {/* R2-50-07: after a recorded outage, desks with no catch-up card are asked to enter paper changes. */}
+                    <WardOutageRecordedLine />
                     <WardDemoTypedTextNote />
                   </div>
                   <WardPhoneDesktopOnly />

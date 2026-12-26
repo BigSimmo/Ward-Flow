@@ -12,6 +12,7 @@ import { PlannedAdmissionsPanel } from "@/components/ward-management/capacity/pl
 import { SeclusionScreen } from "@/components/ward-management/restrictive-practice/seclusion-screen";
 import { ReferralHistoryAndCorrections } from "@/components/ward-management/referrals/referral-history-corrections";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import { givePlannedBookingWhen } from "./helpers/planned-booking-when";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/bedchart/referrals",
@@ -52,6 +53,7 @@ describe("submitted draft content ownership", () => {
       const choice = Array.from(field.options).find((option) => option.value !== "" && !option.disabled)!;
       fireEvent.change(field, { target: { value: choice.value } });
     }
+    givePlannedBookingWhen();
     fireEvent.click(screen.getByTestId("ward-planned-submit"));
     expect(dispatch).toHaveBeenCalledTimes(1);
     const fields = screen.getByTestId("ward-planned-time").closest("fieldset")!;

@@ -3,6 +3,7 @@
  * Q260 review (#1296): split out of `accepted-ward-referral.ts`, which re-exports them, so the
  * shell bundle carries these two queries and not the pull sheet's legal-form wording beside them.
  */
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import type { HealthService, Movement, Referral, ReferralSource, Unit } from "./ward-model";
 import { acceptedAddressing } from "./ward-referrals";
 import { allEmergencyDepartments, siteByCode } from "./ward-sites";
@@ -105,7 +106,10 @@ export function acceptedReferralsAwaitingPull(
         return [];
       // P-611: a bed named for someone whose journey can start still has no movement, so they stay
       // listed until it is pulled, or no ED or coordinator list shows them.
-      if (accepted.heldBedNumber !== undefined && !startsAcceptedJourney(referral)) return [];
+      // PJ-02: nor does a ward's transfer, which has no journey until its bed is pulled.
+      const wardTransfer =
+        referral.source === "psychiatric_ward" && referral.originUnitId !== undefined && !!referral.patientId;
+      if (accepted.heldBedNumber !== undefined && !startsAcceptedJourney(referral) && !wardTransfer) return [];
       const live = movements.filter(
         (movement) => movement.referralId === referral.id && movement.closure?.outcome !== "did_not_proceed",
       );
@@ -124,7 +128,7 @@ export function acceptedReferralsAwaitingPull(
           ]
         : [];
     })
-    .sort((a, b) => a.decidedAt - b.decidedAt)
+    .sort((a, b) => a.decidedAt - b.decidedAt || byRecordOrder(a.referral, b.referral))
     .map(({ referral, unitId, unitName, movementId, startsJourney }) => ({
       referral,
       unitId,

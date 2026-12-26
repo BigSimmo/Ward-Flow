@@ -68,7 +68,9 @@ function cancelledItemFact(movement: Movement, item: CancelledMoveCheckItem, uni
         ? transport.escortType === undefined
           ? "An escort was arranged with the transport."
           : `A ${escortText(transport).toLowerCase()} was arranged with the transport.`
-        : "No escort was recorded.";
+        : transport?.escortRequired === false
+          ? "No escort was booked."
+          : "Escort not recorded.";
     case "pulled_bed": {
       if (cancelledMoveStillHoldsBed(movement)) {
         return "A bed is still pulled for this move. Releasing it is a separate step on this record.";
@@ -208,6 +210,7 @@ export function AcceptanceConditionsPanel({ movement, now }: { movement: Movemen
     <section
       className={`${styles.panel} ${outstanding > 0 ? styles.conditional : ""}`}
       aria-label="Acceptance conditions"
+      data-leave-form=""
       data-testid="acceptance-conditions"
     >
       <h3 className={styles.heading}>

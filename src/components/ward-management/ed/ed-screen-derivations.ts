@@ -2,6 +2,8 @@
 // the counts, the Needs you items and the hero chips. Split out of `ed-screen.tsx` unchanged (fix
 // list 2.5 and 9.6, 15 Oct 2026). A plain function, not a hook: `EdScreen` calls it after its early
 // return, exactly where this code used to run.
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { arrivalTiming, arrivalTimingPhrase } from "@/components/ward-management/ward-arrival-timing";
 import { currentLegalDueAt, currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { edHasNoBedYet } from "@/components/ward-management/ed/ed-no-bed";
@@ -21,6 +23,7 @@ import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-ro
 import type { Movement } from "@/components/ward-management/ward-model";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { edAnsweredReferralsFor, edArrivedFor, edExpectsFor } from "@/components/ward-management/ward-referrals";
+import { recordedPresenceAt } from "@/components/ward-management/ward-ed-arrival-time";
 import { edById } from "@/components/ward-management/ward-sites";
 import {
   ED_REFERRED_NOT_SEEN_MINUTES,
@@ -213,17 +216,17 @@ export function deriveEdScreen({
    * from opposite sides, so the partition holds by construction rather than by two filters somebody
    * has to keep in step.
    */
-  const inbox = edArrivedFor(referrals, thisEdId, "psychiatric_review");
-  const rawExpects = edExpectsFor(referrals, thisEdId, "psychiatric_review");
+  const inbox = edArrivedFor(referrals, thisEdId, "psychiatric_review", movements);
+  const rawExpects = edExpectsFor(referrals, thisEdId, "psychiatric_review", movements);
   const expects = [...rawExpects].sort((a, b) => {
     const etaA = movements.find((m) => m.referralId === a.referral.id)?.transport?.estimatedAt;
     const etaB = movements.find((m) => m.referralId === b.referral.id)?.transport?.estimatedAt;
     if (etaA !== undefined && etaB !== undefined) {
-      return etaA - etaB;
+      return etaA - etaB || byRecordOrder(a.referral, b.referral);
     }
     if (etaA !== undefined) return -1;
     if (etaB !== undefined) return 1;
-    return a.referral.raisedAt - b.referral.raisedAt;
+    return a.referral.raisedAt - b.referral.raisedAt || byRecordOrder(a.referral, b.referral);
   });
 
   /**
@@ -313,7 +316,14 @@ export function deriveEdScreen({
       urgency: referral.urgency,
       acceptedBy: acceptedWardOf(referral, units)?.unitName,
       sentAt: referral.raisedAt,
+      accepted: referral.destinations.some(
+        (arm) =>
+          arm.destination.kind === "psychiatric_ward" && arm.withdrawnAt === undefined && arm.state === "accepted",
+      ),
       waitedMinutes: Math.max(now - referral.raisedAt, 0),
+      // At least this long in the department: from the recorded arrival, else from the request, which
+      // `referralPersonInEd` takes only from inside an ED.
+      inEdMinutes: Math.max(now - (referral.inDepartmentAt ?? referral.triagedAt ?? referral.raisedAt), 0),
       wards: referral.destinations.flatMap(({ destination, state, withdrawnAt }) =>
         destination.kind === "psychiatric_ward" && withdrawnAt === undefined
           ? [
@@ -330,7 +340,25 @@ export function deriveEdScreen({
           : [],
       ),
     }))
-    .sort((a, b) => a.sentAt - b.sentAt);
+    .sort((a, b) => a.sentAt - b.sentAt || byRecordOrder(a, b));
+  // FE-14: somebody recorded as arrived for this department's review, with no bed request yet, is in
+  // the department and so on its board, first arrived first.
+  const inDepartment = inbox
+    .filter(
+      ({ referral }) =>
+        !movements.some(
+          (movement) => movement.referralId === referral.id && movement.closure?.outcome !== "did_not_proceed",
+        ),
+    )
+    .map(({ referral }) => ({
+      id: referral.id,
+      person: resolveSubjectPatient(referral, resolveState),
+      arrivedAt: recordedPresenceAt(referral) ?? referral.raisedAt,
+    }))
+    .filter(({ person }) => !boardUmrns.has(person.umrn))
+    .sort((a, b) => a.arrivedAt - b.arrivedAt || byRecordOrder(a, b));
+  // Everyone in the department, whether or not a movement has started.
+  const boardTotal = patients.length + sentForBed.length + inDepartment.length;
   // DA-064: accepted by a ward, no bed pulled, so they have no board row. The same query the hero's
   // figure adds, so the board's own count and its accepted group always agree with that figure.
   const countedIds = new Set(
@@ -399,7 +427,7 @@ export function deriveEdScreen({
     // Item 2c (D-296): the recorded ED arrival (`openedAt`); with none recorded, the row sorts as if
     // its wait ran from the request, never last.
     // A row with no ED arrival recorded opens at its raise, so it sorts among requests made then.
-    if (patientSort === "longest") return a.openedAt - b.openedAt;
+    if (patientSort === "longest") return a.openedAt - b.openedAt || byRecordOrder(a, b);
     if (patientSort === "name")
       return resolveSubjectPatient(a, resolveState).displayName.localeCompare(
         resolveSubjectPatient(b, resolveState).displayName,
@@ -659,7 +687,10 @@ export function deriveEdScreen({
       events.push({
         min: subject.acceptedAt,
         tone: "good",
-        what: `${units.find((u) => u.id === subject.acceptedUnitId)?.name ?? subject.acceptedUnitId} accepted`,
+        what: withWardRang(
+          `${units.find((u) => u.id === subject.acceptedUnitId)?.name ?? subject.acceptedUnitId} accepted`,
+          acceptedByPhone(subject),
+        ),
         by: null,
       });
     }
@@ -710,19 +741,23 @@ export function deriveEdScreen({
   const leavingForWard = patients.filter(
     (movement) => movement.stage === "handover_ready" || movement.stage === "moving",
   ).length;
+  // MR-04: people asked for a ward bed have no board row yet, and still count past a wait line.
+  const sentForBedPast = (minutes: number) =>
+    sentForBed.filter((sent) => sent.inEdMinutes >= minutes).length +
+    inDepartment.filter((here) => now - here.arrivedAt >= minutes).length;
   const heroChips = [
     {
       id: "past",
       label: `Over ${waitLine(accessTarget)}`,
       word: `over ${waitLine(accessTarget)}`,
-      value: patients.filter(heroHighlightMatch.past).length,
+      value: patients.filter(heroHighlightMatch.past).length + sentForBedPast(accessTarget),
       tone: "danger" as const,
     },
     {
       id: "severe",
       label: `Over ${waitLine(ED_SEVERE_PRESSURE_WAIT_MINUTES)}`,
       word: `over ${waitLine(ED_SEVERE_PRESSURE_WAIT_MINUTES)}`,
-      value: patients.filter(heroHighlightMatch.severe).length,
+      value: patients.filter(heroHighlightMatch.severe).length + sentForBedPast(ED_SEVERE_PRESSURE_WAIT_MINUTES),
       tone: "warning" as const,
     },
     {
@@ -748,6 +783,7 @@ export function deriveEdScreen({
     actNow: flag.tone === "danger",
     kind: flag.kind,
     person: flag.personName ?? flag.recordId,
+    recordId: flag.recordId,
     when: flag.when,
     left: flag.left,
     actionLabel: flag.actionLabel,
@@ -787,6 +823,7 @@ export function deriveEdScreen({
       actNow: item.tone === "danger",
       kind: item.title,
       person: resolveSubjectPatient(movement, resolveState).formalName,
+      recordId: movement.id,
       when: item.owner,
       onOpen: patients.some((patient) => patient.id === movement.id) ? () => setPhoneSheetFor(movement.id) : undefined,
     });
@@ -804,6 +841,8 @@ export function deriveEdScreen({
     answered,
     outbox,
     sentForBed,
+    inDepartment,
+    boardTotal,
     acceptedNotPulled,
     notReviewedCount,
     underFormCount,

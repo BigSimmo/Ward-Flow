@@ -93,7 +93,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   DECLINE: ["ward", "coordinator"],
   // D-80 follow-up to #611: a community team readies the handover of a journey it sent, as an ED
   // does for its own. The reducer and the server check it is the team's own journey.
-  HANDOVER_READY: ["ed", "community", "coordinator"],
+  // R2-3-16 (26 Dec 2026): so does the ward that has the patient, on a journey that leaves its stay.
+  HANDOVER_READY: ["ed", "ward", "community", "coordinator"],
   TRANSPORT_ACCEPTED: ["officer", "coordinator"],
   TRANSPORT_EN_ROUTE: ["officer", "coordinator"],
   PATIENT_COLLECTED: ["officer", "coordinator"],
@@ -232,6 +233,9 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   RECORD_LEAVING: ["ward", "coordinator"],
   // Item 18: whoever may record the departure may record the collection that ends the wait.
   MARK_TRANSPORT_COLLECTED: ["ward", "coordinator"],
+  CLOSE_TRANSFER_ARRIVAL_CHECK: ["ward", "coordinator"],
+  // R2-14-7 (Josh, 26 Dec 2026): whoever may record the departure may correct one recorded in error.
+  CORRECT_DEPARTURE: ["ward", "coordinator"],
   // The ward that holds the bed, and nobody else. A ward is the only party that observes one of
   // its own occupants leaving the building for an emergency department and coming back, and it is
   // the party still holding the bed while they are gone. The coordinator is excluded on exactly
@@ -390,8 +394,9 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
    */
   WITHDRAW_REFERRAL: ["ed", "community", "ward", "coordinator"],
   // The one thing a coordinator may do to a ward's bed data. It changes no number: it marks that
-  // somebody asked. Spec D12.
-  REQUEST_CAPACITY_REFRESH: ["coordinator"],
+  // somebody asked. Spec D12. FR-08 (D-709): the site bed manager asks too, its own site's wards only
+  // (`PLACE_RULES` "targets").
+  REQUEST_CAPACITY_REFRESH: ["coordinator", "bed_manager"],
   // Task 3 (Phase 7, "The front door"): the community role raises a referral; only the
   // coordinator decides whether the service takes it. Two different decisions, kept apart from
   // `DECLINE` (a ward declining a specific movement, downstream) — see this file's own top-level
@@ -413,6 +418,9 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   ADD_PATIENT: ["ed", "community", "ward", "coordinator"],
   // FLOW-17 (D-441 item 5): whoever may add a person fills a UMRN that was to allocate later.
   RECORD_PATIENT_UMRN: ["ed", "community", "ward", "coordinator"],
+  // R2-14-6 (Josh, 26 Dec 2026): the desk that recorded the person, or the coordinator. The reducer
+  // and `PLACE_RULES` hold the other desks to people they registered.
+  CORRECT_PATIENT_IDENTITY: ["ed", "community", "ward", "coordinator"],
   // #816 (Josh, 26 Oct 2026): archive only, and only the coordinator.
   ARCHIVE_PATIENT: ["coordinator"],
   /**
@@ -567,6 +575,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   SET_DISCHARGE_BARRIER: ["ward", "coordinator"],
   // Item 5 (Josh, 9 Nov 2026): the same roles that record a discharge hold-up.
   SET_CLINICALLY_READY: ["ward", "coordinator"],
+  // FR-18 (D-708): the same roles that record and clear the hold-up itself.
+  SET_HOLD_UP_CHASE: ["ward", "bed_manager", "coordinator"],
   SET_DISCHARGE_CRITERIA: ["ward", "coordinator"],
   RECORD_ED_MEDICAL_DETERIORATION: ["ed", "coordinator"],
   RECORD_MOVEMENT_MEDICAL_CLEARANCE: ["ed", "coordinator"],
@@ -631,6 +641,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   RECORD_DOWNTIME_PACK_PRINTED: ["coordinator", "bed_manager", "ward", "ed"],
   // Batch 4 item 25: a coordinator records the outage window, typed. Not the ward, which confirms.
   RECORD_OUTAGE_WINDOW: ["coordinator"],
+  // R2-50-02 (Josh, 26 Dec 2026): the ward says Entered or None for each kind of paper change, its own ward only.
+  RECORD_OUTAGE_ENTRIES: ["ward"],
   // Batch 3 item 21 (D-136): a desk that can own an open item (a referral, a bed meeting chase or a
   // carer callback) hands it on, and the receiving desk accepts it. The reducer lets only the owner
   // hand an item over and only the named desk accept it; a ward names its own ward.
@@ -689,6 +701,7 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   // v10 pass 3 (Josh, 10 Oct 2026): each step's undo carries the roles of the step it takes back.
   // The reducer narrows it to the role that acted (a ward to its own unit), or the coordinator.
   UNDO_REFER_TO_UNITS: ["coordinator"],
+  UNDO_ASK_MORE_WARDS: ["coordinator"],
   UNDO_ACCEPT_IN_PRINCIPLE: ["ward", "coordinator"],
   UNDO_WARD_DECLINE: ["ward", "coordinator"],
   UNDO_LEGAL_FORM_RECORD: ["ed", "coordinator", "ward", "community"],

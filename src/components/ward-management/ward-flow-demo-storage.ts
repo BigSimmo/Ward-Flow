@@ -13,7 +13,6 @@ import {
   WARD_FLOW_STORED_STATE_VERSION,
 } from "./ward-flow-demo-storage-constants";
 import { DEMO_SAVE_CURRENT_KEY, markDemoSaveCurrent } from "./ward-flow-demo-save-marker";
-import { clearMidlandDecisions } from "./community/team-2026/midland-decisions";
 
 export { RESTORED_NOTICE_PREFIX, STORAGE_UNAVAILABLE, WARD_FLOW_DEMO_STORAGE_KEY };
 
@@ -358,10 +357,9 @@ export function keepLastSafeDemoSave(): boolean {
   }
 }
 
-/** Reset demo: the saved day and the Midland team's decisions, which are part of the same demo day (SD-06). */
+/** Reset demo: the saved day (SD-06). */
 export function clearWardFlowDemoState(): boolean {
   if (typeof window === "undefined") return false;
-  clearMidlandDecisions();
   try {
     window.sessionStorage.removeItem(WARD_FLOW_DEMO_STORAGE_KEY);
     markDemoSaveCurrent(false);

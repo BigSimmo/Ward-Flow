@@ -40,7 +40,7 @@ const WARD_DIR = resolve(process.cwd(), "src/components/ward-management");
  * Lowered to 9 (15 Oct 2026): the bed-count freshness and stale-pack windows moved into
  * `ward-clinical-values.ts` as synthetic values with "No decision recorded" as their source.
  */
-const MAX_TODO = 9;
+const MAX_TODO = 3;
 
 /** Files Josh ruled on (rule 4 only), relative to WARD_DIR, and the ruling. */
 const RULED_ON: ReadonlyArray<{ file: string; name: RegExp; ruling: string }> = [
@@ -80,17 +80,10 @@ const RULED_ON: ReadonlyArray<{ file: string; name: RegExp; ruling: string }> = 
 
 /**
  * Files whose shown hour periods Josh ruled on (rule 2 only), relative to WARD_DIR. The D-29 Act
- * period demo table was removed with the demo on 20 Oct 2026 (D-70). The Midland demo team files
- * carry Q142 (1 Nov 2026).
+ * period demo table was removed with the demo on 20 Oct 2026 (D-70). The Midland sample team
+ * that carried Q142 went with D-686, so the list is empty.
  */
-const MIDLAND_DEMO_RULING =
-  "Q142 (Josh, 1 Nov 2026): the Midland demo team ported from the locked community mock-up (design/community-team-2026-11; Q126, Q132) may show its demo waits and windows. They are labelled demo data on Midland only, not legal limits.";
-const RULED_ON_HOUR_PERIODS: ReadonlyArray<{ file: string; ruling: string }> = [
-  { file: "community/team-2026/midland-demo.ts", ruling: MIDLAND_DEMO_RULING },
-  { file: "community/team-2026/team-home.tsx", ruling: MIDLAND_DEMO_RULING },
-  { file: "community/team-2026/team-referrals.tsx", ruling: MIDLAND_DEMO_RULING },
-  { file: "community/team-2026/midland-phone.tsx", ruling: MIDLAND_DEMO_RULING },
-];
+const RULED_ON_HOUR_PERIODS: ReadonlyArray<{ file: string; ruling: string }> = [];
 
 type Exclusion = { id: string; why: string; whole?: RegExp; strip?: RegExp };
 
@@ -149,6 +142,18 @@ const EXCLUSIONS: readonly Exclusion[] = [
 
 /** Rule 4 only: constants that are not limits. */
 const CONSTANT_EXCLUSIONS: ReadonlyArray<{ id: string; why: string; file?: RegExp; name?: RegExp }> = [
+  {
+    id: "crew-arrival-ask-gap",
+    why: "R2-7-17 (26 Dec 2026): how far the crew's recorded arrival and the check-in may differ before the check-in box asks which is right. The item asked for more than a few minutes; 5 was the build's choice, for Josh to change. Decides whether a question is asked, never shown, not a limit.",
+    file: /^ward-crew-arrival-time\.ts$/,
+    name: /^CREW_ARRIVAL_ASK_MINUTES$/,
+  },
+  {
+    id: "crew-busy-lead",
+    why: "FR-26 (26 Dec 2026): how long before its arrival time a journey not yet under way counts as using its crew, when one crew's dispatch number is on two journeys. 30 was the build's choice, for Josh to change. Decides whether a warning is given, never blocks a booking, never shown as a figure.",
+    file: /^ward-crew-clash\.ts$/,
+    name: /^CREW_BUSY_BEFORE_ETA_MINUTES$/,
+  },
   {
     id: "staff-request-clock-slack",
     why: "How many minutes a staff request may lag the shift start it names before the save falls back to the current shift (D-145); clock slack for a form, never shown, not a limit.",
@@ -310,6 +315,18 @@ const CONSTANT_EXCLUSIONS: ReadonlyArray<{ id: string; why: string; file?: RegEx
     why: "The role tour (22 Oct 2026) and Help's Show me (26 Oct 2026), which share one spotlight (help/ward-spotlight.ts): how long a step waits for its control to draw before showing without it, how often the spotlight re-measures, and how long auto-start waits for the desk's access to settle; never shown, not limits.",
     file: /^help\/(?:(?:ward-tour(?:-auto-start)?|ward-show-me)\.tsx|ward-spotlight\.ts)$/,
     name: /^(?:FIND_TIMEOUT_MS|REMEASURE_MS|TOUR_SETTLE_MS)$/,
+  },
+  {
+    id: "referral-still-open-pace",
+    why: "Also open on (FR-14, 26 Dec 2026): how often an open referral tells the server it is still open; network pacing, never shown, not a limit.",
+    file: /^referrals\/referral-also-open\.tsx$/,
+    name: /^STILL_OPEN_MS$/,
+  },
+  {
+    id: "governance-refusals-read-pace",
+    why: "Refused saves in Governance (R2-15-04, 26 Dec 2026): how often, and how far back, the open page reads the server's audit; network pacing, never shown, not a limit.",
+    file: /^use-governance-refusals\.ts$/,
+    name: /^(?:READ_EVERY_MS|FIRST_READ_MS)$/,
   },
   {
     id: "governance-access-read-pace",

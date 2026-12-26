@@ -8,7 +8,6 @@ import { lastDowntimePack } from "@/components/ward-management/reports/downtime-
 import { DowntimePackScreen } from "@/components/ward-management/reports/downtime-pack-screen";
 import { StatisticsCommunityScreen } from "@/components/ward-management/statistics/statistics-community-screen";
 import { StatisticsCapacityChart } from "@/components/ward-management/statistics/statistics-capacity-chart";
-import { StatisticsCompareScreen } from "@/components/ward-management/statistics/statistics-compare-screen";
 import { StatisticsTeamsIndexScreen } from "@/components/ward-management/statistics/statistics-teams-index";
 import { StatisticsWardsIndexScreen } from "@/components/ward-management/statistics/statistics-wards-index";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -46,14 +45,6 @@ function renderInProvider(node: ReactNode) {
 }
 
 describe("Statistics and outage trims (UX audit 21 Oct 2026)", () => {
-  it("opens Compare with no ward pinned and says how to pin one", () => {
-    renderInProvider(<StatisticsCompareScreen />);
-    const pinned = screen.getByTestId("ward-statistics-compare-pinned");
-    expect(within(pinned).queryByRole("table")).toBeNull();
-    expect(pinned).toHaveTextContent("Pin up to three wards to set them beside the network.");
-    expect(within(pinned).getByRole("button", { name: "Pin a ward" })).toBeInTheDocument();
-  });
-
   it("words the All wards chips as the approved redesign does (Q135)", () => {
     renderInProvider(<StatisticsWardsIndexScreen />);
     expect(screen.getAllByText("Pulled bed").length).toBeGreaterThan(0);

@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { Sheet } from "@/components/wf";
+import { ConfirmHost, Sheet } from "@/components/wf";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { WardToolsSheet } from "@/components/ward-management/tools/ward-tools-sheet";
@@ -51,4 +51,21 @@ describe("Escape closes the Tools sheet", () => {
       await waitFor(() => expect(screen.queryByTestId("tools-host")).toBeNull());
     },
   );
+
+  it("after a second tool is opened, closing never asks about saving", async () => {
+    const user = userEvent.setup();
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <ConfirmHost />
+        <Host tool="remind" />
+      </WardFlowProvider>,
+    );
+    await user.click(await screen.findByTestId("ward-tools-toggle-figures"));
+    const chip = await screen.findByRole("button", { name: "Statistics", pressed: true });
+    await user.click(screen.getByTestId("ward-tools-toggle-remind"));
+    await waitFor(() => expect(chip).toHaveAttribute("aria-pressed", "false"));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByTestId("tools-host")).toBeNull());
+    expect(screen.queryByTestId("wf-confirm-dialog")).toBeNull();
+  });
 });

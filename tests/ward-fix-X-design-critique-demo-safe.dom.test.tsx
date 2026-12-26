@@ -13,7 +13,6 @@ import {
   type ReferralContact,
 } from "@/components/ward-management/referrals/referral-submission";
 import { contactFieldErrors } from "@/components/ward-management/referrals/ward-referral-drawer-model";
-import { TodaysReviewScreen } from "@/components/ward-management/review/todays-review-screen";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { DemonstrationChart } from "@/components/ward-management/statistics/statistics-demonstration-chart";
@@ -67,28 +66,13 @@ describe("C06: Help and the tour use today's names", () => {
     expect(DESK_GUIDES.coordinator.startsAt).not.toContain("Waiting on others");
   });
 
-  it("the coordinator's phone tab bar step names the dock as it is: Home, Capacity, Alerts and Tools", () => {
+  it("the coordinator's phone tab bar step names the dock as it is: Home, Waiting, Alerts and Menu (D-436)", () => {
     const dock = tourSteps("coordinator", "phone", FACTS).find((step) => step.title === "The tab bar");
-    expect(dock?.body).toBe("Home, Capacity, Alerts and Tools. Referrals, with 7 awaiting a decision, is in the menu.");
+    expect(dock?.body).toBe("Home, Waiting, Alerts and Menu. Referrals, with 7 awaiting a decision, is in the menu.");
     const unknown = tourSteps("coordinator", "phone", { ...FACTS, referralsWaiting: undefined }).find(
       (step) => step.title === "The tab bar",
     );
-    expect(unknown?.body).toBe("Home, Capacity, Alerts and Tools. Referrals is in the menu.");
-  });
-});
-
-describe("C21: Today's review labels each figure by what it counts", () => {
-  it("keeps Declines for the hero's count and names the chip's lines by ward", () => {
-    render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <TodaysReviewScreen />
-      </WardFlowProvider>,
-    );
-    const review = screen.getByTestId("ward-todays-review");
-    // V3-54 (13 Dec 2026 audit): the list filter is a chip row (pressed buttons), not tabs.
-    expect(within(review).getByRole("button", { name: /^Wards declining/ })).toBeInTheDocument();
-    expect(within(review).queryByRole("button", { name: /^Declines/ })).toBeNull();
-    expect(within(review).getByText("Declines")).toBeInTheDocument();
+    expect(unknown?.body).toBe("Home, Waiting, Alerts and Menu. Referrals is in the menu.");
   });
 });
 
@@ -106,6 +90,9 @@ describe("C14: the phone helper says what Send will do", () => {
     const refusal = referralContactSendError(typed);
     expect(refusal).not.toBeNull();
     expect(contactFieldErrors(typed).phone).toBe(refusal);
+    // REG-175: nor does any other blank field while that number stops Send.
+    expect(contactFieldErrors({ ...typed, role: "" }).role).toBe("Role not recorded.");
+    expect(contactFieldErrors({ ...contact(""), role: "" }).role).toBe("Role not recorded. You can still send.");
   });
 
   it("a short number Send accepts still warns that it can be sent", () => {

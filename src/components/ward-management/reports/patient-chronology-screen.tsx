@@ -1,7 +1,7 @@
 "use client";
 
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { downloadBlob } from "@/components/ward-management/ward-download";
 
 import { useId, useMemo, useRef, useState } from "react";

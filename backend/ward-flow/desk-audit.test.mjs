@@ -209,7 +209,8 @@ test("a desk's audit read keeps the cursor rules and leaves out role changes in 
   const auditSql = sql.find((text) => text.includes("FROM ward_flow.audit"));
   assert.ok(auditSql.includes("NOT LIKE 'ACCESS\\_%'"));
   assert.ok(auditSql.includes("actor_scope IS NOT NULL"));
-  assert.equal(auditSql.includes("changes"), false);
+  // D-706: the ward an action was for is the one thing read out of the change facts.
+  assert.equal(auditSql.replace("changes->>'wardUnitId' AS ward_unit_id", "").includes("changes"), false);
 });
 
 // Codex P1 on #1039: the real engine's role-grant rule (`scopeWithin`) only lets a statewide or
@@ -275,4 +276,73 @@ test("ward, ED and site desks read only changes made inside their place, with th
   for (const scope of [senders.rph, senders.ed, senders.rphSite, senders.edSiteDesk])
     for (const wider of ["service", "statewide"]) assert.equal((await read(scope)).includes(wider), false, wider);
   assert.equal((await read(senders.scgh)).includes("rph"), false);
+});
+
+test("D-706: a ward desk also reads what another desk did to that ward, by role only", async () => {
+  const { store } = fixture();
+  const at = "2026-10-27T12:00:00.000Z";
+  const both = { kind: "ward", unitIds: ["own-ward", "other-ward"] };
+  const site = { kind: "ward", unitIds: ["other-ward"] };
+  const row = (sequence, extra) => ({
+    sequence,
+    actor_role: "ward",
+    actor_scope: both,
+    action: "SET_BED_CLOSED",
+    outcome: "accepted",
+    committed_at: at,
+    changes: { patients: [{ umrn: "SYN0001" }] },
+    ...extra,
+  });
+  const added = [
+    row("29", { ward_unit_id: "own-ward" }),
+    row("28", { actor_role: "bed_manager", ward_unit_id: "own-ward" }),
+    row("27", { actor_role: "coordinator", ward_unit_id: "own-ward" }),
+    // Each of these stays unlisted: another ward, an old row, a refusal, another kind of desk, break glass.
+    row("26", { ward_unit_id: "other-ward" }),
+    row("25", {}),
+    row("24", { ward_unit_id: "own-ward", outcome: "denied" }),
+    row("23", { ward_unit_id: "own-ward", actor_role: "ed" }),
+    row("22", { ward_unit_id: "own-ward", action: "BREAK_GLASS_OPEN" }),
+    row("21", { ward_unit_id: "other-ward", actor_scope: site }),
+  ];
+  rows.unshift(...added);
+  try {
+    const body = await (await endpoint(store, { role: "ward", scope: own })(get())).json();
+    assert.deepEqual(body.events.slice(0, 3), [
+      { sequence: "29", action: "SET_BED_CLOSED", outcome: "accepted", committed_at: at, byRole: "ward" },
+      { sequence: "28", action: "SET_BED_CLOSED", outcome: "accepted", committed_at: at, byRole: "bed_manager" },
+      { sequence: "27", action: "SET_BED_CLOSED", outcome: "accepted", committed_at: at, byRole: "coordinator" },
+    ]);
+    assert.deepEqual(
+      body.events.slice(3).map((event) => event.sequence),
+      ["9", "5"],
+    );
+    for (const leaked of ["SYN0001", "own-ward", "other-ward", "actor_"])
+      assert.equal(JSON.stringify(body).includes(leaked), false, leaked);
+  } finally {
+    rows.splice(0, added.length);
+  }
+});
+
+test("D-706: the engine records the one ward each accepted action was for", async () => {
+  const engine = await import("./dist/engine.mjs");
+  const at = new Date("2026-10-27T04:00:00Z");
+  const world = engine.seedWorld(at);
+  const access = { role: "coordinator", scope: { kind: "statewide" } };
+  const apply = (event) => {
+    const applied = engine.applyCommand(world, { role: "coordinator", ...event }, at, { access });
+    assert.equal(applied.outcome, "accepted", applied.reason ?? "");
+    return applied.changes.wardUnitId;
+  };
+  const unitId = world.state.units.find((unit) => !unit.isClosed).id;
+  assert.equal(apply({ type: "REQUEST_CAPACITY_REFRESH", unitId }), unitId);
+  // Named only by its record: the leave bed's own ward.
+  const leave = world.state.leaveBeds[0];
+  assert.equal(
+    apply({ type: "END_LEAVE_BED", leaveBedId: leave.id, outcome: "returned", actingUnitId: leave.unitId }),
+    leave.unitId,
+  );
+  // About a person's journey, for no one ward.
+  const movement = world.state.movements.find((row) => !row.closure && !row.acceptedUnitId && row.urgency !== 1);
+  assert.equal(apply({ type: "CHANGE_URGENCY", movementId: movement.id, urgency: 1, reason: "reassessed" }), undefined);
 });

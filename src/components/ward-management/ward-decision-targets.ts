@@ -8,6 +8,7 @@ import { INBOX_CATEGORIES } from "./ward-inbox-reducer";
 import type { Movement } from "./ward-model";
 import { SILENT_WARD_SECOND_REMINDER_MINUTES } from "./ward-operational-defaults";
 import { SILENT_WARD_ANOTHER_WARD_SUGGESTION } from "./ward-operational-defaults";
+import { wardsOwingAnswer } from "./ward-waitlist";
 
 /**
  * DECISION TARGETS — stream A, 9 Oct 2026.
@@ -17,10 +18,10 @@ import { SILENT_WARD_ANOTHER_WARD_SUGGESTION } from "./ward-operational-defaults
  * time the record itself holds and stops when the record shows the step done:
  *
  *   - Referral decision: from `referralDecisionOpenedAt` when a refer opens a fresh wait (first
- *     referral, or re-refer after every ward declined or withdrew) until a ward accepts or every
+ *     referral, or re-refer after every ward declined, wait-listed or withdrew) until a ward accepts or every
  *     referred ward has answered. Falls back to `referredAt` on older records. Adding wards while
  *     others are still live does not restart it.
- *   - Transfer acceptance: from `acceptedAt` (acceptance in principle) until the bed is pulled.
+ *   - Accepted, bed not pulled (`transfer_acceptance`): from `acceptedAt` (acceptance in principle) until the bed is pulled.
  *   - Transport booked: from the recorded move to `pulled` until a transport job is booked.
  *     A pulled movement recorded as needing no transport has no booking target.
  *
@@ -56,12 +57,12 @@ export const DECISION_TARGET_STEPS: readonly StepDefinition[] = [
   },
   {
     step: "transfer_acceptance",
-    label: "Transfer acceptance",
+    label: "Accepted, bed not pulled",
     configKey: "transferAcceptanceTargetMinutes",
     category: "target_transfer_acceptance",
     pendingCategory: "target_pending_transfer_acceptance",
     owner: "Accepting ward",
-    overdueTitle: "Transfer acceptance overdue",
+    overdueTitle: "Accepted, bed not pulled, overdue",
   },
   {
     step: "transport_booked",
@@ -103,7 +104,8 @@ function pendingStep(movement: Movement): { step: DecisionTargetStep; startedAt:
   if (
     movement.referredAt !== undefined &&
     movement.acceptedUnitId === undefined &&
-    movement.referredUnitIds.length > 0 &&
+    // D-677: a ward that answered with its wait list owes nothing, so no clock runs on it.
+    wardsOwingAnswer(movement).length > 0 &&
     DECIDING_STAGES.includes(movement.stage)
   ) {
     // Prefer the act that opened this wait (`REFER_TO_UNITS`); fall back for older records.

@@ -73,6 +73,8 @@ export type BedPlacementUndo = {
  */
 export const UNDO_STEP_ACTIONS = {
   UNDO_REFER_TO_UNITS: ["REFER_TO_UNITS"],
+  // REG-114, BL-33 (Josh, 26 Dec 2026): the wards just asked about a community referral come back off it.
+  UNDO_ASK_MORE_WARDS: ["ASK_MORE_WARDS"],
   UNDO_ACCEPT_IN_PRINCIPLE: ["ACCEPT_IN_PRINCIPLE"],
   // D-271 (2), D-326: a ward's Decline (or the waiting list place it records instead) has an Undo.
   UNDO_WARD_DECLINE: ["DECLINE"],
@@ -115,7 +117,14 @@ export const UNDO_STEP_ACTIONS = {
     // refuses it once the journey, the pulled bed, a ward's request or the transport job has moved on.
     "RECORD_ED_OUTCOME",
   ],
-  UNDO_TRANSPORT_STEP: ["TRANSPORT_ACCEPTED", "TRANSPORT_EN_ROUTE", "PATIENT_COLLECTED", "PATIENT_ARRIVED"],
+  UNDO_TRANSPORT_STEP: [
+    "TRANSPORT_ACCEPTED",
+    "TRANSPORT_EN_ROUTE",
+    "PATIENT_COLLECTED",
+    "PATIENT_ARRIVED",
+    // FE-02 (26 Dec 2026): a diversion, and each later change of its destination, come back too.
+    "RECORD_DIVERSION",
+  ],
   // Audit A1-12 / A4-24 (13 Oct 2026): "Has left" is reversible from its toast, like Move bed.
   // Item 18: "Collected" comes back the same way, filed against the same stay.
   UNDO_DEPARTURE: ["RECORD_LEAVING", "RECORD_PATIENT_DISCHARGE", "MARK_TRANSPORT_COLLECTED"],
@@ -134,6 +143,7 @@ export const UNDO_STEP_ACTIONS = {
     "RECORD_STAY_DISCHARGE_BLOCKER",
     "CLEAR_STAY_DISCHARGE_BLOCKER",
     "SET_DISCHARGE_BARRIER",
+    "SET_HOLD_UP_CHASE",
     "UPDATE_EXPECTED_DISCHARGE",
     "RECORD_RESTRICTIVE_PRACTICE_START",
     // Item 93 (18 Dec 2026, D-421 pattern): the weekend discharge "Reviewed" tick and a long stay's
@@ -149,11 +159,16 @@ export const UNDO_STEP_ACTIONS = {
     // Mock-up (simplification R1, 26 Nov 2026): a diverted move's bed release comes back from Undo
     // too, so every "Release pulled bed" has the same safety model.
     "RELEASE_DIVERTED_BED",
+    // FE-10 (Josh, Q30): a pulled bed given back with the acceptance ended is this one event, so one
+    // Undo puts the bed and the acceptance back together.
+    "WITHDRAW_ACCEPTANCE",
     "CANCEL_TRANSPORT",
     "WITHDRAW_WARD_REQUEST",
     "CANCEL_PLANNED_ADMISSION",
     // M37 (D-129, 10 Nov 2026): a discharge signed off from Ward Decisions, filed against its bed release.
     "CONFIRM_BED_RELEASE",
+    // FE-68 (D-707): a hold-up cleared from Decisions or Discharges, filed the same way.
+    "CLEAR_BED_RELEASE_BLOCK",
     // Item 93 (18 Dec 2026, the D-421 pattern): a planned arrival recorded by mistake comes back,
     // filed against its booking. The usual "changed since" rule refuses it once the ward, the new
     // stay or the booking has changed (another arrival or pull on that ward, a bed move, a date).
@@ -164,6 +179,29 @@ export const UNDO_STEP_ACTIONS = {
 export type UndoStepType = keyof typeof UNDO_STEP_ACTIONS;
 export type UndoableStepAction = (typeof UNDO_STEP_ACTIONS)[UndoStepType][number];
 export const UNDO_STEP_TYPES = Object.keys(UNDO_STEP_ACTIONS) as UndoStepType[];
+
+/** What each step undo says when there is nothing of its kind on the subject to take back. */
+export const UNDO_STEP_NOTHING: Record<UndoStepType, string> = {
+  UNDO_REFER_TO_UNITS: "There is no referral to wards on this patient to undo",
+  UNDO_ASK_MORE_WARDS: "There is no ask to more wards on this referral to undo",
+  UNDO_ACCEPT_IN_PRINCIPLE: "There is no acceptance on this patient to undo",
+  UNDO_WARD_DECLINE: "There is no decline on this patient to undo",
+  UNDO_LEGAL_FORM_RECORD: "There is no legal form record on this patient to undo",
+  UNDO_SUPPORT_NOTIFICATION: "There is no Tell record on this move to undo",
+  UNDO_REPATRIATION: "There is no repatriation on this stay to undo",
+  UNDO_FLAG_RETURN_EARLY: "There is no early return flag on this stay to undo",
+  UNDO_HANDOVER_SIGN_OFF: "There is no handover sign-off to undo",
+  UNDO_SITE_HANDOVER_SIGN_OFF: "There is no site handover sign-off to undo",
+  UNDO_ED_STEP: "There is no ED step on this patient to undo",
+  UNDO_TRANSPORT_STEP: "There is no transport step on this journey to undo",
+  UNDO_DEPARTURE: "There is no recorded departure on this stay to undo",
+  UNDO_ABSENT_WITHOUT_LEAVE: "There is no absence on this stay to undo",
+  UNDO_BED_MEETING_ACTION: "There is no bed meeting action recorded or marked done here to undo",
+  UNDO_BED_STEP:
+    "There is no bed, leave, hold-up, discharge date, seclusion, weekend review or escalation step here to undo",
+  UNDO_RELEASE_STEP: "There is no release, cancellation or planned arrival here to undo",
+  UNDO_PATIENT_RECORD: "There is no order or archive on this record to undo",
+};
 
 /** The undo event that takes back `action`, or undefined when the action has no undo. */
 export function undoStepTypeFor(action: string): UndoStepType | undefined {
@@ -177,6 +215,7 @@ export const STAY_STEP_KIND: Readonly<Record<string, string>> = {
   RECORD_STAY_DISCHARGE_BLOCKER: "hold-up",
   CLEAR_STAY_DISCHARGE_BLOCKER: "hold-up",
   SET_DISCHARGE_BARRIER: "hold-up",
+  SET_HOLD_UP_CHASE: "hold-up",
   UPDATE_EXPECTED_DISCHARGE: "discharge-date",
   RECORD_RESTRICTIVE_PRACTICE_START: "seclusion-start",
   MARK_WEEKEND_DISCHARGE_REVIEWED: "weekend-review",
@@ -223,7 +262,7 @@ export function undoStepSubjectId(event: object): string {
       return `bed:${fields.unitId}:${fields.bedNumber}`;
   }
   if (
-    (type === "CONFIRM_BED_RELEASE" || type === "UNDO_RELEASE_STEP") &&
+    (type === "CONFIRM_BED_RELEASE" || type === "CLEAR_BED_RELEASE_BLOCK" || type === "UNDO_RELEASE_STEP") &&
     typeof fields.releaseId === "string" &&
     fields.releaseId.length > 0
   )

@@ -1,3 +1,5 @@
+import { crewStepsOpen, leftOnTransfer } from "./ward-left-on-transfer";
+import { sendingUnitId } from "@/components/ward-management/ward-journey-notice-to";
 import { INBOX_CATEGORIES } from "./ward-inbox-reducer";
 import { cancelRetainedTransport, officerTransportCancellationAbout } from "./ward-transport-cancellation";
 import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
@@ -29,6 +31,7 @@ import {
   type MovementArrivalDetails,
   type Notice,
   type Unit,
+  type ArrivalTimeCheck,
 } from "@/components/ward-management/ward-model";
 import { BED_STILL_HELD_REQUIRED_REASON } from "@/components/ward-management/ward-bed-hold";
 import { stageCopy } from "@/components/ward-management/ward-stage-copy";
@@ -41,7 +44,11 @@ import { openRestrictivePracticeRefusal } from "./restrictive-practice/ward-rest
 import { sameObservation, journeyObservationWins } from "./ward-observation";
 import type { TransportEventHelpers, WardFlowState } from "./ward-flow-reducer";
 import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-management/ward-examination-hold-up";
+import { crewArrivalTime } from "./ward-crew-arrival-time";
 import { arrivalFloor, enteredLateRefusal, happenedAtOr } from "./ward-entered-late";
+import { sendingDeskOf } from "./ward-sending-desk";
+import { edById } from "./ward-sites";
+import type { WardFlowRole } from "./ward-flow-roles";
 
 /**
  * Handover, transport and arrival: `reduceClinicalEvent`'s cases for these events, moved here
@@ -79,6 +86,16 @@ function heldBedAuthorisationRefusal(state: WardFlowState, movement: Movement): 
   return heldUnitAuthorisationRefusal(state, movement);
 }
 
+/** PJ-05: the desk that stopped a transport, named for the desk that sent the person. */
+function stoppedByDesk(role: WardFlowRole, originEdId: string | undefined): string {
+  return role === "ed" ? (edById(originEdId)?.name ?? "The emergency department") : "The coordinator";
+}
+
+/** The ward a ward-sent referral came from, for a journey that names no sending stay. */
+function journeyReferralUnit(state: WardFlowState, movement: Movement): string | undefined {
+  return state.referrals.find((referral) => referral.id === movement.referralId)?.originUnitId;
+}
+
 export function reduceTransportEvent(
   state: WardFlowState,
   event: TransportEvent,
@@ -113,6 +130,14 @@ export function reduceTransportEvent(
       // D-80: a ward or team acts here only on a journey its kind of desk sent (scope is the server's).
       if (!journeySentByKind(state.referrals, movement, event.role)) {
         return reject(state, event, `only the desk that sent movement ${movement.id} may ready its handover`);
+      }
+      // R2-3-16: a ward that states its unit must be the ward the patient is on, never the receiving ward.
+      if (
+        event.role === "ward" &&
+        event.actingUnitId !== undefined &&
+        event.actingUnitId !== (sendingUnitId(movement, state.admissions) ?? journeyReferralUnit(state, movement))
+      ) {
+        return reject(state, event, `only the ward that has the patient may ready the handover of ${movement.id}`);
       }
       if (movement.closure) {
         return reject(state, event, `cannot ready a handover for a closed movement (${movement.closure.reason})`);
@@ -188,7 +213,7 @@ export function reduceTransportEvent(
           );
         }
       }
-      if (movement.stage !== "handover_ready" || !movement.transport) {
+      if (!crewStepsOpen(movement) || !movement.transport) {
         return reject(
           state,
           event,
@@ -205,9 +230,15 @@ export function reduceTransportEvent(
       // Audit 2 E-03: the same re-check for a legal status change since the bed was held.
       const transportAcceptedLegalRefusal = heldBedAuthorisationRefusal(state, movement);
       if (transportAcceptedLegalRefusal) return reject(state, event, transportAcceptedLegalRefusal);
+      // R2-50-01: a crew arranged on paper during a recorded outage may carry its real time.
+      const acceptedLate = enteredLateRefusal(state, event.happenedAt, event.now, {
+        at: movement.openedAt,
+        message: "The time the crew accepted cannot be before this journey began",
+      });
+      if (acceptedLate) return reject(state, event, acceptedLate);
       const updated: Movement = {
         ...movement,
-        transport: { ...movement.transport, acceptedAt: event.now },
+        transport: { ...movement.transport, acceptedAt: happenedAtOr(event) },
         // The provider has answered, so "Awaiting a transport provider response" is contradicted by
         // `acceptedAt` beside it.
         blocker: STAGE_TRANSITION_BLOCKERS.transportAccepted,
@@ -245,21 +276,26 @@ export function reduceTransportEvent(
        *
        * Instant 0 is a recorded midnight — compare with `=== undefined`, never truthiness.
        */
-      if (movement.stage !== "handover_ready" || movement.transport?.acceptedAt === undefined) {
+      if (!crewStepsOpen(movement) || movement.transport?.acceptedAt === undefined) {
         return reject(
           state,
           event,
-          `cannot mark transport en route: the movement must be at ${stageCopy.handover_ready.label} ` +
+          `cannot mark transport as on the way to collect: the movement must be at ${stageCopy.handover_ready.label} ` +
             `with transport accepted (it is at ${stageCopy[movement.stage].label}, transport ` +
             `${movement.transport?.acceptedAt !== undefined ? "accepted" : "not accepted"})`,
         );
       }
       if (movement.transport.enRouteAt !== undefined) {
-        return reject(state, event, `transport for movement ${movement.id} is already en route`);
+        return reject(state, event, `transport for movement ${movement.id} is already on the way to collect`);
       }
+      const enRouteLate = enteredLateRefusal(state, event.happenedAt, event.now, {
+        at: movement.transport.acceptedAt,
+        message: "The time the crew set off cannot be before the crew accepted",
+      });
+      if (enRouteLate) return reject(state, event, enRouteLate);
       const updated: Movement = {
         ...movement,
-        transport: { ...movement.transport, enRouteAt: event.now },
+        transport: { ...movement.transport, enRouteAt: happenedAtOr(event) },
         // The vehicle is moving. Still an active blocker: nobody has been collected.
         blocker: STAGE_TRANSITION_BLOCKERS.transportEnRoute,
       };
@@ -294,13 +330,13 @@ export function reduceTransportEvent(
        *
        * Instant 0 is a recorded midnight — compare with `=== undefined`, never truthiness.
        */
-      if (movement.stage !== "handover_ready" || movement.transport?.enRouteAt === undefined) {
+      if (!crewStepsOpen(movement) || movement.transport?.enRouteAt === undefined) {
         return reject(
           state,
           event,
           `cannot collect a patient: the movement must be at ${stageCopy.handover_ready.label} ` +
-            `with transport en route (it is at ${stageCopy[movement.stage].label}, transport ` +
-            `${movement.transport?.enRouteAt !== undefined ? "en route" : "not en route"})`,
+            `with transport on the way to collect (it is at ${stageCopy[movement.stage].label}, transport ` +
+            `${movement.transport?.enRouteAt !== undefined ? "on the way" : "not on the way"})`,
         );
       }
       /**
@@ -331,12 +367,17 @@ export function reduceTransportEvent(
           : transportExceptionRecord(event.exception, event.now, event.role, "collected");
       if (typeof collectedException === "string")
         return reject(state, event, `PATIENT_COLLECTED ${collectedException}`);
+      const collectedLate = enteredLateRefusal(state, event.happenedAt, event.now, {
+        at: movement.transport.enRouteAt,
+        message: "The time they were collected cannot be before the crew set off",
+      });
+      if (collectedLate) return reject(state, event, collectedLate);
       const updated: Movement = {
         ...movement,
         stage: "moving",
         transport: {
           ...movement.transport,
-          collectedAt: movement.transport.collectedAt ?? event.now,
+          collectedAt: movement.transport.collectedAt ?? happenedAtOr(event),
           ...(collectedException ? { exceptions: [...(movement.transport.exceptions ?? []), collectedException] } : {}),
           // #236 and item 5 (30 Nov 2026 rulings): required above, so always recorded.
           identityChecked: { at: event.now, by: event.role },
@@ -346,16 +387,20 @@ export function reduceTransportEvent(
         blocker: STAGE_TRANSITION_BLOCKERS.collected,
         // A stage correction can keep the original physical collection fact. Restoring the
         // recorded stage is a new entry, not a second collection at a later time.
-        stageChanges: [
-          ...movement.stageChanges,
-          {
-            at: event.now,
-            from: movement.stage,
-            to: "moving",
-            by: event.role,
-            ...(movement.transport.collectedAt === undefined ? {} : { reason: "Restored after stage correction" }),
-          },
-        ],
+        // PJ-02: the sending ward may already have recorded the move to on the way.
+        stageChanges: leftOnTransfer(movement)
+          ? movement.stageChanges
+          : [
+              ...movement.stageChanges,
+              {
+                // The real time, so an arrival typed for the same outage is not read as too early.
+                at: happenedAtOr(event),
+                from: movement.stage,
+                to: "moving",
+                by: event.role,
+                ...(movement.transport.collectedAt === undefined ? {} : { reason: "Restored after stage correction" }),
+              },
+            ],
       };
       return replaceMovement(state, movement.id, updated);
     }
@@ -394,15 +439,17 @@ export function reduceTransportEvent(
           ? undefined
           : transportExceptionRecord(event.exception, event.now, event.role, "arrived");
       if (typeof arrivalException === "string") return reject(state, event, `PATIENT_ARRIVED ${arrivalException}`);
+      // PJ-02: a patient the sending ward recorded as left is on the way, whatever the crew recorded.
+      const onTheWay = leftOnTransfer(movement) && event.role !== "officer";
       if (noTransportNeeded) {
-        if (movement.stage !== "pulled" && movement.stage !== "handover_ready") {
+        if (movement.stage !== "pulled" && movement.stage !== "handover_ready" && !onTheWay) {
           return reject(
             state,
             event,
             `cannot arrive a patient with no transport needed at the movement's current stage (${stageCopy[movement.stage].label}); the bed must be pulled first`,
           );
         }
-      } else if (movement.stage !== "moving" || movement.transport?.collectedAt === undefined) {
+      } else if (!onTheWay && (movement.stage !== "moving" || movement.transport?.collectedAt === undefined)) {
         return reject(
           state,
           event,
@@ -439,7 +486,25 @@ export function reduceTransportEvent(
       if (event.happenedAt === undefined && typeof floor.at === "number" && event.now < floor.at) {
         return reject(state, event, floor.message);
       }
-      const arrivedAt = happenedAtOr(event);
+      // R2-7-17: the crew's recorded arrival is used only when the ward chose it. A typed outage time
+      // (D-339 item 3) comes first, and the choice is then not kept.
+      const arrivalTime: unknown = event.arrivalTime;
+      if (arrivalTime !== undefined && arrivalTime !== "crew" && arrivalTime !== "now")
+        return reject(state, event, "The arrival time must be the crew's time or now");
+      if (arrivalTime !== undefined && event.role === "officer")
+        return reject(state, event, "The receiving ward confirms which arrival time to use");
+      const crewArrivedAt = crewArrivalTime(movement);
+      const useCrewTime = arrivalTime === "crew" && event.happenedAt === undefined;
+      if (useCrewTime) {
+        if (crewArrivedAt === undefined) return reject(state, event, "The crew has not recorded an arrival time");
+        if (crewArrivedAt > event.now) return reject(state, event, "The time they arrived cannot be later than now");
+        if (typeof floor.at === "number" && crewArrivedAt < floor.at) return reject(state, event, floor.message);
+      }
+      const arrivedAt = useCrewTime && crewArrivedAt !== undefined ? crewArrivedAt : happenedAtOr(event);
+      const arrivalTimeCheck: ArrivalTimeCheck | undefined =
+        arrivalTime === undefined || crewArrivedAt === undefined || event.happenedAt !== undefined
+          ? undefined
+          : { crewArrivedAt, at: event.now, used: arrivalTime, by: event.role };
 
       /**
        * A4-16 (Josh): the receiving ward closes the transfer on arrival and handover. The officer's
@@ -476,7 +541,10 @@ export function reduceTransportEvent(
       const source = movementSourceAdmission(state, movement);
       if (
         ((movement.sourceAdmissionId != null || movement.referralSourceAdmissionId !== undefined) && !source) ||
-        (source && (source.state !== "occupied" || source.patientId !== patientId || source.unitId === unit.id))
+        (source &&
+          ((source.state !== "occupied" && !(leftOnTransfer(movement) && source.state === "departed")) ||
+            source.patientId !== patientId ||
+            source.unitId === unit.id))
       ) {
         return reject(
           state,
@@ -659,10 +727,13 @@ export function reduceTransportEvent(
         // A cancelled job may still sit on `movement.transport`; this route never writes
         // `arrivedAt` onto it.
         transport:
-          movement.transport === undefined || noTransportNeeded
+          movement.transport === undefined ||
+          noTransportNeeded ||
+          (onTheWay && movement.transport.collectedAt === undefined)
             ? movement.transport
             : { ...movement.transport, arrivedAt: movement.transport.arrivedAt ?? arrivedAt },
         ...(arrivalException ? { arrivalException } : {}),
+        ...(arrivalTimeCheck ? { arrivalTimeCheck } : {}),
         closure: {
           at: arrivedAt,
           outcome: "arrived",
@@ -926,9 +997,7 @@ export function reduceTransportEvent(
         const referral = movement.referralId ? findReferral(state, movement.referralId) : undefined;
         // The stay a journey leaves names its sender first, as in the access check (review on PR #617).
         const sendingWard =
-          movementSourceAdmission(state, movement)?.unitId ??
-          referral?.originUnitId ??
-          (movement as { originUnitId?: string }).originUnitId;
+          movementSourceAdmission(state, movement)?.unitId ?? referral?.originUnitId ?? movement.originUnitId;
         if (sendingWard) {
           if (event.actingUnitId !== sendingWard) {
             return reject(
@@ -1073,6 +1142,9 @@ export function reduceTransportEvent(
       }
       if (movement.transport.collectedAt !== undefined) {
         return reject(state, event, `cannot cancel transport for movement ${movement.id} — the patient has departed`);
+      }
+      if (leftOnTransfer(movement)) {
+        return reject(state, event, "The patient has left the sending ward, so this transport cannot be cancelled");
       }
       /**
        * TR-D6 (owner): a transport may be cancelled by the team that booked it and by the
@@ -1341,6 +1413,33 @@ export function reduceTransportEvent(
             `Your patient for ${movement.id} went absent without leave in transit and their whereabouts are unknown. Record them absent without leave.`,
           ),
         );
+      } else {
+        // Q40 (D-679): the desk that sent the person hears it in Alerts, unless it stopped the job.
+        const sender = sendingDeskOf(movement, sendingStay?.unitId);
+        if (sender && sender.role !== event.role)
+          stopNotices.push(
+            makeNotice(
+              event.now,
+              state.notices.length,
+              "transport_stopped_referrer",
+              sender,
+              { movementId: movement.id },
+              `${stoppedByDesk(event.role, movement.originEdId)} stopped the transport for ${movement.id} (${event.reason}). Where the patient is now: ${event.whereabouts}.`,
+            ),
+          );
+      }
+      // PJ-02: their stay there has already ended, so the sending ward is told the transfer stopped.
+      if (movement.sendingWardLeftAt !== undefined && sendingStay) {
+        stopNotices.push(
+          makeNotice(
+            event.now,
+            state.notices.length,
+            "transport_stopped_ward",
+            { role: "ward", placeId: sendingStay.unitId },
+            { movementId: movement.id, unitId: sendingStay.unitId },
+            `The transfer for ${movement.id} was stopped after the patient left your ward (${event.reason}). Where the patient is now: ${event.whereabouts}.`,
+          ),
+        );
       }
       return appendNotices(next, stopNotices);
     }
@@ -1367,9 +1466,7 @@ export function reduceTransportEvent(
       if (event.role === "ward") {
         const referral = movement.referralId ? findReferral(state, movement.referralId) : undefined;
         const sendingWard =
-          movementSourceAdmission(state, movement)?.unitId ??
-          referral?.originUnitId ??
-          (movement as { originUnitId?: string }).originUnitId;
+          movementSourceAdmission(state, movement)?.unitId ?? referral?.originUnitId ?? movement.originUnitId;
         if (!event.actingUnitId || event.actingUnitId !== sendingWard) {
           return reject(
             state,

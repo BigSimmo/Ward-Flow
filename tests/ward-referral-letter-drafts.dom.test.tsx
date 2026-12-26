@@ -17,7 +17,7 @@ vi.mock("@/components/ward-management/shell/ward-drawer-bus", () => ({ openRefer
 vi.mock("@/components/ward-management/settings/settings-desk-profile", () => ({
   useSettingsDeskProfile: () => ({ role: "ED registrar" }),
 }));
-vi.mock("@/components/ward-management/settings/discreet-names", () => ({
+vi.mock("@/components/ward-management/ward-discreet-names", () => ({
   usePatientNameDisplay: () => (name: string) => name,
 }));
 vi.mock("@/components/ward-management/ward-flow-provider", () => ({
@@ -29,6 +29,7 @@ vi.mock("@/components/ward-management/ward-flow-provider", () => ({
   }),
 }));
 vi.mock("@/components/ward-management/ward-patients", () => ({
+  formatUmrn: (umrn: string) => `UMRN ${umrn}`,
   patientListName: (patient: { givenName: string; familyName: string }) =>
     `${patient.familyName}, ${patient.givenName}`,
 }));
@@ -66,7 +67,7 @@ describe("referral letter model and paper", () => {
   });
 
   it("renders one printable letter with the patient, the gaps and the referrer", () => {
-    render(<ReferralLetterDocument input={input} stamp="Draft 10:46 AWST" />);
+    render(<ReferralLetterDocument input={input} stamp="Draft 1:46 pm AWST" printStamp="Draft 13:46 AWST" />);
     const letter = screen.getByRole("article", { name: "Referral letter" });
     expect(letter).toHaveAttribute("data-wf-print-letter");
     // Print rules hide <header>, so the letter head must not be one.

@@ -1052,10 +1052,8 @@ describe("Mental Health Act figures cannot return to the ward model", () => {
     const renderers = [
       `${WARD_DIR}/movements/movement-workspace-derivations.ts`,
       `${WARD_DIR}/coordinator/shortlist-panel.tsx`,
+      `${WARD_DIR}/ward-legal-time-as-typed.ts`,
     ];
-    const cockpit = readFileSync(`${WARD_DIR}/movements/movement-workspace-cockpit.tsx`, "utf8");
-    expect(cockpit).toContain('from "@/components/ward-management/movements/movement-workspace-derivations"');
-    expect(cockpit).toContain("legalFormReadinessLine(patient.legalForm, now, dayZero)");
     const recordedWithoutDeadline = wardMovements
       .flatMap((movement) => (movement.legalForm ? [movement.legalForm] : []))
       .find((form) => form.dueAt === undefined);
@@ -1126,7 +1124,7 @@ describe("Mental Health Act figures cannot return to the ward model", () => {
     // measured on the day, and they are the surfaces a coordinator actually reads.** Three anchors (four until the Network screen was retired, 19 Oct 2026)
     // hold the non-vacuity argument as well as five did.
     for (const expected of [
-      `${WARD_DIR}/movements/movement-workspace-cockpit.tsx`,
+      `${WARD_DIR}/patients/patient-now-screen.tsx`,
       `${WARD_DIR}/coordinator/shortlist-panel.tsx`,
       // Fix list 2.5 and 9.6 (15 Oct 2026): the ED screen's sentence (`outstandingItem`) moved,
       // unchanged, from `ed/ed-screen.tsx` into `ed/ed-screen-model.ts` when the screen was split.

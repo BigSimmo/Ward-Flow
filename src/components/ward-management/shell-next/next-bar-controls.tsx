@@ -24,7 +24,7 @@ import { useIsPhone } from "@/components/wf";
 import { useCallback, useState, type KeyboardEvent, type RefObject } from "react";
 
 import { ContextualBackLink, navigateContextuallyBack } from "@/components/contextual-back-link";
-import { waitingText, type waitingInEds } from "@/components/ward-management/ward-shared-figures";
+import { waitingText, type WaitingFigure } from "@/components/ward-management/ward-shared-figures";
 import { HEALTH_SERVICES, type HealthService } from "@/components/ward-management/ward-model";
 import { healthServiceAcronym } from "@/components/ward-management/ward-service-scope";
 import type {
@@ -53,12 +53,12 @@ import { hasMovedInWardFlow, markWardRouteReplace } from "@/components/ward-mana
 import { openWardMenu } from "@/components/ward-management/shell/ward-drawer-bus";
 import type { WardPrimaryAction } from "@/components/ward-management/shell/ward-shell-types";
 import {
-  NOT_WIRED_SUFFIX,
   SERVICE_SCOPE_NOTE,
   SERVICE_SCOPE_SHEET_LINE,
   SERVICE_SWATCH_KEY,
   type WardBarPopoverId,
 } from "@/components/ward-management/shell/ward-bar-model";
+import { useDemoToolShown } from "@/components/ward-management/ward-flow-raise";
 import { bellCountTitle } from "@/components/ward-management/ward-alerts-figures";
 import styles from "@/components/ward-management/shell/ward-bar.module.css";
 import polish from "@/components/ward-management/shell-next/next-bar.module.css";
@@ -243,7 +243,7 @@ export function WardBarServiceSelector({
   service: HealthService | null;
   selectService: (next: HealthService | null) => void;
   allWaitingCount: number;
-  waiting: ReturnType<typeof waitingInEds>;
+  waiting: WaitingFigure;
   /**
    * ROLE BRANCH (every desk but the coordinator): the desk's own place in words ("Dabakarn",
    * "Peel ED", "Midland team", "Royal Perth Hospital"). The chip then names the place, locked, and
@@ -423,6 +423,7 @@ export function WardBarDrawerTriggers({
 }) {
   // Opted out of the React Compiler, like the component above.
   "use no memo";
+  const demoShown = useDemoToolShown();
   const directToScreen = oneAlertsQueue && (isPhone || onAlertsScreen);
   return (
     <div className={styles.drawerTriggers}>
@@ -474,7 +475,7 @@ export function WardBarDrawerTriggers({
         className={styles.drawerTrigger}
         data-bar-mode="tools"
         data-testid="ward-bar-tools-trigger"
-        title="Quick actions, look ups, print and share, and demo controls"
+        title={`Quick actions, look ups, print and share${demoShown ? ", and demo controls" : ""}`}
         aria-haspopup="dialog"
         aria-expanded={openPanel === "tools"}
         aria-controls={openPanel === "tools" ? "ward-bar-tools-drawer" : undefined}
@@ -692,23 +693,15 @@ function useDeskQuickStarts(): { kinds: NewMenuKind[]; hrefs: Partial<Record<New
   return { kinds, hrefs };
 }
 
-/** The bar's one primary action: New (Triage or Referral), New referral, or a not-wired action's popover. */
+/** The bar's one primary action: New (Triage or Referral) or New referral. */
 export function WardBarPrimaryAction({
   primaryAction,
   primaryTriggerRef,
-  primaryPanelRef,
-  openPanel,
-  closePopover,
-  openPopover,
   openReferral,
   roleCategory,
 }: {
   primaryAction: WardPrimaryAction | undefined;
   primaryTriggerRef: RefObject<HTMLButtonElement | null>;
-  primaryPanelRef: RefObject<HTMLDivElement | null>;
-  openPanel: WardBarPopoverId | null;
-  closePopover: (id: WardBarPopoverId, announce?: boolean) => void;
-  openPopover: (id: WardBarPopoverId) => void;
   openReferral: (request: ReferralSheetRequest, returnFocus: HTMLElement | null) => void;
   roleCategory: ReferralSheetCategory;
 }) {
@@ -764,7 +757,7 @@ export function WardBarPrimaryAction({
   if (primaryAction?.kind === "new-referral" && !canRefer) return null;
   return (
     <>
-      {primaryAction && primaryAction.kind !== "none" ? <span className={styles.vsep} aria-hidden="true" /> : null}
+      {primaryAction?.kind === "new-referral" ? <span className={styles.vsep} aria-hidden="true" /> : null}
       {primaryAction?.kind === "new-referral" ? (
         // UX audit (21 Oct 2026): New referral opens the form at once. The drawer's own "Refer to"
         // switch (Ward, Community, ED) is the one place the destination is chosen, so the bar no
@@ -786,44 +779,6 @@ export function WardBarPrimaryAction({
             <Plus className={styles.primaryIcon} aria-hidden="true" strokeWidth={1.75} />
             <span className={styles.primaryMain}>New</span>
           </button>
-        </div>
-      ) : primaryAction && primaryAction.kind !== "none" ? (
-        <div className={styles.primaryWrap}>
-          <button
-            type="button"
-            ref={primaryTriggerRef}
-            className={`${styles.primary} ${styles.referralPrimary}`}
-            data-testid="ward-bar-primary-action"
-            aria-haspopup="true"
-            aria-expanded={openPanel === "primary"}
-            aria-controls={openPanel === "primary" ? "ward-bar-primary-panel" : undefined}
-            onClick={() => {
-              if (openPanel === "primary") {
-                closePopover("primary", false);
-                return;
-              }
-              openPopover("primary");
-              announceToWardShell(`${primaryAction.label} ${NOT_WIRED_SUFFIX}`);
-            }}
-          >
-            <span className={styles.primaryMain}>{primaryAction.label}</span>
-            <span className={styles.referralChevron} aria-hidden="true">
-              <ChevronDown className={styles.triggerCaret} aria-hidden="true" strokeWidth={1.75} />
-            </span>
-          </button>
-          {openPanel === "primary" ? (
-            <div
-              id="ward-bar-primary-panel"
-              ref={primaryPanelRef}
-              className={styles.primaryPanel}
-              role="group"
-              aria-label={primaryAction.label}
-              data-testid="ward-bar-primary-panel"
-            >
-              <p className={styles.popoverHead}>{primaryAction.label}</p>
-              <p className={styles.popoverNote}>Not wired in this prototype.</p>
-            </div>
-          ) : null}
         </div>
       ) : null}
     </>

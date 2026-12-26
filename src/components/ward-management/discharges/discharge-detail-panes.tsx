@@ -1,8 +1,10 @@
 "use client";
 
+import { HoldUpChaseText } from "@/components/ward-management/ward-hold-up-chase-text";
 import { useStayStepUndo } from "@/components/ward-management/use-stay-step-undo";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DischargeCareJourney } from "./discharge-care-journey";
+import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import Link from "next/link";
 import { releaseBand, type ReleaseBand } from "@/components/ward-management/ward-bed-availability";
 import { formatClock24 } from "@/components/ward-management/ward-clock";
@@ -23,6 +25,7 @@ import {
   buttonClass,
   durMinutes,
 } from "@/components/wf";
+import { DischargeTransferArrival } from "./discharge-transfer-arrival";
 import { DischargeFollowUp } from "./discharge-follow-up";
 import { SupportNotificationChecklist } from "../movements/support-notification-checklist";
 import pageStyles from "./discharges-third-edition.module.css";
@@ -35,9 +38,18 @@ import {
   recordName,
   recordedMoment,
 } from "./discharge-board-model";
+import {
+  ColleagueEntryLine,
+  dischargeDateEntry,
+  REPLACE_LABEL,
+  useColleagueEntry,
+} from "@/components/ward-management/ward-colleague-entry";
+import { DepartureCorrection } from "./departure-correction";
+import { DischargeBackToExpected } from "./discharge-back-to-expected";
 import { RecordedDischargeMilestones } from "./discharge-board-parts";
 // Closing-the-loop package B (24 Oct 2026): discharge arrangements, loaded when idle.
 import { DischargeDependenciesPanel } from "./discharge-logistics-lazy";
+import { holdUpLine, recordHoldUps } from "./discharge-hold-ups";
 import { HELD_UP, pastWords, type ReleasePanelPart } from "./discharge-release-actions";
 import type { DischargeWorkspaceState } from "./use-discharge-workspace-state";
 import { DischargeMessageWard } from "./discharge-message-ward";
@@ -96,7 +108,7 @@ export function recordDrawerHead(s: DischargeWorkspaceState, record: DischargeRe
       unitLabel(s.selectedUnit, record.unitId),
     ]),
     tag: s.detailTone ? <StatusPill tone={s.detailTone}>{s.detailBadgeLabel}</StatusPill> : null,
-    hasBlocker: Boolean(record.blockReason),
+    hasBlocker: recordHoldUps(record).length > 0,
   };
 }
 
@@ -108,7 +120,7 @@ export function releaseDrawerHead(s: DischargeWorkspaceState, release: BedReleas
   const record = s.linkedReleaseRecord;
   const personName = record ? recordName(record) : null;
   const wardName = unitLabel(s.selectedUnit, release.unitId);
-  const heldUp = release.state !== "discharged" && release.blocker !== null;
+  const heldUp = s.isHeldUp(release);
   return {
     title: personName ?? wardName,
     subtitle: subtitleLine([
@@ -123,7 +135,7 @@ export function releaseDrawerHead(s: DischargeWorkspaceState, release: BedReleas
       </span>,
     ]),
     tag: s.detailTone ? <StatusPill tone={s.detailTone}>{heldUp ? HELD_UP : s.detailBadgeLabel}</StatusPill> : null,
-    hasBlocker: Boolean(release.blocker),
+    hasBlocker: heldUp,
   };
 }
 
@@ -143,6 +155,12 @@ export function DischargeRecordDetail({
   const [dateMessage, setDateMessage] = useState("");
   const [dateTimeWrong, setDateTimeWrong] = useState(false);
   const datePendingRef = useRef(false);
+  // R2-11-2: the date a colleague saved while this form was open.
+  const { leaveBeds } = useWardFlowSelect("leaveBeds");
+  const colleague = useColleagueEntry(
+    s.showUpdateDate ? activeRecord.admissionId : null,
+    dischargeDateEntry({ ...activeRecord, id: activeRecord.admissionId }, leaveBeds, s.now),
+  );
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
@@ -151,6 +169,8 @@ export function DischargeRecordDetail({
     };
   }, []);
   const actor = s.recordActorFor(activeRecord.unitId);
+  // PJ-11 (D-764): every kind of recorded reason, listed words only.
+  const holdUps = recordHoldUps(activeRecord);
   const canUpdateDate = actor.role === "ward" || actor.role === "coordinator";
   const offerDateUndo = useStayStepUndo(actor.role);
   const { dayZero, dispatch, now, showUpdateDate, setShowUpdateDate, newTimeDraft, setNewTimeDraft, drawerTab } = s;
@@ -163,7 +183,7 @@ export function DischargeRecordDetail({
         </div>
         <div>
           <dt>Held up by</dt>
-          <dd>{activeRecord.blockReason ? "Recorded" : "None"}</dd>
+          <dd>{holdUps.length > 0 ? "Recorded" : "None"}</dd>
         </div>
       </dl>
 
@@ -189,8 +209,8 @@ export function DischargeRecordDetail({
             },
             {
               label: "Recorded hold-up",
-              state: activeRecord.blockReason ? "blocked" : "pending",
-              detail: activeRecord.blockReason ?? "Nothing recorded holding it up",
+              state: holdUps.length > 0 ? "blocked" : "pending",
+              detail: holdUps.length > 0 ? holdUpLine(holdUps) : "Nothing recorded holding it up",
             },
             {
               label: "Discharge",
@@ -208,13 +228,14 @@ export function DischargeRecordDetail({
       </div>
 
       <div className={paneClass("barriers", drawerTab)}>
-        {activeRecord.blockReason ? (
+        {holdUps.length > 0 ? (
           <div className={pageStyles.barrierBox}>
             <div className={pageStyles.barrierText}>
               <span className={pageStyles.barrierCause}>
                 <StatusGlyph tone="warning" size={9} />
-                {activeRecord.blockReason}
+                {holdUpLine(holdUps)}
               </span>
+              <HoldUpChaseText admissionId={activeRecord.id} className={pageStyles.secondary} />
               <span className={pageStyles.secondary}>Recorded discharge blocker</span>
             </div>
           </div>
@@ -332,6 +353,7 @@ export function DischargeRecordDetail({
                     required
                   />
                 </Field>
+                <ColleagueEntryLine entry={colleague} now={now} />
                 <Button
                   type="submit"
                   size="sm"
@@ -339,7 +361,7 @@ export function DischargeRecordDetail({
                   data-testid="ward-discharge-save-time-btn"
                   disabledReason={datePending ? "Waiting for confirmation" : undefined}
                 >
-                  Save
+                  {colleague ? REPLACE_LABEL : "Save"}
                 </Button>
                 <Button
                   size="sm"
@@ -369,10 +391,10 @@ export function DischargeRecordDetail({
               : recordedMoment(activeRecord.dischargeConfirmedAt, dayZero)}
             <span className={pageStyles.secondary}>{activeRecord.dischargeConfirmedBy ?? "Role not recorded"}</span>
           </dd>
-          {activeRecord.blockReason && (
+          {holdUps.length > 0 && (
             <>
               <dt>Recorded hold-up</dt>
-              <dd className={pageStyles.blocker}>{activeRecord.blockReason}</dd>
+              <dd className={pageStyles.blocker}>{holdUpLine(holdUps)}</dd>
             </>
           )}
           <dt>Recorded discharge</dt>
@@ -382,6 +404,12 @@ export function DischargeRecordDetail({
             {LEAVING_DESTINATIONS.find((item) => item.id === activeRecord.leavingDestination)?.label ?? "Not recorded"}
           </dd>
         </dl>
+        <DischargeTransferArrival
+          key={`arrival-${activeRecord.id}`}
+          record={activeRecord}
+          actor={s.recordActorFor(activeRecord.unitId)}
+        />
+        <DepartureCorrection key={`left-${activeRecord.id}`} admissionId={activeRecord.admissionId} />
         <DischargeFollowUp key={activeRecord.id} record={activeRecord} actor={s.recordActorFor(activeRecord.unitId)} />
         <DischargeCareJourney
           key={`care-${activeRecord.id}`}
@@ -419,6 +447,8 @@ export function DischargeReleaseDetail({
   departure?: ReactNode;
 }) {
   const { dayZero, now, isPhone, linkedReleaseRecord, selectedUnit, releasePaneClass } = s;
+  // PJ-11 (D-764): every kind of recorded reason, listed words only.
+  const holdUps = s.holdUpsOf(detailRelease);
   const barrierRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   // The part a row's button named gets the focus, after the panel's own first-control focus. The
@@ -547,8 +577,8 @@ export function DischargeReleaseDetail({
               : [
                   {
                     label: "Recorded hold-up",
-                    state: detailRelease.blocker ? ("blocked" as const) : ("pending" as const),
-                    detail: detailRelease.blocker ?? "Nothing recorded holding it up",
+                    state: holdUps.length > 0 ? ("blocked" as const) : ("pending" as const),
+                    detail: holdUps.length > 0 ? holdUpLine(holdUps) : "Nothing recorded holding it up",
                   },
                 ]),
             {
@@ -563,17 +593,22 @@ export function DischargeReleaseDetail({
             },
           ]}
         />
+        <DischargeBackToExpected key={detailRelease.id} release={detailRelease} />
+        {detailRelease.admissionId ? (
+          <DepartureCorrection key={`left-${detailRelease.id}`} admissionId={detailRelease.admissionId} />
+        ) : null}
       </div>
 
       <div ref={panelRef} className={releasePaneClass("barriers")}>
         <div ref={barrierRef} tabIndex={-1} className={releaseList.focusTarget} aria-label="Held up">
-          {detailRelease.blocker ? (
+          {holdUps.length > 0 ? (
             <div className={pageStyles.barrierBox}>
               <div className={pageStyles.barrierText}>
                 <span className={pageStyles.barrierCause}>
                   <StatusGlyph tone="warning" size={9} />
-                  {detailRelease.blocker}
+                  {holdUpLine(holdUps)}
                 </span>
+                <HoldUpChaseText admissionId={detailRelease.admissionId} className={pageStyles.secondary} />
                 <span className={pageStyles.secondary}>Recorded discharge blocker</span>
               </div>
               {/* DC1 (Josh, 3 Nov 2026): the coordinator asks the ward beside the hold-up itself. */}

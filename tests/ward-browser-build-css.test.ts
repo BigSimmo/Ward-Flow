@@ -39,8 +39,6 @@ describe("Ward browser-build CSS", () => {
   it("compiles the Statistics modules with pure selectors", async () => {
     const r1 = await compile("src/components/ward-management/statistics/statistics-v6.module.css");
     expect(r1.css.length).toBeGreaterThan(0);
-    const r2 = await compile("src/components/ward-management/statistics/statistics-compare.module.css");
-    expect(r2.css.length).toBeGreaterThan(0);
   });
 
   // "compiles Governance module with pure selectors" retired 15 Oct 2026: governance.module.css had

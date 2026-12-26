@@ -5,6 +5,10 @@ import Link from "next/link";
 import { ArrowUpRight, ChevronLeft, ChevronRight, PhoneOutgoing, X } from "lucide-react";
 
 import { Sheet, durMinutes } from "@/components/wf";
+import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
+import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { gapUnits } from "@/components/ward-management/ward-own-units";
+import { accessPlaceLabel } from "@/components/ward-management/shell/ward-access-labels";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { workingDayOf, formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
@@ -16,7 +20,7 @@ import {
   bedKindTotals,
   bedsFreeingTodayTotal,
 } from "@/components/ward-management/capacity/capacity-derivations";
-import { shiftConfirmations } from "@/components/ward-management/capacity/shift-confirmations";
+import { freshBedCounts } from "@/components/ward-management/ward-bed-count-words";
 import {
   FREE_THE_RIGHT_BED_NOTE,
   dischargesThatFree,
@@ -78,16 +82,27 @@ export function NextCapacityGlance({
 }
 
 function GlanceBody({ onClose }: { onClose: () => void }) {
-  const { movements, units, admissions, bedReleases, referrals } = useWardFlowSelect(
-    "movements",
-    "units",
-    "admissions",
-    "referrals",
-    "bedReleases",
-  );
+  const {
+    movements,
+    units: everyUnit,
+    admissions,
+    bedReleases,
+    referrals,
+  } = useWardFlowSelect("movements", "units", "admissions", "referrals", "bedReleases");
   const now = useWardFlowClock();
   const patientOf = usePatientOf();
   const canOpen = useCanOpenHref();
+  // D-672: a site or service desk's people are set against its own wards, with the network's beside.
+  const access = useEffectiveWardAccess();
+  const units = useMemo(() => gapUnits(access, everyUnit), [access, everyUnit]);
+  const own = units === everyUnit ? null : accessPlaceLabel(access, everyUnit);
+  const networkFit = useMemo(
+    () =>
+      own === null
+        ? 0
+        : bedKindTotals(bedKindGaps(movements, [...everyUnit], now, admissions, referrals, bedReleases)).bedsThatFit,
+    [own, movements, everyUnit, now, admissions, referrals, bedReleases],
+  );
 
   const rows = useMemo(
     () => bedKindGaps(movements, [...units], now, admissions, referrals, bedReleases),
@@ -96,7 +111,7 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
   const totals = bedKindTotals(rows);
   const short = rows.reduce((sum, row) => sum + Math.max(0, -row.gap), 0);
   const freeing = bedsFreeingTodayTotal(bedReleases, now) ?? 0;
-  const confirm = useMemo(() => shiftConfirmations(units, now), [units, now]);
+  const confirm = useMemo(() => freshBedCounts(units, now), [units, now]);
 
   // Planned discharges today, grouped by the hour they are expected: the wards and bed types freeing.
   const timeline = useMemo(() => {
@@ -125,7 +140,7 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
 
   const quiet = rows.filter((row) => row.waiting === 0);
   const placing = rows.filter((row) => row.waiting > 0);
-  const chase = confirm.waiting[0];
+  const chase = confirm.outOfDate[0];
   // Free the right bed (Josh, 8 Nov 2026): a short bed type opens today's discharges that free one.
   const [plan, setPlan] = useState<BedKindId | null>(null);
   // The control that was tapped leaves the page as the view swaps, so focus moves on with it: into
@@ -216,7 +231,7 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
         <div className={styles.heroTop}>
           <span className={styles.eyebrow}>
             <span className={styles.live} aria-hidden="true" />
-            Capacity · whole network
+            Capacity · {own === null ? "network-wide" : `${own}, ${networkFit} ready network-wide`}
           </span>
           <button type="button" className={styles.close} onClick={onClose} aria-label="Close">
             <X aria-hidden="true" strokeWidth={2} />
@@ -237,9 +252,9 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
             <dt>short now</dt>
             <dd>{short}</dd>
           </div>
-          <div data-tone={confirm.waiting.length > 0 ? "warning" : undefined}>
+          <div data-tone={confirm.outOfDate.length > 0 ? "warning" : undefined}>
             <dt>to confirm</dt>
-            <dd>{confirm.waiting.length}</dd>
+            <dd>{confirm.outOfDate.length}</dd>
           </div>
         </dl>
       </header>
@@ -358,11 +373,12 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
               <>
                 Last confirmed{" "}
                 <span className={styles.mono}>{formatInstantWithDay(chase.allocatable.confirmedAt, now)}</span>
+                {confirmedByText(chase)}
               </>
             ) : (
               "Never confirmed"
             )}
-            {confirm.waiting.length > 1 ? ` · ${confirm.waiting.length - 1} more` : ""}
+            {confirm.outOfDate.length > 1 ? ` · ${confirm.outOfDate.length - 1} more` : ""}
           </span>
           <button
             type="button"

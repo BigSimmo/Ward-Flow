@@ -1,5 +1,6 @@
 "use client";
 
+import { MOVEMENT_STAGES } from "@/components/ward-management/ward-model-vocabulary";
 import Link from "next/link";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { WARD_HOME_HREF } from "@/components/ward-management/ward-nav";
@@ -31,7 +32,12 @@ import {
   useState,
 } from "react";
 
-import { useAddressTab } from "@/components/ward-management/ward-url-state";
+import {
+  useAddressFilter,
+  useAddressPick,
+  useAddressSeed,
+  useAddressTab,
+} from "@/components/ward-management/ward-url-state";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { isUndonePullJourney } from "@/components/ward-management/ward-undone-pull";
 import {
@@ -120,6 +126,9 @@ import {
 export { causeOf, inServiceSuffix } from "./movements-screen-helpers";
 
 const MOVEMENT_BOARD_TABS = ["every", "resolved"] as const;
+const SHAPE_TABS = ["waiting", "resolved"] as const;
+const MOVEMENT_ORDERS = ["stands", "cause", "transport", "wait"] as const;
+const MOVEMENT_MARKS = ["tier1", "past", "over"] as const;
 /** Rows an open phone group shows before its "Show N more" row (the about-eight list rule). */
 const PHONE_GROUP_CAP = 8;
 /** The hero chips' icons (page tops, 9 Nov 2026). */
@@ -245,8 +254,15 @@ export function MovementsScreen() {
     document.getElementById(`movements-tab-${boardTab}`)?.focus();
     keyboardTabFocus.current = null;
   }, [boardTab]);
-  const [order, setOrder] = useState<MovementsPlace["order"]>(returned?.order ?? "stands");
-  const [shapeTab, setShapeTab] = useState<MovementsPlace["shapeTab"]>(returned?.shapeTab ?? "waiting");
+  useAddressSeed({
+    order: returned?.order === "stands" ? undefined : returned?.order,
+    mark: returned?.highlight,
+    status: returned?.stageFilter,
+    shape: returned?.shapeTab === "resolved" ? returned.shapeTab : undefined,
+  });
+  const [order, setOrder] = useAddressFilter<MovementsPlace["order"]>("order", MOVEMENT_ORDERS, "stands");
+  // R2-25-01: the Shape of the day tab, a fixed word in the address like the list tab above it.
+  const [shapeTab, setShapeTab] = useAddressTab("shape", SHAPE_TABS, "waiting");
   // Phone (v10): the timeline, corridors and transport panels open as sheets from nav cards.
   const isPhone = useIsPhone();
   const printing = usePrinting();
@@ -266,10 +282,10 @@ export function MovementsScreen() {
   const [search, setSearch] = useState("");
   const [showAll, setShowAll] = useState(returned?.showAll ?? false);
   // Hero highlight: one of `heroHighlights` by id.
-  const [highlight, setHighlight] = useState<string | null>(returned?.highlight ?? null);
+  const [highlight, setHighlight] = useAddressPick<string>("mark", MOVEMENT_MARKS);
   // Simplification mock-up (26 Nov 2026): the stage rail filters the worklist to one stage. A filter
   // hides rows, so the list head always names it with a remove, and the cell is marked as pressed.
-  const [stageFilter, setStageFilter] = useState<Movement["stage"] | null>(returned?.stageFilter ?? null);
+  const [stageFilter, setStageFilter] = useAddressPick<Movement["stage"]>("status", MOVEMENT_STAGES);
   const toggleStage = (stageId: Movement["stage"]) =>
     startTransition(() => {
       setStageFilter((current) => (current === stageId ? null : stageId));
@@ -308,14 +324,18 @@ export function MovementsScreen() {
   const sender = useSenderPresentation();
   const stages = useMemo(() => journeyStages(movements, now, thresholds), [movements, now, thresholds]);
   const closedMovements = useMemo(() => movements.filter((movement) => !isOpen(movement)), [movements]);
+  // Movements redesign (1 Nov 2026): the most recently closed first, so the list reads as a log. Resolved
+  // today and Outcomes both read this one order (R2-10-12).
   const closedToday = useMemo(
     () =>
-      closedMovements.filter(
-        (movement) =>
-          movement.closure !== undefined &&
-          !isUndonePullJourney(movement) &&
-          workingDayOf(movement.closure.at) === workingDayOf(now),
-      ),
+      closedMovements
+        .filter(
+          (movement) =>
+            movement.closure !== undefined &&
+            !isUndonePullJourney(movement) &&
+            workingDayOf(movement.closure.at) === workingDayOf(now),
+        )
+        .sort((a, b) => (b.closure?.at ?? 0) - (a.closure?.at ?? 0)),
     [closedMovements, now],
   );
   /*
@@ -411,7 +431,6 @@ export function MovementsScreen() {
   useWardChecksPublisher(checks);
 
   const openMovements = useMemo(() => movements.filter(isOpen), [movements]);
-  const openStages = useMemo(() => journeyStages(openMovements, now, thresholds), [openMovements, now, thresholds]);
   const waitingMovements = useMemo(
     () => byLongestWait(openMovements, now, thresholds),
     [openMovements, now, thresholds],
@@ -437,7 +456,6 @@ export function MovementsScreen() {
     [openMovements, now, thresholds],
   );
   const legs = useMemo(() => transportLegs(openMovements, now, thresholds), [openMovements, now, thresholds]);
-  const counts = useMemo(() => transportCounts(legs), [legs]);
   // Audit round 2, A4-18: only a pulled bed or later needs transport, so a referred-stage movement
   // is not "without" a leg.
   const legMovementIds = useMemo(() => new Set(legs.map((leg) => leg.movement.id)), [legs]);
@@ -503,12 +521,12 @@ export function MovementsScreen() {
   /**
    * SERVICE SCOPING — build plan `docs/history/plans-2026-09/2026-09-17-build-plan-screens.md` §2
    * "Movements": *"the list is scoped. Figures and the 48-hour chart are not, and a sentence says
-   * so."* Every `worklist*` value below is read ONLY by the Movement worklist panel further down
-   * this file. Nothing else in this component reads them — the Day panel's headline metrics, the
+   * so."* D-674 (26 Dec 2026) changed the first half: the hero's figures and stage counts read the
+   * `worklist*` values below too. Nothing else in this component does: the
    * traffic panel's `horizonLanes`/`corridors`/`refusedCorridors`, the Transport-right-now bar and
    * the Shape-of-the-day panel all keep reading the original `movements`/`openMovements`/
-   * `closedToday`/`legs`/`counts` exactly as this screen already did before this task — so "the
-   * headline figures and the horizon chart lanes are identical with and without a service" holds
+   * `closedToday`/`legs` exactly as this screen already did before this task — so "the
+   * horizon chart lanes and corridors are identical with and without a service" holds
    * by construction: this task never touches the variables those panels render from, and never
    * touches `movement-horizon-gantt.tsx` at all.
    *
@@ -533,12 +551,13 @@ export function MovementsScreen() {
     () => journeyStages(worklistMovements, now, thresholds),
     [worklistMovements, now, thresholds],
   );
+  // D-674: the hero's figures and the stage counts follow the chosen service, as the list does.
+  const counts = useMemo(
+    () => transportCounts(isInServiceScope ? legs.filter((leg) => isInServiceScope(leg.movement)) : legs),
+    [legs, isInServiceScope],
+  );
   const worklistClosedToday = useMemo(
-    // Movements redesign (1 Nov 2026): the most recently closed first, so the list reads as a log.
-    () =>
-      (isInServiceScope ? closedToday.filter(isInServiceScope) : closedToday)
-        .slice()
-        .sort((a, b) => (b.closure?.at ?? 0) - (a.closure?.at ?? 0)),
+    () => (isInServiceScope ? closedToday.filter(isInServiceScope) : closedToday),
     [closedToday, isInServiceScope],
   );
   const worklistCauseGroups = useMemo(() => {
@@ -774,7 +793,6 @@ export function MovementsScreen() {
   // FLOW-1: a ward's accepted referral with no bed pulled yet has no movement, but Home lists it, so
   // the open counts include it, in the same service scope as the rows above.
   const acceptedNotPulledItems = acceptedNotPulled(acceptedReferralsAwaitingPull(referrals, units, movements));
-  const acceptedNotPulledAll = acceptedNotPulledItems.length;
   const acceptedNotPulledCount = acceptedNotPulledItems.filter(
     (item) => service === null || referralBelongsToService(item.referral, service, units),
   ).length;
@@ -823,10 +841,10 @@ export function MovementsScreen() {
 
   // The coordinator's own queue of next steps (the hero's act row; page tops, 9 Nov 2026).
   const myQueue = byLongestWait(
-    openMovements.filter(
+    worklistMovements.filter(
       (movement) =>
         movementPresentation(movement, sender.movementFor(movement)).kind === "record" &&
-        isCoordinatorStep(movementNextStep(movement)),
+        isCoordinatorStep(movementNextStep(movement, now)),
     ),
     now,
     thresholds,
@@ -982,13 +1000,13 @@ export function MovementsScreen() {
             <WardServiceScopeBar
               service={service}
               shown={worklistMovements.length}
-              total={movements.length}
-              noun="movements"
+              total={openMovements.length}
+              noun="open movements"
               noRecordedServiceCount={noRecordedServiceCount}
               urgentOutside={{ count: urgentOutsideServiceCount }}
             />
             <p className={styles.worklistSubhead} data-testid="ward-movements-not-these-figures">
-              {`The Service selector scopes the list below to ${service}, not these figures.`}
+              {`The figures and the list follow ${service}. Traffic, corridors, transport and Shape of the day are network-wide.`}
             </p>
           </>
         ) : null}
@@ -1016,15 +1034,15 @@ export function MovementsScreen() {
                   items={[
                     {
                       id: "open",
-                      value: openMovements.length + acceptedNotPulledAll,
-                      label: "Open, any origin",
+                      value: worklistOpenCount,
+                      label: service === null ? "Open, any origin" : `Open in ${service}`,
                       testId: "movements-day-metric",
                     },
                     ...highlightOptions
                       .filter((option) => option.id !== "over")
                       .map((option) => ({
                         id: option.id,
-                        value: openMovements.filter(option.test).length,
+                        value: worklistMovements.filter(option.test).length,
                         label: option.id === "tier1" ? option.label : option.label.toLowerCase(),
                         onClick: () => showFigure(option),
                         testId: "movements-day-metric",
@@ -1035,7 +1053,7 @@ export function MovementsScreen() {
                           {
                             id: "road",
                             // Booked or moving only: arrived and cancelled legs are not on the road or booked.
-                            value: counts.Accepted + counts["En route"] + counts.Collected,
+                            value: counts.Accepted + counts["On the way to collect"] + counts.Collected,
                             label: "on the road or booked",
                             testId: "movements-day-metric",
                           },
@@ -1107,7 +1125,7 @@ export function MovementsScreen() {
                     fitPhone
                     phoneColumns={3}
                     note={<StageWaitKey onHero />}
-                    cells={openStages
+                    cells={worklistStages
                       .filter((stage) => stage.id !== "arrived")
                       .map((stage) => {
                         // Item 2c (D-296): the longest leaves out anyone with no ED arrival recorded.
@@ -1213,14 +1231,14 @@ export function MovementsScreen() {
           {/* DA-140: Resolved today lists finished moves only, so the open stages step aside there. */}
           {isPhone || boardTab === "resolved" ? null : (
             <StagePipeline
-              stages={openStages.filter((stage) => stage.id !== "arrived")}
+              stages={worklistStages.filter((stage) => stage.id !== "arrived")}
               now={now}
               selected={stageFilter}
               onToggle={toggleStage}
               onShowPeople={setPeopleList}
               note={
-                acceptedNotPulledAll > 0
-                  ? `${acceptedNotPulledAll} more accepted, waiting for a bed pull on Home`
+                acceptedNotPulledCount > 0
+                  ? `${acceptedNotPulledCount} more accepted, waiting for a bed pull on Home`
                   : undefined
               }
             />
@@ -1259,7 +1277,7 @@ export function MovementsScreen() {
             {/* Movements redesign (1 Nov 2026, Q102): no separate Tier 1 card. The hero's Tier 1
                 count highlights those rows in the worklist, so the side column has one job. */}
             {/* Item 77 (Josh, 19 Dec 2026, built from mock-up 77): Transport now left the side card once
-                its step buttons (Mark en route, Record collected, Check in) and leg times moved
+                its step buttons (On the way to collect, Record collected, Check in) and leg times moved
                 onto the worklist rows, so the card shows Shape of the day alone. */}
             <Card aria-label="Shape of the day" data-ward-primitive="panel" className={styles.sideCard}>
               <CardHead

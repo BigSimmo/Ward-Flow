@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import { edJourneySummaries } from "@/components/ward-management/ed/ed-home-derivations";
 import {
@@ -234,7 +235,7 @@ function OperationalStatisticsEdScreen({
   const longHours = LONG_WAIT_MINUTES / 60;
   const nextToCross = waitingMovements
     .filter((entry) => entry.waitMinutes < LONG_WAIT_MINUTES)
-    .sort((a, b) => b.waitMinutes - a.waitMinutes)
+    .sort((a, b) => b.waitMinutes - a.waitMinutes || byRecordOrder(a.movement, b.movement))
     .slice(0, 3);
 
   return (
@@ -804,7 +805,7 @@ function EdPresentation({
                         Due passed
                       </th>
                       <th scope="col" className={styles.num}>
-                        {`${longHours}h+`}
+                        {`${longHours} h+`}
                       </th>
                     </tr>
                   </thead>
@@ -927,7 +928,7 @@ function EdPhone({
           : true,
     )
     .slice()
-    .sort((a, b) => b.sortMinutes - a.sortMinutes);
+    .sort((a, b) => b.sortMinutes - a.sortMinutes || byRecordOrder(a.movement, b.movement));
 
   return (
     <PhoneBody testId="ward-statistics-ed-phone">
@@ -1023,12 +1024,12 @@ const shortName = (name: string) =>
 
 const slug = (label: string) => label.replace(/\s+/gu, "-").toLowerCase();
 
-/** "<4h", "4-8h" … "24h+": a column label built from the band's own floor and the next one's. */
+/** "<4 h", "4-8 h" … "24 h+": a column label built from the band's own floor and the next one's. */
 function bandShortLabel(index: number): string {
   const from = ED_WAIT_BANDS[index]!.fromMinutes / 60;
   const next = ED_WAIT_BANDS[index + 1];
-  if (index === 0 && next) return `<${next.fromMinutes / 60}h`;
-  return next ? `${from}-${next.fromMinutes / 60}h` : `${from}h+`;
+  if (index === 0 && next) return `<${next.fromMinutes / 60} h`;
+  return next ? `${from}-${next.fromMinutes / 60} h` : `${from} h+`;
 }
 
 type WaitFilter = "all" | "urgent" | "unplaced";
@@ -1083,10 +1084,11 @@ function Waits({
           ? movement.acceptedUnitId === undefined
           : true,
     )
-    .sort((a, b) =>
-      sort === "name"
-        ? a.movement.urgency - b.movement.urgency || b.sortMinutes - a.sortMinutes
-        : b.sortMinutes - a.sortMinutes,
+    .sort(
+      (a, b) =>
+        (sort === "name" ? a.movement.urgency - b.movement.urgency : 0) ||
+        b.sortMinutes - a.sortMinutes ||
+        byRecordOrder(a.movement, b.movement),
     );
   const max = Math.max(
     VERY_LONG_WAIT_MINUTES,
@@ -1261,11 +1263,11 @@ function Waits({
                   <span>Tick at {longHours} h, your default</span>
                   <span data-testid="ward-stat-ed-wait-threshold-24h" className={styles.flagged}>
                     <StatusGlyph tone="warning" size={9} />
-                    {`${longHours}h`}
+                    {`${longHours} h`}
                   </span>
                   <span data-testid="ward-stat-ed-wait-threshold-48h" className={styles.flagged}>
                     <StatusGlyph tone="danger" size={9} />
-                    {`${veryLongHours}h`}
+                    {`${veryLongHours} h`}
                   </span>
                 </span>
               }

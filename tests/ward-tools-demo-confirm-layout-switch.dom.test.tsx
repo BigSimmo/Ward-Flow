@@ -1,4 +1,4 @@
-// Review E-14 (F-142): with "Reset the demo?" open over Tools, narrowing the window past the two-pane
+// Review E-14 (F-142): with "Load Scarce beds?" open over Tools, narrowing the window past the two-pane
 // line (1280 wide) redraws the demo panel elsewhere. The confirm must survive the switch, and Escape
 // closes the confirm first and Tools only after that.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -90,7 +90,9 @@ function renderTools() {
   );
 }
 
-const confirm = () => screen.queryByRole("dialog", { name: "Reset the demo?" });
+const ask = () =>
+  fireEvent.click(within(screen.getByTestId("ward-tools-demo-panel")).getByRole("button", { name: /Scarce beds/ }));
+const confirm = () => screen.queryByRole("dialog", { name: "Load Scarce beds?" });
 
 describe("the demo confirm across the Tools two-pane switch", () => {
   it("stays open when the window narrows, and Escape closes it before Tools", async () => {
@@ -98,7 +100,7 @@ describe("the demo confirm across the Tools two-pane switch", () => {
     renderTools();
     expect(screen.getByTestId("ward-tools-sheet-v3")).toHaveAttribute("data-two-pane", "true");
     fireEvent.click(screen.getByTestId("ward-tools-toggle-demo"));
-    fireEvent.click(within(screen.getByTestId("ward-tools-demo-panel")).getByTestId("ward-tools-demo-reset"));
+    ask();
     expect(confirm()).not.toBeNull();
 
     // 1440 to 1000 wide: the panel moves from the right pane to its own page.
@@ -121,7 +123,7 @@ describe("the demo confirm across the Tools two-pane switch", () => {
   it("survives widening again, and an answered confirm stays closed through later switches", () => {
     renderTools();
     fireEvent.click(screen.getByTestId("ward-tools-toggle-demo"));
-    fireEvent.click(screen.getByTestId("ward-tools-demo-reset"));
+    ask();
     setWide(false);
     expect(confirm()).not.toBeNull();
     setWide(true);
@@ -138,7 +140,7 @@ describe("the demo confirm across the Tools two-pane switch", () => {
   it("drops the pending confirm when Tools closes, so reopening Tools does not bring it back", () => {
     renderTools();
     fireEvent.click(screen.getByTestId("ward-tools-toggle-demo"));
-    fireEvent.click(screen.getByTestId("ward-tools-demo-reset"));
+    ask();
     expect(confirm()).not.toBeNull();
     // Tools closes underneath it (a navigation from the sheet does this).
     act(() => screen.getByTestId("tools-host-close").click());

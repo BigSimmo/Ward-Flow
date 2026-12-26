@@ -53,9 +53,14 @@ describe("FM-8: Home's Tomorrow matches Capacity's", () => {
     // Simplification area 2 item 5: the card rests on its one line, which says the likely figure; the range
     // is in the foot once the card is opened.
     const folded = screen.getByTestId("home-beds-fit").textContent!.replace(/\s+/gu, " ");
-    expect(folded).toContain(`${likely} tomorrow`);
+    // FE-60 (D-710): a range from short to spare leads instead of the single figure.
+    const crosses = low!.endsWith("short") && /spare/u.test(high!);
+    const lead = crosses ? `${low} to ${high}` : likely;
+    expect(folded).toContain(`${lead} tomorrow`);
     fireEvent.click(screen.getByRole("button", { name: "Show the beds that fit table" }));
     const card = screen.getByTestId("home-beds-fit").textContent!.replace(/\s+/gu, " ");
-    expect(card).toMatch(new RegExp(`Tomorrow ${likely}\\s*[·,]\\s*range ${low} to ${high}`, "u"));
+    expect(card).toMatch(
+      new RegExp(crosses ? `Tomorrow ${lead}\\s*\\.` : `Tomorrow ${lead}\\s*[·,]\\s*range ${low} to ${high}`, "u"),
+    );
   });
 });

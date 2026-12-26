@@ -9,8 +9,9 @@ import type { AcceptedAwaitingPull } from "@/components/ward-management/referral
 import { acceptedAskedAt, acceptedDecisionAt, type PulledBed } from "@/components/ward-management/pull-bed-facts";
 import { usePullBedStep } from "@/components/ward-management/pull-bed-step";
 import { withSendingTeam } from "@/components/ward-management/referrals/referral-sending-team";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
+import { useWardReadyWords } from "@/components/ward-management/use-shared-ready";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
 import { Button, buttonClass } from "@/components/wf";
@@ -64,6 +65,7 @@ export function AcceptedPullRows({
 }) {
   const patientOf = usePatientOf();
   const nameFor = usePatientNameDisplay();
+  const readyWords = useWardReadyWords();
   return (
     <ul className={phone ? alertStyles.phoneRows : styles.hrows} data-testid={testId}>
       {onUndo
@@ -100,6 +102,8 @@ export function AcceptedPullRows({
         // FS-7: the place in words ("from Royal Perth ED"), as the referral rows say it.
         // P22: tint and filled button agree. An accepted row is never past a limit, so its button is the plain one.
         const from = withSendingTeam(`from ${originPlace(referral)}`, referral);
+        // D-671: the ward's ready count beside Pull the bed.
+        const line = [entry.unitName, readyWords(entry.unitId), from].filter(Boolean).join(" · ");
         return phone ? (
           <AcceptedPullPhoneRow
             key={referral.id}
@@ -109,7 +113,7 @@ export function AcceptedPullRows({
             umrn={who.umrn}
             // D-14 guard: this file may not read the patient link; the name stays plain text.
             patientId={undefined}
-            line={`${entry.unitName} · ${from}`}
+            line={line}
             age={age}
             ageNote={ageNote}
             openLabel={shared.openLabel}
@@ -125,7 +129,7 @@ export function AcceptedPullRows({
             {...shared}
             {...(holdHref ? { href: holdHref } : { onOpen: () => setPulling(entry) })}
             hideTag={grouped}
-            where={`${entry.unitName} · ${from}`}
+            where={line}
             age={age}
             ageNote={ageNote}
             action={

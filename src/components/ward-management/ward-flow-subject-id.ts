@@ -51,6 +51,7 @@ export function subjectId(event: WardFlowEvent): string {
       return "none";
     // v10 pass 2: undo and Bed board placement name the referral or the stay they act on.
     case "UNDO_REFERRAL_DECISION":
+    case "UNDO_ASK_MORE_WARDS":
       return event.referralId;
     case "PLACE_IN_BED":
     case "UNDO_PLACE_IN_BED":
@@ -76,6 +77,7 @@ export function subjectId(event: WardFlowEvent): string {
       // D-76: a journey from an accepted community referral starts at no ED; its ward is the subject.
       return event.edId ?? event.acceptedUnitId ?? "none";
     case "CONFIRM_CAPACITY":
+    case "RECORD_OUTAGE_ENTRIES":
     case "RECORD_WARD_INTAKE_CONSTRAINTS":
     case "SET_INTAKE_WINDOW":
     case "CLOSE_WARD_TO_ADMISSIONS":
@@ -100,6 +102,8 @@ export function subjectId(event: WardFlowEvent): string {
     // Admission-scoped: an admission id is not a unit or release id, so these keep their own group.
     case "RECORD_LEAVING":
     case "MARK_TRANSPORT_COLLECTED":
+    case "CLOSE_TRANSFER_ARRIVAL_CHECK":
+    case "CORRECT_DEPARTURE":
     case "RECORD_AWAY_AT_EMERGENCY_DEPARTMENT":
     case "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT":
     case "RECORD_STAY_DISCHARGE_BLOCKER":
@@ -115,6 +119,7 @@ export function subjectId(event: WardFlowEvent): string {
     case "RECORD_COMMUNITY_TREATMENT_ORDER":
     case "END_COMMUNITY_TREATMENT_ORDER":
     case "ARCHIVE_PATIENT":
+    case "CORRECT_PATIENT_IDENTITY":
     case "RECORD_CARE_PLAN":
     case "RECORD_TRIBUNAL_HEARING":
     case "RECORD_TRIBUNAL_OUTCOME":
@@ -203,6 +208,7 @@ export function subjectId(event: WardFlowEvent): string {
     case "FLAG_RETURN_EARLY":
     case "SET_DISCHARGE_BARRIER":
     case "SET_CLINICALLY_READY":
+    case "SET_HOLD_UP_CHASE":
     case "SET_DISCHARGE_CRITERIA":
       return event.admissionId;
     case "RECORD_SUPPORT_NOTIFICATION":

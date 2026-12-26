@@ -56,7 +56,7 @@ export function AgendaGroupFilterControl({
       ? options[facet]
       : options.ward.filter((option, index) => index < WARDS_SHOWN || (value.ward?.has(option.value) ?? false));
   const panel = (done: () => void) => (
-    <div className={styles.groupBody} data-testid="bed-meeting-agenda-groups-panel">
+    <div className={styles.groupBody} data-testid="bed-meeting-agenda-groups-panel" data-leave-free="">
       {facets.map((facet) => (
         <div key={facet} className={styles.groupFacet}>
           <span className={styles.groupHead} aria-hidden="true">

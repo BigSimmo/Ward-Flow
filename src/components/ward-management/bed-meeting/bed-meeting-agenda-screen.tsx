@@ -1,5 +1,6 @@
 "use client";
 
+import { staffingClosures, staffingClosureText } from "../capacity/staffing-closures";
 import { PRINT_MARK_NOT_FOR_CLINICAL_USE } from "@/components/ward-management/ward-print-marks";
 import { useCallback, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -39,6 +40,7 @@ import pageTop from "../page-top-title.module.css";
 import { BedMeetingSheetLauncher } from "../capacity/bed-meeting-sheet";
 import { BedRoundAnswersCard } from "./bed-round-answers-card";
 import { tvSiteScope } from "./tv-derivations";
+import { deskServiceOf, gapUnits } from "@/components/ward-management/ward-own-units";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { useWardFeatureFlag } from "../shell/ward-feature-flag-store";
 import { setServiceScope, useServiceScope } from "../shell/ward-service-store";
@@ -237,6 +239,8 @@ function BedMeetingAgenda() {
       thresholds,
       service: sheetSite?.service ?? service,
       ...(sheetSite ? { scopeName: sheetSite.name } : {}),
+      // REG-41 (D-672): a service desk's gap sets its own people against its own wards.
+      ...(deskServiceOf(access) ? { gapUnits: gapUnits(access, units), gapScope: deskServiceOf(access) } : {}),
       // M103 (Josh, 10 Nov 2026): the printed sheet shows initials and UMRN only.
       nameOf: (movement) => sheetPatientLabel(patientOf(movement)),
       referrals,
@@ -274,12 +278,11 @@ function BedMeetingAgenda() {
   // desk still cannot open shows no Open ward link.
   const canOpenHref = useCanOpenHref();
   const deskInScope = useDeskInScope();
-  const closedReview = closedBedsReviewSection(
-    units.filter(
-      (unit) => (service === null || unitHealthService(unit) === service) && (!deskInScope || deskInScope(unit.id)),
-    ),
-    now,
+  const agendaUnits = units.filter(
+    (unit) => (service === null || unitHealthService(unit) === service) && (!deskInScope || deskInScope(unit.id)),
   );
+  const closedReview = closedBedsReviewSection(agendaUnits, now);
+  const shortStaffed = staffingClosures(agendaUnits);
   // Offer every group the control can filter: the agenda lists, the actions from earlier meetings
   // and the waiting referrals, each person counted once.
   const groupOptions = agendaGroupOptions(
@@ -350,11 +353,34 @@ function BedMeetingAgenda() {
   const shownSections = sections
     .map((section) => (actionedOnly ? { ...section, items: section.items.filter(hasOpenAction) } : section))
     .filter((section) => !actionedOnly || section.items.length > 0);
+  const showsClosedReview = closedReview.total > 0 && chips.size === 0 && !grouped;
+  const showsShortStaffed = shortStaffed.length > 0 && chips.size === 0 && !grouped;
+  const showsBedRound = listChips.length === 0 && !actionedOnly;
   const expiredPulls = (sections.find((section) => section.id === "holds")?.items ?? []).filter(
     (item) => urgencyOf("holds", item, now) !== null,
   );
   const overdueReferrals = queue.filter((referral) => waitWords(referral, now).overdue);
   const talkFirst = expiredPulls.length + overdueReferrals.length;
+  const showsTalkFirst = chips.size === 0 && talkFirst > 0;
+  // FR-19 (D-712, Josh): the meeting's running order, which is simply the lists below in page order.
+  // Order only: no timer and no time limits.
+  const runningOrder: { id: string; label: string; count?: number }[] = [
+    ...(showsTalkFirst ? [{ id: "talk-first", label: "Talk about first", count: talkFirst }] : []),
+    ...(actionRows.length > 0 ? [{ id: "actions", label: "Actions", count: actionRows.length }] : []),
+    ...shownSections
+      .filter((section) => shows(section.id as ListChip))
+      .map((section) => ({
+        id: section.id,
+        label: SHORT_TITLES[section.id] ?? section.title,
+        count: section.items.length,
+      })),
+    ...(showsClosedReview ? [{ id: closedReview.id, label: "Closed beds", count: closedReview.total }] : []),
+    ...(showsShortStaffed
+      ? [{ id: "closed-for-staffing", label: "Closed for staffing", count: shortStaffed.length }]
+      : []),
+    ...(shows("referrals") ? [{ id: "referrals", label: "Referrals", count: queue.length }] : []),
+    ...(showsBedRound ? [{ id: "bed-round", label: "Bed round" }] : []),
+  ];
   const toggleChip = (id: ListChip) =>
     setChips((current) => {
       const next = new Set(current);
@@ -776,6 +802,24 @@ function BedMeetingAgenda() {
         </Card>
       ) : null}
 
+      {runningOrder.length > 1 && !run?.finished ? (
+        <nav className={styles.runningOrder} aria-label="Running order" data-testid="bed-meeting-running-order">
+          <span className={styles.sinceLabel} aria-hidden="true">
+            Running order
+          </span>
+          <ol>
+            {runningOrder.map((step, index) => (
+              <li key={step.id}>
+                <a href={`#agenda-${step.id}`}>
+                  <span className={styles.orderNumber}>{index + 1}</span> {step.label}
+                  {step.count === undefined ? null : <span className={styles.orderCount}> {step.count}</span>}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      ) : null}
+
       {/* With nothing waiting, the actions are one quiet line under the hero, not an
           empty card (no empty panels). The line stays where focus lands when the last one closes. */}
       {actionRows.length === 0 ? (
@@ -828,7 +872,7 @@ function BedMeetingAgenda() {
 
       <div className={styles.sections}>
         {/* The rows already marked in red, gathered first; each also stays in its own list below. */}
-        {chips.size === 0 && talkFirst > 0 ? (
+        {showsTalkFirst ? (
           <AgendaList
             id="talk-first"
             title="Talk about first"
@@ -870,6 +914,7 @@ function BedMeetingAgenda() {
               title={CARD_TITLES[section.id] ?? section.title}
               count={section.items.length}
               meta={urgentMeta(section.id, section.items, now)}
+              order={LIST_ORDER[section.id]}
             >
               {(limit) =>
                 section.items
@@ -890,8 +935,13 @@ function BedMeetingAgenda() {
             </AgendaList>
           ) : null,
         )}
-        {closedReview.total > 0 && chips.size === 0 && !grouped ? (
-          <AgendaList id={closedReview.id} title={closedReview.title} count={closedReview.total}>
+        {showsClosedReview ? (
+          <AgendaList
+            id={closedReview.id}
+            title={closedReview.title}
+            count={closedReview.total}
+            order="By health service, then ward"
+          >
             {(limit) =>
               closedReview.items.slice(0, limit).map((item) => (
                 <li key={`${item.unitId}-${item.bedNumber}`} className={styles.agendaRow}>
@@ -920,11 +970,38 @@ function BedMeetingAgenda() {
             }
           </AgendaList>
         ) : null}
+        {/* FR-11: beds that exist but have no staff, named apart from every other closed bed. */}
+        {showsShortStaffed ? (
+          <AgendaList id="closed-for-staffing" title="Closed for staffing" count={shortStaffed.length}>
+            {(limit) =>
+              shortStaffed.slice(0, limit).map((closure) => (
+                <li key={closure.unitId} className={styles.agendaRow}>
+                  <div className={styles.row}>
+                    <div className={styles.rowText}>
+                      <span className={styles.name}>{closure.wardName}</span>
+                      <span className={styles.detail}>{staffingClosureText(closure)}</span>
+                    </div>
+                    {canOpenHref(unitHref(closure.unitId)) ? (
+                      <Link
+                        href={unitHref(closure.unitId)}
+                        className={`${buttonClass({ variant: "ghost", size: "sm" })} ${styles.addAction} ${styles.addActionLink}`}
+                        aria-label={`Open ward: ${closure.wardName}, closed for staffing`}
+                      >
+                        Open ward
+                      </Link>
+                    ) : null}
+                  </div>
+                </li>
+              ))
+            }
+          </AgendaList>
+        ) : null}
         {shows("referrals") ? (
           <AgendaList
             id="referrals"
             title="Referrals to decide"
             count={queue.length}
+            order="Longest wait first"
             action={
               queue.length > 0 ? (
                 <AgendaReferralsCopy
@@ -956,12 +1033,21 @@ function BedMeetingAgenda() {
           </AgendaList>
         ) : null}
         {/* Batch 3 item 12: each ward's bed round answer, in the fixed ward order (D-126). */}
-        {listChips.length === 0 && !actionedOnly ? <BedRoundAnswersCard service={service} /> : null}
+        {showsBedRound ? <BedRoundAnswersCard service={service} /> : null}
       </div>
       <WardPrototypeFooter testId="ward-bed-meeting-agenda-governance" />
     </main>
   );
 }
+
+/** The order each list already keeps, in words. */
+const LIST_ORDER: Record<string, string> = {
+  "ed-waits": "Longest wait first",
+  holds: "Soonest to expire first",
+  stranded: "Longest stay first",
+  discharges: "Most overdue first, then soonest",
+  "out-of-area": "Longest away first",
+};
 
 /** One agenda list: its card, the first five people, then the kit's Show more row. */
 function AgendaList({
@@ -969,6 +1055,7 @@ function AgendaList({
   title,
   count,
   meta,
+  order,
   action,
   className,
   children,
@@ -976,6 +1063,8 @@ function AgendaList({
   id: string;
   title: string;
   count: number;
+  /** How the list is ordered, printed above it (card 28, 26 Dec 2026). */
+  order?: string;
   /** The card head's count line, when it says more than the count. */
   meta?: string;
   /** A control at the card head's end (Copy list on Referrals). */
@@ -996,6 +1085,11 @@ function AgendaList({
           <p className={styles.note}>Nobody here right now.</p>
         ) : (
           <>
+            {order || limit < count ? (
+              <p className={styles.note} data-testid={`bed-meeting-agenda-${id}-order`}>
+                {[order, limit < count ? `Showing ${limit} of ${count}` : null].filter(Boolean).join(" · ")}
+              </p>
+            ) : null}
             <ul className={styles.list} id={listId}>
               {children(limit)}
             </ul>

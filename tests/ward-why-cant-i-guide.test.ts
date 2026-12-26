@@ -25,14 +25,18 @@ function expectedRoles(screen: (typeof WARD_SCREEN_IDS)[number]): string {
   }).join(", ");
 }
 
+/** Old addresses that only send the desk to another page, so the guide lists no page for them (RR-28). */
+const GONE_SCREENS: readonly string[] = ["night"];
+const LISTED_SCREENS = WARD_SCREEN_IDS.filter((screen) => !GONE_SCREENS.includes(screen));
+
 describe("why can't I desk guide (P10)", () => {
   const rows = new Map([...guide.matchAll(/^\|\s*`([a-z-]+)`\s*\|\s*(.+?)\s*\|$/gm)].map((m) => [m[1], m[2]] as const));
 
-  it("has one row for every screen in ROLE_SCREENS", () => {
-    expect([...rows.keys()]).toEqual([...WARD_SCREEN_IDS]);
+  it("has one row for every screen in ROLE_SCREENS that is still a page", () => {
+    expect([...rows.keys()]).toEqual(LISTED_SCREENS);
   });
 
   it("lists exactly the roles ROLE_SCREENS lets open each screen", () => {
-    for (const screen of WARD_SCREEN_IDS) expect(rows.get(screen), screen).toBe(expectedRoles(screen));
+    for (const screen of LISTED_SCREENS) expect(rows.get(screen), screen).toBe(expectedRoles(screen));
   });
 });

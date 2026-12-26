@@ -24,11 +24,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
-import { WardBar } from "@/components/ward-management/shell/ward-bar";
+import { NextBar } from "@/components/ward-management/shell-next/next-bar";
 import { NextBarMount } from "@/components/ward-management/shell-next/next-bar";
 import { openWardMenu } from "@/components/ward-management/shell/ward-drawer-bus";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
-import { WardPhoneMenu } from "@/components/ward-management/shell/ward-phone-menu";
+import { NextPhoneMenu } from "@/components/ward-management/shell-next/next-phone-menu";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { WardTasksDrawer } from "@/components/ward-management/ward-tasks-drawer";
@@ -235,7 +235,7 @@ describe("the phone dock with one Alerts queue", () => {
     render(
       <ToastProvider>
         <WardFlowProvider initialNow={NOW_ANCHOR}>
-          <WardPhoneMenu
+          <NextPhoneMenu
             returnFocusRef={createRef<HTMLButtonElement>()}
             tasksCount={12}
             activityUnread={0}
@@ -286,7 +286,7 @@ describe("the phone dock with one Alerts queue", () => {
 });
 
 describe("the bar's Alerts button", () => {
-  function renderBar(Bar = WardBar) {
+  function renderBar(Bar = NextBar) {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <Bar />
@@ -315,7 +315,7 @@ describe("the bar's Alerts button", () => {
   });
 
   it.each([
-    ["WardBar", WardBar],
+    ["NextBar", NextBar],
     ["NextBar", NextBarMount],
   ] as const)("%s keeps unsaved work when leaving through the phone drawer footer is cancelled", async (_, Bar) => {
     installMatchMediaStub(true);

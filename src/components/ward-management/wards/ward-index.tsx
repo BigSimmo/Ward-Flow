@@ -1,5 +1,7 @@
 "use client";
 
+import { HEALTH_SERVICES } from "@/components/ward-management/ward-model-vocabulary";
+import { useAddressFilter } from "@/components/ward-management/ward-url-state";
 import { oldestBedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
@@ -52,7 +54,7 @@ import {
   wardCategory,
 } from "@/components/ward-management/ward-bed-designation";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
-import type { Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { isOpen, wardServiceOrder } from "@/components/ward-management/ward-derivations";
 import {
   BED_ALERT_THRESHOLD_PERCENT,
@@ -72,7 +74,8 @@ import { heldUpReleases } from "@/components/ward-management/capacity/capacity-h
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { shiftConfirmations } from "@/components/ward-management/capacity/shift-confirmations";
+import { bedCountWindowWords, freshBedCounts } from "@/components/ward-management/ward-bed-count-words";
+import { askedToConfirmAt } from "@/components/ward-management/ward-asked-to-confirm";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 
 import { plural } from "@/components/ward-management/ward-plural";
@@ -124,13 +127,14 @@ import pageTop from "@/components/ward-management/page-top-title.module.css";
  */
 
 export type ServiceFilter = "all" | HealthService;
+const SERVICE_FILTERS: readonly ServiceFilter[] = ["all", ...HEALTH_SERVICES];
 export type StatusFilter = "all" | "has-ready" | "full" | "stale";
 export type CohortFilter = "all" | "adult" | "older-adult" | "youth" | "perinatal";
 // D-126 (10 Nov 2026): neutral orders only; no "Most ready" or "Fullest" ranking of wards.
 export type OrderBy = "service" | "a-z";
-export const STATUS_FILTERS: readonly StatusFilter[] = ["all", "has-ready", "full", "stale"];
-export const COHORT_FILTERS: readonly CohortFilter[] = ["all", "adult", "older-adult", "youth", "perinatal"];
-export const ORDERS: readonly OrderBy[] = ["service", "a-z"];
+const STATUS_FILTERS: readonly StatusFilter[] = ["all", "has-ready", "full", "stale"];
+const COHORT_FILTERS: readonly CohortFilter[] = ["all", "adult", "older-adult", "youth", "perinatal"];
+const ORDERS: readonly OrderBy[] = ["service", "a-z"];
 
 /**
  * Area 3 item 1 (mock-up, 26 Nov 2026): Capacity's Wards tab is this directory. Capacity owns the
@@ -206,8 +210,11 @@ export function WardIndex({
     referrals,
   } = useWardFlowSelect("units", "bedReleases", "movements", "admissions", "leaveBeds", "referrals");
   const units = unitsOverride ?? liveUnits;
-  const { worldGeneration } = useWardFlowSelect("worldGeneration");
-  const raise = useWardRaise("coordinator");
+  const { worldGeneration, refreshRequests, broadcastAlerts } = useWardFlowSelect(
+    "worldGeneration",
+    "refreshRequests",
+    "broadcastAlerts",
+  );
   const toast = useOptionalToast();
   const refreshSave = useWardFormSave(`ward-index-refresh:${worldGeneration}`);
   useEffect(() => {
@@ -217,15 +224,16 @@ export function WardIndex({
   // site's wards. Every other site stays on the page as bed counts only: no Enter, no stays link,
   // because its ward pages are not this desk's to open.
   const access = useEffectiveWardAccess();
+  const raise = useWardRaise(access.role === "bed_manager" ? "bed_manager" : "coordinator");
   const siteCode = access.role === "bed_manager" && access.scope.kind === "site" ? access.scope.siteCode : undefined;
   const deskSite = siteCode === undefined ? undefined : siteByCode(siteCode);
   const isOwn = (unit: Unit) => siteCode === undefined || unit.siteCode === siteCode;
   const { now, paused, togglePause } = usePageLive();
 
-  const [pickedService, setPickedService] = useState<ServiceFilter>("all");
-  const [localStatus, setLocalStatus] = useState<StatusFilter>("all");
-  const [localCohort, setLocalCohort] = useState<CohortFilter>("all");
-  const [localOrder, setLocalOrder] = useState<OrderBy>("service");
+  const [pickedService, setPickedService] = useAddressFilter<ServiceFilter>("service", SERVICE_FILTERS, "all");
+  const [localStatus, setLocalStatus] = useAddressFilter("status", STATUS_FILTERS, "all");
+  const [localCohort, setLocalCohort] = useAddressFilter("cohort", COHORT_FILTERS, "all");
+  const [localOrder, setLocalOrder] = useAddressFilter("order", ORDERS, "service");
   const [localView, setLocalView] = useState<ViewMode>("cards");
   const [localQuery, setLocalQuery] = useState(initialQuery);
   // Find: the search sits behind Filters, so carried words open it and the box shows what narrowed the cards.
@@ -355,18 +363,18 @@ export function WardIndex({
   // by 15:00" went (it read beside "short"); Discharges · today is the meeting sheet's freeing today,
   // still due later today and not held up (`isFreeingToday`), so the two never disagree.
   const dischargesToday = bedsFreeingTodayTotal(bedReleases, now, new Set(heroUnits.map((unit) => unit.id))) ?? 0;
-  const staleCount = heroRows.filter((row) => row.stale).length;
   const oldestCount = oldestBedCountMarker(
     heroRows.map((row) => row.confirmedAt),
     now,
   );
-  // Page tops (Josh, 9 Nov 2026): the counts confirmed this shift, the same pill and words as Capacity.
-  const confirmations = shiftConfirmations(heroUnits, now);
-  const firstToConfirm = confirmations.waiting[0];
-  // Asking a ward to confirm its beds is the coordinator's step (REQUEST_CAPACITY_REFRESH), as on
-  // Capacity. A site bed manager confirms on the ward's own page; every other desk opens the ward.
+  // REG-42: the counts inside the signed bed count time, the same pill, rule and words as Capacity.
+  const confirmations = freshBedCounts(heroUnits, now);
+  const firstToConfirm = confirmations.outOfDate[0];
+  // Asking a ward to confirm its beds (REQUEST_CAPACITY_REFRESH), as on Capacity: the coordinator, and
+  // a site bed manager for its own site, the only wards listed to check (D-709). Every other desk opens
+  // the ward.
   const askWard =
-    access.role !== "coordinator" || siteCode !== undefined
+    access.role !== "coordinator" && access.role !== "bed_manager"
       ? undefined
       : (unit: Unit) =>
           refreshSave.submit(
@@ -513,33 +521,41 @@ export function WardIndex({
           </p>
         ) : (
           <ul className={styles.checkList}>
-            {staleRows.map((row) => (
-              <li key={row.unit.id}>
-                <StatusGlyph tone="warning" size={9} />
-                <Link className={styles.checkName} href={`/bedchart/ward/${row.unit.id}`}>
-                  {row.unit.name}
-                </Link>
-                <span className={styles.checkAge}>
-                  Count{" "}
-                  <b className={styles.num}>
-                    <Units>{durMinutes(Math.max(0, now - row.confirmedAt))}</Units>
-                  </b>{" "}
-                  old
-                </span>
-                {askWard ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className={styles.checkAsk}
-                    onClick={() => askWard(row.unit)}
-                    aria-label={`Ask ${row.unit.name} to confirm its beds`}
-                    data-testid="ward-index-check-ask"
-                  >
-                    Ask
-                  </Button>
-                ) : null}
-              </li>
-            ))}
+            {staleRows.map((row) => {
+              // REG-117: a ward asked in the last four hours is not asked again; the row says when it was.
+              const askedAt = askWard && askedToConfirmAt(row.unit, refreshRequests, broadcastAlerts, now);
+              return (
+                <li key={row.unit.id}>
+                  <StatusGlyph tone="warning" size={9} />
+                  <Link className={styles.checkName} href={`/bedchart/ward/${row.unit.id}`}>
+                    {row.unit.name}
+                  </Link>
+                  <span className={styles.checkAge}>
+                    Count{" "}
+                    <b className={styles.num}>
+                      <Units>{durMinutes(Math.max(0, now - row.confirmedAt))}</Units>
+                    </b>{" "}
+                    old
+                  </span>
+                  {askedAt !== undefined ? (
+                    <span className={styles.checkAge} data-testid="ward-index-check-asked">
+                      Asked {formatInstantWithDay(askedAt, now)}
+                    </span>
+                  ) : askWard ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={styles.checkAsk}
+                      onClick={() => askWard(row.unit)}
+                      aria-label={`Ask ${row.unit.name} to confirm its beds`}
+                      data-testid="ward-index-check-ask"
+                    >
+                      Ask
+                    </Button>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         )}
       </Card>
@@ -663,14 +679,14 @@ export function WardIndex({
             }
             pill={
               <HeroPill
-                tone={confirmations.waiting.length > 0 || staleCount > 0 ? "warning" : undefined}
+                tone={firstToConfirm ? "warning" : undefined}
                 testId="ward-index-confirmed"
                 text={
                   <>
                     <b className={styles.pillCount}>
                       {confirmations.confirmed} of {confirmations.total}
                     </b>{" "}
-                    confirmed
+                    confirmed {bedCountWindowWords()}
                     {isPhone && oldestCount ? (
                       <span className={styles.pillAge}>{oldestCount.replace("confirmed ", "")}</span>
                     ) : null}
@@ -1101,31 +1117,6 @@ export function WardIndex({
 
 function slug(service: HealthService): string {
   return service.toLowerCase().split(" ").join("-");
-}
-
-/** The ward's profile: its cohort and security. Side panel and phone sheet. */
-/**
- * The ward profile (cohort, security, beds being made ready) as All wards' panel shows it, for
- * Capacity's own ward panel now that its Wards tab is the directory (area 3 item 1).
- */
-export function WardProfileSection({ unit }: { unit: Unit }) {
-  const { admissions, bedReleases, leaveBeds, movements, referrals } = useWardFlowSelect(
-    "admissions",
-    "bedReleases",
-    "leaveBeds",
-    "movements",
-    "referrals",
-  );
-  const states = useMemo(
-    () => bedStates(unit, admissions, bedReleases, leaveBeds, networkNamedHolds(movements, referrals)),
-    [unit, admissions, bedReleases, leaveBeds, movements, referrals],
-  );
-  return (
-    <section className={styles.drawerProfile} aria-label="Ward profile">
-      <h3 className={styles.drawerProfileTitle}>Ward profile</h3>
-      <WardProfileFacts row={{ unit, pendingPreparation: states.beingMadeReady, specialling: 0 }} />
-    </section>
-  );
 }
 
 function WardProfileFacts({

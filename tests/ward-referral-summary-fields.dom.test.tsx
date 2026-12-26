@@ -1,8 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { IsbarSheet, isbarText } from "@/components/ward-management/referrals/referral-board-sheets";
+import { isbarText } from "@/components/ward-management/referrals/referral-board-sheets";
+import { ReferralSummarySheet } from "@/components/ward-management/referrals/referral-summary-sheet";
 import { UNIDENTIFIED_REFERRAL_PREFIX } from "@/components/ward-management/referrals/referral-inbox";
+import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -18,19 +20,10 @@ afterEach(cleanup);
 
 const withIntake = seedWardFlowState().referrals.find((referral) => referral.intake !== undefined)!;
 
+/** The Background line of the copied summary, which the receiving desk pastes into its own notes. */
 function background(referral: Referral): string {
-  render(
-    <IsbarSheet
-      open
-      onClose={() => undefined}
-      referral={referral}
-      name="Test Person"
-      umrn="UM100001"
-      demographics="34 F"
-      now={NOW_ANCHOR}
-    />,
-  );
-  return screen.getByText("Background").nextElementSibling?.textContent ?? "";
+  const copy = isbarText(referral, "Test Person", "UM100001", "34 F", NOW_ANCHOR);
+  return copy.split("\n").find((line) => line.startsWith("Background: ")) ?? "";
 }
 
 describe("Referral summary (ISBAR) reads what the referral form wrote (#836)", () => {
@@ -77,29 +70,26 @@ describe("Referral summary (ISBAR) reads what the referral form wrote (#836)", (
 
   it("says none were selected when the form recorded no risk flags", () => {
     render(
-      <IsbarSheet
-        open
-        onClose={() => undefined}
-        referral={{ ...withIntake, intake: { ...withIntake.intake!, riskFlags: [] } }}
-        name="Test Person"
-        umrn="UM100001"
-        demographics="34 F"
-        now={NOW_ANCHOR}
-      />,
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <ReferralSummarySheet
+          open
+          onClose={() => undefined}
+          initialTab="full"
+          referral={{ ...withIntake, intake: { ...withIntake.intake!, riskFlags: [] } }}
+          name="Test Person"
+          umrn="UM100001"
+          demographics="34 F"
+          now={NOW_ANCHOR}
+        />
+      </WardFlowProvider>,
     );
-    expect(screen.getByText("Assessment").nextElementSibling).toHaveTextContent(
-      "Risk flags on the referral letter none selected",
-    );
+    expect(screen.getByText(/Risk flags: none selected\./)).toBeInTheDocument();
   });
 
-  it("keeps recorded requirements separate from recommendations in the sheet and copied summary", () => {
-    background({ ...withIntake, history: "Synthetic narrative with a colon: retained in full." });
-    expect(screen.getByText("Background").nextElementSibling?.querySelectorAll("p")).toHaveLength(3);
-    expect(screen.getByText("Recommendation").nextElementSibling).toHaveTextContent(
-      "No separate recommendation recorded.",
-    );
-    expect(screen.getByText("Assessment").nextElementSibling).toHaveTextContent("Bed and transport requirements:");
-    const copy = isbarText(withIntake, "Test Person", "UM100001", "34 F", NOW_ANCHOR);
+  it("keeps recorded requirements separate from recommendations in the copied summary", () => {
+    const referral = { ...withIntake, history: "Synthetic narrative with a colon: retained in full." };
+    expect(background(referral)).toContain("Synthetic narrative with a colon: retained in full.");
+    const copy = isbarText(referral, "Test Person", "UM100001", "34 F", NOW_ANCHOR);
     expect(copy).toContain("Recommendation: No separate recommendation recorded.");
     expect(copy).toContain("Bed and transport requirements:");
   });

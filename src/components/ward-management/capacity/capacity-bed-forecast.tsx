@@ -7,8 +7,9 @@ import { Button, Card, CardHead, Segmented } from "@/components/wf";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { useForecastChange } from "@/components/ward-management/forecast/use-forecast-model";
+import { forecastLead, runsShortToSpare } from "@/components/ward-management/ward-forecast-range";
+import { BEDS_FORECAST_LIMITS, horizonsNotTimedNote } from "./beds-forecast";
 import { confirmedDueOut, dueOutWords } from "@/components/ward-management/ward-bed-count-words";
-import { BEDS_FORECAST_LIMITS } from "./beds-forecast";
 import type { HorizonDay } from "@/components/ward-management/forecast/forecast-horizon";
 
 import { DayBars, type DayBar } from "./capacity-day-bars";
@@ -83,6 +84,7 @@ export function BedForecast({
     .map((bar) => `${bar.label} ${bar.value}`)
     .join(", ")}. Days after tomorrow may move.`;
 
+  const notTimed = horizonsNotTimedNote(forecast.horizons);
   const actions = (
     <div className={styles.headActions}>
       <Segmented
@@ -134,32 +136,13 @@ export function BedForecast({
           <Kpi
             label="Tomorrow"
             srLabel={`, by ${formatInstantWithDay(tomorrow.until, now)}`}
-            value={gapWords(tomorrow.likely)}
-            tone={tomorrow.likely}
-            // D-198: plain words, no "likely" or "could be".
-            sub={`From ward dates: ${gapWords(tomorrow.low)} to ${gapWords(tomorrow.high)}`}
+            {...forecastKpi(tomorrow)}
           />
         ) : null}
-        {twoDays ? (
-          <Kpi
-            label="In 2 days"
-            value={gapWords(twoDays.likely)}
-            tone={twoDays.likely}
-            soft
-            sub={`From ward dates: ${gapWords(twoDays.low)} to ${gapWords(twoDays.high)}`}
-          />
-        ) : null}
+        {twoDays ? <Kpi label="In 2 days" {...forecastKpi(twoDays)} soft /> : null}
         {/* Feature 21 (Josh, 9 Nov 2026): the third day, 72 hours out, read as softly as the second. Polish
             (9 Nov): the likely figure alone sits in the value, so all five tiles share one figure size. */}
-        {threeDays ? (
-          <Kpi
-            label="In 3 days"
-            value={gapWords(threeDays.likely)}
-            tone={threeDays.likely}
-            soft
-            sub={`From ward dates: ${gapWords(threeDays.low)} to ${gapWords(threeDays.high)}`}
-          />
-        ) : null}
+        {threeDays ? <Kpi label="In 3 days" {...forecastKpi(threeDays)} soft /> : null}
         <Kpi
           label={`Going out, ${bars.length} days`}
           value={`${weekOut} beds`}
@@ -171,6 +154,7 @@ export function BedForecast({
           )}
         />
       </dl>
+      {notTimed ? <p className={styles.mutedXs}>{notTimed}</p> : null}
       <div className={styles.fcBody}>
         <div className={styles.fcChart}>
           <div className={styles.fcChartHead}>
@@ -262,6 +246,20 @@ export function BedForecast({
   );
 }
 
+/**
+ * FE-60 (D-710): a range from short to spare is the figure and takes no short or spare colour; any
+ * other forecast keeps its single figure with the range under it. D-198: plain words, no "likely".
+ */
+function forecastKpi(range: { low: number; likely: number; high: number }) {
+  if (runsShortToSpare(range))
+    return { value: forecastLead(range, gapWords), tone: 0, neutral: true, range: true, sub: "From ward dates" };
+  return {
+    value: gapWords(range.likely),
+    tone: range.likely,
+    sub: `From ward dates: ${gapWords(range.low)} to ${gapWords(range.high)}`,
+  };
+}
+
 function Kpi({
   label,
   srLabel,
@@ -270,6 +268,7 @@ function Kpi({
   tone,
   soft = false,
   neutral = false,
+  range = false,
 }: {
   label: string;
   /** Read after the label by a screen reader only, such as the exact time "Tomorrow" means. */
@@ -281,6 +280,8 @@ function Kpi({
   soft?: boolean;
   /** A plain count, not a gap: no short or spare colour. */
   neutral?: boolean;
+  /** Two figures in one value, so it may take a second line. */
+  range?: boolean;
 }) {
   // Polish (Josh, 31 Oct 2026): a quiet sentence-case label, a 16 px figure and one muted line,
   // in place of capitals over a 20 px figure.
@@ -293,7 +294,7 @@ function Kpi({
       </dt>
       <dd className={styles.fcFigBody}>
         <span
-          className={`${styles.fcFigValue} ${soft ? styles.fcFigSoft : neutral ? "" : tone < 0 ? styles.warnInk : styles.okInk}`}
+          className={`${styles.fcFigValue} ${soft ? styles.fcFigSoft : neutral ? "" : tone < 0 ? styles.warnInk : styles.okInk}${range ? ` ${styles.fcFigRange}` : ""}`}
         >
           {value}
         </span>

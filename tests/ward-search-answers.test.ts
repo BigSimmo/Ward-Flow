@@ -6,7 +6,6 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { searchHub, hubEntries } from "@/components/ward-management/hub/hub-derivations";
 import { buildCensus } from "@/components/ward-management/search/patient-census";
 import {
   answerQuestion,
@@ -15,7 +14,12 @@ import {
   questionFor,
   whereNowLine,
 } from "@/components/ward-management/search/search-answers";
-import { isReadyBedQuery, parseBedQuery, wardFactsLine } from "@/components/ward-management/search/search-places";
+import {
+  isReadyBedQuery,
+  isBedNumberQuery,
+  parseBedQuery,
+  wardFactsLine,
+} from "@/components/ward-management/search/search-places";
 import { searchWardFlow, unitReadyBedCount } from "@/components/ward-management/search/ward-smart-search";
 import { censusRowItem, smartSearchGroups } from "@/components/ward-management/ward-global-search-groups";
 import { demoDayZero, dueSoonThresholdsOf } from "@/components/ward-management/ward-clock";
@@ -24,7 +28,7 @@ import { seedWardFlowState } from "@/components/ward-management/ward-flow-reduce
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
-import { NOW_ANCHOR, wardSites } from "@/components/ward-management/ward-sites";
+import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 const state = seedWardFlowState();
 const census = buildCensus({
@@ -269,10 +273,13 @@ describe("beds and ready beds", () => {
   const ward = state.units.find((unit) => unit.beds >= 4);
   if (!ward) throw new Error("fixture drifted: no ward with four beds");
 
-  it("reads a bed question only when it names a ward", () => {
+  it("reads a bed question with or without a ward", () => {
     expect(parseBedQuery(`${ward.name} bed 4`)).toEqual({ wardText: ward.name.toLowerCase(), bedNumber: 4 });
-    expect(parseBedQuery("who is in bed 4")).toBeUndefined();
-    expect(parseBedQuery("bed 4")).toBeUndefined();
+    for (const bare of ["who is in bed 4", "bed 4", "4"]) {
+      expect(parseBedQuery(bare), bare).toBeUndefined();
+      expect(isBedNumberQuery(bare), bare).toBe(true);
+    }
+    for (const other of ["bed", "0", "bed 0", "4b", "1234", "4 5"]) expect(isBedNumberQuery(other), other).toBe(false);
   });
 
   it("opens the named bed on the ward screen, and never a bed the ward does not have", () => {
@@ -304,22 +311,6 @@ describe("beds and ready beds", () => {
 describe("screens and places", () => {
   it("finds On-call when 'on call' is typed with a space", () => {
     expect(search("on call").views.map((view) => view.view.key)).toContain("on-call");
-  });
-
-  it("matches every typed word on the Places page, in any order", () => {
-    const entries = hubEntries({
-      units: state.units,
-      bedReleases: [],
-      now: NOW_ANCHOR,
-      sites: wardSites,
-      namedHolds: [],
-    });
-    const entry = entries.find((candidate) => candidate.kind === "ward" && candidate.site);
-    if (!entry?.site) throw new Error("fixture drifted: no ward entry with a site");
-    const firstWord = entry.name.split(/\s+/)[0]!.toLowerCase();
-    const siteWord = entry.site.split(/\s+/)[0]!.toLowerCase();
-    const found = searchHub(entries, `${siteWord} ${firstWord}`, "all");
-    expect(found.map((candidate) => candidate.id)).toContain(entry.id);
   });
 });
 

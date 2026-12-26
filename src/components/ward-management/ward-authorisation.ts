@@ -25,7 +25,7 @@ export function legacySampleAuthorisationFlag(spec: { authorised?: boolean }): b
 }
 
 /** The register the labels quote, and its date. */
-const AUTHORISATION_REGISTER_DATE = "7 Sep 2026";
+const AUTHORISATION_REGISTER_DATE = "7 Sept 2026";
 
 /** Sample wards whose hospital's register entry lists their service type (D-209 item 9). */
 const ON_REGISTER: ReadonlySet<string> = new Set([
@@ -52,6 +52,27 @@ const NOT_ON_REGISTER: ReadonlySet<string> = new Set([
   "sjgs-adult-open", // St John of God Subiaco Hospital: not listed
   "sjgs-adult-secure", // St John of God Subiaco Hospital: not listed
 ]);
+
+/**
+ * D-689: what each site answered on its ward data sheet, by ward id: `true` for authorised for
+ * involuntary patients, `false` for not. Empty until a site answers. The register above is always
+ * what BedChart shows; an answer here only tells the access admin where the two differ
+ * (`authorisationDifferences`). The sample `authorised` flag is not a site's answer.
+ */
+const SITE_AUTHORISATION_ANSWERS: Readonly<Record<string, boolean>> = {};
+
+/** The wards whose site's answer differs from the register, for the access admin only (D-689). */
+export function authorisationDifferences<U extends Pick<Unit, "id">>(
+  units: readonly U[],
+  answers: Readonly<Record<string, boolean>> = SITE_AUTHORISATION_ANSWERS,
+): { unit: U; siteSaysAuthorised: boolean }[] {
+  return units.flatMap((unit) => {
+    const siteSaysAuthorised = answers[unit.id];
+    return siteSaysAuthorised === undefined || siteSaysAuthorised === (unitAuthorisation(unit) === "on_register")
+      ? []
+      : [{ unit, siteSaysAuthorised }];
+  });
+}
 
 /** A ward's authorisation as the 7 Sep 2026 register shows it. */
 export function unitAuthorisation(unit: Pick<Unit, "id">): UnitAuthorisation {

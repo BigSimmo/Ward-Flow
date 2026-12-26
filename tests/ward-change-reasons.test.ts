@@ -27,12 +27,13 @@ describe("ward-change-reasons", () => {
   });
 
   // Task 3: the undo the prototype has never had. Same discipline, same pinned order.
-  it("holds exactly the four release-hold reasons, in this order", () => {
+  it("holds exactly the five release-hold reasons, in this order (REG-254 added the last)", () => {
     expect(RELEASE_PULL_REASONS).toEqual([
       "patient_no_longer_coming",
       "bed_needed_for_another_patient",
       "ward_withdrew_the_bed",
       "pull_made_in_error",
+      "pull_time_ran_out",
     ]);
   });
 
@@ -207,6 +208,7 @@ describe("ward-change-reasons", () => {
         "bed_needed_for_another_patient",
         "ward_withdrew_the_bed",
         "pull_made_in_error",
+        "pull_time_ran_out",
         "provider_unavailable",
         "patient_not_ready",
         "destination_changed",

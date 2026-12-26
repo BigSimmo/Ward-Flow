@@ -5,6 +5,7 @@ import { referralEligibility } from "@/components/ward-management/ward-eligibili
 import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Referral, ReferralAddressing } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { UNDO_WINDOW_MINUTES } from "@/components/ward-management/ward-undo";
 
 /**
  * Fix plan item 16 (D-76): the coordinator asks more wards about an open community referral. No
@@ -136,5 +137,79 @@ describe("ASK_MORE_WARDS", () => {
       } as ReferralAddressing,
     ]);
     expect(ask(communityOnly, [WARD_B]).rejections.at(-1)?.reason).toMatch(/ward request to copy/u);
+  });
+});
+
+/** REG-114 (Q22) and BL-33 (Q115): Undo takes back exactly the wards just asked. */
+describe("UNDO_ASK_MORE_WARDS", () => {
+  const undo = (
+    state: WardFlowState,
+    {
+      now = NOW_ANCHOR + 1,
+      role = "coordinator",
+      recordSeq,
+    }: { now?: number; role?: "coordinator" | "ward"; recordSeq?: number } = {},
+  ) => wardFlowReducer(state, { type: "UNDO_ASK_MORE_WARDS", role, now, referralId: "RF-ASK-1", recordSeq });
+  const before = withReferral([wardArm(WARD_A)]);
+  const inbox = (state: WardFlowState, unitId: string) =>
+    wardReferralInboxEntries(state.referrals, unitId).some((entry) => entry.id === "RF-ASK-1");
+
+  it("takes back both wards, leaves the first ward's request, and leaves no request or alert behind", () => {
+    const applied = ask(before, [WARD_B, WARD_C]);
+    expect(inbox(applied, WARD_B)).toBe(true);
+    const undone = undo(applied);
+    expect(undone.rejections).toEqual(applied.rejections);
+    expect(asked(undone)).toEqual(asked(before));
+    expect(undone.notices).toEqual(before.notices);
+    expect([WARD_A, WARD_B, WARD_C].map((unitId) => inbox(undone, unitId))).toEqual([true, false, false]);
+    expect(undone.auditEvents.at(-1)).toMatchObject({ action: "UNDO_ASK_MORE_WARDS", outcome: "accepted" });
+    // The wards can be asked again.
+    expect(asked(ask(undone, [WARD_B])).destinations).toHaveLength(2);
+  });
+
+  it("takes back only the latest ask", () => {
+    const first = ask(withReferral([wardArm(WARD_A, "declined")]), [WARD_B]);
+    expect(asked(undo(ask(first, [WARD_C])))).toEqual(asked(first));
+  });
+
+  it("refuses once an asked ward has opened or answered the request", () => {
+    const applied = ask(before, [WARD_B]);
+    const opened = wardFlowReducer(applied, {
+      type: "MARK_REFERRAL_OPENED",
+      role: "ward",
+      now: NOW_ANCHOR + 1,
+      referralId: "RF-ASK-1",
+      unitId: WARD_B,
+      actingUnitId: WARD_B,
+    });
+    expect(asked(opened)).not.toEqual(asked(applied));
+    const answered = wardFlowReducer(applied, {
+      type: "DECLINE_REFERRAL",
+      role: "ward",
+      now: NOW_ANCHOR + 1,
+      referralId: "RF-ASK-1",
+      destinationKind: "psychiatric_ward",
+      unitId: WARD_B,
+      actingUnitId: WARD_B,
+      reason: "capability_mismatch",
+    } as never);
+    expect(asked(answered)).not.toEqual(asked(applied));
+    for (const acted of [opened, answered]) {
+      const refused = undo(acted, { now: NOW_ANCHOR + 2 });
+      expect(refused.rejections).toHaveLength(acted.rejections.length + 1);
+      expect(asked(refused)).toEqual(asked(acted));
+    }
+  });
+
+  it("refuses after the undo window, from a ward, and when nothing was asked", () => {
+    const applied = ask(before, [WARD_B]);
+    for (const refused of [
+      undo(applied, { now: NOW_ANCHOR + UNDO_WINDOW_MINUTES + 1 }),
+      undo(applied, { role: "ward" }),
+    ]) {
+      expect(refused.rejections).toHaveLength(applied.rejections.length + 1);
+      expect(asked(refused)).toEqual(asked(applied));
+    }
+    expect(undo(before).rejections).toHaveLength(before.rejections.length + 1);
   });
 });

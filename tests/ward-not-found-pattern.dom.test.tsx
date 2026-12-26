@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-import { WardMovementNotFound } from "@/components/ward-management/ward-management-console";
+import { WardMovementNotFound } from "@/components/ward-management/ward-movement-not-found";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 
 describe("the one not-found pattern", () => {

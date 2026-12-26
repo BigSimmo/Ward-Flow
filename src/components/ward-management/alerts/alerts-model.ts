@@ -24,7 +24,8 @@ import {
 import { plannedInitialsLabel } from "@/components/ward-management/ward-flow-demo-storage-constants";
 import { originName } from "@/components/ward-management/ward-movement-origin";
 import { SILENT_WARD_SECOND_REMINDER_MINUTES } from "@/components/ward-management/ward-operational-defaults";
-import { askWardsHref } from "@/components/ward-management/movements/movement-next-step";
+import { askWardsHref, pullBedHref } from "@/components/ward-management/movements/movement-next-step";
+import { COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
 import { canDispatch } from "@/components/ward-management/ward-role-permissions";
 import type { Notice } from "@/components/ward-management/ward-model-notices";
@@ -101,6 +102,8 @@ const KIND_PREFIXES: [AlertKind, string][] = [
   // that reach Alerts and Home as the bell counts them. Their remainder is a referral or a leave bed.
   ["reminder", INBOX_CATEGORIES.silent_ward_reminder.idPrefix],
   ["reminder", INBOX_CATEGORIES.leave_bed_reminder.idPrefix],
+  // R2-3-8: a home service review day that has ended. Its remainder is a stay.
+  ["reminder", INBOX_CATEGORIES.home_return_review.idPrefix],
 ];
 
 export function alertKindOf(id: string): AlertKind | undefined {
@@ -242,6 +245,7 @@ export function alertKindLabel(id: string): string | undefined {
   if (id.startsWith(INBOX_CATEGORIES.arrival_late.idPrefix)) return "Late arrival";
   if (id.startsWith(INBOX_CATEGORIES.transport_diverted.idPrefix)) return "Transport diverted";
   if (id.startsWith(INBOX_CATEGORIES.leave_bed_reminder.idPrefix)) return "Leave bed still held";
+  if (id.startsWith(INBOX_CATEGORIES.home_return_review.idPrefix)) return "Return review date passed";
   if (id.startsWith(INBOX_CATEGORIES.leave_return_passed.idPrefix)) return "Return time has passed";
   return ALERT_KIND_LABELS[kind];
 }
@@ -408,13 +412,23 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
       // The referral that holds the bed, where Release held bed is.
       return { kind: "link", label: "Release held bed", href: item.href ?? "/bedchart/referrals" };
     case "reminder":
+      if (item.id.startsWith(INBOX_CATEGORIES.home_return_review.idPrefix))
+        return { kind: "link", label: "Open return plan", href: item.href ?? "/bedchart/out-of-area" };
       // R-HOME-10: the referral to chase, or the Leave board where the bed is opened.
       return item.id.startsWith(INBOX_CATEGORIES.leave_bed_reminder.idPrefix)
         ? { kind: "link", label: "Open leave", href: item.href ?? "/bedchart/leave" }
-        : { kind: "link", label: "Chase the ward", href: item.href ?? "/bedchart/referrals" };
+        : {
+            kind: "link",
+            label: item.title === COORDINATOR_TO_PLACE ? "Open referral" : "Chase the ward",
+            href: item.href ?? "/bedchart/referrals",
+          };
     case "agreed":
-      // K9: the journey, where Pull the bed is, as Home's Flow card opens it.
-      return { kind: "link", label: "Pull the bed", href: ownMovementHref };
+      // K9: the journey, where Pull the bed is, as Home's Flow card opens it. D-670: its panel opens.
+      return {
+        kind: "link",
+        label: "Pull the bed",
+        href: item.movementId ? pullBedHref(item.movementId) : ownMovementHref,
+      };
     case "pullnow":
       // Audit M2: the journey, where the Pull now and its answers are, to chase the ward.
       return { kind: "link", label: "Chase the ward", href: ownMovementHref };
@@ -492,6 +506,9 @@ export function extractOverdue(detail: string): string | null {
   const match = detail.match(/(\d+\s*d(?:\s*\d+\s*h)?\s*overdue|\d+\s*(?:h|min|m)(?:\s*\d+\s*(?:min|m))?\s*overdue)/i);
   return match ? match[1] : null;
 }
+
+/** R2-10-09: the row's own words for the place `byOldest` gives an alert with no recorded start. */
+export const NO_TIME_LISTED_LAST = "No time recorded, listed last";
 
 /** Queue order inside a group: oldest first, rows without a recorded start last. */
 export function byOldest(a: { at?: Instant }, b: { at?: Instant }): number {

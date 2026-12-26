@@ -14,6 +14,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { WardAccessScope } from "@/components/ward-management/shell/ward-access";
+import { givePlannedBookingWhen } from "./helpers/planned-booking-when";
 
 /**
  * Books an initials-only admission, converts it, then names the stay it became through both screen
@@ -88,6 +89,7 @@ function chooseRequired() {
     const first = Array.from(select.options).find((option) => option.value !== "" && !option.disabled);
     if (select.value === "" && first) fireEvent.change(select, { target: { value: first.value } });
   }
+  givePlannedBookingWhen();
 }
 
 describe("planned admissions panel", () => {
@@ -97,12 +99,34 @@ describe("planned admissions panel", () => {
     for (const id of ["ward-planned-patient", "ward-planned-reason", "ward-planned-unit", "ward-planned-legal"]) {
       expect(screen.getByTestId(id)).toHaveValue("");
     }
-    expect(screen.getByTestId("ward-planned-time")).toHaveValue("10:00 am");
-    expect(screen.getByTestId("ward-planned-stay")).toHaveValue(7);
+    // D-701: the day, time and stay are asked for too, never filled in for the person booking.
+    expect(screen.getByTestId("ward-planned-day")).toHaveValue("");
+    expect(screen.getByTestId("ward-planned-time")).toHaveValue("");
+    expect(screen.getByTestId("ward-planned-stay")).toHaveValue(null);
     expect(screen.getByTestId("ward-planned-submit")).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText("Choose the patient first")).toBeVisible();
     fireEvent.click(screen.getByTestId("ward-planned-submit"));
     expect(screen.queryByTestId("ward-planned-PA-01")).toBeNull();
+  });
+
+  it("books with the day, time and stay not known yet, and lists each as a gap (D-701)", () => {
+    renderPanel();
+    fireEvent.click(screen.getByTestId("ward-planned-book"));
+    chooseRequired();
+    fireEvent.change(screen.getByTestId("ward-planned-who"), { target: { value: "initials" } });
+    fireEvent.change(screen.getByTestId("ward-planned-initials"), { target: { value: "ef" } });
+    fireEvent.change(screen.getByTestId("ward-planned-day"), { target: { value: "unknown" } });
+    expect(screen.getByTestId("ward-planned-time-unknown")).toBeChecked();
+    expect(screen.getByTestId("ward-planned-time")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("ward-planned-stay-unknown"));
+    fireEvent.click(screen.getByTestId("ward-planned-submit"));
+    const row = screen.getByTestId("ward-planned-PA-01");
+    expect(row).toHaveTextContent("Day and time not known yet");
+    expect(row).toHaveTextContent("stay not known yet");
+    // Changing it opens on the same gaps, never on a filled-in guess.
+    fireEvent.click(within(row).getByRole("button", { name: "Change" }));
+    expect(screen.getByTestId("ward-planned-day")).toHaveValue("unknown");
+    expect(screen.getByTestId("ward-planned-stay-unknown")).toBeChecked();
   });
 
   it("lists the seeded bookings as a short list, flagging the overdue one", () => {
@@ -239,7 +263,7 @@ describe("planned admissions panel", () => {
     chooseRequired();
     fireEvent.change(screen.getByTestId("ward-planned-who"), { target: { value: "initials" } });
     fireEvent.change(screen.getByTestId("ward-planned-initials"), { target: { value: "gh" } });
-    fireEvent.change(screen.getByTestId("ward-planned-stay"), { target: { value: "abc" } });
+    fireEvent.change(screen.getByTestId("ward-planned-stay"), { target: { value: "0" } });
     fireEvent.click(screen.getByTestId("ward-planned-submit"));
     expect(screen.getByTestId("ward-planned-form-refusal")).toHaveTextContent(
       /Enter the expected stay as a whole number of days/,
@@ -366,7 +390,7 @@ describe("planned admissions: the newest refusal shows (CodeRabbit on PR #1471)"
     expect(first).not.toBe("");
     expect(first).not.toMatch(/whole number of days/u);
 
-    fireEvent.change(screen.getByTestId("ward-planned-stay"), { target: { value: "abc" } });
+    fireEvent.change(screen.getByTestId("ward-planned-stay"), { target: { value: "0" } });
     fireEvent.click(screen.getByTestId("ward-planned-submit"));
     expect(screen.getByTestId("ward-planned-form-refusal")).toHaveTextContent(
       /Enter the expected stay as a whole number of days/u,
