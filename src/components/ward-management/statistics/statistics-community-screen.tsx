@@ -801,7 +801,10 @@ function CommunityView({ model, slots }: { model: CommunityModel; slots: Communi
               </StatCard>
 
               <StatCard id="follow-up" icon={PhoneCall} title="Follow-up" aside="Discharged here">
-                <CardBody className={styles.bodyStack}>{slots.followUp}</CardBody>
+                <CardBody className={styles.bodyStack}>
+                  {slots.followUp}
+                  <p className={styles.muted}>{ARRANGED_NOT_SEEN}</p>
+                </CardBody>
                 <CardFoot
                   meta={
                     wholeNetwork
@@ -1023,10 +1026,14 @@ function TeamPhone({
             ]}
           />
         )}
+        {ownTeamDesk ? null : <p className={phone.note}>{ARRANGED_NOT_SEEN}</p>}
       </PhoneGroup>
     </PhoneBody>
   );
 }
+
+/** R2-40-06: these figures count follow-up arranged; a completed contact is recorded elsewhere and not counted. */
+const ARRANGED_NOT_SEEN = "Follow-up arranged does not mean seen.";
 
 const HERO_LABELS: Record<keyof CommunityFigures, string> = {
   admitted: "In a bed, or with one pulled",
