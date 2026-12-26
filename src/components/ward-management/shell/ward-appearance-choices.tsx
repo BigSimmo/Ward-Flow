@@ -38,9 +38,6 @@ export function chooseAppearance(next: AppearanceChoice) {
   announceToWardShell(`Appearance set to ${APPEARANCE_CHOICES.find((choice) => choice.id === next)?.label ?? next}.`);
 }
 
-/** The checked choice, which takes focus when its pop-up or sheet opens. */
-export const CHECKED_APPEARANCE_SELECTOR = '[role="radio"][aria-checked="true"]';
-
 type AppearanceRadioGroupProps = {
   value: AppearanceChoice;
   className?: string;

@@ -40,6 +40,7 @@ import { useOptionalRouter } from "@/components/ward-management/ward/ward-screen
 import { requestToolsTool } from "@/components/ward-management/shell/ward-tools-open";
 
 import type { BedKindGap } from "./capacity-derivations";
+import { lastConfirmedText } from "./shift-confirmations";
 import { bedCountWindowWords, freshBedCounts } from "./bed-count-words";
 import { bedsFitWords } from "./capacity-gap-words";
 import { shortNeed } from "./capacity-mismatch-band";
@@ -275,7 +276,7 @@ export function CapacityHero({
             </b>{" "}
             bed counts confirmed <span className={styles.heroWin}>{countsWindow}</span>
             {oldestLate
-              ? ` · ${oldestLate.name} last at ${formatInstantWithDay(oldestLate.allocatable.confirmedAt, now)}`
+              ? ` · ${oldestLate.name} ${lastConfirmedText(oldestLate, now)}`
               : null}
             {askedAt === undefined ? null : `, asked ${formatInstantWithDay(askedAt, now)}`}
           </span>

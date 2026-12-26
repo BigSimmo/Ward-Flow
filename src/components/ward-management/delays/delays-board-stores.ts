@@ -20,7 +20,7 @@ import { isOverOnceCollected, type DelayCause } from "./delays-derivations";
  * Audit A3-16: a collected patient is on the road, not in the ED. Their row says so; the waiting
  * count is unchanged until the rule for collected patients is agreed.
  */
-export function transitNote(movement: Movement, now: Instant): string | undefined {
+function transitNote(movement: Movement, now: Instant): string | undefined {
   const collectedAt = collectedOnTheWayAt(movement);
   return collectedAt === undefined ? undefined : `In transit since ${formatInstantWithDay(collectedAt, now)}`;
 }

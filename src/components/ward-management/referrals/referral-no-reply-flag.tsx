@@ -25,7 +25,7 @@ import {
  * The "Stuck: no reply" flag on a waiting referral's row (item 17). A highlight only: it never
  * moves the row, and outside a provider it shows nothing.
  */
-export function ReferralNoReplyFlag({
+function ReferralNoReplyFlag({
   referral,
   now,
   className,
