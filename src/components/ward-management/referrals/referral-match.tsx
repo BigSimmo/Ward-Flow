@@ -1376,7 +1376,7 @@ export function ReferralMatchView({
                   Cancel
                 </button>
                 <Button
-                  variant="sec"
+                  variant="pri"
                   size="md"
                   data-placement-action="decline"
                   disabledReason={declineReason === undefined ? DECLINE_REASON_UNCHOSEN : undefined}

@@ -1510,3 +1510,9 @@
 .decide {
   flex: 1 1 auto;
 }
+
+/* The override reason, under the chosen ward in the list. */
+.overrideItem {
+  margin-block: var(--wf-s-2);
+  list-style: none;
+}

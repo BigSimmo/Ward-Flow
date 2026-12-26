@@ -109,12 +109,11 @@
   font: 600 var(--wf-fs-12) / 1 var(--wf-mono);
 }
 
-/* A banner figure with nothing chosen yet reads in words, not as a loud mono value. V3-30 (13 Dec
-   2026 audit): it keeps the figure's own size, as every hero's stat blocks do, so the four figures
-   line up as one row of big values; the second ink keeps it quiet. */
+/* A banner figure with nothing chosen yet reads in words, not as a loud mono value. B-25 (26 Dec 2026,
+   replacing V3-30's full size): smaller and in the second ink, so real figures and allergies stand
+   out; the line height keeps the four labels on one row. */
 .statEmpty {
-  font-family: var(--wf-font);
-  font-weight: 500;
+  font: 500 var(--wf-fs-14) / 22px var(--wf-font);
   letter-spacing: 0;
   color: var(--wf-hero-ink-2);
 }
@@ -217,8 +216,16 @@
   container: triage-form / inline-size;
 }
 
-.partCard {
+/* Each section is its own card, so the printed form around them is a plain group. */
+.form .partCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wf-s-4);
   min-width: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .partCount {
@@ -237,16 +244,11 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: var(--wf-s-4);
+  border: 1px solid var(--wf-line);
+  border-radius: var(--wf-r-lg);
+  background: var(--wf-surface);
+  box-shadow: var(--wf-e1);
   scroll-margin-top: calc(var(--wf-header-height) + var(--wf-s-4));
-}
-
-.section + .section {
-  border-top: 1px solid var(--wf-line);
-}
-
-.section[data-folded] {
-  padding-block: var(--wf-s-3);
 }
 
 .section:focus-visible {
@@ -260,6 +262,24 @@
   align-items: center;
   column-gap: var(--wf-s-3);
   min-width: 0;
+  padding: var(--wf-s-3) var(--wf-s-4);
+  border-bottom: 1px solid var(--wf-line);
+  border-radius: var(--wf-r-lg) var(--wf-r-lg) 0 0;
+  background: var(--wf-surface-2);
+}
+
+.section[data-folded] .secHead {
+  border-bottom: 0;
+  border-radius: var(--wf-r-lg);
+}
+
+/* The heading stays in view while its section scrolls. A phone's pinned step chips already name it. */
+@media (min-width: 46.5rem) {
+  .secHead {
+    position: sticky;
+    top: var(--wf-header-height);
+    z-index: 4;
+  }
 }
 
 .secNum {
@@ -292,7 +312,7 @@
 
 .secTitle {
   margin: 0;
-  font: 600 var(--wf-fs-15) / var(--wf-lh-15) var(--wf-font);
+  font: 600 var(--wf-fs-16) / var(--wf-lh-16) var(--wf-font);
   color: var(--wf-ink-1);
 }
 
@@ -339,7 +359,7 @@
   flex-direction: column;
   gap: var(--wf-s-3);
   min-width: 0;
-  margin-top: var(--wf-s-4);
+  padding: var(--wf-s-4);
 }
 
 .sectionBody[hidden] {
@@ -355,12 +375,19 @@
   white-space: nowrap;
 }
 
-/* Label beside its control. */
+/* Label beside its control, with a fine line between one question and the next. */
 .rows {
   display: flex;
   flex-direction: column;
-  gap: var(--wf-s-3);
   min-width: 0;
+}
+
+.rows > .row {
+  padding-block: 10px;
+}
+
+.rows > * + .row {
+  border-top: 1px solid var(--wf-line);
 }
 
 .row {
@@ -1669,9 +1696,6 @@
   /* Clears the header, the hero's pinned line and the pinned step chips. */
   .section {
     scroll-margin-top: calc(var(--wf-header-height) + 7.5rem);
-  }
-  .section {
-    padding: var(--wf-s-3) var(--wf-s-4);
   }
   .row,
   .flagGroup,
