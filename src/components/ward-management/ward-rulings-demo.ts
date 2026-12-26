@@ -14,8 +14,8 @@
  *
  * Ids are `RD-01` onward in `exampleIds`. Record ids follow each type's prefix (`WF-`, `RF-`,
  * `AD-`, `PT-`, `WL-`) so they type-check. `writtenAt` does not exist on Movement or LegalForm —
- * written times use `formedAt`; no expiry is inferred. Movement has no `originUnitId`; the
- * ward-to-ward example is a Referral, which is where that field lives.
+ * written times use `formedAt`; no expiry is inferred. The ward-to-ward example
+ * is a Referral still being answered, so it has no journey and no `Movement.originUnitId`.
  */
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { completeSyntheticReferralIntakes } from "./ward-referral-intake-seed";
@@ -63,7 +63,7 @@ const SKIPPED: readonly RulingsDemoSkipped[] = [
   {
     example: "ward-to-ward Movement.originUnitId",
     field: "Movement.originUnitId",
-    reason: "originUnitId exists on Referral only; RD-06 is RF-RD06 with source psychiatric_ward.",
+    reason: "Set only once a bed is pulled; RD-06 is RF-RD06, still a referral, with source psychiatric_ward.",
   },
 ];
 

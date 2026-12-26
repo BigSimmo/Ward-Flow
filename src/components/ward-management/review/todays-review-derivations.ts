@@ -32,9 +32,12 @@ export type ReviewEvent =
       repeats: InboxItem[];
     };
 
+export type DeclineReasonCount = { reason: string | undefined; count: number };
+
 export type ReviewTodo =
   | { kind: "override"; id: string; event: AuditEvent; done: boolean }
-  | { kind: "repeat-declines"; id: string; unitId: string; reason: string | undefined; count: number }
+  /** R2-29-03: every decline the ward made today and all its reasons, not only the repeated one. */
+  | { kind: "repeat-declines"; id: string; unitId: string; count: number; reasons: DeclineReasonCount[] }
   | { kind: "open-problems"; id: string; count: number };
 
 export type TodaysReviewInput = {
@@ -98,6 +101,13 @@ function undoneOverride(event: AuditEvent, undoKeys: ReadonlySet<string>): boole
   return (
     event.category === "override" && undoKeys.has(undoKey(event.generation, event.action, event.at, event.subject))
   );
+}
+
+/** A ward's declines by reason, most first; equal counts keep the order given. */
+export function declineReasonCounts(members: readonly DeclineEntry[]): DeclineReasonCount[] {
+  const counts = new Map<string | undefined, number>();
+  for (const { decline } of members) counts.set(decline.reason, (counts.get(decline.reason) ?? 0) + 1);
+  return [...counts].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count);
 }
 
 export function todaysReview(input: TodaysReviewInput): TodaysReview {
@@ -181,13 +191,10 @@ export function todaysReview(input: TodaysReviewInput): TodaysReview {
     });
   }
   for (const [unitId, members] of byUnit) {
-    const byReason = new Map<string | undefined, number>();
-    for (const entry of members) byReason.set(entry.decline.reason, (byReason.get(entry.decline.reason) ?? 0) + 1);
-    for (const [reason, count] of byReason) {
-      // An ED's copy carries no reason (D-80), so "the same reason" is only claimed when one is recorded.
-      if (reason !== undefined && count >= REPEAT_DECLINE_THRESHOLD) {
-        todos.push({ kind: "repeat-declines", id: `todo-declines-${unitId}-${reason}`, unitId, reason, count });
-      }
+    const reasons = declineReasonCounts(members);
+    // An ED's copy carries no reason (D-80), so only a recorded reason can reach the threshold.
+    if (reasons.some(({ reason, count }) => reason !== undefined && count >= REPEAT_DECLINE_THRESHOLD)) {
+      todos.push({ kind: "repeat-declines", id: `todo-declines-${unitId}`, unitId, count: members.length, reasons });
     }
   }
   if (input.problems.length > 0) {

@@ -2,6 +2,7 @@
 // stage words, hero highlights, worklist caps, search text and transport state labels. Split out
 // of movements-screen.tsx to keep that file under the line cap; movements-screen.tsx re-exports
 // causeOf and inServiceSuffix.
+import { diversionDestinationWords, liveDiversion } from "@/components/ward-management/ward-diversion-destination";
 import { type Instant } from "@/components/ward-management/ward-clock";
 import { bedHoldLapsed } from "@/components/ward-management/ward-bed-hold";
 import { isOpen, transportLeg, transportNeedState } from "@/components/ward-management/ward-derivations";
@@ -146,7 +147,7 @@ export function causeOf(
 ): string {
   const leg = movement.transport;
   const legState = transportLeg(leg);
-  const inTransit = movement.stage === "moving" || legState === "En route" || legState === "Collected";
+  const inTransit = movement.stage === "moving" || legState === "On the way to collect" || legState === "Collected";
   if (inTransit) return "in_transit";
 
   const severeCause = severeCauseById.get(movement.id);
@@ -251,10 +252,10 @@ export function heroHighlights(now: Instant, accessTarget: number): HeroHighligh
  * ⚠️ **`Accepted` READS "Accepted" (audit round 2, A4-18, 13 Oct 2026).** It used to read "Booked",
  * while the officer page called the same leg "Accepted", so one leg had two names. One step
  * vocabulary now runs across both screens: Requested, Accepted, En route, Collected, Delivered.
- * `Collected` was previously folded into "En route" and had no word of its own.
+ * `Collected` was previously folded into "On the way to collect" and had no word of its own.
  *
  * ⚠️ **THAT ADDITION MOVES A NUMBER A COORDINATOR MAY KNOW BY SIGHT.** In today's fixture the old
- * "En route" tile read 6; it now reads 0 with a "Collected" tile at 6, because those six patients
+ * "On the way to collect" tile read 6; it now reads 0 with a "Collected" tile at 6, because those six patients
  * are in a vehicle that has already picked them up. The finer distinction is the point of the
  * collapse — it is what `transportLeg` knew all along and this screen was discarding.
  */
@@ -284,7 +285,7 @@ export function movementSearchText(movement: Movement, patients: readonly Patien
 /** A leg's state as a glyph: hollow while booked, filled while moving, a tick once delivered. */
 export const LEG_STATE_TONE: Record<MovementLegState, WfTone> = {
   Accepted: "neutral",
-  "En route": "info",
+  "On the way to collect": "info",
   Collected: "info",
   Arrived: "success",
   Cancelled: "closed",
@@ -292,21 +293,30 @@ export const LEG_STATE_TONE: Record<MovementLegState, WfTone> = {
 
 export const LEG_STATE_LABEL: Record<MovementLegState, string> = {
   Accepted: "Accepted",
-  "En route": "En route",
+  "On the way to collect": "On the way to collect",
   Collected: "Collected",
   Arrived: "Arrived",
   Cancelled: "Cancelled",
 };
+
+/** FE-02: a leg's state in words; a diverted leg reads "Diverted", not the collection it has moved past. */
+export function legStateWord(movement: Movement, state: MovementLegState): string {
+  return state === "Collected" && movement.transport?.diversion ? "Diverted" : LEG_STATE_LABEL[state];
+}
 
 export function transportRouteLabels(movement: Movement, units: Unit[]) {
   const originEd = edById(movement.originEdId);
   const destinationUnit = movement.acceptedUnitId
     ? units.find((unit) => unit.id === movement.acceptedUnitId)
     : undefined;
+  const diversion = liveDiversion(movement);
   return {
     originLabel: movementOriginLabel(movement, originEd?.name),
-    destinationLabel: movement.acceptedUnitId
-      ? wardLabel(movement.acceptedUnitId, destinationUnit?.name)
-      : "No accepted destination recorded",
+    // FE-02: a diverted person is going to the new destination, or nobody has recorded one.
+    destinationLabel: diversion
+      ? diversionDestinationWords(diversion)
+      : movement.acceptedUnitId
+        ? wardLabel(movement.acceptedUnitId, destinationUnit?.name)
+        : "No accepted destination recorded",
   };
 }

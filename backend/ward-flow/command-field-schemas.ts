@@ -260,6 +260,7 @@ export const commandFieldSchemas = {
   }),
   HANDOVER_READY: z.looseObject({
     movementId: text,
+    actingUnitId: text.optional(),
     provider: text.optional(),
     exception: transportException.optional(),
   }),
@@ -268,6 +269,8 @@ export const commandFieldSchemas = {
     unitId: text,
     actingUnitId: text,
     bedNumber: number,
+    overrideReason: text.optional(),
+    numConsulted: z.literal(true).optional(),
   }),
   LOG_REFERRAL_CONTACT: z.looseObject({
     referralId: text,
@@ -475,6 +478,9 @@ export const commandFieldSchemas = {
     movementId: text,
     reason: text,
     place: text,
+    // FE-02: the new destination, and the flag that changes it on a journey already diverted.
+    destination: text.optional(),
+    changeDestination: z.literal(true).optional(),
   }),
   RECORD_DOWNTIME_PACK_PRINTED: z.looseObject({ unitIds: z.array(text) }),
   RECORD_ED_MEDICAL_DETERIORATION: z.looseObject({

@@ -1,3 +1,4 @@
+import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import type { WfTone } from "@/components/wf";
 import {
   leaveReturnPassed,
@@ -162,7 +163,7 @@ export function arrivalTransportLine(movement: Movement, now: Instant): { text: 
     const step =
       // Together-X1b-3: a diverted journey says so, not the collection it has moved past.
       leg.diversion !== undefined
-        ? `diverted ${formatInstantWithDay(leg.diversion.at, now)} · ${leg.diversion.place}`
+        ? `diverted ${formatInstantWithDay(leg.diversion.at, now)} · ${leg.diversion.place} · ${newDestinationLine(leg.diversion)}`
         : leg.arrivedAt !== undefined
           ? `arrived ${formatInstantWithDay(leg.arrivedAt, now)}`
           : leg.collectedAt !== undefined

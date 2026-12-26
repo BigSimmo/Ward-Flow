@@ -61,7 +61,7 @@ import {
 } from "@/components/ward-management/ward-patients";
 import { isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
-import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { isEdOriginJourney, referralPersonInEd } from "@/components/ward-management/ward-ed-presence";
 import {
@@ -319,8 +319,8 @@ export function buildCensus(state: {
     const ed = edById(movement.originEdId);
     const edText = ed
       ? `${ed.siteCode} ED`
-      : movement.originCommunity
-        ? communityOriginLabel(movement.originCommunity)
+      : movement.originCommunity || movement.originUnitId
+        ? nonEdOriginLabel(movement)
         : "ED not recorded";
     const source = operational.sourceAdmission ? unitOf.get(operational.sourceAdmission.unitId) : undefined;
     const sourceLeave = operational.sourceAdmission ? leaveByAdmission.get(operational.sourceAdmission.id) : undefined;

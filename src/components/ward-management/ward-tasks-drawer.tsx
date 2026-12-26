@@ -79,7 +79,12 @@ import { AcknowledgeVisibleButton, acknowledgeVisibleRow, useHeldAcknowledgement
 import { SpelledCodes } from "./ward-abbreviations";
 import styles from "./ward-tasks-drawer.module.css";
 import { AlertKindGroupRow, groupByTitle } from "./ward-tasks-drawer-group";
-import { originName, originSiteCode } from "@/components/ward-management/ward-movement-origin";
+import {
+  originName,
+  originSiteCode,
+  sendingWardName,
+  sendingWardService,
+} from "@/components/ward-management/ward-movement-origin";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 type WardTasksDrawerProps = {
@@ -153,7 +158,7 @@ const isTasksDrawerLink = (anchor: HTMLAnchorElement) => anchor.closest("[data-w
 /** Ops-6 (remaining-pages audit, 13 Oct 2026): each escalation pick with the number that answers now, from the
  * On-call directory for the patient's service. Every number is a mock. */
 function escalationTargets(movement: Movement): CallTarget[] {
-  const service = edHealthService(movement.originEdId);
+  const service = edHealthService(movement.originEdId) ?? sendingWardService(movement);
   return [
     {
       kind: "consultant",
@@ -184,6 +189,9 @@ function contactTargets(item: InboxItem, movement: Movement, units: readonly Uni
       line: "liaison",
     });
   }
+  const sendingWard = sendingWardName(movement);
+  if (sendingWard && movement.originUnitId)
+    targets.push({ kind: "ward", name: sendingWard, role: "Nurse in charge", unitId: movement.originUnitId });
   const ward = movement.acceptedUnitId
     ? units?.find((candidate) => candidate.id === movement.acceptedUnitId)
     : undefined;

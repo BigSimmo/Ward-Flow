@@ -38,7 +38,12 @@ export function boardWaitingReferrals({
         (entry) =>
           (entry.state === "queued" || entry.state === "accepted") &&
           entry.withdrawnAt === undefined &&
-          !movements.some((movement) => movement.referralId === entry.id) &&
+          !movements.some(
+            (movement) =>
+              movement.referralId === entry.id &&
+              // PJ-02: a transfer whose bed pull was released waits here for a bed again.
+              !(entry.source === "psychiatric_ward" && movement.closure?.outcome === "did_not_proceed"),
+          ) &&
           !admissions.some(
             (admission) =>
               admission.referralId === entry.id &&
@@ -49,6 +54,8 @@ export function boardWaitingReferrals({
         id: entry.id,
         accepted: entry.state === "accepted",
         startsJourney: startsAcceptedJourney(entry),
+        // An ED or community pull names its bed on the Pull the bed sheet instead.
+        heldBed: entry.source === "psychiatric_ward" ? entry.heldBedNumber : undefined,
         name: resolvePatientIdentity(entry).formalName,
         umrn: resolvePatientIdentity(entry).umrn,
         sex: entry.destination.sex === "Female" ? "F" : entry.destination.sex === "Male" ? "M" : entry.destination.sex,

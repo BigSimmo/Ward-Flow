@@ -18,7 +18,7 @@ import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { wardLabel } from "@/components/ward-management/ward-absence-labels";
 import { kindRangeWord } from "./forecast-by-kind";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
-import { referralsByHour } from "./forecast-history";
+import { dayDiffered, referralsByHour, type TrackRecord, type TrackRecordDay } from "./forecast-history";
 import {
   FORECAST_MISS_REASON_LABELS,
   latestMissReasons,
@@ -36,6 +36,33 @@ const ForecastMissReasonControl = dynamic(
   withLoadRetry(() => import("./forecast-miss-reason-control").then((m) => m.ForecastMissReasonControl)),
 );
 
+const beds = (count: number) => `${count} ${count === 1 ? "bed" : "beds"}`;
+const daysText = (count: number) => `${count} ${count === 1 ? "day" : "days"}`;
+
+/** R2-42-01 and R2-42-02: the average miss, each bed type scored on its own, and which way it leans. */
+export function trackRecordMissText(record: TrackRecord): string {
+  const { averageMiss, scoredDays, lean } = record;
+  if (averageMiss === null) return "Average miss not shown: no day has its bed type figures saved.";
+  const unscored = record.days.length - scoredDays;
+  const leanText = {
+    high: `Usually expects too many beds (${lean.high} of ${daysText(scoredDays)}).`,
+    low: `Usually expects too few beds (${lean.low} of ${daysText(scoredDays)}).`,
+    none: `No clear lean: too many beds expected on ${lean.high} of ${daysText(scoredDays)}, too few on ${lean.low}.`,
+    "too-few-days": "Too few days scored to say if it usually expects too many or too few.",
+  }[lean.kind];
+  const unscoredText =
+    unscored === 0 ? "" : ` ${daysText(unscored)} not scored by bed type: those figures were not saved.`;
+  return `Average miss ${beds(averageMiss)} for each bed type. ${leanText}${unscoredText}`;
+}
+
+/** R2-42-04: the time between a day's two readings, which can be far from the 24 hours forecast. */
+export function readingGapText(day: Pick<TrackRecordDay, "forecastAt" | "actualAt">): string {
+  const hours = Math.round((day.actualAt - day.forecastAt) / 60);
+  return hours < 1
+    ? "Less than an hour between readings"
+    : `${hours} ${hours === 1 ? "hour" : "hours"} between readings`;
+}
+
 /**
  * Discharge dates that were met, one row per ward with a recorded planned date, in the wards' own order.
  * Not sorted or cut to the lowest few (Josh, 25 Oct 2026): a worst-first list ranked wards.
@@ -45,6 +72,29 @@ export function dischargeDatesHeldByWard(units: readonly Unit[], admissions: Adm
     .map((unit) => ({ unit, outcome: wardStatistics(unit.id, admissions, now).dischargeDateOutcomes }))
     .filter((row) => row.outcome.consideredCount > 0)
     .map((row) => ({ name: row.unit.name, ...row.outcome, share: row.outcome.met / row.outcome.consideredCount }));
+}
+
+/** R2-42-03: what counts as kept, how many of the counted dates moved, and any that cannot be judged. */
+export function dischargeDateMovesText(units: readonly Unit[], admissions: Admission[], now: Instant): string {
+  let late = 0;
+  let before = 0;
+  let unknown = 0;
+  for (const unit of units) {
+    const outcome = wardStatistics(unit.id, admissions, now).dischargeDateOutcomes;
+    late += outcome.movedLate;
+    before += outcome.movedBefore;
+    unknown += outcome.moveTimeUnknown;
+  }
+  const dates = (count: number) => `${count} ${count === 1 ? "date" : "dates"}`;
+  return [
+    "A date counts as kept only if the person left by it and it was never moved on or after its own day.",
+    `${dates(late)} moved on or after the day (not kept), ${before} moved before it.`,
+    unknown === 0
+      ? ""
+      : `${dates(unknown)} not counted: ${unknown === 1 ? "it was" : "they were"} moved, but when is not recorded.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /**
@@ -81,6 +131,7 @@ export function ForecastTrackRecordTiles({
     `${patientOf(admission).displayName}, ${wardLabel(admission.unitId, units.find((unit) => unit.id === admission.unitId)?.name)}`;
   const missSummary = useMemo(() => missReasonSummary(record.days, reasonEntries), [record.days, reasonEntries]);
   const held = useMemo(() => dischargeDatesHeldByWard(units, admissions, now), [units, admissions, now]);
+  const movesText = useMemo(() => dischargeDateMovesText(units, admissions, now), [units, admissions, now]);
   const hours = useMemo(
     () => referralsByHour(movements.filter(isEdOriginJourney).map((movement) => movement.openedAt)),
     [movements],
@@ -137,7 +188,10 @@ export function ForecastTrackRecordTiles({
             <>
               <p className={styles.caption}>
                 {record.inRange} of {record.days.length} {record.days.length === 1 ? "day" : "days"} landed inside the
-                expected range. Average miss {record.averageMiss} {record.averageMiss === 1 ? "bed" : "beds"}.
+                expected range.
+              </p>
+              <p className={styles.caption} data-testid="ward-statistics-forecast-miss">
+                {trackRecordMissText(record)}
               </p>
               <p className={styles.caption} data-testid="ward-statistics-forecast-reasons">
                 {missSummary.missed === 0
@@ -160,8 +214,14 @@ export function ForecastTrackRecordTiles({
                         {day.inRange ? "" : ", outside the range"}
                       </span>
                     </div>
+                    <p className={styles.caption}>
+                      {readingGapText(day)} ·{" "}
+                      {day.typeMiss === null
+                        ? "not scored by bed type"
+                        : `average miss ${beds(Math.round(day.typeMiss * 10) / 10)} for each bed type`}
+                    </p>
                     {/* Closing-the-loop features (Josh, 24 Oct 2026): a person records why a day differed. */}
-                    {day.miss === 0 ? null : (
+                    {!dayDiffered(day) ? null : (
                       <ForecastMissReasonControl
                         now={now}
                         day={day.day}
@@ -182,7 +242,7 @@ export function ForecastTrackRecordTiles({
 
           <h3 className={styles.groupHead}>Discharge dates that were met, by ward</h3>
           {held.length === 0 ? (
-            <p className={styles.caption}>No ward has a discharge with a recorded planned date yet.</p>
+            <p className={styles.caption}>No ward has a discharge whose planned date can be judged yet.</p>
           ) : (
             <ul className={styles.bars} data-testid="ward-statistics-forecast-held">
               {held.map((row) => (
@@ -201,7 +261,9 @@ export function ForecastTrackRecordTiles({
               ))}
             </ul>
           )}
-          <p className={styles.caption}>A date that moved before the day still counts if it held.</p>
+          <p className={styles.caption} data-testid="ward-statistics-forecast-moves">
+            {movesText}
+          </p>
         </div>
       </Tile>
       <Tile

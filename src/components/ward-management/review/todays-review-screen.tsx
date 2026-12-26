@@ -42,8 +42,10 @@ import { actor, subjectLabel } from "@/components/ward-management/governance-sha
 
 import {
   overridesAllReviewed,
+  declineReasonCounts,
   overridesToReview,
   todaysReview,
+  type DeclineReasonCount,
   type ReviewEvent,
   type ReviewFilter,
   type ReviewTodo,
@@ -77,6 +79,11 @@ const ALERTS_HREF = "/bedchart/alerts";
 const unitName = (units: readonly Unit[], id: string) => units.find((unit) => unit.id === id)?.name ?? "A ward";
 const declineReasonText = (reason: string | undefined) =>
   reason ? (DECLINE_REASON_LABELS[reason as keyof typeof DECLINE_REASON_LABELS] ?? reason) : DECLINE_REASON_NOT_SHARED;
+/** "no free bed 2, reason not shared 1", or the one reason alone when every decline gave it. */
+export const declineReasonsText = (reasons: readonly DeclineReasonCount[]): string =>
+  reasons
+    .map(({ reason, count }) => `${declineReasonText(reason).toLowerCase()}${reasons.length > 1 ? ` ${count}` : ""}`)
+    .join(", ");
 const overrideReason = (event: AuditEvent) =>
   event.category === "override" && event.details.reason
     ? `Reason given: ${event.details.reason}`
@@ -100,6 +107,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
     supportNotifications,
     plannedAdmissions,
     leaveBeds,
+    homeServiceReturns,
     rejections,
     worldGeneration,
     readAuditReviews,
@@ -116,6 +124,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
     "supportNotifications",
     "plannedAdmissions",
     "leaveBeds",
+    "homeServiceReturns",
     "rejections",
     "worldGeneration",
     "readAuditReviews",
@@ -154,6 +163,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
           supportNotifications,
           plannedAdmissions,
           leaveBeds,
+          homeServiceReturns,
           stuckHandoverMinutes: configuration.transportBookedTargetMinutes,
         },
         now,
@@ -169,6 +179,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
       supportNotifications,
       plannedAdmissions,
       leaveBeds,
+      homeServiceReturns,
       now,
     ],
   );
@@ -275,10 +286,10 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
           </span>
           <span className={styles.todoText}>
             <span className={styles.todoTitle}>
-              {ward} declined {todo.count} times for the same reason
+              {ward}: {todo.count} {todo.count === 1 ? "decline" : "declines"} today
             </span>
             <span className={styles.todoDetail}>
-              All {todo.count} for {declineReasonText(todo.reason).toLowerCase()}. Worth raising with the ward.
+              {todo.reasons.length === 1 ? "Reason" : "Reasons"}: {declineReasonsText(todo.reasons)}.
             </span>
           </span>
           <Link
@@ -322,15 +333,12 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
       case "decline": {
         const ward = unitName(units, event.unitId);
         const first = event.members[0]!;
+        // R2-29-03: the reasons are always on the count's own line, never only behind Show.
+        const reasons = declineReasonsText(declineReasonCounts(event.members));
         if (event.members.length === 1) {
-          text = `${ward} declined ${patientOf({ movementId: first.movement.id }).formalName}`;
-          sub = `Reason: ${declineReasonText(first.decline.reason)}.`;
+          text = `${ward} declined ${patientOf({ movementId: first.movement.id }).formalName}: ${reasons}`;
         } else {
-          const reasons = new Set(event.members.map((entry) => entry.decline.reason));
-          const only = reasons.size === 1 ? [...reasons][0] : undefined;
-          text = `${ward} declined ${event.members.length} referrals today${
-            only ? `, all for ${declineReasonText(only).toLowerCase()}` : ""
-          }`;
+          text = `${ward} declined ${event.members.length} referrals today: ${reasons}`;
           members = event.members.map((entry, index) => ({
             id: `${event.id}-${index}`,
             time: formatInstantWithDay(entry.decline.at, now),

@@ -75,6 +75,7 @@ import {
   bedPullUndoFields,
   type BedPullUndoTarget,
   nextPullTarget,
+  startedJourneyPull,
 } from "@/components/ward-management/ward-bed-pull-undo";
 import { useDeskRoleSwitch, useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { roleLimitReason } from "@/components/ward-management/ward-role-permissions";
@@ -110,7 +111,8 @@ import {
   wardActNowCount,
 } from "./ward-home-tab";
 import type { WardBedFilter } from "./ward-telemetry-ribbon";
-import type { OpenBedAsk } from "./ward-bed-move-reason-form";
+import type { OpenBedAsk, PullAsk } from "./ward-bed-move-reason-form";
+import { pullReasonNeeded } from "@/components/ward-management/ward-pull-reason";
 import { OPEN_BED_MOVE_REASON_REQUIRED } from "@/components/ward-management/ward-bed-move-reason";
 import { pullHoldText } from "@/components/ward-management/ward-bed-hold";
 import {
@@ -404,6 +406,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
   const [boardPick, setBoardPick] = useState<BoardPick | null>(null);
   const [boardSay, setBoardSay] = useState("");
   const [openBedAsk, setOpenBedAsk] = useState<OpenBedAsk | null>(null);
+  const [pullAsk, setPullAsk] = useState<PullAsk | null>(null);
   const [placedBed, setPlacedBed] = useState<number | null>(null);
   const [boardPull, setBoardPull] = useState<BoardPull | null>(null);
   // Each settled place or undo waits here for the effect below, so two in flight both get their answer.
@@ -617,6 +620,8 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
         const said = notRecordedMessage(check.who && !reason.includes(check.who) ? `${check.who}: ${reason}` : reason);
         setBoardSay(said);
         if (check.ask && refused.reason.includes(OPEN_BED_MOVE_REASON_REQUIRED)) setOpenBedAsk(check.ask);
+        const needed = check.askPull && pullReasonNeeded(refused.reason);
+        if (check.askPull && needed) setPullAsk({ ...check.askPull, ...needed });
         if (toast) toast.push({ tone: "warning", title: said });
         return;
       }
@@ -637,9 +642,18 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
           ? wardCommandUndoSeq(check.outcome, "UNDO_ACCEPT_IN_PRINCIPLE", undo.movementId)
           : undo.kind === "stay"
             ? wardCommandUndoSeq(check.outcome, "UNDO_PLACE_IN_BED", undo.admissionId)
-            : wardCommandUndoSeq(check.outcome, "UNDO_REFERRAL_DECISION", undo.referralId);
+            : undo.kind === "pull"
+              ? undefined
+              : wardCommandUndoSeq(check.outcome, "UNDO_REFERRAL_DECISION", undo.referralId);
+      // PJ-02: the transfer's pull this press made; Undo releases that one pull and no later one.
+      const pull =
+        undo.kind === "pull" ? startedJourneyPull(movements, undo.referralId, undo.before, undo.unitId) : null;
+      if (pull === undefined) {
+        toast.push({ tone: "info", title: check.success });
+        return;
+      }
       const undoLimit =
-        roleLimitReason(routeRole, boardUndoEvent(undo, nowRef.current).type) ??
+        roleLimitReason(routeRole, undo.kind === "pull" ? "RELEASE_PULL" : boardUndoEvent(undo, nowRef.current).type) ??
         (check.outcome && undo.kind === "movement" && recordSeq === undefined
           ? "No Undo record is available for this step."
           : undefined);
@@ -663,6 +677,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
                     ...(recordSeq === undefined ? {} : { recordSeq }),
                     actingUnitId: undo.unitId,
                   });
+                else if (pull) return raise("RELEASE_PULL", bedPullUndoFields({ ...pull, actingUnitId: pull.unitId }));
                 else if (undo.kind === "movement")
                   return dispatch({
                     type: "UNDO_ACCEPT_IN_PRINCIPLE",
@@ -1224,6 +1239,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
       return;
     }
     setOpenBedAsk(null);
+    setPullAsk(null);
     setBoardPick(pick);
     setPlacedBed(null);
     setBoardSay(pickedUpSay(pick, fitCount(bedsList, pick, isMixed)));
@@ -1248,6 +1264,35 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
   }
 
   /** A Bed board move; a refusal that asks for a reason opens the reason form (audit CS3-12). */
+  /** PJ-02: an accepted transfer's bed. A refusal that a reason can answer comes back with the reason form. */
+  function pullTransfer(pull: Omit<PullAsk, "nurseUnitManager">, reason?: OverrideReason, consulted = false) {
+    setPullAsk(null);
+    runBoardCommand(
+      () =>
+        raise("HOLD_REFERRAL_BED", {
+          referralId: pull.referralId,
+          unitId: boardUnitId,
+          actingUnitId: boardUnitId,
+          bedNumber: pull.bedNumber,
+          ...(reason === undefined ? {} : { overrideReason: reason }),
+          ...(consulted ? { numConsulted: true as const } : {}),
+        }),
+      {
+        prior: rejections.length,
+        bed: pull.bedNumber,
+        success: stepToastTitle(`Bed ${bedNumberLabel(pull.bedNumber)} pulled`, pull.name),
+        who: pull.name,
+        askPull: pull,
+        undo: {
+          kind: "pull",
+          referralId: pull.referralId,
+          unitId: boardUnitId,
+          before: new Set(movements.map((movement) => movement.id)),
+        },
+      },
+    );
+  }
+
   function moveStay(move: OpenBedAsk, reason?: OverrideReason) {
     setOpenBedAsk(null);
     const check: BoardCheck = {
@@ -1319,21 +1364,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
     } else if (pick.accepted && pick.startsJourney) {
       setBoardPull({ referralId: pick.referralId, bedNumber });
     } else if (pick.accepted) {
-      runBoardCommand(
-        () =>
-          raise("HOLD_REFERRAL_BED", {
-            referralId: pick.referralId,
-            unitId: boardUnitId,
-            actingUnitId: boardUnitId,
-            bedNumber,
-          }),
-        {
-          prior: rejections.length,
-          bed: bedNumber,
-          success: stepToastTitle(`Bed ${bedNumberLabel(bedNumber)} pulled`, pick.name),
-          who: pick.name,
-        },
-      );
+      pullTransfer({ referralId: pick.referralId, bedNumber, name: pick.name });
     } else {
       const check: BoardCheck = {
         prior: rejections.length,
@@ -2361,6 +2392,13 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
                 ask={openBedAsk}
                 onMove={(reason) => moveStay(openBedAsk, reason)}
                 onCancel={() => setOpenBedAsk(null)}
+              />
+            ) : pullAsk ? (
+              <WardBedMoveReasonForm
+                key={`${pullAsk.referralId}:${pullAsk.bedNumber}`}
+                ask={pullAsk}
+                onMove={(reason) => pullTransfer(pullAsk, reason, pullAsk.nurseUnitManager)}
+                onCancel={() => setPullAsk(null)}
               />
             ) : null
           }

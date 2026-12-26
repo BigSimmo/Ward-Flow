@@ -214,7 +214,13 @@ type ComparisonStatistics = {
   averageCompletedStayDays: number | null;
   readyToLeaveCannot: StatisticsCount;
   longStays: StatisticsCount;
-  dischargeDateOutcomes: { met: StatisticsCount; missed: StatisticsCount; consideredCount: StatisticsCount };
+  dischargeDateOutcomes: {
+    met: StatisticsCount;
+    missed: StatisticsCount;
+    consideredCount: StatisticsCount;
+    /** R2-42-03: moved, but when is not recorded. Operational desks only. */
+    moveTimeUnknown?: number;
+  };
 };
 type ComparisonModel = {
   scopeLabel?: string;
@@ -250,6 +256,7 @@ const comparisonStatistics = (statistics: WardStatistics): ComparisonStatistics 
     met: statistics.dischargeDateOutcomes.met,
     missed: statistics.dischargeDateOutcomes.missed,
     consideredCount: statistics.dischargeDateOutcomes.consideredCount,
+    moveTimeUnknown: statistics.dischargeDateOutcomes.moveTimeUnknown,
   },
 });
 
@@ -1367,9 +1374,9 @@ const WARD_COLUMNS: readonly CompareColumn<WardColumnRow>[] = [
     // `consideredCount` is met + missed: 0 of 0 is undefined, not zero, so it keeps the absence wording.
     header: "Dates met",
     cell: ({ dischargeDateOutcomes }, words) => {
-      if (exactStatisticsCount(dischargeDateOutcomes.consideredCount) === 0) return cannotBeFormed("none yet");
+      if (exactStatisticsCount(dischargeDateOutcomes.consideredCount) === 0) return cannotBeFormed("none judged");
       // Met and missed add up to the total shown, so met is withheld when missed could be worked back.
-      const { met, consideredCount } = dischargeDateOutcomes;
+      const { met, consideredCount, moveTimeUnknown } = dischargeDateOutcomes;
       // Both withheld: the cell says so once, as every other withheld cell does, not "an unstated
       // number of an unstated number met" (D-197).
       if (typeof met !== "number" && typeof consideredCount !== "number") return { text: SMALL_NUMBER_NOT_SHOWN };
@@ -1379,7 +1386,8 @@ const WARD_COLUMNS: readonly CompareColumn<WardColumnRow>[] = [
           text: `${countInSentence(statisticsCountText(met))} of ${countInSentence(statisticsCountText(consideredCount))} met`,
         };
       const [metShown] = words.parts([met, consideredCount - met]);
-      return { text: `${metShown} of ${words.small(consideredCount)} met` };
+      const notJudged = moveTimeUnknown ? `, ${moveTimeUnknown} not judged` : "";
+      return { text: `${metShown} of ${words.small(consideredCount)} met${notJudged}` };
     },
   },
 ];

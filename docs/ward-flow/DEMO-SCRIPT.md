@@ -304,7 +304,7 @@ rehearsal in the same tab. **From here, avoid reloads and typed addresses.**
 "Ready to move" and "Bed pulled" messages each stay for five minutes, at the bottom right of the
 screen. If they cover the **Destination** row, press the **X** on each. Then press the **Destination**
 row ("Dabakarn accepted · bed pulled"); scroll down a little first if it is not in view. The **Destination and placement** panel opens. Press, in order, **Provider
-accepted job**, **Vehicle en route** and **Mark moving · patient collected**. A box, "Record the
+accepted job**, **On the way to collect** and **Mark moving · patient collected**. A box, "Record the
 person collected?", shows her name, UMRN, date of birth and where she is coming from. Press
 **Identity checked · collected**.
 
@@ -591,15 +591,15 @@ Things that happen without a wrong press:
 
 ## Quick reference
 
-| Act | Where                                            | Press                                                                                                                                                                                             |
-| --- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Capacity                                         | Bed meeting sheet, Close                                                                                                                                                                          |
-| 2   | Find, EDs tab, Open (RPH ED)                     | Pellingworth, Keira; Esc; Home, Later today, Pellingworth, Keira; Placement steps                                                                                                                 |
-| 3   | Referrals, Coldharbour, Cyril (Place tab)        | Scroll to the groups; choose a ward under Fits, bed ready (do not accept); Esc; browser Back; Pull the bed, Pull the bed; Esc                                                                     |
-| 4   | Keira's page                                     | Record clearance; Record booking; Mark ready to move; X on both messages; Destination row; Provider accepted job, Vehicle en route, Mark moving · patient collected, Identity checked · collected |
-| 5   | Destination and placement                        | Confirm arrival · receiving ward, Record check-in; Esc; Find, Wards tab, Open ward (Dabakarn)                                                                                                     |
-| 6   | Graylands Adult Secure; More, Legal forms; clock | Loxbury, Saoirse, Esc; Rooms tab; Board time, Demo clock                                                                                                                                          |
-| -   | Home                                             | -                                                                                                                                                                                                 |
+| Act | Where                                            | Press                                                                                                                                                                                                  |
+| --- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Capacity                                         | Bed meeting sheet, Close                                                                                                                                                                               |
+| 2   | Find, EDs tab, Open (RPH ED)                     | Pellingworth, Keira; Esc; Home, Later today, Pellingworth, Keira; Placement steps                                                                                                                      |
+| 3   | Referrals, Coldharbour, Cyril (Place tab)        | Scroll to the groups; choose a ward under Fits, bed ready (do not accept); Esc; browser Back; Pull the bed, Pull the bed; Esc                                                                          |
+| 4   | Keira's page                                     | Record clearance; Record booking; Mark ready to move; X on both messages; Destination row; Provider accepted job, On the way to collect, Mark moving · patient collected, Identity checked · collected |
+| 5   | Destination and placement                        | Confirm arrival · receiving ward, Record check-in; Esc; Find, Wards tab, Open ward (Dabakarn)                                                                                                          |
+| 6   | Graylands Adult Secure; More, Legal forms; clock | Loxbury, Saoirse, Esc; Rooms tab; Board time, Demo clock                                                                                                                                               |
+| -   | Home                                             | -                                                                                                                                                                                                      |
 
 Before every run, as the audience sits down: **Tools**, **Board time**, **Reset demo**, confirm. Avoid
 reloads and typed addresses; if "Part of this page did not load" appears, press **Reload page**.

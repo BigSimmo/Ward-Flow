@@ -225,25 +225,30 @@ export const ESCORT_TYPE_LABELS: Record<EscortType, string> = {
   police: "Police",
 };
 
+const ESCORT_NOT_RECORDED = "Escort not recorded";
+
 /**
  * The escort in words, for every place that showed yes or no. A booking made before the picker
  * existed has `escortRequired: true` and no type: it reads "Escort required" (the type was never
- * recorded, and is not guessed). No type and not required is "No escort".
+ * recorded, and is not guessed). "No escort" only when the booking answered none (R2-23-9, Josh,
+ * 26 Dec 2026); with no answer recorded it is "Escort not recorded".
  */
 export function escortText(job: { escortRequired?: boolean; escortType?: EscortType } | undefined): string {
-  if (job?.escortRequired !== true) return "No escort";
+  if (job?.escortRequired === undefined) return ESCORT_NOT_RECORDED;
+  if (!job.escortRequired) return "No escort";
   return job.escortType === undefined ? "Escort required" : `${ESCORT_TYPE_LABELS[job.escortType]} escort`;
 }
 
 /** The escort as a value beside the label "Escort": Not required, Required (old booking), Nurse, Police... */
 export function escortValue(job: { escortRequired?: boolean; escortType?: EscortType } | undefined): string {
-  if (job?.escortRequired !== true) return "Not required";
+  if (job?.escortRequired === undefined) return "Not recorded";
+  if (!job.escortRequired) return "Not required";
   return job.escortType === undefined ? "Required" : ESCORT_TYPE_LABELS[job.escortType];
 }
 
-/** A short tag for a job row: "Escort" for an old booking, otherwise "Nurse escort", "Police escort"... */
+/** A short tag for a job row: "Escort" for an old booking, otherwise the same words as `escortText`. */
 export function escortBadge(job: { escortRequired?: boolean; escortType?: EscortType } | undefined): string {
-  return job?.escortRequired === true && job.escortType !== undefined ? escortText(job) : "Escort";
+  return job?.escortRequired === true && job.escortType === undefined ? "Escort" : escortText(job);
 }
 
 export type TransportJob = {
@@ -395,8 +400,8 @@ export type TransportJob = {
   stoppedWhereabouts?: string;
   /**
    * Build plan item 29 (T4a, 2026-09-17) / R2-7: a collected journey diverted to a place other
-   * than the accepting ward. Written only by `RECORD_DIVERSION`, all four fields together or
-   * none. The movement stays OPEN and the bed stays held until `RELEASE_DIVERTED_BED` — unlike
+   * than the accepting ward. Written only by `RECORD_DIVERSION`, `at`, `by`, `place` and `reason`
+   * together or none. The movement stays OPEN and the bed stays held until `RELEASE_DIVERTED_BED` — unlike
    * `STOP_TRANSPORT`, which closes the journey in the same write. `place`/`reason` are plain
    * `string` for the same decoupling reason `stoppedWhereabouts`/`stopReason` are; the reducer's
    * membership checks against `TRANSPORT_WHEREABOUTS` / `DIVERSION_REASONS` enforce the lists.
@@ -406,6 +411,14 @@ export type TransportJob = {
     by: WardFlowRole;
     place: string;
     reason: string;
+    /**
+     * FE-02 (Josh, 26 Dec 2026): where the patient is going now, one of the network's own places
+     * (`ward-diversion-destination.ts`), never typed text. Absent until somebody records it. Not
+     * named `destination`: a saved record may only hold an object under that key.
+     */
+    newDestination?: string;
+    /** Each later change of `newDestination`, oldest first, with what it replaced. Absent when none. */
+    destinationChanges?: { at: Instant; by: WardFlowRole; previous?: string; newDestination?: string }[];
   };
   needed?: boolean;
   /**
@@ -732,7 +745,7 @@ export type Rejection = {
   line?: RefusedLine;
 };
 
-/** Where a journey starts. Exactly one of the two is present (the storage validator enforces it). */
+/** Where a journey starts. Exactly one of the three is present (the storage validator enforces it). */
 export type MovementOrigin = {
   /** Where the patient physically is. Detention here is lawful even when unauthorised. */
   originEdId?: string;
@@ -742,6 +755,17 @@ export type MovementOrigin = {
    * site code. It has no `originEdId`. Owner ruling 8 still holds for every other journey.
    */
   originCommunity?: { teamName?: string; siteCode: string };
+  /**
+   * PJ-25 (26 Dec 2026): the sending ward, on a journey that starts at a ward stay (a planned return
+   * home, or an accepted ward to ward transfer). `sourceAdmissionId` names the stay itself. Such a
+   * journey has no `originEdId`, so it is never shown or counted as an ED wait.
+   */
+  originUnitId?: string;
+  /**
+   * PJ-02 (26 Dec 2026): when the sending ward recorded that the patient left on an accepted ward to
+   * ward transfer. The journey is then on the way; `transport.collectedAt` stays the crew's own record.
+   */
+  sendingWardLeftAt?: Instant;
 };
 
 /**

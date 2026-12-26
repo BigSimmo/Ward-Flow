@@ -49,7 +49,8 @@ import footerStyles from "@/components/ward-management/shell/ward-prototype-foot
 import styles from "./board.module.css";
 import { useActionToast, useTaggedToast } from "@/components/ward-management/use-action-toast";
 import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
-import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-identity-dialog";
+import { ArrivalIdentityDialog, type ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
+import { crewArrivalTime } from "@/components/ward-management/ward-crew-arrival-time";
 import { departureFloor } from "@/components/ward-management/ward-entered-late";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import { originPlaceLabel } from "@/components/ward-management/ward-movement-origin";
@@ -422,6 +423,7 @@ export function WardBoard({
     reason?: TransportExceptionReason,
     /** D-339 item 3: the typed real time of an arrival done on paper during a recorded outage. */
     happenedAt?: number,
+    arrivalTime?: ArrivalTimes["arrivalTime"],
   ) => {
     const movement = movements.find((candidate) => candidate.id === movementId);
     dispatchAndReport(
@@ -431,6 +433,7 @@ export function WardBoard({
           actingUnitId: unit.id,
           ...(reason && movement ? { exception: { gaps: arrivalGaps(movement), reason } } : {}),
           ...(happenedAt === undefined ? {} : { happenedAt }),
+          ...(arrivalTime === undefined ? {} : { arrivalTime }),
         }),
       `Patient arrived: ${who} confirmed on the ward.`,
       who,
@@ -1629,9 +1632,16 @@ export function WardBoard({
             comingFrom={originPlaceLabel(movement)}
             onClose={() => setArriveConfirm(null)}
             enteredLate={movement}
+            crewArrivedAt={crewArrivalTime(movement)}
             onConfirm={(lateArrival) => {
               setArriveConfirm(null);
-              confirmBoardArrival(movement.id, arriveConfirm.who, undefined, lateArrival.happenedAt);
+              confirmBoardArrival(
+                movement.id,
+                arriveConfirm.who,
+                undefined,
+                lateArrival.happenedAt,
+                lateArrival.arrivalTime,
+              );
             }}
             testId="ward-board-arrival-identity"
           />

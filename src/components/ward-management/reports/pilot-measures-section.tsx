@@ -100,6 +100,9 @@ function rateNote(count: ReportCount, of: ReportCount): string | undefined {
   return rate === undefined ? undefined : `${rate} per 100`;
 }
 
+/** R2-2-01 (Josh, 26 Dec 2026): how many steps need a time before one is named the longest. */
+export const MIN_TIMED_STEPS_FOR_LONGEST = 4;
+
 const STEP_LABELS = {
   ask: "Request raised to first ward asked",
   answer: "First ward asked to a ward accepting",
@@ -142,9 +145,10 @@ export function usePilotFigures(measures: WeeklyPilot) {
     ...durationFigure(step.summary, "finished", "None finished this week"),
   }));
   const timed = steps.filter((step) => step.minutes !== null);
-  const longest = timed.length
-    ? timed.reduce((best, step) => (step.minutes! > best.minutes! ? step : best))
-    : undefined;
+  const longest =
+    timed.length >= MIN_TIMED_STEPS_FOR_LONGEST
+      ? timed.reduce((best, step) => (step.minutes! > best.minutes! ? step : best))
+      : undefined;
   // V4-12: the longest step's share of the summed typical step times, for the stacked bar's note.
   // Only with two or more measured steps, as the bar itself.
   const measuredSteps = timed.filter((step) => step.minutes! > 0);
@@ -169,6 +173,10 @@ export function usePilotFigures(measures: WeeklyPilot) {
     held: durationFigure(measures.requestToBedHeld, "beds pulled"),
     steps,
     longestStepId: longest?.id,
+    /** Why no step is named the longest, or undefined when one is. */
+    longestStepNote: longest
+      ? undefined
+      : `Longest step not shown: ${timed.length} of ${steps.length} steps ${timed.length === 1 ? "has a time" : "have times"}`,
     longestStepShare,
     replayedSampleJourneys: "replayedSampleJourneys" in measures ? measures.replayedSampleJourneys : undefined,
     requests: {

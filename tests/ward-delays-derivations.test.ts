@@ -583,7 +583,7 @@ describe("lastRecordedActivity", () => {
 
   it.each([
     ["acceptedAt", "transport accepted the job"],
-    ["enRouteAt", "transport left en route"],
+    ["enRouteAt", "transport left to collect"],
     ["collectedAt", "the patient was collected"],
     ["arrivedAt", "transport arrived"],
     ["cancelledAt", "transport was cancelled"],

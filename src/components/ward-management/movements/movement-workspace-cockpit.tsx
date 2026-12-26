@@ -8,6 +8,11 @@
  */
 
 "use client";
+import { diversionDestinationWords } from "@/components/ward-management/ward-diversion-destination";
+import {
+  DiversionDestinationEdit,
+  DiversionDestinationField,
+} from "@/components/ward-management/ward-diversion-destination-field";
 import { transportExceptionText } from "@/components/ward-management/ward-transport-checks";
 import {
   ColleagueEntryLine,
@@ -80,6 +85,7 @@ import {
   type StepBackReason,
   DECLINE_REASON_NOT_SHARED,
 } from "@/components/ward-management/ward-model";
+import { CrewClashLine } from "@/components/ward-management/ward-crew-clash-line";
 import { escortText, escortValue } from "@/components/ward-management/ward-model-movement-parts";
 import {
   CANCEL_TRANSPORT_REASONS,
@@ -205,6 +211,7 @@ export function MovementWorkspaceCockpit({
   const [stopTransportWhereabouts, setStopTransportWhereabouts] = useState<TransportWhereabouts | undefined>(undefined);
   const [diversionReason, setDiversionReason] = useState<DiversionReason | undefined>(undefined);
   const [diversionPlace, setDiversionPlace] = useState<TransportWhereabouts | undefined>(undefined);
+  const [diversionDestination, setDiversionDestination] = useState<string | undefined>(undefined);
   const [urgentFlagReason, setUrgentFlagReason] = useState<UrgentMarkReason | undefined>(undefined);
   // Audit 24-7 (CT-07): releasing a pulled bed asks first, naming the person and the ward.
   const [releaseConfirm, setReleaseConfirm] = useState<"held" | "diverted" | null>(null);
@@ -222,6 +229,7 @@ export function MovementWorkspaceCockpit({
         stopTransportWhereabouts,
         diversionReason,
         diversionPlace,
+        diversionDestination,
         urgentFlagReason,
       ].some((draft) => draft !== undefined) ||
       releaseConfirm !== null,
@@ -410,7 +418,7 @@ export function MovementWorkspaceCockpit({
       ? [{ at: patient.transport.acceptedAt, label: `Transport accepted by ${patient.transport.provider}` }]
       : []),
     ...(patient.transport?.enRouteAt !== undefined
-      ? [{ at: patient.transport.enRouteAt, label: "Transport en route" }]
+      ? [{ at: patient.transport.enRouteAt, label: "Transport on the way to collect" }]
       : []),
     ...(patient.transport?.collectedAt !== undefined
       ? [{ at: patient.transport.collectedAt, label: "Patient collected" }]
@@ -964,11 +972,7 @@ export function MovementWorkspaceCockpit({
                   <div className={styles.factRow}>
                     <dt className={styles.factLabel}>Escort</dt>
                     <dd className={styles.factValue}>
-                      {patient.transport === undefined
-                        ? "No job yet."
-                        : patient.transport.escortRequired
-                          ? `${escortValue(patient.transport)}.`
-                          : "Not required."}
+                      {patient.transport === undefined ? "No job yet." : `${escortValue(patient.transport)}.`}
                     </dd>
                   </div>
                   <div className={styles.factRow}>
@@ -976,6 +980,12 @@ export function MovementWorkspaceCockpit({
                     <dd className={styles.factValue}>{patient.transport?.formRequired ?? "None recorded."}</dd>
                   </div>
                 </dl>
+                <CrewClashLine
+                  journey={patient}
+                  now={now}
+                  className={styles.factValue}
+                  testId="ward-movement-record-crew-clash"
+                />
               </div>
             </div>
 
@@ -1192,11 +1202,9 @@ export function MovementWorkspaceCockpit({
     const holdingUnitId = role === "ward" ? deskActingWard(deskAccess, movement.acceptedUnitId) : null;
     const bedElsewhere = role === "ward" && holdingUnitId === null;
     const sendingUnitId =
-      (movement.referralId
-        ? referrals.find((referral) => referral.id === movement.referralId)?.originUnitId
-        : undefined) ??
+      movement.originUnitId ??
       admissions.find((admission) => admission.id === movement.sourceAdmissionId)?.unitId ??
-      (movement as { originUnitId?: string }).originUnitId;
+      referrals.find((referral) => referral.id === movement.referralId)?.originUnitId;
     const sendingWard = role === "ward" && sendingUnitId ? { actingUnitId: sendingUnitId } : {};
     // A ward may cancel only the job it booked (TR-D6, WLQ-11), so other wards see why it is off.
     const wardCannotCancel =
@@ -1718,6 +1726,12 @@ export function MovementWorkspaceCockpit({
                       </option>
                     ))}
                   </select>
+                  <DiversionDestinationField
+                    value={diversionDestination}
+                    onChange={setDiversionDestination}
+                    originalUnitId={movement.acceptedUnitId}
+                    testId="ward-console-diversion-destination"
+                  />
                   <>
                     <button
                       type="button"
@@ -1743,7 +1757,9 @@ export function MovementWorkspaceCockpit({
                                 movementId: movement.id,
                                 reason: diversionReason,
                                 place: diversionPlace,
+                                ...(diversionDestination === undefined ? {} : { destination: diversionDestination }),
                               });
+                              setDiversionDestination(undefined);
                               setDiversionReason(undefined);
                               setDiversionPlace(undefined);
                             }
@@ -1759,6 +1775,21 @@ export function MovementWorkspaceCockpit({
                     </span>
                   ) : null}
                 </div>
+              </section>
+            ) : null}
+
+            {/* FE-02: where the diverted patient is going now, added or changed until the journey closes. */}
+            {movement.transport?.diversion !== undefined && !movement.closure ? (
+              <section className={styles.actionSection} data-testid="ward-patient-diversion-destination">
+                <h3 className={styles.actionSectionTitle}>New destination</h3>
+                <p className={styles.actionSay}>{diversionDestinationWords(movement.transport.diversion)}.</p>
+                {lock("RECORD_DIVERSION").allowed ? (
+                  <DiversionDestinationEdit
+                    movement={movement}
+                    role={role === "ward" ? "ward" : routeRole}
+                    testId="ward-console-destination"
+                  />
+                ) : null}
               </section>
             ) : null}
 

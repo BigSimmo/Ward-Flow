@@ -280,7 +280,7 @@ const MORE_SCREENS: readonly Around[] = [
       }),
       step([starts("ward-officer-next-"), named("Next action", "section")], {
         title: "The next step",
-        body: "Each job's button is its next stage, such as En route or Check in. It is recorded with the time.",
+        body: "Each job's button is its next stage, such as On the way to collect or Check in. It is recorded with the time.",
       }),
     ],
   },
@@ -389,7 +389,7 @@ const AROUND: readonly Around[] = [
       }),
       step(id("movements-tabs"), {
         title: "All and Resolved today",
-        body: "All shows the open movements and today's resolved ones. Resolved today shows only those closed since midnight.",
+        body: "All shows the open movements and today's resolved ones. Resolved today shows only those closed since 7:00 am.",
       }),
       // D-265: the timeline shows by default; light the Graph or Table bar when Table is chosen.
       // Simplification (26 Nov 2026): the graph shows only once Graph is chosen on the list head.
@@ -422,7 +422,7 @@ const AROUND: readonly Around[] = [
         ],
         {
           title: "Open a movement",
-          body: "Movements are listed by stage. A transport leg's next step, such as Mark en route, is on its row. Open one to see its bed, transport and legal form in one place.",
+          body: "Movements are listed by stage. A transport leg's next step, such as On the way to collect, is on its row. Open one to see its bed, transport and legal form in one place.",
         },
       ),
       step(id("ward-movements-share"), {

@@ -69,11 +69,12 @@ const WEEK_OFFSETS = [-1, 0, 1, 2, 3, 4, 5, 6, 7] as const;
 /** " day" or " days" after a figure (REG-215). */
 const daysUnit = (count: number | string | undefined) => (count === 1 ? " day" : " days");
 
-function withLast(sub: ReactNode, last: number | string | undefined, unit = ""): ReactNode {
+function withLast(sub: ReactNode, last: number | string | undefined, unfinished: boolean, unit = ""): ReactNode {
   if (last === undefined) return sub;
+  // N-40: beside a week still running, last week's figure says it is a full week.
   const line = (
     <span data-testid="ward-weekly-last-week">
-      Last week {last}
+      {unfinished ? "Last full week" : "Last week"} {last}
       {typeof last === "number" ? unit : ""}
     </span>
   );
@@ -173,6 +174,8 @@ type WeeklyViewReport = {
   occupancy: WeeklyReport["occupancy"];
   /** Operational desks only: the executive foundation carries no referral figures. */
   referralPressure?: WeeklyReport["referralPressure"];
+  /** R2-39-05: operational desks only, as referral pressure is. */
+  endedSearches?: WeeklyReport["endedSearches"];
 };
 type LastWeek = ReturnType<typeof headlineFigures>;
 
@@ -497,6 +500,7 @@ function WeeklyReportView({
       ? undefined
       : `${figures.now.waitingOver24h} waiting over ${LONG_WAIT_MINUTES / 60} h now`;
   usePageSettingsConfiguration(configuration);
+  const unfinished = week.countedEnd < week.end;
   const rows = report.edWaits.rows;
   // The phone names each ED by its short name (stats-14); the desktop keeps the full name.
   const edLabel = (movement: NonNullable<typeof rows>[number]["movement"]) => {
@@ -563,6 +567,19 @@ function WeeklyReportView({
             id: "wait-list",
             label: "Put on a wait list",
             value: `${pressure.waitedForBed} ${pressure.waitedForBed === 1 ? "person" : "people"}`,
+          },
+        ]
+      : []),
+    // R2-39-05: the count and its reasons on one line, so the parts add up on paper too.
+    ...(report.endedSearches
+      ? [
+          {
+            id: "ended-searches",
+            label: "Bed searches ended without a bed",
+            value: [
+              String(report.endedSearches.total),
+              ...report.endedSearches.byReason.map((row) => `${row.reason} ${row.count}`),
+            ].join(" · "),
           },
         ]
       : []),
@@ -639,6 +656,7 @@ function WeeklyReportView({
           eyebrow={`Weekly summary${placeLabel ? ` · ${placeLabel}` : ""}`}
           week={weekLabel(week, dayZero)}
           figures={onePageFigures({
+            unfinished,
             hoursText,
             waitingNow,
             edWaits: report.edWaits.count,
@@ -725,7 +743,7 @@ function WeeklyReportView({
                       value: report.edWaits.count,
                       label: <ShortLabel short={`${hoursText}+ waits`} full={`New ED waits ${hoursText}+`} />,
                       tone: report.edWaits.count === 0 ? undefined : "danger",
-                      sub: withLast(waitingNow, lastWeek?.edWaits),
+                      sub: withLast(waitingNow, lastWeek?.edWaits, unfinished),
                     },
                     // Phone review F-26 and F-33: each figure names its unit and what it averages.
                     {
@@ -735,6 +753,7 @@ function WeeklyReportView({
                       sub: withLast(
                         report.outOfArea.notRecorded === 0 ? undefined : outOfAreaSub(report.outOfArea),
                         lastWeek?.outOfAreaDays,
+                        unfinished,
                         daysUnit(lastWeek?.outOfAreaDays),
                       ),
                     },
@@ -742,7 +761,7 @@ function WeeklyReportView({
                       id: "occupancy",
                       value: occupancyText,
                       label: "Occupied bed time",
-                      sub: withLast(undefined, lastWeek?.occupancy),
+                      sub: withLast(undefined, lastWeek?.occupancy, unfinished),
                     },
                   ]}
                 />
@@ -759,7 +778,7 @@ function WeeklyReportView({
                     value: <span data-testid="ward-weekly-ed-count">{report.edWaits.count}</span>,
                     label: `new ED waits over ${hoursText}`,
                     tone: report.edWaits.count === 0 ? undefined : "danger",
-                    sub: withLast(waitingNow, lastWeek?.edWaits),
+                    sub: withLast(waitingNow, lastWeek?.edWaits, unfinished),
                   },
                   {
                     id: "out-of-area",
@@ -769,6 +788,7 @@ function WeeklyReportView({
                     sub: withLast(
                       outOfAreaSub(report.outOfArea),
                       lastWeek?.outOfAreaDays,
+                      unfinished,
                       daysUnit(lastWeek?.outOfAreaDays),
                     ),
                   },
@@ -778,7 +798,12 @@ function WeeklyReportView({
                         id: "delayed",
                         value: <span data-testid="ward-weekly-delayed-days">—</span>,
                         label: "delayed discharge",
-                        sub: withLast("not enough history yet", lastWeek?.delayedDays, daysUnit(lastWeek?.delayedDays)),
+                        sub: withLast(
+                          "not enough history yet",
+                          lastWeek?.delayedDays,
+                          unfinished,
+                          daysUnit(lastWeek?.delayedDays),
+                        ),
                       }
                     : {
                         id: "delayed",
@@ -788,6 +813,7 @@ function WeeklyReportView({
                         sub: withLast(
                           peopleSub(report.delayedDischarge.people),
                           lastWeek?.delayedDays,
+                          unfinished,
                           daysUnit(lastWeek?.delayedDays),
                         ),
                       },
@@ -798,6 +824,7 @@ function WeeklyReportView({
                     sub: withLast(
                       `${report.occupancy.now.inUse} of ${report.occupancy.now.beds} in use now`,
                       lastWeek?.occupancy,
+                      unfinished,
                     ),
                   },
                 ]}
@@ -859,6 +886,7 @@ function WeeklyReportView({
                 arrived: report.referralPressure.acceptedToBed.arrived,
               }
             }
+            endedSearches={report.endedSearches}
             declines={report.declines}
             overrides={report.overrides}
             waitingHref={WAITING_HREF}

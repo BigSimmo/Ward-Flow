@@ -65,7 +65,7 @@ function sendingWardOf(movement: Movement, records: BookingRecords, referral: Re
   const source = movement.sourceAdmissionId
     ? records.admissions.find((admission) => admission.id === movement.sourceAdmissionId)
     : undefined;
-  return source?.unitId ?? referral?.originUnitId ?? (movement as { originUnitId?: string }).originUnitId;
+  return source?.unitId ?? referral?.originUnitId ?? movement.originUnitId;
 }
 
 /** Josh, 5 Dec 2026: a lapsed pull still books once a person confirms the bed is still held. */

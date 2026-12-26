@@ -92,6 +92,7 @@ export function useWardBarTasks({
   | "leaveBeds"
 > & { shellRole: WardChromeRole; now: Instant }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  const homeServiceReturns = useOptionalWardFlowSelect("homeServiceReturns")?.homeServiceReturns;
   // ⚠️ Audit finding STILL-06 (ward-flow-task-ledger.md §6.3 item 5, 2026-09-16): `buildActionInbox` returns the WHOLE network's
   // outstanding work, and `ACKNOWLEDGE_INBOX_ITEM`/`COMPLETE_INBOX_ITEM`/`REOPEN_INBOX_ITEM` are all
   // `EVENT_ROLE`-gated to `"coordinator"` alone (`ward-flow-events.ts`). `WardTasksDrawer` trusts its
@@ -122,6 +123,7 @@ export function useWardBarTasks({
         plannedAdmissions,
         broadcastAlerts,
         leaveBeds,
+        homeServiceReturns,
         stuckHandoverMinutes: configuration.transportBookedTargetMinutes,
         dayZero,
       },
@@ -143,6 +145,7 @@ export function useWardBarTasks({
     configuration,
     inboxSnoozes,
     leaveBeds,
+    homeServiceReturns,
   ]);
   // Snoozed rows stay in the drawer's own Snoozed section and leave the badge until they return.
   const tasksActiveItems = useMemo(

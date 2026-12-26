@@ -8,11 +8,13 @@
  * patient-history-tab.tsx); nothing is inferred between them and no time is computed from them.
  */
 
+import { diversionHistory } from "@/components/ward-management/ward-diversion-destination";
 import { Route } from "lucide-react";
 
 import { Card, CardHead, ShowMoreRow, StatusGlyph, type WfTone } from "@/components/wf";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { calendarDateOf, formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { arrivalTimeCheckWords } from "@/components/ward-management/ward-crew-arrival-time";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { originName } from "@/components/ward-management/ward-movement-origin";
 import { recordedByWords } from "@/components/ward-management/ward-flow-roles";
@@ -88,9 +90,18 @@ export function journeyEvents(movement: Movement, unitName: (id: string) => stri
   }
   const job = movement.transport;
   if (job?.acceptedAt !== undefined) events.push({ at: job.acceptedAt, tone: "info", text: "Transport accepted" });
-  if (job?.enRouteAt !== undefined) events.push({ at: job.enRouteAt, tone: "info", text: "Transport en route" });
+  if (job?.enRouteAt !== undefined)
+    events.push({ at: job.enRouteAt, tone: "info", text: "Transport on the way to collect" });
   if (job?.collectedAt !== undefined) events.push({ at: job.collectedAt, tone: "info", text: "Collected" });
+  for (const entry of diversionHistory(job)) events.push({ at: entry.at, tone: "warning", text: entry.text });
   if (job?.arrivedAt !== undefined) events.push({ at: job.arrivedAt, tone: "success", text: "Arrived" });
+  // R2-7-17: when the ward checked in and which arrival time it confirmed.
+  if (movement.arrivalTimeCheck)
+    events.push({
+      at: movement.arrivalTimeCheck.at,
+      tone: "info",
+      text: `${arrivalTimeCheckWords(movement.arrivalTimeCheck)}, by ${recordedByWords(movement.arrivalTimeCheck.by)}`,
+    });
   if (movement.closure)
     events.push({
       at: movement.closure.at,

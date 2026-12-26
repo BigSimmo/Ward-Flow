@@ -55,6 +55,8 @@ import {
   turnaroundEligibilityAllows,
   unitTurnaroundSource,
 } from "./ward-turnaround-priority";
+import { leftOnTransfer } from "./ward-left-on-transfer";
+import { advanceResourceRevisions } from "./ward-resource-revisions";
 import { recordedMovementMedicalClearance } from "./ward-medical-clearance";
 import { withoutRecordNumbers, withUmrnInPlaceOfMovementIds } from "./ward-patient-resolver";
 import {
@@ -271,7 +273,7 @@ export const STAGE_TRANSITION_BLOCKERS = {
    * `TRANSPORT_EN_ROUTE`: `enRouteAt` set, `collectedAt` not. Active, because nobody has been
    * collected yet.
    */
-  transportEnRoute: "Awaiting collection — transport is en route",
+  transportEnRoute: "Awaiting collection — transport is on the way to collect",
   /**
    * `PATIENT_COLLECTED`. Reuses the seed's own wording verbatim so the fixture and reducer never
    * describe one situation with two sentences.
@@ -1269,20 +1271,6 @@ export function dischargeBlockingTransit(state: WardFlowState, admission: Admiss
   );
 }
 
-/** Any ward-resource update invalidates a capacity draft, including protected departures. */
-function advanceResourceRevisions(before: WardFlowState, after: WardFlowState): WardFlowState {
-  if (after.units === before.units) return after;
-  return {
-    ...after,
-    units: after.units.map((unit) => {
-      const previous = before.units.find((candidate) => candidate.id === unit.id);
-      if (!previous || previous === unit || (unit.allocatable.revision ?? 0) !== (previous.allocatable.revision ?? 0))
-        return unit;
-      return { ...unit, allocatable: { ...unit.allocatable, revision: (previous.allocatable.revision ?? 0) + 1 } };
-    }),
-  };
-}
-
 /**
  * Why a stay cannot go in bed `bedNumber` of `unit` (v10 pass 2, Bed board), or null. The number
  * must be a whole bed on the unit, and no other current stay on the unit may be recorded in it.
@@ -1679,7 +1667,7 @@ export function reduceClinicalEvent(
       if (
         event.type === "PATIENT_ARRIVED" &&
         movement.stage === "moving" &&
-        movement.transport?.collectedAt !== undefined
+        (movement.transport?.collectedAt !== undefined || leftOnTransfer(movement))
       )
         return false;
       return recordedMovementMedicalClearance(movement, state.referrals)?.cleared === false;
@@ -2380,7 +2368,12 @@ export function reduceClinicalEvent(
 
 // Passed to the RECORD_* and UNDO_* slices, which may not import this file at run time.
 
+/** One event inside another, through all of its own checks, writing no History line of its own. */
+const reduceNested = (state: WardFlowState, event: WardFlowEvent) => wardFlowReducer(state, nestedHistoryEvent(event));
+
 const RECORDED_FACT_EVENT_HELPERS: RecordedFactEventHelpers = {
+  heldUnitGenderRefusal,
+  reduceNested,
   STAGE_TRANSITION_BLOCKERS,
   appendNotices,
   departAdmission,
@@ -2447,6 +2440,9 @@ const REFERRAL_SEND_EVENT_HELPERS = {
 export type ReferralSendEventHelpers = typeof REFERRAL_SEND_EVENT_HELPERS;
 
 const REFERRAL_ANSWER_EVENT_HELPERS = {
+  admissionLegalStatus,
+  nextReferralId,
+  reduceNested,
   STAGE_TRANSITION_BLOCKERS,
   appendNotices,
   bedNumberRefusal,
@@ -2539,6 +2535,9 @@ const BED_EVENT_HELPERS = {
 export type BedEventHelpers = typeof BED_EVENT_HELPERS;
 
 const PROTECTED_RECORD_EVENT_HELPERS = {
+  heldUnitGenderRefusal,
+  reduceNested,
+  releaseMovementBed,
   admissionLegalStatus,
   departAdmission,
   dischargeBlockingTransit,

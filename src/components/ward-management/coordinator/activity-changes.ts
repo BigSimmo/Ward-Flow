@@ -25,7 +25,7 @@ import { nightMovementChanges, type NightMovementChange } from "@/components/war
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import type { Admission } from "@/components/ward-management/ward-admissions";
-import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import type { ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
 import { allEmergencyDepartments } from "@/components/ward-management/ward-sites";
 
@@ -115,7 +115,7 @@ function person(info: ResolvedPatientInfo): Pick<ChangeLine, "who" | "href"> {
 
 function originOf(movement: Movement, edNames: ReadonlyMap<string, string>): string {
   return movement.originEdId === undefined
-    ? communityOriginLabel(movement.originCommunity)
+    ? nonEdOriginLabel(movement)
     : (edNames.get(movement.originEdId) ?? movement.originEdId);
 }
 

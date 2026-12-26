@@ -319,12 +319,12 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
     purpose: "The transport officer's jobs: who is moving, where and when.",
     actions: [
       "Open a job to see the pickup, the destination and the booking.",
-      "Each job's button is its next stage, such as En route, Record collected or Check in.",
+      "Each job's button is its next stage, such as On the way to collect, Record collected or Check in.",
       "Record booking records a booking already made by phone, with its CAD number.",
     ],
     phoneActions: [
       "Next action at the top is the job to do now. Tap a job for the pickup, destination and booking.",
-      "Each job's button is its next stage, such as En route, Record collected or Check in.",
+      "Each job's button is its next stage, such as On the way to collect, Record collected or Check in.",
       "Record booking records a booking already made by phone, with its CAD number.",
     ],
     questions: [

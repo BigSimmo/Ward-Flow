@@ -13,6 +13,8 @@ import {
   PULL_NEEDS_OBSERVATION_LEVEL,
 } from "@/components/ward-management/ward-observation";
 import { lockedBedsFree, openBedsFree, numberedBedKind } from "@/components/ward-management/ward-bed-designation";
+import { isWardTransferJourney } from "./ward-left-on-transfer";
+import { endedTransferJourney, withTransferAnswerReopened } from "./ward-transfer-journey";
 import { OVERRIDE_REASONS, RELEASE_PULL_REASONS } from "@/components/ward-management/ward-change-reasons";
 import { PULL_TIME_NOT_RUN_OUT_REASON, releasePullReasonTooEarly } from "@/components/ward-management/ward-bed-hold";
 import { heldUnitAuthorisationRefusal } from "@/components/ward-management/ward-held-legal-check";
@@ -643,7 +645,9 @@ export function reducePlacementEvent(
       // Never closes the movement, never clears `legalForm`, never touches `referredUnitIds` —
       // the patient survives and keeps their acceptance; only the pull itself unwinds. D-262 is the
       // one exception: the Undo of a one-tap pull also ends the journey that same tap started.
-      const endsJourney = event.endsStartedJourney === true && event.expectedPull !== undefined;
+      // PJ-02: a ward to ward transfer's journey is open only while its bed is pulled.
+      const transfer = isWardTransferJourney(movement, state.referrals);
+      const endsJourney = transfer || (event.endsStartedJourney === true && event.expectedPull !== undefined);
       const released: Movement = {
         ...movement,
         stage: "accepted_awaiting_bed",
@@ -677,7 +681,10 @@ export function reducePlacementEvent(
             closure: {
               at: event.now,
               outcome: "did_not_proceed",
-              reason: "Bed pull undone; the journey did not start",
+              reason:
+                transfer && event.expectedPull === undefined
+                  ? "Bed pull released; the transfer waits for a bed"
+                  : "Bed pull undone; the journey did not start",
             },
           }
         : released;
@@ -847,6 +854,10 @@ export function reducePlacementEvent(
       if (!MOVEMENT_STAGES.includes(event.to)) {
         return reject(state, event, `STEP_BACK_STAGE target must be chosen from MOVEMENT_STAGES`);
       }
+      // PJ-02: the sending stay has ended, so an earlier stage would describe somebody still on that ward.
+      if (movement.sendingWardLeftAt !== undefined) {
+        return reject(state, event, "The patient has left the sending ward, so this transfer cannot be stepped back");
+      }
       const fromIndex = MOVEMENT_STAGES.indexOf(movement.stage);
       const toIndex = MOVEMENT_STAGES.indexOf(event.to);
       if (toIndex >= fromIndex) {
@@ -930,6 +941,7 @@ export function reducePlacementEvent(
       // A stepped-back movement keeps its bed and admission at `accepted_awaiting_bed` (same rule
       // as `releasePulledBedAndAdmission`).
       const heldBed = movement.stage === "pulled" || movement.admissionId !== undefined;
+      const transfer = isWardTransferJourney(movement, state.referrals);
       const releasedUnitId = movement.acceptedUnitId;
       const updatedMovement: Movement = {
         ...movement,
@@ -961,8 +973,14 @@ export function reducePlacementEvent(
           ...movement.stageChanges,
           { at: event.now, from: movement.stage, to: "placement_requested", by: event.role, reason: event.reason },
         ],
+        ...(transfer ? endedTransferJourney(event.now, "Bed released and search reopened") : {}),
       };
-      const next = replaceMovement(withoutPhantom, movement.id, updatedMovement);
+      const next = replaceMovement(
+        // PJ-02: a transfer is searched for on its referral, so that ward's answer goes back to waiting.
+        transfer ? withTransferAnswerReopened(withoutPhantom, movement, event.now) : withoutPhantom,
+        movement.id,
+        updatedMovement,
+      );
       const reasonText = event.reason.replace(/_/g, " ");
       // Clinical owner ruling, 14 Oct 2026: the ED is ALWAYS notified, whether a bed was released
       // or only an acceptance was withdrawn.
@@ -1016,7 +1034,7 @@ function referrerOf(
   sourceAdmission: PlacementEventHelpers["movementSourceAdmission"],
 ) {
   if (movement.sourceAdmissionId !== undefined) {
-    return { role: "ward" as const, placeId: sourceAdmission(state, movement)?.unitId };
+    return { role: "ward" as const, placeId: movement.originUnitId ?? sourceAdmission(state, movement)?.unitId };
   }
   const team = movement.originCommunity?.teamName;
   return team === undefined

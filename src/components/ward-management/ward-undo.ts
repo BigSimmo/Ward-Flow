@@ -115,7 +115,14 @@ export const UNDO_STEP_ACTIONS = {
     // refuses it once the journey, the pulled bed, a ward's request or the transport job has moved on.
     "RECORD_ED_OUTCOME",
   ],
-  UNDO_TRANSPORT_STEP: ["TRANSPORT_ACCEPTED", "TRANSPORT_EN_ROUTE", "PATIENT_COLLECTED", "PATIENT_ARRIVED"],
+  UNDO_TRANSPORT_STEP: [
+    "TRANSPORT_ACCEPTED",
+    "TRANSPORT_EN_ROUTE",
+    "PATIENT_COLLECTED",
+    "PATIENT_ARRIVED",
+    // FE-02 (26 Dec 2026): a diversion, and each later change of its destination, come back too.
+    "RECORD_DIVERSION",
+  ],
   // Audit A1-12 / A4-24 (13 Oct 2026): "Has left" is reversible from its toast, like Move bed.
   // Item 18: "Collected" comes back the same way, filed against the same stay.
   UNDO_DEPARTURE: ["RECORD_LEAVING", "RECORD_PATIENT_DISCHARGE", "MARK_TRANSPORT_COLLECTED"],

@@ -1,5 +1,6 @@
 "use client";
 
+import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 
 import { arrivalTimingPhrase } from "@/components/ward-management/ward-arrival-timing";
@@ -53,10 +54,12 @@ import type { BedItem } from "./ward-bed-tone";
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
 import { PULL_NO_LIMIT_RECORDED, releasePullReasonsFor } from "@/components/ward-management/ward-bed-hold";
 import { observationSummary } from "@/components/ward-management/ward-observation";
+import { leftOnTransfer } from "@/components/ward-management/ward-left-on-transfer";
 import { originPlaceLabel } from "@/components/ward-management/ward-movement-origin";
 import { ReadmissionFlag } from "@/components/ward-management/ward-readmission-flag";
 import { wardCopyReadmission } from "@/components/ward-management/ward-readmission-copy";
-import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-identity-dialog";
+import { ArrivalIdentityDialog, type ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
+import { crewArrivalTime } from "@/components/ward-management/ward-crew-arrival-time";
 
 export { pullBlockedReason };
 
@@ -174,6 +177,7 @@ export function WardArrivalsCorridor({
     exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason },
     /** D-339 item 3: the typed real time of an arrival done on paper during a recorded outage. */
     happenedAt?: number,
+    arrivalTime?: ArrivalTimes["arrivalTime"],
   ) => {
     priorRejectionCountRef.current = rejections.length;
     const unitId = unit.id;
@@ -186,6 +190,7 @@ export function WardArrivalsCorridor({
         actingUnitId: unitId,
         ...(exception ? { exception } : {}),
         ...(happenedAt === undefined ? {} : { happenedAt }),
+        ...(arrivalTime === undefined ? {} : { arrivalTime }),
       },
       {
         success: arrivalRecordedWords(resolvePatientIdentity(movement).formalName, movement, beds),
@@ -239,18 +244,21 @@ export function WardArrivalsCorridor({
                 (noTransportNeeded && (movement.stage === "pulled" || movement.stage === "handover_ready")));
             const arriveBlocked = movement.transport?.diversion
               ? `${patientInfo.displayName} was diverted; release the pulled bed rather than recording arrival.`
-              : noTransportNeeded
-                ? movement.stage === "pulled" || movement.stage === "handover_ready"
-                  ? undefined
-                  : `${patientInfo.displayName} needs their bed pulled before an arrival can be recorded.`
-                : movement.stage !== "moving" || movement.transport?.collectedAt === undefined
-                  ? `${patientInfo.displayName} cannot be marked arrived before the patient has been collected.`
-                  : undefined;
+              : leftOnTransfer(movement)
+                ? undefined
+                : noTransportNeeded
+                  ? movement.stage === "pulled" || movement.stage === "handover_ready"
+                    ? undefined
+                    : `${patientInfo.displayName} needs their bed pulled before an arrival can be recorded.`
+                  : movement.stage !== "moving" || movement.transport?.collectedAt === undefined
+                    ? `${patientInfo.displayName} cannot be marked arrived before the patient has been collected.`
+                    : undefined;
             const canCancel =
               movement.transport !== undefined &&
               movement.transport.cancelledAt === undefined &&
               movement.transport.collectedAt === undefined &&
-              movement.transport.arrivedAt === undefined;
+              movement.transport.arrivedAt === undefined &&
+              !leftOnTransfer(movement);
             const releaseOpen = releaseOpenFor === movement.id;
 
             // Determine Stepper Stage (0 to 3)
@@ -398,9 +406,13 @@ export function WardArrivalsCorridor({
                           ? `Bed pull · ${PULL_NO_LIMIT_RECORDED}` // D-187 (F-46)
                           : deliveredAwaitingWard(movement) && movement.transport?.arrivedAt !== undefined
                             ? `Arrived at ward at ${formatInstantWithDay(movement.transport.arrivedAt, now)}, check in`
-                            : movement.transport?.collectedAt !== undefined
-                              ? `Collected from ED at ${formatInstantWithDay(movement.transport.collectedAt, now)}`
-                              : arrivalTransportFallbackLine(movement)}
+                            : movement.transport?.diversion !== undefined
+                              ? `Diverted at ${formatInstantWithDay(movement.transport.diversion.at, now)}. ${newDestinationLine(movement.transport.diversion)}`
+                              : movement.transport?.collectedAt !== undefined
+                                ? `Collected from ${movement.originUnitId === undefined ? "ED" : "the sending ward"} at ${formatInstantWithDay(movement.transport.collectedAt, now)}`
+                                : movement.sendingWardLeftAt !== undefined
+                                  ? `Left the sending ward at ${formatInstantWithDay(movement.sendingWardLeftAt, now)}`
+                                  : arrivalTransportFallbackLine(movement)}
                     </span>
                   </div>
                 </div>
@@ -709,9 +721,11 @@ export function WardArrivalsCorridor({
         comingFrom={arriveConfirmMovement ? originPlaceLabel(arriveConfirmMovement) : undefined}
         onClose={() => setArriveConfirmId(null)}
         enteredLate={arriveConfirmMovement}
+        crewArrivedAt={crewArrivalTime(arriveConfirmMovement)}
         onConfirm={(late) => {
           setArriveConfirmId(null);
-          if (arriveConfirmMovement) confirmArrival(arriveConfirmMovement, undefined, late.happenedAt);
+          if (arriveConfirmMovement)
+            confirmArrival(arriveConfirmMovement, undefined, late.happenedAt, late.arrivalTime);
         }}
       />
     </section>

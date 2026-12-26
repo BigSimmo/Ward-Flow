@@ -19,7 +19,7 @@ import { Frac, type WfTone } from "@/components/wf";
 import thirdEdition from "./governance-third-edition.module.css";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
 import { FORMS_HREF } from "./governance-shared";
-import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 
 type GapKey = RecordGap | SupportNotificationParty;
 export const GAP_KEYS: GapKey[] = ["written", "received", "examination", "carer", "personal_support_person", "mhas"];
@@ -74,8 +74,10 @@ export function siteGaps(flow: WardFlowContextValue | null, now: Instant): SiteG
     const entry =
       movement.originEdId === undefined
         ? site(
-            `community-${movement.originCommunity?.siteCode}`,
-            communityOriginLabel(movement.originCommunity),
+            movement.originUnitId === undefined
+              ? `community-${movement.originCommunity?.siteCode}`
+              : `ward-${movement.originUnitId}`,
+            nonEdOriginLabel(movement),
             "community",
           )
         : site(`ed-${movement.originEdId}`, ed ? edShortName(ed) : movement.originEdId, "ed");

@@ -526,6 +526,8 @@ export type WardFlowEvent =
       role: WardFlowRole;
       now: Instant;
       movementId: string;
+      /** R2-3-16: the sending ward's unit, when a ward readies its own patient. */
+      actingUnitId?: string;
       /**
        * ⚠️ **NOTHING WRITES THIS AND NOTHING READS IT.** Who collects the patient is chosen on the
        * booking control (`ed/ed-screen.tsx`) and stored by `BOOK_TRANSPORT`, the only event that
@@ -564,6 +566,11 @@ export type WardFlowEvent =
        * recorded outage. `now` stays the entry time. See `ward-entered-late.ts`.
        */
       happenedAt?: Instant;
+      /**
+       * R2-7-17: which time the ward confirmed when shown the crew's recorded arrival beside the
+       * check-in time. Absent when the ward was not asked, and the arrival is then `now`.
+       */
+      arrivalTime?: "crew" | "now";
     }
   | {
       /**
@@ -1285,6 +1292,16 @@ export type WardFlowEvent =
       reason: DiversionReason;
       /** From `TRANSPORT_WHEREABOUTS`, membership-checked by the reducer. Never free text. */
       place: TransportWhereabouts;
+      /**
+       * FE-02 (Josh, 26 Dec 2026): the new destination, from `diversionDestinationOptions`,
+       * membership-checked by the reducer. Never free text. Absent when not known yet.
+       */
+      destination?: string;
+      /**
+       * Set only to add, change or clear the destination of a journey already diverted. The reason
+       * and place are then the recorded ones, so an answer from an out-of-date screen is refused.
+       */
+      changeDestination?: true;
     }
   | {
       /**
@@ -1706,6 +1723,9 @@ export type WardFlowEvent =
       unitId: string;
       actingUnitId: string;
       bedNumber: number;
+      /** PJ-02: answers a refused transfer pull, as `PULL_PATIENT`'s own two fields do. */
+      overrideReason?: OverrideReason;
+      numConsulted?: true;
     }
   | {
       /**

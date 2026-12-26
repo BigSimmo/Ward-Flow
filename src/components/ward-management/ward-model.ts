@@ -564,6 +564,13 @@ export type Decline = {
 export const DECLINE_REASON_NOT_SHARED = "Reason not shared";
 
 /** One recorded escalation (item 28). `by` is absent only on one carried over from an older save. */
+/**
+ * R2-7-17 (Josh, 26 Dec 2026): the crew had recorded reaching the ward earlier than the check-in, so
+ * the ward was shown both times and chose which one is the arrival. `at` is when the ward checked the
+ * person in, `by` the desk that confirmed.
+ */
+export type ArrivalTimeCheck = { crewArrivedAt: Instant; at: Instant; used: "crew" | "now"; by: WardFlowRole };
+
 export type EscalationRecord = { at: Instant; by?: WardFlowRole; triedUnitIds: string[]; contact: string };
 
 export type MovementClosure = {
@@ -1125,6 +1132,8 @@ export type Movement = MovementBase & {
    * travel was not recorded. Never blocks; records the open check and a coded reason.
    */
   arrivalException?: TransportException;
+  /** R2-7-17: both arrival times and the ward's choice. Absent when the ward was not asked. */
+  arrivalTimeCheck?: ArrivalTimeCheck;
   /** D-34: explicit ED deterioration; ordinary unknown clearance is not this event.
    * The unwind/stage trails retain every occurrence, including after fresh re-clearance. */
   medicalDeterioration?: { at: Instant; by: "ed"; resumedAt?: Instant };

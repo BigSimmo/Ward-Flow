@@ -438,6 +438,7 @@ const COLLECTION_FIELDS = [
   "arrivalMode",
   "arrivalDetails",
   "arrivalException",
+  "arrivalTimeCheck",
   "medicalClearance",
   "uploadedForms",
 ] as const satisfies readonly (keyof Movement)[];
@@ -458,7 +459,10 @@ function collectionMovement(
 ): Movement {
   const trimmed: Record<string, unknown> = {
     id: movement.id,
-    originEdId: movement.originEdId,
+    ...(movement.originUnitId === undefined
+      ? { originEdId: movement.originEdId }
+      : { originUnitId: movement.originUnitId }),
+    ...(movement.sendingWardLeftAt === undefined ? {} : { sendingWardLeftAt: movement.sendingWardLeftAt }),
     openedAt: movement.openedAt,
     flaggedUrgent: movement.flaggedUrgent,
     urgency: movement.urgency,
@@ -525,6 +529,8 @@ function countsOnlyMovement(movement: Movement): Movement {
       "id",
       "patientId",
       "originEdId",
+      "originUnitId",
+      "sendingWardLeftAt",
       "openedAt",
       // Item 2 (30 Nov 2026 rulings): without it a scoped count would read the raise time as arrival.
       "edArrivalNotRecorded",
@@ -825,6 +831,7 @@ export function officerJobInService(
     (movement.originEdId !== undefined && places.edService(movement.originEdId) === service) ||
     unitIn(endedJob === undefined ? movement.acceptedUnitId : endedJob.destinationUnitId) ||
     (movement.sourceAdmissionId !== undefined && unitIn(admissionUnits.get(movement.sourceAdmissionId))) ||
+    unitIn(movement.originUnitId) ||
     unitIn(movement.collectionFromUnitId);
 }
 
@@ -1189,6 +1196,10 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
   let anonymise = false;
   let officer = false;
   let officerAwaitingBooking: number | undefined;
+  // PJ-25: a journey that starts at a ward is that ward's own. One that names its sending stay
+  // follows that stay, so the sending ward loses sight of it when the handoff window ends.
+  const startsIn = (movement: Movement) =>
+    movement.originUnitId !== undefined && movement.sourceAdmissionId === undefined && unitIn(movement.originUnitId);
 
   switch (access.role) {
     case "coordinator":
@@ -1211,6 +1222,7 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
         (movement) =>
           edIn(movement.originEdId) ||
           movementUnitIds(movement).some(unitIn) ||
+          startsIn(movement) ||
           (movement.sourceAdmissionId !== undefined && ownAdmissionIds.has(movement.sourceAdmissionId)) ||
           (movement.referralId !== undefined && ownReferralIds.has(movement.referralId)),
       );
@@ -1246,6 +1258,7 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
           (movement) =>
             edIn(movement.originEdId) ||
             movementUnitIds(movement).some(unitIn) ||
+            startsIn(movement) ||
             (movement.sourceAdmissionId !== undefined && ownAdmissionIds.has(movement.sourceAdmissionId)) ||
             (movement.referralId !== undefined && sentReferralIds.has(movement.referralId)),
         )
@@ -1254,6 +1267,7 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
             movement,
             unitIn,
             edIn(movement.originEdId) ||
+              startsIn(movement) ||
               (movement.sourceAdmissionId !== undefined && ownAdmissionIds.has(movement.sourceAdmissionId)) ||
               (movement.referralId !== undefined && sentReferralIds.has(movement.referralId)),
           ),
@@ -1309,6 +1323,7 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
       movements = workspace.movements.filter((movement) => {
         const touchesWard =
           movementUnitIds(movement).some(unitIn) ||
+          startsIn(movement) ||
           (movement.sourceAdmissionId !== undefined && ownAdmissionIds.has(movement.sourceAdmissionId)) ||
           (movement.referralId !== undefined && sentReferralIds.has(movement.referralId));
         if (!touchesWard) return false;
@@ -1319,7 +1334,8 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
         ownReferredUnits(
           movement,
           unitIn,
-          (movement.sourceAdmissionId !== undefined && ownAdmissionIds.has(movement.sourceAdmissionId)) ||
+          startsIn(movement) ||
+            (movement.sourceAdmissionId !== undefined && ownAdmissionIds.has(movement.sourceAdmissionId)) ||
             (movement.referralId !== undefined && sentReferralIds.has(movement.referralId)),
         ),
       );
@@ -1516,7 +1532,8 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
         collectionMovement(
           movement,
           movement.referralId === undefined ? undefined : referrals.get(movement.referralId),
-          movement.sourceAdmissionId === undefined ? undefined : admissionUnits.get(movement.sourceAdmissionId),
+          movement.originUnitId ??
+            (movement.sourceAdmissionId === undefined ? undefined : admissionUnits.get(movement.sourceAdmissionId)),
           inService,
           unitInService,
         ),

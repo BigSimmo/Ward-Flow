@@ -178,7 +178,15 @@ function StepHead({ n, title, left }: { n: number; title: string; left: string[]
 }
 
 /** Whose move it is, in one line. Facts from the record and the draft only. */
-export function whoseMove(draft: RepatDraft, record: RepatriationRecord | undefined): { who: string; what: string } {
+export function whoseMove(
+  draft: RepatDraft,
+  record: RepatriationRecord | undefined,
+  /** R2-3-11: the home ward that declined the return journey (`homeWardDeclinedBy`). */
+  declinedBy?: string,
+): { who: string; what: string } {
+  if (record?.receivingWardAgreed && declinedBy !== undefined) {
+    return { who: "Bed coordinator", what: `to ask another ward. ${declinedBy} declined the return` };
+  }
   if (record?.receivingWardAgreed) {
     return { who: "Bed coordinator", what: `places the return at ${shortSiteName(record.homeHospital)}` };
   }
@@ -200,6 +208,8 @@ export type ReturnPlanProps = {
   onDraft: (update: Partial<RepatDraft>) => void;
   record: RepatriationRecord | undefined;
   returnMovementId: string | undefined;
+  /** R2-3-11: the home ward that declined the return journey, by name. */
+  declinedBy?: string;
   options: BedOption[];
   notice: string | null;
   pending?: boolean;
@@ -239,6 +249,7 @@ export function ReturnPlan({
   onDraft,
   record,
   returnMovementId,
+  declinedBy,
   options,
   notice,
   onDismissNotice,
@@ -263,7 +274,7 @@ export function ReturnPlan({
   const departError = departTimeUnreadable(draft)
     ? "Enter the depart time, like 2:30 pm or 14:30, or leave it blank."
     : undefined;
-  const move = whoseMove(draft, record);
+  const move = whoseMove(draft, record, declinedBy);
   const returnMovement = useOptionalWardFlowSelect("movements")?.movements.find(
     (movement) => movement.id === returnMovementId,
   );
@@ -276,7 +287,7 @@ export function ReturnPlan({
     <>
       {header}
       <ReturnTracker
-        done={returnStepsDone(draft, record, returnMovement)}
+        done={returnStepsDone(draft, record, returnMovement, declinedBy)}
         who={move.who}
         what={move.what}
         testId="ward-out-of-area-subject-caveat"
@@ -364,7 +375,7 @@ export function ReturnPlan({
       />
 
       {record ? (
-        <RecordedReturn record={record} returnMovementId={returnMovementId} now={now} />
+        <RecordedReturn record={record} returnMovementId={returnMovementId} declinedBy={declinedBy} now={now} />
       ) : (
         <>
           <div className={styles.steps}>
@@ -821,10 +832,12 @@ function FlagEarly({
 function RecordedReturn({
   record,
   returnMovementId,
+  declinedBy,
   now,
 }: {
   record: RepatriationRecord;
   returnMovementId: string | undefined;
+  declinedBy?: string;
   now: Instant;
 }) {
   return (
@@ -839,7 +852,7 @@ function RecordedReturn({
         <dt>Receiving</dt>
         <dd>{siteByCode(record.homeHospital)?.name ?? record.homeHospital}</dd>
         <dt>Ward</dt>
-        <dd>{record.receivingWardAgreed ? "Agreed" : "Not yet agreed"}</dd>
+        <dd>{declinedBy ? `Declined by ${declinedBy}` : record.receivingWardAgreed ? "Agreed" : "Not yet agreed"}</dd>
         <dt>Transport</dt>
         <dd>
           {record.mode === "road" ? "Road" : "Flight"} · {record.provider ?? PROVIDER_NOT_RECORDED}
@@ -878,7 +891,11 @@ function RecordedReturn({
       <div className={styles.doneState}>
         <span className={styles.need}>
           <StatusGlyph tone="neutral" size={10} />
-          {record.receivingWardAgreed ? "Movement opened" : "Awaiting the receiving ward"}
+          {declinedBy
+            ? "Declined, ask another ward"
+            : record.receivingWardAgreed
+              ? "Movement opened"
+              : "Awaiting the receiving ward"}
         </span>
         {record.receivingWardAgreed && returnMovementId ? (
           <Link className={buttonClass({ variant: "sec", size: "sm" })} href={movementHref(returnMovementId)}>

@@ -474,6 +474,13 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-720](#d-720-one-word-for-each-state-26-december-2026)                                                                                                                       | One word for each state                                                                                                    | Active                                                                               |
 | [D-721](#d-721-the-age-of-a-bed-count-wherever-it-appears-26-december-2026)                                                                                                    | The age of a bed count, wherever it appears                                                                                | Active                                                                               |
 | [D-722](#d-722-places-other-than-beds-stay-off-capacity-for-now-26-december-2026)                                                                                              | Places other than beds stay off Capacity for now                                                                           | Active, not built                                                                    |
+| [D-730](#d-730-transport-desk-answers-wording-diversions-escorts-double-booked-crews-26-december-2026)                                                                         | Transport desk answers: wording, diversions, escorts, double-booked crews                                                  | Active                                                                               |
+| [D-731](#d-731-planned-returns-home-start-from-the-ward-that-has-the-patient-26-december-2026)                                                                                 | Planned returns home start from the ward that has the patient                                                              | Active                                                                               |
+| [D-732](#d-732-ward-to-ward-transfers-get-the-normal-steps-26-december-2026)                                                                                                   | Ward to ward transfers get the normal steps                                                                                | Active                                                                               |
+| [D-733](#d-733-a-late-check-in-shows-the-crews-time-and-the-wards-time-26-december-2026)                                                                                       | A late check-in shows the crew's time and the ward's time                                                                  | Active                                                                               |
+| [D-734](#d-734-weekly-and-forecast-figures-compare-fairly-and-say-what-is-missing-26-december-2026)                                                                            | Weekly and forecast figures: compare fairly and say what is missing                                                        | Active                                                                               |
+| [D-735](#d-735-repeated-declines-are-counted-with-their-reasons-without-blame-26-december-2026)                                                                                | Repeated declines are counted with their reasons, without blame                                                            | Active                                                                               |
+| [D-736](#d-736-practice-surge-days-include-ward-and-transport-work-26-december-2026)                                                                                           | Practice surge days include ward and transport work                                                                        | Active                                                                               |
 | [D-755](#d-755-the-sign-in-page-says-opening-a-record-is-logged-26-december-2026)                                                                                              | The sign-in page says opening a record is logged                                                                           | Active                                                                               |
 | [D-756](#d-756-recorded-by-on-discharges-is-by-role-only-26-december-2026)                                                                                                     | "Recorded by" on Discharges is by role only                                                                                | Active                                                                               |
 | [D-757](#d-757-a-ward-is-told-when-a-request-was-withdrawn-26-december-2026)                                                                                                   | A ward is told when a request was withdrawn                                                                                | Active                                                                               |
@@ -4815,6 +4822,66 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
 - **Decision:** "Not yet" to emergency centre chairs, Hospital in the Home and step-up places on Capacity (FR-13).
 - **Why:** nobody records these numbers in BedChart today, and an out-of-date place is worse than none.
 - **Boundary:** nothing built. Revisit when each service names who keeps its places current.
+
+## D-730. Transport desk answers: wording, diversions, escorts, double-booked crews (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), answers to questions 61 to 65 and 110 on the questions page, "As recommended". **Decided by:** Josh.
+- **Decision:**
+  1. "Mark en route" becomes "On the way to collect" everywhere that step shows. "Check in" on arrival stays as it is (D-482).
+  2. After a diversion the job, the list and the copied handover say "Diverted", and a person can record the new destination, or "Destination not recorded" shows. The new hospital is not alerted by the app.
+  3. "No escort" shows only when the booking says none. Otherwise it says "Escort not recorded".
+  4. When one crew is booked on two journeys that overlap, the app warns and never stops the booking.
+  5. "Arrived today" on Transport starts again at 7 am, like the other "today" figures (D-338 item 3).
+- **Why:** testers read "en route" as the patient having left, nobody could see where a diverted person was heading, and "none" is not the same as "not recorded".
+- **Boundary:** no crew or escort name is recorded anywhere, so item 4 compares the transport provider and CAD number only. An escort booked twice cannot be found.
+
+## D-731. Planned returns home start from the ward that has the patient (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), answer to question 66 on the questions page, "As recommended". **Decided by:** Josh.
+- **Decision:** a planned return home starts from the ward that has the patient, not an ED: the officer's pick-up place, the answers and the sending steps all follow that ward, and the person is never counted as an ED wait. The Out of area list shows the home service's answer on the row. A review day that has passed shows in the coordinator's Alerts.
+- **Why:** staff cannot reach the page yet, so this is the safe time to fix it.
+- **Boundary:** the page still lists nobody until travel times are checked (D-193).
+
+## D-732. Ward to ward transfers get the normal steps (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), answer to question 67 on the questions page, "As recommended". **Decided by:** Josh.
+- **Decision:** an accepted ward to ward transfer has the normal steps: pull the bed, book transport, leave, arrive. When the sending ward records that the patient left for another psychiatric ward, the pulled bed stays pulled and the receiving ward is told they are on the way. This changes D-335 for a transfer with a bed pulled. Leaving for anywhere else still closes the transfer and frees the bed.
+- **Why:** the receiving ward was told the patient was not coming, and the bed could be given away while they were on the road.
+- **Boundary:** a transfer with no bed pulled still closes when the patient leaves (D-335). Coordinator oversight is unchanged (D-30, D-334). The pull now runs the same staffing checks as any other pull, and asks for a reason when one can answer the refusal. No Mental Health Act form is chosen or required for a transfer; that needs its own ruling.
+- **Patient link:** Josh allowed the transfer step to match the sending ward's referral to that ward's own patient record (decision card, 26 December 2026, 10:40 pm AWST). Nobody is shown where else a person has been.
+
+## D-733. A late check-in shows the crew's time and the ward's time (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), answer to question 68 on the questions page, "As recommended". **Decided by:** Josh.
+- **Decision:** when the crew recorded an earlier arrival, the check-in box shows both times and the ward chooses which one counts. The stay starts from the chosen time and both are kept.
+- **Why:** the stay started from the late check-in, so its length was wrong.
+- **Boundary:** the builder set the box to ask only when the times differ by more than 5 minutes, a screen setting and not a clinical value. The record keeps which desk confirmed, not a person's name. A time typed after a recorded outage still comes first (D-339 item 3).
+
+## D-734. Weekly and forecast figures: compare fairly and say what is missing (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), answers to questions 79 to 83 and 85 on the questions page, "As recommended". **Decided by:** Josh.
+- **Decision:**
+  1. While a week is unfinished, last week shows as a full week with no "up" or "down".
+  2. Weekly names a longest step only when at least four of the five steps have times.
+  3. Bed searches that ended without a bed are counted each week, by reason.
+  4. The forecast is scored for each bed type separately, says whether it runs high or low, and shows the hours between its two readings.
+  5. A discharge date moved on or after its own day is not counted as kept, and the number moved is shown.
+  6. No charts over time for the five key measures yet. Decide after the pilot measures are settled.
+- **Why:** a part week, two timed steps or one combined forecast score can each read as something they are not.
+- **Boundary:** the shared forecast history holds totals only, so earlier days, and days read on another computer, say they are not scored by bed type. The builder set "runs high or low" to need three scored days and more than half of them one way.
+
+## D-735. Repeated declines are counted with their reasons, without blame (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), answer to question 84 on the questions page, "As recommended". **Decided by:** Josh.
+- **Decision:** Handover says "3 declines today" with the reasons beside it, in place of "Worth raising with the ward". Governance shows the reasons on the same line as the count.
+- **Why:** the old words could read as blame when there were good reasons.
+
+## D-736. Practice surge days include ward and transport work (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), answer to question 86 on the questions page, "As recommended". **Decided by:** Josh.
+- **Decision:** the two surge practice days gain unanswered ward requests and late transport jobs, with invented data only.
+- **Why:** those two desks were not tested by them.
+- **Boundary:** the ordinary day is unchanged. No form end times are generated.
 
 ## D-755. The sign-in page says opening a record is logged (26 December 2026)
 

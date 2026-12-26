@@ -51,6 +51,7 @@ import {
   bedHoldLapsed,
 } from "@/components/ward-management/ward-bed-hold";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
+import { CrewClashLine } from "@/components/ward-management/ward-crew-clash-line";
 import { cadNumberProblem, CAD_INPUT_PROPS } from "@/components/ward-management/ward-cad-number";
 import { dayOf, formatInstantWithDay, minuteOfDay, type Instant } from "@/components/ward-management/ward-clock";
 import {
@@ -630,6 +631,24 @@ export function TransportBookingForm({
           </fieldset>
         ) : null}
       </div>
+      {/* FR-26: a warning only. Booking still goes ahead. */}
+      {answers.provider !== undefined ? (
+        <CrewClashLine
+          journey={{
+            id: (record as Partial<Pick<Movement, "id">> | undefined)?.id ?? "",
+            transport: {
+              id: "",
+              provider: answers.provider,
+              escortRequired: false,
+              cadNumber: answers.cadNumber,
+              estimatedAt,
+            },
+          }}
+          now={now}
+          className={styles.warn}
+          testId={`${tid("cad")}-crew-clash`}
+        />
+      ) : null}
       {quotedEtaNeedsReview(estimatedAt, now) ? (
         <p className={styles.warn} role="status">
           <StatusGlyph tone="warning" size={9} />

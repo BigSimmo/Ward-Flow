@@ -309,7 +309,7 @@ export class SharedWorkspaceClient {
   /**
    * D-237 (Together-X1b-2): records this tab's own saves changed, with the revision each landed at,
    * for a command sent with no popup. When another desk saved in between, `headRevision` cannot move
-   * on, so without this the next step on the same record (Accepted, then En route) was refused as
+   * on, so without this the next step on the same record (Accepted, then On the way to collect) was refused as
    * "Another desk changed this movement first" for this tab's own change.
    */
   private readonly ownSeen = new Map<string, number>();

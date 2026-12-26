@@ -105,7 +105,10 @@ export function acceptedReferralsAwaitingPull(
         return [];
       // P-611: a bed named for someone whose journey can start still has no movement, so they stay
       // listed until it is pulled, or no ED or coordinator list shows them.
-      if (accepted.heldBedNumber !== undefined && !startsAcceptedJourney(referral)) return [];
+      // PJ-02: nor does a ward's transfer, which has no journey until its bed is pulled.
+      const wardTransfer =
+        referral.source === "psychiatric_ward" && referral.originUnitId !== undefined && !!referral.patientId;
+      if (accepted.heldBedNumber !== undefined && !startsAcceptedJourney(referral) && !wardTransfer) return [];
       const live = movements.filter(
         (movement) => movement.referralId === referral.id && movement.closure?.outcome !== "did_not_proceed",
       );

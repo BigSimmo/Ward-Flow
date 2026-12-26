@@ -2,6 +2,7 @@
 // flow-tab vocabularies, shift-tile types and tile class names. Split out of ward-board.tsx to keep
 // that file under the line cap; ward-board.tsx re-exports movementForBoardArrival and
 // boardArrivalAllowed.
+import { leftOnTransfer } from "@/components/ward-management/ward-left-on-transfer";
 import { dischargeDateSlipDays } from "@/components/ward-management/ward-discharge-date-trail";
 import {
   admissionsForUnit,
@@ -751,6 +752,7 @@ export function boardArrivalAllowed(movement: Movement): boolean {
   if (movement.closure) return false;
   if (movement.transport?.diversion) return false;
   if (!movement.acceptedUnitId) return false;
+  if (leftOnTransfer(movement)) return true;
   const liveTransportJob = movement.transport !== undefined && movement.transport.cancelledAt === undefined;
   const noTransportNeeded =
     (movement.transportNeed?.needed ?? movement.transport?.needed) === false &&

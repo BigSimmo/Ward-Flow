@@ -1,3 +1,4 @@
+import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { leaveSpanOf } from "@/components/ward-management/ward-model-leave";
 import { recordedByWords } from "@/components/ward-management/ward-flow-roles";
@@ -498,12 +499,14 @@ function divertedStatus(movement: Movement, ctx: PatientStatusContext): PatientS
   if (diversion === undefined) return undefined;
   const edName = edById(movement.originEdId)?.name;
   const backAtEd = diversion.place === TRANSPORT_WHEREABOUTS[0];
-  const where = backAtEd ? `back to ${edName ?? "the sending ED"}` : `to ${diversion.place.toLowerCase()}`;
+  const where = backAtEd
+    ? `back to ${edName ?? (movement.originUnitId ? "the sending ward" : "the sending ED")}`
+    : `to ${diversion.place.toLowerCase()}`;
   const job = movement.transport;
   return {
     tone: "danger",
     verdict: `Diverted ${where}`,
-    meta: `${recordedByWords(diversion.by)} · ${clock(diversion.at)} · ${diversion.reason}`,
+    meta: `${recordedByWords(diversion.by)} · ${clock(diversion.at)} · ${diversion.reason} · ${newDestinationLine(diversion)}`,
     cells: [
       {
         key: "collected",
@@ -751,20 +754,25 @@ function statusFor(
     const late = timing.state === "late";
     // F47: the same step Movements offers. A phone keeps Update booking on the row and pins this one.
     const enRoute: StatusAction | undefined = ctx.onEnRoute
-      ? { kind: "button", label: "Mark en route", icon: Ambulance, onClick: ctx.onEnRoute }
+      ? { kind: "button", label: "On the way to collect", icon: Ambulance, onClick: ctx.onEnRoute }
       : undefined;
     return {
       ...(enRoute && ctx.bookingInCard ? { next: enRoute } : {}),
       tone: late ? "danger" : "info",
       verdict: ctx.acceptedUnitName ? `Moving to ${ctx.acceptedUnitName}` : "Moving",
-      meta: movement.stage === "moving" ? "Collected and on the way" : "Awaiting collection",
+      meta:
+        movement.stage !== "moving"
+          ? "Awaiting collection"
+          : movement.sendingWardLeftAt !== undefined && job?.collectedAt === undefined
+            ? "Left the sending ward and on the way"
+            : "Collected and on the way",
       cells: [
         {
           key: "collected",
           icon: Ambulance,
           href: ctx.transportHref,
           label: "Collected",
-          owner: "ED nurse in charge",
+          owner: movement.originUnitId === undefined ? "ED nurse in charge" : "Sending ward",
           tone: job?.collectedAt !== undefined ? "success" : "warning",
           // Device audit (11 Oct 2026): a ticked cell counts as clear, so the phone's "N of 3 Clear"
           // agrees with the ticks on this card.

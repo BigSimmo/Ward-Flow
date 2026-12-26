@@ -63,7 +63,7 @@ import flow from "./movement-flow.module.css";
 import legalRow from "./movements-stage-row.module.css";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
 import {
-  LEG_STATE_LABEL,
+  legStateWord,
   MS_PER_MINUTE,
   meaningfulBlocker,
   transportRouteLabels,
@@ -286,8 +286,8 @@ export function StageRow({
   let routeSub = "";
   if (leg && legState) {
     const stateLabel =
-      legState === "Requested" ? "Requested" : (LEG_STATE_LABEL[legState as MovementLegState] ?? legState);
-    routeSub = `${stateLabel}, ${leg.provider}${leg.escortRequired ? ` · ${escortBadge(leg).toLowerCase()}` : ""}`;
+      legState === "Requested" ? "Requested" : (legStateWord(movement, legState as MovementLegState) ?? legState);
+    routeSub = `${stateLabel}, ${leg.provider} · ${escortBadge(leg).toLowerCase()}`;
   } else if (movement.acceptedUnitId) {
     routeSub =
       movement.stage === "accepted_awaiting_bed"
@@ -353,9 +353,9 @@ export function StageRow({
     .filter(Boolean)
     .join(" · ");
   // Item 77 (Josh, 19 Dec 2026, built from mock-up 77): the step the Transport now panel offered
-  // (Mark en route, Record collected, Check in) sits on the row, for those who may open Transport.
+  // (On the way to collect, Record collected, Check in) sits on the row, for those who may open Transport.
   const checkInWord =
-    !closure && canOpen("/bedchart/transport/officer") && legState && legState !== "Requested"
+    !closure && !leg?.diversion && canOpen("/bedchart/transport/officer") && legState && legState !== "Requested"
       ? nextStepWord(legState as MovementLegState)
       : undefined;
   // Item 77: the booked, collected and arrived times the Transport now panel drew per leg, as a second line.

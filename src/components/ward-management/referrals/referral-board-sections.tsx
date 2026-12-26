@@ -1,5 +1,6 @@
 "use client";
 
+import { isWardTransferJourney } from "@/components/ward-management/ward-left-on-transfer";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { movementHref, unitHref } from "@/components/ward-management/shell/ward-facade";
@@ -454,7 +455,13 @@ function DecidedRowActions({
   // Q1 (1 Dec 2026): a listed referral no journey can start from has no sheet; it takes this link too.
   const pullHere = toPull?.startsJourney ? toPull : undefined;
   const wardToHold =
-    !movement && !pullHere && onPull && accepted && accepted.heldBedNumber === undefined && !accepted.withdrawnAt
+    !movement &&
+    !pullHere &&
+    onPull &&
+    accepted &&
+    // PJ-02: a ward's transfer with only a bed number still needs its bed pulled.
+    (accepted.heldBedNumber === undefined || toPull !== undefined) &&
+    !accepted.withdrawnAt
       ? acceptedWardOf(referral, units)
       : undefined;
   // M11 and owner question 8 (D-210 (Josh, 14 Nov 2026)): the coordinator's Home flag opens here.
@@ -466,7 +473,17 @@ function DecidedRowActions({
       : undefined;
   // D-334 (Josh, 2 Dec 2026): once the Undo has run out, the coordinator may still take back a
   // ward's "yes" on a referral with no bed journey and nobody in a bed for it.
-  const openJourney = movements.some((item) => item.referralId === referral.id && item.closure === undefined);
+  // PJ-02: a transfer's pulled bed goes back with it, until transport is booked.
+  const openJourney = movements.some(
+    (item) =>
+      item.referralId === referral.id &&
+      item.closure === undefined &&
+      !(
+        item.stage === "pulled" &&
+        (item.transport === undefined || item.transport.cancelledAt !== undefined) &&
+        isWardTransferJourney(item, [referral])
+      ),
+  );
   const withdrawable =
     undoRole === "coordinator" &&
     flow &&

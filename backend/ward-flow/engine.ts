@@ -1292,7 +1292,12 @@ export function actNowAlerts(world: SharedWorld, at: Date): PushAlert[] {
   }
   // D-76: a community journey has no ED, so its referring location names the site.
   const origins = new Map<string, string | undefined>(
-    state.movements.map((movement) => [movement.id, movement.originEdId ?? movement.originCommunity?.siteCode]),
+    state.movements.map((movement) => [
+      movement.id,
+      movement.originEdId ??
+        movement.originCommunity?.siteCode ??
+        state.units.find((unit) => unit.id === movement.originUnitId)?.siteCode,
+    ]),
   );
   const siteOf = (movementId: string | undefined) => {
     const origin = movementId === undefined ? undefined : origins.get(movementId);

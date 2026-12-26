@@ -84,12 +84,15 @@ import {
   dischargeShort,
   dischargeText,
   homeRegionBeds,
+  homeWardDeclinedBy,
   inDaysAwayGroup,
   departureDayLabel,
   leavesToday,
   involuntaryReturnAnswers,
   missingAnswers,
+  passedReviewText,
   returnStatus,
+  showReturnWords,
   shiftLabel,
   shortSiteName,
   currentShiftStart,
@@ -100,8 +103,10 @@ import {
   DEPART_TIME_NOT_RECORDED,
   outOfAreaEmptyLine,
 } from "./out-of-area-model";
+import { HomeServiceReturnDrawer } from "./home-service-return-drawer";
 import { OutOfAreaEmpty } from "./out-of-area-empty";
 import { OutOfAreaPhone, type PhonePerson } from "./out-of-area-phone";
+import { homeServiceReturnOf, type HomeServiceReturnRecord } from "./home-service-return";
 import { returnEarlyFlagOf } from "./return-early";
 import {
   ReturnPlan,
@@ -181,6 +186,11 @@ const STATUS_TONE: Record<ReturnStatus, WfTone> = {
   started: "neutral",
   not_agreed: "neutral",
   agreed: "neutral",
+  ward_declined: "closed",
+  home_asked: "neutral",
+  home_not_yet_agreed: "neutral",
+  home_declined: "closed",
+  home_agreed: "neutral",
 };
 
 /** True when the top-most open sheet is not the plan drawer, for example a dialog over it. */
@@ -197,6 +207,11 @@ const STATUS_TAG_TONE: Record<ReturnStatus, WfTone> = {
   started: "info",
   not_agreed: "warning",
   agreed: "success",
+  ward_declined: "warning",
+  home_asked: "info",
+  home_not_yet_agreed: "warning",
+  home_declined: "warning",
+  home_agreed: "info",
 };
 
 function isTyping(target: EventTarget | null): boolean {
@@ -204,7 +219,14 @@ function isTyping(target: EventTarget | null): boolean {
   return target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName);
 }
 
-export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
+export function OutOfAreaBoard({
+  admissions,
+  openAdmissionId,
+}: {
+  admissions?: Admission[];
+  /** R2-3-8: the stay an alert opened (`homeServiceReturnHref`). */
+  openAdmissionId?: string;
+}) {
   const {
     units,
     admissions: liveAdmissions,
@@ -216,6 +238,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
     rejections,
     repatriations: liveRepatriations,
     returnEarlyFlags,
+    homeServiceReturns,
   } = useWardFlowSelect(
     "units",
     "admissions",
@@ -227,6 +250,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
     "rejections",
     "repatriations",
     "returnEarlyFlags",
+    "homeServiceReturns",
   );
   const now = useWardFlowClock();
   const ready = useSharedReadyLookup();
@@ -236,7 +260,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
 
   const { entries, notBanded } = outOfAreaLedger(admissions ?? liveAdmissions, units, now);
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(openAdmissionId ?? null);
   const [drafts, setDrafts] = useState<Record<string, RepatDraft>>({});
   const [repatNotice, setRepatNotice] = useState<string | null>(null);
   // v10 pass 3: a recorded return offers Undo (`UNDO_REPATRIATION`) on the layout toast.
@@ -296,14 +320,28 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
       : undefined;
     return lastJourney?.closure?.outcome === "did_not_proceed" ? undefined : record;
   };
+  const homeReturnOf = (id: string) => homeServiceReturnOf(homeServiceReturns, id);
+  const declinedByOf = (id: string) => homeWardDeclinedBy(recordOf(id), currentReturnMovement(movements, id), units);
   const statusOf = (entry: OutOfAreaEntry) =>
-    returnStatus(recordOf(entry.admission.id), drafts[entry.admission.id], now);
+    returnStatus(recordOf(entry.admission.id), drafts[entry.admission.id], now, {
+      home: homeReturnOf(entry.admission.id),
+      declinedBy: declinedByOf(entry.admission.id),
+    });
+  const reviewPassedOf = (entry: OutOfAreaEntry) => passedReviewText(homeReturnOf(entry.admission.id), now);
+  /** The list's own words for a copied or exported row. */
+  const returnWords = (entry: OutOfAreaEntry) =>
+    [RETURN_STATUS_SHORT[statusOf(entry)], reviewPassedOf(entry)].filter(Boolean).join(", ");
+  // This page's own unsaved plan, whatever the home service has answered.
+  const planStarted = (entry: OutOfAreaEntry) =>
+    returnStatus(recordOf(entry.admission.id), drafts[entry.admission.id], now) === "started";
   const offsetOf = (entry: OutOfAreaEntry) => dischargeOffsetDays(entry, now);
   const returnMovementOf = (id: string) => currentReturnMovement(movements, id)?.id;
 
   // Device audit 11 Oct 2026: a Return column where every row reads the same says nothing the
   // Checking line has not; it shows only when the plan state differs between people.
-  const planVaries = new Set(entries.map(statusOf)).size > 1;
+  const planVaries = showReturnWords(
+    entries.map((entry) => ({ status: statusOf(entry), reviewPassed: reviewPassedOf(entry) })),
+  );
   const sorted = [...entries];
   if (sortOrder === "days") sorted.sort((a, b) => daysAway(b, now) - daysAway(a, now));
   if (sortOrder === "patient") {
@@ -312,6 +350,19 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
   }
 
   const selected = selectedId ? entries.find((entry) => entry.admission.id === selectedId) : undefined;
+  // D-193: the list holds nobody until travel times are checked, so an alert's person opens on their own.
+  const unlisted =
+    openAdmissionId !== undefined && selectedId === openAdmissionId && !selected
+      ? liveAdmissions.find((stay) => stay.id === openAdmissionId && stay.state !== "departed")
+      : undefined;
+  const unlistedDrawer = unlisted ? (
+    <HomeServiceReturnDrawer
+      admission={unlisted}
+      name={resolveSubjectPatient(unlisted, { patients, referrals, movements }).formalName}
+      ward={units.find((unit) => unit.id === unlisted.unitId)?.name}
+      onClose={() => setSelectedId(null)}
+    />
+  ) : null;
   const selectedIndex = sorted.findIndex((entry) => entry.admission.id === selectedId);
 
   /* ---- highlight ---- */
@@ -615,6 +666,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
       pending={repatSave.pending}
       record={recordOf(entry.admission.id)}
       returnMovementId={returnMovementOf(entry.admission.id)}
+      declinedBy={declinedByOf(entry.admission.id)}
       options={closerBedOptions(entry, units, now, ready)}
       notice={repatSave.error ?? repatNotice}
       onDismissNotice={() => {
@@ -640,7 +692,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
       `${countOf("due")} past their discharge date, ${countOf("noplan")} with no return plan.`,
       ...sorted.map((entry) => {
         const info = patientOf(entry);
-        return `${info.formalName}, ${entry.admission.homeRegion}, ${sinceArrivalLabel(entry, now)}, ${dischargeText(offsetOf(entry))}, ${RETURN_STATUS_SHORT[statusOf(entry)]}`;
+        return `${info.formalName}, ${entry.admission.homeRegion}, ${sinceArrivalLabel(entry, now)}, ${dischargeText(offsetOf(entry))}, ${returnWords(entry)}`;
       }),
       "Synthetic demonstration figures. Not approved for clinical use.",
     ];
@@ -668,7 +720,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
         siteByCode(entry.unit.siteCode)?.name ?? "",
         TRAVEL_BAND_LABELS[entry.band],
         dischargeText(offsetOf(entry)),
-        RETURN_STATUS_SHORT[statusOf(entry)],
+        returnWords(entry),
         sinceArrivalLabel(entry, now),
       ]);
     }
@@ -717,13 +769,11 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
     overdue: dischargeShort(offsetOf(entry)),
     returnShort: RETURN_STATUS_SHORT[statusOf(entry)],
   }));
-  const startedRows = entries
-    .filter((entry) => statusOf(entry) === "started")
-    .map((entry) => ({
-      id: entry.admission.id,
-      name: patientOf(entry).formalName,
-      left: missingAnswers(draftFor(entry.admission.id)).length,
-    }));
+  const startedRows = entries.filter(planStarted).map((entry) => ({
+    id: entry.admission.id,
+    name: patientOf(entry).formalName,
+    left: missingAnswers(draftFor(entry.admission.id)).length,
+  }));
 
   const counts = (
     <p className="sr-only" data-testid="ward-out-of-area-counts">
@@ -877,9 +927,11 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
         daysLabel: sinceArrivalLabel(entry, now),
         offset: offsetOf(entry),
         status: statusOf(entry),
+        started: planStarted(entry),
+        reviewPassed: reviewPassedOf(entry),
         record,
         highlighted: isHighlighted(entry),
-        who: whoseMove(draftFor(entry.admission.id), record),
+        who: whoseMove(draftFor(entry.admission.id), record, declinedByOf(entry.admission.id)),
       };
     });
     return (
@@ -931,6 +983,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
             }
           />
           {counts}
+          {unlistedDrawer}
           <WardPrototypeFooter
             testId="ward-out-of-area-governance"
             note="People in a bed away from home · Synthetic demonstration figures · Not approved for clinical use"
@@ -1324,6 +1377,9 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
                                   <ReturnCell
                                     status={status}
                                     record={record}
+                                    home={homeReturnOf(entry.admission.id)}
+                                    declinedBy={declinedByOf(entry.admission.id)}
+                                    reviewPassed={reviewPassedOf(entry)}
                                     left={missingAnswers(draftFor(entry.admission.id)).length}
                                   />
                                 </td>
@@ -1374,6 +1430,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
             {planDrawer}
           </div>
         )}
+        {unlistedDrawer}
 
         <WardPrototypeFooter
           testId="ward-out-of-area-governance"
@@ -1387,10 +1444,17 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
 function ReturnCell({
   status,
   record,
+  home,
+  declinedBy,
+  reviewPassed,
   left,
 }: {
   status: ReturnStatus;
   record: RepatriationRecord | undefined;
+  home: HomeServiceReturnRecord | undefined;
+  declinedBy: string | undefined;
+  /** R2-3-10: the home service review day has ended, in words. */
+  reviewPassed: string | undefined;
   left: number;
 }) {
   if (status === "none") {
@@ -1401,22 +1465,34 @@ function ReturnCell({
       </span>
     );
   }
-  const head = status === "started" ? "Started" : status === "not_agreed" ? "Not agreed" : "Agreed";
-  const sub =
-    status === "started"
-      ? left
-        ? `${left} to answer`
-        : "Ready to record"
-      : status === "agreed"
-        ? `${shortSiteName(record!.homeHospital)}, bed to place`
-        : shortSiteName(record!.homeHospital);
+  const fromHome = !record && home !== undefined;
+  const head =
+    fromHome || status === "ward_declined"
+      ? RETURN_STATUS_SHORT[status]
+      : status === "started"
+        ? "Started"
+        : status === "not_agreed"
+          ? "Not agreed"
+          : "Agreed";
+  const sub = fromHome
+    ? shortSiteName(home.homeHospital)
+    : status === "ward_declined"
+      ? declinedBy
+      : status === "started"
+        ? left
+          ? `${left} to answer`
+          : "Ready to record"
+        : status === "agreed"
+          ? `${shortSiteName(record!.homeHospital)}, bed to place`
+          : shortSiteName(record!.homeHospital);
   return (
     <span className={styles.two}>
       <span className={styles.status}>
         <StatusGlyph tone={STATUS_TONE[status]} size={9} />
         {head}
       </span>
-      <span>{sub}</span>
+      <span title={sub}>{sub}</span>
+      {reviewPassed ? <span className={cx(styles.status, styles.inkWarning)}>{reviewPassed}</span> : null}
     </span>
   );
 }

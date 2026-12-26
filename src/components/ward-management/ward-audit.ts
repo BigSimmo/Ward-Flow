@@ -40,6 +40,7 @@ import {
   type TransportException,
   SUPPORT_SERVICE_TYPES,
   type SupportServiceType,
+  type ArrivalTimeCheck,
 } from "./ward-model";
 import { validateConfiguration, type WardConfiguration } from "./ward-configuration";
 import { SELECTABLE_LEGAL_FORMS, CONTINUATION_LEGAL_FORMS } from "./ward-legal-forms";
@@ -382,6 +383,8 @@ type TypedAuditEvent = AuditBase &
           step: "delivered" | "arrived";
           unitId: string | null;
           happenedAt?: Instant;
+          /** R2-7-17: both times and the ward's choice, when the ward was asked. The actor confirmed it. */
+          timeCheck?: Pick<ArrivalTimeCheck, "crewArrivedAt" | "at" | "used">;
           /** R2-15-01: the fit to travel gap open at check-in, and its chosen reason. */
           exception?: Pick<TransportException, "gaps" | "reason">;
         };
@@ -1252,6 +1255,7 @@ export function captureAuditEvent(
     }
     case "PATIENT_ARRIVED": {
       const movement = mayResolveSubject ? uniqueRecord(before.movements, event.movementId) : undefined;
+      const check = movement && uniqueRecord(after.movements, movement.id)?.arrivalTimeCheck;
       const recorded = uniqueRecord(after.movements, movement?.id)?.arrivalException;
       const exception =
         decision.outcome === "accepted" && recorded?.at === event.now
@@ -1265,6 +1269,9 @@ export function captureAuditEvent(
           step: event.role === "officer" ? "delivered" : "arrived",
           unitId: uniqueRecord(before.units, movement?.acceptedUnitId)?.id ?? null,
           ...lateDetail(event),
+          ...(decision.outcome === "accepted" && check
+            ? { timeCheck: { crewArrivedAt: check.crewArrivedAt, at: check.at, used: check.used } }
+            : {}),
           ...exception,
         },
       };

@@ -30,6 +30,7 @@ import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provid
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { edById } from "@/components/ward-management/ward-sites";
+import { originName } from "@/components/ward-management/ward-movement-origin";
 import {
   buttonClass,
   DrawerFacts,
@@ -120,7 +121,7 @@ export function HomePlacementDrawer({
   const name = entry ? entry.subject.displayName : person?.patient ? person.formalName : "Not recorded";
   const umrn = entry ? entry.subject.umrn : (person?.umrn ?? "UMRN not recorded");
   const where = movement
-    ? (edById(movement.originEdId)?.name ?? entry?.subject.from)
+    ? (edById(movement.originEdId)?.name ?? (movement.originUnitId ? originName(movement) : entry?.subject.from))
     : entry
       ? entry.subject.from
       : referral
@@ -292,7 +293,7 @@ function WaitStatus({ movement, now }: { movement: Movement; now: Instant }) {
   return (
     <div className={`${d.status} ${p.waitStatus}`}>
       <p className={`${d.statusLine} ${p.waitLine}`}>
-        <strong>Waiting in ED</strong>
+        <strong>{movement.originUnitId ? "Waiting for a bed" : "Waiting in ED"}</strong>
         <span className={d.spacer} />
         {tone ? <StatusGlyph tone={tone} size={9} /> : null}
         <span className={d.waitValue}>

@@ -17,6 +17,7 @@ import {
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
+import { originSiteCode } from "@/components/ward-management/ward-movement-origin";
 import { lockedBedsFree, unitHasLockedBeds, unitHasOpenBeds } from "@/components/ward-management/ward-bed-designation";
 
 export type RestrictionNotice = { level: "voluntary_on_locked" | "more_restrictive"; text: string };
@@ -236,7 +237,10 @@ function isCatchmentUnit(movement: Movement, unit: Unit): boolean {
   }
   const originEd = edById(movement.originEdId);
   const edSiteCode =
-    originEd?.siteCode ?? (movement.originEdId ? movement.originEdId.replace(/^ed-/, "").toUpperCase() : undefined);
+    originEd?.siteCode ??
+    (movement.originEdId
+      ? movement.originEdId.replace(/^ed-/, "").toUpperCase()
+      : movement.originUnitId && originSiteCode(movement));
   if (edSiteCode && unit.siteCode && edSiteCode.toUpperCase() === unit.siteCode.toUpperCase()) {
     return true;
   }

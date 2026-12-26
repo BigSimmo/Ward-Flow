@@ -119,6 +119,7 @@ import { referenceDistance } from "@/components/ward-management/reference/ward-r
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { CandidateFit, CandidateItem } from "@/components/ward-management/coordinator/shortlist-candidate-fit";
 import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
+import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import { openWardHelp } from "@/components/ward-management/help/ward-help-events";
 
@@ -695,7 +696,9 @@ export function ShortlistPanel({
   // gates the destination only, and a patient's current ED is never itself a compliance problem.
   const originLabel = originEd
     ? `${originEd.siteCode} · ${originEd.name.replace(/ Emergency Department$/i, "").replace(/ Hospital$/i, "")} ED`
-    : "Unresolved ED";
+    : movement.originUnitId
+      ? nonEdOriginLabel(movement)
+      : "Unresolved ED";
 
   /**
    * Owner ruling, 2026-09-02: a coordinator may see the suburb a referred patient is from —

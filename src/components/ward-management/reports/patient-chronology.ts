@@ -1,3 +1,4 @@
+import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import {
   observationSummary,
   sameObservation,
@@ -30,6 +31,7 @@ import {
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import { enteredOfflineNote, type EventLogEntry } from "@/components/ward-management/ward-event-log";
+import { arrivalTimeCheckWords, crewArrivalWords } from "@/components/ward-management/ward-crew-arrival-time";
 import { enteredLateNote, readHappenedAt } from "@/components/ward-management/ward-entered-late";
 import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import {
@@ -258,7 +260,7 @@ const ACTION_EVENT_TYPES: ReadonlyMap<string, readonly string[]> = new Map<strin
     "Transport need recorded": ["RECORD_TRANSPORT_NEED"],
     "Transport booked": ["BOOK_TRANSPORT"],
     "Transport accepted": ["TRANSPORT_ACCEPTED"],
-    "Transport en route": ["TRANSPORT_EN_ROUTE"],
+    "Transport on the way to collect": ["TRANSPORT_EN_ROUTE"],
     "Patient collected by transport": ["PATIENT_COLLECTED"],
     "Transport diverted": ["RECORD_DIVERSION"],
     "Transport stopped": ["STOP_TRANSPORT"],
@@ -551,6 +553,14 @@ function movementRows(movement: Movement, units: readonly Unit[], dayZero: Date,
   if (finite(movement.leftDepartmentAt) !== null) {
     add({ recordedAt: finite(movement.leftDepartmentAt), who: NOT_RECORDED, action: "Left the emergency department" });
   }
+  if (movement.arrivalTimeCheck) {
+    add({
+      recordedAt: finite(movement.arrivalTimeCheck.at),
+      who: whoLabel(movement.arrivalTimeCheck.by),
+      action: arrivalTimeCheckWords(movement.arrivalTimeCheck),
+      after: crewArrivalWords(movement.arrivalTimeCheck.crewArrivedAt, movement.arrivalTimeCheck.at),
+    });
+  }
   // R2-15-01: checked in with fit to travel open, and the reason chosen for it.
   if (movement.arrivalException)
     add({
@@ -608,14 +618,16 @@ function transportRows(
     recordedAt: null,
     who: whoLabel(job.bookedBy?.role ?? job.bookedByRole),
     action: "Transport booked",
-    after: `${job.provider}${job.escortRequired ? `, ${escortText(job).toLowerCase()}` : ""}${legal}${eta}`,
+    after: `${job.provider}, ${escortText(job).toLowerCase()}${legal}${eta}`,
   });
   // The ward's own arrival also stamps arrivedAt when no officer pressed Delivered; that instant is the
   // closure itself, so only a different instant is the officer's delivery.
-  const officerDelivered = job.arrivedAt !== undefined && job.arrivedAt !== movement.closure?.at;
+  // R2-7-17: the ward is only asked about a crew time, so the delivery is the crew's even when both match.
+  const officerDelivered =
+    job.arrivedAt !== undefined && (movement.arrivalTimeCheck !== undefined || job.arrivedAt !== movement.closure?.at);
   const steps: [string, Instant | undefined][] = [
     ["Transport accepted", job.acceptedAt],
-    ["Transport en route", job.enRouteAt],
+    ["Transport on the way to collect", job.enRouteAt],
     ["Patient collected by transport", job.collectedAt],
     [officerDelivered ? transportDeliveredWording(wardName) : "Transport arrived", job.arrivedAt],
   ];
@@ -631,9 +643,22 @@ function transportRows(
       recordedAt: finite(job.diversion.at),
       who: whoLabel(job.diversion.by),
       action: "Transport diverted",
-      after: job.diversion.place,
+      after: `${job.diversion.place}. ${newDestinationLine({
+        newDestination: job.diversion.destinationChanges?.length
+          ? job.diversion.destinationChanges[0]!.previous
+          : job.diversion.newDestination,
+      })}`,
       reason: job.diversion.reason,
     });
+    for (const change of job.diversion.destinationChanges ?? []) {
+      rows.push({
+        record,
+        recordedAt: finite(change.at),
+        who: whoLabel(change.by),
+        action: "Transport diverted",
+        after: newDestinationLine(change),
+      });
+    }
   }
   if (finite(job.stoppedAt) !== null) {
     rows.push({

@@ -399,8 +399,8 @@ export const CRAWL_JOBS: readonly HowTo[] = [
     title: "Mark a patient ready to move",
     keywords: "ready to move handover ready transport officer accept job sending team ready to go",
     answer:
-      "On the ED board, press Ready to move as the row's next step, or Mark ready to move in its actions. A sending community team uses Mark ready to move on the patient's transit panel. The transport officer can then accept the job.",
-    desks: ["ed", "community", "coordinator"],
+      "On the ED board, press Ready to move as the row's next step, or Mark ready to move in its actions. A sending community team uses Mark ready to move on the patient's transit panel. A ward sending a patient to another hospital or ward uses it on the patient's page. The transport officer can then accept the job.",
+    desks: ["ed", "ward", "community", "coordinator"],
     acts: ["HANDOVER_READY"],
     go: ["ed", "home"],
     showMe: [

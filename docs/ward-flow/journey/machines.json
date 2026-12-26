@@ -735,7 +735,7 @@
           "y": 60,
           "w": 190,
           "h": 76,
-          "label": "En route"
+          "label": "On the way to collect"
         },
         {
           "id": "collected",

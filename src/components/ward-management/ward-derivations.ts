@@ -60,6 +60,7 @@ import {
   type Unit,
 } from "@/components/ward-management/ward-model";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
+import { originSiteCode } from "@/components/ward-management/ward-movement-origin";
 import { unitHasOpenBeds } from "@/components/ward-management/ward-bed-designation";
 import { authorisationBlocksPlacement } from "@/components/ward-management/ward-authorisation";
 import {
@@ -83,6 +84,7 @@ export type WardRole = "flow" | "ed" | "ward";
 
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import { divertedAwaitingRelease, stageCopy } from "@/components/ward-management/ward-stage-copy";
+import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import { supportNotificationInboxItems } from "@/components/ward-management/ward-support-notifications";
 import { INFORMATIONAL_GATES, eligibleCandidatesAmong, shortlistVerdict } from "./ward-derivations-shortlist";
 import { type TransportLeg, transportLeg } from "./ward-derivations-transport";
@@ -92,6 +94,7 @@ export {
   unitSiteCode,
   transportStatusLabel,
   transportLeg,
+  transportLegWord,
   unitCapacity,
   edMedicalTripBedRetention,
 } from "./ward-derivations-transport";
@@ -158,7 +161,7 @@ export function movementTimeline(movement: Movement) {
     events.push({ at: movement.transport.acceptedAt, label: `Transport accepted by ${movement.transport.provider}` });
   }
   if (movement.transport?.enRouteAt !== undefined) {
-    events.push({ at: movement.transport.enRouteAt, label: "Transport en route" });
+    events.push({ at: movement.transport.enRouteAt, label: "Transport on the way to collect" });
   }
   if (movement.transport?.collectedAt !== undefined) {
     events.push({ at: movement.transport.collectedAt, label: "Patient collected" });
@@ -274,9 +277,9 @@ function getUnitByIdMap(units: readonly Unit[]): Map<string, Unit> {
  * adding one is Phase 2 model work, not a derivation this module can safely invent.
  */
 export function movementHealthService(movement: Movement): HealthService | undefined {
-  // D-76: a journey from a community team takes the service of the location its referral gave.
-  if (movement.originEdId === undefined)
-    return movement.originCommunity && siteByCode(movement.originCommunity.siteCode)?.service;
+  // D-76: a journey from a community team takes the service of the location its referral gave, and
+  // one that starts at a ward stay the sending ward's.
+  if (movement.originEdId === undefined) return siteByCode(originSiteCode(movement))?.service;
   const originEd = edById(movement.originEdId);
   return originEd && siteByCode(originEd.siteCode)?.service;
 }
@@ -798,7 +801,7 @@ export function buildActionInbox(
         tone: "danger",
         icon: Ambulance,
         title: "Transport diverted",
-        detail: `${movement.id} · to ${diversion.place} ${formatClockAmPmWithDay(diversion.at, now)}, not to ${ward ?? "the ward"}. Release the pulled bed.`,
+        detail: `${movement.id} · to ${diversion.place} ${formatClockAmPmWithDay(diversion.at, now)}, not to ${ward ?? "the ward"}. ${newDestinationLine(diversion)}. Release the pulled bed.`,
         owner: "Bed coordinator and accepting ward",
         movementId: movement.id,
         since: diversion.at,
@@ -822,8 +825,11 @@ export function buildActionInbox(
       });
       continue;
     }
-    const referrer =
-      movement.originEdId === undefined && movement.originCommunity ? "referring community team" : "sending team";
+    const referrer = movement.originUnitId
+      ? "sending ward"
+      : movement.originEdId === undefined && movement.originCommunity
+        ? "referring community team"
+        : "sending team";
     items.push({
       id: `${INBOX_CATEGORIES.arrival_late.idPrefix}${movement.id}`,
       kind: INBOX_CATEGORIES.arrival_late.kind,

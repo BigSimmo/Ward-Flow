@@ -396,7 +396,17 @@ describe("read-only report screens", () => {
       expect(share.querySelector('[role="img"]')?.getAttribute("aria-label")).toMatch(
         /^Share of the summed typical step times: /u,
       );
-      expect(share).toHaveTextContent(/^\d+% of the summed typical step times is /u);
+      // R2-2-01: the longest step's share is said only when at least 4 of the 5 steps have times.
+      const timed = [...rows].filter((row) => row.querySelector(":scope > b")?.textContent !== "—").length;
+      if (timed >= 4) {
+        expect(share).toHaveTextContent(/^\d+% of the summed typical step times is /u);
+        expect(screen.queryByTestId("ward-pilot-longest-note")).toBeNull();
+      } else {
+        expect(share).not.toHaveTextContent(/%/u);
+        expect(screen.getByTestId("ward-pilot-longest-note")).toHaveTextContent(
+          new RegExp(`^Longest step not shown: ${timed} of 5 steps ha(ve times|s a time)`, "u"),
+        );
+      }
     } else {
       expect(rows.length).toBeLessThan(2);
     }

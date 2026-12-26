@@ -10,6 +10,22 @@ import { workedExamplesShown } from "@/components/ward-management/ward-rulings-d
 const object = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
+ * PJ-25 (26 Dec 2026): a return home saved before journeys could start at a ward named an ED it never
+ * left. One whose sending stay is on record takes that stay's ward as its start; every other record
+ * is left as saved.
+ */
+export function withSendingWards<T extends Pick<WardFlowState, "admissions" | "movements">>(state: T): T {
+  const unitOf = new Map(state.admissions.map((stay) => [stay.id, stay.unitId]));
+  const movements = state.movements.map((movement) => {
+    const originUnitId = movement.sourceAdmissionId ? unitOf.get(movement.sourceAdmissionId) : undefined;
+    if (movement.originUnitId !== undefined || originUnitId === undefined) return movement;
+    const { originEdId: _ed, originCommunity: _team, ...rest } = movement;
+    return { ...rest, originUnitId };
+  });
+  return movements.every((movement, index) => movement === state.movements[index]) ? state : { ...state, movements };
+}
+
+/**
  * A validated stored state with the stream A inbox records filled in when the save predates them,
  * reviews of seeded governance entries moved to ids that name their subject, and decline reasons
  * saved before the one decline list read as merged ones (D-78, `ward-decline-legacy.ts`).
@@ -21,7 +37,7 @@ export function withInboxStreamADefaults<T extends WardFlowState>(state: T): T {
   // H10, D-210 (Josh, 14 Nov 2026): a save from before bed kinds and numbers were one fact takes
   // them once here (`withDerivedStayBeds`), the same derivation the seed uses.
   return withSeededReviewIds({
-    ...upgradeLegacyDeclineReasons(withDerivedStayBeds(state)),
+    ...upgradeLegacyDeclineReasons(withDerivedStayBeds(withSendingWards(state))),
     inboxOwnership: stored.inboxOwnership ?? {},
     inboxSnoozes: stored.inboxSnoozes ?? {},
     workedExamples: stored.workedExamples ?? workedExamplesShown(state),

@@ -1,13 +1,14 @@
 // The transport officer screen's pure helpers: the refusal labels, the blocked-reason checks behind
 // each step button, the job's leg and ETA readings and the highlight and tab types. Split out of
 // `officer-screen.tsx`, which re-exports the helpers it exported.
+import { crewStepsOpen } from "@/components/ward-management/ward-left-on-transfer";
 import {
   EXAMINATION_REVOKED_WHILE_BED_HELD_NOTICE,
   examinationRevokedWhileBedHeld,
   stageCopy,
   transportLeg,
 } from "@/components/ward-management/ward-derivations";
-import { type Instant, dayOf, formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { type Instant, workingDayOf, formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { CAD_TO_FOLLOW, cadNumberToFollow } from "@/components/ward-management/ward-cad-number";
 import { arrivalTimingIsLate } from "@/components/ward-management/ward-arrival-timing";
 import type { Movement, TransportJob, Unit } from "@/components/ward-management/ward-model";
@@ -48,7 +49,7 @@ export { enRouteBlockedReason, revokedHoldingBedReason };
  */
 export const OFFICER_ACTION_REJECTION_LABELS: Record<string, string> = {
   TRANSPORT_ACCEPTED: "Accepted",
-  TRANSPORT_EN_ROUTE: "En route",
+  TRANSPORT_EN_ROUTE: "On the way to collect",
   PATIENT_COLLECTED: "Collected",
   // The officer's last step reads "Arrived at ward" (Josh, 26 Oct 2026, H-0808 and H-0809, replacing
   // item 31's "Delivered"). The event dispatched stays `PATIENT_ARRIVED`, and it ends the transport
@@ -88,7 +89,7 @@ export function acceptedBlockedReason(movement: Movement, who?: string): string 
   }
   const revoked = revokedHoldingBedReason(movement, "accepted for transport", who);
   if (revoked) return revoked;
-  if (movement.stage !== "handover_ready" || !movement.transport) {
+  if (!crewStepsOpen(movement) || !movement.transport) {
     return `${who ?? "This patient"} is ${stageCopy[movement.stage].label.toLowerCase()}, not ready for a transport handover.`;
   }
   if (movement.transport.acceptedAt !== undefined) {
@@ -119,12 +120,12 @@ export function collectedBlockedReason(
   if (examinationRevokedWhileBedHeld(movement)) {
     return `${who ?? "This patient"} cannot be collected: ${EXAMINATION_REVOKED_WHILE_BED_HELD_NOTICE.charAt(0).toLowerCase()}${EXAMINATION_REVOKED_WHILE_BED_HELD_NOTICE.slice(1)}`;
   }
-  if (movement.stage !== "handover_ready" || movement.transport?.enRouteAt === undefined) {
+  if (!crewStepsOpen(movement) || movement.transport?.enRouteAt === undefined) {
     return (
       `${who ?? "This patient"} cannot be marked collected: the movement must be at ` +
-      `${stageCopy.handover_ready.label} with transport en route (it is at ` +
+      `${stageCopy.handover_ready.label} with transport on the way to collect (it is at ` +
       `${stageCopy[movement.stage].label}, transport ` +
-      `${movement.transport?.enRouteAt === undefined ? "not en route" : "en route"}).`
+      `${movement.transport?.enRouteAt === undefined ? "not on the way" : "on the way"}).`
     );
   }
   // Item 5 (30 Nov 2026 rulings): the engine refuses a collection without the identity check.
@@ -196,23 +197,26 @@ export function estimatedTimeLabel(transport: TransportJob, now: Instant): strin
 /**
  * THE FOUR STAGES A TRANSPORT LEG PASSES THROUGH, in `transportLeg`'s own order.
  */
-export const OFFICER_LEG_STEPS = ["Requested", "Accepted", "En route", "Collected"] as const;
+export const OFFICER_LEG_STEPS = ["Requested", "Accepted", "On the way to collect", "Collected"] as const;
 
 export type OfficerLeg = (typeof OFFICER_LEG_STEPS)[number];
 
 export function officerLeg(transport: TransportJob): OfficerLeg | undefined {
   const leg = transportLeg(transport);
-  return leg === "Requested" || leg === "Accepted" || leg === "En route" || leg === "Collected" ? leg : undefined;
+  return leg === "Requested" || leg === "Accepted" || leg === "On the way to collect" || leg === "Collected"
+    ? leg
+    : undefined;
 }
 
 export function nextActionVerb(leg: OfficerLeg): string {
   if (leg === "Requested") return "Accepted";
-  if (leg === "Accepted") return "En route";
-  if (leg === "En route") return "Collected";
+  if (leg === "Accepted") return "On the way to collect";
+  if (leg === "On the way to collect") return "Collected";
   return "Arrived at ward";
 }
 
-export type HighlightPill = "requested" | "waiting" | "accepted" | "en_route" | "collected" | "late" | "forms";
+export type HighlightPill =
+  "requested" | "waiting" | "accepted" | "en_route" | "collected" | "diverted" | "late" | "forms";
 
 export type SortKey = "next" | "wait" | "eta";
 
@@ -222,9 +226,11 @@ export type JobsTab = "jobs" | "history";
  * an arrival counts in History from the moment it is written. A write stamped on a later
  * day than the screen's clock (a clock that has not caught up, or a stored world behind real time)
  * used to drop out of both Jobs and History; anything from the start of today onward now counts.
+ * N-19 (Josh, 26 Dec 2026): today starts at 7:00 am, the shared working day (D-338 item 3), so the
+ * list does not empty at midnight for a night shift.
  */
 export function arrivedSinceStartOfDay(arrivedAt: Instant, now: Instant): boolean {
-  return dayOf(arrivedAt) >= dayOf(now);
+  return workingDayOf(arrivedAt) >= workingDayOf(now);
 }
 
 /** Delivered today: closed jobs leave the live list and land in History, newest first. */
@@ -291,8 +297,12 @@ function wardEta(movement: Movement): Instant | undefined {
   return movement.arrivalDetails?.estimatedArrivalAt;
 }
 
-/** When a job is expected: its ward ETA, or else the time typed at booking, saying which. */
+/**
+ * When a job is expected: its ward ETA, or else the time typed at booking, saying which. Neither
+ * holds once the job is diverted, because both were for the ward it is no longer going to.
+ */
 export function expectedArrival(movement: Movement): { at: Instant; booked: boolean } | undefined {
+  if (movement.transport?.diversion !== undefined) return undefined;
   const ward = wardEta(movement);
   if (ward !== undefined) return { at: ward, booked: false };
   const booked = movement.transport?.estimatedAt;
@@ -311,6 +321,6 @@ export function pastWardEta(movement: Movement, now: Instant): boolean {
 export const LEG_TONE: Record<OfficerLeg, WfTone> = {
   Requested: "neutral",
   Accepted: "info",
-  "En route": "info",
+  "On the way to collect": "info",
   Collected: "success",
 };

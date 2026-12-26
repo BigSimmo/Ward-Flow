@@ -1,5 +1,6 @@
 "use client";
 
+import { useSendingDesk } from "./use-sending-desk";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { edActingPlaceId } from "@/components/ward-management/ward-role-access";
 import { useWardFormSave } from "../use-ward-form-save";
@@ -363,6 +364,7 @@ export function PatientNowScreen({
   const clearanceGate = gate("RECORD_MOVEMENT_MEDICAL_CLEARANCE");
   const readOnlyRecord = clearanceGate.reason === "Exceptional access is read only.";
   const liveMovement = resolved?.liveMovement ?? movements.find((m) => m.id === selectedId);
+  const sendingDesk = useSendingDesk(routeRole, liveMovement, admissions, referrals);
   const movementScope = `${worldGeneration}:${selectedId}:${liveMovement?.id ?? ""}`;
   const transportSave = useWardFormSave(movementScope);
   const clearanceSave = useWardFormSave(movementScope);
@@ -614,12 +616,7 @@ export function PatientNowScreen({
   }
 
   // A ward books, and adds a CAD number that was to follow, as the sending ward.
-  const transportActingUnitId =
-    routeRole === "ward" && liveMovement
-      ? ((liveMovement.referralId
-          ? referrals.find((referral) => referral.id === liveMovement.referralId)?.originUnitId
-          : undefined) ?? admissions.find((admission) => admission.id === liveMovement.sourceAdmissionId)?.unitId)
-      : undefined;
+  const transportActingUnitId = sendingDesk.unitId;
 
   function saveTransportBooking(booking: TransportBookingSubmission) {
     if (transportSave.pending || !liveMovement || !gate("BOOK_TRANSPORT").allowed) return;
@@ -1078,16 +1075,18 @@ export function PatientNowScreen({
     // Audit A4-9: once every gate is clear the next step is pinned (phone), with Undo on its toast.
     onHandoverReady: () => {
       if (!liveMovement || !gate("HANDOVER_READY").allowed) return;
+      const step = { role: routeRole, movementId: liveMovement.id, ...sendingDesk.acting };
       runStep(
-        { type: "HANDOVER_READY", role: routeRole, now, movementId: liveMovement.id },
+        { type: "HANDOVER_READY", now, ...step },
         {
           success: `Ready to move for ${displayName}`,
           who: displayName,
-          undo: (at) => ({ type: "UNDO_ED_STEP", role: routeRole, now: at, movementId: liveMovement.id }),
+          undo: (at) => ({ type: "UNDO_ED_STEP", now: at, ...step }),
           undone: "Undone: Back as it was",
         },
       );
     },
+    ...(sendingDesk.readyElsewhere ? { onHandoverReady: undefined } : {}),
   };
 
   const callTargets = patientCallTargets({
@@ -1097,6 +1096,7 @@ export function PatientNowScreen({
     wardUnit: stayUnit ?? acceptingUnit,
     acceptingUnit,
     acceptedWard: acceptedWardFor,
+    sender: sendingDesk.label,
     policeNotifiedAt: stayLeaveBed?.absentWithoutLeave?.steps.find((done) => done.step === "police_notified")?.at,
     units,
     now,

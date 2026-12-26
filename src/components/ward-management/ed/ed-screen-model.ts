@@ -2,7 +2,7 @@
 // (fix list 2.5 and 9.6, 15 Oct 2026); `ed-screen.tsx` re-exports the three it always exported.
 import { recordedMovementMedicalClearance } from "../ward-medical-clearance";
 import { queueWaitThresholds } from "@/components/ward-management/coordinator/priority-queue";
-import { transportLeg } from "@/components/ward-management/ward-derivations";
+import { transportLegWord } from "@/components/ward-management/ward-derivations";
 import {
   type DueSoonThresholds,
   formatElapsed,
@@ -547,7 +547,7 @@ export function outstandingItem(movement: Movement): OutstandingItem {
     return { kind: "handover", label: "Handover", detail: "Bed pulled — ready to mark the handover to transport." };
   }
   if (movement.stage === "handover_ready" || movement.stage === "moving") {
-    const leg = transportLeg(movement.transport);
+    const leg = transportLegWord(movement.transport);
     const detail = leg === undefined ? "Not yet requested" : leg;
     return { kind: "transport", label: "Transport", detail };
   }

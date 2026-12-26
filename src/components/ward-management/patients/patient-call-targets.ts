@@ -20,6 +20,7 @@ export function patientCallTargets({
   wardUnit,
   acceptingUnit,
   acceptedWard,
+  sender,
   policeNotifiedAt,
   units,
   now,
@@ -32,6 +33,8 @@ export function patientCallTargets({
   acceptingUnit?: Unit;
   /** An accepted referral whose bed is not pulled yet. */
   acceptedWard?: { referral: Referral; unitName: string };
+  /** The sending desk's words: a ward, an ED or a community team (D-76). */
+  sender: string;
   policeNotifiedAt?: Instant;
   units: readonly Unit[];
   now: Instant;
@@ -45,8 +48,6 @@ export function patientCallTargets({
     acceptedWard && startsAcceptedJourneyAtEd(acceptedWard.referral.source)
       ? allEmergencyDepartments().find((ed) => ed.siteCode === acceptedWard.referral.originSiteCode)
       : undefined;
-  // D-76: a journey from a community team has the team as its sender, not an ED.
-  const sender = movement?.originEdId === undefined && movement ? "Sending community team" : "Sending ED";
   if (mode === "find" || mode === "held") {
     if (originName)
       contacts.push({ name: originName, role: sender === "Sending ED" ? "Sending ED, nurse in charge" : sender });

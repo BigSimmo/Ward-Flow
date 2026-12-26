@@ -66,7 +66,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     title: "Check in at the ward",
     keywords: "arrived delivered handed over drop off dropped destination officer job",
     answer:
-      "Open the job and press Check in, then Record check-in to confirm. The message after it offers Undo until the time shown. The job leaves this desk, and the receiving ward then confirms the arrival.",
+      "Open the job and press Check in. It is recorded straight away. The message after it offers Undo until the time shown. The job leaves this desk, and the receiving ward then confirms the arrival.",
     desks: ["officer"],
     acts: ["PATIENT_ARRIVED"],
     go: "home",
@@ -83,12 +83,7 @@ export const DESK_JOBS: readonly HowTo[] = [
           { sel: '[data-testid^="ward-officer-next-"]', text: "Check in" },
         ],
         title: "Check in",
-        body: "Shows once the patient is collected. If it is greyed, the reason is printed under it.",
-      },
-      {
-        target: confirmButton("Record check-in"),
-        title: "Record check-in",
-        body: "BedChart names the patient and asks you to confirm. Not yet goes back without recording.",
+        body: "Shows once the patient is collected. One tap records the arrival. If it is greyed, the reason is printed under it.",
       },
       {
         target: { sel: '[data-testid="toast"]' },
@@ -106,7 +101,8 @@ export const DESK_JOBS: readonly HowTo[] = [
     id: "officer-undo-step",
     topic: "Transport",
     title: "Undo a job step pressed by mistake",
-    keywords: "undo pressed wrong button step mistake accepted en route collected arrived back officer",
+    keywords:
+      "undo pressed wrong button step mistake accepted en route on the way to collect collected arrived back officer",
     answer:
       "Each step you record shows a message at the foot of the screen with Undo. Press Undo while it shows and the job goes back as it was; its stage in the list says so. After the message has gone, ask the bed coordinator to correct the record.",
     desks: ["officer"],
@@ -136,7 +132,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     title: "Record a diversion",
     keywords: "divert diverted detour redirected another hospital stopped journey officer",
     answer:
-      "Once the patient is collected, open the job and press Divert. Under Why divert, choose why the journey was diverted and where the patient is now, then Record diversion. The job then says Diverted, with the reason and place, and asks nothing more of you.",
+      "Once the patient is collected, open the job and press Divert. Choose why, where the patient is and any new destination, then press Record diversion. The job, the list and the copied handover then say Diverted, with the new destination or Destination not recorded. Add destination or Change destination updates it later.",
     desks: ["officer"],
     acts: ["RECORD_DIVERSION"],
     go: "home",
@@ -158,14 +154,19 @@ export const DESK_JOBS: readonly HowTo[] = [
         body: "Choose where the patient is now.",
       },
       {
+        target: { sel: '[data-testid^="ward-officer-diversion-destination-"]' },
+        title: "New destination",
+        body: "Optional. Choose the hospital, emergency department or ward they are going to now.",
+      },
+      {
         target: { sel: '[data-testid^="ward-officer-record-diversion-"]' },
         title: "Record diversion",
-        body: "Greyed until both are chosen. Cancel closes the form without saving.",
+        body: "Greyed until the reason and where they are now are chosen. Cancel closes the form without saving.",
       },
       {
         target: { sel: '[data-testid^="ward-officer-diverted-"]' },
         title: "Shown on the job",
-        body: "The job then says Diverted, with the reason and place. The coordinator or ward releases the bed.",
+        body: "The job then says Diverted, with the reason, place and new destination. The coordinator or ward releases the bed.",
       },
     ],
   },
@@ -437,7 +438,7 @@ export const DESK_JOBS: readonly HowTo[] = [
       {
         target: { sel: '[aria-labelledby="rd-time"]' },
         title: "Where the time goes",
-        body: "The typical time for each step, with the longest step named.",
+        body: "The typical time for each step. The longest is named once at least 4 of the 5 steps have times.",
       },
       {
         target: { sel: '[aria-labelledby="rd-support"]' },

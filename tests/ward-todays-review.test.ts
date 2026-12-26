@@ -110,6 +110,19 @@ describe("todaysReview", () => {
     expect(repeats).toHaveLength(REPEAT_DECLINE_THRESHOLD);
     const raised = todaysReview(input({ declines: repeats })).todos;
     expect(raised).toEqual([expect.objectContaining({ kind: "repeat-declines", unitId: "u1", count: 3 })]);
+    // R2-29-03: one line a ward, counting every decline today with all its reasons.
+    const withAnother = todaysReview(
+      input({ declines: [decline(D, "u1", NOW - 5, DECLINE_REASONS[1]), ...repeats] }),
+    ).todos;
+    expect(withAnother).toEqual([
+      expect.objectContaining({
+        count: 4,
+        reasons: [
+          { reason: repeats[0]!.decline.reason, count: 3 },
+          { reason: DECLINE_REASONS[1], count: 1 },
+        ],
+      }),
+    ]);
     const mixed = [...repeats.slice(0, 2), decline(D, "u1", NOW - 5, DECLINE_REASONS[1])];
     expect(todaysReview(input({ declines: mixed })).todos).toEqual([]);
   });

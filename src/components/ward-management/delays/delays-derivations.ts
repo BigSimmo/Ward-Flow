@@ -437,7 +437,8 @@ export function lastRecordedActivity(movement: Movement, now: Instant): { at: In
   if (transport?.arrivedAt !== undefined) candidates.push({ at: transport.arrivedAt, what: "transport arrived" });
   if (transport?.collectedAt !== undefined)
     candidates.push({ at: transport.collectedAt, what: "the patient was collected" });
-  if (transport?.enRouteAt !== undefined) candidates.push({ at: transport.enRouteAt, what: "transport left en route" });
+  if (transport?.enRouteAt !== undefined)
+    candidates.push({ at: transport.enRouteAt, what: "transport left to collect" });
   if (transport?.acceptedAt !== undefined)
     candidates.push({ at: transport.acceptedAt, what: "transport accepted the job" });
   if (movement.acceptedAt !== undefined) {

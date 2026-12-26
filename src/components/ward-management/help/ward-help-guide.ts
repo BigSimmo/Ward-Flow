@@ -186,7 +186,7 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
       },
       {
         job: "Move it along",
-        how: "Press Accepted, then En route, Record collected and Check in as each step happens.",
+        how: "Press Accepted, then On the way to collect, Record collected and Check in as each step happens.",
         go: "home",
       },
       {
@@ -194,7 +194,11 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
         how: "If you pressed the wrong step, press Undo on the message straight away.",
         go: "home",
       },
-      { job: "Divert", how: "If the patient must go somewhere else, use Divert and record why.", go: "home" },
+      {
+        job: "Divert",
+        how: "If the patient must go somewhere else, use Divert, record why, and choose the new destination when you know it.",
+        go: "home",
+      },
       { job: "Check the forms", how: "Use Inspect form before you leave.", go: "home" },
     ],
     limits: [

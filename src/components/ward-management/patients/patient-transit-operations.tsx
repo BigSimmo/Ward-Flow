@@ -1,5 +1,6 @@
 "use client";
 
+import { sendingUnitId } from "@/components/ward-management/ward-journey-notice-to";
 import { crewStepFloor } from "@/components/ward-management/ward-entered-late";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import { usePermit } from "@/components/ward-management/shell/use-permit";
@@ -83,7 +84,8 @@ import {
 } from "@/components/ward-management/transport/transport-booking-form";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import { patientIdentityLine, resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-identity-dialog";
+import { ArrivalIdentityDialog, type ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
+import { crewArrivalTime } from "@/components/ward-management/ward-crew-arrival-time";
 import { originName, sourceWardName } from "@/components/ward-management/ward-movement-origin";
 import ph from "../referrals/referral-match-phone.module.css";
 import styles from "./patient-transit-operations.module.css";
@@ -98,7 +100,7 @@ import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
 import { ReleaseCancelControls } from "@/components/ward-management/ward-release-cancel-controls";
 import { useDeskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
-import { calendarDateOf, type Instant } from "@/components/ward-management/ward-clock";
+import { calendarDateOf } from "@/components/ward-management/ward-clock";
 import { pullHoldStatusLine, pullHoldSummary, releasePullReasonsFor } from "@/components/ward-management/ward-bed-hold";
 import { canExtendPullAtStage } from "@/components/ward-management/ward-bed-hold-extension";
 import { historyLineWording } from "@/components/ward-management/ward-history-lines";
@@ -177,11 +179,8 @@ export function PatientTransitOperations({
     routeRole === "ward"
       ? (() => {
           const originUnitId =
-            (movement.referralId
-              ? referrals.find((referral) => referral.id === movement.referralId)?.originUnitId
-              : undefined) ??
-            admissions.find((admission) => admission.id === movement.sourceAdmissionId)?.unitId ??
-            (movement as { originUnitId?: string }).originUnitId;
+            sendingUnitId(movement, admissions) ??
+            referrals.find((referral) => referral.id === movement.referralId)?.originUnitId;
           return originUnitId ? { actingUnitId: originUnitId } : {};
         })()
       : {};
@@ -230,8 +229,14 @@ export function PatientTransitOperations({
   // One raise for Mark ready to move, with the fit to travel reason when one was asked (D-187 item 10).
   const readyHandover = (exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason }) => {
     noteAttempt();
-    const extra = exception && { exception };
-    dispatch({ type: "HANDOVER_READY", role: routeRole, now, movementId: movement.id, ...extra });
+    dispatch({
+      type: "HANDOVER_READY",
+      role: routeRole,
+      now,
+      ...wardSendingActing,
+      movementId: movement.id,
+      ...(exception ? { exception } : {}),
+    });
   };
   // Walk-through WT-11: an arrival with nothing open still checks the name and UMRN first.
   const [arrivalDialog, setArrivalDialog] = useState<"exception" | "identity" | null>(null);
@@ -239,7 +244,7 @@ export function PatientTransitOperations({
   // time of an arrival done on paper during a recorded outage (D-339 item 3).
   const recordArrival = (
     destinationId: string,
-    extra: { exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason }; happenedAt?: Instant },
+    extra: { exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason } } & ArrivalTimes,
   ) => {
     setArrivalDialog(null);
     noteAttempt();
@@ -362,6 +367,7 @@ export function PatientTransitOperations({
     activeJob &&
     job.collectedAt === undefined &&
     job.arrivedAt === undefined &&
+    movement.sendingWardLeftAt === undefined &&
     (routeRole === "coordinator" || routeRole === "ed");
   // Reasons a correction button is unavailable. The buttons stay focusable (aria-disabled, not native
   // disabled) and point at these reasons so keyboard and screen-reader users hear why.
@@ -1124,7 +1130,7 @@ export function PatientTransitOperations({
                   dispatch({ type: "TRANSPORT_EN_ROUTE", role: routeRole, now, movementId: movement.id, ...lateTime });
                 }}
               >
-                Mark en route
+                On the way to collect
               </button>
               <button
                 type="button"
@@ -1221,6 +1227,7 @@ export function PatientTransitOperations({
                   comingFrom={sourceWardName(movement, admissions, units) ?? originName(movement)}
                   onClose={() => setArrivalDialog(null)}
                   enteredLate={movement}
+                  crewArrivedAt={crewArrivalTime(movement)}
                   onConfirm={(late) => recordArrival(destination.id, late)}
                   testId="ward-patient-arrival-identity"
                 />

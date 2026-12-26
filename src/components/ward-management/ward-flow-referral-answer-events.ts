@@ -1,3 +1,4 @@
+import { journeySenderNoticeTo } from "@/components/ward-management/ward-journey-notice-to";
 import { referrerAnswerSentence } from "./ward-referral-addressee";
 import { numberedBedPlacementRefusal } from "./ward-bed-numbers";
 import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
@@ -7,6 +8,8 @@ import { alternativeListPosition, alternativesConsideredError } from "./referral
 import { type AuditDecision, finiteInstant } from "./ward-audit";
 import { ED_ARRIVAL_FUTURE_REFUSAL } from "./ward-ed-arrival-time";
 import { acceptedWardArm, reopenedWardArm } from "./referrals/referral-arm-reopen";
+import { isWardTransferJourney } from "./ward-left-on-transfer";
+import { endedTransferJourney, startTransferJourney, transferSendingStay } from "./ward-transfer-journey";
 import { stepBackReasonLabels } from "./ward-model-vocabulary";
 import { GENDER_PLACEMENT_REASONS, GENDER_PLACEMENT_REFUSAL } from "@/components/ward-management/ward-change-reasons";
 import { type Instant } from "@/components/ward-management/ward-clock";
@@ -256,7 +259,7 @@ export function reduceReferralAnswerEvent(
           event.now,
           state.notices.length,
           "accepted_in_principle",
-          { role: "ed", placeId: movement.originEdId },
+          journeySenderNoticeTo(movement, state.admissions),
           { movementId: movement.id, unitId: event.unitId },
           `${acceptedUnit.name} has accepted ${movement.id} in principle.`,
         ),
@@ -329,7 +332,7 @@ export function reduceReferralAnswerEvent(
             event.now,
             state.notices.length,
             "referral_waitlisted",
-            { role: "ed", placeId: movement.originEdId },
+            journeySenderNoticeTo(movement, state.admissions),
             { movementId: movement.id, unitId: event.unitId },
             `${unitName(state, event.unitId)} waitlisted ${movement.id} (no bed yet).`,
           ),
@@ -387,7 +390,7 @@ export function reduceReferralAnswerEvent(
           event.now,
           state.notices.length,
           "referral_declined",
-          { role: "ed", placeId: movement.originEdId },
+          journeySenderNoticeTo(movement, state.admissions),
           { movementId: movement.id, unitId: event.unitId },
           `${unitName(state, event.unitId)} declined ${movement.id} (${reason.replace(/_/g, " ")}).`,
         ),
@@ -773,7 +776,12 @@ export function reduceReferralAnswerEvent(
       if (!arm || arm.destination.kind !== "psychiatric_ward" || arm.withdrawnAt !== undefined)
         return reject(state, event, "This ward needs a current accepted referral before pulling a bed");
       if (
-        state.movements.some((m) => m.referralId === referral.id) ||
+        state.movements.some(
+          (m) =>
+            m.referralId === referral.id &&
+            // PJ-02: a transfer whose bed pull was released waits on its referral again.
+            !(m.closure?.outcome === "did_not_proceed" && isWardTransferJourney(m, state.referrals)),
+        ) ||
         state.admissions.some(
           (a) =>
             a.referralId === referral.id && (a.state === "pulled" || a.state === "occupied" || a.state === "departed"),
@@ -809,14 +817,22 @@ export function reduceReferralAnswerEvent(
         state,
       );
       if (suitability.refusal) return reject(state, event, suitability.refusal);
-      decision.outcome = "accepted";
-      decision.reasonCode = "none";
-      return replaceReferral(state, referral.id, {
+      let held = replaceReferral(state, referral.id, {
         ...referral,
         destinations: referral.destinations.map((candidate) =>
           candidate === arm ? { ...arm, heldBedNumber: event.bedNumber } : candidate,
         ),
       });
+      // PJ-02: a ward's transfer gets its journey with the bed, so transport, leaving and check in follow.
+      const stay = transferSendingStay(state, referral);
+      if (stay) {
+        const started = startTransferJourney(held, { referral, arm, stay, unit, event }, helpers);
+        if (typeof started === "string") return reject(state, event, started);
+        held = started;
+      }
+      decision.outcome = "accepted";
+      decision.reasonCode = "none";
+      return held;
     }
 
     case "RELEASE_REFERRAL_BED": {
@@ -1441,7 +1457,24 @@ export function reduceReferralAnswerEvent(
       }
       const arm = acceptedWardArm(referral.destinations);
       if (!arm) return reject(state, event, "No ward has accepted this referral, so there is nothing to take back");
-      if (state.movements.some((movement) => movement.referralId === referral.id && movement.closure === undefined)) {
+      const journey = state.movements.find((row) => row.referralId === referral.id && row.closure === undefined);
+      // PJ-02 keeps D-334: a transfer with a bed pulled is taken back here too, through that journey's
+      // own checks (a booked job is cancelled first; a patient on the way is refused).
+      if (journey && isWardTransferJourney(journey, state.referrals)) {
+        const next = helpers.reduceNested(state, {
+          type: "WITHDRAW_ACCEPTANCE",
+          role: event.role,
+          now: event.now,
+          movementId: journey.id,
+          reason: event.reason,
+        });
+        const refusal = next.rejections.at(-1);
+        if (refusal !== undefined && refusal !== state.rejections.at(-1)) return reject(state, event, refusal.reason);
+        decision.outcome = "accepted";
+        decision.reasonCode = "none";
+        return next;
+      }
+      if (journey) {
         return reject(state, event, "This referral has a bed journey; withdraw the acceptance on that journey");
       }
       if (
@@ -1631,6 +1664,10 @@ export function reduceReferralAnswerEvent(
             unitId: withdrawnUnitId,
           },
         ],
+        // PJ-02: a transfer's journey ends with its bed; the reopened referral carries on alone.
+        ...(holdsBed && isWardTransferJourney(movement, state.referrals)
+          ? endedTransferJourney(event.now, "The ward's acceptance was withdrawn")
+          : {}),
       };
       const next = replaceMovement(released, movement.id, updatedMovement);
       const reasonText = event.reason.replace(/_/g, " ");
@@ -1653,12 +1690,7 @@ export function reduceReferralAnswerEvent(
             event.now,
             state.notices.length + 1,
             "bed_pull_released",
-            movement.sourceAdmissionId !== undefined
-              ? {
-                  role: "ward",
-                  placeId: state.admissions.find((stay) => stay.id === movement.sourceAdmissionId)?.unitId,
-                }
-              : { role: "ed", placeId: movement.originEdId },
+            journeySenderNoticeTo(movement, state.admissions),
             { movementId: movement.id, unitId: withdrawnUnitId },
             `The coordinator withdrew ${withdrawnUnitId === undefined ? "the ward" : unitName(state, withdrawnUnitId)}'s acceptance of ${movement.id} and released the bed pulled for them (${reasonText}).`,
           ),

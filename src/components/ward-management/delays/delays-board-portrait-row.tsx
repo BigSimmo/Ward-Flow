@@ -1,3 +1,4 @@
+import { waitPlaceWords } from "@/components/ward-management/ward-movement-origin";
 import type { PortraitGroup } from "@/components/wf";
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import type { usePatientOf } from "@/components/ward-management/ward-patient-name";
@@ -41,11 +42,11 @@ export function waitingPortraitRow(
     figure:
       row.sinceReferral !== undefined ? (
         <>
-          <span className={polish.figLine}>{waitText(row, " in ED")}</span>
+          <span className={polish.figLine}>{waitText(row, ` ${waitPlaceWords(row.movement)}`)}</span>
           <span className={polish.figLine}>{`${splitDuration(row.sinceReferral)} since referral`}</span>
         </>
       ) : (
-        waitText(row, " in ED")
+        waitText(row, ` ${waitPlaceWords(row.movement)}`)
       ),
     figureNote: phoneUpdate(row),
     tone: waitTone(row.waited),

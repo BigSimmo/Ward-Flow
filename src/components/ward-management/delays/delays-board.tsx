@@ -6,6 +6,7 @@
  * one tap away on the list head, and graphs under it (simplification mock-up, 26 Nov 2026).
  * Figures come from `delays-board-model.ts`; the one write is Escalate, which the screen dispatches.
  */
+import { waitPlaceWords } from "@/components/ward-management/ward-movement-origin";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { CoordinatorFootMenu } from "./delays-board-foot";
 import { edById } from "@/components/ward-management/ward-sites";
@@ -613,7 +614,7 @@ export function DelaysBoard({
                   status line under the name (the cell below), so the figure keeps its column. */}
               {row.arrivalNotRecorded ? null : (
                 <span className={styles.lg} data-inline={row.sinceReferral === undefined ? undefined : "true"}>
-                  {" in ED"}
+                  {` ${waitPlaceWords(movement)}`}
                 </span>
               )}
             </span>

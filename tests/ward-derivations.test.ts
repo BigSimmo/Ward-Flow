@@ -477,7 +477,7 @@ describe("transportLeg", () => {
   // two of its seven outputs embed the provider name instead of a leg name. transportLeg
   // exists to give that caller a value that is always exactly one of the five capitalised leg
   // names, or a distinct "Cancelled"/absent value, never prose. The real fixture only exercises
-  // "Accepted" and "En route" (all 8 transport jobs carry acceptedAt; 6 of those also carry
+  // "Accepted" and "On the way to collect" (all 8 transport jobs carry acceptedAt; 6 of those also carry
   // enRouteAt), so every case here is built directly rather than pulled from wardMovements —
   // otherwise this test would silently prove far less than its name claims.
 
@@ -494,7 +494,9 @@ describe("transportLeg", () => {
   });
 
   it("returns En route once enRouteAt is stamped", () => {
-    expect(transportLeg(transportJob({ acceptedAt: NOW_ANCHOR - 20, enRouteAt: NOW_ANCHOR - 10 }))).toBe("En route");
+    expect(transportLeg(transportJob({ acceptedAt: NOW_ANCHOR - 20, enRouteAt: NOW_ANCHOR - 10 }))).toBe(
+      "On the way to collect",
+    );
   });
 
   it("returns Collected once collectedAt is stamped", () => {

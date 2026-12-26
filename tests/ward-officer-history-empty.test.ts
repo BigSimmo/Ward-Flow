@@ -25,6 +25,6 @@ describe("the officer desk's empty Arrived today list says why it is empty", () 
   it("tells the officer that arrived jobs leave the desk, and keeps the full-access words", () => {
     expect(deliveredEmptyWords(true).title).toBe("Arrived jobs leave this desk.");
     expect(deliveredEmptyWords(true).title).not.toMatch(/Nothing delivered/u);
-    expect(deliveredEmptyWords(false)).toEqual({ title: "Nothing delivered yet today." });
+    expect(deliveredEmptyWords(false)).toEqual({ title: "Nothing delivered since 7:00 am." });
   });
 });

@@ -86,12 +86,12 @@ describe("officer screen KPI captions match their populations", () => {
     );
 
     // Transport page A (9 Oct 2026): the accepted-not-collected population is split across two
-    // hero highlights, "Crew to send" (accepted, crew not yet sent) and "En route". Together
+    // hero highlights, "Crew to send" (accepted, crew not yet sent) and "On the way to collect". Together
     // they must still count those jobs only.
     // Before the 16 Sept fix the value was 8 (every open job, including WF-005/WF-015 which nobody
     // has yet collected) — a number the caption beside it did not cover.
     // 2 → 5: the 17 Sept sample-data addition, WF-021/WF-025/WF-030 (accepted-only).
-    expect(heroCount("Crew to send") + heroCount("En route")).toBe(5);
+    expect(heroCount("Crew to send") + heroCount("On the way to collect")).toBe(5);
   });
 
   it("renders the not-yet-accepted count as those jobs only, not every not-yet-collected job", () => {

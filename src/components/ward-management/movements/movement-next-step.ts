@@ -49,7 +49,11 @@ export function movementNextStep(movement: Movement): MovementNextStep | null {
       // WF-J04 (Josh, 8 Nov 2026): with no transport needed the ward records arrival straight from pulled.
       return transportNeedState(movement) === "not_needed"
         ? { label: "Arrival", owner: "Receiving ward", kind: "wait" }
-        : { label: "Handover", owner: movement.originCommunity?.teamName ?? "ED team", kind: "wait" };
+        : {
+            label: "Handover",
+            owner: movement.originUnitId ? "Sending ward" : (movement.originCommunity?.teamName ?? "ED team"),
+            kind: "wait",
+          };
     case "handover_ready": {
       const leg = transportLeg(movement.transport);
       if (leg === undefined) {
@@ -58,12 +62,15 @@ export function movementNextStep(movement: Movement): MovementNextStep | null {
           : { label: "Record transport booking", owner: "ED or ward", kind: "wait" };
       }
       if (leg === "Requested") return { label: "Transport accept", owner: movement.transport!.provider, kind: "wait" };
-      if (leg === "Accepted") return { label: "Crew en route", owner: "Transport", kind: "wait" };
-      if (leg === "En route") return { label: "Collect", owner: "Transport", kind: "wait" };
+      if (leg === "Accepted") return { label: "On the way to collect", owner: "Transport", kind: "wait" };
+      if (leg === "On the way to collect") return { label: "Collect", owner: "Transport", kind: "wait" };
       if (leg === "Cancelled") return { label: "Rebook transport", owner: "ED or ward", kind: "wait" };
       return { label: "Arrival", owner: "Receiving ward", kind: "wait" };
     }
     case "moving":
+      // FE-02: a diverted person is not coming to the ward, so nobody waits to check them in.
+      if (movement.transport?.diversion)
+        return { label: "Release pulled bed", owner: "Coordinator or ward", kind: "wait" };
       return { label: "Check in", owner: "Receiving ward", kind: "wait" };
     case "arrived":
       return null;
