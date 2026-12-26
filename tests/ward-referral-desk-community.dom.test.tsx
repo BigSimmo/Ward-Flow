@@ -18,12 +18,13 @@ vi.mock("next/link", () => ({
 
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
 import { ReferralBoard } from "@/components/ward-management/referrals/referral-board";
+import { ReferralTeamUpdates } from "@/components/ward-management/referrals/referral-team-updates";
 import { TEAM_REFERRAL_IDS } from "@/components/ward-management/community/team-2026/team-referral-count";
 import { DecidedSection } from "@/components/ward-management/referrals/referral-board-sections";
 import { WardAccessScope } from "@/components/ward-management/shell/ward-access";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
-import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
+import { WardFlowContext, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { scopeWardFlowState } from "@/components/ward-management/ward-access-state";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -300,5 +301,89 @@ describe("the community clinician's decided list", () => {
     );
     expect(screen.getByTestId("ward-referral-board-decided-note")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Show \d+ more$/ })).toBeNull();
+  });
+});
+
+describe("the page a community team's phone alert opens (Q72, D-685)", () => {
+  const TEAM = "Midland Community Team";
+  const UNIT = SEED.units[0]!;
+  const OTHER_UNIT = SEED.units[1]!;
+
+  function withUpdates() {
+    const own = SEED.patients.find((patient) => patient.catchmentCommunityTeam === TEAM)!;
+    const other = SEED.patients.find(
+      (patient) => patient.catchmentCommunityTeam && patient.catchmentCommunityTeam !== TEAM,
+    )!;
+    const sent = SEED.referrals.find((referral) => referral.source === "community")!;
+    const stay = SEED.admissions.find((admission) => admission.state === "occupied")!;
+    const [line] = sent.destinations;
+    const base = { ...stay, referralId: null, movementId: null };
+    return {
+      own,
+      other,
+      state: {
+        ...SEED,
+        movements: SEED.movements.filter((movement) => movement.referralId !== sent.id),
+        referrals: [
+          {
+            ...sent,
+            sendingTeamName: TEAM,
+            destinations: [
+              {
+                ...line!,
+                destination: {
+                  kind: "psychiatric_ward" as const,
+                  unitId: UNIT.id,
+                  sex: "Female" as const,
+                  gender: "Female" as const,
+                  secureBedNeeded: false,
+                  involuntaryBedNeeded: false,
+                  highAcuityNursingNeeded: false,
+                },
+                state: "declined" as const,
+                declineReason: "no_suitable_bed" as const,
+                decidedAt: NOW_ANCHOR - 5,
+              },
+            ],
+          },
+        ],
+        admissions: [
+          { ...base, id: "AD-T1", unitId: UNIT.id, patientId: own.id, arrivedAt: NOW_ANCHOR - 30, leftAt: null },
+          {
+            ...base,
+            id: "AD-T2",
+            unitId: OTHER_UNIT.id,
+            patientId: own.id,
+            state: "departed" as const,
+            arrivedAt: NOW_ANCHOR - 9000,
+            leftAt: NOW_ANCHOR - 60,
+          },
+          { ...base, id: "AD-T3", unitId: UNIT.id, patientId: other.id, arrivedAt: NOW_ANCHOR - 10, leftAt: null },
+        ],
+      } as typeof SEED,
+    };
+  }
+
+  it("lists the answered referral, the admission and the discharge, newest first, for this team only", () => {
+    const { own, other, state } = withUpdates();
+    const scoped = scopeWardFlowState(state, teamDesk(TEAM), { now: NOW_ANCHOR, places: wardPlaceLookup(state.units) });
+    const onSelect = vi.fn();
+    render(
+      <WardFlowContext.Provider value={{ ...scoped.state, dispatch: vi.fn() } as never}>
+        <ReferralTeamUpdates now={NOW_ANCHOR} onSelect={onSelect} />
+      </WardFlowContext.Provider>,
+    );
+    const rows = screen.getAllByTestId("ward-referral-team-update");
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveTextContent(`Declined by ${UNIT.name}`);
+    expect(rows[1]).toHaveTextContent(`Admitted to ${UNIT.name}`);
+    expect(rows[2]).toHaveTextContent(`Left ${OTHER_UNIT.name}`);
+    expect(rows[1]).toHaveTextContent(own.umrn);
+    const list = screen.getByTestId("ward-referral-team-updates");
+    expect(list).not.toHaveTextContent(other.umrn);
+    expect(list).not.toHaveTextContent(/no suitable bed/i);
+    fireEvent.click(within(rows[0]!).getByRole("button"));
+    expect(onSelect).toHaveBeenCalledWith(state.referrals[0]!.id);
+    expect(within(rows[1]!).queryByRole("button")).toBeNull();
   });
 });

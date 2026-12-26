@@ -145,6 +145,8 @@ export function isActNowRow(alert) {
 }
 
 export const OFFICER_PATH = "/bedchart/transport/officer";
+/** Q72 (D-685): a team update opens Referrals, which lists it; the path names no team. */
+export const REFERRALS_PATH = "/bedchart/referrals";
 
 /**
  * The notification for a batch of new items. Reads only `{ site, kind, ended }` per item, so no
@@ -173,8 +175,8 @@ export function pushPayload(alerts, waiting) {
   if (kinds.size === 1 && kinds.has("community"))
     return {
       title: `BedChart: ${count} ${count === 1 ? "update" : "updates"} for your team`,
-      body: "A referral answered, or a client admitted or discharged. Open Alerts to review. Synthetic demo data.",
-      url: ALERTS_PATH,
+      body: "A referral answered, or a client admitted or discharged. Open Referrals to review. Synthetic demo data.",
+      url: REFERRALS_PATH,
       tag: "ward-flow-team",
     };
   // D-329 item 3: a Pull now just sent. Count only; no ward, patient or bed is named.

@@ -37,7 +37,8 @@ const PUSH_TITLES = [
 const PUSH_BODIES = [
   new RegExp(`^${PUSH_WHERE}\\. Open (?:Alerts|Transport jobs) to review\\. Synthetic demo data\\.$`),
   /^Open Alerts to answer\. Synthetic demo data\.$/,
-  /^A referral answered, or a client admitted or discharged\. Open Alerts to review\. Synthetic demo data\.$/,
+  // Q72 (D-685): Referrals now; the older "Open Alerts" words stay accepted until every server is updated.
+  /^A referral answered, or a client admitted or discharged\. Open (?:Referrals|Alerts) to review\. Synthetic demo data\.$/,
 ];
 // One notification slot per kind, as pushPayload tags them: act-now rows (the default), an
 // officer's transport jobs and a community team's updates.
