@@ -51,6 +51,7 @@ const FILTER_PARAMS = new Set([
   "quiet",
   "scope",
   "service",
+  "shape",
   "shift",
   "show",
   "site",

@@ -126,6 +126,7 @@ import {
 export { causeOf, inServiceSuffix } from "./movements-screen-helpers";
 
 const MOVEMENT_BOARD_TABS = ["every", "resolved"] as const;
+const SHAPE_TABS = ["waiting", "resolved"] as const;
 const MOVEMENT_ORDERS = ["stands", "cause", "transport", "wait"] as const;
 const MOVEMENT_MARKS = ["tier1", "past", "over"] as const;
 /** Rows an open phone group shows before its "Show N more" row (the about-eight list rule). */
@@ -257,9 +258,11 @@ export function MovementsScreen() {
     order: returned?.order === "stands" ? undefined : returned?.order,
     mark: returned?.highlight,
     status: returned?.stageFilter,
+    shape: returned?.shapeTab === "resolved" ? returned.shapeTab : undefined,
   });
   const [order, setOrder] = useAddressFilter<MovementsPlace["order"]>("order", MOVEMENT_ORDERS, "stands");
-  const [shapeTab, setShapeTab] = useState<MovementsPlace["shapeTab"]>(returned?.shapeTab ?? "waiting");
+  // R2-25-01: the Shape of the day tab, a fixed word in the address like the list tab above it.
+  const [shapeTab, setShapeTab] = useAddressTab("shape", SHAPE_TABS, "waiting");
   // Phone (v10): the timeline, corridors and transport panels open as sheets from nav cards.
   const isPhone = useIsPhone();
   const printing = usePrinting();

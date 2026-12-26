@@ -1,5 +1,6 @@
 "use client";
 
+import { wardAskedAt } from "@/components/ward-management/movement-referral-time";
 import { WardRangTick } from "@/components/ward-management/ward-rang-tick";
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { HOME_REGION_NOT_RECORDED, REFERRED_BY_LABELS } from "@/components/ward-management/ward-model";
@@ -121,7 +122,7 @@ import { referenceDistance } from "@/components/ward-management/reference/ward-r
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { CandidateFit, CandidateItem } from "@/components/ward-management/coordinator/shortlist-candidate-fit";
 import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
-import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel, waitPlaceWords } from "@/components/ward-management/ward-movement-origin";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import { openWardHelp } from "@/components/ward-management/help/ward-help-events";
 
@@ -274,7 +275,7 @@ function legalFormLine(movement: Movement, now: Instant, dayZero: Date | undefin
     // States what the record holds, never what the Act requires (tests/ward-legal-figure-guard.test.ts).
     // Item 2c (D-296): no recorded ED arrival says so, never a wait counted from the raise time.
     if (edWaitStart(movement) === undefined) return `${formCode} · no end time recorded (${ED_ARRIVAL_NOT_RECORDED})`;
-    return `${formCode} · no end time recorded (${elapsedLabel(movement, now)} in ED)`;
+    return `${formCode} · no end time recorded (${elapsedLabel(movement, now)} ${waitPlaceWords(movement)})`;
   }
   // Legal times only as typed (Josh, 31 Oct 2026, replacing D-71 item 5): "Form 4C (Transfer order)
   // · ends 15:42 as typed", never "due in 2h" or "passed its deadline 1h ago".
@@ -719,6 +720,7 @@ export function ShortlistPanel({
    * failure the rest of this panel already holds to.
    */
   const referral = referralForMovement(movement, referrals);
+  const askedAt = wardAskedAt(movement, referral);
   // R2-43-3 (card 23): with no suburb on a referral, the one on the patient record is shown.
   const suburbLabel =
     referral?.suburb.kind === "named"
@@ -1544,7 +1546,7 @@ export function ShortlistPanel({
             data-testid="ward-shortlist-wait-line"
           >
             {overTarget ? <StatusGlyph tone="danger" size={9} /> : null}
-            {`Waiting ${waitedText} (target ${targetHoursText(targetMinutes)})${tierWait.recorded ? "" : ` · ${REFERRAL_TIME_NOT_RECORDED}`}`}
+            {`Waiting ${waitedText} (target ${targetHoursText(targetMinutes)})${tierWait.recorded || askedAt !== undefined || movement.originUnitId !== undefined ? "" : ` · ${REFERRAL_TIME_NOT_RECORDED}`}`}
             {overTarget ? <span className={shortlistStyles.waitOverdue}>· overdue</span> : null}
           </p>
         </div>

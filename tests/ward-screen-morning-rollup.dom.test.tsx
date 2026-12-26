@@ -203,4 +203,23 @@ describe("WardScreen 09:30 Morning Rollup & Notification Center", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close notices" }));
     expect(screen.queryByTestId("ward-notification-center")).not.toBeInTheDocument();
   });
+
+  it.each([
+    ["morning", OVERDUE_NOW, true],
+    ["evening", 16 * 60, false],
+    ["night", 23 * 60, false],
+  ] as const)(
+    "lists missed morning numbers in Notices on the %s shift: only the shift that owes them (REG-89)",
+    async (_shift, now, listed) => {
+      render(
+        <WardFlowProvider initialNow={now}>
+          <WardScreen unitId={UNIT_ID} />
+        </WardFlowProvider>,
+      );
+      fireEvent.click(screen.getAllByTestId("ward-hero-more")[0]!);
+      fireEvent.click(await screen.findByRole("menuitem", { name: /^Notices/ }));
+      expect(screen.getByTestId("ward-notification-center")).toBeInTheDocument();
+      expect(screen.queryAllByTestId("ward-census-overdue")).toHaveLength(listed ? 1 : 0);
+    },
+  );
 });

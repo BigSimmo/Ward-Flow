@@ -14,11 +14,8 @@ import { currentLegalPosition } from "@/components/ward-management/ward-legal-fo
 import { legalFormOrdered } from "@/components/ward-management/legal-forms/legal-forms-derivations";
 import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { observationSummary } from "@/components/ward-management/ward-observation";
-import {
-  latestOutage,
-  bedsConfirmedSinceOutage,
-  type OutageWindowRecord,
-} from "@/components/ward-management/ward-outage-records";
+import { latestOutage, type OutageWindowRecord } from "@/components/ward-management/ward-outage-records";
+import { type OutageEntryRecord, wardCaughtUp } from "@/components/ward-management/ward-outage-catch-up";
 import type { BedListRow } from "@/components/ward-management/ward-bed-list-rows";
 
 /**
@@ -116,7 +113,7 @@ export type DowntimePack = {
   offline?: { lastSyncAt: Instant | null };
   /**
    * R2-50-05: the last recorded outage (typed by the coordinator, D-135) and the desk's own wards that
-   * had not confirmed their beds since it when the pack was taken, so facts from before the outage are
+   * had not caught up since it (beds confirmed and every paper check answered, D-601 item 3) when the pack was taken, so facts from before the outage are
    * never read as current. A desk with no wards of its own (an ED) has nobody to catch up, so its pack
    * always names the outage, with `notCaughtUp` empty. Absent when no outage is recorded or every ward
    * has caught up.
@@ -147,6 +144,8 @@ export type DowntimePackInput = {
   bedList?: (unit: Unit) => BedListRow[];
   /** The recorded outages, so the pack can say which wards have not caught up (R2-50-05). */
   outageWindows?: readonly OutageWindowRecord[];
+  /** Each ward's Entered or None since an outage, so a ward stays named until it has answered them all. */
+  outageEntries?: readonly OutageEntryRecord[];
 };
 
 /** "Armadale ED", one line in a printed row; the full name only when no short name exists. */
@@ -213,7 +212,7 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
   const outage = latestOutage(input.outageWindows, now);
   const notCaughtUp = outage
     ? bedUnits
-        .filter((unit) => !bedsConfirmedSinceOutage(unit, outage))
+        .filter((unit) => !wardCaughtUp(unit, outage, input.outageEntries))
         .map((unit) => unit.name)
         .sort()
     : [];

@@ -1255,7 +1255,8 @@ function DirectoryRow({
       ? `${SERVICE_META[entry.service].name} · ${entry.groupTitle}`
       : entry.siteCode
         ? SERVICE_META[entry.service].name
-        : entry.place
+        : // REG-49: the service is said in full, never as NMHS or WACHS alone.
+          [...new Set([SERVICE_META[entry.service].name, entry.place])].join(" · ")
     : isWardRow(entry)
       ? entry.place
       : entry.section === "statewide"
@@ -1282,7 +1283,6 @@ function DirectoryRow({
         <button type="button" className={styles.roleButton} onClick={() => actions.onPick(entry.id)}>
           <span className={styles.roleCell}>
             <b>
-              {byRole ? <ServiceTag service={entry.service} /> : null}
               <span className={styles.truncate}>{name}</span>
             </b>
             <span>{sub}</span>

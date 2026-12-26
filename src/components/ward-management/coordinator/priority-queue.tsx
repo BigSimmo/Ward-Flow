@@ -1,5 +1,6 @@
 "use client";
 
+import { wardAskedAt } from "@/components/ward-management/movement-referral-time";
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 
 import Link from "next/link";
@@ -61,7 +62,7 @@ import styles from "./home.module.css";
 import flowStyles from "./home-flow.module.css";
 
 import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel, waitPlaceWords } from "@/components/ward-management/ward-movement-origin";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 /** "Offered to BTY Adult Secure", or "Offered to 2 wards". */
 function offeredToLabel(unitIds: readonly string[], units: readonly { id: string; name: string }[]): string {
@@ -197,6 +198,7 @@ export function PriorityQueue({
     "plannedAdmissions",
     "dayZero",
   );
+  const linked = useOptionalWardFlowSelect("referrals");
   const cldEnabled = useWardFeatureFlag("top25-criteria-led-discharge");
   const turnaroundLabel = (preference: TurnaroundPriority | undefined) => {
     const live = turnaroundState && liveTurnaroundPreference(turnaroundState, preference, now, cldEnabled);
@@ -229,6 +231,11 @@ export function PriorityQueue({
     // the Referrals board does, so the row never restarts at a later journey start. With no referral
     // time recorded the row shows its time in ED, labelled, and no tier marker.
     const tierWait = tierWaitFromReferral(movement, now);
+    // REG-136: said when the journey has no time but its referral does. The wait order is unchanged.
+    const askedAt = wardAskedAt(
+      movement,
+      linked?.referrals.find((referral) => referral.id === movement.referralId),
+    );
     // One wait start for the figure and the order (`queueOrder` sorts on `queueWaitStartedAt` too).
     const waitedMinutes = Math.max(0, now - queueWaitStartedAt(movement));
     const level = !tierWait.recorded ? null : tierWait.overdue ? "over" : tierWait.dueSoon ? "soon" : null;
@@ -364,9 +371,7 @@ export function PriorityQueue({
               <span className={styles.queueMark} data-testid={`ward-queue-offered-${movement.id}`}>
                 <StatusGlyph tone="info" size={9} />
                 {offeredToLabel(movement.referredUnitIds, units)}
-                {movement.referredAt === undefined
-                  ? ""
-                  : ` · waiting ${durMinutes(Math.max(0, now - movement.referredAt))}`}
+                {askedAt === undefined ? "" : ` · waiting ${durMinutes(Math.max(0, now - askedAt))}`}
               </span>
             ) : null}
             {arrival ? (
@@ -421,7 +426,13 @@ export function PriorityQueue({
           />
           {tierWait.recorded ? null : (
             <span className={styles.queueWord} data-testid={`ward-queue-no-referral-time-${movement.id}`}>
-              in ED · {REFERRAL_TIME_NOT_RECORDED}
+              {/* PJ-02: a transfer or return starts at a ward, so it is never "in ED". */}
+              {waitPlaceWords(movement)}
+              {askedAt !== undefined
+                ? ` · referred ${formatInstantWithDay(askedAt, now)}`
+                : movement.originUnitId === undefined
+                  ? ` · ${REFERRAL_TIME_NOT_RECORDED}`
+                  : null}
             </span>
           )}
           {/* One line (Home and Activity design, 31 Oct 2026): the wait, then the status glyph;

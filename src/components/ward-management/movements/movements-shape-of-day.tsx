@@ -7,7 +7,7 @@ import { ChartColumn, CircleCheck } from "lucide-react";
 import { StatusGlyph } from "@/components/wf";
 import sh from "./movements-shape-of-day.module.css";
 import { inEdWaitText, minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
-import { startTransition, useId, useRef, type Dispatch, type KeyboardEvent, type SetStateAction } from "react";
+import { startTransition, useId, useRef, type KeyboardEvent } from "react";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
@@ -48,7 +48,7 @@ export function ShapeOfTheDay({
   openMovements: Movement[];
   patients: Patient[];
   referrals: Referral[];
-  setShapeTab: Dispatch<SetStateAction<ShapeTab>>;
+  setShapeTab: (next: ShapeTab) => void;
   shapeTab: ShapeTab;
   unacceptedTransport: Movement[];
   units: Unit[];

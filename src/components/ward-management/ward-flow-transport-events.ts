@@ -47,6 +47,8 @@ import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-managemen
 import { crewArrivalTime } from "./ward-crew-arrival-time";
 import { arrivalFloor, enteredLateRefusal, happenedAtOr } from "./ward-entered-late";
 import { sendingDeskOf } from "./ward-sending-desk";
+import { edById } from "./ward-sites";
+import type { WardFlowRole } from "./ward-flow-roles";
 
 /**
  * Handover, transport and arrival: `reduceClinicalEvent`'s cases for these events, moved here
@@ -82,6 +84,11 @@ function heldBedAuthorisationRefusal(state: WardFlowState, movement: Movement): 
   const unit = state.units.find((candidate) => candidate.id === movement.acceptedUnitId);
   if (unit === undefined || !authorisationBlocksPlacement(unit)) return null;
   return heldUnitAuthorisationRefusal(state, movement);
+}
+
+/** PJ-05: the desk that stopped a transport, named for the desk that sent the person. */
+function stoppedByDesk(role: WardFlowRole, originEdId: string | undefined): string {
+  return role === "ed" ? (edById(originEdId)?.name ?? "The emergency department") : "The coordinator";
 }
 
 /** The ward a ward-sent referral came from, for a journey that names no sending stay. */
@@ -1417,7 +1424,7 @@ export function reduceTransportEvent(
               "transport_stopped_referrer",
               sender,
               { movementId: movement.id },
-              `The coordinator stopped the transport for ${movement.id} (${event.reason}). Where the patient is now: ${event.whereabouts}.`,
+              `${stoppedByDesk(event.role, movement.originEdId)} stopped the transport for ${movement.id} (${event.reason}). Where the patient is now: ${event.whereabouts}.`,
             ),
           );
       }
