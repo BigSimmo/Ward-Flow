@@ -69,7 +69,9 @@ export function WhyNotLeavingPicker({
   const items = whyNotLeavingChoicesFor(can).map(({ word }) => ({ id: word, label: word }));
   const value = answer.length === 1 && items.some((item) => item.id === answer[0]) ? answer[0] : "";
   const since = admission?.clinicallyReadySince;
-  const ready = since != null;
+  // FE-06: the clinically ready record belongs to the desks that may write the long-stay reason. A
+  // site bed manager saves or clears the hold-up alone, so it is never asked for a delay reason.
+  const ready = since != null && can.barrier;
   const delayItems = items.filter((item) => (DELAYED_DISCHARGE_REASONS as readonly string[]).includes(item.id));
   const delayValue = admission?.delayedDischargeReason ?? "";
   const shown = open && (can.barrier || can.blocker);
@@ -116,7 +118,7 @@ export function WhyNotLeavingPicker({
       if (writes.blocker !== undefined && blockerSave.submit) onSetBarrier?.(admissionId, writes.barrier, true);
       else onSetBarrier?.(admissionId, writes.barrier);
     }
-    if (admission && boardTools && since != null && reason && reason !== admission.delayedDischargeReason) {
+    if (admission && boardTools && ready && reason && reason !== admission.delayedDischargeReason) {
       boardTools.record(
         () =>
           boardTools.raise("SET_CLINICALLY_READY", {
@@ -166,6 +168,8 @@ export function WhyNotLeavingPicker({
     }
     commit(writes);
   };
+
+  const canClear = answer.length > 0 && (can.barrier || stored.blockReason != null);
 
   const back = () => {
     focusList.current = true;
@@ -217,7 +221,7 @@ export function WhyNotLeavingPicker({
             groupRef={groupRef}
             testId="ward-why-not-leaving-choice"
           />
-          {answer.length > 0 ? (
+          {canClear ? (
             <Button variant="ghost" size="sm" className={styles.quiet} aria-disabled={busy} onClick={() => apply(null)}>
               Clear the reason
             </Button>

@@ -348,7 +348,7 @@ describe("who may raise which event", () => {
     // Build plan item 29 (T4a) / OA-29: the coordinator, the accepting ward, or the original referrer.
     RELEASE_DIVERTED_BED: ["coordinator", "ward", "ed"],
     RELEASE_PULL: ["coordinator", "ward"],
-    REQUEST_CAPACITY_REFRESH: ["coordinator"],
+    REQUEST_CAPACITY_REFRESH: ["coordinator", "bed_manager"],
     RESET_SCENARIO: ["demo"],
     REVERT_BED_RELEASE: ["ward", "bed_manager", "coordinator"],
     SET_BED_PREPARATION: ["ward", "bed_manager", "coordinator"],

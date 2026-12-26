@@ -257,7 +257,8 @@ export function CapacityWardSidebar({
               </div>
               {/* Redesign (Josh, 30 Oct): one name for this request, "Ask the ward". Polish (31 Oct): a
                   desk that may not ask sees no button, rather than a locked one with a reason. */}
-              {recordActor.role === "coordinator" ? (
+              {/* FR-08: the site bed manager asks its own site's wards; this panel opens for no other site. */}
+              {recordActor.role === "coordinator" || recordActor.role === "bed_manager" ? (
                 <Button
                   size="sm"
                   variant="sec"
@@ -266,7 +267,12 @@ export function CapacityWardSidebar({
                   onClick={() =>
                     refreshSave.submit(
                       () =>
-                        dispatch({ type: "REQUEST_CAPACITY_REFRESH", role: "coordinator", now, unitId: row.unit.id }),
+                        dispatch({
+                          type: "REQUEST_CAPACITY_REFRESH",
+                          role: recordActor.role === "bed_manager" ? "bed_manager" : "coordinator",
+                          now,
+                          unitId: row.unit.id,
+                        }),
                       // 16 Nov walk: say the request was sent, as the Capacity page's own Ask does.
                       () => toast?.push({ tone: "success", title: `Asked ${row.unit.name} to confirm its beds.` }),
                     )

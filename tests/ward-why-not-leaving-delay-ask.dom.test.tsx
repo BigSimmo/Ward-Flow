@@ -104,4 +104,34 @@ describe("Why are they not leaving: a clinically ready stay asks for a delay rea
     expect(screen.queryByTestId("ward-why-not-leaving-ask")).toBeNull();
     expect(onSetBarrier).toHaveBeenCalledTimes(1);
   });
+
+  // FE-06: the site bed manager writes hold-ups only, so the ready record is neither asked about nor sent.
+  it("a desk that only records hold-ups saves and clears the chosen hold-up, with no clinically ready save", () => {
+    const submit = vi.fn();
+    const raise = vi.fn();
+    const boardTools = { record: (run: () => unknown) => run(), raise } as unknown as WardBedBoardTools;
+    const picker = (blockReason: string | null, dischargeBarrier: string | null) => (
+      <WhyNotLeavingPicker
+        open
+        setOpen={vi.fn()}
+        admissionId="ADM-SYN-1"
+        admission={{ id: "ADM-SYN-1", clinicallyReadySince: 100_000 } as Admission}
+        stored={{ dischargeBarrier, blockReason }}
+        blockerSave={{ submit, pending: false, status: null } as never}
+        boardTools={boardTools}
+        unitId="unit-syn"
+        groupRef={createRef<HTMLDivElement>()}
+      />
+    );
+    const view = render(picker(null, "NDIS"));
+    expect(screen.queryByTestId("ward-why-not-leaving-ask")).toBeNull();
+    // The long-stay reason is not this desk's to clear.
+    expect(screen.queryByRole("button", { name: "Clear the reason" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Accommodation / Housing" }));
+    expect(submit).toHaveBeenLastCalledWith("Awaiting accommodation");
+    view.rerender(picker("Awaiting pharmacy", null));
+    fireEvent.click(screen.getByRole("button", { name: "Clear the reason" }));
+    expect(submit).toHaveBeenLastCalledWith(null);
+    expect(raise).not.toHaveBeenCalled();
+  });
 });
