@@ -351,10 +351,18 @@ function BedMeetingAgenda() {
     .map((section) => (actionedOnly ? { ...section, items: section.items.filter(hasOpenAction) } : section))
     .filter((section) => !actionedOnly || section.items.length > 0);
   const showsClosedReview = closedReview.total > 0 && chips.size === 0 && !grouped;
+  const showsShortStaffed = shortStaffed.length > 0 && chips.size === 0 && !grouped;
   const showsBedRound = listChips.length === 0 && !actionedOnly;
+  const expiredPulls = (sections.find((section) => section.id === "holds")?.items ?? []).filter(
+    (item) => urgencyOf("holds", item, now) !== null,
+  );
+  const overdueReferrals = queue.filter((referral) => waitWords(referral, now).overdue);
+  const talkFirst = expiredPulls.length + overdueReferrals.length;
+  const showsTalkFirst = chips.size === 0 && talkFirst > 0;
   // FR-19 (D-712, Josh): the meeting's running order, which is simply the lists below in page order.
   // Order only: no timer and no time limits.
   const runningOrder: { id: string; label: string; count?: number }[] = [
+    ...(showsTalkFirst ? [{ id: "talk-first", label: "Talk about first", count: talkFirst }] : []),
     ...(actionRows.length > 0 ? [{ id: "actions", label: "Actions", count: actionRows.length }] : []),
     ...shownSections
       .filter((section) => shows(section.id as ListChip))
@@ -364,14 +372,12 @@ function BedMeetingAgenda() {
         count: section.items.length,
       })),
     ...(showsClosedReview ? [{ id: closedReview.id, label: "Closed beds", count: closedReview.total }] : []),
+    ...(showsShortStaffed
+      ? [{ id: "closed-for-staffing", label: "Closed for staffing", count: shortStaffed.length }]
+      : []),
     ...(shows("referrals") ? [{ id: "referrals", label: "Referrals", count: queue.length }] : []),
     ...(showsBedRound ? [{ id: "bed-round", label: "Bed round" }] : []),
   ];
-  const expiredPulls = (sections.find((section) => section.id === "holds")?.items ?? []).filter(
-    (item) => urgencyOf("holds", item, now) !== null,
-  );
-  const overdueReferrals = queue.filter((referral) => waitWords(referral, now).overdue);
-  const talkFirst = expiredPulls.length + overdueReferrals.length;
   const toggleChip = (id: ListChip) =>
     setChips((current) => {
       const next = new Set(current);
@@ -863,7 +869,7 @@ function BedMeetingAgenda() {
 
       <div className={styles.sections}>
         {/* The rows already marked in red, gathered first; each also stays in its own list below. */}
-        {chips.size === 0 && talkFirst > 0 ? (
+        {showsTalkFirst ? (
           <AgendaList
             id="talk-first"
             title="Talk about first"
@@ -962,7 +968,7 @@ function BedMeetingAgenda() {
           </AgendaList>
         ) : null}
         {/* FR-11: beds that exist but have no staff, named apart from every other closed bed. */}
-        {shortStaffed.length > 0 && chips.size === 0 && !grouped ? (
+        {showsShortStaffed ? (
           <AgendaList id="closed-for-staffing" title="Closed for staffing" count={shortStaffed.length}>
             {(limit) =>
               shortStaffed.slice(0, limit).map((closure) => (

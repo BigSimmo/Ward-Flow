@@ -324,6 +324,8 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
         onHighlight={setHighlight}
         // Desktop: the highlights sit at the right of the page tabs (page tops, 9 Nov 2026).
         highlightsInCard
+        onAskWard={askWard}
+        askedToConfirm={askedToConfirm}
         // Every service starts open on a tablet or desktop; a phone folds all but the first two.
         foldLater={isPhone}
       />
@@ -396,6 +398,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
             onForecast={() => setPopup({ kind: "forecast" })}
             onWard={openWard}
             onAskWard={askWard}
+            askedToConfirm={askedToConfirm}
           />
         ) : (
           // Wave 4 (D-191, ruling 8): a shorter Overview. The bed map, with Held up · by tomorrow and

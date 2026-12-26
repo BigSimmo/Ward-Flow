@@ -322,7 +322,7 @@ describe("ward decisions cockpit", () => {
     );
     expect(screen.getByText("Held up · From the earlier shift")).toBeInTheDocument();
     expect(screen.getAllByText(/From the earlier shift/u)).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Leave, 14:00–18:00, Clear" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Leave, 2:00 pm to 6:00 pm, Clear" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Staffing, 1 to decide" }));
     const row = screen.getByTestId("ward-morning-rollup-earlier-row");
     expect(row).toHaveTextContent("From the earlier shift");

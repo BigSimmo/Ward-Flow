@@ -14,9 +14,11 @@ import {
   type BedSquaresNote,
 } from "@/components/ward-management/bed-squares";
 import { useLastReceivedAt } from "@/components/ward-management/use-last-received-at";
-import { formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { bedCountAgeWords, formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { isFreeingToday } from "@/components/ward-management/ward-releases-expected-to-free";
 import { closedBedsPastReview } from "@/components/ward-management/ward-bed-closure-review";
+import { WardCountAge } from "./ward-count-age";
+import ageStyles from "./ward-count-age.module.css";
 import { CapacityWardTable } from "./capacity-ward-table";
 import { CapacityMapFilterFold } from "./capacity-map-filter-fold-lazy";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
@@ -208,7 +210,11 @@ export function BedMapCards({
   onHighlight,
   highlightsInCard = true,
   foldLater = false,
+  onAskWard,
+  askedToConfirm,
 }: {
+  onAskWard?: (unitId: string) => void;
+  askedToConfirm?: (unit: Unit) => number | undefined;
   model: CapacityModel;
   onSelectWard: (unitId: string) => void;
   selectedUnitId?: string;
@@ -354,7 +360,15 @@ export function BedMapCards({
           ))}
         </div>
       ) : null}
-      {asTable ? <CapacityWardTable wards={mapGroups.flatMap((group) => group.wards)} extras={extras} /> : null}
+      {asTable ? (
+        <CapacityWardTable
+          wards={mapGroups.flatMap((group) => group.wards)}
+          extras={extras}
+          now={now}
+          onAskWard={onAskWard}
+          askedToConfirm={askedToConfirm}
+        />
+      ) : null}
       {bedMapFiltersOn(filters) && wardCount === 0 ? (
         <p className={styles.mapNoMatch} role="status" data-testid="capacity-map-filters-empty">
           No ward matches these filters. Choose Any or clear the filters.
@@ -418,17 +432,25 @@ export function BedMapCards({
               </h3>
               <div id={panelId} hidden={!isOpen} className={styles.mapGrid}>
                 {group.wards.map((ward) => (
-                  <WardCard
-                    key={ward.unit.id}
-                    ward={ward}
-                    row={rowOf.get(ward.unit.id)}
-                    now={now}
-                    extra={extras.get(ward.unit.id)}
-                    staffRequested={staffAsked(ward.unit.id)}
-                    dimmed={!matches(ward.unit.id)}
-                    selected={ward.unit.id === selectedUnitId}
-                    onSelect={() => onSelectWard(ward.unit.id)}
-                  />
+                  <span key={ward.unit.id} className={ageStyles.cell}>
+                    <WardCard
+                      ward={ward}
+                      row={rowOf.get(ward.unit.id)}
+                      now={now}
+                      extra={extras.get(ward.unit.id)}
+                      staffRequested={staffAsked(ward.unit.id)}
+                      dimmed={!matches(ward.unit.id)}
+                      selected={ward.unit.id === selectedUnitId}
+                      onSelect={() => onSelectWard(ward.unit.id)}
+                    />
+                    <WardCountAge
+                      unit={ward.unit}
+                      now={now}
+                      onAsk={onAskWard}
+                      askedAt={askedToConfirm?.(ward.unit)}
+                      ageSaid
+                    />
+                  </span>
                 ))}
               </div>
             </section>
@@ -527,23 +549,30 @@ export function wardNotes(
   const stale = row !== undefined && !isConfirmationFresh(row.unit, now);
   // Josh's fifth notes (8 Nov 2026): a count confirmed unchanged shift after shift is flagged here.
   const sameShifts = (ward.unit.allocatable as CountedFigure).unchangedShifts ?? 0;
-  return bedSquaresNotes({
-    staleFor: stale ? durMinutes(Math.max(0, now - row.confirmedAt)) : undefined,
-    dischargesToday: extra?.dischargesToday ?? 0,
-    heldUp: extra?.heldUp ?? 0,
-    pulled: ward.pulled,
-    prep: ward.pendingPreparation,
-    closed: ward.closed,
-    onLeave: ward.onLeave,
-    staffRequested,
-    extra: [
-      ...(sameShifts >= UNCHANGED_SHIFTS_LISTED
-        ? [{ text: `Same count ${sameShifts} shifts`, tone: "warning" as const }]
-        : []),
-      ...(extra?.pastReview ?? []).map((bed) => ({ text: `Bed ${bed} past review`, tone: "warning" as const })),
-      ...(extra?.intake ? [{ text: extra.intake }] : []),
-    ],
-  });
+  // BL-32 (D-721): a recent count says its age too, in quiet ink; an old one keeps its amber mark.
+  const age: BedSquaresNote[] = stale
+    ? []
+    : [{ text: `Count ${bedCountAgeWords(Math.max(0, now - ward.unit.allocatable.confirmedAt))} old` }];
+  return [
+    ...age,
+    ...bedSquaresNotes({
+      staleFor: stale ? durMinutes(Math.max(0, now - row.confirmedAt)) : undefined,
+      dischargesToday: extra?.dischargesToday ?? 0,
+      heldUp: extra?.heldUp ?? 0,
+      pulled: ward.pulled,
+      prep: ward.pendingPreparation,
+      closed: ward.closed,
+      onLeave: ward.onLeave,
+      staffRequested,
+      extra: [
+        ...(sameShifts >= UNCHANGED_SHIFTS_LISTED
+          ? [{ text: `Same count ${sameShifts} shifts`, tone: "warning" as const }]
+          : []),
+        ...(extra?.pastReview ?? []).map((bed) => ({ text: `Bed ${bed} past review`, tone: "warning" as const })),
+        ...(extra?.intake ? [{ text: extra.intake }] : []),
+      ],
+    }),
+  ];
 }
 
 function WardCard({

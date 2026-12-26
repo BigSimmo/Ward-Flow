@@ -81,7 +81,7 @@ describe("Handover carries open promises over (closing-the-loop package A)", () 
     expect(within(panel).getByTestId("ward-handover-promise-RF-005")).toHaveTextContent("ring back");
   });
 
-  it("opens the list by itself when a carer call back is overdue (REG-107, D-718)", async () => {
+  it("lists an overdue carer call back without a press, and Hide list still closes it (REG-107, D-718)", async () => {
     let flow!: ReturnType<typeof useWardFlow>;
     function Probe() {
       const value = useWardFlow();
@@ -96,7 +96,7 @@ describe("Handover carries open promises over (closing-the-loop package A)", () 
         <Probe />
       </>,
     );
-    expect(screen.queryByTestId("ward-handover-open-promises")).not.toBeInTheDocument();
+    expect(screen.queryByText("Carer wants a call back")).not.toBeInTheDocument();
     const stay = flow.admissions.find((admission) => admission.state === "occupied")!;
     act(() => {
       void flow.dispatch({

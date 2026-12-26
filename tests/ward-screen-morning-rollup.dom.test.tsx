@@ -3,6 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { afterRowTapGuard } from "./helpers/ward-row-tap-clock";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Mock next/link for jsdom
@@ -120,6 +121,7 @@ describe("WardScreen 09:30 Morning Rollup & Notification Center", () => {
     expect(row).toHaveTextContent("Morning bed numbers not confirmed, due 9:30 am");
     expect(row).toHaveTextContent("From the earlier shift");
     expect(screen.getByRole("tab", { name: /^Decisions/u })).toHaveAccessibleName(/from the earlier shift/u);
+    afterRowTapGuard();
     fireEvent.click(screen.getByTestId("ward-confirm-morning-rollup-btn"));
     expect(screen.getByTestId("ward-morning-rollup-confirmed-banner")).toBeInTheDocument();
   });
