@@ -152,6 +152,7 @@ function OpenActivityPanel({
     leaveBeds,
     admissions,
     refreshRequests,
+    staffRequests,
     notices,
     dispatch,
   } = useWardFlowSelect(
@@ -164,6 +165,7 @@ function OpenActivityPanel({
     "leaveBeds",
     "admissions",
     "refreshRequests",
+    "staffRequests",
     "notices",
     "dispatch",
   );
@@ -181,6 +183,7 @@ function OpenActivityPanel({
         leaveBeds,
         admissions,
         refreshRequests,
+        staffRequests,
         now,
         sites: network.sites,
         thresholds,
@@ -195,6 +198,7 @@ function OpenActivityPanel({
       leaveBeds,
       admissions,
       refreshRequests,
+      staffRequests,
       now,
       network,
       thresholds,

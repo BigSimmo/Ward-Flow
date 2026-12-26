@@ -24,7 +24,11 @@ import { commitmentsDueBy } from "@/components/ward-management/referrals/referra
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
-import { openStaffRequests, type StaffRequestRecord } from "@/components/ward-management/staffing/staff-requests";
+import {
+  openStaffRequests,
+  staffRequestReasonText,
+  type StaffRequestRecord,
+} from "@/components/ward-management/staffing/staff-requests";
 import { durMinutes } from "@/components/wf";
 import type { NightMovementChange } from "@/components/ward-management/night-movement-changes";
 
@@ -208,11 +212,12 @@ export function buildHandoverDigest(input: HandoverDigestInput): HandoverDigest 
       detail: input.beds ? `${input.beds.ready} ${plural(input.beds.ready, "bed", "beds")} ready` : undefined,
       action: { kind: "pill", pill: "bed" },
     });
-  const staffRequests = input.staffRequestRecords
+  const openStaff = input.staffRequestRecords
     ? openStaffRequests({ staffRequests: input.staffRequestRecords }, now).filter(
         (record) => input.wardIds === undefined || input.wardIds.includes(record.unitId),
-      ).length
-    : input.staffRequests;
+      )
+    : undefined;
+  const staffRequests = openStaff?.length ?? input.staffRequests;
   const replies = openPromiseCounts(input.referrals, now);
   if (replies.total > 0)
     pending.push({
@@ -228,6 +233,7 @@ export function buildHandoverDigest(input: HandoverDigestInput): HandoverDigest 
       id: "staff",
       value: staffRequests,
       text: `staff ${plural(staffRequests, "request", "requests")} open`,
+      detail: openStaff?.map((record) => staffRequestReasonText(record)).join("; "),
     });
   if (input.longest)
     pending.push({

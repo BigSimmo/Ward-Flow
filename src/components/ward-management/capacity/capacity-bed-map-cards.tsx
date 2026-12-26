@@ -23,7 +23,7 @@ import type { NetworkWardRow } from "./capacity-derivations";
 import type { BedMapWard } from "./bed-map";
 
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { openStaffRequests } from "@/components/ward-management/staffing/staff-requests";
+import { openStaffRequestFor, staffRequestReasonText } from "@/components/ward-management/staffing/staff-requests";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import type { CapacityModel } from "./capacity-model";
 import { UNCHANGED_SHIFTS_LISTED, type CountedFigure } from "./shift-confirmations";
@@ -185,6 +185,15 @@ function BedMapFilterRow({
   );
 }
 
+/** Feature 10: a ward with an open "Staff needed" request says so, with its reasons, on the note line. */
+export function useStaffAsked(now: number): (unitId: string) => string | undefined {
+  const staffRequests = useOptionalWardFlowSelect("staffRequests")?.staffRequests;
+  return (unitId) => {
+    const open = openStaffRequestFor(staffRequests, unitId, now);
+    return open ? staffRequestReasonText(open) : undefined;
+  };
+}
+
 export function BedMapCards({
   model,
   onSelectWard,
@@ -221,9 +230,7 @@ export function BedMapCards({
   // A model built without releases (a test's slice of it) draws no discharge squares.
   const bedReleases: readonly BedRelease[] = model.bedReleases ?? [];
   const rowOf = new Map(networkRows.map((row) => [row.unit.id, row]));
-  // Feature 10: wards with an open "Staff needed" request say so on the note line.
-  const staffRequests = useOptionalWardFlowSelect("staffRequests")?.staffRequests;
-  const staffAsked = new Set(openStaffRequests({ staffRequests }, now).map((record) => record.unitId));
+  const staffAsked = useStaffAsked(now);
   const units = mapGroups.flatMap((group) => group.wards.map((ward) => ward.unit));
   const extras = wardExtras(units, bedReleases, now);
   const lit = (unitId: string, id: Highlight | null) => {
@@ -374,7 +381,7 @@ export function BedMapCards({
                     row={rowOf.get(ward.unit.id)}
                     now={now}
                     extra={extras.get(ward.unit.id)}
-                    staffRequested={staffAsked.has(ward.unit.id)}
+                    staffRequested={staffAsked(ward.unit.id)}
                     dimmed={!matches(ward.unit.id)}
                     selected={ward.unit.id === selectedUnitId}
                     onSelect={() => onSelectWard(ward.unit.id)}
@@ -473,7 +480,7 @@ export function wardNotes(
   row: NetworkWardRow | undefined,
   now: number,
   extra: WardExtra | undefined,
-  staffRequested: boolean,
+  staffRequested?: string,
 ): BedSquaresNote[] {
   const stale = row !== undefined && !isConfirmationFresh(row.unit, now);
   // Josh's fifth notes (8 Nov 2026): a count confirmed unchanged shift after shift is flagged here.
@@ -505,10 +512,10 @@ function WardCard({
   dimmed,
   selected,
   onSelect,
-  staffRequested = false,
+  staffRequested,
 }: {
   ward: BedMapWard;
-  staffRequested?: boolean;
+  staffRequested?: string;
   extra: WardExtra | undefined;
   row: NetworkWardRow | undefined;
   now: number;

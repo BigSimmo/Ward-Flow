@@ -10,7 +10,7 @@ import { closedBedsPastReview } from "@/components/ward-management/ward-bed-clos
 import type { BedRelease } from "@/components/ward-management/ward-model";
 
 import { isConfirmationFresh } from "./capacity-gap-words";
-import { wardExtras, wardNotes, wardSquareCounts } from "./capacity-bed-map-cards";
+import { useStaffAsked, wardExtras, wardNotes, wardSquareCounts } from "./capacity-bed-map-cards";
 import { ForecastCard } from "./capacity-forecast-card";
 import { HeldUpCard } from "./capacity-held-up-rail";
 import { ReadyByRoadTime } from "./capacity-road-time";
@@ -54,6 +54,7 @@ export function PhoneOverview({
   const pastReview = new Set(closedBedsPastReview(units, now).map(({ unit }) => unit.id));
   const checkIds = new Set([...wardsToCheck.map((row) => row.unit.id), ...pastReview]);
   const toCheck = networkRows.filter((row) => checkIds.has(row.unit.id));
+  const staffAsked = useStaffAsked(now);
   const extras = wardExtras(units, model.bedReleases ?? [], now);
   const detailIdBase = useId();
   // D-251: the first 8 wards, then a Show more row, so the list matches its count.
@@ -99,7 +100,13 @@ export function PhoneOverview({
                         <BedSquares
                           counts={wardSquareCounts(ward, extras.get(ward.unit.id)?.dischargesToday ?? 0)}
                           tag={bedSquaresTag(ward.unit)}
-                          notes={wardNotes(ward, rowOf.get(ward.unit.id), now, extras.get(ward.unit.id), false)}
+                          notes={wardNotes(
+                            ward,
+                            rowOf.get(ward.unit.id),
+                            now,
+                            extras.get(ward.unit.id),
+                            staffAsked(ward.unit.id),
+                          )}
                         />
                       </span>
                     ) : null}
