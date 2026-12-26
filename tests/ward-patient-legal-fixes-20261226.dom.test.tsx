@@ -132,7 +132,7 @@ describe("a full ward and a desk that cannot pull", () => {
           !movement.acceptedUnitId &&
           ["placement_requested", "destination_review"].includes(movement.stage) &&
           unit.cohort === movement.cohort &&
-          acceptsWaitingForBed(shortlistVerdict(unit, eligibility(movement, unit, NOW_ANCHOR))),
+          acceptsWaitingForBed(shortlistVerdict(movement, unit, eligibility(movement, unit, NOW_ANCHOR))),
       );
     expect(full, "the seed holds a full ward that fits").toBeDefined();
     const { unit, movement } = full!;
