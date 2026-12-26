@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import { useRoleGate, useRouteRole, type RoleGate } from "@/components/ward-management/ward-role-gate";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { ATS_CATEGORIES, type Unit } from "@/components/ward-management/ward-model";
+import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { patientInBedOnUnit } from "@/components/ward-management/ward-patient-resolver";
 import { wardRouteUnitId } from "@/components/ward-management/ward-chrome-role";
 import { recordIdFromParam } from "@/components/ward-management/shell/ward-record-address";
 import type { WardReferralDrawerContentProps } from "./ward-referral-drawer-model";
@@ -12,21 +14,30 @@ export const NO_SENDING_WARD = "Open New referral from your ward's page, so it i
 /**
  * Who the sheet sends as. On a ward page the referral comes from that ward, as source
  * psychiatric_ward. Off a ward page (the full referral form, for one), a ward desk with role access
- * on sends from its own ward when it holds exactly one. A ward page that names no real ward, or a
- * desk covering several wards off their pages, cannot send, and says why (the rail shows the
- * reason beside Confirm and send).
+ * on sends from its own ward when it holds exactly one. A desk covering several wards sends from the
+ * ward the person is in a bed on, when it holds that ward (R2-24-12, Josh 26 Dec 2026), never from
+ * its first ward. A ward page that names no real ward, or a several-ward desk off their pages with
+ * a person on none of them, cannot send, and says why (the rail shows the reason beside Confirm and
+ * send).
  */
 export function useSheetSender(
   gate: ReturnType<typeof useRoleGate>,
   units: readonly Unit[],
   pathname: string,
   baseId: string,
+  personId: string | undefined,
 ): { sendGate: RoleGate; sendingWard: Unit | undefined; senderMissing: boolean } {
   const routeRole = useRouteRole();
   const access = useEffectiveWardAccess();
   const roleSendGate = gate("RECEIVE_REFERRAL");
   const deskUnitIds = access.scope.kind === "ward" ? access.scope.unitIds : [];
-  const sendingUnitId = wardRouteUnitId(pathname) ?? (deskUnitIds.length === 1 ? deskUnitIds[0] : undefined);
+  const { admissions } = useWardFlowSelect("admissions");
+  const personWardId =
+    deskUnitIds.length > 1 && personId
+      ? deskUnitIds.find((unitId) => patientInBedOnUnit(admissions, personId, unitId))
+      : undefined;
+  const sendingUnitId =
+    personWardId ?? wardRouteUnitId(pathname) ?? (deskUnitIds.length === 1 ? deskUnitIds[0] : undefined);
   const sendingWard = routeRole === "ward" ? units.find((unit) => unit.id === sendingUnitId) : undefined;
   if (routeRole !== "ward" || sendingWard) return { sendGate: roleSendGate, sendingWard, senderMissing: false };
   const id = `${baseId}-no-sending-ward`;

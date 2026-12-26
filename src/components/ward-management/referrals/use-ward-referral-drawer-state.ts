@@ -203,7 +203,6 @@ export function useWardReferralDrawerState({
   const { scenario, worldGeneration } = useWardFlowSelect("scenario", "worldGeneration");
   const now = useWardFlowClock();
   const zone = useClockZoneLabel();
-  const { sendGate, sendingWard, senderMissing } = useSheetSender(gate, units, pathname, searchId);
   const toast = useOptionalToast();
   const urlPrefill = useReferralUrlPrefill({
     initialOriginSiteCode,
@@ -296,6 +295,7 @@ export function useWardReferralDrawerState({
       : undefined;
   const movementCohort = liveMovement?.cohort;
   const effectiveCohort: Cohort | "" = movementCohort ?? ageBand;
+  const { sendGate, sendingWard, senderMissing } = useSheetSender(gate, units, pathname, searchId, patientRecord?.id);
   const arrivalRole = initialCategory === "community" ? "community" : initialCategory === "ed" ? "ed" : "ward";
   const recordState = { patients, referrals, movements }; // WS-06, WS-08, WS-11: referral-record-prefill.ts
   const [documentation, setDocumentation] = useState<DocumentationDraft>(
