@@ -274,7 +274,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
   const deskEdSiteCode = deskEdId ? (edById(deskEdId)?.siteCode ?? "") : "";
   const registrationUnavailable =
     access.scope.kind === "ward" && !registrationScope
-      ? "Open a referral from a single source ward before registering the patient."
+      ? "Your desk holds more than one ward. Open one ward's page and start the referral there."
       : undefined;
   const router = useRouter();
 

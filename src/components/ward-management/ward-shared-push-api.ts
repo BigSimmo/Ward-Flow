@@ -1,4 +1,6 @@
 /** Phone push calls (feature 4), split from ward-shared-client.ts for its size limit. */
+import { setPhonePushDesk } from "./shell/ward-phone-push-desk";
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the server's JSON, checked field by field below.
 export type SharedAsk = (path: string, body?: Record<string, unknown>) => Promise<{ response: Response; value: any }>;
 export type PushSubscriptionShape = { endpoint?: string; keys?: Record<string, string> };
@@ -30,12 +32,14 @@ export async function pushSubscribe(
   if (response.status === 409 && (value?.code === "limit" || value?.code === "in-use")) return value.code;
   if (response.status === 422 && value?.code === "role") return "role";
   if (!response.ok) throw new Error("Phone alerts were not turned on");
+  setPhonePushDesk(null);
   return "subscribed";
 }
 /** Whether this account owns an active phone alert record for this device. */
 export async function pushStatus(ask: SharedAsk, endpoint: string): Promise<boolean> {
   const { response, value } = await ask("/v1/workspace/push-status", { endpoint });
   if (!response.ok) throw new Error("Phone alerts could not be checked");
+  setPhonePushDesk(value?.desk);
   return value?.owned === true;
 }
 /** D-339 item 1: whether any phone is listening for one desk. No device detail is ever sent. */
@@ -54,5 +58,6 @@ export async function pushDesks(ask: SharedAsk): Promise<PushDeskListening[]> {
 export async function pushUnsubscribe(ask: SharedAsk, endpoint: string): Promise<boolean> {
   const { response, value } = await ask("/v1/workspace/push-unsubscribe", { endpoint });
   if (!response.ok) throw new Error("Phone alerts were not turned off");
+  if (value?.revoked === true) setPhonePushDesk(null);
   return value?.revoked === true;
 }

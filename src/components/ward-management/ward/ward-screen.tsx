@@ -125,6 +125,7 @@ import {
 import {
   WardAnswerFromLink,
   WardBedListPrint,
+  WardCoverLine,
   WardConfirmBedsDialog,
   WardDailySheetDialog,
   WardDischargeNotices,
@@ -2251,6 +2252,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
         )}
         {bookingsRequested ? <WardPlannedAdmissionsPanel now={now} unitId={unit.id} /> : null}
         {isPhone ? wardLead : null}
+        {presentation === "answer" ? null : <WardCoverLine unitId={unit.id} />}
 
         {(() => {
           // Top 25 item 1: shown only once the confirm was accepted, named by bed, never by person.
