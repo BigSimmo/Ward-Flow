@@ -39,7 +39,7 @@ import {
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import { currentInboxOwner } from "@/components/ward-management/ward-inbox-snooze";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
-import { wardNavCounts } from "@/components/ward-management/ward-nav-counts";
+import { serviceReadyBeds, wardNavCounts } from "@/components/ward-management/ward-nav-counts";
 import { wardOccupancy } from "@/components/ward-management/ward-occupancy";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { unitInScope } from "@/components/ward-management/ward-role-access";
@@ -535,7 +535,7 @@ export function CoordinatorScreen() {
   // OD-3: the coordinator's unrestricted reads. Not scoped to open or to the ED filter: an override
   // or a decline that was made does not stop having been made.
 
-  const plannedRows = usePlannedRows(now);
+  const plannedRows = usePlannedRows(now, service);
 
   // Hero counts: every one is read from an existing derivation, never typed.
   const counts = useMemo(
@@ -564,7 +564,11 @@ export function CoordinatorScreen() {
   );
   // The bed figures (beds ready, occupancy) stay network-wide on purpose (a placement may use any
   // ward), so with a service chosen they say so beside the figure.
-  const networkWord = service === null ? "" : " · network-wide";
+  // D-672: a service desk's too, with that service's own ready beds beside.
+  const figureService = service ?? (deskScope.kind === "service" ? deskScope.service : null);
+  const networkWord = figureService === null ? "" : " · network-wide";
+  const ownReady =
+    figureService === null ? "" : `, ${serviceReadyBeds(counts.capacity, figureService)} in ${figureService}`;
   const bedsReady = counts.capacity?.value ?? 0;
   const bedsUnknown = counts.capacity?.unknown === true;
   // The highlight chips count the queue they highlight (after the ED and service filters), P002/P003.
@@ -951,7 +955,7 @@ export function CoordinatorScreen() {
                       : {
                           id: "beds",
                           value: bedsReady,
-                          label: `Ready${networkWord}`,
+                          label: `Ready${networkWord}${ownReady}`,
                           testId: "home-figure-beds",
                           renderPress: (press) => (
                             <CountBreakdown
@@ -982,11 +986,11 @@ export function CoordinatorScreen() {
                               Math.round(statewideOccupancy) >= BED_ALERT_THRESHOLD_PERCENT ? (
                                 <span className={heroStyles.figGlyphLabel}>
                                   <StatusGlyph tone="warning" size={9} />
-                                  In use
+                                  In use{networkWord}
                                   <SrOnly>, at or over the {BED_ALERT_THRESHOLD_PERCENT}% bed alert line</SrOnly>
                                 </span>
                               ) : (
-                                "In use"
+                                `In use${networkWord}`
                               ),
                             href: "/bedchart/capacity",
                             testId: "home-figure-occupancy",
@@ -1123,7 +1127,7 @@ export function CoordinatorScreen() {
               {shownView === "needs" ? null : <HomeSinceBanner now={now} />}
               <HomePinnedCard now={now} phone={isPhone} />
               {shownView === "planned" ? (
-                <PlannedList now={now} rows={plannedRows} title="Later today" tabbed />
+                <PlannedList now={now} rows={plannedRows} service={service} title="Later today" tabbed />
               ) : (
                 <MyListCard
                   act={actEntries}
@@ -1157,7 +1161,7 @@ export function CoordinatorScreen() {
                   at-rest prompt repeated the top of My list, so the column now starts with beds. */}
               {/* Later today steps aside while Placement is open, so Placement keeps the whole column. */}
               {!isPhone && layout !== "tablet-portrait" && !hasPanelSubject && !chosenAlert ? (
-                <PlannedList now={now} rows={plannedRows} title="Later today" />
+                <PlannedList now={now} rows={plannedRows} service={service} title="Later today" />
               ) : null}
             </div>
           </div>

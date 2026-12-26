@@ -210,20 +210,24 @@ export function countScopeNote(access: WardAccess, service: string | null): stri
     case "jobs":
       return "for your transport jobs";
     default:
-      return service ? `for ${service}` : "across the whole network";
+      return service ? `for ${service}` : "network-wide";
   }
 }
 
 /**
  * Whose figures the capacity card shows: its own place for a site, service or ward desk, else the
- * network ("26 beds ready now, across the whole network", never "for your ED").
+ * network ("26 beds ready now, network-wide", never "for your ED").
  */
 export function cardScopeNote(rows: readonly CapacityRow[], access: WardAccess, service: string | null): string {
-  return rows[0]?.key === "own"
-    ? countScopeNote(access, service)
-    : service
-      ? `for ${service}`
-      : "across the whole network";
+  return rows[0]?.key === "own" ? countScopeNote(access, service) : service ? `for ${service}` : "network-wide";
+}
+
+/**
+ * D-674: a rail count's own note. The Capacity count is every ward's ready beds on a statewide desk
+ * (a placement may use any ward), so it stays "network-wide" when a service is chosen.
+ */
+export function railCountNote(id: string, access: WardAccess, service: string | null): string {
+  return countScopeNote(access, id === "capacity" ? null : service);
 }
 
 type NavCount = NonNullable<WardNavCounts[keyof WardNavCounts]>;

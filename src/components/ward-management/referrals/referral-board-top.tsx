@@ -44,6 +44,7 @@ export function ReferralCoordinatorTop({
   nextOverdue,
   onNextOverdue,
   beds,
+  networkWide = false,
   onBeds,
   chips,
   highlight,
@@ -72,6 +73,8 @@ export function ReferralCoordinatorTop({
   nextOverdue: { by: string; name: string } | undefined;
   onNextOverdue: () => void;
   beds: BedsReadySummary;
+  /** D-674: a service is chosen or held, and Beds ready still counts every ward. */
+  networkWide?: boolean;
   /** Phone: the Beds ready figure opens the beds sheet. */
   onBeds: () => void;
   chips: readonly ReferralTopChip[];
@@ -146,7 +149,7 @@ export function ReferralCoordinatorTop({
                       {
                         id: "beds",
                         value: beds.total,
-                        label: "Beds ready",
+                        label: networkWide ? "Beds ready, network-wide" : "Beds ready",
                         onClick: onBeds,
                         linkTestId: "ward-referral-phone-beds",
                         testId: "ward-referral-figure-beds",
@@ -191,7 +194,7 @@ export function ReferralCoordinatorTop({
                 <div className={top.runway}>{runway}</div>
               )}
               <HeroBand
-                title="Beds ready"
+                title={networkWide ? "Beds ready, network-wide" : "Beds ready"}
                 fitPhone
                 // Audit three #57: the stamp says whose count is old, so it is not read against Capacity's time.
                 aside={updated === undefined ? undefined : `oldest ward count confirmed ${durMinutes(updated)} ago`}

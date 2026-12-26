@@ -439,7 +439,6 @@ export function MovementsScreen() {
     [openMovements, now, thresholds],
   );
   const legs = useMemo(() => transportLegs(openMovements, now, thresholds), [openMovements, now, thresholds]);
-  const counts = useMemo(() => transportCounts(legs), [legs]);
   // Audit round 2, A4-18: only a pulled bed or later needs transport, so a referred-stage movement
   // is not "without" a leg.
   const legMovementIds = useMemo(() => new Set(legs.map((leg) => leg.movement.id)), [legs]);
@@ -505,12 +504,12 @@ export function MovementsScreen() {
   /**
    * SERVICE SCOPING — build plan `docs/history/plans-2026-09/2026-09-17-build-plan-screens.md` §2
    * "Movements": *"the list is scoped. Figures and the 48-hour chart are not, and a sentence says
-   * so."* Every `worklist*` value below is read ONLY by the Movement worklist panel further down
-   * this file. Nothing else in this component reads them — the Day panel's headline metrics, the
+   * so."* D-674 (26 Dec 2026) changed the first half: the hero's figures and stage counts read the
+   * `worklist*` values below too. Nothing else in this component does: the
    * traffic panel's `horizonLanes`/`corridors`/`refusedCorridors`, the Transport-right-now bar and
    * the Shape-of-the-day panel all keep reading the original `movements`/`openMovements`/
-   * `closedToday`/`legs`/`counts` exactly as this screen already did before this task — so "the
-   * headline figures and the horizon chart lanes are identical with and without a service" holds
+   * `closedToday`/`legs` exactly as this screen already did before this task — so "the
+   * horizon chart lanes and corridors are identical with and without a service" holds
    * by construction: this task never touches the variables those panels render from, and never
    * touches `movement-horizon-gantt.tsx` at all.
    *
@@ -534,6 +533,11 @@ export function MovementsScreen() {
   const worklistStages = useMemo(
     () => journeyStages(worklistMovements, now, thresholds),
     [worklistMovements, now, thresholds],
+  );
+  // D-674: the hero's figures and the stage counts follow the chosen service, as the list does.
+  const counts = useMemo(
+    () => transportCounts(isInServiceScope ? legs.filter((leg) => isInServiceScope(leg.movement)) : legs),
+    [legs, isInServiceScope],
   );
   const worklistClosedToday = useMemo(
     // Movements redesign (1 Nov 2026): the most recently closed first, so the list reads as a log.
@@ -774,7 +778,6 @@ export function MovementsScreen() {
   // FLOW-1: a ward's accepted referral with no bed pulled yet has no movement, but Home lists it, so
   // the open counts include it, in the same service scope as the rows above.
   const acceptedNotPulledItems = acceptedNotPulled(acceptedReferralsAwaitingPull(referrals, units, movements));
-  const acceptedNotPulledAll = acceptedNotPulledItems.length;
   const acceptedNotPulledCount = acceptedNotPulledItems.filter(
     (item) => service === null || referralBelongsToService(item.referral, service, units),
   ).length;
@@ -848,7 +851,7 @@ export function MovementsScreen() {
 
   // The coordinator's own queue of next steps (the hero's act row; page tops, 9 Nov 2026).
   const myQueue = byLongestWait(
-    openMovements.filter(
+    worklistMovements.filter(
       (movement) =>
         movementPresentation(movement, sender.movementFor(movement)).kind === "record" &&
         isCoordinatorStep(movementNextStep(movement)),
@@ -1011,13 +1014,13 @@ export function MovementsScreen() {
             <WardServiceScopeBar
               service={service}
               shown={worklistMovements.length}
-              total={movements.length}
-              noun="movements"
+              total={openMovements.length}
+              noun="open movements"
               noRecordedServiceCount={noRecordedServiceCount}
               urgentOutside={{ count: urgentOutsideServiceCount }}
             />
             <p className={styles.worklistSubhead} data-testid="ward-movements-not-these-figures">
-              {`The Service selector scopes the list below to ${service}, not these figures.`}
+              {`The figures and the list follow ${service}. Traffic, corridors, transport and Shape of the day are network-wide.`}
             </p>
           </>
         ) : null}
@@ -1045,15 +1048,15 @@ export function MovementsScreen() {
                   items={[
                     {
                       id: "open",
-                      value: openMovements.length + acceptedNotPulledAll,
-                      label: "Open, any origin",
+                      value: worklistOpenCount,
+                      label: service === null ? "Open, any origin" : `Open in ${service}`,
                       testId: "movements-day-metric",
                     },
                     ...highlightOptions
                       .filter((option) => option.id !== "over")
                       .map((option) => ({
                         id: option.id,
-                        value: openMovements.filter(option.test).length,
+                        value: worklistMovements.filter(option.test).length,
                         label: option.id === "tier1" ? option.label : option.label.toLowerCase(),
                         onClick: () => showFigure(option),
                         testId: "movements-day-metric",
@@ -1135,7 +1138,7 @@ export function MovementsScreen() {
                     // V2-49 (D-436): the six stages as a 3 x 2 grid, so the whole pipeline shows.
                     fitPhone
                     phoneColumns={3}
-                    cells={openStages
+                    cells={worklistStages
                       .filter((stage) => stage.id !== "arrived")
                       .map((stage) => {
                         // Item 2c (D-296): the longest leaves out anyone with no ED arrival recorded.
@@ -1220,7 +1223,7 @@ export function MovementsScreen() {
               under the band, number first. */}
           {isPhone ? null : (
             <StagePipeline
-              stages={openStages.filter((stage) => stage.id !== "arrived")}
+              stages={worklistStages.filter((stage) => stage.id !== "arrived")}
               now={now}
               accessTarget={accessTarget}
               selected={stageFilter}

@@ -143,13 +143,8 @@ describe("Movements — service scoping (build plan D2, item 44)", () => {
     expect(screen.queryByTestId("ward-movements-not-these-figures")).not.toBeInTheDocument();
   });
 
-  it("the headline day figures, the traffic panel and the transport/shape asides are byte-identical with and without a service chosen", () => {
-    // D-b: "Worth your attention" (inside The day panel) now legitimately gains an "Outside {S}"
-    // marker on out-of-scope pills when a service is chosen — a deliberate content change, not a
-    // regression — so this no longer compares The day panel's raw textContent wholesale. It instead
-    // isolates the panel's own numeric FIGURES via `movements-day-metric` (added for exactly this),
-    // which must still be byte-identical, and separately proves the attention band's own movement
-    // ids and order are unaffected (only the marker differs) further down this file.
+  it("the traffic panel and the transport/shape asides are byte-identical with and without a service chosen", () => {
+    // D-674: the hero figures follow the service now; these panels stay network-wide and the sentence says so.
     // D-270 (20 Nov 2026): Movements opens on Table, whose bar line counts the (scoped) worklist.
     // This case pins the unscoped timeline, so it chooses Graph, as a person would.
     window.localStorage.setItem("ward-flow-movements-timeline", "graph");
@@ -172,17 +167,18 @@ describe("Movements — service scoping (build plan D2, item 44)", () => {
 
     // D-f: the sentence lives above the whole-network panels now, never on the worklist.
     expect(screen.getByTestId("ward-movements-not-these-figures")).toHaveTextContent(
-      `The Service selector scopes the list below to ${CHOSEN_SERVICE}, not these figures.`,
+      `The figures and the list follow ${CHOSEN_SERVICE}. Traffic, corridors, transport and Shape of the day are network-wide.`,
     );
-    expect(within(worklistPanel()).queryByText(/not these figures/u)).not.toBeInTheDocument();
+    expect(within(worklistPanel()).queryByText(/are network-wide/u)).not.toBeInTheDocument();
 
     const bar = screen.getByTestId("ward-service-scope-bar");
     const shown = ALL_MOVEMENTS.filter(
       (movement) => isOpen(movement) && movementBelongsToService(movement, CHOSEN_SERVICE, units),
     ).length;
-    const total = ALL_MOVEMENTS.length;
+    // D-674: the total counts open movements only, as the shown figure does.
+    const total = openMovements.length;
     expect(within(bar).getByTestId("ward-service-scope-bar-summary")).toHaveTextContent(
-      `Showing ${shown} of ${total} movements, in ${CHOSEN_SERVICE}.`,
+      `Showing ${shown} of ${total} open movements, in ${CHOSEN_SERVICE}.`,
     );
 
     // D-a: the sentence states the shared definition, not just the word "urgent".

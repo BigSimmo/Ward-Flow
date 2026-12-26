@@ -170,6 +170,9 @@ import { ListExportButton } from "@/components/ward-management/ward-list-export-
 import { movementHref, patientHref } from "@/components/ward-management/shell/ward-facade";
 import { recordIdFromParam } from "@/components/ward-management/shell/ward-record-address";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
+import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
+import { WardServiceScopeBar } from "@/components/ward-management/shell/ward-service-scope-bar";
+import { movementBelongsToService, referralBelongsToService } from "@/components/ward-management/ward-service-scope";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 
 /** Item 79: at or under this many rows the highlight chip row stays hidden (a pressed chip always shows). */
@@ -297,11 +300,19 @@ export function ReferralBoard({
     ? presentationLists.decided.filter((referral) => referralAllWardsDeclined(referral))
     : [];
   const declinedStayIds = new Set(declinedStay.map((referral) => referral.id));
-  const queued = declinedStay.length
+  const allQueued = declinedStay.length
     ? [...presentationLists.queued, ...declinedStay].sort(
         (a, b) => a.raisedAt - b.raisedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
       )
     : presentationLists.queued;
+  // D-674: the lists follow the chosen service, and the bar above them says how many that hides. A
+  // linked or open referral outside the service still opens (`referrals`, `allQueued`).
+  const chosenService = useServiceScope();
+  const service = wardDesk || edDesk || communityDesk || siteManager ? null : chosenService;
+  const inService = (referral: Referral) => service === null || referralBelongsToService(referral, service, units);
+  const queued = service === null ? allQueued : allQueued.filter(inService);
+  const listedMovements =
+    service === null ? movements : movements.filter((movement) => movementBelongsToService(movement, service, units));
   const decidedAtFor = (referral: Referral) => presentationDecidedAt(referral, sender.referralFor(referral));
   // `undefined` = nobody has chosen yet; `null` = the coordinator closed the detail. Only the first
   // falls back to the page's default, and only where the detail sits beside the queue. Below 64rem
@@ -448,14 +459,16 @@ export function ReferralBoard({
       },
       {
         asAt: formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone }),
-        scope: "Referral queue; every referral in this desk's queue, regardless of highlights",
+        scope: `Referral queue; every referral in this desk's queue${service === null ? "" : ` in ${service}`}, regardless of highlights`,
       },
     );
 
-  const decided = presentationLists.recentlyDecided.filter((referral) => !declinedStayIds.has(referral.id));
+  const historyLists =
+    service === null ? presentationLists : referralPresentationLists(referrals.filter(inService), sender.referralFor);
+  const decided = historyLists.recentlyDecided.filter((referral) => !declinedStayIds.has(referral.id));
   // The DENOMINATOR, uncapped. `decided` above is already truncated to the display limit, so its
   // length names how many rows are shown and cannot name how many have been decided.
-  const allDecided = presentationLists.decided.filter((referral) => !declinedStayIds.has(referral.id));
+  const allDecided = historyLists.decided.filter((referral) => !declinedStayIds.has(referral.id));
   const decidedTotal = allDecided.length;
   // Community desk: an empty queue opens on History, the team's decided referrals.
   const view = chosenView ?? (communityDesk && queued.length === 0 && decidedTotal > 0 ? "history" : "queue");
@@ -463,9 +476,9 @@ export function ReferralBoard({
   // Keep History mounted once opened so its list and filters survive a return to Queue.
   if (view === "history" && !historyOpened) setHistoryOpened(true);
   const selectedInQueue = selectedReferralId
-    ? queued.find((referral) => referral.id === selectedReferralId)
+    ? allQueued.find((referral) => referral.id === selectedReferralId)
     : undefined;
-  if (watchedReferral && !queued.some((referral) => referral.id === watchedReferral.id)) {
+  if (watchedReferral && !allQueued.some((referral) => referral.id === watchedReferral.id)) {
     // Decided here, the detail stays on them (CS-15); decided elsewhere, nobody is selected. A
     // default selection (nobody chose yet) would otherwise slide to the new first in queue.
     const stillShown = chosenReferralId === undefined || watchedReferral.id === selectedReferralId;
@@ -614,7 +627,25 @@ export function ReferralBoard({
     handleSelect(queued[next]!.id);
   }
 
+  // D-674: nobody is lost silently. What the chosen service hides from the queue, History and the
+  // ward offers, naming how many are overdue.
+  function hiddenReferralsNote(): string | undefined {
+    const hidden = allQueued.filter((referral) => !inService(referral));
+    const overdue = hidden.filter((referral) => isOverdue(referral, now)).length;
+    const offers =
+      wardOffersOutsideQueue(movements, referrals).length - wardOffersOutsideQueue(listedMovements, referrals).length;
+    const past =
+      presentationLists.decided.filter((referral) => !declinedStayIds.has(referral.id)).length - decidedTotal;
+    const parts = [
+      hidden.length > 0 ? `${hidden.length} to decide${overdue > 0 ? ` (${overdue} overdue)` : ""}` : undefined,
+      offers > 0 ? `${offers} ward ${offers === 1 ? "offer" : "offers"}` : undefined,
+      past > 0 ? `${past} in History` : undefined,
+    ].filter(Boolean);
+    return parts.length > 0 ? `Hidden outside ${service}: ${parts.join(", ")}.` : undefined;
+  }
+
   // The referral Next overdue opens: the next overdue after the chosen one, else the first.
+  const hiddenByService = service === null ? undefined : hiddenReferralsNote();
   const nextOverdueReferral = (() => {
     if (overdueQueued.length === 0) return undefined;
     const index = queued.findIndex((referral) => referral.id === selectedReferralId);
@@ -1079,7 +1110,8 @@ export function ReferralBoard({
             testId={phoneLayout ? undefined : "ward-referral-kpis"}
             isPhone={phoneLayout}
             className={a.heroA}
-            {...(({ title, titleMeta }) => ({ title, titleMeta }))(
+            networkWide={service !== null || access.scope.kind === "service"}
+            {...(({ title, titleMeta }) => ({ title: service === null ? title : `${title} in ${service}`, titleMeta }))(
               deskHeroWords({
                 queuedCount: queued.length,
                 oldest: oldestClocks ? durMinutes(oldestClocks.sinceReferral) : undefined,
@@ -1174,6 +1206,15 @@ export function ReferralBoard({
         >
           <div className={styles.registerQueue} role="region" aria-label="Referral queues" tabIndex={0}>
             <Card className={cx(styles.v6QueueCard, a.queueCard, redesign.wrapRows)}>
+              {service === null ? null : (
+                <WardServiceScopeBar
+                  service={service}
+                  shown={queued.length}
+                  total={allQueued.length}
+                  noun="referrals to decide"
+                  hidden={hiddenByService}
+                />
+              )}
               {/* D-285: every desk's Queue and History are folder tabs under its top, as the coordinator's are. */}
               <TabPanel idPrefix="ward-referral-view" id="queue" hidden={view !== "queue"}>
                 {presentationLists.unavailable.length > 0 ? (
@@ -1217,12 +1258,12 @@ export function ReferralBoard({
                   />
                 )}
                 {/* Item 116: where the people waiting in ED were referred from, counted without names. */}
-                {wardDesk ? null : <ReferredByCountLine movements={movements} />}
+                {wardDesk ? null : <ReferredByCountLine movements={listedMovements} />}
                 {wardEmpty && wardRowCount === 0 ? (
                   <WardDeskEmptyQueue wardName={ownWardName} movements={movements} />
                 ) : null}
                 <WardOffersTable
-                  movements={movements}
+                  movements={listedMovements}
                   referrals={referrals}
                   units={units}
                   patients={patients}
