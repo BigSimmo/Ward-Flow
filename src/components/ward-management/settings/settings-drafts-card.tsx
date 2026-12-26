@@ -5,7 +5,7 @@ import { agoText } from "@/components/ward-management/ward-ago-text";
 import { useEffect, useState } from "react";
 
 import { useSettingsDeskProfile } from "@/components/ward-management/settings/settings-desk-profile";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { openReferralSheet } from "@/components/ward-management/shell/ward-drawer-bus";
 import { raiseReferralHref } from "@/components/ward-management/shell/ward-facade";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";

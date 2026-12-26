@@ -1,7 +1,7 @@
 "use client";
 
 import { StatusGlyph, type WfTone } from "@/components/wf";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { plural } from "@/components/ward-management/ward-plural";

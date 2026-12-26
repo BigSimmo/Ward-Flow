@@ -23,7 +23,7 @@ import {
   foldLimit,
 } from "@/components/wf";
 import { addCallLog, removeCallLog, useCallLog, type CallOutcome } from "./ward-tool-call-log-store";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { isAwaitingAnswer } from "@/components/ward-management/ward-referrals";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";

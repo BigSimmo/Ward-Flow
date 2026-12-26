@@ -31,7 +31,7 @@ import { StatusGlyph, buttonClass, durMinutes, useIsPhone, type WfTone } from "@
 import { callRows, type CallRow, type CallTarget } from "@/components/ward-management/patients/patient-call-list";
 import { edHealthService } from "@/components/ward-management/ward-service-scope";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { edById } from "@/components/ward-management/ward-sites";
 import { stageCopy } from "@/components/ward-management/ward-derivations";
 import type { Admission } from "@/components/ward-management/ward-admissions";

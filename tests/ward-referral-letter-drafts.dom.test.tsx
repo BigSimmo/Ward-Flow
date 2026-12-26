@@ -17,7 +17,7 @@ vi.mock("@/components/ward-management/shell/ward-drawer-bus", () => ({ openRefer
 vi.mock("@/components/ward-management/settings/settings-desk-profile", () => ({
   useSettingsDeskProfile: () => ({ role: "ED registrar" }),
 }));
-vi.mock("@/components/ward-management/settings/discreet-names", () => ({
+vi.mock("@/components/ward-management/ward-discreet-names", () => ({
   usePatientNameDisplay: () => (name: string) => name,
 }));
 vi.mock("@/components/ward-management/ward-flow-provider", () => ({

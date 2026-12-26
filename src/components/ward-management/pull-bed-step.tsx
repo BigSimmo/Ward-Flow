@@ -25,7 +25,7 @@ import {
 import { useRouteRole } from "./ward-role-gate";
 import { useEffectiveWardAccess } from "./shell/ward-access-store";
 import { usePatientOf } from "./ward-patient-name";
-import { usePatientNameDisplay } from "./settings/discreet-names";
+import { usePatientNameDisplay } from "./ward-discreet-names";
 import {
   clockText,
   pulledMovement,

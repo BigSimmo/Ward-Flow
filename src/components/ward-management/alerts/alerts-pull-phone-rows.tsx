@@ -7,7 +7,7 @@
 import { originPlace } from "@/components/ward-management/origin-place";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
 import { withSendingTeam } from "@/components/ward-management/referrals/referral-sending-team";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { useWardReadyWords } from "@/components/ward-management/use-shared-ready";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";

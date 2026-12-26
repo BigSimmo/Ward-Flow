@@ -1,7 +1,7 @@
 "use client";
 
 import { holdLiveRowPress } from "../ward-live-row-press";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { askedWardsDeclinedLine, NEEDS_ANOTHER_WARD } from "@/components/ward-management/referral-asked-words";
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { type Instant } from "@/components/ward-management/ward-clock";

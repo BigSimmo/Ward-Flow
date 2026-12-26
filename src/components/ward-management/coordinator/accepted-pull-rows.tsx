@@ -9,7 +9,7 @@ import type { AcceptedAwaitingPull } from "@/components/ward-management/referral
 import { acceptedAskedAt, acceptedDecisionAt, type PulledBed } from "@/components/ward-management/pull-bed-facts";
 import { usePullBedStep } from "@/components/ward-management/pull-bed-step";
 import { withSendingTeam } from "@/components/ward-management/referrals/referral-sending-team";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import { useWardReadyWords } from "@/components/ward-management/use-shared-ready";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";

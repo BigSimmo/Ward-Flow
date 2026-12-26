@@ -34,7 +34,7 @@ import { buildCensus } from "@/components/ward-management/search/patient-census"
 import { answerQuestion } from "@/components/ward-management/search/search-answers";
 import { dueSoonThresholdsOf } from "@/components/ward-management/ward-clock";
 import { StatusGlyph, useIsPhone, useMediaQuery, WF_PHONE_QUERY } from "@/components/wf";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";

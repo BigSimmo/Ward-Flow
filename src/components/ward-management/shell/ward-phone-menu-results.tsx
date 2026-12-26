@@ -12,7 +12,7 @@ import { deskFindView } from "@/components/ward-management/search/ward-search-vi
 import { officerJobResults } from "@/components/ward-management/search/officer-job-results";
 import { useDebouncedValue } from "@/components/ward-management/search/use-debounced-value";
 import { WARD_BED_MEETING_TV_HREF } from "@/components/ward-management/ward-nav";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import {
   patientResultTitle,

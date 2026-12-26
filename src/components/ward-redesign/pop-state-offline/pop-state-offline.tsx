@@ -6,7 +6,7 @@ import { acceptedReferralsAwaitingPull } from "@/components/ward-management/refe
 import { WardOfflineBanner } from "@/components/ward-management/shell/ward-offline-banner";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { WARD_OFFLINE_SAVED_NOTE } from "@/components/ward-management/ward-offline-copy";
 
 import { NoticeStack } from "../notices/notice-stack";

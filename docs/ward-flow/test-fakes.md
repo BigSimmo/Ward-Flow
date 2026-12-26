@@ -55,7 +55,6 @@ The test fails when a test mocks a module not in this list. Add it here, and to 
 @/components/ward-management/reports/use-own-units
 @/components/ward-management/reports/use-take-downtime-pack
 @/components/ward-management/search/ward-smart-search
-@/components/ward-management/settings/discreet-names
 @/components/ward-management/settings/settings-desk-profile
 @/components/ward-management/shell-next/next-bar
 @/components/ward-management/shell-next/next-rail
@@ -93,6 +92,7 @@ The test fails when a test mocks a module not in this list. Add it here, and to 
 @/components/ward-management/ward-clipboard
 @/components/ward-management/ward-clock
 @/components/ward-management/ward-command-completion
+@/components/ward-management/ward-discreet-names
 @/components/ward-management/ward-download
 @/components/ward-management/ward-flow-demo-storage
 @/components/ward-management/ward-flow-provider

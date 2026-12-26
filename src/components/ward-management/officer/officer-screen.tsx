@@ -6,7 +6,7 @@ import { useEnteredLateField } from "@/components/ward-management/ward-entered-l
 import { plural } from "../ward-plural";
 import { confirmLeavingShell } from "../shell/ward-leave-guard";
 
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell/ward-character-shortcuts";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";

@@ -8,7 +8,7 @@ vi.mock("@/components/ward-management/referrals/pull-accepted-referral", () => (
 vi.mock("@/components/ward-management/ward-patient-name", () => ({
   usePatientOf: () => () => ({ formalName: "SMITH, Alex", umrn: "U0000001" }),
 }));
-vi.mock("@/components/ward-management/settings/discreet-names", () => ({
+vi.mock("@/components/ward-management/ward-discreet-names", () => ({
   usePatientNameDisplay: () => (name: string) => name,
 }));
 
