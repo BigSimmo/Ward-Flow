@@ -10,6 +10,7 @@ import {
   cancelledAddressings,
   declinedAddressings,
   referralAddressingStateLabel,
+  referralClosedByEd,
   referralDestinationLabel,
   referralState,
   referralClocks,
@@ -70,7 +71,9 @@ export function outcomeLabel(referral: Referral, summary?: SenderReferralPresent
         ? "Accepted"
         : presentation.state === "declined"
           ? "Declined"
-          : "Queued";
+          : presentation.closed
+            ? "Closed"
+            : "Queued";
   }
   if (
     referral.destinations.length > 0 &&
@@ -81,6 +84,7 @@ export function outcomeLabel(referral: Referral, summary?: SenderReferralPresent
   const state = referralState(referral);
   if (state === "accepted") return "Accepted";
   if (state === "declined") return "Declined";
+  if (referralClosedByEd(referral)) return "Closed";
   return "Queued";
 }
 
@@ -200,6 +204,10 @@ export function outcomeDetail(referral: Referral, units: Unit[], summary?: Sende
     const unit = units.find((candidate) => candidate.id === accepted.acceptedUnitId);
     return { outcome: unit ? unit.name : "Unit not recorded", alsoRefused: refusals, alsoCancelled: cancelled };
   }
+  // R2-15-07: the ED's own closure is the outcome; any ward that said no stays listed apart.
+  if (referralClosedByEd(referral)) {
+    return { outcome: cancelled.join(" · "), alsoRefused: refusals, alsoCancelled: [] };
+  }
   if (refusals.length > 0) {
     return { outcome: refusals.join(" · "), alsoRefused: [], alsoCancelled: [] };
   }
@@ -270,7 +278,7 @@ export function referralJourneyStages(
 ): JourneyStage[] | undefined {
   const presentation = referralPresentation(referral, summary);
   if (presentation.kind === "unavailable") return undefined;
-  const running = presentation.state === "queued" && !presentation.withdrawn;
+  const running = presentation.state === "queued" && !presentation.withdrawn && !presentation.closed;
   const endAt =
     summary !== undefined && !running ? (presentation.decidedAt ?? referral.triagedAt ?? referral.raisedAt) : now;
   // Only a ward's acceptance offers a bed; an ED or community team accepting offers none.

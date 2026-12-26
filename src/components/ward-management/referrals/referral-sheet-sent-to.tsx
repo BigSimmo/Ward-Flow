@@ -6,7 +6,11 @@
 
 import { formatInstantWithDay, keepTimesWhole, type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral, ReferralAddressing, Unit } from "@/components/ward-management/ward-model";
-import { COORDINATOR_TO_PLACE, referralDestinationLabel } from "@/components/ward-management/ward-referrals";
+import {
+  COORDINATOR_TO_PLACE,
+  referralAddressingStateLabel,
+  referralDestinationLabel,
+} from "@/components/ward-management/ward-referrals";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
 import { Badge, type WfTone } from "@/components/wf";
 
@@ -53,6 +57,12 @@ function answer(addressing: ReferralAddressing, units: readonly Unit[]): { word:
     case "declined":
       return { word: "Declined", tone: "danger", note: `Reason: ${declineReasonWords(addressing.declineReason)}.` };
     case "cancelled":
+      if (addressing.closedByEd !== undefined)
+        return {
+          word: "Closed",
+          tone: "closed",
+          note: referralAddressingStateLabel(addressing).replace(/^Closed\. /u, ""),
+        };
       return { word: "Cancelled", tone: "closed", note: "Accepted somewhere else." };
     case "queued":
       return addressing.waitlistedAt !== undefined

@@ -46,7 +46,7 @@ import { stageCopy } from "@/components/ward-management/ward-stage-copy";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import type { ReferralSendEventHelpers, WardFlowState } from "./ward-flow-reducer";
 import { isCommunityReferralPurpose } from "@/components/ward-management/ward-model-referral-parts";
-import { communityPurposeOf } from "@/components/ward-management/ward-referrals";
+import { closeEdReview, communityPurposeOf } from "@/components/ward-management/ward-referrals";
 import { OPEN_BED_REQUEST_REFUSAL } from "@/components/ward-management/ward-refusal-words";
 import {
   ED_ARRIVAL_AFTER_REQUEST_REFUSAL,
@@ -497,6 +497,16 @@ export function reduceReferralSendEvent(
       return {
         ...state,
         movements: [...state.movements, created],
+        // R2-15-07 (Q26, Josh, 26 Dec 2026): this ED asked for a bed, so its review request is closed.
+        ...(raisedFrom && department
+          ? {
+              referrals: state.referrals.map((referral) =>
+                referral.id === raisedFrom.id
+                  ? closeEdReview(referral, "bed_request", event.now, department.id)
+                  : referral,
+              ),
+            }
+          : {}),
         referralSequence: sequence,
       };
     }

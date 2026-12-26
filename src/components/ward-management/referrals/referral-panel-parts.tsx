@@ -39,7 +39,8 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
   const summary = sender.referralFor(referral);
   const presentation = referralPresentation(referral, summary);
   if (presentation.kind === "unavailable") return <p role="status">Referral progress unavailable.</p>;
-  const settled = summary !== undefined && (presentation.state !== "queued" || presentation.withdrawn);
+  const settled =
+    summary !== undefined && (presentation.state !== "queued" || presentation.withdrawn || presentation.closed);
   const base = referralClocks(
     referral,
     settled ? (presentation.decidedAt ?? referral.triagedAt ?? referral.raisedAt) : now,

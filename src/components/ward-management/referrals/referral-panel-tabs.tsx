@@ -309,7 +309,8 @@ export function TimelineTab({
   const summary = sender.referralFor(referral);
   const presentation = referralPresentation(referral, summary);
   if (presentation.kind === "unavailable") return <p role="status">Referral progress unavailable.</p>;
-  const settled = summary !== undefined && (presentation.state !== "queued" || presentation.withdrawn);
+  const settled =
+    summary !== undefined && (presentation.state !== "queued" || presentation.withdrawn || presentation.closed);
   const open = summary === undefined ? openArms(referral).length > 0 : !settled;
   const clocks = referralClocks(referral, now);
   const running = open && clocks.sinceReferralRunning;

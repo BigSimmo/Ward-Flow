@@ -438,7 +438,8 @@ export type MeetingRow = {
 function presentationClocks(referral: Referral, now: Instant, summary?: SenderReferralPresentation) {
   const presentation = referralPresentation(referral, summary);
   if (presentation.kind === "unavailable") return undefined;
-  const settled = summary !== undefined && (presentation.state !== "queued" || presentation.withdrawn);
+  const settled =
+    summary !== undefined && (presentation.state !== "queued" || presentation.withdrawn || presentation.closed);
   const clocks = referralClocks(
     referral,
     settled ? (presentation.decidedAt ?? referral.triagedAt ?? referral.raisedAt) : now,
@@ -565,7 +566,10 @@ export function referralTimeline(
   if (referral.triagedAt !== undefined)
     entries.push({ at: referral.triagedAt, tone: "info", text: "Triaged at the referring service" });
   if (summary !== undefined) {
-    if (presentation.decidedAt !== null && (presentation.state !== "queued" || presentation.withdrawn))
+    if (
+      presentation.decidedAt !== null &&
+      (presentation.state !== "queued" || presentation.withdrawn || presentation.closed)
+    )
       entries.push({
         at: presentation.decidedAt,
         tone: presentation.state === "accepted" ? "success" : "closed",
@@ -573,7 +577,9 @@ export function referralTimeline(
           ? "Referral withdrawn"
           : presentation.state === "accepted"
             ? "Referral accepted"
-            : "Referral declined",
+            : presentation.closed
+              ? "Referral closed by the emergency department"
+              : "Referral declined",
       });
     return entries.sort((a, b) => a.at - b.at);
   }
@@ -608,7 +614,16 @@ export function referralTimeline(
         text: `${where} refused: ${declineReasonWords(arm.declineReason)}`,
       });
     } else if (arm.state === "cancelled") {
-      entries.push({ at: arm.decidedAt, tone: "closed", text: `${where} cancelled, accepted elsewhere` });
+      entries.push({
+        at: arm.decidedAt,
+        tone: "closed",
+        text:
+          arm.closedByEd === "arrived"
+            ? `${where} closed, patient arrived in the department`
+            : arm.closedByEd === "bed_request"
+              ? `${where} closed, department asked for a ward bed`
+              : `${where} cancelled, accepted elsewhere`,
+      });
     }
   }
   for (const correction of referral.corrections ?? []) {
@@ -653,7 +668,10 @@ export function ReferralTimeline({
   const open =
     summary === undefined
       ? openArms(referral).length > 0
-      : presentation.kind !== "unavailable" && presentation.state === "queued" && !presentation.withdrawn;
+      : presentation.kind !== "unavailable" &&
+        presentation.state === "queued" &&
+        !presentation.withdrawn &&
+        !presentation.closed;
   const showDue = open && clocks?.sinceReferralRunning;
   const all = referralTimeline(referral, units, summary);
   // Overdue: recorded events up to the due time, then the due marker, then later events.

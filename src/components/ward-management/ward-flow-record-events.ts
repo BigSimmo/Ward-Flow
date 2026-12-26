@@ -60,7 +60,7 @@ import {
   type Referral,
   type Unit,
 } from "@/components/ward-management/ward-model";
-import { referralSenderRole, referralState } from "@/components/ward-management/ward-referrals";
+import { closeEdReview, referralSenderRole, referralState } from "@/components/ward-management/ward-referrals";
 
 /**
  * RECORD_* events: facts a clinician or coordinator records against a referral, movement, stay or legal form.
@@ -232,7 +232,8 @@ export function reduceRecordedFactEvent(
        * past, unlike medical clearance.
        */
       if (referral.inDepartmentAt !== undefined) return state;
-      const updated: Referral = { ...referral, inDepartmentAt: event.now };
+      // R2-15-07 (Q26, Josh, 26 Dec 2026): the arrival closes this ED's review request.
+      const updated = closeEdReview({ ...referral, inDepartmentAt: event.now }, "arrived", event.now);
       return replaceReferral(state, referral.id, updated);
     }
 

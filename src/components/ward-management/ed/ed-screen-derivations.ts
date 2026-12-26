@@ -206,8 +206,8 @@ export function deriveEdScreen({
    * from opposite sides, so the partition holds by construction rather than by two filters somebody
    * has to keep in step.
    */
-  const inbox = edArrivedFor(referrals, thisEdId, "psychiatric_review");
-  const rawExpects = edExpectsFor(referrals, thisEdId, "psychiatric_review");
+  const inbox = edArrivedFor(referrals, thisEdId, "psychiatric_review", movements);
+  const rawExpects = edExpectsFor(referrals, thisEdId, "psychiatric_review", movements);
   const expects = [...rawExpects].sort((a, b) => {
     const etaA = movements.find((m) => m.referralId === a.referral.id)?.transport?.estimatedAt;
     const etaB = movements.find((m) => m.referralId === b.referral.id)?.transport?.estimatedAt;

@@ -15,6 +15,8 @@ import type { Movement, Referral, ReferralState, Unit } from "@/components/ward-
 import { legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
 import {
   declinedAddressings,
+  edStillHoldsPerson,
+  referralClosedByEd,
   referralState,
   referralWithdrawn,
   referralDestinationLabel,
@@ -113,6 +115,8 @@ export function buildReferralSummary(referral: Referral): ReferralSummary {
         : "no destination declined before acceptance.";
   } else if (state === "declined") {
     declineNote = `${declinedCount} of ${totalCount} destination${totalCount === 1 ? "" : "s"} declined; no destination accepted.`;
+  } else if (referralClosedByEd(referral)) {
+    declineNote = "the emergency department closed its review; nothing is waiting for an answer.";
   } else {
     declineNote =
       declinedCount > 0
@@ -526,7 +530,9 @@ export function RecordPreview({
                   <strong>This referral</strong> —{" "}
                   {referralWithdrawn(referral)
                     ? "Withdrawn — the referrer withdrew it."
-                    : referralStateSentence(referralState(referral))}
+                    : referralClosedByEd(referral)
+                      ? "Closed by the emergency department."
+                      : referralStateSentence(referralState(referral))}
                   <br />
                   {referralSummary.originLine} — {referralSummary.declineNote}
                 </p>
@@ -737,7 +743,9 @@ export function RecordPreview({
       : declined
         ? "REFERRAL DECLINED · NO DESTINATION ACCEPTED"
         : isComm
-          ? "NOT IN HOSPITAL · COMMUNITY REFERRAL"
+          ? edStillHoldsPerson(referral, movements)
+            ? "IN THE EMERGENCY DEPARTMENT · COMMUNITY REFERRAL"
+            : "NOT IN HOSPITAL · COMMUNITY REFERRAL"
           : "QUEUED REFERRAL · AWAITING ACCEPTANCE";
     const bannerTag = isComm ? "Community referral" : "Acute referral";
     const subjectName = linkedPatient ? patientDisplayName(linkedPatient) : "Unidentified referral";

@@ -2,7 +2,13 @@ import { movementNextStep } from "./movements/movement-next-step";
 import { REFERRAL_INFORMATION_NEED_IDS, openInformationNeeds } from "./referrals/referral-information-needs";
 import { scopeWorkspace, type ScopableWorkspace, type ScopeOptions } from "./ward-access-scope";
 import { referralSentByDesk } from "./ward-referral-sender";
-import { referralDecidedAt, referralState, referralWithdrawable, referralWithdrawn } from "./ward-referrals";
+import {
+  referralClosedByEd,
+  referralDecidedAt,
+  referralState,
+  referralWithdrawable,
+  referralWithdrawn,
+} from "./ward-referrals";
 import type { Movement, Referral } from "./ward-model";
 import { edInScope, unitInScope, type WardAccess } from "./ward-role-access";
 import { CLINICAL_VALUES } from "./ward-clinical-values";
@@ -33,7 +39,8 @@ function senderReferral(
     kind: "sender",
     state,
     withdrawn,
-    decidedAt: state === "queued" && !withdrawn ? null : (referralDecidedAt(referral) ?? null),
+    decidedAt:
+      state === "queued" && !withdrawn && !referralClosedByEd(referral) ? null : (referralDecidedAt(referral) ?? null),
     visibleUntil,
     canWithdraw: access.role === "ward" && referralWithdrawable(referral, [...workspace.movements]),
     informationNeeds: REFERRAL_INFORMATION_NEED_IDS.filter((need) => needs.has(need)),

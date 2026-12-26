@@ -4,6 +4,7 @@ import type { SenderMovementPartialView, SenderReferralPartialView } from "./war
 import {
   RECENTLY_DECIDED_DISPLAY_LIMIT,
   decidedReferrals,
+  referralClosedByEd,
   referralDecidedAt,
   referralQueueOrder,
   referralState,
@@ -21,6 +22,8 @@ export type ReferralPresentation =
       readonly kind: "record" | "sender";
       readonly state: ReferralState;
       readonly withdrawn: boolean;
+      /** R2-15-07: closed by the ED it was sent to, so nothing waits, though `state` reads queued. */
+      readonly closed: boolean;
       readonly decidedAt: number | null;
       /** Display hint only. Existing role gates and full-source command checks still apply. */
       readonly canWithdraw: boolean;
@@ -37,6 +40,8 @@ export function referralPresentation(
       kind: "sender",
       state: summary.state,
       withdrawn: summary.withdrawn,
+      // The projector dates a queued referral only when it is closed.
+      closed: summary.state === "queued" && !summary.withdrawn && summary.decidedAt !== null,
       decidedAt: summary.decidedAt,
       canWithdraw: summary.canWithdraw,
     };
@@ -44,6 +49,7 @@ export function referralPresentation(
     kind: "record",
     state: referralState(referral),
     withdrawn: referralWithdrawn(referral),
+    closed: referralClosedByEd(referral),
     decidedAt: referralDecidedAt(referral) ?? null,
     canWithdraw: referralWithdrawable(referral, movements ? [...movements] : undefined),
   };
@@ -65,7 +71,7 @@ export function referralPresentationLists(
   const queued = entries
     .filter(({ referral, presentation }) =>
       presentation.kind === "sender"
-        ? presentation.state === "queued" && !presentation.withdrawn
+        ? presentation.state === "queued" && !presentation.withdrawn && !presentation.closed
         : presentation.kind === "record" && ordinaryQueue.has(referral.id),
     )
     .map(({ referral }) => referral)
@@ -73,7 +79,7 @@ export function referralPresentationLists(
     .sort((a, b) => a.raisedAt - b.raisedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const decidedEntries = entries.filter(({ referral, presentation }) =>
     presentation.kind === "sender"
-      ? presentation.state !== "queued" || presentation.withdrawn
+      ? presentation.state !== "queued" || presentation.withdrawn || presentation.closed
       : presentation.kind === "record" && ordinaryDecided.has(referral.id),
   );
   const recentlyDecided = [...decidedEntries]

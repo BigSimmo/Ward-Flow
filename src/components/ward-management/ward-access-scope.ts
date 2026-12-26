@@ -59,7 +59,12 @@ import {
 } from "@/components/ward-management/ward-role-access";
 import { NOT_RECORDED_OBSERVATION } from "@/components/ward-management/ward-observation";
 import { WAITLIST_INSTEAD_OF_DECLINE_REASONS } from "@/components/ward-management/ward-legal-clock";
-import { acceptedAddressing, referralState } from "@/components/ward-management/ward-referrals";
+import {
+  acceptedAddressing,
+  edReviewClosedByEd,
+  edStillHoldsPerson,
+  referralState,
+} from "@/components/ward-management/ward-referrals";
 
 // Moved to `ward-access-scope-records.ts` (F-17); re-exported so existing importers keep working.
 export {
@@ -1353,7 +1358,9 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
             (addressing) =>
               addressing.destination.kind === "emergency_department" &&
               edIn(addressing.destination.edId) &&
-              lineIsCurrent(referral, addressing, now, edWindow),
+              (lineIsCurrent(referral, addressing, now, edWindow) ||
+                // R2-15-07: a person still in this ED with no bed journey never drops off with time.
+                (edReviewClosedByEd(addressing) && edStillHoldsPerson(referral, workspace.movements))),
           ),
       );
       break;
