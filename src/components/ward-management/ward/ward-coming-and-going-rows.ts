@@ -9,6 +9,8 @@ import {
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import { refusalLine } from "@/components/ward-management/ward-refusal-words";
+import { currentLegalPosition, legalEndMissing } from "@/components/ward-management/ward-legal-form-progression";
+import { typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import { legalStatusShort } from "@/components/ward-management/ward-legal-forms";
 import { transportNeedState } from "@/components/ward-management/ward-derivations-transport";
 import { bedHold, pulledWithoutLimitLabel } from "@/components/ward-management/ward-bed-hold";
@@ -51,7 +53,14 @@ export type ComingRow = {
   action: ComingRowAction;
   /** Why the action cannot run now; the button stays, greyed, with this reason. */
   blocked?: string;
-  /** Arrivals: true when a bed is pulled for this person at this ward. */
+  /** REG-11: the current form's end time as typed ("Form 4A ends 3:30 pm"). Never worked out (D-93). */
+  legalEnd?: string;
+  /** REG-11: a current form with no end time typed, said in amber (D-496 item 2). */
+  legalEndMissing?: boolean;
+  /**
+   * Arrivals: true once a bed is pulled for this person at this ward. Read from the stage they have
+   * reached (REG-99), so someone already collected is never listed as still needing a bed.
+   */
   hasPulledBed?: boolean;
   /** Ward desk arrivals: why Confirm arrival cannot be recorded yet (R-MOVE-11), as one refusal line. */
   arriveReason?: string;
@@ -158,6 +167,7 @@ export function arrivalRows({
   nameOf,
   desk,
   thresholds,
+  dayZero,
 }: {
   accepted: readonly Movement[];
   beds: readonly BedItem[];
@@ -168,6 +178,8 @@ export function arrivalRows({
   desk: string;
   /** Audit L3, D-210 (Josh, 14 Nov 2026): the Settings due-time warnings the pull hold reads. */
   thresholds?: DueSoonThresholds;
+  /** The board's day 0, so a typed legal time on another day prints its date. */
+  dayZero?: Date;
 }): ComingRow[] {
   return accepted.map((movement): ComingRow => {
     const name = nameOf(movement);
@@ -193,13 +205,27 @@ export function arrivalRows({
             : (pulledWithoutLimitLabel(movement) ?? movementStatusLabel(movement)));
     const first = [originName(movement), stageWords, bedWord(bed)].filter(Boolean).join(" · ");
     const transport = arrivalTransportLine(movement, now);
-    const noBed = awaitingBed ? "No bed pulled" : bed ? undefined : "Bed not recorded";
+    const legal = currentLegalPosition(movement);
+    // REG-22: a bed the board named for this person is said here too, so the two never disagree.
+    const heldBed = awaitingBed ? beds.find((item) => item.bedNumber === movement.heldBedNumber) : undefined;
+    const noBed = awaitingBed
+      ? heldBed?.heldFor
+        ? `${bedWord(heldBed)} held, not yet pulled`
+        : "No bed pulled"
+      : bed
+        ? undefined
+        : "Bed not recorded";
     const quiet = [noBed, transport.quiet ? transport.text : undefined].filter(Boolean).join(" · ");
     return {
       key: movement.id,
       movementId: movement.id,
       name,
       tag: arrivalLegalTag(movement),
+      ...(legal.dueAt !== undefined
+        ? { legalEnd: `${legal.formWords} ${typedTimePhrase(legal.dueAt, now, dayZero)}` }
+        : legalEndMissing(movement)
+          ? { legalEndMissing: true }
+          : {}),
       lines: transport.quiet ? [first] : [first, transport.text],
       quietLine: quiet || undefined,
       when: timingWords?.line,
@@ -211,7 +237,7 @@ export function arrivalRows({
         : {}),
       blocked,
       alsoArrive: awaitingBed && desk === "ward" && blocked === undefined,
-      hasPulledBed: bed !== undefined,
+      hasPulledBed: !awaitingBed,
       ...(!awaitingBed && !diverted && desk === "ward" ? { arriveReason: arriveReasonFor(movement, unit) } : {}),
     };
   });

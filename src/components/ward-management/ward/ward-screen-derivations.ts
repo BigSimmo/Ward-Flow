@@ -20,6 +20,7 @@ import {
   stayBand,
   stayDayNumber,
 } from "@/components/ward-management/ward-admissions";
+import { startsAcceptedJourney } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { bedHold as bedHoldOf } from "@/components/ward-management/ward-bed-hold";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { calendarDateOf, dayOf, formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
@@ -287,6 +288,7 @@ export function wardBedRoster({
       umrn: patientInfo?.umrn,
       daysInBed,
       stayDays,
+      stayDay: stayDays === null ? null : stayDayNumber(admission, now),
       // Audit L5, D-210 (Josh, 14 Nov 2026): "Arrived today" by the Perth calendar day (Day 1).
       arrivedToday: stayDays !== null && stayDayNumber(admission, now) === 1,
       stayBand: stayBandObj?.label,
@@ -308,6 +310,7 @@ export function wardBedRoster({
       // no seat and moved bed when another pulled bed ended.
       stayAdmissionId: admission?.id ?? pulledSlot?.admission.id,
       heldFor: undefined as string | undefined,
+      heldNotPulled: undefined as boolean | undefined,
       preparing: false,
       /** The discharged release this bed is being made ready for, set once bed numbers are known. */
       preparingReleaseId: undefined as string | undefined,
@@ -376,6 +379,9 @@ export function wardBedRoster({
               bed: entry.heldBedNumber,
               name: resolvePatientIdentity(entry).formalName,
               legalChanged: false,
+              // D-496: an ED, ambulance or community journey is pulled on the pull sheet. For other
+              // referrals (D-181 item 12) naming the bed on the board is the pull.
+              notPulled: startsAcceptedJourney(entry),
             },
           ]
         : [],
@@ -388,6 +394,7 @@ export function wardBedRoster({
               bed: movement.heldBedNumber,
               name: resolvePatientIdentity(movement).formalName,
               legalChanged: legalChangedSincePull(movement),
+              notPulled: movement.stage === "accepted_awaiting_bed",
             },
           ]
         : [],
@@ -462,6 +469,7 @@ export function wardBedRoster({
           ? stayKinds.get(bed.stayAdmissionId)
           : undefined) ?? (bedNumber <= lockedBeds ? "locked" : "open");
       const designation: "Locked" | "Open" | undefined = isMixed ? (kind === "locked" ? "Locked" : "Open") : undefined;
+      const held = bed.status === "ready" ? heldBeds.find((item) => item.bed === bedNumber) : undefined;
       return {
         ...bed,
         bedNumber,
@@ -469,11 +477,9 @@ export function wardBedRoster({
         designation,
         podId: isMixed ? kind : "all",
         podLabel: isMixed ? `${unit.name} ${designation} Beds` : unit.name,
-        heldFor: bed.status === "ready" ? heldBeds.find((held) => held.bed === bedNumber)?.name : undefined,
-        heldLegalChanged:
-          bed.status === "ready"
-            ? heldBeds.find((held) => held.bed === bedNumber)?.legalChanged || undefined
-            : undefined,
+        heldFor: held?.name,
+        heldNotPulled: held?.notPulled || undefined,
+        heldLegalChanged: held?.legalChanged || undefined,
         preparing: preparingReleaseId !== undefined,
         preparingReleaseId,
         statusText: preparingReleaseId !== undefined ? BED_STATE_LABELS.beingMadeReady : bed.statusText,

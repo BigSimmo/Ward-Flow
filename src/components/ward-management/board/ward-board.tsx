@@ -76,6 +76,7 @@ import { WardBoardFlowColumn } from "./ward-board-flow-column";
 import { WardBoardGridColumn } from "./ward-board-grid-column";
 import { openBedReleases } from "@/components/ward-management/ward-bed-availability";
 import { wardDischargesDueToday } from "@/components/ward-management/ward/ward-home-tab-model";
+import { clearedReadyStep } from "../use-stay-step-undo";
 import { LeavingDestinationField, TransportWaitField, WardBoardDetailPanel } from "./ward-board-detail-panel";
 import { WardBoardWorkBand } from "./ward-board-work-band";
 import {
@@ -376,6 +377,8 @@ export function WardBoard({
     toast: boardToast,
     onMessage: (message, tone) => setToastMessage(tone === "warning" ? { warning: message } : message),
   });
+  const clearReady = (record: () => ReturnType<WardCommandDispatch>, admissionId: string, who: string) =>
+    runDeparture(record, clearedReadyStep("ward", admissionId, unit.id, who));
   const recordDepartureAndReport = (
     record: () => ReturnType<WardCommandDispatch>,
     success: string,
@@ -885,9 +888,10 @@ export function WardBoard({
         // No "when" word: the label already says discharge (device audit, 11 Oct 2026: a lone
         // mono "Discharge" floated over the buttons on phone).
         when: "",
-        chip: daysPast > 0 ? `${daysPast}d overdue` : "Due today",
-        // Calendar days (time audit T1): "today" only when the date is today.
-        text: `${isConfirmed ? "Confirmed out" : "Expected out"} ${daysPast > 0 ? `${daysPast} day${daysPast === 1 ? "" : "s"} ago` : "today"}, still here.${blockerPhrase}`,
+        chip: daysPast > 0 ? `${daysPast}d overdue` : occupant.pastDate ? "Past date" : "Due today",
+        // Calendar days (time audit T1): "today" only when the date is today. REG-90: once its time has
+        // passed it reads as the bed map and list do, not "due".
+        text: `${isConfirmed ? "Confirmed out" : "Expected out"} ${daysPast > 0 ? `${daysPast} day${daysPast === 1 ? "" : "s"} ago` : occupant.pastDate ? "earlier today" : "today"}, still here.${blockerPhrase}`,
         acts: [
           { word: "Record discharge", say: "would release this bed and make it ready" },
           { word: "Record held-up reason", tone: "warn", say: "would record what is holding this discharge up" },
@@ -1228,6 +1232,7 @@ export function WardBoard({
       dayZero={dayZero}
       dialogTriggerRef={dialogTriggerRef}
       dispatchAndReport={dispatchAndReport}
+      clearReady={clearReady}
       emptyTileCount={emptyTileCount}
       leavingDestination={destinationFor(selectedTile?.key)}
       movements={movements}

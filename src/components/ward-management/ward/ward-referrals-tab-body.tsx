@@ -5,9 +5,12 @@
 // bodies (PERF-05). Moved unchanged: the tab panel itself stays on the first load.
 
 import { Inbox } from "lucide-react";
-import { EmptyState, WindowWord } from "@/components/wf";
-import { useWardFlowSelect } from "../ward-flow-provider";
+import { EmptyState, useOptionalToast, WindowWord } from "@/components/wf";
+import { useUndoableStep } from "../use-undoable-step";
+import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import type { Unit } from "../ward-model";
+import { useRouteRole } from "../ward-role-gate";
+import { wardSafeRejectionReason } from "./ward-rejection-text";
 import styles from "./ward-screen-referrals-tab.module.css";
 import { WardAnswerInReferrals, WardReferralInbox } from "./ward-screen-lazy";
 import { WardRecentAnswersFold, wardRecentAnswers } from "./ward-recent-answers";
@@ -21,7 +24,21 @@ export type WardReferralsTabBodyProps = {
 };
 
 export function WardReferralsTabBody({ unit, waiting, bedRequests, namedMovementId }: WardReferralsTabBodyProps) {
-  const { wardReferralInbox, movements } = useWardFlowSelect("wardReferralInbox", "movements");
+  const { wardReferralInbox, movements, dispatch, rejections } = useWardFlowSelect(
+    "wardReferralInbox",
+    "movements",
+    "dispatch",
+    "rejections",
+  );
+  // FE-16: the answer panel goes once the last request is answered, so the tab raises its message and Undo.
+  const toastRegion = useOptionalToast();
+  const acceptStep = useUndoableStep({
+    dispatch,
+    rejections,
+    now: useWardFlowClock(),
+    routeRole: useRouteRole(),
+    sayRefusal: wardSafeRejectionReason,
+  }).run;
   const entries = wardReferralInbox?.(unit.id) ?? [];
   // Audit three #24 (28 Nov 2026): with nothing waiting, on the wait list or answered for an ED, the
   // tab says so once: one empty state with the ready mark, then "Show N answered" if any.
@@ -41,7 +58,12 @@ export function WardReferralsTabBody({ unit, waiting, bedRequests, namedMovement
         not needed. A named request opens itself, or says it has gone; it never swaps. */}
       {bedRequests > 0 || namedMovementId ? (
         <div className={styles.answerCard} data-testid="ward-referrals-bed-requests">
-          <WardAnswerInReferrals key={namedMovementId ?? "queue"} unitId={unit.id} movementId={namedMovementId} />
+          <WardAnswerInReferrals
+            key={namedMovementId ?? "queue"}
+            unitId={unit.id}
+            movementId={namedMovementId}
+            acceptStep={toastRegion ? acceptStep : undefined}
+          />
         </div>
       ) : null}
       <div className={styles.layout} data-quiet={quiet || undefined}>

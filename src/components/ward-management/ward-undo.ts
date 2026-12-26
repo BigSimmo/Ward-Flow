@@ -140,6 +140,8 @@ export const UNDO_STEP_ACTIONS = {
     // "Escalated to" come back from their toast too, each filed against its own stay.
     "MARK_WEEKEND_DISCHARGE_REVIEWED",
     "MARK_STAY_ESCALATED",
+    // REG-95: the clinically ready record, cleared by mistake, comes back from its toast.
+    "SET_CLINICALLY_READY",
   ],
   UNDO_RELEASE_STEP: [
     "RELEASE_PULL",
@@ -179,6 +181,7 @@ export const STAY_STEP_KIND: Readonly<Record<string, string>> = {
   RECORD_RESTRICTIVE_PRACTICE_START: "seclusion-start",
   MARK_WEEKEND_DISCHARGE_REVIEWED: "weekend-review",
   MARK_STAY_ESCALATED: "stay-escalation",
+  SET_CLINICALLY_READY: "clinically-ready",
 };
 const STAY_STEP_KINDS: readonly string[] = [...new Set(Object.values(STAY_STEP_KIND))];
 /** Steps filed against the patient record they change; see `stepUndoSubjectId` (archived D-14 allowlisted). */

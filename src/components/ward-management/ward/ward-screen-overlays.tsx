@@ -11,7 +11,7 @@ import { reviewAtFrom } from "../ward-closure-choice";
 import { admissionCriteriaEligibility } from "@/components/ward-management/ward-flow-reducer";
 import { useWardCommandCompletion, wardCommandFailure } from "./use-ward-command-completion";
 import { useUndoableStep } from "../use-undoable-step";
-import { returnFromLeaveUndo } from "../use-stay-step-undo";
+import { clearedReadyStep, returnFromLeaveUndo } from "../use-stay-step-undo";
 import { bedLabel, wardClosureReasonLabel, type WardClosureReason } from "../ward-bed-closure-reason";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import { WardBedDossierDrawer } from "./ward-screen-lazy";
@@ -238,7 +238,7 @@ export function WardScreenBedDrawer({
               // The bed manager and coordinator record blockers from this drawer too (Josh, 26 Oct
               // 2026), each as their own role: every one of these events allows all three.
               !pathname || routeRole === "ward" || routeRole === "bed_manager" || routeRole === "coordinator"
-                ? (admissionId, blocker) => {
+                ? (admissionId, blocker, newReason) => {
                     const pendingRelease = pendingBedReleases.find((r) => r.admissionId === admissionId);
                     const stay = admissions.find((a) => a.id === admissionId);
                     // A ward route (or no route) keeps sending as the ward screen does.
@@ -285,14 +285,22 @@ export function WardScreenBedDrawer({
                         record,
                         holdUpStep(
                           admissionId,
-                          blocker === null ? "Hold-up cleared" : `Hold-up recorded: ${blocker}`,
+                          blocker === null
+                            ? newReason
+                              ? `Reason changed to ${newReason}`
+                              : "Hold-up cleared"
+                            : `Hold-up recorded: ${blocker}`,
                           "Hold-up change undone",
                         ),
                       );
                     else
                       recordFeedback(
                         record,
-                        blocker === null ? "Today's hold-up cleared." : `Hold-up recorded: ${blocker}`,
+                        blocker === null
+                          ? newReason
+                            ? `Reason changed to ${newReason}.`
+                            : "Today's hold-up cleared."
+                          : `Hold-up recorded: ${blocker}`,
                       );
                     return completion;
                   }
@@ -409,7 +417,12 @@ export function WardScreenBedDrawer({
             onRaiseReferral={raiseReferralGate.allowed ? () => handleRaiseWardReferral(selectedBedItem) : undefined}
             fullReferralHref={fullWardReferralHref(selectedBedItem?.patientInfo?.patient?.id)}
             roleLockNote={wardRoleLockNote}
-            boardTools={{ raise: raiseAsRouteRole, record: recordFeedback }}
+            boardTools={{
+              raise: raiseAsRouteRole,
+              record: recordFeedback,
+              clearReady: (record, admissionId, who) =>
+                runBedRecorded(record, clearedReadyStep(routeRole, admissionId, unitId, who)),
+            }}
             onSetBarrier={
               barrierGate.allowed
                 ? (admissionId, barrier, alsoHoldUp) => {

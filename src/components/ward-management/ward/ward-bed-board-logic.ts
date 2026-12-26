@@ -15,7 +15,10 @@ export type BoardPick = { name: string; umrn?: string } &
     | { kind: "stay"; admissionId: string; fromBed: number }
   );
 
-export type BoardBed = Pick<BedItem, "bedNumber" | "status" | "designation" | "heldFor" | "preparing">;
+export type BoardBed = Pick<
+  BedItem,
+  "bedNumber" | "status" | "designation" | "heldFor" | "heldNotPulled" | "preparing"
+>;
 
 /**
  * The Bed board's ready figure, one rule for the header and each pod (integration QA, 3 Nov 2026):
@@ -59,7 +62,7 @@ export function boardBedFits(
 /** Why `bed` does not fit, as the end of "Bed 07 does not fit, …". */
 export function whyBedDoesNotFit(bed: BoardBed, pick: BoardPick, isMixed: boolean, beds?: readonly BoardBed[]): string {
   if (bed.status === "closed") return "it is closed";
-  if (bed.heldFor !== undefined) return `it is pulled for ${bed.heldFor}`;
+  if (bed.heldFor !== undefined) return `it is ${bed.heldNotPulled ? "held" : "pulled"} for ${bed.heldFor}`;
   if (bed.status !== "ready") return "it is taken";
   if (bed.preparing) return "it is still being made ready";
   if (pick.kind !== "stay" && pick.secureBedNeeded && isMixed && bed.designation !== "Locked")
@@ -99,7 +102,10 @@ export function placeQuestion(pick: BoardPick, bedNumber: number): { ask: string
     return { ask: `Pull bed ${bed} for ${pick.name}? Their acceptance stays as it is.`, send: `Pull bed ${bed}` };
   }
   if (pick.kind === "movement") {
-    return { ask: `Place ${pick.name} in bed ${bed}? This accepts them in principle.`, send: `Place in bed ${bed}` };
+    return {
+      ask: `Hold bed ${bed} for ${pick.name}? This accepts them in principle. The bed is not pulled yet.`,
+      send: `Hold bed ${bed}`,
+    };
   }
   if (pick.startsJourney)
     return {

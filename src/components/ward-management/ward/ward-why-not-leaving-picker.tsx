@@ -133,8 +133,9 @@ export function WhyNotLeavingPicker({
       );
     }
     // A hold-up save closes the list once it is accepted, and says why when it is not.
-    if (writes.blocker !== undefined && blockerSave.submit) blockerSave.submit(writes.blocker);
-    else setOpen(false);
+    if (writes.blocker === undefined || !blockerSave.submit) setOpen(false);
+    else if (writes.blocker === null && writes.barrier) blockerSave.submit(null, writes.barrier);
+    else blockerSave.submit(writes.blocker);
   };
 
   const apply = (word: string | null) => {

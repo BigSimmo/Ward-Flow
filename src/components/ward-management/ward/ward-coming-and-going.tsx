@@ -24,6 +24,7 @@ import {
 import type { WardTomorrowOutlook } from "./ward-home-outlook";
 import { onRowTap } from "@/components/ward-management/row-tap-guard";
 import type { ComingRow } from "./ward-coming-and-going-rows";
+import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import styles from "./ward-coming-and-going.module.css";
 
 /** About eight rows, then "Show N more" (design rule). */
@@ -185,6 +186,12 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
               {line}
             </p>
           ))}
+          {row.legalEnd ? <p className={styles.rowLine}>{row.legalEnd}</p> : null}
+          {row.legalEndMissing ? (
+            <p className={styles.rowLine}>
+              <NoEndTimeRecorded />
+            </p>
+          ) : null}
           {row.quietLine ? <p className={cx(styles.rowLine, styles.ink3)}>{row.quietLine}</p> : null}
           {row.arriveReason ? (
             <p className={cx(styles.rowLine, styles.ink3)} data-testid={`ward-coming-arrive-reason-${row.key}`}>

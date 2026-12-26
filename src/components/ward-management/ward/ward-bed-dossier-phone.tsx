@@ -183,7 +183,7 @@ export function PhoneBedSheet({
           {/* Audit two B4: Pulled for shows only when someone is; otherwise the bed type fills the pair. */}
           {bedItem?.heldFor ? (
             <FactTile
-              label="Pulled for"
+              label={bedItem.heldNotPulled ? "Held for, not yet pulled" : "Pulled for"}
               value={bedItem.heldLegalChanged ? `${bedItem.heldFor} · ${LEGAL_STATUS_CHANGED_CHIP}` : bedItem.heldFor}
               tone={bedItem.heldLegalChanged ? "warning" : undefined}
             />
