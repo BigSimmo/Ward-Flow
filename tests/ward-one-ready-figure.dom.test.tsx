@@ -154,6 +154,53 @@ describe("confirming the Ready figure shown changes nothing (R2-4-1, P-208)", ()
       }
     }
   });
+
+  it.each(["2.5", "3.9"])("refuses decimal %s without truncating the delta or closing the dialog", async (typed) => {
+    show(
+      <>
+        <ReadyProbe unitId={MOODJAR} />
+        <WardScreen unitId={MOODJAR} />
+      </>,
+    );
+    expect(screen.getByTestId("ready-probe")).toHaveTextContent("1 of 2 confirmed 0");
+    fireEvent.click(screen.getByTestId("ward-confirm-numbers"));
+    const input = await screen.findByTestId("ward-capacity-input");
+    fireEvent.change(input, { target: { value: typed } });
+    const dialog = screen.getByRole("dialog", { name: /Confirm capacity figures/ });
+    expect(within(dialog).getByText("Not recorded")).toBeInTheDocument();
+
+    // Stepping from an invalid decimal starts from the current Ready count (1), never truncated or fractional.
+    fireEvent.click(within(dialog).getByRole("button", { name: "One bed more" }));
+    expect(input).toHaveValue(2);
+
+    fireEvent.change(input, { target: { value: typed } });
+    expect(within(dialog).getByText("Not recorded")).toBeInTheDocument();
+
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Confirm beds only" })));
+    expect(screen.getByRole("dialog", { name: /Confirm capacity figures/ })).toBeInTheDocument();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(within(dialog).getByText(/Enter a whole number from 0 to \d+ beds\./)).toBeInTheDocument();
+    expect(screen.getByTestId("ready-probe")).toHaveTextContent("1 of 2 confirmed 0");
+
+    await act(async () =>
+      fireEvent.click(within(dialog).getByRole("button", { name: /^Confirm beds and morning numbers/ })),
+    );
+    expect(screen.getByRole("dialog", { name: /Confirm capacity figures/ })).toBeInTheDocument();
+    expect(screen.getByTestId("ready-probe")).toHaveTextContent("1 of 2 confirmed 0");
+  });
+
+  it("does not disable the minus stepper for decimal 0.5", async () => {
+    show(<WardScreen unitId={MOODJAR} />);
+    fireEvent.click(screen.getByTestId("ward-confirm-numbers"));
+    const input = await screen.findByTestId("ward-capacity-input");
+    fireEvent.change(input, { target: { value: "0.5" } });
+    const dialog = screen.getByRole("dialog", { name: /Confirm capacity figures/ });
+    expect(within(dialog).getByText("Not recorded")).toBeInTheDocument();
+    const minus = within(dialog).getByRole("button", { name: "One bed fewer" });
+    expect(minus).not.toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(minus);
+    expect(input).toHaveValue(0);
+  });
 });
 
 describe.each<[string, (world: World) => World]>([
