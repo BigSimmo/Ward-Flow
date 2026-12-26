@@ -8,6 +8,7 @@
 }
 
 .offers {
+  container: ward-offers / inline-size;
   margin: var(--wf-s-3) 0 0;
   border-top: 1px solid var(--wf-line);
 }
@@ -38,12 +39,13 @@
 }
 .offersTable {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: var(--wf-fs-13);
   line-height: var(--wf-lh-13);
 }
 .offersTable thead th {
-  padding: var(--wf-s-2) var(--wf-s-3);
+  padding: var(--wf-s-2);
   border-top: 1px solid var(--wf-line);
   font-size: var(--wf-fs-12);
   font-weight: 600;
@@ -52,7 +54,7 @@
 }
 .offersTable tbody th,
 .offersTable td {
-  padding: var(--wf-s-2) var(--wf-s-3);
+  padding: var(--wf-s-2);
   border-top: 1px solid var(--wf-line);
   text-align: start;
   vertical-align: middle;
@@ -60,6 +62,15 @@
 }
 .offersTable tbody th {
   font-weight: 600;
+}
+.offersTable tr > :first-child {
+  padding-inline-start: 14px;
+}
+@media (min-width: 46.5rem) {
+  .offersTable .offerWait,
+  .offersTable .offerWaitHead {
+    padding-inline-end: var(--wf-s-4);
+  }
 }
 .offerLink {
   display: inline-flex;
@@ -149,27 +160,32 @@
   }
 }
 
-/* Room for the "Transport" tag on one line. */
-.colNeeds.colNeeds {
-  width: 6.5rem;
-}
-/* Audit three #58: Needs joins Asking for, so that column takes the width Needs had. */
-.colAskNeeds.colAskNeeds {
-  width: calc(14% + 6.5rem);
-}
-@container referral-queue (max-width: 44rem) {
-  .colAskNeeds.colAskNeeds {
-    width: 9rem;
-  }
-}
 /* No ward fits: the count shows in the danger colour. */
 .wrapRows.wrapRows [data-zero="true"] b {
   color: var(--wf-danger-ink);
 }
 
 @media (max-width: 46.4375rem) {
-  .offersTable thead {
+  /* The same white card as the To decide list above it. */
+  .offers.offers {
+    margin-top: var(--wf-s-3);
+    overflow: hidden;
+    border: 1px solid var(--wf-line);
+    border-radius: var(--wf-r-lg);
+    background: var(--wf-surface);
+    box-shadow: var(--wf-e1);
+  }
+  .offersTable {
+    display: block;
+  }
+  .offersTable colgroup,
+  .offersTable thead,
+  .offersTable .offerTier,
+  .offersTable .offerFrom {
     display: none;
+  }
+  .offersTable tbody {
+    display: block;
   }
   /* Two-line rows: name and waiting time on the first line, the ward asked then its answer on the
      second ("BTY Adult Secure · Awaiting answer"). The whole row is the tap target. */
@@ -184,8 +200,8 @@
     padding: var(--wf-s-2) var(--wf-s-3);
     border-top: 1px solid var(--wf-line);
   }
-  .offersTable tbody th,
-  .offersTable td {
+  .offersTable tbody tr > th,
+  .offersTable tbody tr > td {
     padding: 0;
     border: 0;
   }
@@ -201,14 +217,6 @@
   .offersTable .offerBar,
   .offersTable .offerSent {
     display: none;
-  }
-  .offersTable.offersTable .offerChip.offerChip {
-    white-space: normal;
-  }
-  /* The ward's name wraps; its "Overdue 2 h 20 min" timer stays on one line. */
-  .offersTable .offerChip > span {
-    flex-shrink: 0;
-    white-space: nowrap;
   }
   .offersTable .offerWards {
     grid-area: wards;
@@ -295,7 +303,10 @@
   gap: var(--wf-s-2);
 }
 /* Doubled to beat the queue's wrapping rule above, so "6h 40m" and the answer stay on one line. */
-.offersTable.offersTable .offerWait.offerWait {
+.offersTable.offersTable .offerWait.offerWait,
+.offersTable.offersTable .offerWait.offerWait *,
+.offersTable.offersTable .answerWord.answerWord,
+.offersTable.offersTable .answerTime.answerTime * {
   white-space: nowrap;
 }
 .offerChased {
@@ -341,41 +352,35 @@
   min-height: 0;
   margin-block: 0;
 }
-.offerChips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wf-s-1);
+/* One line per ward asked: name, answer, time. Only an overdue time is red (the timer's own colour). */
+.answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 60px 122px;
+  column-gap: 6px;
+  align-items: baseline;
+  padding-block: 3px;
+  font-size: var(--wf-fs-13);
+  line-height: 18px;
 }
-.offerWard {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 0;
+.answerWard {
+  font-weight: 500;
+  color: var(--wf-ink-1);
 }
-.offerWardNote {
-  padding-inline-start: var(--wf-s-2);
+.offersTable .answerWord {
   font-size: var(--wf-fs-12);
-  line-height: 1.3;
+  color: var(--wf-ink-2);
+}
+.answerTime {
+  justify-self: end;
+}
+.answerTime > * {
+  font-family: var(--wf-font);
+}
+.answerNote {
+  grid-column: 1 / -1;
+  font-size: var(--wf-fs-12);
+  line-height: 16px;
   color: var(--wf-ink-3);
-}
-.offerChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px var(--wf-s-2);
-  border: 1px solid var(--wf-line);
-  border-radius: 999px;
-  background: var(--wf-surface);
-  font-size: var(--wf-fs-12);
-  white-space: nowrap;
-}
-.offerChipNo {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--wf-danger) 10%, transparent);
-  color: var(--wf-danger-ink);
-  text-decoration: line-through;
-  text-decoration-color: color-mix(in srgb, var(--wf-danger-ink) 55%, transparent);
 }
 .offersTable .offerWaitHead,
 .offersTable .offerWait {
@@ -411,53 +416,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-/* Audit four item 24 (820): the answer is a two-line cell, not a pill, and Chase names the ward by its short code. */
-@media (min-width: 46.5rem) and (max-width: 64rem) {
-  .offersTable.offersTable .offerChip.offerChip {
-    border-radius: var(--wf-r-tag);
-    white-space: normal;
-    align-items: flex-start;
-  }
-  .offersTable .offerChip > span {
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
-  /* r10: Chase and Escalate stack in one narrow column with the chevron beside them, so the
-     actions stay inside the card and the answers column keeps the width. */
-  .offersTable .offerWards {
-    min-width: 0;
-  }
-  /* fix-5: the button column is max-content, not auto. The buttons clip their own overflow, so an
-     auto track let them shrink below their text in the 1% actions cell and they spilled left over
-     Waiting; max-content gives the cell their real width and the answers column takes the squeeze.
-     Both buttons stretch to one width, so the pair reads as one aligned stack. */
-  /* Look check F5: one fixed button track, so Chase and Escalate (and a lone button) are one width
-     on every row. */
-  /* V3-11 (13 Dec 2026 audit): Chase and Escalate sit side by side in fixed 6.5rem tracks, so a row
-     stays one action line high; a lone Chase keeps the first track and the chevron the last. */
-  /* Visual review (13 Dec 2026): side by side squeezed the patient and cut Escalate off at 820, so
-     below 1024px Chase and Escalate stack again in one 6.5rem track, the chevron beside them. */
-  .offerActionRow {
-    display: inline-grid;
-    grid-template-columns: 6.5rem 16px;
-    justify-items: stretch;
-    align-items: center;
-    gap: var(--wf-s-1) var(--wf-s-2);
-  }
-  .offerActionRow > :not(.offerChevron) {
-    grid-column: 1;
-    inline-size: 100%;
-  }
-  .offerActionRow > .offerChevron {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
-  /* The patient keeps a 150px column, so "Winterthorn, Arthur" stays on one line. */
-  .offersTable .offerName {
-    min-inline-size: 150px;
-    white-space: nowrap;
-  }
 }
 .offerSent {
   display: block;
@@ -505,6 +463,20 @@
     grid-row: 1;
     grid-column: 3;
   }
+  /* Not ready yet: Escalate keeps its half of the row and the reason runs under both buttons. */
+  .offersTable .offerActions > .offerActionRow > :has(> [data-touch-reason]) {
+    display: contents;
+  }
+  .offerActionRow > * > :has(> button) {
+    grid-row: 1;
+    grid-column: 2;
+    display: grid;
+    min-block-size: 40px;
+  }
+  .offerActionRow > * > [data-touch-reason] {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
   .offersTable .offerActions > .offerActionRow:not(:has(> :nth-child(3))) > :first-child {
     grid-column: 1 / span 2;
   }
@@ -534,19 +506,51 @@
   }
 }
 
-/* V3-4 (13 Dec 2026 audit): Offered rows lead with the same Tier and From columns as To decide. */
-.offersTable .offerTier {
-  width: 4rem;
+.colActions {
+  width: 212px;
+}
+.colAnswer {
+  width: 8.5rem;
 }
 .offersTable .offerFrom {
-  width: 12%;
   white-space: nowrap;
 }
-/* Second visual review (13 Dec 2026): below 1024px the two columns squeezed the ward chips to four
-   lines, so they show from 1024px only; the row detail still names the tier and where from. */
-@media (max-width: 63.9375rem) {
+/* Below a desktop-wide list the tier and hospital step out (the open movement names both), and the
+   buttons keep one line: the row itself opens the movement, so its chevron goes too. */
+@container ward-offers (max-width: 56rem) {
   .offersTable .offerTier,
   .offersTable .offerFrom {
     display: none;
+  }
+}
+@media (min-width: 46.5rem) {
+  @container ward-offers (max-width: 56rem) {
+    .offersTable .offerChevron {
+      display: none;
+    }
+    .offersTable tr > :nth-child(2):not([colspan]) {
+      padding-inline-start: 14px;
+    }
+    .offersTable col:nth-child(2) {
+      width: 21%;
+    }
+    .offersTable col:nth-child(3) {
+      width: 108px;
+    }
+    .colActions {
+      width: 196px;
+    }
+    .offerActionRow {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    /* On a touch screen the reason Escalate is not ready sits under both buttons. */
+    .offerActionRow > :has(> [data-touch-reason]) {
+      display: contents;
+    }
+    .offerActionRow [data-touch-reason] {
+      flex-basis: 100%;
+      justify-content: flex-end;
+    }
   }
 }
