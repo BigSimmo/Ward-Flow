@@ -459,6 +459,12 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-785](#d-785-older-decisions-with-no-source-are-kept-26-december-2026)                                                                                                       | Older decisions with no source are kept                                                                                    | Active                                                                               |
 | [D-786](#d-786-the-lost-list-of-seven-settings-is-dropped-26-december-2026)                                                                                                    | Lost list of seven settings dropped                                                                                        | Active                                                                               |
 | [D-787](#d-787-the-live-site-safety-checks-wait-until-before-a-pilot-26-december-2026)                                                                                         | Live-site safety checks wait until before a pilot                                                                          | Active; defers D-780, D-782, D-783                                                   |
+| [D-790](#d-790-a-wards-bed-pull-tells-the-coordinator-and-the-patients-ed-26-december-2026)                                                                                    | Ward pull tells the coordinator and the ED                                                                                 | Active                                                                               |
+| [D-791](#d-791-eds-see-the-transport-crews-time-on-their-main-list-26-december-2026)                                                                                           | Crew time on the ED's main list                                                                                            | Active                                                                               |
+| [D-792](#d-792-a-ward-does-not-see-long-waits-it-was-not-asked-about-26-december-2026)                                                                                         | Wards do not see long waits they were not asked about                                                                      | Active; no change                                                                    |
+| [D-793](#d-793-a-wards-count-leaves-out-answers-on-patients-hidden-from-it-26-december-2026)                                                                                   | Ward counts leave out hidden patients                                                                                      | Active; no change                                                                    |
+| [D-794](#d-794-help-lines-follow-what-the-app-does-now-26-december-2026)                                                                                                       | Help follows the app                                                                                                       | Active                                                                               |
+| [D-795](#d-795-four-reworded-count-labels-are-kept-26-december-2026)                                                                                                           | Four reworded count labels kept                                                                                            | Active                                                                               |
 
 ---
 
@@ -4673,3 +4679,41 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
 - **Decision:** put off the release-only key and live lock (D-780), Supabase's AI and data-sharing options (D-782), and the backup restore, shift-long sign-in and two-person tests (D-783). They come back before a pilot, and before any real patient information goes in. The restore, sign-in and data-sharing checks are done on whichever database and sign-in are permanent.
 - **Why:** the app holds invented patients only, and Supabase is temporary.
 - **Boundary:** Supabase stays the current provider (D-55), synthetic data only. `live` still cannot be deleted or force-pushed. No setting was changed.
+
+## D-790. A ward's bed pull tells the coordinator and the patient's ED (26 December 2026)
+
+- **Date:** 26 December 2026, 10:32 pm AWST (14:32 UTC), item 1 (FR-21) of the five in the project chat (list `cmsg_014y46YtirVLJ8coHHtK5Jdp8WwwWN2QhJq1ffHtnK4r3d`). **Decided by:** Josh: "all as recommended" (message `cmsg_014y46YtirVLJ8coHHtK5JdpQghNFfekKsjBzmuk4XjbYT`).
+- **Decision:** when a ward pulls a bed, the coordinator and the emergency department holding the patient each get a notice.
+- **Applied:** `PULL_PATIENT` raises `bed_pulled_coordinator` and `bed_pulled_ed` (`ward-flow-placement-events.ts`), in Activity and Alerts. The notice names the ward and the UMRN, never the patient's name or a record number.
+- **Boundary:** read as a ward's own pull. A pull the coordinator makes sends nothing. A patient who came from a ward or a community team has no ED to tell, so only the coordinator is told.
+
+## D-791. EDs see the transport crew's time on their main list (26 December 2026)
+
+- **Date:** 26 December 2026, 10:32 pm AWST (14:32 UTC), item 2 (FR-20) of the five in the project chat (list `cmsg_014y46YtirVLJ8coHHtK5Jdp8WwwWN2QhJq1ffHtnK4r3d`). **Decided by:** Josh: "all as recommended" (message `cmsg_014y46YtirVLJ8coHHtK5JdpQghNFfekKsjBzmuk4XjbYT`).
+- **Decision:** an ED sees the crew's time on its main list, not only on the patient page.
+- **Applied:** My ED board, on a computer and a phone, shows the arrival time in the one phrase every desk uses (D-221), "Booking estimate 10:20 am" (`ed-referral-status.ts`). It is the time the booker was given for reaching the ward. A later ward ETA replaces it.
+- **Boundary:** no pick-up time is recorded anywhere, so none is shown. A cancelled or stopped job, or a diversion, shows no time.
+
+## D-792. A ward does not see long waits it was not asked about (26 December 2026)
+
+- **Date:** 26 December 2026, 10:32 pm AWST (14:32 UTC), item 3 (FR-23) of the five in the project chat (list `cmsg_014y46YtirVLJ8coHHtK5Jdp8WwwWN2QhJq1ffHtnK4r3d`). **Decided by:** Josh: "all as recommended" (message `cmsg_014y46YtirVLJ8coHHtK5JdpQghNFfekKsjBzmuk4XjbYT`).
+- **Decision:** a ward with a free bed is not shown patients who have waited a long time and whom it has not been asked about. The app stays as it is.
+
+## D-793. A ward's count leaves out answers on patients hidden from it (26 December 2026)
+
+- **Date:** 26 December 2026, 10:32 pm AWST (14:32 UTC), item 4 (N-29) of the five in the project chat (list `cmsg_014y46YtirVLJ8coHHtK5Jdp8WwwWN2QhJq1ffHtnK4r3d`). **Decided by:** Josh: "all as recommended" (message `cmsg_014y46YtirVLJ8coHHtK5JdpQghNFfekKsjBzmuk4XjbYT`).
+- **Decision:** a ward's count of its answers leaves out patients that privacy rules hide from it. The app stays as it is.
+
+## D-794. Help lines follow what the app does now (26 December 2026)
+
+- **Date:** 26 December 2026, 10:32 pm AWST (14:32 UTC), item 5 (RR-28) of the five in the project chat (list `cmsg_014y46YtirVLJ8coHHtK5Jdp8WwwWN2QhJq1ffHtnK4r3d`). **Decided by:** Josh: "all as recommended" (message `cmsg_014y46YtirVLJ8coHHtK5JdpQghNFfekKsjBzmuk4XjbYT`).
+- **Decision:** correct Help lines and desk guides that no longer match the app.
+- **Applied:** who answers a referral (the ward, or the bed coordinator for any ward); Withdraw referral works only before a ward accepts; offline changes are lost if the tab is closed; the `/` and `G` keys; Night view, gone since D-375; a site bed manager can ask its own wards; and old button names in the desk guides and pilot quick starts.
+- **Boundary:** wording only. D-72 calls the call button "Log a call"; the app and Help say "Record a call". Nothing changed there until Josh picks one.
+
+## D-795. Four reworded count labels are kept (26 December 2026)
+
+- **Date:** 26 December 2026, 10:44 pm AWST (14:44 UTC), in the project chat. **Decided by:** Josh: "I approve all your recommendations" (message `cmsg_014y46YtirVLJ8coHHtK5JdpVQybwM2QMbq91RqM8sPtDH`), answering the four labels in message `cmsg_014y46YtirVLJ8coHHtK5JdpJbqr11Xq9d4ZJBDiK8vgZ9`.
+- **Decision (N-38):** keep the four reworded labels: "No ward asked, over 2 h"; "3 beds being made ready"; "2 of 9 declined by every ward asked"; "Releases held up by tomorrow". The numbers are examples.
+- **Why:** the old labels did not say what was being counted.
+- **Boundary:** wording only. The occupancy bands (N-33) stay with the clinical sign-off.

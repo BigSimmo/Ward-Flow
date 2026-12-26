@@ -493,7 +493,20 @@ export function reducePlacementEvent(
       decision.outcome = "accepted";
       decision.reasonCode = "none";
       decision.overrideFactRecorded = updatedMovement.overrides.length > movement.overrides.length;
-      return replaceMovement(withPerson, movement.id, updatedMovement);
+      const pulled = replaceMovement(withPerson, movement.id, updatedMovement);
+      // FR-21 (D-790): a ward's own pull is told to the coordinator, and to the ED holding the patient.
+      if (event.role !== "ward") return pulled;
+      const sentence = `${unit.name} pulled a bed for ${movement.id}.`;
+      const about = { movementId: movement.id, unitId: unit.id };
+      const count = state.notices.length;
+      const referrer = referrerOf(state, movement, movementSourceAdmission);
+      return appendNotices(pulled, [
+        makeNotice(event.now, count, "bed_pulled_coordinator", { role: "coordinator" }, about, sentence),
+        // A patient already in another ward's bed is not held by an ED.
+        ...(referrer.role === "ed" && referrer.placeId !== undefined && !source
+          ? [makeNotice(event.now, count + 1, "bed_pulled_ed", referrer, about, sentence)]
+          : []),
+      ]);
     }
 
     case "EXTEND_PULL": {

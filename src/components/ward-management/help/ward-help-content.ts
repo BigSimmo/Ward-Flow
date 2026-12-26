@@ -47,7 +47,7 @@ type HelpQuestion = { question: string; answer: string };
 const WHY_NO_ANSWER: HelpQuestion = {
   question: "Why can't I answer this referral?",
   answer:
-    "Only the ward itself accepts or declines its referrals. A site bed manager sees them but cannot answer, so ask the ward to answer from its own desk.",
+    "The ward accepts or declines its own referrals, and the bed coordinator can answer for any ward. A site bed manager sees them but cannot answer, so ask the ward or the coordinator.",
 };
 
 /**
@@ -701,7 +701,7 @@ export const PAGE_HELP: readonly PageHelp[] = [
       {
         question: "How do I change a destination?",
         answer:
-          "Open Destination on Now to ask other wards or move a pulled bed. If the plan has changed completely, Withdraw referral closes the movement and frees any pulled bed.",
+          "Open Destination on Now to ask other wards or move a pulled bed. If a bed is no longer needed, Withdraw referral ends the bed search, but only before a ward accepts. After that, use Release bed pull or Step back with recorded reason first.",
       },
       {
         question: "Why can't I book transport?",
@@ -1344,7 +1344,7 @@ export const KEYBOARD_SHORTCUTS: readonly {
 }[] = [
   {
     keys: "/",
-    action: "Search, from the box in the header. On Settings it finds a setting.",
+    action: "Search, from the box in the header. On Find, On-call and Settings it uses that page's own box.",
     short: "Search",
     group: "Find",
   },
@@ -1372,7 +1372,7 @@ export const KEYBOARD_SHORTCUTS: readonly {
   {
     keys: "G",
     action:
-      "Go to a page: press G, then H Home, E ED, W Waiting, B Wards, D Discharges, R Referrals, C Capacity, S Statistics. Pages your desk cannot open are skipped.",
+      "Go to a page: press G, then H Home, E ED, W Waiting, B Wards (Capacity for a desk that has it), D Discharges, R Referrals, C Capacity, S Statistics. Pages your desk cannot open are skipped.",
     // The short line names no page: type-ahead must not offer it for a page this desk cannot open.
     short: "Go to a main page: G, then that page's letter",
     group: "Move around",

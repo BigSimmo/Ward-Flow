@@ -30,7 +30,9 @@ Let the trainee do each job. Do not take the mouse.
 
 ## Minutes 20 to 25: when it goes wrong
 
-- Offline notice: keep working; changes wait and are sent when the connection returns.
+- Offline notice: keep working, and keep the page open. Changes wait on the page and are sent when the
+  connection returns; closing the tab loses them. If another desk changed the same record first, the
+  change is refused and you are told, so do it again.
 - ED presence follows what staff record. A person stays on the ED list until someone records their departure or outcome, so check the list against the real department.
 - A half-typed form shows **Not sent yet** and stays in this tab only. It does not follow you to another device.
 - After 15 minutes idle the app signs out. Sign back in and the draft is kept for the same account.

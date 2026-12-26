@@ -82,6 +82,23 @@ describe("edReferralStatus", () => {
     expect(status.steps?.[3]).toEqual({ label: "Transport", detail: "Booked", done: true });
   });
 
+  it("gives the crew's booked time while the job is live, and none once cancelled (FR-20)", () => {
+    const transport = {
+      ...seeded.find((candidate) => candidate.transport !== undefined)!.transport!,
+      estimatedAt: 1_035,
+      arrivedAt: undefined,
+      diversion: undefined,
+      cancelledAt: undefined,
+      stoppedAt: undefined,
+    };
+    const at = (job: Movement["transport"]) =>
+      edReferralStatus(movement("pulled", { arrivalDetails: undefined, transport: job }), options);
+    expect(at(transport).eta).toMatch(/^Booking estimate \d{1,2}:\d{2} [ap]m/);
+    expect(at(transport).steps?.[3].detail).toMatch(/^Booked · Booking estimate/);
+    expect(at({ ...transport, cancelledAt: 1_000 }).eta).toBeUndefined();
+    expect(at({ ...transport, estimatedAt: undefined }).eta).toBeUndefined();
+  });
+
   it("names the ward and the time left on a pulled bed", () => {
     const status = edReferralStatus(movement("pulled", { pullExpiresAt: 1_027 }), {
       ...options,

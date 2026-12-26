@@ -148,12 +148,15 @@ export function renderEdBoardPhoneRow(
         : pullExpired
           ? "Pull expired"
           : nextAction?.label;
+  const referral = edRowReferralStatus(row, ctx);
   const metaWords = [
     // No em-dash and no truncated destination; the form lives in the sheet. Change 2 (D-77):
     // the second line says where the referral stands, the same words as the board.
     // R2-23-5: "Pull expired" takes the next-step slot, so the booking still owed is said here.
     pullExpired && movement.transportNeed?.needed !== false ? "No transport is booked" : undefined,
-    edRowReferralStatus(row, ctx).phone,
+    referral.phone,
+    // FR-20 (D-791): the crew's time, on the row rather than only on the patient page.
+    referral.eta,
     ...(isPhone
       ? []
       : [

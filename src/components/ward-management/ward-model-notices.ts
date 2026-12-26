@@ -76,6 +76,10 @@ export type Addressee = {
 export type NoticeKind =
   // RELEASE_PULL — told to the referrer (`ward-flow-reducer.ts`, `movement.originEdId`).
   | "bed_pull_released"
+  // PULL_PATIENT by a ward (FR-21) — told to the coordinator, who has no place.
+  | "bed_pulled_coordinator"
+  // PULL_PATIENT by a ward (FR-21) — told to the ED holding the patient, when an ED does.
+  | "bed_pulled_ed"
   // DECLINE (a movement) or DECLINE_REFERRAL (a front-door referral) — told to the referrer. One
   // shared kind: both are the same decision — "a destination said no" — reaching the referrer
   // through two different records, and each event raises at most one notice, so the two can never

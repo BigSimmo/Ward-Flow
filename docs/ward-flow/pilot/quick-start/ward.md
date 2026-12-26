@@ -7,7 +7,7 @@ _Updated 2026-11-08 - written for the shadow pilot from the desk guide and sourc
 ## What you use BedChart for
 
 You run your own ward's beds and answer the referrals sent to it. Your desk is **Nurse in
-charge**. Your menu: **My ward, Coming and going, Referrals to answer, Handover**.
+charge**. Your menu: **My ward, Movements, Referrals, Find, Handover**.
 
 ## Signing in
 
@@ -21,12 +21,13 @@ New here? Open **Help** and choose **Take the tour**.
 
 ## Most common tasks
 
-1. **Confirm your beds.** Each morning, fill in **Confirm your beds** and press **Confirm**.
-2. **Read the referral.** Tap the patient's name on the incoming card, or **View referral**.
-3. **Answer it.** Choose the pull time limit, then press **Accept in principle**. The message has
+1. **Confirm numbers.** Each morning, press **Confirm numbers**, check the figures and press
+   **Confirm beds**.
+2. **Read the referral.** Tap the patient's name on the incoming card, or **Open referral**.
+3. **Answer it.** Press **Accept**, check the pull time limit, then press **Accept**. The message has
    **Undo** if you pressed it by mistake. Or press **Decline**, pick a reason and **Confirm
    decline**.
-4. **Arrivals.** When the patient reaches the ward, press **Confirm arrival**.
+4. **Arrivals.** When the patient reaches the ward, press **Check in**, then **Record check-in**.
 5. **Hand over.** Open **Handover**, check the sheet, then **Sign off**.
 
 ## Do not use it for

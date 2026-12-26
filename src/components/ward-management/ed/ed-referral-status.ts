@@ -1,5 +1,6 @@
 import { bedHold, PULL_NO_LIMIT_RECORDED, type BedHold } from "@/components/ward-management/ward-bed-hold";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { arrivalTiming, arrivalTimingWords } from "@/components/ward-management/ward-arrival-timing";
 import { divertedAwaitingRelease, stageCopy } from "@/components/ward-management/ward-stage-copy";
 import type { Movement, MovementStage } from "@/components/ward-management/ward-model";
 import { waitlistStands } from "@/components/ward-management/ward-waitlist";
@@ -32,6 +33,11 @@ export type EdReferralStatus = {
   hold?: BedHold | null;
   /** The phone row's second line, after the bay. */
   phone: string;
+  /**
+   * FR-20 (D-791): when the crew expects to reach the ward, in the one arrival-time phrase (D-221).
+   * Absent when no time is recorded, the journey was diverted, or the patient has arrived.
+   */
+  eta?: string;
   /** The row sheet's list, absent when there is no referral under way. */
   steps?: EdReferralStep[];
 };
@@ -97,7 +103,8 @@ export function edReferralStatus(
     stage === "pulled" ? (hold ? hold.short : PULL_NO_LIMIT_RECORDED) : done > 3 ? "Bed pulled" : "No bed yet";
   // Together-X1b-3: a diverted journey is not on the way; its pulled bed waits to be released.
   const diverted = divertedAwaitingRelease(movement);
-  const transportDetail = diverted
+  const eta = arrivalTimingWords(arrivalTiming(movement, now), now)?.line;
+  const transportStanding = diverted
     ? "Diverted"
     : stage === "moving"
       ? "On the way"
@@ -110,6 +117,7 @@ export function edReferralStatus(
             : transportNotNeeded
               ? "Not needed"
               : "Not booked yet";
+  const transportDetail = eta ? `${transportStanding} · ${eta}` : transportStanding;
   const steps: EdReferralStep[] = [
     { label: "Referral sent", detail: sentDetail, done: true },
     ward
@@ -159,6 +167,7 @@ export function edReferralStatus(
     line: `Accepted, ${accepted}${heldTail}`,
     tone: hold?.state === "lapsed" ? "danger" : diverted ? "warn" : done >= 3 ? "good" : "quiet",
     hold,
+    eta,
     // The ward's full name, never a first word ("Mental accepted"); and the time left on a pulled bed.
     phone: `${ward ? `${ward} accepted` : "Accepted"}, ${accepted}${hold ? `, ${hold.short.toLowerCase()}` : ""}`,
     steps,

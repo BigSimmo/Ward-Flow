@@ -185,6 +185,12 @@ export function renderEdBoardTableRow(
             {referral.line}
           </span>
         ) : null}
+        {/* FR-20 (D-791): the crew's booked time. A ward ETA already shows on the row (`patientFactsTail`). */}
+        {referral.eta && !movement.arrivalDetails ? (
+          <span className={styles.a2ReferralLine} data-testid={`ward-ed-crew-time-${movement.id}`}>
+            {referral.eta}
+          </span>
+        ) : null}
         {/* Item 119: the ward's own "Bed from about", as it said it. Quiet, never coloured. */}
         {expectedBed ? (
           <span className={styles.a2ReferralLine} data-testid={`ward-ed-expected-bed-row-${movement.id}`}>

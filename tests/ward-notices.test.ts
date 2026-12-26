@@ -354,18 +354,36 @@ describe("assertion 2 — a decision NOT in the table produces none (the anti-va
     expect(after.notices).toEqual([]);
   });
 
-  it("PULL_PATIENT — a real, consequential movement event — raises no notice", () => {
-    // ACCEPT_IN_PRINCIPLE ahead of it DOES raise one (assertion 1's own test covers that) — the
-    // sanity check here is on the DELTA `PULL_PATIENT` itself contributes, not on the array being
-    // empty beforehand.
+  it("PULL_PATIENT by a ward tells the coordinator and the ED holding the patient (FR-21, D-790)", () => {
     const state = acceptedInPrinciple(referred(seeded()));
-    expect(state.notices.length).toBeGreaterThan(0);
-    const before = state.notices.length;
     const after = pulled(state);
-    expect(after.rejections).toEqual([]); // the dispatch genuinely succeeded — this is not vacuous
-    expect(after.notices).toHaveLength(before);
+    expect(after.rejections).toEqual([]);
+    const added = after.notices.slice(state.notices.length);
+    const edId = state.movements.find((movement) => movement.id === MOVEMENT_ID)!.originEdId;
+    expect(added.map((notice) => [notice.kind, notice.to])).toEqual([
+      ["bed_pulled_coordinator", { role: "coordinator" }],
+      ["bed_pulled_ed", { role: "ed", placeId: edId }],
+    ]);
+    expect(new Set(added.map((notice) => notice.id)).size).toBe(2);
+    for (const notice of added) {
+      // Every desk swaps the journey's number for the UMRN when it shows the notice.
+      expect(notice.sentence).toMatch(/ pulled a bed for /);
+    }
+  });
+
+  it("PULL_PATIENT by the coordinator raises no notice: Josh's ruling is about a ward's pull", () => {
+    const state = acceptedInPrinciple(referred(seeded()));
+    const after = wardFlowReducer(state, {
+      type: "PULL_PATIENT",
+      role: "coordinator",
+      now: NOW,
+      movementId: MOVEMENT_ID,
+      unitId: ACCEPTED_UNIT_ID,
+    });
+    expect(after.rejections).toEqual([]);
     expect(after.notices).toEqual(state.notices);
   });
+
   it("WITHDRAW_REFERRAL notifies all referred wards when a live referral is withdrawn", () => {
     const state = referred(seeded());
     const before = state.notices.length;
