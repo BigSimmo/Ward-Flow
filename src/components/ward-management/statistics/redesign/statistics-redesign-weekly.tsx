@@ -383,9 +383,11 @@ export function WeeklyBody(props: WeeklyBodyProps) {
                 <span>
                   Longest step: <b>{longestStep.label.toLowerCase()}</b> ·
                 </span>
-              ) : null}
+              ) : (
+                <span data-testid="ward-pilot-longest-note">{pilot.longestStepNote} ·</span>
+              )}
               <span>
-                {longestStep ? "steps finished in the week" : "Steps finished in the week"}
+                steps finished in the week
                 {pilot.replayedSampleJourneys ? " ·" : null}
               </span>
               {pilot.replayedSampleJourneys ? <span>includes example journeys replayed through the app</span> : null}
