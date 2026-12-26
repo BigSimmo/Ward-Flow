@@ -121,7 +121,7 @@ describe("safe offline replay (audit M10, #1575)", () => {
       expect(second.link.sent[0].expectedRevision).toBe(1);
       // What changed is shown on the board's message line, and stays shown after the next save lands.
       expect(second.view()?.error).toBe(
-        "Ward desk changed this stay while you were offline. Your action was not applied. Check the latest details, then try again.",
+        "Ward desk changed this stay while you were offline. Your action was not saved: Follow-up arrangement recorded. Check the latest details, then try again.",
       );
       expect(refused?.message).toBe(second.view()?.error);
       expect((await other.confirmation)?.status).toBe("accepted");

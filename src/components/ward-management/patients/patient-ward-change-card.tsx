@@ -186,7 +186,7 @@ export function PatientWardChangeCard({
           : "Choose the kind of leave"
         : "Choose a return time";
   const missingLine = missing ? (
-    <div className={styles.missing}>
+    <div className={styles.missing} role="status">
       <DisabledReason id={`${baseId}-pn-missing`}>{missing}</DisabledReason>
     </div>
   ) : null;
@@ -487,14 +487,7 @@ export function PatientWardChangeCard({
       ) : null}
       {isPhone ? null : (
         <div className={styles.saveRow}>
-          <Button
-            className={styles.tap}
-            type="submit"
-            size="sm"
-            variant="pri"
-            disabled={pending || !canSave}
-            aria-describedby={missing ? `${baseId}-pn-missing` : undefined}
-          >
+          <Button className={styles.tap} type="submit" size="sm" variant="pri" disabled={pending || !canSave}>
             {saveLabel}
           </Button>
           {missingLine}
@@ -557,7 +550,6 @@ export function PatientWardChangeCard({
                 form={`${baseId}-pn-ward-change-form`}
                 variant="pri"
                 disabled={pending || !canSave}
-                aria-describedby={missing ? `${baseId}-pn-missing` : undefined}
               >
                 {saveLabel}
               </Button>
