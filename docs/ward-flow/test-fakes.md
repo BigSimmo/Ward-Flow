@@ -54,6 +54,7 @@ The test fails when a test mocks a module not in this list. Add it here, and to 
 @/components/ward-management/reports/downtime-pack-context
 @/components/ward-management/reports/use-own-units
 @/components/ward-management/reports/use-take-downtime-pack
+@/components/ward-management/review/todays-review-derivations
 @/components/ward-management/search/ward-smart-search
 @/components/ward-management/settings/settings-desk-profile
 @/components/ward-management/shell-next/next-bar
