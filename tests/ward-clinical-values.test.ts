@@ -286,6 +286,11 @@ function typedThresholdsIn(file: string, source: string): string[] {
  */
 const NOT_CLINICAL: ReadonlyArray<{ file: string; name: string; why: string }> = [
   {
+    file: "ward-crew-clash.ts",
+    name: "CREW_BUSY_BEFORE_ETA_MINUTES",
+    why: "how long before its arrival time a crew counts as busy when a second job is booked (26 Dec 2026; the build's choice, for Josh to confirm); a booking warning that blocks nothing, never a clinical limit",
+  },
+  {
     file: "ward-crew-arrival-time.ts",
     name: "CREW_ARRIVAL_ASK_MINUTES",
     why: "how far the crew's recorded arrival and the check-in may differ before the check-in box asks which is right (R2-7-17, 26 Dec 2026; the build's choice for 'a few minutes'); a data-entry question, never a clinical limit",

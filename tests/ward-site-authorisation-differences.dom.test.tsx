@@ -32,7 +32,7 @@ describe("a site's authorisation answer against the register (D-689)", () => {
     const before = authorisationLabel(unit);
     render(<SiteAuthorisationCard units={units} answers={{ "sjgs-adult-open": true }} />);
     expect(screen.getByRole("listitem")).toHaveTextContent(
-      "Site says authorised. BedChart shows the register: Not on the authorised register (7 Sep 2026).",
+      "Site says authorised. BedChart shows the register: Not on the authorised register (7 Sept 2026).",
     );
     expect(authorisationLabel(unit)).toBe(before);
   });

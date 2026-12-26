@@ -51,7 +51,9 @@ describe("on-call for a site bed manager (WF-45 follow-up)", () => {
     });
     renderOnCall();
 
-    expect(within(screen.getByTestId("ward-on-call-hud-island")).getByText(`${own} + NMHS + statewide`)).toBeVisible();
+    expect(
+      within(screen.getByTestId("ward-on-call-hud-island")).getByText(`${own} + North Metro + statewide`),
+    ).toBeVisible();
     for (const entry of ownService) expect(screen.getByTestId(`ward-on-call-row-${entry.id}`)).toBeInTheDocument();
     for (const entry of otherService)
       expect(screen.queryByTestId(`ward-on-call-row-${entry.id}`)).not.toBeInTheDocument();
@@ -88,8 +90,8 @@ describe("on-call for a site bed manager (WF-45 follow-up)", () => {
     renderOnCall();
 
     const hud = screen.getByTestId("ward-on-call-hud-island");
-    expect(within(hud).getByText("SMHS selected: statewide only")).toBeVisible();
-    expect(within(hud).queryByText(`${own} + NMHS + statewide`)).not.toBeInTheDocument();
+    expect(within(hud).getByText("South Metro selected: statewide only")).toBeVisible();
+    expect(within(hud).queryByText(`${own} + North Metro + statewide`)).not.toBeInTheDocument();
   });
 
   it("keeps own-site and statewide lines, drops other hospitals", () => {
@@ -112,7 +114,7 @@ describe("on-call for a site bed manager (WF-45 follow-up)", () => {
     renderOnCall();
 
     const hud = screen.getByTestId("ward-on-call-hud-island");
-    expect(within(hud).getByText(new RegExp(`^${own} \\+ (\\w+ \\+ )?statewide$`, "u"))).toBeVisible();
+    expect(within(hud).getByText(new RegExp(`^${own} \\+ ([\\w ]+ \\+ )?statewide$`, "u"))).toBeVisible();
 
     for (const id of ownIds.slice(0, 3)) {
       expect(screen.getByTestId(`ward-on-call-row-${id}`)).toBeInTheDocument();

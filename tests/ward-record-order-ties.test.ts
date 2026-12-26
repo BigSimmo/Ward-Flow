@@ -65,7 +65,6 @@ describe("the one tie rule for lists sorted by wait or arrival (D-684)", () => {
       "accepted-ward-referral.ts",
       "missed-requests-check.ts",
       "referral-record-prefill.ts",
-      "referral-record-prefill.ts",
       "ward-practice-steps.ts",
     ]);
   });

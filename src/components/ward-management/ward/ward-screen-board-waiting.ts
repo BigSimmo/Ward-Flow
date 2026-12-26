@@ -7,6 +7,7 @@ import { startsAcceptedJourney } from "@/components/ward-management/ward-accepte
 import { wardTransferNeedsCoordinator } from "@/components/ward-management/ward-referrals";
 import type { WaitingReferral } from "./ward-bed-board";
 import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 
 /**
  * The Bed board's waiting list: the referrals waiting for this ward that it can place, straight from
@@ -77,5 +78,5 @@ export function boardWaitingReferrals({
     })),
   ];
   // R2-10-15: longest wait first (D-71 item 3, D-602 item 2), and the list says so.
-  return waiting.sort((a, b) => b.waitedMinutes - a.waitedMinutes);
+  return waiting.sort((a, b) => b.waitedMinutes - a.waitedMinutes || byRecordOrder(a, b));
 }
