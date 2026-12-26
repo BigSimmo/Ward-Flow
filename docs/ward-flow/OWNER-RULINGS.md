@@ -687,12 +687,12 @@ safe global key across 30 files.
 | `D-785` | `decisions.md`:5291 | D-785. Older decisions with no source are kept (26 December 2026) |
 | `D-786` | `decisions.md`:5298 | D-786. The lost list of seven settings is dropped (26 December 2026) |
 | `D-787` | `decisions.md`:5304 | D-787. The live-site safety checks wait until before a pilot (26 December 2026) |
-| `D-790` | `decisions.md`:5311 | D-790. A ward's bed pull tells the coordinator and the patient's ED (26 December 2026) |
-| `D-791` | `decisions.md`:5318 | D-791. EDs see the transport crew's time on their main list (26 December 2026) |
-| `D-792` | `decisions.md`:5325 | D-792. A ward does not see long waits it was not asked about (26 December 2026) |
-| `D-793` | `decisions.md`:5330 | D-793. A ward's count leaves out answers on patients hidden from it (26 December 2026) |
-| `D-794` | `decisions.md`:5335 | D-794. Help lines follow what the app does now (26 December 2026) |
-| `D-795` | `decisions.md`:5342 | D-795. Four reworded count labels are kept (26 December 2026) |
+| `D-790` | `decisions.md`:5313 | D-790. A ward's bed pull tells the coordinator and the patient's ED (26 December 2026) |
+| `D-791` | `decisions.md`:5320 | D-791. EDs see the transport crew's time on their main list (26 December 2026) |
+| `D-792` | `decisions.md`:5327 | D-792. A ward does not see long waits it was not asked about (26 December 2026) |
+| `D-793` | `decisions.md`:5332 | D-793. A ward's count leaves out answers on patients hidden from it (26 December 2026) |
+| `D-794` | `decisions.md`:5337 | D-794. Help lines follow what the app does now (26 December 2026) |
+| `D-795` | `decisions.md`:5344 | D-795. Four reworded count labels are kept (26 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -1519,12 +1519,12 @@ safe global key across 30 files.
 - `D-785` — line 5291, heading: "D-785. Older decisions with no source are kept (26 December 2026)"
 - `D-786` — line 5298, heading: "D-786. The lost list of seven settings is dropped (26 December 2026)"
 - `D-787` — line 5304, heading: "D-787. The live-site safety checks wait until before a pilot (26 December 2026)"
-- `D-790` — line 5311, heading: "D-790. A ward's bed pull tells the coordinator and the patient's ED (26 December 2026)"
-- `D-791` — line 5318, heading: "D-791. EDs see the transport crew's time on their main list (26 December 2026)"
-- `D-792` — line 5325, heading: "D-792. A ward does not see long waits it was not asked about (26 December 2026)"
-- `D-793` — line 5330, heading: "D-793. A ward's count leaves out answers on patients hidden from it (26 December 2026)"
-- `D-794` — line 5335, heading: "D-794. Help lines follow what the app does now (26 December 2026)"
-- `D-795` — line 5342, heading: "D-795. Four reworded count labels are kept (26 December 2026)"
+- `D-790` — line 5313, heading: "D-790. A ward's bed pull tells the coordinator and the patient's ED (26 December 2026)"
+- `D-791` — line 5320, heading: "D-791. EDs see the transport crew's time on their main list (26 December 2026)"
+- `D-792` — line 5327, heading: "D-792. A ward does not see long waits it was not asked about (26 December 2026)"
+- `D-793` — line 5332, heading: "D-793. A ward's count leaves out answers on patients hidden from it (26 December 2026)"
+- `D-794` — line 5337, heading: "D-794. Help lines follow what the app does now (26 December 2026)"
+- `D-795` — line 5344, heading: "D-795. Four reworded count labels are kept (26 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 
@@ -2639,12 +2639,12 @@ Rulings from D-390 on that have no screen tag yet (process rulings and ones that
 - `D-785` — `decisions.md`:5291: "D-785. Older decisions with no source are kept (26 December 2026)"
 - `D-786` — `decisions.md`:5298: "D-786. The lost list of seven settings is dropped (26 December 2026)"
 - `D-787` — `decisions.md`:5304: "D-787. The live-site safety checks wait until before a pilot (26 December 2026)"
-- `D-790` — `decisions.md`:5311: "D-790. A ward's bed pull tells the coordinator and the patient's ED (26 December 2026)"
-- `D-791` — `decisions.md`:5318: "D-791. EDs see the transport crew's time on their main list (26 December 2026)"
-- `D-792` — `decisions.md`:5325: "D-792. A ward does not see long waits it was not asked about (26 December 2026)"
-- `D-793` — `decisions.md`:5330: "D-793. A ward's count leaves out answers on patients hidden from it (26 December 2026)"
-- `D-794` — `decisions.md`:5335: "D-794. Help lines follow what the app does now (26 December 2026)"
-- `D-795` — `decisions.md`:5342: "D-795. Four reworded count labels are kept (26 December 2026)"
+- `D-790` — `decisions.md`:5313: "D-790. A ward's bed pull tells the coordinator and the patient's ED (26 December 2026)"
+- `D-791` — `decisions.md`:5320: "D-791. EDs see the transport crew's time on their main list (26 December 2026)"
+- `D-792` — `decisions.md`:5327: "D-792. A ward does not see long waits it was not asked about (26 December 2026)"
+- `D-793` — `decisions.md`:5332: "D-793. A ward's count leaves out answers on patients hidden from it (26 December 2026)"
+- `D-794` — `decisions.md`:5337: "D-794. Help lines follow what the app does now (26 December 2026)"
+- `D-795` — `decisions.md`:5344: "D-795. Four reworded count labels are kept (26 December 2026)"
 
 ---
 

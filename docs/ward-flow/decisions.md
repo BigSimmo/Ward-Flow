@@ -5308,6 +5308,8 @@ D-695 is reserved for other threads, noted in PR #1865. D-696 is reserved for ot
 - **Why:** the app holds invented patients only, and Supabase is temporary.
 - **Boundary:** Supabase stays the current provider (D-55), synthetic data only. `live` still cannot be deleted or force-pushed. No setting was changed.
 
+D-788 is reserved for the live-site thread, noted in PR #1867. D-789 is reserved for the live-site thread, noted in PR #1867.
+
 ## D-790. A ward's bed pull tells the coordinator and the patient's ED (26 December 2026)
 
 - **Date:** 26 December 2026, 10:32 pm AWST (14:32 UTC), item 1 (FR-21) of the five in the project chat (list `cmsg_014y46YtirVLJ8coHHtK5Jdp8WwwWN2QhJq1ffHtnK4r3d`). **Decided by:** Josh: "all as recommended" (message `cmsg_014y46YtirVLJ8coHHtK5JdpQghNFfekKsjBzmuk4XjbYT`).
