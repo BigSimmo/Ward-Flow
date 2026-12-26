@@ -326,6 +326,7 @@ export const AUDIT_CATEGORY: Readonly<Record<WardFlowEvent["type"], HistoryCateg
   CORRECT_PATIENT_IDENTITY: "patient-record",
   SET_SITE_FEATURE_SWITCH: "configuration",
   RECORD_OUTAGE_WINDOW: "configuration",
+  RECORD_OUTAGE_ENTRIES: "configuration",
   RECORD_DOWNTIME_PACK_PRINTED: "configuration",
   RECORD_DIRECTORY_CHECK: "configuration",
 };

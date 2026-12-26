@@ -250,7 +250,7 @@ export function WardScreenHomeSection({
       aria-labelledby="tabBtn-attn"
       data-active={activeTab === "attn" || activeTab === "board"}
     >
-      {/* Batch 4 item 25 (D-142): after a recorded outage, until this ward confirms its beds. Each
+      {/* Batch 4 item 25 (D-142): after a recorded outage, until this ward has caught up. Each
           row opens the ward's existing place for that work. */}
       <WardOutageCatchUpCard
         unit={unit}

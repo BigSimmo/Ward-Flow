@@ -372,6 +372,7 @@ const FIELD_RULES: { readonly [K in keyof WardFlowState]-?: (context: Context) =
   downtimePackPrints: (context) =>
     (context.state.downtimePackPrints ?? []).filter((record) => context.unitIn(record.unitId)),
   outageWindows: (context) => context.state.outageWindows ?? [],
+  outageEntries: (context) => (context.state.outageEntries ?? []).filter((record) => context.unitIn(record.unitId)),
   // Batch 3 item 23: a carer callback goes where its stay or bed request goes. No name, no number.
   carerCallbacks: (context) =>
     (context.state.carerCallbacks ?? []).filter((record) => stayOrRequestVisible(context, record)),
@@ -517,6 +518,7 @@ export function scopeWardFlowState(
   if (state.siteFeatureSwitches === undefined) delete next.siteFeatureSwitches;
   if (state.downtimePackPrints === undefined) delete next.downtimePackPrints;
   if (state.outageWindows === undefined) delete next.outageWindows;
+  if (state.outageEntries === undefined) delete next.outageEntries;
   if (state.handedItems === undefined) delete next.handedItems;
   if (state.carerCallbacks === undefined) delete next.carerCallbacks;
   if ((next.returnEarlyNotices as unknown[]).length === 0) delete next.returnEarlyNotices;

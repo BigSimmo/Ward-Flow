@@ -35,13 +35,19 @@ import {
   rememberDowntimePack,
   type DowntimePack,
 } from "@/components/ward-management/reports/downtime-pack";
+import { unprintedPackWarning } from "@/components/ward-management/reports/unprinted-pack-guard";
 import { DowntimePackScreen } from "@/components/ward-management/reports/downtime-pack-screen";
 import { WardAccessScope } from "@/components/ward-management/shell/ward-access";
 import { resetWardAccessStoreForTests } from "@/components/ward-management/shell/ward-access-store";
 import { WardDowntimePackLine } from "@/components/ward-management/shell/ward-downtime-pack-line";
 import { WardOfflineBanner } from "@/components/ward-management/shell/ward-offline-banner";
 import { bedStates } from "@/components/ward-management/ward-bed-states";
-import { WardFlowClockContext, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
+import {
+  useWardFlowSelect,
+  WardFlowClockContext,
+  WardFlowProvider,
+} from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -111,6 +117,39 @@ afterEach(() => {
 });
 
 describe("WardDowntimePackLine (fix plan item 9)", () => {
+  it("R2-50-03: has sign-out warn about an unprinted pack, always while the board is away", () => {
+    let send!: (event: WardFlowEvent) => unknown;
+    function Grab() {
+      const { dispatch } = useWardFlowSelect("dispatch");
+      useLayoutEffect(() => {
+        send = dispatch as typeof send;
+      });
+      return null;
+    }
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <WardAccessScope>
+          <Grab />
+          <WardDowntimePackLine />
+        </WardAccessScope>
+      </WardFlowProvider>,
+    );
+    expect(unprintedPackWarning()).toBe(true);
+    // A pack this desk printed within the last day is paper to work from while the board is live.
+    const unitIds = lastDowntimePack()!.wards.map((ward) => ward.unitId);
+    act(
+      () => void send({ type: "RECORD_DOWNTIME_PACK_PRINTED", role: "coordinator", now: NOW_ANCHOR - HOUR, unitIds }),
+    );
+    expect(unprintedPackWarning()).toBe(false);
+    act(() => {
+      setOnline(false);
+      window.dispatchEvent(new Event("offline"));
+    });
+    expect(unprintedPackWarning()).toBe(true);
+    act(() => markDowntimePackPrinted(lastDowntimePack()!));
+    expect(unprintedPackWarning()).toBe(false);
+  });
+
   it("leaves the silent opening pack until the page has finished starting (F-11)", () => {
     let idle: (() => void) | undefined;
     vi.stubGlobal("requestIdleCallback", (work: () => void) => {

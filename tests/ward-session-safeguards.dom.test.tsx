@@ -179,6 +179,19 @@ it("lets the person at the desk sign out at once from the 'Still there?' prompt"
   expect(signOut).toHaveBeenCalledWith();
 });
 
+it("keeps the 'Still there?' prompt up while one of its own controls is pressed, so the click lands (R2-50-03)", () => {
+  render(
+    <SharedSessionContext.Provider value={{ signOut: vi.fn(), logRecordView: vi.fn() }}>
+      <WardIdleLock />
+    </SharedSessionContext.Provider>,
+  );
+  act(() => vi.advanceTimersByTime(IDLE_MS - 60_000));
+  fireEvent.pointerDown(screen.getByRole("button", { name: "Sign out now" }));
+  expect(screen.getByRole("alertdialog", { name: "Still there?" })).toBeVisible();
+  fireEvent.pointerDown(document.body);
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+});
+
 it("signs out, not rearms, when activity comes after the idle deadline (a woken laptop)", () => {
   const signOut = vi.fn();
   render(

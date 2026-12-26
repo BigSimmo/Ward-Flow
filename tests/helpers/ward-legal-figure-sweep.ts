@@ -1965,6 +1965,10 @@ function candidatesForMovements(
       return [{ type, role, now, unitIds: state.units.slice(0, 2).map((unit) => unit.id) }];
     case "RECORD_OUTAGE_WINDOW":
       return [{ type, role, now, from: now - 120, to: now - 10 }];
+    case "RECORD_OUTAGE_ENTRIES":
+      return state.units
+        .slice(0, 1)
+        .map(({ id }) => ({ type, role, now, unitId: id, actingUnitId: id, item: "moves", answer: "entered" }));
     // Batch 3 items 21 and 23: hand-overs and carer call backs carry ids, times and desks only.
     case "HAND_OVER_ITEM":
       return (state.carerCallbacks ?? [])

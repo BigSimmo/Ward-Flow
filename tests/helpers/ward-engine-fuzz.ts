@@ -2636,6 +2636,13 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
   ],
   [0, (state, random) => ({ type: "RECORD_DOWNTIME_PACK_PRINTED", unitIds: [id(pick(random, state.units))] })],
   [0, () => ({ type: "RECORD_OUTAGE_WINDOW", from: currentNow - 120, to: currentNow - 10 })],
+  [
+    0,
+    (state, random) => {
+      const unitId = id(pick(random, state.units));
+      return { type: "RECORD_OUTAGE_ENTRIES", unitId, actingUnitId: unitId, item: "moves", answer: "none" };
+    },
+  ],
   // Care plans and safety flags (Josh, 9 Nov 2026): facts on the person, synthetic values only.
   // Weight 0 and last in the list: only the coverage sweep sends them, so the weighted draws of
   // every other builder stay as they were.

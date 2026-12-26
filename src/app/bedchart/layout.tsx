@@ -24,6 +24,7 @@ import { WardOfflineBanner, WardPracticeLine } from "@/components/ward-managemen
 import { WardTrainingBanner } from "@/components/ward-management/shell/ward-training-banner";
 import { WardSignInEnding } from "@/components/ward-management/shell/ward-sign-in-ending";
 import { WardViewingAsBar } from "@/components/ward-management/shell/ward-viewing-as-bar";
+import { WardOutageRecordedLine } from "@/components/ward-management/shell/ward-outage-recorded-line";
 import { WardDowntimePackLine } from "@/components/ward-management/shell/ward-downtime-pack-line";
 import { WardSiteFeatureSwitchSync } from "@/components/ward-management/shell/ward-site-feature-switch-sync";
 import { WARD_OFFLINE_SAVED_NOTE } from "@/components/ward-management/ward-offline-copy";
@@ -321,6 +322,8 @@ export default async function WardFlowMockupLayout({ children }: { children: Rea
                     <WardDowntimePackLine />
                     <WardAccessBanner />
                     <WardPracticeLine />
+                    {/* R2-50-07: after a recorded outage, desks with no catch-up card are asked to enter paper changes. */}
+                    <WardOutageRecordedLine />
                     <WardDemoTypedTextNote />
                   </div>
                   <WardPhoneDesktopOnly />

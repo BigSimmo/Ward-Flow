@@ -1,4 +1,5 @@
 "use client";
+import { askUnprintedPack, unprintedPackWarning } from "@/components/ward-management/reports/unprinted-pack-guard";
 import { forgetDowntimePack } from "./reports/downtime-pack";
 import { useEffect, useRef, useState } from "react";
 import { getActNowNotificationPreference, setActNowAppBadge } from "./shell/ward-act-now-notifications";
@@ -819,7 +820,7 @@ export function useWardSupabaseShared(
         void actions.current?.signOut(why, undefined, why !== undefined);
         return true;
       };
-      const guarded = (pending: boolean) => {
+      const askChanges = (pending: boolean) => {
         if (!pending) return void finish();
         void import("./ward-sign-out-guard")
           .then(({ allowWardSignOut }) => allowWardSignOut(true, false))
@@ -833,6 +834,13 @@ export function useWardSupabaseShared(
               if (finish()) setFarewell(SIGNED_OUT_UNCONFIRMED_NOTICE);
             },
           );
+      };
+      const guarded = (pending: boolean) => {
+        // R2-50-03: signing out clears the downtime pack held here, so an unprinted one is asked about first.
+        if (!unprintedPackWarning()) return askChanges(pending);
+        void askUnprintedPack().then((allowed) => {
+          if (allowed) askChanges(pending);
+        });
       };
       if (why !== undefined) return void finish();
       // D-125: actions held in an Undo window are sent first, and sign-out waits for them. A refused

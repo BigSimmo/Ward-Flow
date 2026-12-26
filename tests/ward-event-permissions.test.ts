@@ -531,6 +531,8 @@ describe("who may raise which event", () => {
     SET_SITE_FEATURE_SWITCH: ["coordinator"],
     RECORD_DOWNTIME_PACK_PRINTED: ["coordinator", "bed_manager", "ward", "ed"],
     RECORD_OUTAGE_WINDOW: ["coordinator"],
+    // R2-50-02 (Josh, 26 Dec 2026): a ward answers for its own paper changes.
+    RECORD_OUTAGE_ENTRIES: ["ward"],
     RAISE_EXPECT_FLAG: ["ward", "coordinator", "ed", "community"],
     FLAG_LEGAL_MISMATCH: ["ward", "coordinator"],
     EVALUATE_LEAVE_BED_WARNINGS: ["ward", "coordinator"],

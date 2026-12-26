@@ -76,6 +76,7 @@ export function subjectId(event: WardFlowEvent): string {
       // D-76: a journey from an accepted community referral starts at no ED; its ward is the subject.
       return event.edId ?? event.acceptedUnitId ?? "none";
     case "CONFIRM_CAPACITY":
+    case "RECORD_OUTAGE_ENTRIES":
     case "RECORD_WARD_INTAKE_CONSTRAINTS":
     case "SET_INTAKE_WINDOW":
     case "CLOSE_WARD_TO_ADMISSIONS":

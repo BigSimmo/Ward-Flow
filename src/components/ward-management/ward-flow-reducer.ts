@@ -2376,6 +2376,7 @@ export function reduceClinicalEvent(
     case "SET_SITE_FEATURE_SWITCH": // Batch 4 (10 Nov 2026): one small record each.
     case "RECORD_DOWNTIME_PACK_PRINTED":
     case "RECORD_OUTAGE_WINDOW":
+    case "RECORD_OUTAGE_ENTRIES":
       return reducerSlices().reducePilotControlEvent(state, event, decision, reject);
     // Triage and risk (7 Nov 2026): a signed triage on one person. No Undo: it is a signed record.
     case "RECORD_TRIAGE_SIGNED":

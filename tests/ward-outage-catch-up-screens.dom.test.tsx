@@ -283,6 +283,13 @@ describe("item 25: catch up after the outage", () => {
     expect(tagged.length).toBeGreaterThan(0);
 
     fireEvent.click(within(card).getByRole("button", { name: "Beds still correct" }));
+    // R2-50-02 (Josh, 26 Dec 2026): the card stays until each row is marked Entered or None.
+    expect(within(card).getByTestId("ward-catch-up-beds")).toHaveTextContent("Choose Entered or None for each row");
+    for (const item of ["admissions", "discharges", "moves"])
+      fireEvent.click(within(card).getByTestId(`ward-catch-up-none-${item}`));
+    expect(within(card).getByTestId("ward-catch-up-none-moves")).toHaveAttribute("aria-pressed", "true");
+    expect(within(card).getByTestId("ward-catch-up-entered-beds")).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(within(card).getByTestId("ward-catch-up-entered-beds"));
     expect(screen.queryByTestId("ward-outage-catch-up")).toBeNull();
     expect(screen.queryAllByRole("button", { name: /Not confirmed since the outage$/ })).toHaveLength(0);
   });
@@ -294,7 +301,7 @@ describe("item 25: catch up after the outage", () => {
     outage();
     expect(screen.getByTestId("home-catch-up-summary")).toHaveTextContent(`0 of ${seed.units.length} wards caught up`);
     expect(screen.getByTestId(`home-catch-up-ward-${ward.id}`)).toHaveTextContent(
-      `${ward.name}Beds not confirmed since the outagePack ${formatInstant(PACK_AT)}`,
+      `${ward.name}Beds not confirmed since the outage · 0 of 4 paper checks answeredPack ${formatInstant(PACK_AT)}`,
     );
     // The never-printed example ward sits late in the list, behind Show more.
     fireEvent.click(screen.getByRole("button", { name: /^Show \d+ more$/ }));
@@ -322,6 +329,18 @@ describe("item 25: catch up after the outage", () => {
       value: ward.allocatable.value,
       expectedRevision: (ward.allocatable.revision ?? 0) + 1,
     });
+    // R2-50-02: the beds alone no longer finish it.
+    expect(screen.getByTestId(`home-catch-up-ward-${ward.id}`)).toHaveTextContent("0 of 4 paper checks answered");
+    for (const item of ["admissions", "discharges", "moves", "beds"] as const)
+      record({
+        type: "RECORD_OUTAGE_ENTRIES",
+        role: "ward",
+        now: NOW_ANCHOR,
+        unitId: ward.id,
+        actingUnitId: ward.id,
+        item,
+        answer: "none",
+      });
     expect(screen.getByTestId("home-catch-up-summary")).toHaveTextContent(`1 of ${seed.units.length}`);
     expect(screen.queryByTestId(`home-catch-up-ward-${ward.id}`)).toBeNull();
   });

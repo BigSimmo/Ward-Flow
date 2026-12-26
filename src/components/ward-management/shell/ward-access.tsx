@@ -1172,7 +1172,12 @@ export function WardIdleLock() {
         : window.setTimeout(lock, minutes * 60_000);
     };
     let timer = arm();
-    const reset = () => {
+    const reset = (event?: Event) => {
+      // A press on one of the warning's own controls is answered by that control's click: closing the
+      // warning on the press would take the control away before the click lands.
+      const pressed = event?.target;
+      if (event?.type !== "keydown" && pressed instanceof Element && lockRef.current?.contains(pressed))
+        if (pressed.closest("a, button") && msToLock() > 0) return;
       if (msToLock() <= 0) {
         window.clearTimeout(timer);
         lock();

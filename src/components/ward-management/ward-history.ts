@@ -85,6 +85,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   SET_SITE_FEATURE_SWITCH: { category: "neither", plainWording: "Feature switched off or on at a site" },
   RECORD_DOWNTIME_PACK_PRINTED: { category: "neither", plainWording: "Downtime pack printed or saved" },
   RECORD_OUTAGE_WINDOW: { category: "neither", plainWording: "Outage window recorded" },
+  RECORD_OUTAGE_ENTRIES: { category: "neither", plainWording: "Paper changes answered after an outage" },
   // Batch 3 items 21 and 23 (10 Nov 2026).
   HAND_OVER_ITEM: { category: "neither", plainWording: "Open work handed to another desk" },
   ACCEPT_HANDED_ITEM: { category: "neither", plainWording: "Handed work accepted" },

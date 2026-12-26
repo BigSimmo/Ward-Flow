@@ -2,6 +2,7 @@ import * as z from "zod/mini";
 
 import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 import type { PilotControlState } from "./ward-flow-pilot-control-events";
+import { OUTAGE_ENTRY_ANSWERS, OUTAGE_ENTRY_ITEMS } from "./ward-outage-catch-up";
 import { SITE_SWITCHABLE_FEATURES } from "./ward-site-feature-switches";
 
 const id = z.string().check(z.minLength(1));
@@ -30,9 +31,22 @@ export const pilotControlStoredFields = {
       )
       .check(z.refine((rows) => new Set(rows.map((row) => row.id)).size === rows.length)),
   ),
+  outageEntries: z.optional(
+    z
+      .array(
+        z.strictObject({
+          unitId: id,
+          item: z.enum(OUTAGE_ENTRY_ITEMS),
+          answer: z.enum(OUTAGE_ENTRY_ANSWERS),
+          at,
+          by: role,
+        }),
+      )
+      .check(z.refine((rows) => new Set(rows.map((row) => `${row.unitId}|${row.item}`)).size === rows.length)),
+  ),
 };
 
-/** Cross-row check: every switch names a site with wards and every print a ward in this world. */
+/** Cross-row check: every switch names a site with wards and every print or outage answer a ward in this world. */
 export function pilotControlRowsBelong(
   state: PilotControlState,
   units: readonly { id: string; siteCode: string }[],
@@ -41,6 +55,7 @@ export function pilotControlRowsBelong(
   const siteCodes = new Set(units.map((unit) => unit.siteCode));
   return (
     (state.siteFeatureSwitches ?? []).every((row) => siteCodes.has(row.siteCode)) &&
-    (state.downtimePackPrints ?? []).every((row) => unitIds.has(row.unitId))
+    (state.downtimePackPrints ?? []).every((row) => unitIds.has(row.unitId)) &&
+    (state.outageEntries ?? []).every((row) => unitIds.has(row.unitId))
   );
 }

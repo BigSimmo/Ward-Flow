@@ -751,6 +751,7 @@ describe("front-door contract — an ED may close to all admissions, never refus
     SET_SITE_FEATURE_SWITCH: false,
     RECORD_DOWNTIME_PACK_PRINTED: false,
     RECORD_OUTAGE_WINDOW: false,
+    RECORD_OUTAGE_ENTRIES: false,
     RAISE_EXPECT_FLAG: false,
     FLAG_LEGAL_MISMATCH: false,
     EVALUATE_LEAVE_BED_WARNINGS: false,

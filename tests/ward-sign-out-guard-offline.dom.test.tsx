@@ -2,6 +2,10 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useWardShared } from "../src/components/ward-management/ward-shared-access";
 import { seedWardFlowStateAt } from "../src/components/ward-management/ward-flow-reducer";
+import {
+  setUnprintedPackWarning,
+  UNPRINTED_PACK_WORDS,
+} from "../src/components/ward-management/reports/unprinted-pack-guard";
 import type { WardFlowEvent } from "../src/components/ward-management/ward-flow-events";
 import { SIGNED_OUT_UNCONFIRMED_NOTICE } from "../src/components/ward-management/front-door/front-door-notice";
 
@@ -86,6 +90,14 @@ it("signs out and says so when the unconfirmed-changes question cannot load", as
     void clientOf(result.current).dispatch(event);
   });
   await waitFor(() => expect(result.current.unconfirmedSave).toBe(true));
+
+  // R2-50-03 (Card 19, 26 Dec 2026): an unprinted downtime pack is still asked about, even with that code not loaded (no dialog host here, so the browser's box).
+  setUnprintedPackWarning(true);
+  const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+  act(() => result.current.signOut());
+  await waitFor(() => expect(ask).toHaveBeenCalledWith(expect.stringContaining(UNPRINTED_PACK_WORDS)));
+  expect(result.current.signedIn).toBe(true);
+  setUnprintedPackWarning(false);
 
   act(() => result.current.signOut());
   await waitFor(() => expect(result.current.signedIn).toBe(false));

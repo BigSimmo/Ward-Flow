@@ -581,6 +581,12 @@ export const commandFieldSchemas = {
     observation,
     expected: text.optional(),
   }),
+  RECORD_OUTAGE_ENTRIES: z.looseObject({
+    unitId: text,
+    actingUnitId: text,
+    item: z.enum(["admissions", "discharges", "moves", "beds"]),
+    answer: z.enum(["entered", "none"]),
+  }),
   RECORD_OUTAGE_WINDOW: z.looseObject({
     from: number,
     to: number,
