@@ -779,7 +779,7 @@ export function reduceTransportEvent(
           patientId: patientId ?? null,
           sex: movement.sex,
           gender: movement.gender,
-          homeRegion: referral?.homeRegion ?? null,
+          homeRegion: referral?.homeRegion ?? movement.homeRegion ?? null,
           tentativeDiagnosis: movement.tentativeDiagnosis ?? null,
           bedKind: unpulledBedKind,
           ...(unpulledBedNumber === undefined ? {} : { bedNumber: unpulledBedNumber }),
