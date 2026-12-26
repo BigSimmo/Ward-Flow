@@ -822,7 +822,7 @@ const REC_ITEMS = [
     "rkNotice",
     "collected",
     "Somebody is told",
-    "Twenty-four kinds of notice. Written once, never rewritten, never deleted, never expiring.",
+    "Twenty-five kinds of notice. Written once, never rewritten, never deleted, never expiring.",
   ],
   [
     "rkDischarge",
