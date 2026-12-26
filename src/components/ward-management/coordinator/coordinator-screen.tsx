@@ -1151,6 +1151,7 @@ export function CoordinatorScreen() {
                 <MyListCard
                   act={actEntries}
                   alsoOnRecord={[waitingEntries, runningEntries]}
+                  heldBeds={waitingEntries.filter((entry) => alertKindOf(entry.item.id) === "heldbed")}
                   toPull={toPull}
                   pull={pull}
                   since={<HomeSinceBanner now={now} inline />}

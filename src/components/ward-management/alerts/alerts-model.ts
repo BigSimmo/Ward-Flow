@@ -25,6 +25,7 @@ import { plannedInitialsLabel } from "@/components/ward-management/ward-flow-dem
 import { originName } from "@/components/ward-management/ward-movement-origin";
 import { SILENT_WARD_SECOND_REMINDER_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { askWardsHref } from "@/components/ward-management/movements/movement-next-step";
+import { COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
 import { canDispatch } from "@/components/ward-management/ward-role-permissions";
 import type { Notice } from "@/components/ward-management/ward-model-notices";
@@ -411,7 +412,11 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
       // R-HOME-10: the referral to chase, or the Leave board where the bed is opened.
       return item.id.startsWith(INBOX_CATEGORIES.leave_bed_reminder.idPrefix)
         ? { kind: "link", label: "Open leave", href: item.href ?? "/bedchart/leave" }
-        : { kind: "link", label: "Chase the ward", href: item.href ?? "/bedchart/referrals" };
+        : {
+            kind: "link",
+            label: item.title === COORDINATOR_TO_PLACE ? "Open referral" : "Chase the ward",
+            href: item.href ?? "/bedchart/referrals",
+          };
     case "agreed":
       // K9: the journey, where Pull the bed is, as Home's Flow card opens it.
       return { kind: "link", label: "Pull the bed", href: ownMovementHref };

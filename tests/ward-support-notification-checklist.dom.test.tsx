@@ -18,6 +18,8 @@ describe("carer, PSP and MHAS checklist", () => {
   it("shows three outstanding parties for an involuntary discharge, advisory, with no legal deadline", () => {
     renderChecklist({ admissionId: "AD-LEFT-01", role: "coordinator" });
     const panel = screen.getByTestId("ward-support-notifications");
+    // REG-212: the heading is in full words, with no short form to look up.
+    expect(within(panel).getByRole("heading").textContent).not.toMatch(/PSP|MHAS/u);
     expect(within(panel).getByText(/Discharge · Advisory · 0 of 3/)).toBeInTheDocument();
     expect(within(panel).getAllByText("Not recorded")).toHaveLength(3);
     expect(panel.textContent).not.toMatch(/due|deadline|overdue|within \d+ (hours|days)/i);

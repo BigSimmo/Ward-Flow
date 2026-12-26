@@ -33,6 +33,7 @@ import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { ESCALATION_CONTACTS } from "@/components/ward-management/ward-change-reasons";
 import { AlertReleaseSheet } from "./alert-release-sheet";
+import { pullReleaseDesk } from "@/components/ward-management/ward-pull-release-desk";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { recordIdFromParam } from "@/components/ward-management/shell/ward-record-address";
 import { useOptionalSearchParams } from "@/components/ward-management/ward/ward-screen-helpers";
@@ -764,8 +765,10 @@ function AlertsWorkspace() {
         () => dispatch({ type: "UNSNOOZE_INBOX_ITEM", role: "coordinator", now: clockNow, inboxItemId: item.id }),
       );
     },
+    // R2-12-05: the ward holding the bed releases it here too, in the same sheet as its row's button.
     onRelease: (item) => {
-      if (actionDisabledReason || !item.movementId) return;
+      const movement = movements.find((candidate: Movement) => candidate.id === item.movementId);
+      if (!item.movementId || !pullReleaseDesk(access, movement)) return;
       setSheetOpen(false);
       setReleaseForId(item.id);
     },

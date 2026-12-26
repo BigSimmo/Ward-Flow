@@ -8,6 +8,7 @@ import { acceptedPullTaskRows, alertsNowFigures } from "@/components/ward-manage
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import {
   noticeIsForWardChrome,
+  type NoticePlaces,
   wardTasksAreActionableForRole,
   type WardChromeRole,
 } from "@/components/ward-management/ward-chrome-role";
@@ -164,13 +165,13 @@ export function useWardBarTasks({
  */
 export function useWardBarNotices({
   role,
-  placeId,
+  noticePlaces,
   now,
   notices,
-}: Pick<WardBarData, "notices"> & { role: WardChromeRole; placeId: string | undefined; now: Instant }) {
+}: Pick<WardBarData, "notices"> & { role: WardChromeRole; noticePlaces: NoticePlaces; now: Instant }) {
   const scopedNotices = useMemo(
-    () => notices.filter((notice) => noticeIsForWardChrome(notice, role, placeId, now)),
-    [notices, now, placeId, role],
+    () => notices.filter((notice) => noticeIsForWardChrome(notice, role, noticePlaces, now)),
+    [notices, now, noticePlaces, role],
   );
   // Item 48, Q2 (owner answer 48, 2026-09-17): "counts show unread only".
   const unreadNoticeCount = useMemo(
