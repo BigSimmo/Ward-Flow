@@ -735,7 +735,6 @@ export function reduceTransportEvent(
           gender: movement.gender,
           arrivedAt,
           ...(arrivalBedNumber === undefined ? {} : { bedNumber: arrivalBedNumber }),
-          ...(isBedTurnaround ? { blockReason: "Awaiting clean" } : {}),
         });
         // A4-24: an arrival seated in a bed still being made ready ends that bed's marker.
         withPerson = {
@@ -793,7 +792,8 @@ export function reduceTransportEvent(
           dischargeDateSetBy: null,
           dischargeConfirmedAt: null,
           dischargeConfirmedBy: null,
-          blockReason: isBedTurnaround ? "Awaiting clean" : null,
+          // R2-4-5, D-181 item 6: the bed note stays on the movement; it is no reason for a person not leaving.
+          blockReason: null,
           leavingDestination: null,
           leftAt: null,
           followUp: null,
