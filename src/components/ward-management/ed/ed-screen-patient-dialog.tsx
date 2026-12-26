@@ -247,10 +247,10 @@ export function EdPatientDialog({ ctx, selectedPatient }: { ctx: EdScreenContext
           <section className={styles.pxBlock}>
             <h3>Notes</h3>
             <p className={styles.pxP}>
-              <b>Presenting:</b> {outstandingItem(selectedPatient).label} — {outstandingItem(selectedPatient).detail}
+              <b>Presenting:</b> {selectedPatient.edPresentations?.join(", ") || "Not recorded"}
             </p>
             <p className={styles.pxP}>
-              <b>Plan:</b> {edStageLabel(selectedPatient.stage)}
+              <b>Stage:</b> {edStageLabel(selectedPatient.stage)}
             </p>
           </section>
           <section className={styles.pxBlock}>
@@ -262,7 +262,7 @@ export function EdPatientDialog({ ctx, selectedPatient }: { ctx: EdScreenContext
                 {selectedPatientJourneyEvents.map((e, index) => (
                   <li key={index} className={styles.tlRow} data-tone={e.tone ?? "quiet"}>
                     <span className={styles.tlAt}>
-                      <b>{formatInstantWithDay(e.min, now)}</b>
+                      <b>{e.timeNotRecorded ? "Time not recorded" : formatInstantWithDay(e.min, now)}</b>
                     </span>
                     <span className={styles.tlMark} aria-hidden="true">
                       <span className={styles.tick} data-tone={e.tone ?? "quiet"}>

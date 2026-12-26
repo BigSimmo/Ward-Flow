@@ -108,6 +108,8 @@ export const UNDO_STEP_ACTIONS = {
     "WITHDRAW_REFERRAL",
     // Bug-hunt card 4 (7 Dec 2026): "Escalate to State bed desk" comes back from its toast.
     "RECORD_ESCALATION",
+    // REG-235: a call outcome on "Who to call" is one tap, so a mistaken "No answer" comes back too.
+    "RECORD_ESCALATION_CALL",
     // Item 94 (D-471, signed off by Josh 19 Dec 2026): "Record outcome" keeps its second question and
     // comes back the same exact-or-nothing way as "Withdraw referral". The usual "changed since" rule
     // refuses it once the journey, the pulled bed, a ward's request or the transport job has moved on.

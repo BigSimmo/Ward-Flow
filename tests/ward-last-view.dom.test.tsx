@@ -71,6 +71,26 @@ describe("restore each page's last view", () => {
     expect(screen.queryByTestId("ward-last-view-chip")).toBeNull();
   });
 
+  it("reopens a tab without calling it filtered (R2-25-06)", () => {
+    nav.path = "/bedchart/hub";
+    const view = render(<WardLastViewBody />);
+    nav.search = "tab=eds";
+    view.rerender(<WardLastViewBody />);
+    nav.path = "/bedchart/movements";
+    nav.search = "";
+    view.rerender(<WardLastViewBody />);
+    nav.path = "/bedchart/hub";
+    view.rerender(<WardLastViewBody />);
+    expect(nav.replace).toHaveBeenCalledWith("/bedchart/hub?tab=eds");
+    nav.search = "tab=eds";
+    view.rerender(<WardLastViewBody />);
+    expect(screen.queryByTestId("ward-last-view-chip")).toBeNull();
+    // A real filter that comes back beside the tab is still said.
+    nav.search = "service=north&tab=eds";
+    view.rerender(<WardLastViewBody />);
+    expect(screen.getByTestId("ward-last-view-chip")).toHaveTextContent("Filtered");
+  });
+
   it("never restores across shifts", () => {
     const view = render(<WardLastViewBody />);
     nav.search = "blocker=transport";

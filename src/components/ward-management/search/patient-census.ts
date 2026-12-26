@@ -39,6 +39,9 @@ import {
 import { typedClock, type LegalClockFace } from "@/components/ward-management/ward-legal-time-as-typed";
 import { acceptedReferralAwaitingMovement, isOpen } from "@/components/ward-management/ward-derivations";
 import type { LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
+import { escortText } from "@/components/ward-management/ward-model-movement-parts";
+import { hasCurrentLegalMismatch } from "@/components/ward-management/ward-stay-legal";
+import { isUndonePullJourney } from "@/components/ward-management/ward-undone-pull";
 import {
   currentLegalPosition,
   FORM_RECORDED_ENDED,
@@ -115,6 +118,10 @@ export type CensusRow = {
   /** The transport job's own status on a movement, else `null`. */
   transport: string | null;
   escort: boolean;
+  /** R-LEGAL-4 (D-214 item 3): the recorded legal status does not fit the ward that accepted the person. */
+  legalMismatch?: boolean;
+  /** Who escorts, as booked ("Security escort"); empty when no escort is needed (RR-04). */
+  escortWords?: string;
   where: string;
   whereSub: string;
   to: string;
@@ -352,6 +359,8 @@ export function buildCensus(state: {
       service: movementOriginService(movement),
       transport: operational.transportStatus,
       escort: Boolean(movement.transport?.escortRequired),
+      legalMismatch: hasCurrentLegalMismatch(movement),
+      escortWords: movement.transport?.escortRequired ? escortText(movement.transport) : "",
       where: moving
         ? "In transit"
         : lost
@@ -609,8 +618,8 @@ export function buildCensus(state: {
           : dayOf(edd) === dayOf(now)
             ? `Expected today ${face === "sheet" ? formatClock24WithDay(edd, now) : formatInstantWithDay(edd, now)}`
             : edd < now
-              ? `Expected ${daysText(now - edd)} ago`
-              : `Expected in ${daysText(edd - now)}`,
+              ? `Expected ${dayOf(now) - dayOf(edd)}d ago`
+              : `Expected in ${dayOf(edd) - dayOf(now)}d`,
       toSub: "Expected discharge",
       next,
       nextWho: glyph === "done" ? "" : "Ward",
@@ -689,6 +698,8 @@ export function buildCensus(state: {
   for (const movement of movements) {
     const closure = movement.closure;
     if (!closure || dayOf(closure.at) !== day || closure.at > now) continue;
+    // N-12: a pull taken back by Undo never started a journey, so nothing closed today.
+    if (isUndonePullJourney(movement)) continue;
     const info = resolve(movement);
     const accepted = movement.acceptedUnitId ? unitOf.get(movement.acceptedUnitId) : undefined;
     closedToday.push({
@@ -698,6 +709,28 @@ export function buildCensus(state: {
       outcome: closure.outcome === "arrived" ? "Arrived" : "Did not proceed",
       detail: closure.outcome === "arrived" ? (accepted?.name ?? "Ward not recorded") : closure.reason,
       at: closure.at,
+      patientRecordId: info.patient?.id ?? null,
+    });
+  }
+  // REG-135: a ward stay that began today is an arrival too (a person brought straight to the ward has
+  // no movement). Each person counts once: a move that closed as arrived today already names them.
+  const arrivedToday = new Set<string | null>(
+    closedToday.filter((row) => row.outcome === "Arrived").map((row) => row.patientRecordId),
+  );
+  const newestStayFirst = [...admissions].sort((a, b) => (b.arrivedAt ?? 0) - (a.arrivedAt ?? 0));
+  for (const admission of newestStayFirst) {
+    if (admission.arrivedAt === null || dayOf(admission.arrivedAt) !== day || admission.arrivedAt > now) continue;
+    const info = resolve(admission);
+    const personId = info.patient?.id;
+    if (personId !== undefined && arrivedToday.has(personId)) continue;
+    if (personId !== undefined) arrivedToday.add(personId);
+    closedToday.push({
+      key: `arr:${admission.id}`,
+      name: info.formalName,
+      umrn: info.umrn,
+      outcome: "Arrived",
+      detail: unitOf.get(admission.unitId)?.name ?? "Ward not recorded",
+      at: admission.arrivedAt,
       patientRecordId: info.patient?.id ?? null,
     });
   }
@@ -849,7 +882,7 @@ export function censusFacts(row: CensusRow): [string, string, string][] {
           ["Heading to", row.to, row.toSub],
           ["Legal", row.legal, row.legalSub],
           row.kind === "movement"
-            ? ["Transport", row.transport ?? "Not recorded", row.escort ? "Nurse escort" : ""]
+            ? ["Transport", row.transport ?? "Not recorded", row.escortWords ?? ""]
             : ["Community team", row.communityTeam ?? "Not recorded", ""],
         ];
 }

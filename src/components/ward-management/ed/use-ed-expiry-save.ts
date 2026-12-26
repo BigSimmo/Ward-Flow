@@ -22,8 +22,11 @@ export function useEdExpirySave({
   now,
   dayZero,
   panels,
+  onSaved,
 }: Pick<WardFlowContextValue, "dispatch" | "now" | "dayZero"> & {
   panels: ReturnType<typeof useEdRowPanels>;
+  /** FE-33: says the end time saved, naming the person. */
+  onSaved?: (movementId: string) => void;
 }) {
   const context = useOptionalWardFlowSelect("worldGeneration", "shared");
   const world = context?.worldGeneration;
@@ -43,10 +46,12 @@ export function useEdExpirySave({
   );
   const latestPanels = useRef(panels);
   const latestWorld = useRef(world);
+  const latestOnSaved = useRef(onSaved);
   useLayoutEffect(() => {
     latestPanels.current = panels;
     latestWorld.current = world;
-  }, [panels, world]);
+    latestOnSaved.current = onSaved;
+  }, [panels, world, onSaved]);
   const completeCommand = useWardCommandCompletion(setMessage);
 
   const finish = useCallback((said?: string) => {
@@ -71,6 +76,7 @@ export function useEdExpirySave({
         latest.setLegalFormExpiryOpenFor(undefined);
         latest.setLegalFormExpiryDraft(BLANK_TYPED_EXPIRY_DRAFT);
       }
+      latestOnSaved.current?.(saved.movementId);
       finish();
     },
     [finish],

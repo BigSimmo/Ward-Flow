@@ -11,6 +11,7 @@ import Link from "next/link";
 import { elapsedLabel, isOpen, referralForMovement, stageCopy } from "@/components/ward-management/ward-derivations";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import { MOVEMENT_STAGES } from "@/components/ward-management/ward-model";
+import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import type { Movement, Referral, ReferralState, Unit } from "@/components/ward-management/ward-model";
 import { legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
 import {
@@ -324,7 +325,7 @@ export function RecordPreview({
     let targetWard = "No ward requested";
     let currentStage = "No open movement";
     let transportStatus = NOT_RECORDED;
-    let nurseEscort = false;
+    let escortWords = "";
     let originSite = patient.catchmentCommunityTeam ?? NOT_RECORDED;
     let legalStatus = patient.legalStatus ?? NOT_RECORDED;
     let urgency = NOT_RECORDED;
@@ -340,7 +341,7 @@ export function RecordPreview({
       targetWard = movementSummary.destinationCell;
       currentStage = movementSummary.stageLabel;
       transportStatus = operational.transportStatus;
-      nurseEscort = "escort" in linkedMovement && linkedMovement.escort !== undefined;
+      escortWords = linkedMovement.transport?.escortRequired ? escortText(linkedMovement.transport) : "";
       originSite = movementSummary.departmentText;
       legalStatus = movementLegalStatus(linkedMovement);
       urgency = `Tier ${linkedMovement.urgency}`;
@@ -513,7 +514,7 @@ export function RecordPreview({
                 <span className={styles.trajLabel}>Conveyance & escort</span>
                 <span className={styles.trajValue}>
                   {transportStatus}
-                  {nurseEscort ? " · Nurse escort" : ""}
+                  {escortWords ? ` · ${escortWords}` : ""}
                 </span>
               </div>
             </div>
@@ -908,7 +909,7 @@ export function RecordPreview({
   const targetWard = summary.destinationCell;
   const currentStage = summary.stageLabel;
   const transportStatus = operational.transportStatus;
-  const nurseEscort = "escort" in movement && movement.escort !== undefined;
+  const escortWords = movement.transport?.escortRequired ? escortText(movement.transport) : "";
   const originSite = summary.departmentText;
   // The movement's own legal record and urgency. A default "Form 1A", a fixed "Tier 1" and an age
   // of 38 used to stand in here (25 September 2026 audit, A5).
@@ -1017,7 +1018,7 @@ export function RecordPreview({
               <span className={styles.trajLabel}>Conveyance & escort</span>
               <span className={styles.trajValue}>
                 {transportStatus}
-                {nurseEscort ? " · Nurse escort" : ""}
+                {escortWords ? ` · ${escortWords}` : ""}
               </span>
             </div>
           </div>

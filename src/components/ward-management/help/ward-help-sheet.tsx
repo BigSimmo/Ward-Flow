@@ -4,7 +4,7 @@ import { readWardAccessSnapshot, useEffectiveWardAccess } from "../shell/ward-ac
 
 import { Flag, Keyboard, Search, UserRound, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { navigateWithDirtyGuard } from "@/components/ward-management/use-dirty-state-guard";
 
 import { TabPanel, Tabs, useIsPhone } from "@/components/wf";
@@ -31,6 +31,7 @@ import { canShowTask, HelpHereCard, HelpTasks } from "./ward-help-jobs";
 import s from "./ward-help-panel.module.css";
 import { HelpQuestions, HelpReference } from "./ward-help-reference-tabs";
 import type { HelpSearchResult } from "./ward-help-search-index";
+import { markHelpOpened } from "./ward-help-opened";
 import { useTourRole, type WardTourRole } from "./ward-help-store";
 import { tasksForDesk } from "./ward-help-task-list";
 import { useTourFacts } from "./ward-tour-facts";
@@ -175,6 +176,8 @@ function WardHelpSheetView({
   const router = useRouter();
   const pathname = usePathname() ?? "";
   const role = useTourRole();
+  // REG-250: opening Help clears its "New" mark.
+  useEffect(() => markHelpOpened(role), [role]);
   const access = useEffectiveWardAccess();
   const { home, deskHome } = useTourFacts(role);
   const deskHref = deskHome ?? home;
@@ -385,18 +388,13 @@ function WardHelpSheetView({
       setInRows(false);
       return;
     }
-    if (event.key === "Escape" && showList) {
-      // First Esc hides the suggestions; the next clears the words (below).
-      event.preventDefault();
-      event.stopPropagation();
-      setDismissed(true);
-      setActiveSuggestion(-1);
-    } else if (event.key === "Escape" && query) {
+    if (event.key === "Escape" && (showList || query)) {
+      // REG-250: one Esc clears the words and puts the suggestions away; the next closes Help.
       event.preventDefault();
       event.stopPropagation();
       setQuery("");
+      setDismissed(true);
       setActiveSuggestion(-1);
-      setDismissed(false);
     } else if (event.key === "ArrowDown" && count && activeSuggestion < count - 1 && !inRows) {
       // Down moves through the suggestions first, then on into the answers underneath.
       event.preventDefault();
@@ -533,11 +531,7 @@ function WardHelpSheetView({
                 >
                   <X aria-hidden="true" strokeWidth={1.75} />
                 </button>
-              ) : phone || pointer.touchOnly ? null : (
-                <kbd className={s.slash} aria-hidden="true">
-                  /
-                </kbd>
-              )}
+              ) : null}
             </span>
           </div>
           {/* On a phone the slate top keeps only the title and search (Josh, 15 Nov 2026): Show me
