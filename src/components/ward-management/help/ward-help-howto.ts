@@ -513,9 +513,9 @@ const JOBS: readonly HowTo[] = [
         body: "Choose the reason from the list.",
       },
       {
-        target: [tid("ward-console-cancel-transport-not-yours"), tid("ward-console-cancel-transport")],
+        target: tid("ward-console-cancel-transport"),
         title: "Cancel the transport job",
-        body: "Works only for the sending ward recorded as booker. Otherwise the screen says so; ask the coordinator.",
+        body: "Shown only to the sending ward recorded as booker. Otherwise ask the coordinator.",
       },
     ],
   },
