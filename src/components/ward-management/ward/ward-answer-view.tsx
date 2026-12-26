@@ -97,6 +97,8 @@ export interface WardAnswerViewProps {
    * goes with the last request. Left out, this view raises them. */
   acceptStep?: ReturnType<typeof useUndoableStep>["run"];
   onAcceptAndPull?: (movementId: string, unitId: string, extendedHold: boolean) => void;
+  /** R2-11-7: says when an Accept box opens or closes, for a parent that removes this panel with its last request. */
+  onAcceptOpenChange?: (open: boolean) => void;
 }
 
 /** A decline reason in the one list's wording (D-78); a value off the list shows as written. */
@@ -114,7 +116,13 @@ function declineReasonLabel(reason: DeclineReason): string {
  * Referrals page's answer drawer; the separate Ward answer page went (F69, 26 Dec 2026), and the ward
  * page's hero, Confirm numbers and "This ward's answers" carry its beds, squares and answers.
  */
-export function WardAnswerView({ unitId, initialMovementId, acceptStep, onAcceptAndPull }: WardAnswerViewProps) {
+export function WardAnswerView({
+  unitId,
+  initialMovementId,
+  acceptStep,
+  onAcceptAndPull,
+  onAcceptOpenChange,
+}: WardAnswerViewProps) {
   const [, startTransition] = useTransition();
   const {
     movements,
@@ -247,6 +255,8 @@ export function WardAnswerView({ unitId, initialMovementId, acceptStep, onAccept
   const { awaitingRef, markAccepted } = useAwaitingFocus(incoming);
   const acceptModalMovement = incoming.find((movement) => movement.id === acceptModalFor);
   const acceptModalOpen = acceptModalMovement !== undefined;
+  const acceptOpen = acceptModalOpen || phoneSheet === "accept";
+  useEffect(() => onAcceptOpenChange?.(acceptOpen), [acceptOpen, onAcceptOpenChange]);
   useWardModalFocus(acceptModalOpen, modalRef, () => {
     setAcceptModalFor(undefined);
     openerRef.current?.focus();

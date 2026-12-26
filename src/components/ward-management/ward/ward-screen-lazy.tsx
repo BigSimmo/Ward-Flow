@@ -167,11 +167,13 @@ export function WardAnswerInReferrals({
   movementId,
   acceptStep,
   onAcceptAndPull,
+  onAcceptOpenChange,
 }: {
   unitId: string;
   movementId?: string;
   acceptStep?: ComponentProps<typeof WardAnswerEmbedded>["acceptStep"];
   onAcceptAndPull: (movementId: string, unitId: string, extendedHold: boolean) => void;
+  onAcceptOpenChange?: (open: boolean) => void;
 }) {
   return (
     <WardAnswerEmbedded
@@ -179,6 +181,7 @@ export function WardAnswerInReferrals({
       initialMovementId={movementId}
       acceptStep={acceptStep}
       onAcceptAndPull={onAcceptAndPull}
+      onAcceptOpenChange={onAcceptOpenChange}
     />
   );
 }
