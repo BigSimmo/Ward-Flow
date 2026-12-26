@@ -176,7 +176,10 @@ const NESTED_KEY_RULES = new Map<string, z.ZodMiniType>([
   ["overrides", history({ by: text, reason: text, unitIds: strings })],
   ["declines", history({ unitId: text, reason: z.optional(text) })],
   ["withdrawnReferrals", history({ unitId: text, reason: text })],
-  ["referralAnswerHistory", history({ unitId: text, answer: z.enum(["waitlisted", "declined", "withdrawn"]) })],
+  [
+    "referralAnswerHistory",
+    history({ unitId: text, answer: z.enum(["waitlisted", "no_bed", "declined", "withdrawn"]) }),
+  ],
   ["unwinds", history({ kind: text, by: text, reason: text })],
   // D-191: a pull's entry may name the pull form facts its desk changed, from the fixed list only.
   ["stageChanges", history({ to: text, by: text, changedOnPull: z.optional(z.array(z.enum(PULL_FORM_FIELDS))) })],

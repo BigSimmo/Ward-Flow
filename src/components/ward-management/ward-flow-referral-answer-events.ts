@@ -64,7 +64,7 @@ import {
 } from "@/components/ward-management/ward-referrals";
 import { scenarioEmergencyDepartments, scenarioSite } from "@/components/ward-management/ward-scenarios";
 import { stageCopy } from "@/components/ward-management/ward-stage-copy";
-import { waitlistStands } from "@/components/ward-management/ward-waitlist";
+import { noBedAnswerStands } from "@/components/ward-management/ward-waitlist";
 import type { ReferralAnswerEventHelpers, WardFlowState } from "./ward-flow-reducer";
 
 /**
@@ -290,31 +290,25 @@ export function reduceReferralAnswerEvent(
       if ((WAITLIST_INSTEAD_OF_DECLINE_REASONS as readonly string[]).includes(reason)) {
         // Item 33 (30 Nov 2026 rulings, MECH-4): a ward's "no bed yet" counts once. A repeat answer
         // while its wait list answer still stands adds no second row, so it cannot read as two.
-        if (waitlistStands(movement, event.unitId)) {
+        if (noBedAnswerStands(movement, event.unitId)) {
           return reject(
             state,
             event,
             `${unitName(state, event.unitId)} has already answered "no bed yet" for this request`,
           );
         }
-        const waitlistedUnitIds = [...(movement.waitlistedUnitIds ?? [])];
-        if (!waitlistedUnitIds.includes(event.unitId)) {
-          if (waitlistedUnitIds.length >= state.configuration.parallelReferralCap) {
-            return reject(
-              state,
-              event,
-              `movement ${movement.id} is already waitlisted at ${state.configuration.parallelReferralCap} wards; release one before waitlisting another`,
-            );
-          }
-          waitlistedUnitIds.push(event.unitId);
-        }
+        // R2-7-14 (Josh, 26 Dec 2026): at the cap the answer is still saved, without a wait list
+        // place, and nothing said to the ward counts the others. The cap on places stands (D-122).
+        const onLists = movement.waitlistedUnitIds ?? [];
+        const listed = onLists.includes(event.unitId);
+        const placed = listed || onLists.length < state.configuration.parallelReferralCap;
         const updated: Movement = {
           ...movement,
-          waitlistedUnitIds,
+          ...(placed && !listed ? { waitlistedUnitIds: [...onLists, event.unitId] } : {}),
           declines: [...movement.declines, { unitId: event.unitId, at: event.now, reason }],
           referralAnswerHistory: [
             ...(movement.referralAnswerHistory ?? []),
-            { unitId: event.unitId, at: event.now, answer: "waitlisted" },
+            { unitId: event.unitId, at: event.now, answer: placed ? "waitlisted" : "no_bed" },
           ],
         };
         const next = replaceMovement(state, movement.id, updated);
@@ -328,7 +322,9 @@ export function reduceReferralAnswerEvent(
             "referral_waitlisted",
             { role: "ed", placeId: movement.originEdId },
             { movementId: movement.id, unitId: event.unitId },
-            `${unitName(state, event.unitId)} waitlisted ${movement.id} (no bed yet).`,
+            placed
+              ? `${unitName(state, event.unitId)} waitlisted ${movement.id} (no bed yet).`
+              : `${unitName(state, event.unitId)} has no bed yet for ${movement.id}. The request stays open.`,
           ),
         ]);
       }

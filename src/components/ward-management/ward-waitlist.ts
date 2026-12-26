@@ -14,7 +14,7 @@ export function isWaitlistReason(reason: string | undefined): boolean {
  * sits on its Wait list, not under "Awaiting your answer".
  */
 export function awaitingWardAnswer(movement: Movement, unitId: string): boolean {
-  return movement.referredUnitIds.includes(unitId) && !waitlistStands(movement, unitId);
+  return movement.referredUnitIds.includes(unitId) && !noBedAnswerStands(movement, unitId);
 }
 
 /**
@@ -55,6 +55,28 @@ export function waitlistStands(movement: WaitlistSubject, unitId: string): boole
 }
 
 /**
+ * R2-7-14 (Josh, 26 Dec 2026): this ward's "No suitable bed" still stands without a wait list place,
+ * because the person was already on as many wait lists as allowed (D-122 item 4). Such an answer is
+ * always in the ordered history, and an ending newer than it ends it, as for a wait list answer.
+ */
+export function noBedWithoutPlaceStands(movement: WaitlistSubject, unitId: string): boolean {
+  const latest = movement.referralAnswerHistory?.filter((answer) => answer.unitId === unitId).at(-1);
+  return latest?.answer === "no_bed" && !(movement.waitlistedUnitIds ?? []).includes(unitId);
+}
+
+/** This ward has answered "no bed yet" and it still stands, with or without a wait list place. */
+export function noBedAnswerStands(movement: WaitlistSubject, unitId: string): boolean {
+  return waitlistStands(movement, unitId) || noBedWithoutPlaceStands(movement, unitId);
+}
+
+/** Whether this decline row is a "no bed yet" answer recorded without a wait list place. */
+export function recordedWithoutPlace(movement: WaitlistSubject, decline: { unitId: string; at: number }): boolean {
+  return (movement.referralAnswerHistory ?? []).some(
+    (answer) => answer.answer === "no_bed" && answer.unitId === decline.unitId && answer.at === decline.at,
+  );
+}
+
+/**
  * The declines that are refusals: every decline row except a "no bed yet" (wait list) answer that
  * still stands. The patient status card's count (A9-05); item 33 (30 Nov 2026 rulings, MECH-4)
  * makes the coordinator queue and shortlist count the same way, so a waitlisting ward is never
@@ -62,7 +84,7 @@ export function waitlistStands(movement: WaitlistSubject, unitId: string): boole
  */
 export function refusalDeclines<T extends WaitlistSubject>(movement: T): T["declines"] {
   return movement.declines.filter(
-    (decline) => !isWaitlistReason(decline.reason) || !waitlistStands(movement, decline.unitId),
+    (decline) => !isWaitlistReason(decline.reason) || !noBedAnswerStands(movement, decline.unitId),
   );
 }
 

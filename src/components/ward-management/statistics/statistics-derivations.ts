@@ -576,7 +576,10 @@ export function countedDeclines(movement: Movement): Movement["declines"] {
         decline.reason !== undefined &&
         (WAITLIST_INSTEAD_OF_DECLINE_REASONS as readonly string[]).includes(decline.reason) &&
         movement.referralAnswerHistory?.some(
-          (answer) => answer.unitId === decline.unitId && answer.at === decline.at && answer.answer === "waitlisted",
+          (answer) =>
+            answer.unitId === decline.unitId &&
+            answer.at === decline.at &&
+            (answer.answer === "waitlisted" || answer.answer === "no_bed"),
         )
       ),
   );

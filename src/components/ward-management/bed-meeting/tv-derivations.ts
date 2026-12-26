@@ -60,7 +60,7 @@ import {
   unitHealthService,
 } from "@/components/ward-management/ward-service-scope";
 import { allEmergencyDepartments, edById, edShortName, siteByCode } from "@/components/ward-management/ward-sites";
-import { waitlistStands } from "@/components/ward-management/ward-waitlist";
+import { noBedAnswerStands } from "@/components/ward-management/ward-waitlist";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { deliveredAwaitingWard, movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
@@ -118,13 +118,13 @@ function byWaitThenId(a: TvJourneyRow, b: TvJourneyRow): number {
 
 /**
  * Waiting on this ward's answer: referred here, accepted nowhere, and not already answered by this
- * ward with a waitlist that still stands (the reducer keeps a waitlisted ward in `referredUnitIds`).
+ * ward with a "no bed yet" that still stands (the reducer keeps a waitlisted ward in `referredUnitIds`).
  */
 function waitingOnWard(movement: Movement, unitId: string): boolean {
   return (
     movement.acceptedUnitId === undefined &&
     movement.referredUnitIds.includes(unitId) &&
-    !waitlistStands(movement, unitId)
+    !noBedAnswerStands(movement, unitId)
   );
 }
 

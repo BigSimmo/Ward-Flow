@@ -13,7 +13,7 @@ import { declineReasonWaitlists, declineToastText } from "./ward-decline-toast-t
 import { undoableToast } from "./ward-undo-toast";
 
 /**
- * Ward Home's Decline: records it, then says what was recorded ("waitlisted" or "declined", A9-05).
+ * Ward Home's Decline: records it, then says what was recorded ("no bed yet" or "declined", A9-05).
  * D-271 (2), D-326: the toast offers Undo for exactly this decline, or the waiting list place it recorded
  * instead. Without a toast region, or with no Undo record, it says the outcome only.
  */
@@ -47,7 +47,7 @@ export function recordWardDecline(decline: {
         say(title);
         return;
       }
-      const undoneTitle = undoneToastTitle(declineReasonWaitlists(reason) ? "Waiting list place" : "Decline", who);
+      const undoneTitle = undoneToastTitle(declineReasonWaitlists(reason) ? "No bed yet" : "Decline", who);
       toast.push(
         undoableToast(title, decline.undoLimit, {
           durationMs: UNDO_TOAST_MS,
