@@ -1114,3 +1114,17 @@ a.cellBody {
     min-height: 36px;
   }
 }
+
+/* F14: the band's 40px phone link reaches a 44px tap area that does not show.
+   It grows upward: the sliding row below covers the link's last 10px. */
+@media (max-width: 46.4375rem), (pointer: coarse) {
+  .bandAsideLink {
+    position: relative;
+  }
+
+  .bandAsideLink::after {
+    content: "";
+    position: absolute;
+    inset: -14px 0 0;
+  }
+}

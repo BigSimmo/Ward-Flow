@@ -168,3 +168,16 @@
   line-height: 16px;
   text-align: start;
 }
+
+/* F14: the 40px link reaches a 44px tap area that does not show. */
+@media (max-width: 46.4375rem), (pointer: coarse) {
+  .link {
+    position: relative;
+  }
+
+  .link::after {
+    content: "";
+    position: absolute;
+    inset: -2px 0;
+  }
+}
