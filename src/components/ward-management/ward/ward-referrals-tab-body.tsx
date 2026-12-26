@@ -5,6 +5,7 @@
 // bodies (PERF-05). Moved unchanged: the tab panel itself stays on the first load.
 
 import { Inbox } from "lucide-react";
+import { useState } from "react";
 import { EmptyState, WindowWord } from "@/components/wf";
 import { useWardFlowSelect } from "../ward-flow-provider";
 import { plural } from "../ward-plural";
@@ -35,6 +36,11 @@ export function WardReferralsTabBody({
   const { wardReferralInbox, movements } = useWardFlowSelect("wardReferralInbox", "movements");
   // Q4 (D-330): held here, not in the answer card, because the card goes with its request once accepted.
   const acceptAndPull = useAcceptThenPull(movements, onPull, onAccept);
+  // The last request leaves the list as its Accept lands, so the card stays mounted, out of sight, to
+  // say it was recorded and offer Undo, as the old Ward answer page did (F69).
+  const answering = bedRequests > 0 || Boolean(namedMovementId);
+  const [answerOpened, setAnswerOpened] = useState(answering);
+  if (answering && !answerOpened) setAnswerOpened(true);
   const entries = wardReferralInbox?.(unit.id) ?? [];
   // Audit three #24 (28 Nov 2026): with nothing waiting, on the wait list or answered for an ED, the
   // tab says so once: one empty state with the ready mark, then "Show N answered" if any.
@@ -60,8 +66,12 @@ export function WardReferralsTabBody({
       {/* Simplification 26 Nov 2026 (area 3, item 2): most urgent first, a bed request from an
         emergency department is answered here, one by one, so the separate Answer screen is
         not needed. A named request opens itself, or says it has gone; it never swaps. */}
-      {bedRequests > 0 || namedMovementId ? (
-        <div className={styles.answerCard} data-testid="ward-referrals-bed-requests">
+      {answerOpened ? (
+        <div
+          className={styles.answerCard}
+          style={answering ? undefined : { display: "none" }}
+          data-testid="ward-referrals-bed-requests"
+        >
           <WardAnswerInReferrals
             key={namedMovementId ?? "queue"}
             unitId={unit.id}
