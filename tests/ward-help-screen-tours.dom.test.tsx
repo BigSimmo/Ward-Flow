@@ -139,7 +139,7 @@ describe("Show me around: the walk-rounds", () => {
     const onPhone = showMeSteps(capacity, "phone").map((step) => step.title);
     expect(desk).toContain("Bed meeting and TV");
     expect(onPhone).not.toContain("Bed meeting and TV");
-    expect(onPhone).toContain("Mismatch");
+    expect(onPhone).toContain("By bed type");
   });
 
   it("stays out of the desk's job list and the closest suggestions", () => {

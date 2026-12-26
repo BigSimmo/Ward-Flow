@@ -152,7 +152,7 @@ describe("ED detail consumes released executive figures", () => {
     expect(screen.queryByTestId("ward-statistics-ed-next-not-listed")).not.toBeInTheDocument();
     expect(screen.getByTestId("ward-statistics-ed-everyone-not-listed")).toBeInTheDocument();
     expect(screen.getByTestId("ward-stat-ed-declined-not-suitable-unavailable")).toHaveTextContent("unknown");
-    expect(screen.getByTestId("ward-statistics-ed-declines")).toHaveTextContent("Declined, otherunknown");
+    expect(screen.getByTestId("ward-statistics-ed-declines")).toHaveTextContent("Any other reasonUnknown");
     expect(screen.queryByTestId("ward-stat-ed-declined-not-suitable")).not.toBeInTheDocument();
     const bands = screen.getByTestId("ward-statistics-ed-bands");
     expect(bands).toHaveTextContent("fewer than 5");

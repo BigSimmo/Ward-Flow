@@ -1055,6 +1055,8 @@ export function WardRail({ onOpenOperatorModal }: WardRailProps = {}) {
                           <span className={`day ${styles.previewPane}`} />
                           <span className={`night ${styles.previewPane}`} />
                         </>
+                      ) : choice.id === "glare" ? (
+                        <span className={`day ${styles.previewBright}`} />
                       ) : (
                         <span className={`${choice.id === "dark" ? "night" : "day"} ${styles.previewPane}`} />
                       )}

@@ -473,6 +473,7 @@ export function SettingsRulesPane({
                 .map((key) => common(key as RuleKey).display)
                 .join(" · ")}
               testId="setting-forecast-fold"
+              inCard
             >
               <RuleRow
                 {...common("forecastShort")}

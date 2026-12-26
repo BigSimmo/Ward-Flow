@@ -25,6 +25,7 @@ import type { WardReferralDrawerState } from "./use-ward-referral-drawer-state";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import { siteDirectory } from "@/components/ward-management/ward-sites";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
+import { UmrnSymbolWarning } from "@/components/ward-management/umrn-symbol-warning";
 import { ReferralDuplicateCheck } from "./ward-referral-drawer-duplicate-check";
 import { ReferralFold } from "./ward-referral-drawer-referral-step";
 import { useKeepTypedOnAdd } from "./referral-keep-typed";
@@ -326,6 +327,7 @@ export function ReferralPatientStep({
                       setNewPatient((p) => ({ ...p, umrn: value.replace(/\s+/g, "").toUpperCase() }))
                     }
                   />
+                  <UmrnSymbolWarning umrn={newPatient.umrn} />
                 </Field>
               </div>
               <ReferralFold

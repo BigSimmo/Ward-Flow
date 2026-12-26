@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
-import { Button, Card, CardHead, FilterChip, Segmented, durMinutes, useIsPhone } from "@/components/wf";
+import { Badge, Button, Card, CardHead, FilterChip, Segmented, durMinutes, useIsPhone } from "@/components/wf";
 import {
   BedSquares,
   BedSquaresKey,
@@ -275,6 +275,17 @@ export function BedMapCards({
   const wardCount = mapGroups.reduce((sum, group) => sum + group.wards.length, 0);
   const inFilteredSet = (unitId: string) => units.some((unit) => unit.id === unitId);
 
+  const quickFilters = highlightsInCard ? (
+    <BedMapHighlights
+      className={styles.highlights}
+      inScope={bedMapFiltersOn(filters) ? inFilteredSet : undefined}
+      scopeTotal={wardCount}
+      model={model}
+      highlight={highlight}
+      onHighlight={onHighlight}
+    />
+  ) : null;
+
   return (
     <Card aria-labelledby="capacity-map-title" className={styles.mapCard} id="capacity-bed-map">
       {/* D-436 item 6: Find a bed went back to the hero as its one filled button. The Grid and Rows
@@ -284,20 +295,28 @@ export function BedMapCards({
         className={styles.mapHead}
         title="Bed map"
         meta={`${bedMapFiltersOn(filters) ? `${wardCount} of ${totalWards}` : wardCount} ${(bedMapFiltersOn(filters) ? totalWards : wardCount) === 1 ? "ward" : "wards"} · as at ${formatInstantWithDay(updatedAt, now)}`}
+        action={
+          isPhone ? undefined : (
+            <div className={styles.mapHeadTools}>
+              {quickFilters}
+              <Segmented
+                label="Bed map view"
+                size="sm"
+                items={[
+                  { id: "cards" as const, label: "Cards" },
+                  { id: "table" as const, label: "Table" },
+                ]}
+                value={view}
+                onChange={setView}
+              />
+            </div>
+          )
+        }
       />
-      {/* One compact line (B-4): the highlight chips and the Age, Bed and Gender filters share a
-          wrapping row under the head, so the header is no heavier than the chips alone were. */}
+      {/* The quick filters and the view switch sit in the head; Age, Bed and Gender take one row under it.
+          A phone keeps the quick filters beside its Filter button. */}
       <div className={styles.mapControls}>
-        {highlightsInCard ? (
-          <BedMapHighlights
-            className={styles.highlights}
-            inScope={bedMapFiltersOn(filters) ? inFilteredSet : undefined}
-            scopeTotal={wardCount}
-            model={model}
-            highlight={highlight}
-            onHighlight={onHighlight}
-          />
-        ) : null}
+        {isPhone ? quickFilters : null}
         {isPhone ? (
           // Item 104 (Josh, 19 Dec 2026, built from mock-up 104): on a phone Age, Bed and Gender fold into
           // one Filter sheet, as on Movements, so the map starts one row down; Has ready stays a chip on
@@ -318,20 +337,13 @@ export function BedMapCards({
       {/* The key sits at the top of the map, not the foot (wave 4, notes item 5). */}
       <div className={styles.mapKeyRow}>
         <BedSquaresKey label="Bed map key" className={styles.mapKey} />
-        {!isPhone ? (
-          <Segmented
-            label="Bed map view"
-            size="sm"
-            items={[
-              { id: "cards" as const, label: "Cards" },
-              { id: "table" as const, label: "Table" },
-            ]}
-            value={view}
-            onChange={setView}
-          />
-        ) : null}
       </div>
       {asTable ? <CapacityWardTable wards={mapGroups.flatMap((group) => group.wards)} extras={extras} /> : null}
+      {bedMapFiltersOn(filters) && wardCount === 0 ? (
+        <p className={styles.mapNoMatch} role="status" data-testid="capacity-map-filters-empty">
+          No ward matches these filters. Choose Any or clear the filters.
+        </p>
+      ) : null}
       <div className={styles.mapBody} hidden={asTable}>
         {mapGroups.map((group) => {
           // A service with no ward is said in words at the map's foot (below).
@@ -406,11 +418,6 @@ export function BedMapCards({
             beds exist (census §8 and the old network table's sentence). It sits at the map's foot,
             after every service with wards (wave 4 mock-ups). A site bed manager's map holds its own
             site only; the other services are in Other sites. */}
-        {bedMapFiltersOn(filters) && wardCount === 0 ? (
-          <p className={styles.mapEmpty} role="status" data-testid="capacity-map-filters-empty">
-            No ward matches these filters. Choose Any or clear the filters.
-          </p>
-        ) : null}
         {model.site
           ? null
           : model.mapGroups
@@ -553,13 +560,15 @@ function WardCard({
       <span className={styles.wardName}>
         <SpelledCodes text={ward.unit.name} />
       </span>{" "}
+      <Badge size="sm" className={styles.wardTag}>
+        {bedSquaresTag(ward.unit)}
+      </Badge>{" "}
       <span id={detailId} className={styles.cardDetail}>
         <BedSquares
           figure="lg"
           counts={wardSquareCounts(ward, extra?.dischargesToday ?? 0)}
           // D-179 item 8 (PR C): a bed being made ready is not Ready; it is drawn hollow beside it and
           // named on the note line.
-          tag={bedSquaresTag(ward.unit)}
           notes={wardNotes(ward, row, now, extra, staffRequested)}
           testId={`capacity-map-squares-${ward.unit.id}`}
         />

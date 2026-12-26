@@ -26,7 +26,13 @@ function useScopeParam(): string | null {
   }
 }
 
-export function StatisticsSampleFigures() {
+/**
+ * On a phone the trend is its own closed row at the end of the page (the statistics layout draws it).
+ * On a larger screen it sits in the Network page's More figures fold (`inFold`).
+ */
+export function StatisticsSampleFigures({ inFold = false }: { inFold?: boolean } = {}) {
+  const isPhone = useIsPhone();
+  if (isPhone === inFold) return null;
   // useSearchParams needs a Suspense boundary on a statically rendered page.
   return (
     <Suspense fallback={null}>
@@ -141,7 +147,7 @@ function SampleFiguresView({
             scenario,
             now,
             {
-              label: metric.label + " · " + scope,
+              label: metric.label,
               whatItWouldMeasure: metric.label + " over 30 days for " + scope,
               whyItIsNotReal: "No daily history is recorded. These values are invented for preview.",
             },

@@ -1182,7 +1182,7 @@ test.describe("@mockup Ward referrals — the front door, phone to board to acce
     // home", whose line still says how many have no travel time recorded (D-174).
     await expect(page.getByTestId("ward-out-of-area-empty-state")).toContainText("Nobody is shown as far from home");
     await expect(page.getByTestId("ward-out-of-area-empty")).toHaveText(
-      /^[1-9]\d* (?:person has|people have) no travel time recorded\. Checked at .+\.$/u,
+      /^[1-9]\d* (?:person has|people have) no travel time recorded$/u,
     );
     await expect(page.locator('[data-testid^="ward-out-of-area-row-"]')).toHaveCount(0);
     await expect(page.getByTestId("ward-out-of-area-table")).toHaveCount(0);

@@ -403,7 +403,12 @@ describe("Community team index — every team the prototype can name has a way i
     if (approvedTitles.length === 1) {
       expect(main, "the team count heading lost the line that says the names are not verified").toContain(CAVEAT);
     }
-    const numbered = serviceCountClaimsIn(main).filter((element) => !approvedTitles.includes(element));
+    // Josh approved the A to Z picture on 26 Dec 2026 (D-38): each letter's one shaded row ends with
+    // its number of teams. Only that figure, kept out of the letter heading's name, is let through.
+    const LETTER_COUNT = /<span aria-hidden="true">\d+ teams?<\/span>$/u;
+    const numbered = serviceCountClaimsIn(main).filter(
+      (element) => !approvedTitles.includes(element) && !LETTER_COUNT.test(element),
+    );
 
     /*
      * The floor is on the POPULATION that could trip it — furniture carrying a numeral at all —

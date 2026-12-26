@@ -916,27 +916,29 @@ export function OfficerScreen() {
       }
       band={
         isPhone ? undefined : (
-          <HeroBand
-            title="Job stages"
-            variant="inline"
-            testId="ward-officer-stages"
-            cells={(
-              [
-                ["requested", "To accept", awaitingDeparture],
-                ...(waitingOnSender > 0 ? ([["waiting", "Waiting on sender", waitingOnSender]] as const) : []),
-                ["accepted", "Crew to send", crewToSend],
-                ["en_route", "En route", crewEnRoute],
-                ["collected", "Collected", inCustody],
-              ] as const
-            ).map(([which, label, value]) => ({
-              id: which,
-              label,
-              value,
-              pressed: pill === which,
-              onClick: () => togglePill(which),
-              ariaLabel: `${label} ${value}, highlight these jobs`,
-            }))}
-          />
+          <div className={styles.stageStrip}>
+            <HeroBand
+              title="Job stages"
+              variant="inline"
+              testId="ward-officer-stages"
+              cells={(
+                [
+                  ...(waitingOnSender > 0 ? ([["waiting", "Waiting on sender", waitingOnSender]] as const) : []),
+                  ["requested", "To accept", awaitingDeparture],
+                  ["accepted", "Crew to send", crewToSend],
+                  ["en_route", "En route", crewEnRoute],
+                  ["collected", "Collected", inCustody],
+                ] as const
+              ).map(([which, label, value]) => ({
+                id: which,
+                label,
+                value,
+                pressed: pill === which,
+                onClick: () => togglePill(which),
+                ariaLabel: `${label} ${value}, highlight these jobs`,
+              }))}
+            />
+          </div>
         )
       }
     />
@@ -1294,6 +1296,9 @@ export function OfficerScreen() {
                                     bookedAt={transport.bookedAt}
                                     now={now}
                                     delay={transportDelay(movement, now)}
+                                    isPhone={isPhone}
+                                    blocked={step?.blocked !== undefined}
+                                    formsToUpload={packOutstanding(movement) ? PACK_SLOTS.length - forms : 0}
                                   >
                                     {/* With the job panel open, the Forms column folds in here. */}
                                     {panelOpen && !isPhone && packRequired(movement) ? formsMissingNote(forms) : null}
@@ -1452,8 +1457,10 @@ export function OfficerScreen() {
               destinationLabelFor,
               firstUpcoming,
               hourTicks,
+              isPhone,
               now,
               officerPatientName,
+              originShortFor,
               openJob,
               umrnFor,
               upcoming,

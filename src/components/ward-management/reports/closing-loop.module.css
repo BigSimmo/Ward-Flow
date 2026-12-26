@@ -74,6 +74,18 @@
   }
 }
 
+/* Every waiting column fits a laptop: tight sides, times kept on one line, the stage name wraps. */
+html .stagesTable th:not(:first-child),
+html .stagesTable td:not(:first-child) {
+  min-width: 0;
+  padding-inline: var(--wf-s-2);
+  white-space: nowrap;
+}
+html .stagesTable th:last-child,
+html .stagesTable td:last-child {
+  padding-right: var(--wf-s-4);
+}
+
 @media print {
   .countButton {
     display: inline !important;

@@ -9,7 +9,8 @@ import Link from "next/link";
 import { useId, useMemo } from "react";
 import { ChevronRight } from "lucide-react";
 import { Card, CardBody, CardHead, CheckingFoot, Icon, buttonClass, cx } from "@/components/wf";
-import type { Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { lastCountedLabel } from "@/components/ward-management/capacity/bed-count-words";
 import {
   isWaitingForBed,
   wardIsStale,
@@ -95,6 +96,9 @@ function BedsNowTiles({ rows, wards, waitingForBed }: Pick<HandoverBedsProps, "r
   );
 }
 
+/** Wards named on the card when their counts are out of date; the rest are counted. */
+const NAMED_WARDS = 3;
+
 const CAPACITY_HREF = "/bedchart/capacity";
 
 export function HandoverBeds({ rows, wards: allWards, now, waitingForBed }: HandoverBedsProps) {
@@ -107,7 +111,8 @@ export function HandoverBeds({ rows, wards: allWards, now, waitingForBed }: Hand
     return allWards.filter((ward) => unitInScope(access.scope, ward.id, places));
   }, [allWards, access]);
   const baseId = useId();
-  const stale = wards.filter((ward) => wardIsStale(ward, now)).length;
+  const outOfDate = wards.filter((ward) => wardIsStale(ward, now)).sort((a, b) => a.confirmedAt - b.confirmedAt);
+  const stale = outOfDate.length;
   // Batch 3: the Held up tile, list, column and chip, the beds table and its ward panel left this
   // tab; "Beds by ward" is Capacity's. The older parts above stay in this file, unused.
   return (
@@ -142,6 +147,12 @@ export function HandoverBeds({ rows, wards: allWards, now, waitingForBed }: Hand
                 value: stale,
                 tone: stale > 0 ? "warning" : undefined,
               },
+              ...outOfDate.slice(0, NAMED_WARDS).map((ward) => ({
+                id: `stale-${ward.id}`,
+                label: <span className={styles.inkWarning}>{lastCountedLabel(ward.name)}</span>,
+                value: formatInstantWithDay(ward.confirmedAt, now),
+              })),
+              ...(stale > NAMED_WARDS ? [{ id: "stale-more", label: "More wards", value: stale - NAMED_WARDS }] : []),
             ]}
           />
         </CardBody>

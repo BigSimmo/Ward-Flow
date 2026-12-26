@@ -16,7 +16,7 @@ import {
   type DirectoryEntry,
   type DirectoryTab,
 } from "./on-call-directory";
-import { ContactDrawer, ServiceTag, isWardRow, type ContactActions } from "./on-call-parts";
+import { ContactDrawer, ServiceAnswering, ServiceTag, isWardRow, type ContactActions } from "./on-call-parts";
 
 import styles from "./on-call.module.css";
 
@@ -296,15 +296,14 @@ export function PhoneDirectory({
             <div className={styles.phoneServiceHead}>
               <ServiceTag service={block.service} label={SERVICE_META[block.service].name} strong />
               <span className={styles.spacer} />
-              {/* Redesign: "12 of 14", as the wider screen's group counts read; "answering" is spoken. */}
-              <span className={cx(styles.cellSub, styles.mono)}>
-                {block.groups.reduce(
+              <ServiceAnswering
+                short
+                answering={block.groups.reduce(
                   (total, group) => total + group.rows.filter((entry) => isAnswering(entry, actions.minute)).length,
                   0,
-                )}{" "}
-                of {block.groups.reduce((total, group) => total + group.rows.length, 0)}
-                <SrOnly> answering</SrOnly>
-              </span>
+                )}
+                total={block.groups.reduce((total, group) => total + group.rows.length, 0)}
+              />
             </div>
           ) : null}
           <div className={styles.phoneBlockList}>

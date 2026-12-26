@@ -673,6 +673,7 @@ describe("read-only report screens", () => {
           beds: 4,
           counts: { ready: 2, pulled: 0, closed: 0, occupied: 2, beingMadeReady: 1, onLeave: 0 },
           pendingPreparation: 1,
+          countedAt: 600,
         },
       ],
     };
@@ -703,6 +704,7 @@ describe("read-only report screens", () => {
           beds: 4,
           counts: { ready: 1, pulled: 0, closed: 0, occupied: 3, beingMadeReady: 0, onLeave: 1 },
           pendingPreparation: 0,
+          countedAt: 600,
           absentWithoutLeave: [{ admissionId: "A1", person: "Synthetic person", since: OLD_PACK.generatedAt }],
         },
       ],
@@ -725,6 +727,7 @@ describe("read-only report screens", () => {
           beds: 4,
           counts: { ready: 1, pulled: 0, closed: 0, occupied: 3, beingMadeReady: 0, onLeave: 1 },
           pendingPreparation: 0,
+          countedAt: 600,
         },
       ],
     };

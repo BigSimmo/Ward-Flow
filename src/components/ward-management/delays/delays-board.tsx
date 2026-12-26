@@ -38,10 +38,9 @@ import { activeActNowItems } from "@/components/ward-management/ward-act-now-ite
 import { useDueSoonThresholds, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
-import { patientAgeText } from "@/components/ward-management/ward-patients";
 import { type Movement, type Unit } from "@/components/ward-management/ward-model";
 import { referralBelongsToService } from "@/components/ward-management/ward-service-scope";
-import { bandIncludes, originCode, SHORT_LIST_PEOPLE, WAIT_BANDS, windowText, type WaitBandId } from "./wait-bands";
+import { bandIncludes, SHORT_LIST_PEOPLE, WAIT_BANDS, windowText, type WaitBandId } from "./wait-bands";
 import { ShowMoreRow, InfoTip, StatusGlyph, buttonClass, Units } from "@/components/wf";
 import { usePrinting } from "@/components/ward-management/use-printing";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
@@ -120,6 +119,7 @@ import { currentLegalDueAt, legalEndMissing } from "@/components/ward-management
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { LegalFormsLegend } from "./legal-forms-legend";
 import { WhoLabel } from "./delays-board-who-label";
+import { waitingPortraitRow } from "./delays-board-portrait-row";
 import { filterChips } from "./delays-board-filter-chips";
 import { legalCell, legalTimeAsTypedWords, phonePrefix } from "./delays-board-rows";
 import waitingKeys from "./waiting.module.css";
@@ -894,42 +894,8 @@ export function DelaysBoard({
   );
   const portraitGroups: PortraitGroup[] = useMemo(() => {
     if (!portrait) return [];
-    const portraitRow = (row: BoardRow) => {
-      const patient = patientOf(row.movement);
-      return {
-        id: row.movement.id,
-        name: patient.formalName,
-        // Audit two B15 (T18): at 820 "In transit since …" leads the line, so the end that a narrow
-        // column cuts is the UMRN, which the person's panel repeats, never the transit words.
-        sub: [
-          transitNoteBeside(row, now),
-          `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
-          // U48 (30 Nov 2026): the place keeps its words together ("FSH ED"), so a lone "ED" never
-          // drops to a line of its own at 820.
-          edDesk ? undefined : originCode(row.movement).replace(/ /gu, "\u00a0"),
-        ]
-          .filter(Boolean)
-          .join(" · "),
-        // The in-transit row's figure is long ("5 h 06 min since referral · 8 h 00 min in ED"), so it
-        // takes two lines and leaves the name column its width (final look, 26 Nov 2026).
-        figure:
-          row.sinceReferral !== undefined ? (
-            <>
-              <span className={polish.figLine}>{waitText(row, " in ED")}</span>
-              <span className={polish.figLine}>{`${splitDuration(row.sinceReferral)} since referral`}</span>
-            </>
-          ) : (
-            waitText(row, " in ED")
-          ),
-        figureNote: phoneUpdate(row),
-        tone: waitTone(row.waited),
-        next: rowReason(row, now, desk.causeTitle),
-        actNow:
-          row.owner === "yours" &&
-          (row.cause === "legal_expiring" || row.cause === "legal_breached" || row.waited > OVER_24H),
-        selected: selectedId === row.movement.id,
-      };
-    };
+    const portraitRow = (row: BoardRow) =>
+      waitingPortraitRow(row, { patientOf, now, dayZero, edDesk, causeTitle: desk.causeTitle, selectedId });
     // Redesign: the same pinned group and three wait bands as the desktop table, each one foldable.
     const bands = WAIT_BANDS.map((band) => {
       const list = banded.filter(band.test).sort(byWait);

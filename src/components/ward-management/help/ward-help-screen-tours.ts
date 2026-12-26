@@ -298,7 +298,7 @@ const AROUND: readonly Around[] = [
       }),
       step(id("capacity-hero-confirmed"), {
         title: "Counts confirmed",
-        body: "How many wards confirmed their beds this shift, and the oldest count. Ask sends that ward a request to confirm.",
+        body: "How many wards confirmed their beds in the last hour, and the oldest count. Press it to see when each ward confirmed. Ask sends that ward a request to confirm.",
       }),
       step(id("capacity-bed-meeting"), {
         device: "desk",
@@ -306,7 +306,7 @@ const AROUND: readonly Around[] = [
         body: "Bed meeting sheet opens the sheet in one tap. Open on TV is in the sheet's footer, when a TV is available, and puts the meeting on the room screen, read only. The arrow beside it, where shown, holds Open the meeting agenda.",
       }),
       step(id("capacity-mismatch"), {
-        title: "Mismatch",
+        title: "By bed type",
         body: "People waiting against beds that fit, for each kind of bed. Short means more people than beds. Press a bed type to see who is waiting and where.",
       }),
       // Wave 4 (D-191): bookings sit on Capacity's Planned tab, so the step lights the tab chooser.

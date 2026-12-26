@@ -244,17 +244,21 @@ export function communityNoticesSection(view: CommunityScreenView) {
 }
 
 /** Since the start of this shift, folded to one quiet line when nothing changed. */
-export function communitySinceElement(view: CommunityScreenView) {
-  const { now, team, toast, sourceReferrals, waitingReferrals } = view;
-  // Device audit option A: a digest of all zeros folds to one quiet line.
-  const sinceQuiet = teamSinceItems(
+export function teamUnchangedThisShift(view: CommunityScreenView): boolean {
+  const { now, team, sourceReferrals, waitingReferrals } = view;
+  return teamSinceItems(
     sourceReferrals,
     [team.name, ...ratifiedSameServiceNames(team.name)],
     currentShiftStartInstant(now),
     now,
     waitingReferrals.length,
   ).every((item) => item.value === 0);
-  const sinceElement = sinceQuiet ? (
+}
+
+export function communitySinceElement(view: CommunityScreenView) {
+  const { now, team, toast, sourceReferrals, waitingReferrals } = view;
+  // Device audit option A: a digest of all zeros folds to one quiet line.
+  const sinceElement = teamUnchangedThisShift(view) ? (
     <p className={phoneCss.quietLine} id="ward-community-since" data-testid="ward-community-since-quiet">
       <StatusGlyph tone="neutral" size={9} /> No changes since the start of this shift.
     </p>

@@ -128,7 +128,7 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
     questions: [
       TV_QUESTION,
       {
-        question: "What does Short mean on Mismatch?",
+        question: "What does Short mean under By bed type?",
         answer:
           "More people waiting than beds that fit, for that kind of bed. Spare means more beds than people, and Enough means they match.",
       },

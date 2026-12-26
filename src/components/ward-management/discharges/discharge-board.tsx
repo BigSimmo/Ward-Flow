@@ -71,6 +71,7 @@ import {
 } from "./discharge-release-actions";
 import pageStyles from "./discharges-third-edition.module.css";
 import pageTop from "../page-top-hero.module.css";
+import { heroPlaceWords, nextStepPlaceWords, recordedSummaryText } from "./discharge-board-words";
 import {
   PHONE_GROUP_TONES,
   GROUP_ORDER,
@@ -330,11 +331,9 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   const followUpToCheck = recorded.filter((record) => followUpOf(record).warning).length;
   // Codex review (#1374): Recorded copies its own figures, the same ones its headline and list show.
   const copyRecorded = () => {
-    const text =
-      `Recorded discharges, last ${RECORDED_DAYS} days, as of ${formatSheetMoment(now, dayZero)}. ` +
-      `${recorded.length} ${recorded.length === 1 ? "discharge" : "discharges"} recorded, ` +
-      `${followUpToCheck} ${followUpToCheck === 1 ? "follow-up" : "follow-ups"} to check.`;
-    copyTextToClipboard(text).then(
+    const asOf = formatSheetMoment(now, dayZero);
+    const figures = { count: recorded.length, toCheck: followUpToCheck, days: RECORDED_DAYS, asOf };
+    copyTextToClipboard(recordedSummaryText(figures)).then(
       () => base.setCopyNote("Summary copied."),
       () => base.setCopyNote("Copying is not available in this browser."),
     );
@@ -377,12 +376,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
     now,
     dispatch,
   });
-  // The place the counts cover, for the hero's spoken heading in the old eyebrow's words.
-  const heroPlace =
-    ownWard || siteName || deskPlace
-      ? `Discharges · ${ownWard ? ownWard.name : (siteName ?? deskPlace)}`
-      : // One word on every width (Josh, 16 Nov 2026): "statewide", as the header's service chip says.
-        `Discharges · ${service === "all" ? "statewide" : service}`;
+  const heroPlace = heroPlaceWords({ wardName: ownWard?.name, siteName, deskPlace, service });
   // Plan item 2i (proposal): the hero's next step, from the same status counts as the chips. Held up
   // first, as the list is ordered; with nothing held up, the confirmed ones are next to see out.
   const noun = (n: number) =>
@@ -391,13 +385,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
     counts.blocked > 0 ? "blocked" : counts.confirmed > 0 ? "confirmed" : null;
   // Desk and scope (role branches, 31 Oct 2026): the counts are already the desk's own (a ward desk's
   // ward, a site bed manager's site, or the chosen service), so the sentence names that place.
-  const nextPlace = ownWard
-    ? ` on ${ownWard.name}`
-    : siteName
-      ? ` at ${siteName}`
-      : service === "all"
-        ? ""
-        : ` in ${service}`;
+  const nextPlace = nextStepPlaceWords({ wardName: ownWard?.name, siteName, service });
   const heroNext: HeroNextStep = {
     answer:
       nextKey === "blocked"
@@ -865,6 +853,10 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                     if (exportCount > 0) exportFromMenu();
                                   },
                                 },
+                                ...heldUp.heldUpExportItems(
+                                  { releases: networkCardShown && s.bedReleases, units, records, now, dayZero, zone },
+                                  base.setCopyNote,
+                                ),
                                 {
                                   id: "print",
                                   // A privacy cue: the paper copy may carry identifiers.
@@ -983,7 +975,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
         {weekendReviewFirst ? weekendCard : weekendShown ? weekendPrepFor(false) : null}
         {networkCardShown ? (
           <heldUp.DischargeHeldUpNetworkOnBoard
-            {...{ releases: s.bedReleases, units, records, now, dayZero, onExportFailed: base.setCopyNote }}
+            {...{ releases: s.bedReleases, units, records, dayZero, foldable: isPhone }}
             onOpen={(id, opener) => openReleaseOn(id, opener, "barriers")}
           />
         ) : null}
@@ -1253,7 +1245,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                           (!phoneGroupsOpen[key]
                             ? litFirst(shownGroups[key], releaseLit).slice(0, groupCap(key))
                             : litFirst(shownGroups[key], releaseLit)
-                          ).map((release, index) => {
+                          ).map((release) => {
                             const unit = units.find((candidate) => candidate.id === release.unitId);
                             const linked = records.find((candidate) => candidate.admissionId === release.admissionId);
                             const overdue = release.state !== "discharged" && release.expectedAt < now;
@@ -1296,9 +1288,6 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                 data-selected={releaseId === release.id}
                                 data-highlighted={releaseLit(release) || undefined}
                                 data-dim={dimmed(releaseLit(release))}
-                                // The first held-up row only takes the page's one tint, amber since the 4 Nov 2026
-                                // audit (device audit, 11 Oct 2026; no side edge since the 31 Oct 2026 owner ruling).
-                                data-act={(key === "blocked" && index === 0) || undefined}
                                 onClick={(e) => openReleaseOn(release.id, e.currentTarget, "milestones")}
                                 onKeyDown={(e) => {
                                   // Only the row's own key press: Enter on Chase or Confirm date must reach that button.

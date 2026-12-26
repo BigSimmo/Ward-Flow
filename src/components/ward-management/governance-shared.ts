@@ -224,7 +224,7 @@ export function subjectPerson(
             ? patientOf({ id: subject.admissionId })
             : null;
   if (!info) return null;
-  return info.patient ? { name: info.displayName, umrn: info.umrn } : null;
+  return info.patient ? { name: info.formalName, umrn: info.umrn } : null;
 }
 export function subjectLabel(event: AuditEvent, patientOf: ReturnType<typeof usePatientOf>): string {
   const subject = event.subject;
@@ -235,7 +235,7 @@ export function subjectLabel(event: AuditEvent, patientOf: ReturnType<typeof use
       return "Bed record, UMRN not recorded";
     case "movement": {
       // Owner, 26 Sept 2026: the patient's name, not the WF journey number.
-      return patientOf({ movementId: subject.movementId }).displayName;
+      return patientOf({ movementId: subject.movementId }).formalName;
     }
     case "referral":
       return "Referral, UMRN not recorded";
@@ -287,5 +287,5 @@ export const OUTCOME_TONE: Record<keyof typeof outcomeLabels, WfTone> = {
 
 /** Item 5 (18 Dec 2026): the access admin's count of access requests still waiting, a count only. */
 export function accessRequestsWaitingText(count: number): string {
-  return `${count} access ${count === 1 ? "request" : "requests"} waiting`;
+  return `${count} access ${count === 1 ? "request" : "requests"} to review`;
 }

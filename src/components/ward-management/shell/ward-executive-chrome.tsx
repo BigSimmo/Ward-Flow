@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   CircleHelp,
   LayoutGrid,
+  Lock,
   LogOut,
   Menu,
   PanelLeftOpen,
@@ -30,7 +31,8 @@ import {
   useExecutiveStatisticsControl,
 } from "../statistics/executive-statistics-context";
 import { plural } from "../ward-plural";
-import { releasedCountText, ExecutiveStatisticsUnavailable } from "../statistics/statistics-small-numbers";
+import { releasedCountText } from "../statistics/statistics-small-numbers";
+import { ExecutiveWorkspacePending } from "./ward-executive-loading";
 import { WardHelpHost } from "../help/ward-help-host";
 import { WARD_REFERRAL_INTAKE_HREF } from "../ward-nav";
 import { useWardHelpRow } from "../help/ward-help-link";
@@ -85,6 +87,7 @@ import polish from "../shell-next/next-bar.module.css";
 import { WardBarHelpButton } from "../shell-next/next-bar-help";
 import rail from "./ward-rail.module.css";
 import phone from "./ward-phone-menu.module.css";
+import { lockNow } from "./ward-menu-events";
 import { useFitDockLabels } from "./use-fit-dock-labels";
 import pageDock from "./ward-phone-page-dock.module.css";
 import layout from "@/app/bedchart/ward-flow-layout.module.css";
@@ -251,7 +254,7 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
   // Q307: the phone dock's labels shrink to fit at large text (before the early return below).
   const dockRef = useRef<HTMLElement>(null);
   useFitDockLabels(dockRef, `.${phone.dockLabel}`);
-  if (!shell || (!report && reportLoading)) return <ExecutiveStatisticsUnavailable />;
+  if (!shell || (!report && reportLoading)) return <ExecutiveWorkspacePending />;
   const entries = accessNav(railEntries(flagOn));
   const resolvedMenu = roleMenu(entries, "executive", accessAdmin);
   const menu = { ...resolvedMenu, main: resolvedMenu.main.filter((entry): entry is RailEntry => "href" in entry) };
@@ -704,6 +707,22 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
           {utility("settings")}
         </div>
         <ul className={phone.list}>
+          <li>
+            <button
+              type="button"
+              className={phone.row}
+              data-testid="ward-phone-menu-lock-now"
+              onClick={() => {
+                close();
+                lockNow();
+              }}
+            >
+              <Lock aria-hidden="true" className={phone.rowIcon} strokeWidth={1.75} />
+              <span className={phone.rowText}>
+                <span className={phone.rowLabel}>Lock now</span>
+              </span>
+            </button>
+          </li>
           <ExecutiveSwitchDeskRow onSwitch={close} />
           <ExecutiveSignOutRow />
         </ul>

@@ -14,6 +14,7 @@ vi.mock("next/link", () => ({
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { CommunityScreen } from "@/components/ward-management/community/community-screen";
 import { wardChromeRole } from "@/components/ward-management/ward-chrome-role";
+import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -69,6 +70,16 @@ function renderTeam(teamId: string) {
       <CommunityScreen teamId={teamId} />
     </WardFlowProvider>,
   );
+}
+
+/** Midland's recorded admissions, so the page is the usual one and not an empty team's single card. */
+function renderTeamWithPeople() {
+  render(
+    <WardFlowProvider initialNow={NOW_ANCHOR}>
+      <CommunityScreen teamId="midland" admissions={seedWardFlowState().admissions} />
+    </WardFlowProvider>,
+  );
+  expect(screen.queryByTestId("ward-community-empty")).not.toBeInTheDocument();
 }
 
 describe("the community team screen's V2 Sovereign operational tabs", () => {
@@ -143,7 +154,7 @@ describe("the community team screen's Sovereign action bar and telemetry capsule
   });
 
   it("renders one list switch and the caseload in the Checking foot", () => {
-    renderTeam(team.id);
+    renderTeamWithPeople();
     expect(screen.queryByRole("group", { name: "Show a list" })).not.toBeInTheDocument();
 
     for (const label of SOVEREIGN_TELEMETRY) {
@@ -152,7 +163,7 @@ describe("the community team screen's Sovereign action bar and telemetry capsule
   });
 
   it("carries no retired tile wording", () => {
-    renderTeam(team.id);
+    renderTeamWithPeople();
 
     for (const retired of RETIRED_TILES) {
       expect(screen.queryAllByText(retired), `"${retired}" is a retired tile label and is still on the screen`).toEqual(

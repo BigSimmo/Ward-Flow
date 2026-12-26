@@ -3,7 +3,10 @@
  * under the small number line reads "fewer than 5". `useStatisticsCounts` decides; these two pieces
  * draw it the same way on every screen.
  */
+import { CircleAlert } from "lucide-react";
+import { Button, Icon } from "@/components/wf";
 import styles from "./statistics-v6.module.css";
+import unavailable from "./statistics-unavailable.module.css";
 import type { ReleasedCount } from "./executive-statistics-contract";
 import { useExecutiveStatisticsControl } from "./executive-statistics-context";
 import { SMALL_NUMBER_NOT_SHOWN, smallNumberText } from "../ward-access-scope";
@@ -60,7 +63,11 @@ export function sumStatisticsCounts(counts: readonly StatisticsCount[]): Statist
   return released ? { kind: "exact", value: total } : total;
 }
 
-export function ExecutiveStatisticsUnavailable({ loading }: { loading?: boolean } = {}) {
+/** `inline` is the one-line form, for a tile inside a page that is otherwise there. */
+export function ExecutiveStatisticsUnavailable({
+  loading,
+  inline = false,
+}: { loading?: boolean; inline?: boolean } = {}) {
   const control = useExecutiveStatisticsControl();
   // In place of a Summary view's first card, it keeps the view switch, so the desk can switch back.
   const viewSwitch = useViewSwitchAction();
@@ -77,9 +84,21 @@ export function ExecutiveStatisticsUnavailable({ loading }: { loading?: boolean 
   return (
     <>
       {viewSwitch}
-      <p role="status" data-testid="ward-statistics-unavailable">
-        Statistics are unavailable for this desk. Refresh the workspace to try again.
-      </p>
+      {inline ? (
+        <p role="status" data-testid="ward-statistics-unavailable">
+          Statistics are unavailable for this desk. Refresh the workspace to try again.
+        </p>
+      ) : (
+        <section className={unavailable.card} data-testid="ward-statistics-unavailable">
+          <span className={unavailable.icon} aria-hidden="true">
+            <Icon icon={CircleAlert} size={20} />
+          </span>
+          <p className={unavailable.words} role="status">
+            <strong>Statistics are unavailable for this desk</strong> <span>Refresh the workspace to try again.</span>
+          </p>
+          <Button onClick={() => window.location.reload()}>Refresh</Button>
+        </section>
+      )}
     </>
   );
 }

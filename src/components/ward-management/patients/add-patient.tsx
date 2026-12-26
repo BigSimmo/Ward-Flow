@@ -82,6 +82,7 @@ import {
   SLOW_SAVE_NOTE_MS,
   UNDO_TOAST_MS,
 } from "@/components/ward-management/ward-operational-defaults";
+import { UmrnSymbolWarning } from "@/components/ward-management/umrn-symbol-warning";
 
 /**
  * ADD A PATIENT (v6, AddPatient.png). No hero: a slim bar with the way back and the synthetic-record
@@ -1143,6 +1144,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
                       onChange={(event) => setDraftField("umrn")(event.target.value.replace(/\s+/g, "").toUpperCase())}
                     />
                   </Field>
+                  <UmrnSymbolWarning umrn={draft.umrn} />
                   <Checkbox
                     data-testid="ward-add-patient-umrn-later"
                     checked={umrnLater}

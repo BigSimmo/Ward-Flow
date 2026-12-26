@@ -6,6 +6,7 @@ import {
   undoMidlandDecision,
 } from "@/components/ward-management/community/team-2026/midland-decisions";
 import { REFERRALS } from "@/components/ward-management/community/team-2026/midland-demo";
+import { ToastProvider } from "@/components/wf";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -48,7 +49,47 @@ describe("Midland community team demo (locked design)", () => {
     fireEvent.click(screen.getByRole("tab", { name: /^Clinicians/u }));
     const clinicians = screen.getByRole("tabpanel", { name: /^Clinicians/u });
     fireEvent.click(within(clinicians).getByRole("radio", { name: /^Away/u }));
-    expect(within(clinicians).getAllByRole("button", { name: /^Call/u })).toHaveLength(1);
+    expect(within(clinicians).getAllByRole("button", { name: /^Copy ?number for/u })).toHaveLength(1);
+  });
+
+  it("allocates an accepted referral from its Answered row, and takes it back with Undo", () => {
+    window.localStorage.clear();
+    render(
+      <ToastProvider>
+        <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <CommunityScreen teamId="midland" />
+        </WardFlowProvider>
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: /^Referrals/u }));
+    const referrals = screen.getByRole("tabpanel", { name: /^Referrals/u });
+    fireEvent.click(within(referrals).getByRole("radio", { name: /^Answered/u }));
+    const row = () => within(referrals).getAllByText("Mortlake, Ari")[0]!.closest("tr")!;
+    expect(row()).toHaveTextContent("Not yet");
+    fireEvent.click(within(row()).getByRole("button", { name: /^Allocate ?Mortlake, Ari$/u }));
+    const dialog = screen.getByRole("dialog", { name: "Allocate Mortlake, Ari" });
+    fireEvent.click(within(dialog).getByRole("radio", { name: /Kuroki, Hana/u }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Allocate/u }));
+    expect(row()).toHaveTextContent("Kuroki, Hana");
+    expect(within(row()).queryByRole("button")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Undo/u }));
+    expect(row()).toHaveTextContent("Not yet");
+  });
+
+  it("shows an answer declined in this browser as Declined, with its reason", () => {
+    window.localStorage.clear();
+    recordMidlandDecision(REFERRALS[0]!.id, "Declined: Outside the area", 1);
+    renderTeam("midland");
+    fireEvent.click(screen.getByRole("tab", { name: /^Referrals/u }));
+    const referrals = screen.getByRole("tabpanel", { name: /^Referrals/u });
+    fireEvent.click(within(referrals).getByRole("radio", { name: /^Answered/u }));
+    const row = within(referrals)
+      .getAllByText(REFERRALS[0]!.n)
+      .map((cell) => cell.closest("tr"))[0]!;
+    expect(row).toHaveTextContent("Declined");
+    expect(row).toHaveTextContent("Outside the area");
+    expect(within(row).queryByRole("button")).toBeNull();
+    undoMidlandDecision(REFERRALS[0]!.id);
   });
 
   it("filters the caseload from a case manager on Team home", () => {

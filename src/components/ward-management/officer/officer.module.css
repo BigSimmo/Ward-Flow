@@ -448,16 +448,10 @@
   margin-top: 2px;
 }
 
-/* V5-36 (13 Dec 2026 audit): on desktop, Booked and Delayed share the stage time's line, so the
-   Stage cell is two lines (dots and stage, then time, booked and delayed) and rows keep one height. */
+/* Above phone width the Delayed tag sits beside the stage, so the Stage cell is two set lines: dots,
+   stage and Delayed, then the stage time and when it was booked. */
 @media (min-width: 46.5rem) {
-  .stageFor:has(.stageDelayed) {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: var(--wf-s-2);
-  }
-  .stageFor > .stageDelayed {
+  .stageCell > .stageDelayed {
     flex-basis: auto;
     margin-top: 0;
   }
@@ -1698,7 +1692,7 @@
     grid-template-areas:
       "who who eta"
       "route route eta"
-      "stage forms forms";
+      "stage stage stage";
     column-gap: var(--wf-s-3);
     row-gap: 2px;
     padding: var(--wf-s-3) var(--wf-s-4);
@@ -1714,40 +1708,12 @@
     margin-top: 2px;
   }
 
-  /* Second visual review (13 Dec 2026): forms sit level with the stage line, not floating beside a
-     Delayed tag on the line below. */
-  .jobsTable .jobRow.jobRow > td:nth-child(4) {
-    display: flex;
-    align-self: start;
-    align-items: center;
-    margin-top: 2px;
-  }
-
-  .jobRow > td:nth-child(4)::before {
-    margin-right: var(--wf-s-1);
-    color: var(--wf-ink-3);
-    content: "·";
-  }
-
+  /* The stage line says what is still to upload, so the Forms cell is left to wider screens. */
+  .jobsTable .jobRow.jobRow > td:nth-child(4),
   .jobsTable .jobRow.jobRow > td:nth-child(6),
   .jobEscort,
-  .stageFor > :not(.stageDelayed),
-  .stageFor:not(:has(.stageDelayed)) {
+  .stageFor {
     display: none;
-  }
-
-  /* Visual review (13 Dec 2026): V5-36 moved the Delayed tag into the stage-time line, which a phone
-     hides, so the tag vanished. On a phone the line shows the Delayed tag alone, on its own line. */
-  .stageFor:has(.stageDelayed) {
-    display: flex;
-    flex-basis: 100%;
-    /* Second visual review (13 Dec 2026): the tag line adds no width of its own, so the stage column
-       stays as wide as "Accepted" and the forms note sits beside it, not floating far right. */
-    contain: inline-size;
-  }
-
-  .stageFor > .stageDelayed {
-    margin-top: 2px;
   }
 
   .jobsTable .jobRow > td:nth-child(5) {
@@ -1797,14 +1763,6 @@
 
   .stageLine > strong {
     font-weight: 500;
-  }
-}
-
-@media (max-width: 46.4375rem) {
-  .formsCell::after {
-    color: var(--wf-ink-2);
-    font-size: var(--wf-fs-12);
-    content: "forms";
   }
 }
 
@@ -2802,30 +2760,24 @@
 /* Page tops (Josh, 9 Nov 2026): Escort and Involuntary beside the Jobs and History tabs, quiet as
    the tab row's second level. */
 .tabFilters {
-  gap: var(--wf-s-1);
+  gap: var(--wf-s-2);
 }
 
+/* The standard outlined filter look, so these never read as tabs beside Jobs and History. */
 .tabFilters > button {
-  min-height: 36px;
-  padding: 0 var(--wf-s-2);
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  color: var(--wf-ink-2);
-  font-size: var(--wf-fs-14);
+  padding: 0 var(--wf-s-3);
+  border-radius: var(--wf-r-pill);
+  font-size: var(--wf-fs-13);
 }
 
-.tabFilters > button[aria-pressed="true"] {
-  background: var(--wf-surface-2);
-  color: var(--wf-ink-1);
-  font-weight: 600;
+.tabFilters > button:not([aria-pressed="true"], [data-dim="true"]) {
+  border-color: var(--wf-line-ctl);
 }
 
 .tabFilters > button > :last-child {
   min-width: 0;
   padding: 0;
   background: transparent;
-  color: var(--wf-ink-3);
   font: 500 var(--wf-fs-12) / 1 var(--wf-mono);
 }
 
@@ -2860,6 +2812,68 @@
   }
 }
 
+/* Computers: set column widths, so the route has room and most rows are two lines. */
+@media (min-width: 75rem) {
+  .jobsTable th:nth-child(1) {
+    width: 15%;
+  }
+
+  .jobsTable th:nth-child(3) {
+    width: max(20.3%, 12.25rem);
+  }
+
+  .jobsTable th:nth-child(4) {
+    width: 13%;
+  }
+
+  .jobsTable th:nth-child(5) {
+    width: 10.8%;
+  }
+
+  .jobsTable > thead th.nextCol {
+    width: 9rem;
+  }
+
+  .jobsTable.jobsTable :is(td, th) {
+    padding-inline: var(--wf-s-2);
+  }
+
+  .jobsTable.jobsTable :is(td, th):first-child {
+    padding-left: var(--wf-s-4);
+  }
+
+  .jobsTable.jobsTable :is(td, th):last-child {
+    padding-right: var(--wf-s-4);
+  }
+}
+
+/* The job stages in the top: together, in order, with an arrow between and larger counts. */
+.stageStrip ul > li {
+  flex: none;
+  align-items: center;
+}
+
+.stageStrip ul > li > * {
+  padding-inline: 10px;
+  border-left-color: transparent;
+}
+
+.stageStrip ul > li + li::before {
+  flex: none;
+  box-sizing: border-box;
+  width: 7px;
+  height: 7px;
+  margin-inline: 4px 8px;
+  border-block-start: 1.5px solid var(--wf-hero-ink-3);
+  border-inline-end: 1.5px solid var(--wf-hero-ink-3);
+  transform: rotate(45deg);
+  content: "";
+}
+
+.stageStrip ul > li > * > span > span:last-child {
+  font-size: var(--wf-fs-20);
+  line-height: 28px;
+}
 /* R2-10-21: on paper the Arrivals list names its people. The "now" line reaches far below its card
    and printed an empty last sheet, so it stays on the screen. */
 @media print {

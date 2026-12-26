@@ -1,5 +1,7 @@
 /* Bed capacity explorer: v6 card with a stacked bar per hospital or ward. Tokens only. */
 .chart {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
@@ -133,13 +135,25 @@
   color: var(--wf-ink-1);
 }
 
+/* The rows share out any spare height, so the card ends level with the ones beside it. */
 .workspace {
   display: grid;
+  flex: 1 1 auto;
   grid-template-columns: minmax(0, 1fr);
 }
 
 .plot {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+}
+
+.plot > .axis {
+  flex: none;
+}
+
+.plot > .row {
+  flex: 1 1 auto;
 }
 
 .axis,

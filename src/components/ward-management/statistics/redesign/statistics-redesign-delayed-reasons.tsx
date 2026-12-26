@@ -8,7 +8,8 @@
 import { DELAYED_DISCHARGE_REASON_SHORT } from "@/components/ward-management/ward-admissions";
 import type { DelayedBedDaysByReason } from "@/components/ward-management/ward-delayed-discharge";
 
-import { Bars, DataTable, Foot, StatCardR, redesignStyles as s } from "./statistics-redesign-parts";
+import { Bars, DataTable, Foot, redesignStyles as s } from "./statistics-redesign-parts";
+import { WeeklyCard } from "./statistics-weekly-fold";
 
 function daysText(value: number): string {
   return value.toLocaleString("en-AU", { maximumFractionDigits: 1 });
@@ -26,8 +27,9 @@ export function DelayedReasonsCard({
     .filter((ward) => ward.stays > 0)
     .sort((a, b) => b.bedDays - a.bedDays || a.unitId.localeCompare(b.unitId));
   return (
-    <StatCardR
+    <WeeklyCard
       id="rd-delayed-reasons"
+      fold={`${daysText(data.network.bedDays)} bed days, ${data.network.stays} ${data.network.stays === 1 ? "stay" : "stays"}`}
       title="Delayed bed days by reason"
       // V4-14: the network total moves from a mid-table row to the card's line.
       meta={`Network ${daysText(data.network.bedDays)} bed days, ${data.network.stays} ${data.network.stays === 1 ? "stay" : "stays"} · from the clinically ready day`}
@@ -73,6 +75,6 @@ export function DelayedReasonsCard({
           />
         </>
       )}
-    </StatCardR>
+    </WeeklyCard>
   );
 }

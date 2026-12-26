@@ -2,17 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import {
-  BedSingle,
-  CalendarClock,
-  ChevronDown,
-  Clock,
-  Download,
-  LayoutGrid,
-  ListOrdered,
-  Search,
-  Users,
-} from "lucide-react";
+import { ChevronDown, Download, Search, Users } from "lucide-react";
 
 import {
   BarList,
@@ -60,7 +50,6 @@ import { siteByCode } from "@/components/ward-management/ward-sites";
 import { countStaysAtLongBand, LONG_STAY_BAND_DAYS } from "@/components/ward-management/ward-stranded";
 import { medianDays, wardStatistics } from "@/components/ward-management/ward-statistics";
 
-import { countAxisMax } from "./statistics-axis";
 import { StatisticsBedMap, StatisticsBedMapLegend, bedMapCells } from "./statistics-bed-map";
 import { PhoneBody, phoneBodyStyles as phone } from "./statistics-phone-parts";
 import { dateOf, fromToday, isPastDate, weekdayOf } from "./statistics-dates";
@@ -363,7 +352,7 @@ function OperationalWardScreen({
         paused={live.paused}
         onTogglePause={live.togglePause}
       >
-        <StatCard icon={BedSingle} title="No such ward">
+        <StatCard title="No such ward">
           <CardBody className={styles.bodyStack}>
             <p data-testid="ward-statistics-ward-unresolved">
               No ward has the id <code className={ward.unresolvedId}>{unitId}</code>.
@@ -555,7 +544,6 @@ function WardDetailView({ model, slots }: { model: WardDetailModel; slots: WardS
                   Discharges is the right column's one card and stretches to end level. The ward desk
                   has these in its hero. */}
               <StatCard
-                icon={LayoutGrid}
                 title="Bed map"
                 meta={
                   wardDesk ? (
@@ -723,7 +711,7 @@ function WardDetailView({ model, slots }: { model: WardDetailModel; slots: WardS
           {!countsOnly ? (
             <MoreFigures>{slots.roster}</MoreFigures>
           ) : wardDesk ? null : (
-            <StatCard icon={Users} title="Admission roster" data-testid="ward-statistics-ward-roster">
+            <StatCard title="Admission roster" data-testid="ward-statistics-ward-roster">
               <CardBody>
                 <PeopleNotListed testId="ward-statistics-ward-roster-not-listed" />
               </CardBody>
@@ -808,7 +796,6 @@ function StayCard({
   }, []);
   return (
     <StatCard
-      icon={Clock}
       title="Length of stay"
       meta={inBeds === null ? undefined : <span data-testid="ward-stat-stay-in-beds">{`${inBeds} in beds now`}</span>}
       action={
@@ -847,16 +834,12 @@ function StayCard({
         {choice === "days" && dayRows ? (
           <BarList
             label="People in beds now by days so far"
-            axis
-            max={countAxisMax(dayRows.map((row) => row.value))}
             labelWidth="9rem"
             rows={dayRows.map((row) => ({ ...row, display: String(row.value) }))}
           />
         ) : choice === "bands" ? (
           <BarList
             label="Current admissions by stay band"
-            axis
-            max={countAxisMax(bands.map((_, index) => shownOf(index)).filter((n) => typeof n === "number"))}
             labelWidth="9rem"
             rows={bands.map(({ band, count }, index) => ({
               id: band.id,
@@ -1014,8 +997,6 @@ function Barriers({
             <div aria-hidden="true">
               <BarList
                 label="Discharges held up"
-                axis
-                max={countAxisMax(tallyShown.filter((count) => typeof count === "number"))}
                 labelWidth="12rem"
                 rows={rows.map((tally) => ({
                   id: tally.reason,
@@ -1046,7 +1027,7 @@ function Barriers({
       </>
     );
   return (
-    <StatCard icon={ListOrdered} title="Discharges held up" id="ward-barriers" action={shownSwitch}>
+    <StatCard title="Discharges held up" id="ward-barriers" action={shownSwitch}>
       <CardBody className={styles.bodyStack}>{body}</CardBody>
     </StatCard>
   );
@@ -1070,7 +1051,6 @@ function DischargesCard({ planning, byDay, heldUp }: { planning: ReactNode; byDa
   ];
   return (
     <StatCard
-      icon={CalendarClock}
       title="Discharges"
       meta={view === "planning" ? "Not yet discharged" : view === "day" ? "Expected, by day" : "Ready, not gone"}
       action={
@@ -1231,12 +1211,7 @@ function Roster({
   );
 
   return (
-    <StatCard
-      icon={Users}
-      title="Admission roster"
-      aside="Bed numbers not recorded"
-      data-testid="ward-statistics-ward-roster"
-    >
+    <StatCard title="Admission roster" aside="Bed numbers not recorded" data-testid="ward-statistics-ward-roster">
       <div className={styles.toolbar}>
         <TextInput
           type="search"

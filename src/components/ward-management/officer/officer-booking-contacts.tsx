@@ -116,6 +116,7 @@ export function OfficerBookingContacts({
         {everyProvider ? "Who is collecting" : "Call a provider"}
         <span className={styles.contactsTag}>Synthetic numbers</span>
       </h3>
+      <p className={own.note}>{shownNote}</p>
       {hoursNote ? (
         <p className={own.note} data-testid="transport-provider-hours">
           {hoursNote}
@@ -138,11 +139,9 @@ export function OfficerBookingContacts({
                 data-testid={`ward-officer-contact-${contact.provider}`}
                 data-provider-pick=""
               >
+                <span className={own.mark} aria-hidden="true" />
                 <span className={styles.contactText}>
-                  <b>
-                    {chosen ? <Check size={14} strokeWidth={1.75} aria-hidden="true" /> : null}
-                    {contact.provider}
-                  </b>
+                  <b>{contact.provider}</b>
                   <span>
                     <span className={styles.mono}>{contact.number}</span> ·{" "}
                     {/* Item 126 review fix: "6:00 am to 10:00 pm" stays on one line. */}
@@ -177,11 +176,9 @@ export function OfficerBookingContacts({
                 data-testid={`ward-officer-contact-${provider}`}
                 data-provider-pick=""
               >
+                <span className={own.mark} aria-hidden="true" />
                 <span className={styles.contactText}>
-                  <b>
-                    {chosen ? <Check size={14} strokeWidth={1.75} aria-hidden="true" /> : null}
-                    {provider}
-                  </b>
+                  <b>{provider}</b>
                   <span>No number to call</span>
                 </span>
               </button>
@@ -189,7 +186,6 @@ export function OfficerBookingContacts({
           );
         })}
       </ul>
-      <p className={own.note}>{shownNote}</p>
     </section>
   );
 }

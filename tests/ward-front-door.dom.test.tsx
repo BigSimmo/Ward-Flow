@@ -42,6 +42,20 @@ describe("Night entrance sign-in", () => {
     );
   });
 
+  it("says what to type under an empty box, and clears it once something is typed", () => {
+    const controls = form();
+    render(<FrontDoor form={controls} accountLabel="Username" />);
+    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "synthetic@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    const password = screen.getByLabelText("Password");
+    expect(controls.signIn).not.toHaveBeenCalled();
+    expect(password).toHaveAccessibleDescription("Type your password");
+    expect(password).toHaveFocus();
+    expect(screen.getByLabelText("Username")).not.toHaveAttribute("aria-invalid");
+    fireEvent.change(password, { target: { value: "x" } });
+    expect(screen.queryByText("Type your password")).toBeNull();
+  });
+
   it("shows and hides the password", () => {
     render(<FrontDoor form={form()} />);
     const field = screen.getByLabelText("Password");

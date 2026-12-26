@@ -1,5 +1,6 @@
 // Role view (executive): a plain list for a card whose every count is held back, and the one sentence
 // that explains the small number rule.
+import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { Icon, SrOnly } from "@/components/wf";
 import { CLINICAL_VALUES } from "../ward-clinical-values";
@@ -10,6 +11,21 @@ import styles from "./statistics-count-list.module.css";
 /** True when no count in the group has a released number above zero, so a chart would be empty. */
 export function noCountReleased(counts: readonly StatisticsCount[]): boolean {
   return counts.every((count) => (exactStatisticsCount(count) ?? 0) === 0);
+}
+
+/** True when there is something to count and every bit of it is held back, so no figure is lost by saying so once. */
+export function everyCountHeld(counts: readonly StatisticsCount[]): boolean {
+  const held = (count: StatisticsCount) => typeof count !== "number" && count.kind === "withheld";
+  return counts.some(held) && counts.every((count) => held(count) || exactStatisticsCount(count) === 0);
+}
+
+/** A card whose every count is held back says it in one sentence, in place of an empty chart or list. */
+export function HeldBackLine({ testId, children }: { testId?: string; children: ReactNode }) {
+  return (
+    <p className={styles.held} data-testid={testId}>
+      {children}
+    </p>
+  );
 }
 
 /** Each row's label and its count as the desk may see it ("not shown", "fewer than 5", "none"). */

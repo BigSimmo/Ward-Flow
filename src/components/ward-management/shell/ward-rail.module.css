@@ -447,6 +447,16 @@
   }
 }
 
+/* A desk that cannot open the handover board reads the time as plain text, not as a control. */
+.shiftTimerLink[data-static="true"],
+.shiftTimerLink[data-static="true"]:hover {
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--wf-ink-2);
+}
+
 .shiftTimerLink:focus-visible {
   outline: 2px solid var(--wf-focus-ring);
   outline-offset: 2px;
@@ -1462,6 +1472,17 @@
 .previewPane {
   flex: 1 1 0;
   background: linear-gradient(180deg, var(--wf-surface) 0 32%, transparent 32%), var(--wf-canvas);
+}
+
+.previewBright {
+  flex: 1 1 0;
+  border: 1.5px solid var(--wf-ink-1);
+  border-radius: inherit;
+  background:
+    linear-gradient(var(--wf-ink-1), var(--wf-ink-1)) 0 0 / 100% 32% no-repeat,
+    linear-gradient(var(--wf-ink-1), var(--wf-ink-1)) 8px 56% / 65% 2px no-repeat,
+    linear-gradient(var(--wf-ink-1), var(--wf-ink-1)) 8px 82% / 42% 2px no-repeat,
+    var(--wf-surface);
 }
 
 .appearanceChoice {

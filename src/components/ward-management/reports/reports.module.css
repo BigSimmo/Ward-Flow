@@ -358,11 +358,59 @@
   white-space: nowrap;
 }
 
+/* The pack's bed tables fit their card: long dates and headings wrap, so no column is cut off. */
+@media screen {
+  .page .packTable {
+    --wf-col-min: 0;
+  }
+
+  .page .packTable thead .num {
+    white-space: normal;
+  }
+
+  .page .packTable.pinBed .cellMain,
+  .page .packTable.pinBed .cellSub {
+    white-space: normal;
+  }
+
+  .page .packTable.pinBed thead th,
+  .page .packTable.pinBed .time {
+    white-space: normal;
+  }
+
+  .page .packTable.pinBed thead th {
+    width: 14%;
+  }
+
+  .page .packTable.pinBed thead th:first-child {
+    width: 6%;
+  }
+
+  .page .packTable.pinBed thead th:nth-child(2) {
+    width: 16%;
+  }
+
+  .page .packTable.pinBed thead th:nth-child(3) {
+    width: 21%;
+  }
+
+  .page .packTable.pinBed thead th:nth-child(5) {
+    width: 16%;
+  }
+}
+
 /* Desktop up to 1440px with the rail open: the patient name wraps under its UMRN so the ED queue
    keeps Accepted by in view instead of cutting it (UX audit 21 Oct 2026). */
 @media (min-width: 62.5625rem) and (max-width: 90rem) {
   .page .packTable tbody th[scope="row"] {
     white-space: normal;
+  }
+}
+
+@media screen and (max-width: 64rem) {
+  .page .packTable th,
+  .page .packTable td {
+    padding-inline: 6px;
   }
 }
 

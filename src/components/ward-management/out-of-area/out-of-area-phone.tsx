@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { BedSingle, ChevronLeft, ChevronRight, House, Map as MapIcon, Route } from "lucide-react";
+import { BedSingle, ChevronLeft, ChevronRight, House, Route } from "lucide-react";
 
 import {
   Button,
+  Card,
   DrawerPager,
-  EmptyState,
   Icon,
   FolderTabs,
   Sheet,
@@ -34,6 +34,7 @@ import {
   DEPART_TIME_NOT_RECORDED,
   PROVIDER_NOT_RECORDED,
 } from "./out-of-area-model";
+import { OutOfAreaEmpty } from "./out-of-area-empty";
 import { TravelIcon } from "./out-of-area-return-plan";
 import styles from "./out-of-area-board.module.css";
 
@@ -192,6 +193,7 @@ export function OutOfAreaPhone({
   people,
   emptyLine,
   notBanded,
+  returnTimes,
   query,
   onQuery,
   anyHighlight,
@@ -217,6 +219,7 @@ export function OutOfAreaPhone({
   emptyLine: string;
   /** D-174 / D-193: how many have no travel time recorded, said even when nobody is away. */
   notBanded: number;
+  returnTimes: readonly Instant[];
   query: string;
   onQuery: (value: string) => void;
   anyHighlight: boolean;
@@ -350,20 +353,14 @@ export function OutOfAreaPhone({
           ) : null}
           {/* Audit three review: nobody away reads as the desktop's one empty line, with no empty heading. */}
           {people.length === 0 ? (
-            // Gate r10 FIX 8: the same glyph card as History and the desktop's Away now.
-            <div className={styles.noMatches} data-testid="ward-out-of-area-phone-needs-empty">
-              <EmptyState
-                icon={MapIcon}
-                title={notBanded > 0 ? "Nobody is shown as far from home" : "Nobody is in a bed far from home"}
-                meta={
-                  <span data-testid="ward-out-of-area-phone-empty">
-                    {notBanded > 0
-                      ? `${notBanded} ${notBanded === 1 ? "person has" : "people have"} no travel time recorded.`
-                      : "Every record has a travel time."}
-                  </span>
-                }
+            <Card data-testid="ward-out-of-area-phone-needs-empty">
+              <OutOfAreaEmpty
+                notBanded={notBanded}
+                returnTimes={returnTimes}
+                now={now}
+                countTestId="ward-out-of-area-phone-empty"
               />
-            </div>
+            </Card>
           ) : (
             <section className={styles.phoneSection} aria-label="Ready to go home">
               {/* Page tops (9 Nov 2026): the rows carry the amber dot; the heading does not repeat it. */}
@@ -464,7 +461,7 @@ export function OutOfAreaPhone({
         </div>
       ) : null}
 
-      {tab === "now" ? (
+      {tab === "now" && people.length > 0 ? (
         <div className={styles.phonePanel} role="region" id="ward-out-of-area-phone-panel-beds" aria-label="Beds">
           {shift}
           {beds}

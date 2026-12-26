@@ -31,7 +31,10 @@ describe("A16-04: Out of area with no checked travel bands", () => {
       </WardFlowProvider>,
     );
     const empty = screen.getByTestId("ward-out-of-area-empty");
-    expect(empty).toHaveTextContent(/^\d+ people have no travel time recorded\. Checked at [\d:]+ [ap]m\.$/u);
+    expect(empty).toHaveTextContent(/^\d+ people have no travel time recorded$/u);
+    const card = screen.getByTestId("ward-out-of-area-empty-state");
+    expect(card).toHaveTextContent("Nobody is shown as far from home. That only covers people with a travel time.");
+    expect(card).toHaveTextContent(/No returns recorded since [\d:]+ [ap]m\s*Checked at [\d:]+ [ap]m/u);
     expect(empty).not.toHaveTextContent("Nobody on these records is in a bed far from home.");
   });
 
@@ -54,7 +57,8 @@ describe("A16-04: Out of area with no checked travel bands", () => {
       // Audit four #104: with nobody away, Everyone has no entry; the empty state carries the count.
       const empty = screen.getByTestId("ward-out-of-area-phone-empty");
       expect(empty).toBeVisible();
-      expect(empty).toHaveTextContent(/^\d+ people have no travel time recorded\.$/u);
+      expect(empty).toHaveTextContent(/^\d+ people have no travel time recorded$/u);
+      expect(screen.queryByRole("region", { name: "Beds" })).toBeNull();
       expect(screen.queryByTestId("ward-out-of-area-table")).toBeNull();
     });
   });

@@ -669,14 +669,13 @@ describe("BarList", () => {
     expect(container.querySelectorAll("[hidden]")).toHaveLength(0);
   });
 
-  it("ends an auto-scaled axis at or past the largest value, so 7 and 6 are not drawn level", () => {
+  it("draws each bar on a track in proportion, with its figure and no scale or grid lines (B-53)", () => {
     const { container } = render(
       <BarList
         label="Declines by reason"
-        axis
         rows={[
           { id: "a", label: "No bed", value: 7 },
-          { id: "b", label: "Acuity", value: 6 },
+          { id: "b", label: "Acuity", value: 3.5 },
           { id: "c", label: "Gender", value: 0 },
         ]}
       />,
@@ -684,17 +683,11 @@ describe("BarList", () => {
     const widths = Array.from(container.querySelectorAll<HTMLElement>("[style*='width']")).map(
       (node) => node.style.width,
     );
-    expect(widths).toEqual(["87.5%", "75%"]);
+    expect(widths).toEqual(["100%", "50%"]);
+    expect(container.querySelectorAll('[class*="barTrack"]')).toHaveLength(3);
+    expect(container.querySelectorAll("[style*='left']")).toHaveLength(0);
+    expect(screen.getByText("7")).toBeInTheDocument();
     expect(screen.getByText("none")).toBeInTheDocument();
-    expect(screen.getByText("8")).toBeInTheDocument();
-  });
-
-  it("draws at most four gridlines, zero being the bars' own baseline", () => {
-    const { container } = render(<BarList label="Waiting" axis rows={[{ id: "a", label: "Ward 1", value: 8 }]} />);
-    const lefts = Array.from(container.querySelectorAll<HTMLElement>("[style*='left']")).map((node) => node.style.left);
-    // Five tick labels (0 to 8) plus four gridlines (2 to 8); only the zero label sits at 0%.
-    expect(lefts).toHaveLength(9);
-    expect(lefts.filter((left) => left === "0%")).toHaveLength(1);
   });
 });
 

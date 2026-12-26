@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { History } from "lucide-react";
 
 import { CardBody, tableClasses } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
@@ -25,7 +24,7 @@ type TrendsProps = {
   hours?: number;
   showTotal?: boolean;
   /** As a tile of the Network page's Also recorded strip (redesign approved 1 Nov 2026, Q135). */
-  tile?: boolean;
+  tile?: boolean | "row";
   /** Wraps the card where it needs its own landmark; not drawn when the card is left out. */
   frame?: (card: ReactNode) => ReactNode;
 };
@@ -83,7 +82,8 @@ function SessionTrendsView({
       <Tile
         testId="ward-statistics-session-trends"
         title="This session"
-        now={<Now>Last {trends?.hours.length ?? hours ?? 4} hours</Now>}
+        row={tile === "row" && empty}
+        now={tile === "row" && empty ? undefined : <Now>Last {trends?.hours.length ?? hours ?? 4} hours</Now>}
         sub={
           empty ? (
             <span data-testid="ward-statistics-session-trends-empty">
@@ -92,13 +92,16 @@ function SessionTrendsView({
           ) : undefined
         }
       >
-        {trends === null ? <ExecutiveStatisticsUnavailable /> : empty ? null : trendsTable(trends, now, showTotal)}
+        {trends === null ? (
+          <ExecutiveStatisticsUnavailable inline />
+        ) : empty ? null : (
+          trendsTable(trends, now, showTotal)
+        )}
       </Tile>
     );
   }
   return (
     <StatCard
-      icon={History}
       title="This session"
       data-testid="ward-statistics-session-trends"
       aside={<span className={styles.muted}>Last {trends?.hours.length ?? hours ?? 4} hours</span>}
@@ -107,7 +110,7 @@ function SessionTrendsView({
         {/* With nothing recorded the card is one line, not two paragraphs of method. The
             method note stays, cut to one line, only above a table it explains. */}
         {trends === null ? (
-          <ExecutiveStatisticsUnavailable />
+          <ExecutiveStatisticsUnavailable inline />
         ) : exactStatisticsCount(trends.counted) === 0 ? (
           <p className={styles.muted} data-testid="ward-statistics-session-trends-empty">
             No referral, answer, arrival or departure recorded yet

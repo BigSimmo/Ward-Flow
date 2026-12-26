@@ -2,7 +2,7 @@
 // check's current status with its evidence and no example view, and open only for the
 // desks that open Governance. Reference content only; all data in the app is synthetic.
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -78,6 +78,20 @@ describe("Privacy and data (D-260)", () => {
     expect(ALL.filter((c) => c.status === "met")).toHaveLength(6);
     expect(ALL.filter((c) => c.status === "partly")).toHaveLength(18);
     expect(ALL.filter((c) => c.status === "notyet")).toHaveLength(33);
+  });
+
+  it("folds each section to one row with its open count, and keeps every section in the page to print", () => {
+    render(<PrivacyTrackerScreen />);
+    for (const section of PRIVACY_SECTIONS) {
+      const openCount = section.checks.filter((c) => c.status !== "met").length;
+      const row = within(screen.getByTestId(`privacy-section-${section.id}`)).getByRole("button");
+      expect(row).toHaveAttribute("aria-expanded", "false");
+      expect(row).toHaveTextContent(openCount === 0 ? "All met" : `${openCount} open`);
+      expect(screen.getByTestId(`privacy-checks-${section.id}`)).toHaveTextContent(section.checks[0]!.name);
+    }
+    const first = within(screen.getByTestId(`privacy-section-${PRIVACY_SECTIONS[0]!.id}`)).getByRole("button");
+    fireEvent.click(first);
+    expect(first).toHaveAttribute("aria-expanded", "true");
   });
 
   it("opens for the desks that open Governance, and no other", () => {

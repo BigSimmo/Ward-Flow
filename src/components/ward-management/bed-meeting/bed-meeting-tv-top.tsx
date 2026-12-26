@@ -93,7 +93,7 @@ export function MeetingTvTop({
         aside={
           live ? (
             <span
-              className={pageTop.pill}
+              className={cx(pageTop.pill, styles.pill)}
               data-wf-live={demoClock === null ? "" : undefined}
               data-testid="bed-meeting-tv-as-at"
             >

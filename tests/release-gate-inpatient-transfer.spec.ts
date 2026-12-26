@@ -149,7 +149,7 @@ async function expectOutOfAreaNotRecorded(page: Page, admissionId: string): Prom
       "Nobody is shown as far from home",
     );
     await expect(page.getByTestId("ward-out-of-area-phone-empty")).toHaveText(
-      `${notBanded} ${notBanded === 1 ? "person has" : "people have"} no travel time recorded.`,
+      `${notBanded} ${notBanded === 1 ? "person has" : "people have"} no travel time recorded`,
     );
     await expect(page.getByRole("button", { name: /show everyone/iu })).toHaveCount(0);
     await expect(page.getByTestId("ward-out-of-area-cards").locator("li")).toHaveCount(0);
@@ -161,10 +161,7 @@ async function expectOutOfAreaNotRecorded(page: Page, admissionId: string): Prom
     // empty state on Away now, which still counts those with no travel time (out-of-area-board.tsx).
     await expect(page.getByTestId("ward-out-of-area-empty-state")).toContainText("Nobody is shown as far from home");
     await expect(page.getByTestId("ward-out-of-area-empty")).toHaveText(
-      new RegExp(
-        `^${notBanded} ${notBanded === 1 ? "person has" : "people have"} no travel time recorded\\. Checked at .+\\.$`,
-        "u",
-      ),
+      new RegExp(`^${notBanded} ${notBanded === 1 ? "person has" : "people have"} no travel time recorded$`, "u"),
     );
     await expect(page.getByTestId("ward-out-of-area-table")).toHaveCount(0);
     await expect(page.getByTestId(`ward-out-of-area-row-${admissionId}`)).toHaveCount(0);

@@ -1,0 +1,102 @@
+/* One or two arrivals as plain rows (officer-arrival-rows.tsx). Tokens only. */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) auto auto;
+  align-items: center;
+  gap: var(--wf-s-1) var(--wf-s-4);
+  min-height: 44px;
+  color: var(--wf-ink-2);
+  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}
+
+.row + .row {
+  border-top: 1px solid var(--wf-line);
+}
+
+.name {
+  min-width: 0;
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-14) / 20px var(--wf-font);
+  overflow-wrap: anywhere;
+}
+
+.to {
+  color: var(--wf-ink-1);
+}
+
+.when {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 var(--wf-s-2);
+}
+
+.time {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wf-s-2);
+  color: var(--wf-ink-1);
+  white-space: nowrap;
+}
+
+.time b {
+  font: 600 var(--wf-fs-14) / 20px var(--wf-mono);
+}
+
+@media (max-width: 46.4375rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px var(--wf-s-3);
+    min-height: 48px;
+    padding-block: var(--wf-s-1);
+  }
+
+  .open {
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .open::after {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--wf-r-md);
+    content: "";
+  }
+
+  .open:focus-visible {
+    outline: none;
+  }
+
+  .open:focus-visible::after {
+    outline: 2px solid var(--wf-focus-ring);
+  }
+
+  .route {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  .to {
+    color: inherit;
+  }
+
+  .when {
+    flex-direction: column;
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-items: flex-end;
+    max-width: 12rem;
+    text-align: right;
+  }
+}

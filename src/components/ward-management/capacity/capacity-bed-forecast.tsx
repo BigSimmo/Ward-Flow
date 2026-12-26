@@ -7,6 +7,7 @@ import { Button, Card, CardHead, Segmented } from "@/components/wf";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { useForecastChange } from "@/components/ward-management/forecast/use-forecast-model";
+import { confirmedDueOut, dueOutWords } from "./bed-count-words";
 import { BEDS_FORECAST_LIMITS } from "./beds-forecast";
 import type { HorizonDay } from "@/components/ward-management/forecast/forecast-horizon";
 
@@ -75,7 +76,7 @@ export function BedForecast({
       .slice(0, 4)
       .map((row) => `${row.name} ${row.out}`),
   }));
-  const firmOut = bars.filter((bar) => bar.firm).reduce((sum, bar) => sum + bar.value, 0);
+  const dueSoon = bars.filter((bar) => bar.firm).reduce((sum, bar) => sum + bar.value, 0);
   const items = helpItems(forecastModel.levers, networkRows, now);
   const weekOut = bars.reduce((sum, bar) => sum + bar.value, 0);
   const summary = `Recorded discharges by day for the next ${bars.length} days: ${bars
@@ -164,7 +165,10 @@ export function BedForecast({
           value={`${weekOut} beds`}
           tone={0}
           neutral
-          sub={`${firmOut} firm today and tomorrow`}
+          sub={dueOutWords(
+            dueSoon,
+            confirmedDueOut(model.gapUnits, forecastModel.admissions, model.bedReleases ?? [], now),
+          )}
         />
       </dl>
       <div className={styles.fcBody}>

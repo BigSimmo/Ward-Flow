@@ -1,13 +1,14 @@
 "use client";
 
 import { useContext, type RefObject } from "react";
-import { ChevronsUpDown, LogOut, Repeat, Settings } from "lucide-react";
+import { ChevronsUpDown, Lock, LogOut, Repeat, Settings } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Menu, type MenuItem } from "@/components/wf";
 import { useCanLeaveDemo, useLeaveDemo } from "@/components/ward-management/shell/leave-demo";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { personaRoleLine } from "@/components/ward-management/shell/ward-desk-personas";
+import { lockNow } from "@/components/ward-management/shell/ward-menu-events";
 import { settingsHref } from "@/components/ward-management/shell/ward-facade";
 import {
   APPEARANCE_CHOICES,
@@ -74,6 +75,7 @@ export function RailAccountMenu({
         </span>
       ),
     },
+    { id: "lock-now", label: "Lock now", icon: Lock, onSelect: act(lockNow) },
     { id: "settings", label: "Settings", icon: Settings, onSelect: act(() => router.push(settingsHref())) },
   ];
   if (session?.switchRole) {

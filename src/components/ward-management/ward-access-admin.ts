@@ -232,6 +232,18 @@ export function membershipStatus(membership: AccessMembership, now: Instant): Me
   return "active";
 }
 
+/** The review list tags a role this many days before it switches off unused. A display window, not a rule. */
+const ACCESS_SWITCH_OFF_NOTICE_DAYS = 7;
+
+/** Whole days until an active role switches off unused, or `null` when that is over a week away. */
+export function daysToUnusedSwitchOff(membership: AccessMembership, now: Instant): number | null {
+  if (membership.kind !== "role" || membershipStatus(membership, now) !== "active") return null;
+  const switchesOffAt = (membership.lastUsedAt ?? membership.grantedAt) + ACCESS_UNUSED_MINUTES;
+  if (switchesOffAt >= membership.expiresAt) return null;
+  const days = Math.ceil((switchesOffAt - now) / MINUTES_PER_DAY);
+  return days <= ACCESS_SWITCH_OFF_NOTICE_DAYS ? days : null;
+}
+
 /** What the quarterly review list says about one role (feature 8). */
 export function reviewNotes(membership: AccessMembership, now: Instant): { endingSoon: boolean; unused: boolean } {
   const status = membershipStatus(membership, now);
