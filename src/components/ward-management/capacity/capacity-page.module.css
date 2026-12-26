@@ -3052,7 +3052,7 @@ button.helpLink {
   }
 }
 
-/* ── Wave 4 (D-191): hero count labels, the split chip, the Overview with its rail ── */
+/* ── Wave 4 (D-191): hero count labels, the Overview with its rail ── */
 .figLabel {
   white-space: nowrap;
 }
@@ -3138,23 +3138,6 @@ button.helpLink {
     min-height: 40px;
     height: 40px;
   }
-}
-/* One on-hero action: the sheet in one tap, the TV view and agenda under its caret. */
-.splitChip {
-  display: inline-flex;
-  gap: 1px;
-}
-.splitChip > .splitMain {
-  border-start-end-radius: var(--wf-r-xs);
-  border-end-end-radius: var(--wf-r-xs);
-}
-.splitChip .splitCaret {
-  padding-inline: var(--wf-s-2);
-  /* The 40px tap-target rule (design sweep): the caret alone is 32px wide on a phone. */
-  min-inline-size: 40px;
-  justify-content: center;
-  border-start-start-radius: var(--wf-r-xs);
-  border-end-start-radius: var(--wf-r-xs);
 }
 /* A5-15: the counts pill wraps rather than cut "last at 05:42". The kit pill clamps its words to two
    lines inside a box of that height; letting the text overflow it printed the third and fourth lines
@@ -3425,17 +3408,6 @@ a.railRow:focus-visible,
   .capHero [data-testid="capacity-mismatch"] > ul > li:nth-child(odd) > * {
     padding-left: 0;
     border-left: 0;
-  }
-  .splitChip {
-    width: 100%;
-  }
-  /* The kit chip row sizes each item to its content; the sheet's split chip takes the row (mock-up). */
-  ul > li:has(> .splitChip) {
-    flex: 1 1 auto;
-  }
-  .splitChip > .splitMain {
-    flex: 1 1 auto;
-    justify-content: center;
   }
   .railRow,
   .railHelp,

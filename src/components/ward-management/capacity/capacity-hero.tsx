@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ChevronDown, Printer, Search } from "lucide-react";
+import { Printer, Search } from "lucide-react";
 
 import {
   Button,
@@ -13,7 +13,6 @@ import {
   HeroQuickChips,
   HeroTop,
   heroChipClassName,
-  Menu,
   SrOnly,
   StatusGlyph,
   type HeroChipItem,
@@ -30,7 +29,6 @@ import { wardReadyBreakdownRows } from "@/components/ward-management/count-break
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { PAGE_OWNERS } from "@/components/ward-management/ward-page-owners";
 import { BED_MEETING_AGENDA_HREF } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
-import { useOptionalRouter } from "@/components/ward-management/ward/ward-screen-helpers";
 import { requestToolsTool } from "@/components/ward-management/shell/ward-tools-open";
 
 import type { BedKindGap } from "./capacity-derivations";
@@ -56,8 +54,8 @@ function gapShort(gap: number): string {
 
 /**
  * Wave 4 (D-191, ruling 8): four figures with their windows (Ready, Need a bed, Short, In use, each
- * "· now"), the counts pill that says since when, one on-hero action (Bed meeting sheet, a split
- * chip with the TV view and agenda under its caret) and the gap by bed type. The forecast and
+ * "· now"), the counts pill that says since when, the bed meeting chips (the sheet, and the
+ * agenda as its own plain chip, D-714) and the gap by bed type. The forecast and
  * held-up chips went (both are rail cards now). D-436 item 6 (13 Dec 2026): Find a bed is back as
  * the hero's one filled button, before the outline bed meeting chips.
  *
@@ -98,8 +96,6 @@ export function CapacityHero({
   onAskWard?: (unitId: string) => void;
 }) {
   const canOpen = useCanOpenHref();
-  const router = useOptionalRouter();
-  const go = (href: string) => (router ? router.push(href) : window.location.assign(href));
   const [openKind, setOpenKind] = useState<BedKindGap["id"] | null>(null);
   const { totals, gapTotals, gapRows, tomorrowByKind, occupancy, live, now, oldestCount, site } = model;
   const place = site ? site.name : "Modelled network";
@@ -131,15 +127,6 @@ export function CapacityHero({
     </span>
   );
 
-  // Wave 4 (D-191, ruling 8): one on-hero action. The sheet opens in one tap; the TV view and the
-  // agenda sit under its caret (MU3, Josh 5 Nov 2026, kept).
-  const meetingMore = [
-    // Open on TV left this menu (audit two, #80): the door stays in the meeting sheet.
-    // Only when this desk may open the agenda (access audit, 31 Oct 2026).
-    ...(canOpen(BED_MEETING_AGENDA_HREF)
-      ? [{ id: "agenda", label: "Open the meeting agenda", onSelect: () => go(BED_MEETING_AGENDA_HREF) }]
-      : []),
-  ];
   const chips: HeroChipItem[] = [
     ...(executive
       ? []
@@ -165,53 +152,31 @@ export function CapacityHero({
           {
             id: "meeting",
             label: "Bed meeting sheet",
-            // Visual review (13 Dec 2026): with Find a bed back, a separate Agenda chip fell to an orphan
-            // second row at 1280, so the agenda sits under the sheet's caret again (MU3, Josh 5 Nov 2026).
-            node:
-              meetingMore.length === 0 ? (
-                <button
-                  type="button"
-                  className={heroChipClassName}
-                  onClick={onSheet}
-                  aria-haspopup="dialog"
-                  data-testid="capacity-bed-meeting"
-                >
-                  <Printer {...ICON} />
-                  <span>Bed meeting sheet</span>
-                </button>
-              ) : (
-                <span className={styles.splitChip}>
-                  <button
-                    type="button"
-                    className={`${heroChipClassName} ${styles.splitMain}`}
-                    onClick={onSheet}
-                    aria-haspopup="dialog"
-                    data-testid="capacity-bed-meeting"
-                  >
-                    <Printer {...ICON} />
-                    <span>Bed meeting sheet</span>
-                  </button>
-                  {meetingMore.length > 0 ? (
-                    <Menu
-                      label="More bed meeting views"
-                      items={meetingMore}
-                      align="end"
-                      trigger={(props) => (
-                        <button
-                          type="button"
-                          {...props}
-                          className={`${heroChipClassName} ${styles.splitCaret}`}
-                          aria-label={`More bed meeting views: ${meetingMore.map((item) => item.label).join(", ")}`}
-                          data-testid="capacity-bed-meeting-more"
-                        >
-                          <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
-                        </button>
-                      )}
-                    />
-                  ) : null}
-                </span>
-              ),
+            node: (
+              <button
+                type="button"
+                className={heroChipClassName}
+                onClick={onSheet}
+                aria-haspopup="dialog"
+                data-testid="capacity-bed-meeting"
+              >
+                <Printer {...ICON} />
+                <span>Bed meeting sheet</span>
+              </button>
+            ),
           },
+          // REG-261 (D-714, Josh): a plain button, not a one-item menu under the sheet's arrow. Only when
+          // this desk may open the agenda.
+          ...(canOpen(BED_MEETING_AGENDA_HREF)
+            ? [
+                {
+                  id: "agenda",
+                  label: "Meeting agenda",
+                  href: BED_MEETING_AGENDA_HREF,
+                  testId: "capacity-bed-meeting-agenda",
+                },
+              ]
+            : []),
         ]),
     // Site bed manager: the site's ED, counts only, with the All EDs page's words (WF-FIG-016).
     ...(edWaiting && canOpen(PAGE_OWNERS.waiting.route)

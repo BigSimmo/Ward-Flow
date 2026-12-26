@@ -893,9 +893,9 @@ const JOBS: readonly HowTo[] = [
         body: "On Capacity, the Bed meeting sheet opens the printable sheet, with Open on TV in its footer. On a ward's home, More holds Open on TV, the ward's own TV view.",
       },
       {
-        target: [tid("capacity-bed-meeting-more"), tid("ward-open-tv"), tid("ward-hero-more")],
-        title: "More bed meeting views",
-        body: "The arrow beside Bed meeting sheet holds the meeting agenda, for some desks.",
+        target: [tid("capacity-bed-meeting-agenda"), tid("ward-open-tv"), tid("ward-hero-more")],
+        title: "Meeting agenda",
+        body: "Meeting agenda, beside Bed meeting sheet, opens the running meeting, for some desks.",
       },
       {
         target: [

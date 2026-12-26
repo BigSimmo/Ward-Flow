@@ -571,7 +571,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "meeting",
           { sel: '[data-testid="capacity-bed-meeting"]' },
           "The bed meeting",
-          "Bed meeting sheet opens the sheet in one tap. The arrow beside it holds Open on TV for the meeting room screen, and Open the meeting agenda.",
+          "Bed meeting sheet opens the sheet in one tap. Open on TV is in the sheet's footer, for the meeting room screen. Meeting agenda beside it opens the running meeting.",
         ),
         step(
           "Finding your way",
