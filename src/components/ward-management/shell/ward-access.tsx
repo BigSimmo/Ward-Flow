@@ -35,6 +35,7 @@ import { communityTeamSlug } from "@/components/ward-management/community/commun
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { WARD_BED_MEETING_TV_HREF } from "@/components/ward-management/ward-nav";
 import {
+  bookingDesk,
   plannedAdmissionsForDesk,
   supportNotificationsForDesk,
   withStayReferralsInView,
@@ -47,6 +48,7 @@ import {
   scopeWorkspace,
   smallNumberParts,
   smallNumberText,
+  withBookedPatients,
 } from "@/components/ward-management/ward-access-scope";
 import type { HomeTeamHeadsUp } from "@/components/ward-management/community/home-team-heads-up";
 import type { AuditReview } from "@/components/ward-management/ward-audit";
@@ -390,6 +392,15 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
       patients: collection.patients === baseScoped.patients ? baseScoped.patients : [...collection.patients],
       breakGlassPatientIds: collection.breakGlassPatientIds,
     };
+    // R2-12-04: the people a booking desk's own planned admissions name, as the server copy sends them.
+    if (bookingDesk(access.role))
+      scoped.patients = withBookedPatients(
+        scoped.patients,
+        context.patients,
+        plannedAdmissionsForDesk(context.plannedAdmissions ?? [], access.role, (unitId) =>
+          unitInScope(access.scope, unitId, places),
+        ),
+      );
     // Bug list row 28 (Q29): a link to a person, referral or movement this desk is not sent reads
     // "Name not shown on this desk", never "Name not recorded". Ids only: no name is added.
     const withheldIds = withheldRecordIds(context, scoped);

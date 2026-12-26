@@ -37,6 +37,7 @@ import {
 import { edHomeSummaries } from "@/components/ward-management/ed/ed-home-derivations";
 import { hubEntries } from "@/components/ward-management/hub/hub-derivations";
 import { networkNamedHolds } from "@/components/ward-management/ward-bed-states";
+import { agoText } from "@/components/ward-management/ward-ago-text";
 import { wardChromeRole } from "@/components/ward-management/ward-chrome-role";
 import { isOpen as isOpenMovement } from "@/components/ward-management/ward-derivations";
 import { useWardFlowClock, useWardFlowSelect, useWardNetwork } from "@/components/ward-management/ward-flow-provider";
@@ -894,7 +895,7 @@ function DeskFigure({ desk, now, accessTargetMinutes }: { desk: Desk; now: numbe
             Stale {durMinutes(age)}
           </span>
         ) : (
-          <span className={styles.age}>{durMinutes(age)} ago</span>
+          <span className={styles.age}>{agoText(age)}</span>
         )}
       </span>
     );
@@ -1043,7 +1044,7 @@ function DeskFacts({ desk, now, accessTargetMinutes }: { desk: Desk; now: number
       ["Closed", desk.closed ?? 0, `of ${desk.beds ?? 0} beds`],
       [
         "Confirmed",
-        age == null ? "Never" : <span className={desk.stale ? styles.stale : undefined}>{durMinutes(age)} ago</span>,
+        age == null ? "Never" : <span className={desk.stale ? styles.stale : undefined}>{agoText(age)}</span>,
         desk.stale ? "Stale" : undefined,
       ],
     ];
