@@ -4,7 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { MovementsScreen } from "@/components/ward-management/movements/movements-screen";
 import { ShapeOfTheDay } from "@/components/ward-management/movements/movements-shape-of-day";
+import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement } from "@/components/ward-management/ward-model";
+import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -55,6 +57,25 @@ describe("Shape of the day tabs", () => {
     expectSelected(0, "Where they wait");
     fireEvent.keyDown(tabs[0], { key: "End" });
     expectSelected(2, "Outcomes today");
+  });
+});
+
+describe("Outcomes", () => {
+  it("lists arrivals newest first, as Resolved today does (R2-10-12)", () => {
+    const state = seedWardFlowState();
+    const arrived = state.movements.filter((movement) => movement.closure?.outcome === "arrived");
+    const closedAt = new Map(
+      arrived.map((movement) => [resolveSubjectPatient(movement, state).formalName, movement.closure!.at]),
+    );
+    const region = openShapeOfTheDay();
+    fireEvent.click(within(region).getByRole("tab", { name: /^Outcomes/ }));
+    const list = within(region).getByRole("region", { name: "Arrived" });
+    const times = within(list)
+      .getAllByRole("button")
+      .map((row) => closedAt.get(row.querySelector("strong")!.textContent!)!);
+    expect(times.length).toBeGreaterThan(1);
+    expect(new Set(times).size).toBeGreaterThan(1);
+    expect(times).toEqual([...times].sort((a, b) => b - a));
   });
 });
 
