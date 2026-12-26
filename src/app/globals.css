@@ -2323,6 +2323,14 @@ html:has([data-wf-bar-notes] > :not([data-wf-offline-slot]), [data-wf-offline-no
   }
 }
 
+/* DA-074: the patient page's phone action bar is 65px tall (wf/overlay.module.css measures it), so notes
+   rest above its button. On a shorter screen that bar scrolls with the page and needs no lift. */
+@media (max-width: 46.4375rem) and (min-height: 40.0625rem) {
+  html:has([data-wf-phone-action-bar]) {
+    --wf-phone-foot-lift: var(--wf-phone-action-bar-h, 65px);
+  }
+}
+
 /* R-STYLE-4: one icon line weight. CSS beats the stroke-width attribute, so every Lucide icon, kit
    or not, draws at 1.75. The kit `Icon` sizes are 14, 16, 18 and 21. */
 svg.lucide {
