@@ -192,8 +192,7 @@ describe("consolidated domain audit regressions", () => {
       reason: "pull_made_in_error",
     });
     expect(released.rejections).toHaveLength(state.rejections.length);
-    expect(released.notices.at(-1)).toMatchObject({
-      kind: "bed_pull_released",
+    expect(released.notices.findLast((row) => row.kind === "bed_pull_released")).toMatchObject({
       to: { role: "ward", placeId: sender.unitId },
     });
     const withdrawn = apply(state, {

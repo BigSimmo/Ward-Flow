@@ -1032,6 +1032,29 @@ export function reduceReferralSendEvent(
         );
       }
 
+      // Q40 (D-679): each desk that sent this person hears it in Alerts, except the one withdrawing.
+      const withdrawnBy =
+        event.role === "coordinator"
+          ? "coordinator"
+          : event.role === "ed"
+            ? "emergency department"
+            : event.role === "community"
+              ? "community team"
+              : "sending ward";
+      const senderWithdrawalNotices = (count: number) =>
+        senders
+          .filter((sender) => sender.placeId !== undefined && sender.role !== event.role)
+          .map((sender, index) =>
+            makeNotice(
+              event.now,
+              count + index,
+              "referral_withdrawn_referrer",
+              sender,
+              { movementId: movement.id },
+              `The ${withdrawnBy} withdrew your referral for ${movement.id}. The bed search has ended.`,
+            ),
+          );
+
       /**
        * WLQ-38 (owner): "This should also be the referring doctors responsibility as well to be
        * able to revoke the transport as well as referral in addition to the coordinator." The
@@ -1091,6 +1114,8 @@ export function reduceReferralSendEvent(
             `The referral for ${movement.id} was revoked after being accepted; the patient is no longer coming.`,
           ),
         ];
+        notices.push(...senderWithdrawalNotices(noticeCount));
+        noticeCount = state.notices.length + notices.length;
         if (hadLiveTransport) {
           notices.push(
             makeNotice(
@@ -1140,6 +1165,8 @@ export function reduceReferralSendEvent(
           `The referral for ${movement.id} was withdrawn by the ${actorLabel}.`,
         ),
       );
+      wardNotices.push(...senderWithdrawalNotices(noticeCount));
+      noticeCount = state.notices.length + wardNotices.length;
       if (hadLiveTransport) {
         wardNotices.push(
           makeNotice(

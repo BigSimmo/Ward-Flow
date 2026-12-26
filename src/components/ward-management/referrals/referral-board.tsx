@@ -144,6 +144,11 @@ const loadDecidedSection = () => import("./referral-board-sections").then((modul
 const DecidedSection = dynamic(withLoadRetry(loadDecidedSection, "Referral History did not load"));
 preloadWhenIdle(loadDecidedSection);
 
+// Q72 (D-685): only a community desk loads its updates list.
+const ReferralTeamUpdates = dynamic(
+  withLoadRetry(() => import("./referral-team-updates").then((m) => m.ReferralTeamUpdates)),
+);
+
 const PullAcceptedReferral = dynamic(
   withLoadRetry(() => import("./pull-accepted-referral").then((m) => m.PullAcceptedReferral)),
   {
@@ -1195,6 +1200,7 @@ export function ReferralBoard({
           </ReferralDeskTop>
         )}
 
+        {communityDesk ? <ReferralTeamUpdates now={now} onSelect={handleRowPick} /> : null}
         {/* ROLE BRANCH (ward): an empty ward queue has no decision to show, so the queue takes the width. */}
         <div
           className={cx(

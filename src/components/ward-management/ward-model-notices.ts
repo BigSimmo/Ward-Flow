@@ -143,6 +143,13 @@ export type NoticeKind =
   | "arrival_late_ward"
   // DECLINE redirected to waitlist (no_bed / bed_pulled_for_earlier_referral) — told to the referrer.
   | "referral_waitlisted"
+  // Q40 (D-679): the desk that sent the person is told, in Alerts only, when another desk withdraws
+  // its referral (WITHDRAW_REFERRAL) or stops its transport (STOP_TRANSPORT).
+  | "referral_withdrawn_referrer"
+  | "transport_stopped_referrer"
+  // Q40 (D-679): RELEASE_PULL, RELEASE_HELD_BED or RELEASE_REFERRAL_BED by another desk, told to the
+  // ward that held the bed.
+  | "held_bed_released_ward"
   // Leave bed past 24 hours — consider opening. Told to the ward that recorded the leave.
   | "leave_bed_open_warning";
 

@@ -177,7 +177,7 @@ function receiveEdReferral(state: WardFlowState, originSiteCode: string, now = N
 }
 
 describe("assertion 1 — each decision in §1.3's table raises the notice(s) it names", () => {
-  it("RELEASE_PULL notifies the referrer, and only the referrer", () => {
+  it("RELEASE_PULL by the coordinator notifies the referrer and the ward whose bed it was (Q40, D-679)", () => {
     let state = pulled(acceptedInPrinciple(referred(seeded())));
     const before = state.notices.length;
     state = wardFlowReducer(state, {
@@ -188,8 +188,12 @@ describe("assertion 1 — each decision in §1.3's table raises the notice(s) it
       reason: "patient_no_longer_coming",
     });
     expect(state.rejections).toEqual([]);
-    expect(state.notices).toHaveLength(before + 1);
-    const notice = state.notices.at(-1)!;
+    expect(state.notices).toHaveLength(before + 2);
+    expect(state.notices.at(-1)).toMatchObject({
+      kind: "held_bed_released_ward",
+      to: { role: "ward", placeId: ACCEPTED_UNIT_ID },
+    });
+    const notice = state.notices.at(-2)!;
     expect(notice.kind).toBe("bed_pull_released");
     expect(notice.to).toEqual({ role: "ed", placeId: MOVEMENT_ORIGIN_ED_ID });
     expect(notice.about).toEqual({ movementId: MOVEMENT_ID, unitId: ACCEPTED_UNIT_ID });
@@ -376,7 +380,7 @@ describe("assertion 2 — a decision NOT in the table produces none (the anti-va
       movementId: MOVEMENT_ID,
     });
     expect(after.rejections).toEqual([]);
-    const added = after.notices.slice(before);
+    const added = after.notices.slice(before).filter((n) => n.to.role === "ward");
     expect(added).toHaveLength(2);
     expect(added.map((n) => n.to.placeId).sort()).toEqual([ACCEPTED_UNIT_ID, DECLINED_UNIT_ID].sort());
     expect(added.every((n) => n.kind === "ward_request_withdrawn")).toBe(true);
@@ -831,7 +835,7 @@ describe("Important 4 — the ed_medical-only referrer scope is visible to a tes
 // STOP_TRANSPORT decision, telling the officer where the patient now is) joins the same table
 // entry and is proven the same way, in `ward-stop-transport.test.ts` alongside its ward half. ────
 describe("Item 48, Q3 — WITHDRAW_ACCEPTANCE and a revoked examination each notify a ward", () => {
-  it("WITHDRAW_ACCEPTANCE tells exactly the ward whose acceptance was withdrawn", () => {
+  it("WITHDRAW_ACCEPTANCE tells the ward whose acceptance was withdrawn, and the sending ED (Q40, D-679)", () => {
     const state = acceptedInPrinciple(referred(seeded()));
     const before = state.notices.length;
     const after = wardFlowReducer(state, {
@@ -842,8 +846,12 @@ describe("Item 48, Q3 — WITHDRAW_ACCEPTANCE and a revoked examination each not
       reason: "recorded_in_error",
     });
     expect(after.rejections).toEqual([]);
-    expect(after.notices).toHaveLength(before + 1);
-    const notice = after.notices.at(-1)!;
+    expect(after.notices).toHaveLength(before + 2);
+    expect(after.notices.at(-1)).toMatchObject({
+      kind: "acceptance_withdrawn_referrer",
+      to: { role: "ed", placeId: MOVEMENT_ORIGIN_ED_ID },
+    });
+    const notice = after.notices.at(-2)!;
     expect(notice.kind).toBe("acceptance_withdrawn_ward");
     expect(notice.to).toEqual({ role: "ward", placeId: ACCEPTED_UNIT_ID });
     expect(notice.about).toEqual({ movementId: MOVEMENT_ID, unitId: ACCEPTED_UNIT_ID });
@@ -1016,7 +1024,7 @@ describe("Item 18, RA1 — WITHDRAW_WARD_REQUEST notifies exactly the withdrawn 
 });
 
 describe("§1.3 row added by owner ruling 2026-10-13 22:13 AWST — WITHDRAW_REFERRAL before acceptance", () => {
-  it("a coordinator's withdrawal tells exactly the wards still reviewing it, and nobody else", () => {
+  it("a coordinator's withdrawal tells exactly the wards still reviewing it, and the sending ED (Q40, D-679)", () => {
     const state = referred(seeded());
     const reviewing = state.movements.find((m) => m.id === MOVEMENT_ID)!.referredUnitIds;
     expect(reviewing.length).toBeGreaterThan(0);
@@ -1027,7 +1035,11 @@ describe("§1.3 row added by owner ruling 2026-10-13 22:13 AWST — WITHDRAW_REF
       movementId: MOVEMENT_ID,
     });
     expect(after.rejections).toEqual([]);
-    const added = after.notices.slice(state.notices.length);
+    const all = after.notices.slice(state.notices.length);
+    expect(all.filter((n) => n.to.role !== "ward").map(({ kind, to }) => ({ kind, to }))).toEqual([
+      { kind: "referral_withdrawn_referrer", to: { role: "ed", placeId: MOVEMENT_ORIGIN_ED_ID } },
+    ]);
+    const added = all.filter((n) => n.to.role === "ward");
     expect(added).toHaveLength(reviewing.length);
     for (const notice of added) {
       expect(notice.kind).toBe("ward_request_withdrawn");

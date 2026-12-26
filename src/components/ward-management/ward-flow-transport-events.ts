@@ -42,6 +42,7 @@ import { sameObservation, journeyObservationWins } from "./ward-observation";
 import type { TransportEventHelpers, WardFlowState } from "./ward-flow-reducer";
 import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-management/ward-examination-hold-up";
 import { enteredLateRefusal, happenedAtOr } from "./ward-entered-late";
+import { sendingDeskOf } from "./ward-sending-desk";
 
 /**
  * Handover, transport and arrival: `reduceClinicalEvent`'s cases for these events, moved here
@@ -1352,6 +1353,20 @@ export function reduceTransportEvent(
             `Your patient for ${movement.id} went absent without leave in transit and their whereabouts are unknown. Record them absent without leave.`,
           ),
         );
+      } else {
+        // Q40 (D-679): the desk that sent the person hears it in Alerts, unless it stopped the job.
+        const sender = sendingDeskOf(movement, sendingStay?.unitId);
+        if (sender && sender.role !== event.role)
+          stopNotices.push(
+            makeNotice(
+              event.now,
+              state.notices.length,
+              "transport_stopped_referrer",
+              sender,
+              { movementId: movement.id },
+              `The coordinator stopped the transport for ${movement.id} (${event.reason}). Where the patient is now: ${event.whereabouts}.`,
+            ),
+          );
       }
       return appendNotices(next, stopNotices);
     }
