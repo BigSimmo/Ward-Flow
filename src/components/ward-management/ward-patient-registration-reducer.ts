@@ -142,10 +142,11 @@ export function reducePatientRegistration(
  */
 export function reducePatientUmrn(
   state: WardFlowState,
-  event: RecordPatientUmrnEvent,
+  event: RecordPatientUmrnEvent | CorrectPatientIdentityEvent,
   reject: (state: WardFlowState, event: WardFlowEvent, reason: string) => WardFlowState,
   decision: AuditDecision,
 ): WardFlowState {
+  if (event.type === "CORRECT_PATIENT_IDENTITY") return reducePatientIdentityCorrection(state, event, reject, decision);
   const patient = state.patients.find((candidate) => candidate.id === event.patientId);
   if (!patient) return reject(state, event, `no patient found for id ${String(event.patientId)}`);
   if (patient.umrn.trim() !== "") return reject(state, event, "This person already has a UMRN");
@@ -167,7 +168,7 @@ export function reducePatientUmrn(
  * coordinator only. The same checks as `ADD_PATIENT`, so a UMRN on another record is still refused
  * and records never split. What was replaced stays on the record, marked Corrected.
  */
-export function reducePatientIdentityCorrection(
+function reducePatientIdentityCorrection(
   state: WardFlowState,
   event: CorrectPatientIdentityEvent,
   reject: (state: WardFlowState, event: WardFlowEvent, reason: string) => WardFlowState,

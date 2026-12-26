@@ -25,7 +25,7 @@ import { chooseFactsLine, pullAsksLegalForm } from "../pull-bed-facts";
 import { PullBedLegalFacts } from "./patient-transit-pull-legal-facts";
 import { currentLegalPosition, FORM_RECORDED_ENDED } from "../ward-legal-form-progression";
 import { typedClock } from "../ward-legal-time-as-typed";
-import { CAD_TO_FOLLOW, cadNumberLine, cadNumberToFollow } from "../ward-cad-number";
+import { transitCadLine } from "./patient-transit-cad";
 import {
   MOVEMENT_STAGES,
   genderReviewNeeded,
@@ -359,6 +359,11 @@ export function PatientTransitOperations({
     `${movement.id}:${job?.acceptedAt ?? ""}:${job?.enRouteAt ?? ""}`,
   );
   const lateTime = crewLate.happenedAt === undefined ? {} : { happenedAt: crewLate.happenedAt };
+  const lateBlocked = crewLate.block !== undefined;
+  const acceptedOff = job?.acceptedAt !== undefined || !acceptedGate.allowed || lateBlocked;
+  const enRouteOff =
+    job?.acceptedAt === undefined || job.enRouteAt !== undefined || !enRouteGate.allowed || lateBlocked;
+  const collectedOff = job?.enRouteAt === undefined || !collectedGate.allowed || lateBlocked;
   const activeJob = job && job.cancelledAt === undefined;
   const canAttemptBooking =
     open && (movement.stage === "pulled" || movement.stage === "handover_ready") && !activeJob && bookOffered;
@@ -1112,12 +1117,10 @@ export function PatientTransitOperations({
               <button
                 type="button"
                 className={styles.secondary}
-                aria-disabled={
-                  job.acceptedAt !== undefined || !acceptedGate.allowed || crewLate.block ? "true" : undefined
-                }
+                aria-disabled={acceptedOff || undefined}
                 aria-describedby={acceptedGate.buttonProps["aria-describedby"]}
                 onClick={(e) => {
-                  if (job.acceptedAt !== undefined || !acceptedGate.allowed || crewLate.block) {
+                  if (acceptedOff) {
                     ignoreUnavailableActivation(e);
                     return;
                   }
@@ -1130,19 +1133,10 @@ export function PatientTransitOperations({
               <button
                 type="button"
                 className={styles.secondary}
-                aria-disabled={
-                  job.acceptedAt === undefined || job.enRouteAt !== undefined || !enRouteGate.allowed || crewLate.block
-                    ? "true"
-                    : undefined
-                }
+                aria-disabled={enRouteOff || undefined}
                 aria-describedby={enRouteGate.buttonProps["aria-describedby"]}
                 onClick={(e) => {
-                  if (
-                    job.acceptedAt === undefined ||
-                    job.enRouteAt !== undefined ||
-                    !enRouteGate.allowed ||
-                    crewLate.block
-                  ) {
+                  if (enRouteOff) {
                     ignoreUnavailableActivation(e);
                     return;
                   }
@@ -1155,12 +1149,10 @@ export function PatientTransitOperations({
               <button
                 type="button"
                 className={styles.primary}
-                aria-disabled={
-                  job.enRouteAt === undefined || !collectedGate.allowed || crewLate.block ? "true" : undefined
-                }
+                aria-disabled={collectedOff || undefined}
                 aria-describedby={collectedGate.buttonProps["aria-describedby"]}
                 onClick={(e) => {
-                  if (job.enRouteAt === undefined || !collectedGate.allowed || crewLate.block) {
+                  if (collectedOff) {
                     ignoreUnavailableActivation(e);
                     return;
                   }
@@ -1571,18 +1563,7 @@ export function PatientTransitOperations({
             <Ambulance size={18} aria-hidden="true" />
             <span>Transport</span>
             <strong>{activeJob ? job.provider : noTransport ? "Not required" : "Awaiting booking"}</strong>
-            <small>
-              {activeJob
-                ? /^CAD/i.test(job.cadNumber ?? "")
-                  ? job.cadNumber
-                  : cadNumberToFollow(job)
-                    ? // CAD to follow (Josh, 27 Oct 2026): a dispatched job booked before the number came.
-                      CAD_TO_FOLLOW
-                    : job.cadNumber
-                      ? cadNumberLine(job.cadNumber)
-                      : "CAD not recorded"
-                : "Sending team records booking"}
-            </small>
+            <small>{activeJob ? transitCadLine(job) : "Sending team records booking"}</small>
           </div>
         </div>
       ) : null}

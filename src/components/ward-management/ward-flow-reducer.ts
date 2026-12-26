@@ -140,22 +140,20 @@ import {
   type OverrideSignOff,
   type CapacityRefreshRequest,
   changedOnPullRefusal,
-} from "@/components/ward-management/ward-model";
-import type {
-  MovementId,
-  Addressee,
-  BedRelease,
-  LeaveBed,
-  Movement,
-  MovementStage,
-  Notice,
-  PullFormField,
-  Referral,
-  WardReferralDestination,
-  Rejection,
-  TransportLegalStatus,
-  TransportProvider,
-  Unit,
+  type MovementId,
+  type Addressee,
+  type BedRelease,
+  type LeaveBed,
+  type Movement,
+  type MovementStage,
+  type Notice,
+  type PullFormField,
+  type Referral,
+  type WardReferralDestination,
+  type Rejection,
+  type TransportLegalStatus,
+  type TransportProvider,
+  type Unit,
 } from "@/components/ward-management/ward-model";
 import {
   defaultWardConfiguration,
@@ -173,7 +171,7 @@ import {
 } from "@/components/ward-management/ward-movements";
 import { applyRulingsDemoOverlay } from "@/components/ward-management/ward-rulings-demo";
 
-import { siteByCode } from "@/components/ward-management/ward-sites";
+import { NOW_ANCHOR, siteByCode } from "@/components/ward-management/ward-sites";
 import {
   WARD_SCENARIOS,
   scenarioNetwork,
@@ -207,7 +205,6 @@ const wardPatients: Patient[] = [
     combineWardPatients(generatedOccupantPatients, generatedMovementPatients).map((patient) => [patient.id, patient]),
   ).values(),
 ];
-import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { withDemoPlannedMoveTimes } from "@/components/ward-management/ward-demo-planned-moves";
 import { withDemoStageTimes } from "@/components/ward-management/ward-demo-stage-times";
 
@@ -1756,9 +1753,8 @@ export function reduceClinicalEvent(
       return reducerSlices().reducePatientRegistration(state, event, reject);
     // FLOW-17 (D-441 item 5): a UMRN "to allocate later" filled in from the person's record.
     case "RECORD_PATIENT_UMRN":
-      return reducerSlices().reducePatientUmrn(state, event, reject, decision);
     case "CORRECT_PATIENT_IDENTITY":
-      return reducerSlices().reducePatientIdentityCorrection(state, event, reject, decision);
+      return reducerSlices().reducePatientUmrn(state, event, reject, decision);
     case "ARCHIVE_PATIENT":
       return reducerSlices().reducePatientArchive(state, event, reject, decision);
     // A reset re-anchors onto the demo's current now rather than handing back a fixture authored at

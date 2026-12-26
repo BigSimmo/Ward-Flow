@@ -1861,8 +1861,8 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-reducer.ts",
-        "line": 1236,
-        "sha256": "5fed5a395091ee4862b7099f0273f49bed089604c1898ef574b16c68e1ca4ef0"
+        "line": 1233,
+        "sha256": "df8470e0c4e7c9879276e3d8ef8ca5af0fe07fcd6dcf1619edc106eec44b8039"
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
@@ -1917,7 +1917,7 @@
       {
         "path": "src/components/ward-management/ward-patient-registration-reducer.ts",
         "line": 78,
-        "sha256": "22b1ec5b3c67179de6306f35ec639da0efb2ff771212a1bb48bac472f9bf54d2"
+        "sha256": "c3823fc5c28518ae0920d980200abb9d56fab537b59912e8206754488d5daac0"
       },
       {
         "path": "src/components/ward-management/ward-ready-beds.ts",
