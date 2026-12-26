@@ -748,7 +748,7 @@ const JOBS: readonly HowTo[] = [
     title: "Confirm the ward's bed numbers",
     keywords: "morning count bed state update numbers census",
     answer:
-      "On your ward's home, press Confirm numbers. Check the staffed, in use, ready and closed figures, set Ready beds now, then press Confirm beds (with the morning numbers while they are due). The time you confirm shows on every screen, so others know how fresh the figure is.",
+      "On your ward's home, press Confirm numbers. Check the staffed, in use, ready and closed figures, set Ready beds now, then press Confirm beds (with the morning numbers while they are due). When an older count is still right, press No change instead. Every screen shows the time you confirmed.",
     desks: ["ward"],
     acts: ["CONFIRM_CAPACITY"],
     go: "home",

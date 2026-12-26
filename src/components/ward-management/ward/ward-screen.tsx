@@ -1606,6 +1606,28 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     );
   }
 
+  /** FR-12: the same confirmation with the figure the ward last gave, so its time and desk are renewed. */
+  function confirmNoChange() {
+    if (!unit) return;
+    const { value, revision } = unit.allocatable;
+    const submittedAt = nowRef.current;
+    completeCommand(
+      "capacity-rollup",
+      () =>
+        raise("CONFIRM_CAPACITY", {
+          unitId: wardUnitId,
+          actingUnitId: unitId,
+          value,
+          expectedRevision: revision ?? 0,
+        }),
+      (outcome) => {
+        const failure = wardCommandFailure(outcome);
+        if (failure) warnToast(failure);
+        else savedAtToast(toast, `No change. Beds confirmed: ${states.ready} ready`, submittedAt);
+      },
+    );
+  }
+
   function handleConfirmBedsAndMorningRollup() {
     if (!unit) return;
     const parsed = Number(capacityValue);
@@ -2221,6 +2243,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
             now={now}
             confirmTriggerRef={confirmTriggerRef}
             openCapacityModal={openCapacityModal}
+            confirmNoChange={isBedCountStale(unit.allocatable.confirmedAt, now) ? confirmNoChange : undefined}
             heroTitle={shiftLine(now)}
             wardHeroTop={wardHeroTop}
             decisionsDue={decisionsDue > 0}
