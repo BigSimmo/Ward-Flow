@@ -36,7 +36,7 @@ import {
   type Instant,
   MINUTES_PER_DAY,
 } from "@/components/ward-management/ward-clock";
-import { typedClock, type LegalClockFace } from "@/components/ward-management/ward-legal-time-as-typed";
+import { typedTimeLine, type LegalClockFace } from "@/components/ward-management/ward-legal-time-as-typed";
 import { acceptedReferralAwaitingMovement, isOpen } from "@/components/ward-management/ward-derivations";
 import type { LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import {
@@ -397,7 +397,7 @@ export function buildCensus(state: {
       legalSub: legalPosition.ended
         ? FORM_RECORDED_ENDED
         : legalPosition.dueAt !== undefined
-          ? `Due ${typedClock(legalPosition.dueAt, now, dayZero, face)}`
+          ? typedTimeLine(legalPosition.dueAt, now, dayZero, face)
           : form
             ? NO_END_TIME_RECORDED
             : "No form",

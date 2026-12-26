@@ -10,7 +10,7 @@ import { Check, ChevronRight, UserRound } from "lucide-react";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import type { WardConfiguration } from "@/components/ward-management/ward-configuration";
-import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, isClockBreached, type Instant } from "@/components/ward-management/ward-clock";
 import { PLANNED_ADMISSION_REASON_LABELS } from "@/components/ward-management/ward-admissions";
 import { decisionTargetReading } from "@/components/ward-management/ward-decision-targets";
 import { inboxItemIsActNow, inboxItemSnoozeCapsAtShiftEnd } from "@/components/ward-management/ward-flow-reducer";
@@ -213,7 +213,9 @@ export function AlertDetail({
   }
   // 1.1 (K1): the typed end still in force, from the one current legal position.
   const formDueAt = movement ? currentLegalDueAt(movement) : undefined;
-  if (formDueAt !== undefined) facts.push(["Form due", typedClock(formDueAt, now, dayZero)]);
+  if (formDueAt !== undefined) {
+    facts.push([isClockBreached(formDueAt, now) ? "Form ended" : "Form ends", typedClock(formDueAt, now, dayZero)]);
+  }
   // An alert nobody owns (the transport officer's) has no Owner line, rather than a blank one.
   if (item.owner) facts.push(["Owner", item.owner]);
 
@@ -234,7 +236,13 @@ export function AlertDetail({
     }
     track.push({ at: booking.expectedArrivalAt, label: "Expected", shape: "act" });
   } else if (kind === "legal") {
-    if (item.dueAt !== undefined) track.push({ at: item.dueAt, label: "Form due", shape: "act" });
+    if (item.dueAt !== undefined) {
+      track.push({
+        at: item.dueAt,
+        label: isClockBreached(item.dueAt, now) ? "Form ended" : "Form ends",
+        shape: "act",
+      });
+    }
   } else if (kind === "target" || kind === "running") {
     const reading = movement ? decisionTargetReading(movement, now, configuration) : undefined;
     if (reading) {

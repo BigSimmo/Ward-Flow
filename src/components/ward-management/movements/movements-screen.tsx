@@ -631,6 +631,11 @@ export function MovementsScreen() {
   const shownStages = worklistStages
     .filter((stage) => stage.id !== "arrived")
     .map((stage) => (matchesSearch ? { ...stage, movements: stage.movements.filter(matchesSearch) } : stage));
+  // REG-224: empty stages share one line, on a computer only and never over a search.
+  const emptyStageNames =
+    listOrder === "stands" && matchesSearch === null && !isPhone
+      ? shownStages.filter((stage) => stage.movements.length === 0).map((stage) => stageGroupLabel(stage.id))
+      : [];
   const shownCauseGroups =
     stageFilter === null && matchesSearch === null
       ? worklistCauseGroups
@@ -763,7 +768,7 @@ export function MovementsScreen() {
     : boardTab === "resolved"
       ? "Resolved today, most recent first"
       : listOrder === "stands"
-        ? "Grouped by stage, tier then wait"
+        ? "Grouped by stage, longest wait first"
         : listOrder === "transport"
           ? "Grouped by transport, longest wait first"
           : listOrder === "cause"
@@ -1428,17 +1433,8 @@ export function MovementsScreen() {
                       : null}
                     {listOrder === "stands"
                       ? shownStages.map((stage) => {
-                          if (stage.movements.length === 0) {
-                            if (matchesSearch !== null || isPhone) return null;
-                            return (
-                              <div key={stage.id} className={styles.stageBlock}>
-                                <div className={styles.emptyStage}>
-                                  <h3 className={styles.emptyStageTitle}>{stageGroupLabel(stage.id)}</h3>
-                                  <p className={styles.absent}>No movements at this stage{inServiceSuffix(service)}.</p>
-                                </div>
-                              </div>
-                            );
-                          }
+                          // REG-224: the empty stages share one line under the list.
+                          if (stage.movements.length === 0) return null;
                           const rows = groupRows(stage.id, stage.movements);
                           return (
                             <div key={stage.id} className={styles.stageBlock}>
@@ -1464,6 +1460,12 @@ export function MovementsScreen() {
                           );
                         })
                       : null}
+                    {emptyStageNames.length > 0 ? (
+                      <p className={cx(styles.stageBlock, styles.absent)} data-testid="ward-movements-empty-stages">
+                        Nothing at: {emptyStageNames.join(", ")}
+                        {inServiceSuffix(service)}.
+                      </p>
+                    ) : null}
 
                     {listOrder === "transport"
                       ? shownTransportGroups.map((group) => {

@@ -317,7 +317,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     if (highlight === null) return false;
     const standing = clockStanding(movement, now, thresholds);
     if (highlight.kind === "act") return isActNow(standing);
-    if (highlight.kind === "soon") return standing === "soon";
+    if (highlight.kind === "soon") return standing === "urgent" || standing === "soon";
     if (highlight.kind === "none") return currentLegalDueAt(movement) === undefined;
     if (highlight.kind === "code") return movement.legalForm?.code === highlight.code;
     return offersGap(movement, highlight.gap);
@@ -973,7 +973,8 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
             { id: "on", value: rows.length, label: onFormLabel, testId: "ward-legal-figure-on" },
             {
               id: "soon",
-              value: reminders.withinSoon,
+              // REG-289: every form still to end inside the window, those inside the first hour included.
+              value: reminders.withinUrgent + reminders.withinSoon,
               label: `within ${formatReminderHours(reminders.soonHours)}`,
               // Highlights those rows (all rows stay); the list head says how many and clears it.
               onClick: () => toggleHighlight({ kind: "soon" }),
