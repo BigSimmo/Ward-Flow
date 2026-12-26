@@ -15,7 +15,6 @@ export {
   acceptedReferralsAwaitingPull,
   acceptedPullDesk,
   PULL_DESK_REFUSAL,
-  startsAcceptedJourneyAtEd,
   type AcceptedAwaitingPull,
 } from "./accepted-awaiting-pull";
 

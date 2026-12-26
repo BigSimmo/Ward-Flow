@@ -104,7 +104,7 @@ import { UnscopedWardFlowContext, useUnscopedWardFlow } from "./ward-access-cont
 import { announceToWardShell } from "./ward-live-region";
 import { forgetStepUp, useStepUp } from "./ward-step-up";
 import { accessPlaceLabel } from "./ward-access-labels";
-import { LocalSettingsNote } from "./local-settings-note";
+import { LocalSettingsNote } from "./local-settings-note-on-change";
 import { SharedAccessContext } from "./ward-shared-access-context";
 import { SharedSessionContext } from "./ward-shared-session-context";
 import styles from "./ward-access.module.css";
@@ -115,7 +115,7 @@ import {
   useWardPartialDisplayHost,
   useWardPartialView,
 } from "../ward-partial-view";
-import { screenReturnPending } from "../ward-screen-return";
+import { screenReturnPending } from "../ward-screen-return-pending";
 import { allEmergencyDepartments } from "../ward-sites";
 import { returnEarlyNoticesFor } from "../out-of-area/return-early";
 import { retainSharedSenderReadCollection } from "../ward-sender-read-collection";

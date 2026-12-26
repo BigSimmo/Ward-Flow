@@ -10,15 +10,6 @@ import { startTransition, useCallback, useEffect, useMemo, useRef, useState, typ
 import { Sheet } from "@/components/wf/sheet";
 import { canRestoreFocusTo, hasOpenSheet, isTopmostSheet, popSheet, pushSheet } from "@/components/wf/sheet-focus";
 import { publishLiveClock, useIsPhone, useWfBandActive, cycleTabWithin, focusIsLost } from "@/components/wf";
-import { createBrowserStore } from "@/lib/client-store-factory";
-import {
-  readStoredGlarePreference,
-  readStoredThemePreference,
-  setGlarePreference,
-  setThemePreference,
-  subscribeGlarePreference,
-  subscribeThemePreference,
-} from "@/lib/theme-client";
 import { formatInstant } from "@/components/ward-management/ward-clock";
 import {
   approveDrawerCloseTraversal,
@@ -68,7 +59,7 @@ import { useWardBarPlaceSwitch } from "./ward-bar-place-switch";
 import { WardHelpHost } from "@/components/ward-management/help/ward-help-host";
 import { subscribeWardDrawer, subscribeWardDrawerClose } from "./ward-drawer-bus";
 import { dischargeHref, movementHref, patientSearchHref } from "./ward-facade";
-import type { WardAppearance, WardPrimaryAction } from "./ward-shell-types";
+import type { WardPrimaryAction } from "./ward-shell-types";
 import { useWardChecks } from "./ward-checks";
 import { useDeskRoleLabel } from "./ward-access-store";
 import { setServiceScope, useServiceScope } from "./ward-service-store";
@@ -218,37 +209,7 @@ import styles from "./ward-bar.module.css";
  * kind of decision "stop and hand it back" exists for.
  */
 
-/*
- * The ward appearance controls (Tools, rail, Settings, Community) are views over the app's ONE theme
- * switch in `@/lib/theme-client`. Before that the ward kept its own key while the rest of the app
- * kept another, so a ward pin could render the shell in one theme and the page in the other. Now
- * there is one stored preference and one writer, `setThemePreference`, which applies `data-theme`,
- * `.dark` and `theme-color` together and notifies every subscriber, in this tab and others.
- *
- * The ward names the follow-the-OS choice "auto"; the app names it "system". These two functions are
- * the only translation between them.
- */
-function getAppearanceSnapshot(): WardAppearance {
-  const preference = readStoredThemePreference();
-  return preference === "system" ? "auto" : preference;
-}
-
-export const useAppearanceStore = createBrowserStore(
-  subscribeThemePreference,
-  getAppearanceSnapshot,
-  "auto" as WardAppearance,
-);
-
-export function applyAppearance(next: WardAppearance) {
-  setThemePreference(next === "auto" ? "system" : next);
-}
-
-/** Glare mode, a separate on/off preference with its own single writer in `@/lib/theme-client`. */
-export const useGlareStore = createBrowserStore(subscribeGlarePreference, readStoredGlarePreference, false);
-
-export function applyGlare(on: boolean) {
-  setGlarePreference(on);
-}
+export { applyAppearance, applyGlare, useAppearanceStore, useGlareStore } from "./ward-appearance-store";
 
 export type WardBarProps = {
   /**

@@ -280,8 +280,7 @@ export function projectExecutiveReportingFoundation(
   const open = input.movements.filter(isOpen);
   const acceptedPulls = acceptedReferralsAwaitingPull(input.referrals, units, input.movements);
   // FLOW-1: Movements' Open count includes accepted, bed-not-pulled people, so this does.
-  const acceptedOnly = acceptedNotPulled(acceptedPulls).length;
-  const stillOpen = c("movements:open", open.length + acceptedOnly, 0);
+  const stillOpen = c("movements:open", open.length + acceptedNotPulled(acceptedPulls).length, 0);
   const journeyWaiting = c("movements:edJourneys", openEdJourneys(input.movements, input.now, acceptedPulls).total);
   const refusedCount = c("movements:refused", refused.count);
   const escalated = c("movements:escalated", refused.escalatedCount);
@@ -591,15 +590,11 @@ export function projectExecutiveReportingFoundation(
   const weeks = executiveWeeklySummaries(input, options.dayZero, release);
   const recordedMovements = c("movements:recorded", input.movements.length, 0);
   // REG-300: every recorded movement is open or ended, so the ended count can be taken from the two
-  // shown totals. When that count is small the link is registered, so the two are never both exact.
-  // A nought or a larger count hides nobody, and linking it only withheld other figures for no gain.
+  // shown totals. When that count is small the recorded total is not shown at all. (Linking the two
+  // cells instead left a service with no safe set of figures, so its whole report was refused.)
   const endedMovements = input.movements.length - open.length;
-  if (endedMovements > 0 && endedMovements < release.threshold) {
-    // With nobody accepted and waiting for a pull, Still open is itself the open movements.
-    const openMovements = acceptedOnly === 0 ? stillOpen : c("movements:openOnly", open.length);
-    if (acceptedOnly > 0) release.partition(stillOpen, [openMovements, c("movements:acceptedOnly", acceptedOnly)]);
-    release.subset(recordedMovements, openMovements);
-  }
+  const movementsExamined =
+    endedMovements > 0 && endedMovements < release.threshold ? { kind: "withheld" as const } : recordedMovements;
   release.subset(
     recordedMovements,
     release.sum(
@@ -863,7 +858,7 @@ export function projectExecutiveReportingFoundation(
       declines: {
         total: declineTotal,
         movementsWithDeclines: c("declines:movements", declinesRaw.movementsWithDeclinesCount),
-        movementsExamined: c("movements:recorded", declinesRaw.movementCount),
+        movementsExamined,
         byReason: declineReasons,
       },
       blocked: {

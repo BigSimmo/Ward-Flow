@@ -1015,6 +1015,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     dispatch,
     liveReferrals,
     now,
+    dayZero,
     umrnLookup,
     identityOf,
     demoUmrnOf,

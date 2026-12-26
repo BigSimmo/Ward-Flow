@@ -1,4 +1,4 @@
-import { ASK_CONFIRM_BEDS } from "@/components/ward-management/alerts/ask-wards";
+import { ASK_CONFIRM_BEDS } from "@/components/ward-management/alerts/ask-confirm-beds";
 import type { BroadcastAlert } from "@/components/ward-management/alerts/ward-broadcast-model";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { byServiceThenName } from "@/components/ward-management/ward-derivations-shortlist";

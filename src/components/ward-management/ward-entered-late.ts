@@ -4,7 +4,7 @@ import {
   latestOutage,
   standingOutages,
   type OutageWindowRecord,
-} from "@/components/ward-management/ward-outage-catch-up";
+} from "@/components/ward-management/ward-outage-records";
 
 /**
  * ENTERED LATE (D-339 item 3, Josh, 1 Dec 2026). After a recorded outage, a person may type the real
