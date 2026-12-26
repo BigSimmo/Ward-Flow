@@ -175,7 +175,7 @@ describe("Reset demo (DA-10, D-693) and the Tools scenario cards", () => {
     renderPanel((child) => <Failing>{child}</Failing>);
     fireEvent.click(screen.getByTestId("reset-demo"));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reset demo" }));
-    expect(screen.getByText("The reset was not confirmed")).toBeInTheDocument();
+    expect(screen.getByText(/^The reset was not confirmed\./)).toBeInTheDocument();
     expect(screen.queryByText("Nothing changed.")).toBeNull();
   });
 });

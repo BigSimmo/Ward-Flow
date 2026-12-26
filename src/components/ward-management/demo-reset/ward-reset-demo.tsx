@@ -56,8 +56,8 @@ function ResetDemoConfirm({ onClose, onConfirmed }: { onClose: () => void; onCon
     const notConfirmed = () =>
       toast?.push({
         tone: "warning",
-        title: "The reset was not confirmed",
-        body: "Refresh the page and check the board before trying again.",
+        title: "Check the demo",
+        body: "The reset was not confirmed. Refresh the page and check the board before trying again.",
         wrap: true,
       });
     const settle = (outcome: WardCommandOutcome | void) => {
