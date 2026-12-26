@@ -122,7 +122,7 @@ describe("a community team's desk leads with its own service (REG-49, REG-269)",
     expect(ownLineService(countryDesk)).toBe("WACHS");
     expect(ownLineService(OFFICER)).toBeUndefined();
     const lateNight = 22 * 60 + 40;
-    const night = ownLineIds(COUNTRY_TEAM.name, "wachs", entries, lateNight);
+    const night = ownLineIds(COUNTRY_TEAM.name, "wachs", entries, lateNight, { today: null, tomorrow: null });
     const answering = night.map((id) =>
       isAnswering(
         entries.find((entry) => entry.id === id)!,

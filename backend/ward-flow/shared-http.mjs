@@ -386,6 +386,11 @@ export function createSharedHandler({
     // says real input (pointer, key, scroll, touch) happened since its last request, so a person
     // reading or typing for a long time is not signed out under their unsaved work.
     const idleMinutes = store.idleMinutes;
+    /** Read only: whether this sign-in has already gone unused too long. */
+    const idleOver = () => {
+      const last = typeof session.sessionId === "string" ? lastActivity.get(session.sessionId) : undefined;
+      return Number.isFinite(idleMinutes) && last !== undefined && now() - last > idleMinutes * 60_000 + IDLE_GRACE_MS;
+    };
     const idleCheck = () => {
       if (!Number.isFinite(idleMinutes) || typeof session.sessionId !== "string") return null;
       const at = now();
@@ -398,7 +403,7 @@ export function createSharedHandler({
           new URL(request.url).searchParams.has("since") &&
           request.headers.get("x-ward-active") !== "1");
       const last = lastActivity.get(session.sessionId);
-      if (last !== undefined && at - last > idleMinutes * 60_000 + IDLE_GRACE_MS)
+      if (idleOver())
         return reply(
           401,
           { code: "signed-out", error: "Signed out after a period of no use. Sign in again to carry on." },
@@ -475,8 +480,13 @@ export function createSharedHandler({
         bootstrap: bootstrapCoordinators(config).includes(actorId),
         workingAs,
         // Fresh audit X-2: the push opt-out skips the sign-in checks above, so it must not count
-        // as working the role, or a signed-out phone could keep an unused role on for good.
-        ...(path === "/v1/workspace/push-unsubscribe" ? { touch: false } : overLimit ? { touch: "tv" } : {}),
+        // as working the role, or a signed-out phone could keep an unused role on for good. A read
+        // whose limit or idle check waits for this lookup (D-772) counts only for a ward TV.
+        ...(path === "/v1/workspace/push-unsubscribe"
+          ? { touch: false }
+          : overLimit || (tvRead && !tvHeader && idleOver())
+            ? { touch: "tv" }
+            : {}),
       });
       const tv = view.status === "ok" && isWardTv(view.access);
       if (overLimit && !tv) return limitReached();

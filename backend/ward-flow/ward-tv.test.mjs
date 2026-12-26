@@ -193,10 +193,16 @@ test("a TV is not signed out as idle; a person is, whatever TVs are set to", asy
     [WARD, false, 401],
   ])) {
     let at = Date.now();
-    const { call } = client(fakeStore(access, { tvSignIn }).store, { actor: randomUUID(), now: () => at });
+    const { store, viewerOptions } = fakeStore(access, { tvSignIn });
+    const { call } = client(store, { actor: randomUUID(), now: () => at });
     assert.equal((await call("/v1/workspace")).status, 200);
     at += 31 * 60_000;
     assert.equal((await call("/v1/workspace")).status, status, JSON.stringify([access.scope.kind, tvSignIn]));
+    // A person's refused idle sign-in never counts as using the role: not looked up, or marked for a
+    // TV only. A TV's own use is never timed, so it counts as usual.
+    assert.equal(viewerOptions[0].touch, undefined);
+    assert.equal(viewerOptions[1]?.touch, tvSignIn && access === WARD ? "tv" : undefined);
+    assert.equal(viewerOptions.length, tvSignIn ? 2 : 1);
   }
 });
 
