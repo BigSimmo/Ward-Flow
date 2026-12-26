@@ -70,7 +70,7 @@ export function DiversionDestinationEdit({
   const recorded = diversion.newDestination;
   if (!open) {
     return (
-      <span>
+      <div className={styles.open}>
         <Button
           size="sm"
           variant="sec"
@@ -79,7 +79,7 @@ export function DiversionDestinationEdit({
         >
           {recorded === undefined ? "Add destination" : "Change destination"}
         </Button>
-      </span>
+      </div>
     );
   }
   return (

@@ -62,3 +62,8 @@
   color: var(--wf-ink-1);
   font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
 }
+
+/* The Add destination button, kept clear of the lines above and below it. */
+.open {
+  margin-block: var(--wf-s-2);
+}

@@ -425,7 +425,7 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
       {transport.diversion ? (
         <p className={styles.diverted} data-testid={`ward-officer-diverted-${movement.id}`}>
           <StatusGlyph tone="warning" size={9} />
-          Diverted — {transport.diversion.reason}. Where they are: {transport.diversion.place}.{" "}
+          Diverted: {transport.diversion.reason}. Where they are: {transport.diversion.place}.{" "}
           {newDestinationLine(transport.diversion)}.
         </p>
       ) : null}
