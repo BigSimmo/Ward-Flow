@@ -377,7 +377,7 @@ export function WardSharedAccess({ connection, children }: { connection: WardSha
       sessionOpen
         ? {
             signOut: (reason) => latest.current.signOut(reason),
-            logRecordView: (patientId, surface) => latest.current.logRecordView?.(patientId, surface),
+            logRecordView: (...view) => latest.current.logRecordView?.(...view),
             accountEmail,
             switchRole: canSwitchRole ? () => latest.current.switchRole?.() : undefined,
           }
