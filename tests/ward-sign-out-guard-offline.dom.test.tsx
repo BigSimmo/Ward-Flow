@@ -2,10 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useWardShared } from "../src/components/ward-management/ward-shared-access";
 import { seedWardFlowStateAt } from "../src/components/ward-management/ward-flow-reducer";
-import {
-  setUnprintedPackWarning,
-  UNPRINTED_PACK_WORDS,
-} from "../src/components/ward-management/reports/unprinted-pack-guard";
+import { setUnprintedPackWarning, UNPRINTED_PACK_WORDS } from "../src/components/ward-management/ward-unprinted-pack";
 import type { WardFlowEvent } from "../src/components/ward-management/ward-flow-events";
 import { SIGNED_OUT_UNCONFIRMED_NOTICE } from "../src/components/ward-management/front-door/front-door-notice";
 

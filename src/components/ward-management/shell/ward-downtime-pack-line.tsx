@@ -15,7 +15,7 @@ import {
 } from "@/components/ward-management/reports/downtime-pack";
 import { useDowntimePackAccess } from "@/components/ward-management/reports/downtime-pack-context";
 import { downtimePackDue, shiftChangeCrossed } from "@/components/ward-management/reports/downtime-pack-schedule";
-import { setUnprintedPackWarning } from "@/components/ward-management/reports/unprinted-pack-guard";
+import { setUnprintedPackWarning } from "@/components/ward-management/ward-unprinted-pack";
 import { useTakeDowntimePack } from "@/components/ward-management/reports/use-take-downtime-pack";
 import { DOWNTIME_PACK_HREF } from "@/components/ward-management/reports/report-routes";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";

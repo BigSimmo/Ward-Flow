@@ -35,7 +35,7 @@ import {
   rememberDowntimePack,
   type DowntimePack,
 } from "@/components/ward-management/reports/downtime-pack";
-import { unprintedPackWarning } from "@/components/ward-management/reports/unprinted-pack-guard";
+import { unprintedPackWarning } from "@/components/ward-management/ward-unprinted-pack";
 import { DowntimePackScreen } from "@/components/ward-management/reports/downtime-pack-screen";
 import { WardAccessScope } from "@/components/ward-management/shell/ward-access";
 import { resetWardAccessStoreForTests } from "@/components/ward-management/shell/ward-access-store";

@@ -6,10 +6,7 @@ import Link from "next/link";
 import { ArrowRight, Lock } from "lucide-react";
 
 import { Button } from "@/components/wf";
-import {
-  UNPRINTED_PACK_WORDS,
-  useUnprintedPackWarning,
-} from "@/components/ward-management/reports/unprinted-pack-guard";
+import { UNPRINTED_PACK_WORDS, useUnprintedPackWarning } from "@/components/ward-management/ward-unprinted-pack";
 import { DOWNTIME_PACK_HREF } from "@/components/ward-management/reports/report-routes";
 
 import styles from "./lock-cards.module.css";

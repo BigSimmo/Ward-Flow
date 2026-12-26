@@ -3398,6 +3398,24 @@ export function runDueAtSweep(supplyDueAt: boolean, codes: readonly string[]): v
       `RECORD_PATIENT_UMRN for Form ${code} was refused: ${umrnAdded.rejections.at(-1)?.reason}`,
     ).toEqual([]);
     accepted.add("RECORD_PATIENT_UMRN");
+    // R2-14-6 (26 Dec 2026): the same person's UMRN corrected by the coordinator.
+    const corrected = umrnAdded.patients.at(-1)!;
+    const identityCorrected = wardFlowReducer(umrnAdded, {
+      type: "CORRECT_PATIENT_IDENTITY",
+      role: "coordinator",
+      now: NOW_ANCHOR,
+      patientId: corrected.id,
+      umrn: "UM900003",
+      givenName: corrected.givenName,
+      familyName: corrected.familyName,
+      dateOfBirth: corrected.dateOfBirth,
+    });
+    expect(
+      identityCorrected.rejections,
+      `CORRECT_PATIENT_IDENTITY for Form ${code} was refused: ${identityCorrected.rejections.at(-1)?.reason}`,
+    ).toEqual([]);
+    accepted.add("CORRECT_PATIENT_IDENTITY");
+    offenders.push(...offendingFormsIn(identityCorrected, `CORRECT_PATIENT_IDENTITY(${code})`));
     offenders.push(...offendingFormsIn(umrnAdded, `RECORD_PATIENT_UMRN(${code})`));
     const readyForHandover = wardFlowReducer(cadAdded, {
       type: "HANDOVER_READY",

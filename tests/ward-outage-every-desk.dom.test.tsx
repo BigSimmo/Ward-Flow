@@ -14,7 +14,7 @@ vi.mock("@/components/ward-management/ward-role-gate", async (original) => ({
 }));
 
 import { IdleWarningSheet } from "@/components/ward-management/front-door/lock-cards";
-import { setUnprintedPackWarning } from "@/components/ward-management/reports/unprinted-pack-guard";
+import { setUnprintedPackWarning } from "@/components/ward-management/ward-unprinted-pack";
 import { WardOfflineBanner } from "@/components/ward-management/shell/ward-offline-banner";
 import { WardOutageRecordedLine } from "@/components/ward-management/shell/ward-outage-recorded-line";
 import { WardSharedSaveContext } from "@/components/ward-management/shell/ward-shared-save-context";
