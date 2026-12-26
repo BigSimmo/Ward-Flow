@@ -25,10 +25,16 @@ export type PlannedAdmissionDraft = {
   /** Blank ("") until chosen: a new booking opens with no reason, ward or legal status picked. */
   reason: PlannedAdmissionReason | "";
   unitId: string;
-  /** Days from today. Negative only when an overdue booking is being changed. */
-  dayOffset: number;
+  /**
+   * Days from today; "" until chosen and "unknown" for "Not known yet" (D-701). Negative only when an
+   * overdue booking is being changed.
+   */
+  dayOffset: number | "unknown" | "";
   time: string;
+  /** D-701: "Not known yet" is ticked; an unknown day leaves the time unknown too. */
+  timeNotKnown: boolean;
   stayDays: string;
+  stayNotKnown: boolean;
   legalStatus: LegalStatus | "";
   /** Recorded for an initials-only booking; derived from the record for a linked patient. */
   ageBand: Cohort;
@@ -84,28 +90,46 @@ export function parseClockInput(value: string): number | null {
  * The day options: today and the window ahead, plus the booking's own past day when an overdue
  * booking is changed, so opening and saving it never moves the arrival to today.
  */
-export function plannedDayOffsets(currentOffset: number): number[] {
+export function plannedDayOffsets(currentOffset: PlannedAdmissionDraft["dayOffset"]): number[] {
   const window = Array.from({ length: PLANNED_ADMISSION_WINDOW_DAYS }, (_, offset) => offset);
-  return currentOffset < 0 ? [currentOffset, ...window] : window;
+  return typeof currentOffset === "number" && currentOffset < 0 ? [currentOffset, ...window] : window;
 }
 
 export type DraftTiming =
-  { ok: true; expectedArrivalAt: Instant; expectedStayDays: number } | { ok: false; refusal: string };
+  | {
+      ok: true;
+      expectedArrivalAt: Instant | null;
+      arrivalTimeNotKnown?: true;
+      expectedStayDays: number | null;
+    }
+  | { ok: false; refusal: string };
+
+/** Which of day, time and stay is still unanswered: each needs a value or "Not known yet" (D-701). */
+export function draftTimingMissing(draft: PlannedAdmissionDraft): string | undefined {
+  if (draft.dayOffset === "") return "Choose a day first";
+  if (draft.dayOffset !== "unknown" && !draft.timeNotKnown && draft.time === "") return "Enter an arrival time first";
+  if (!draft.stayNotKnown && draft.stayDays.trim() === "") return "Enter an expected stay first";
+  return undefined;
+}
 
 /** The arrival instant and stay the draft names, or the sentence that says what to fix. */
 export function draftTiming(draft: PlannedAdmissionDraft, now: Instant): DraftTiming {
-  const minute = parseClockInput(draft.time);
+  if (draft.dayOffset === "") return { ok: false, refusal: "Choose a day first" };
+  const timeNotKnown = draft.dayOffset === "unknown" || draft.timeNotKnown;
+  const minute = timeNotKnown ? 0 : parseClockInput(draft.time);
   if (minute === null) return { ok: false, refusal: "Enter the arrival time as hh:mm." };
   const stay = /^\d+$/.test(draft.stayDays.trim()) ? Number(draft.stayDays.trim()) : Number.NaN;
-  if (!isPlannedAdmissionStayDays(stay))
+  if (!draft.stayNotKnown && !isPlannedAdmissionStayDays(stay))
     return {
       ok: false,
       refusal: `Enter the expected stay as a whole number of days from 1 to ${PLANNED_ADMISSION_MAX_STAY_DAYS}.`,
     };
   return {
     ok: true,
-    expectedArrivalAt: (dayOf(now) + draft.dayOffset) * MINUTES_PER_DAY + minute,
-    expectedStayDays: stay,
+    expectedArrivalAt:
+      typeof draft.dayOffset === "number" ? (dayOf(now) + draft.dayOffset) * MINUTES_PER_DAY + minute : null,
+    ...(typeof draft.dayOffset === "number" && timeNotKnown ? { arrivalTimeNotKnown: true as const } : {}),
+    expectedStayDays: draft.stayNotKnown ? null : stay,
   };
 }
 

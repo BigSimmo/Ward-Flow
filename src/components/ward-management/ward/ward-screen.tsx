@@ -1,6 +1,7 @@
 "use client";
 
 import { Bell, FileText, Ellipsis, Printer, Send } from "lucide-react";
+import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
@@ -2007,7 +2008,8 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       {bedCountsStale ? " " : null}
       {/* Walk-through WT-18: "Capacity", so it does not read as the morning bed numbers being confirmed. */}
       {unit.allocatable.source === "ward" ? "Capacity confirmed" : "Last capacity figure"}{" "}
-      {formatInstant(unit.allocatable.confirmedAt)} · {ageText(unit.allocatable.confirmedAt, now)}
+      {formatInstant(unit.allocatable.confirmedAt)}
+      {confirmedByText(unit)} · {ageText(unit.allocatable.confirmedAt, now)}
       {/* Batch 4 item 24 (D-142): the outage pack's time, after the capacity time (it left the hero band). */}
       <WardPackPrintedLine unitId={unit.id} now={now} lead=" · " />
     </span>
@@ -2451,7 +2453,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
               handoverHref={handoverHref}
               capacityLine={
                 unit.allocatable.confirmedAt >= currentShiftStartInstant(now)
-                  ? `Confirmed ${formatInstantWithDay(unit.allocatable.confirmedAt, now)}`
+                  ? `Confirmed ${formatInstantWithDay(unit.allocatable.confirmedAt, now)}${confirmedByText(unit)}`
                   : "Not confirmed this shift"
               }
               capacityDone={unit.allocatable.confirmedAt >= currentShiftStartInstant(now)}

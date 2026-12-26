@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { WardUnresolvedBody } from "@/components/ward-management/ward-unresolved-body";
 import {
@@ -1616,8 +1617,9 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                         </button>
                       </div>
                       <p className={styles.capacityConfirmed} data-testid="ward-capacity-checked">
-                        Checked {formatInstant(unit.allocatable.confirmedAt)} ·{" "}
-                        {Math.max(0, Math.floor(now - unit.allocatable.confirmedAt))} min ago. Changes {unit.name} only.
+                        Checked {formatInstant(unit.allocatable.confirmedAt)}
+                        {confirmedByText(unit)} · {Math.max(0, Math.floor(now - unit.allocatable.confirmedAt))} min ago.
+                        Changes {unit.name} only.
                       </p>
                       {capacitySave?.unitId === unitId ? (
                         <p className={styles.capacityConfirmed} role="status" data-testid="ward-capacity-save-status">

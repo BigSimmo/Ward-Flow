@@ -32,10 +32,11 @@ const seededGroups = groupBedMapWardsByService(seededWards);
 
 /** The three fields of the page model that `BedMapCards` reads, built from the given state. */
 function mapModel(state: MapState): CapacityModel {
-  const model: Pick<CapacityModel, "mapGroups" | "networkRows" | "now"> = {
+  const model: Pick<CapacityModel, "mapGroups" | "networkRows" | "notLoaded" | "now"> = {
     mapGroups: groupBedMapWardsByService(
       bedMapWards(state.units, [...state.bedReleases], state.admissions, state.leaveBeds),
     ),
+    notLoaded: [],
     networkRows: networkWardRows(state.units, NOW_ANCHOR, state.bedReleases, state.admissions, state.leaveBeds),
     now: NOW_ANCHOR,
   };

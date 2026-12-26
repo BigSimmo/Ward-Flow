@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
 import { Button, Card, CardHead, FilterChip, Segmented, durMinutes, useIsPhone } from "@/components/wf";
+import { wardsUnknownText } from "@/components/ward-management/ward-not-loaded";
 import {
   BedSquares,
   BedSquaresKey,
@@ -25,6 +26,7 @@ import type { BedMapWard } from "./bed-map";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { openStaffRequests } from "@/components/ward-management/staffing/staff-requests";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
+import { unitHealthService } from "@/components/ward-management/ward-service-scope";
 import type { CapacityModel } from "./capacity-model";
 import { UNCHANGED_SHIFTS_LISTED, type CountedFigure } from "./shift-confirmations";
 import { heldUpByTomorrow } from "./capacity-held-up-rail";
@@ -320,6 +322,19 @@ export function BedMapCards({
           />
         ) : null}
       </div>
+      {/* BL-23 (D-715): a ward that did not load is listed as unknown, in Cards and in Table. */}
+      {model.notLoaded.length > 0 ? (
+        <div className={styles.mapBody}>
+          {model.notLoaded.map((unit) => (
+            <p key={unit.id} className={styles.mapEmpty} data-testid="capacity-map-ward-unknown">
+              <b>
+                <SpelledCodes text={unit.name} />
+              </b>{" "}
+              · Beds unknown, this ward did not load.
+            </p>
+          ))}
+        </div>
+      ) : null}
       {asTable ? <CapacityWardTable wards={mapGroups.flatMap((group) => group.wards)} extras={extras} /> : null}
       <div className={styles.mapBody} hidden={asTable}>
         {mapGroups.map((group) => {
@@ -331,6 +346,9 @@ export function BedMapCards({
           const beds = group.wards.reduce((sum, ward) => sum + ward.unit.beds, 0);
           const inUse = group.wards.reduce((sum, ward) => sum + ward.occupied + ward.pulled, 0);
           const isOpen = isGroupOpen(group.service);
+          const unknownWards = wardsUnknownText(
+            model.notLoaded.filter((unit) => unitHealthService(unit) === group.service).length,
+          );
           const panelId = `capacity-map-${group.service.replace(/\W+/g, "-").toLowerCase()}`;
           return (
             <section
@@ -362,7 +380,7 @@ export function BedMapCards({
                   </span>
                   <span className={styles.mapGroupFigures}>
                     <b>{ready}</b> ready · <b>{beds ? Math.round((inUse / beds) * 100) : 0}%</b> in use · {closed}{" "}
-                    closed
+                    closed{unknownWards ? ` · ${unknownWards}` : ""}
                   </span>
                 </button>
               </h3>
@@ -396,7 +414,11 @@ export function BedMapCards({
         {model.site
           ? null
           : model.mapGroups
-              .filter((group) => group.wards.length === 0)
+              .filter(
+                (group) =>
+                  group.wards.length === 0 &&
+                  !model.notLoaded.some((unit) => unitHealthService(unit) === group.service),
+              )
               .map((group) => (
                 <p key={group.service} className={styles.mapEmpty}>
                   <SpelledCodes text={`${group.service} has no inpatient unit reporting to this board.`} />

@@ -1,3 +1,4 @@
+import { wardsUnknownText } from "@/components/ward-management/ward-not-loaded";
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import { HOME_REGION_NOT_RECORDED } from "@/components/ward-management/ward-model";
@@ -256,7 +257,13 @@ export function deriveCommandActivity(input: CommandActivityInput): CommandActiv
         { label: "Open movements", value: String(openMovements) },
         counts.capacity?.unknown === true
           ? { label: "Beds ready", value: "Unknown", tone: "warning" }
-          : { label: "Beds ready", value: String(bedsReady), tone: bedsReady > 0 ? "good" : "warning" },
+          : {
+              label: counts.capacity?.wardsUnknown
+                ? `Beds ready, ${wardsUnknownText(counts.capacity.wardsUnknown)}`
+                : "Beds ready",
+              value: String(bedsReady),
+              tone: bedsReady > 0 ? "good" : "warning",
+            },
         { label: "Queued referrals", value: String(queuedReferrals), tone: queuedReferrals > 0 ? "warning" : "good" },
         { label: "Urgent delays", value: String(urgentDelays), tone: urgentDelays > 0 ? "danger" : "good" },
       ],

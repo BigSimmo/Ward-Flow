@@ -961,8 +961,10 @@ const plannedAdmission = z
     sex: z.enum(RECORDED_SEXES),
     // Gender (9 Oct 2026) is optional: a v7 save made before bookings kept it has none.
     gender: z.optional(z.enum(REFERRAL_GENDERS)),
-    expectedStayDays: z.custom(isPlannedAdmissionStayDays),
-    expectedArrivalAt: finite,
+    // D-701: null is "not known yet"; the flag marks a known day with no clock time.
+    expectedStayDays: z.nullable(z.custom(isPlannedAdmissionStayDays)),
+    expectedArrivalAt: nullableFinite,
+    arrivalTimeNotKnown: z.optional(z.literal(true)),
     bookedAt: finite,
     bookedBy: text,
     changedAt: nullableFinite,
@@ -981,6 +983,7 @@ const plannedAdmission = z
     z.refine(
       (row) =>
         (row.patientId === null) !== (row.initials === null) &&
+        !(row.arrivalTimeNotKnown && row.expectedArrivalAt === null) &&
         (row.state === "arrived" || row.admissionId === null) &&
         (row.state === "cancelled") === (row.cancelReason !== null),
     ),

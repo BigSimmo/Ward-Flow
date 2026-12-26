@@ -55,6 +55,12 @@ export function gapRangeWord(gap: number): string {
   return gap === 0 ? "enough" : formatGap(gap);
 }
 
+/** "6 short", "1 spare" or "enough": the short words, where the card or table already says "that fit". */
+export function gapShortWords(gap: number): string {
+  if (gap === 0) return "enough";
+  return gap < 0 ? `${-gap} short` : `${gap} spare`;
+}
+
 export function gapWord(gap: number): { tone: WfTone; text: string } {
   if (gap < 0) return { tone: "warning", text: "short" };
   if (gap === 0) return { tone: "success", text: "Enough" };

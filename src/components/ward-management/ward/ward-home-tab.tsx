@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import { arrivedEvent } from "@/components/ward-management/ward-entered-late";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 
@@ -333,10 +334,7 @@ export function WardHomeTab({
   }, [flowAsked, onPhonePanelChange]);
 
   function runAlert(alert: (typeof liveFormAlerts)[number]) {
-    if (alert.actionTarget === "answer") {
-      focusAwaiting();
-      return;
-    }
+    if (alert.actionTarget === "answer") return focusAwaiting();
     if (alert.actionTarget === "arrival" && alert.movementId) onOpenArrival?.(alert.movementId);
     if (alert.actionTarget === "discharges") onOpenDischarges?.();
   }
@@ -358,7 +356,7 @@ export function WardHomeTab({
       timeLabel: formatInstant(unit.allocatable.confirmedAt),
       title: "Capacity confirmed",
       detail: `${capacity.available} ready now`,
-      status: "Confirmed by ward",
+      status: `Confirmed${confirmedByText(unit)}`,
     });
   }
   logRows.push(...pendingDepartureLogRows(pendingBedReleases, admissions, now));
@@ -769,7 +767,7 @@ export function WardHomeTab({
     doneRows.push({
       key: "capacity",
       title: "Capacity numbers",
-      detail: `Confirmed ${formatInstant(unit.allocatable.confirmedAt)}`,
+      detail: `Confirmed ${formatInstant(unit.allocatable.confirmedAt)}${confirmedByText(unit)}`,
       tone: "success",
     });
   } else {

@@ -5,6 +5,7 @@
 
 import { ChevronLeft } from "lucide-react";
 import type { FormEvent } from "react";
+import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import { shiftEndInstant } from "@/components/ward-management/ward-board-time-features";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { unitCapacity } from "@/components/ward-management/ward-derivations";
@@ -163,7 +164,7 @@ export function WardScreenTabSections({
           staffingFact={`${capacity.available} ready now · last bed count ${formatInstantWithDay(
             unit.allocatable.confirmedAt,
             now,
-          )}${isBedCountStale(unit.allocatable.confirmedAt, now) ? " · count is stale" : ""}`}
+          )}${confirmedByText(unit)}${isBedCountStale(unit.allocatable.confirmedAt, now) ? " · count is stale" : ""}`}
           intakes={intakeDecisions}
           departures={departureDecisions}
           leaves={leaveDecisions}

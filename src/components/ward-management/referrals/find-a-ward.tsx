@@ -26,6 +26,7 @@
 import { useId, useState, type ReactNode } from "react";
 
 import { cx, SearchField, ShowMoreRow, StatusGlyph, EmptyState } from "@/components/wf";
+import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { bedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
@@ -192,7 +193,7 @@ export function FindAWard({
 
   const ageOf = (unit: Unit) =>
     now !== undefined && unit.allocatable
-      ? ` (${bedCountMarker(unit.allocatable.confirmedAt, now).toLowerCase()})`
+      ? ` (${bedCountMarker(unit.allocatable.confirmedAt, now).toLowerCase()}${confirmedByText(unit)})`
       : "";
   const row = ({ unit, fit, reason, ready, stale, unsuitable, noBed, locked }: FindAWardRow) => {
     const checked = chosen.includes(unit.id);

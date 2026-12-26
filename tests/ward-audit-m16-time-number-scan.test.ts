@@ -89,7 +89,7 @@ const ALLOWED: readonly Allowed[] = [
   },
   {
     file: "alerts/alert-detail.tsx",
-    expr: "booking.expectedArrivalAt - booking.bookedAt <= 720",
+    expr: "expectedAt - booking.bookedAt <= 720",
     n: 1,
     why: "drawing: a booking made within 12 h shows on the same track",
   },

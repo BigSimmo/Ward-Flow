@@ -351,6 +351,23 @@ function BedMeetingAgenda() {
   const shownSections = sections
     .map((section) => (actionedOnly ? { ...section, items: section.items.filter(hasOpenAction) } : section))
     .filter((section) => !actionedOnly || section.items.length > 0);
+  const showsClosedReview = closedReview.total > 0 && chips.size === 0 && !grouped;
+  const showsBedRound = listChips.length === 0 && !actionedOnly;
+  // FR-19 (D-712, Josh): the meeting's running order, which is simply the lists below in page order.
+  // Order only: no timer and no time limits.
+  const runningOrder: { id: string; label: string; count?: number }[] = [
+    ...(actionRows.length > 0 ? [{ id: "actions", label: "Actions", count: actionRows.length }] : []),
+    ...shownSections
+      .filter((section) => shows(section.id as ListChip))
+      .map((section) => ({
+        id: section.id,
+        label: SHORT_TITLES[section.id] ?? section.title,
+        count: section.items.length,
+      })),
+    ...(showsClosedReview ? [{ id: closedReview.id, label: "Closed beds", count: closedReview.total }] : []),
+    ...(shows("referrals") ? [{ id: "referrals", label: "Referrals", count: queue.length }] : []),
+    ...(showsBedRound ? [{ id: "bed-round", label: "Bed round" }] : []),
+  ];
   const toggleChip = (id: ListChip) =>
     setChips((current) => {
       const next = new Set(current);
@@ -772,6 +789,24 @@ function BedMeetingAgenda() {
         </Card>
       ) : null}
 
+      {runningOrder.length > 1 && !run?.finished ? (
+        <nav className={styles.runningOrder} aria-label="Running order" data-testid="bed-meeting-running-order">
+          <span className={styles.sinceLabel} aria-hidden="true">
+            Running order
+          </span>
+          <ol>
+            {runningOrder.map((step, index) => (
+              <li key={step.id}>
+                <a href={`#agenda-${step.id}`}>
+                  <span className={styles.orderNumber}>{index + 1}</span> {step.label}
+                  {step.count === undefined ? null : <span className={styles.orderCount}> {step.count}</span>}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      ) : null}
+
       {/* With nothing waiting, the actions are one quiet line under the hero, not an
           empty card (no empty panels). The line stays where focus lands when the last one closes. */}
       {actionRows.length === 0 ? (
@@ -851,7 +886,7 @@ function BedMeetingAgenda() {
             </AgendaList>
           ) : null,
         )}
-        {closedReview.total > 0 && chips.size === 0 && !grouped ? (
+        {showsClosedReview ? (
           <AgendaList id={closedReview.id} title={closedReview.title} count={closedReview.total}>
             {(limit) =>
               closedReview.items.slice(0, limit).map((item) => (
@@ -935,7 +970,7 @@ function BedMeetingAgenda() {
           </AgendaList>
         ) : null}
         {/* Batch 3 item 12: each ward's bed round answer, in the fixed ward order (D-126). */}
-        {listChips.length === 0 && !actionedOnly ? <BedRoundAnswersCard service={service} /> : null}
+        {showsBedRound ? <BedRoundAnswersCard service={service} /> : null}
       </div>
       <WardPrototypeFooter testId="ward-bed-meeting-agenda-governance" />
     </main>

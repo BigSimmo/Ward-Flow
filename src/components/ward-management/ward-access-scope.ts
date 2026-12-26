@@ -765,6 +765,7 @@ export function countsOnlyPlannedAdmission(booking: PlannedAdmission): PlannedAd
       "reason",
       "unitId",
       "expectedArrivalAt",
+      "arrivalTimeNotKnown",
       "expectedStayDays",
       "legalStatus",
       "ageBand",

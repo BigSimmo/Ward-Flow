@@ -8,6 +8,9 @@ import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import {
   PLANNED_ADMISSION_REASON_LABELS,
   plannedAdmissionIsOverdue,
+  plannedArrivalExactAt,
+  plannedArrivalText,
+  plannedStayText,
   type PlannedAdmission,
 } from "@/components/ward-management/ward-admissions";
 import {
@@ -29,9 +32,17 @@ import { plannedAdmissionAgenda } from "./planned-admissions";
 import { useStepDownRefer } from "./step-down-board";
 import styles from "./capacity-page.module.css";
 
-type Lane = "today" | "tomorrow" | "later" | "stepDown";
+type Lane = "today" | "tomorrow" | "later" | "noDay" | "stepDown";
 type Shown = { kind: "planned"; id: string } | { kind: "stepDown"; id: string } | null;
 type Mark = { id: string; tone: WfTone };
+
+const NO_DAY_TITLE = "Day not known yet";
+
+/** "Next at 10:00 am", or "Time not known yet" when the first booking has a day and no time (D-701). */
+function firstWords(lead: string, planned: PlannedAdmission, clock: (at: Instant) => string): string {
+  const exactAt = plannedArrivalExactAt(planned);
+  return exactAt === null ? "Time not known yet" : `${lead} ${clock(exactAt)}`;
+}
 
 /** The most marks a lane draws before it says "+N". */
 const LANE_MARKS = 10;
@@ -72,7 +83,7 @@ export function ComingIn({
   const [lane, setLane] = useState<Lane | null>(null);
   const [shown, setShown] = useState<Shown>(null);
   const people = agenda.length + stepDowns.length;
-  const next = agenda.find((planned) => planned.expectedArrivalAt >= now);
+  const next = agenda.find((planned) => (plannedArrivalExactAt(planned) ?? -1) >= now);
 
   return (
     <PlannedAdmissionsPanel
@@ -88,7 +99,7 @@ export function ComingIn({
             {people === 0
               ? "Nobody booked in or marked for step down"
               : `${people} ${people === 1 ? "person" : "people"} booked in or marked for step down`}
-            {next ? ` · next arrival ${formatInstantWithDay(next.expectedArrivalAt, now)}` : ""}
+            {next ? ` · next arrival ${plannedArrivalText(next, now)}` : ""}
             {networkWide ? " · Network-wide" : ""}
           </p>
         </div>
@@ -141,6 +152,7 @@ function PlannedMovesBody({
   const today = dayOf(now);
   // Every booking lands in a lane: the form books up to 14 days ahead, so "Later" has no end.
   const laneOf = (planned: PlannedAdmission): Lane => {
+    if (planned.expectedArrivalAt === null) return "noDay";
     const days = dayOf(planned.expectedArrivalAt) - today;
     if (days <= 0) return "today";
     if (days === 1) return "tomorrow";
@@ -150,6 +162,8 @@ function PlannedMovesBody({
     today: api.agenda.filter((planned) => laneOf(planned) === "today"),
     tomorrow: api.agenda.filter((planned) => laneOf(planned) === "tomorrow"),
     later: api.agenda.filter((planned) => laneOf(planned) === "later"),
+    // D-701: booked with no arrival day yet. Its lane shows only when somebody is in it.
+    noDay: api.agenda.filter((planned) => laneOf(planned) === "noDay"),
   };
   const rowOf = (unitId: string) => wardRows.find((row) => row.unit.id === unitId);
   // The ready figure never drops for a bed being cleaned (owner, 1 Sep 2026), so it says how many are.
@@ -158,9 +172,10 @@ function PlannedMovesBody({
   /** Where a booking stands: not arrived, a bed ready on its ward, or none ready yet. */
   const plannedState = (planned: PlannedAdmission): { tone: WfTone; words: string } => {
     if (plannedAdmissionIsOverdue(planned, now)) {
+      const exactAt = plannedArrivalExactAt(planned);
       return {
         tone: "warning",
-        words: `Not arrived · ${durMinutes(Math.max(0, now - planned.expectedArrivalAt))} late`,
+        words: exactAt === null ? "Not arrived" : `Not arrived · ${durMinutes(Math.max(0, now - exactAt))} late`,
       };
     }
     const ready = rowOf(planned.unitId)?.ready;
@@ -189,7 +204,7 @@ function PlannedMovesBody({
         overdue > 0
           ? `${overdue} not arrived`
           : byLane.today[0]
-            ? `Next at ${formatInstantWithDay(byLane.today[0].expectedArrivalAt, now)}`
+            ? firstWords("Next at", byLane.today[0], (at) => formatInstantWithDay(at, now))
             : "None booked",
       warn: overdue > 0,
     },
@@ -198,15 +213,26 @@ function PlannedMovesBody({
       label: "Tomorrow",
       count: byLane.tomorrow.length,
       marks: marksOf(byLane.tomorrow),
-      note: byLane.tomorrow[0] ? `First at ${formatInstant(byLane.tomorrow[0].expectedArrivalAt)}` : "None booked",
+      note: byLane.tomorrow[0] ? firstWords("First at", byLane.tomorrow[0], formatInstant) : "None booked",
     },
     {
       id: "later",
       label: "Later",
       count: byLane.later.length,
       marks: marksOf(byLane.later),
-      note: byLane.later[0] ? `Next on ${dayWords(byLane.later[0].expectedArrivalAt)}` : "None booked",
+      note: byLane.later[0] ? `Next on ${dayWords(byLane.later[0].expectedArrivalAt!)}` : "None booked",
     },
+    ...(byLane.noDay.length > 0
+      ? [
+          {
+            id: "noDay" as const,
+            label: NO_DAY_TITLE,
+            count: byLane.noDay.length,
+            marks: marksOf(byLane.noDay),
+            note: "Not in the forecast",
+          },
+        ]
+      : []),
     {
       id: "stepDown",
       label: "Step down",
@@ -220,6 +246,7 @@ function PlannedMovesBody({
     { id: "today", title: "Today" },
     { id: "tomorrow", title: "Tomorrow" },
     { id: "later", title: "Later" },
+    ...(byLane.noDay.length > 0 ? [{ id: "noDay" as const, title: NO_DAY_TITLE }] : []),
     { id: "stepDown", title: "Step down" },
   ];
   const visible = groups.filter((group) => lane === null || lane === group.id);
@@ -328,22 +355,31 @@ function PlannedMovesBody({
                         onClick={() => onShow({ kind: "planned", id: planned.id })}
                       >
                         <span className={cx(styles.pmWhen, state.tone === "warning" && styles.pmWhenLate)}>
-                          <span className={styles.pmWhenTime}>{formatInstant(planned.expectedArrivalAt)}</span>
-                          <span className={styles.pmWhenDay}>
-                            {group.id === "later"
-                              ? dayWords(planned.expectedArrivalAt)
-                              : group.id === "today"
-                                ? dayOf(planned.expectedArrivalAt) < today
+                          {planned.expectedArrivalAt === null ? (
+                            <span className={styles.pmWhenDay}>Not known yet</span>
+                          ) : (
+                            <>
+                              {planned.arrivalTimeNotKnown ? null : (
+                                <span className={styles.pmWhenTime}>{formatInstant(planned.expectedArrivalAt)}</span>
+                              )}
+                              <span className={styles.pmWhenDay}>
+                                {group.id === "later"
                                   ? dayWords(planned.expectedArrivalAt)
-                                  : "Today"
-                                : "Tomorrow"}
-                          </span>
+                                  : group.id === "today"
+                                    ? dayOf(planned.expectedArrivalAt) < today
+                                      ? dayWords(planned.expectedArrivalAt)
+                                      : "Today"
+                                    : "Tomorrow"}
+                              </span>
+                            </>
+                          )}
                         </span>
                         <span className={styles.pmWho}>
                           <span className={styles.pmName}>{api.whoText(planned)}</span>
                           <span className={styles.pmSub}>
                             <SpelledCodes text={PLANNED_ADMISSION_REASON_LABELS[planned.reason]} /> ·{" "}
-                            {planned.expectedStayDays} days · {planned.legalStatus}
+                            {plannedStayText(planned.expectedStayDays)} · {planned.legalStatus}
+                            {planned.arrivalTimeNotKnown ? " · time not known yet" : ""}
                           </span>
                         </span>
                         <span className={styles.pmRoute}>

@@ -140,6 +140,10 @@
 .fitTable td.okInk {
   color: var(--wf-ink-2);
 }
+/* FE-60: a range from short to spare is longer than one figure, so it may take two lines. */
+.fitTable td.fitRange {
+  white-space: normal;
+}
 .fitTable td b {
   color: var(--wf-ink-1);
   font-weight: 600;

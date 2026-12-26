@@ -465,6 +465,7 @@ function scopeToService(
   return {
     ...model,
     networkRows,
+    notLoaded: model.notLoaded.filter((unit) => unitHealthService(unit) === service),
     mapGroups: model.mapGroups.filter((group) => group.service === service),
     wardsToCheck: model.wardsToCheck.filter((row) => ids.has(row.unit.id)),
     confirmations: shiftConfirmations(units, model.now),

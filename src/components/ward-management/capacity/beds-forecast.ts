@@ -12,13 +12,22 @@
 // Aggregate only, like the rest of the Capacity screen: nothing here ranks a ward for a person.
 // A pure function with no React, so the morning bed-meeting sheet can print the same figures.
 import { bedStates, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
-import { bedIsOccupied, type Admission, type PlannedAdmission } from "@/components/ward-management/ward-admissions";
+import {
+  bedIsOccupied,
+  bookingsNotTimedNote,
+  type Admission,
+  type PlannedAdmission,
+} from "@/components/ward-management/ward-admissions";
 import { MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import type { BedRelease, Movement, Unit } from "@/components/ward-management/ward-model";
 import { needsABed, noWardYet } from "@/components/ward-management/figures/bed-demand";
 import { bedsForecastSources, type BedsForecastSources } from "./beds-forecast-sources";
-import { patientsHoldingANamedBed, plannedAdmissionsStillNeedingABed } from "./planned-admissions-reducer";
+import {
+  patientsHoldingANamedBed,
+  plannedAdmissionsNotTimed,
+  plannedAdmissionsStillNeedingABed,
+} from "./planned-admissions-reducer";
 import { forecastReleaseAt } from "../forecast/forecast-release-date";
 import { isExpectedToFree } from "../ward-releases-expected-to-free";
 
@@ -75,6 +84,8 @@ type BedsForecastHorizon = {
    * already counted in `waitingForBed` through an open movement is not counted again.
    */
   plannedAdmissions: number;
+  /** D-701: ids of bookings left out because their arrival day or time is not known yet. */
+  notTimed: string[];
   /** `waitingForBed + plannedAdmissions`: beds the window must find for people known now. */
   bedsNeeded: number;
   /** `readyNow + beingMadeReady + confirmed - bedsNeeded`: only discharges the ward has confirmed. */
@@ -91,6 +102,11 @@ export type BedsForecast = {
   /** Where the next 24 hours' discharges come from, ward by ward, as each ward recorded them. */
   sources: BedsForecastSources;
 };
+
+/** D-701: the bookings any of these windows leaves out, as one sentence, or null. */
+export function horizonsNotTimedNote(horizons: readonly Pick<BedsForecastHorizon, "notTimed">[]): string | null {
+  return bookingsNotTimedNote(new Set(horizons.flatMap((horizon) => horizon.notTimed)).size);
+}
 
 /**
  * What the forecast cannot see, stated beside it every time it is shown.
@@ -156,14 +172,9 @@ export function bedsForecast(
     const heldUp = due.length - clear.length;
     const overdue = clear.length - onTime.length;
     const plannedNotFlagged = plannedDatesNotFlagged(admissions, openUnitIds, flaggedAdmissionIds, until).length;
-    const planned = plannedAdmissionsStillNeedingABed(
-      plannedAdmissions,
-      unitIds,
-      until,
-      waitingMovements,
-      admissions,
-      namedBedHolders,
-    ).length;
+    const bookings = [plannedAdmissions, unitIds, until, waitingMovements, admissions, namedBedHolders] as const;
+    const planned = plannedAdmissionsStillNeedingABed(...bookings).length;
+    const notTimed = plannedAdmissionsNotTimed(...bookings).map((booking) => booking.id);
     const bedsNeeded = waitingForBed + planned;
     const plainLow = readyNow + beingMadeReady + confirmed - bedsNeeded;
     const plainLikely = plainLow + expected;
@@ -184,6 +195,7 @@ export function bedsForecast(
       plannedNotFlagged,
       waitingForBed,
       plannedAdmissions: planned,
+      notTimed,
       bedsNeeded,
       low,
       likely,

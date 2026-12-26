@@ -8,7 +8,10 @@ import type { TvBedCountAge } from "./tv-derivations";
  * Owner ruling 14 Nov 2026 (supersedes P025): every ward shares the one signed bed count time, so the
  * TV says that single time, never a range.
  */
-export function bedCountText({ wards, notConfirmed, oldestAt, staleAfter }: TvBedCountAge, now: number): string {
+export function bedCountText(
+  { wards, notConfirmed, oldestAt, staleAfter, confirmedBy }: TvBedCountAge,
+  now: number,
+): string {
   if (oldestAt === undefined) return "";
   const at = formatInstantWithDay(oldestAt, now);
   const said =
@@ -17,7 +20,7 @@ export function bedCountText({ wards, notConfirmed, oldestAt, staleAfter }: TvBe
         ? `Not confirmed since ${at}`
         : `${notConfirmed} ${notConfirmed === 1 ? "ward" : "wards"} not confirmed since ${at}`
       : wards === 1
-        ? `Confirmed ${at}`
+        ? `Confirmed ${at}${confirmedBy === undefined ? "" : ` · ${confirmedBy}`}`
         : `Oldest count confirmed ${at}`;
   if (staleAfter === undefined) return said;
   return `${said} · late after ${staleAfter} min`;

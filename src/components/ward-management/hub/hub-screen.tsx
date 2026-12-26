@@ -701,6 +701,7 @@ export function HubScreen() {
                     <span className={styles.metaTimestamp}>{formatInstantWithDay(selected.confirmedAt, now)}</span>{" "}
                     <span className={styles.factMuted}>
                       {agoMinutes(now - selected.confirmedAt)} ago
+                      {selected.confirmedByRole ? ` · ${selected.confirmedByRole}` : ""}
                       {selected.stale === true ? ", stale, check with the ward before relying on it" : ""}
                     </span>
                   </dd>

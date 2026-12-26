@@ -12,6 +12,7 @@ import { useUndoableStep } from "../use-undoable-step";
 import { plannedArrivalUndoStep } from "./planned-arrival-undo";
 import {
   Button,
+  Checkbox,
   buttonClass,
   Field,
   Menu,
@@ -31,6 +32,10 @@ import {
   PLANNED_ADMISSION_REASON_LABELS,
   normalisePlannedAdmissionInitials,
   plannedAdmissionIsOverdue,
+  plannedArrivalExactAt,
+  plannedArrivalLabel,
+  plannedArrivalText,
+  plannedStayText,
   type PlannedAdmission,
   type PlannedAdmissionCancelReason,
   type PlannedAdmissionReason,
@@ -40,7 +45,6 @@ import {
   MINUTES_PER_DAY,
   calendarDateOf,
   dayOf,
-  formatInstantWithDay,
   formatRemaining,
   minutesUntil,
   perthCalendarDay,
@@ -85,6 +89,7 @@ import {
   plannedInitialsRefusal,
   clockInputValue,
   draftTiming,
+  draftTimingMissing,
   plannedDayOffsets,
   type PlannedAdmissionDraft,
 } from "./planned-admissions-draft";
@@ -285,8 +290,8 @@ export function PlannedAdmissionsPanel({
     setRefusal(null);
     save.forget();
     setDraft({
-      // WT-13: the patient, reason, ward and legal status open blank and are chosen; the day, time
-      // and stay keep their usual defaults.
+      // WT-13, D-701: the patient, reason, ward, legal status, day, time and stay open blank. Day, time
+      // and stay may be "Not known yet", which is kept and shown as a gap.
       who: bookablePatients.length > 0 ? "patient" : "initials",
       patientId: "",
       initials: "",
@@ -294,9 +299,11 @@ export function PlannedAdmissionsPanel({
       gender: undefined,
       reason: "",
       unitId: "",
-      dayOffset: 1,
-      time: "10:00",
-      stayDays: "7",
+      dayOffset: "",
+      time: "",
+      timeNotKnown: false,
+      stayDays: "",
+      stayNotKnown: false,
       legalStatus: "",
       ageBand: "Adult",
       overrideReason: undefined,
@@ -308,6 +315,7 @@ export function PlannedAdmissionsPanel({
     setFormOpenedAt(now);
     setRefusal(null);
     save.forget();
+    const exactAt = plannedArrivalExactAt(planned);
     setDraft({
       who: planned.patientId ? "patient" : "initials",
       patientId: planned.patientId ?? "",
@@ -317,9 +325,11 @@ export function PlannedAdmissionsPanel({
       reason: planned.reason,
       unitId: planned.unitId,
       // An overdue booking keeps its own past day, so saving another edit never moves it to today.
-      dayOffset: dayOf(planned.expectedArrivalAt) - dayOf(now),
-      time: clockInputValue(planned.expectedArrivalAt),
-      stayDays: String(planned.expectedStayDays),
+      dayOffset: planned.expectedArrivalAt === null ? "unknown" : dayOf(planned.expectedArrivalAt) - dayOf(now),
+      time: exactAt === null ? "" : clockInputValue(exactAt),
+      timeNotKnown: exactAt === null,
+      stayDays: planned.expectedStayDays === null ? "" : String(planned.expectedStayDays),
+      stayNotKnown: planned.expectedStayDays === null,
       legalStatus: planned.legalStatus,
       ageBand: planned.ageBand,
       overrideReason: planned.authorisationOverride?.reason,
@@ -352,7 +362,7 @@ export function PlannedAdmissionsPanel({
       refuse(timing.refusal);
       return;
     }
-    const { expectedArrivalAt, expectedStayDays } = timing;
+    const { expectedArrivalAt, arrivalTimeNotKnown, expectedStayDays } = timing;
     // Today's demo calendar date, which the reducer counts on from to the arrival's date when it
     // checks a linked patient's age group.
     const calendarDate =
@@ -383,7 +393,8 @@ export function PlannedAdmissionsPanel({
         // date; the reducer checks it against the same date. An 18 to 24 year old booked onto a
         // Youth ward keeps Youth, since youth services may take them.
         if (patient && dayZero instanceof Date) {
-          const arrivalDay = calendarDateOf(expectedArrivalAt, dayZero);
+          // D-701: no day yet, so the age group is today's, as the reducer checks it.
+          const arrivalDay = calendarDateOf(expectedArrivalAt ?? now, dayZero);
           const wardCohort = units.find((unit) => unit.id === draft.unitId)?.cohort;
           const recorded = patientCohort(patient.dateOfBirth, arrivalDay);
           // D-181 item 11: a record with no age is never booked as Adult from its date of birth.
@@ -410,6 +421,7 @@ export function PlannedAdmissionsPanel({
             reason,
             unitId: draft.unitId,
             expectedArrivalAt,
+            ...(arrivalTimeNotKnown ? { arrivalTimeNotKnown } : {}),
             expectedStayDays,
             legalStatus,
             ageBand,
@@ -431,6 +443,7 @@ export function PlannedAdmissionsPanel({
             reason,
             unitId: draft.unitId,
             expectedArrivalAt,
+            ...(arrivalTimeNotKnown ? { arrivalTimeNotKnown } : {}),
             expectedStayDays,
             legalStatus,
             ...(calendarDate !== undefined ? { calendarDate } : {}),
@@ -527,12 +540,13 @@ export function PlannedAdmissionsPanel({
             ? "Choose a ward first"
             : draft.legalStatus === ""
               ? "Choose a legal status first"
-              : undefined;
+              : draftTimingMissing(draft);
 
   const draftIdentity =
     role !== "executive" && draft?.who === "patient" && draft.patientId !== ""
       ? patientIdentityLine(patientOf({ patientId: draft.patientId }))
       : undefined;
+  const timeNotKnown = draft?.dayOffset === "unknown" || draft?.timeNotKnown === true;
   const booked = agenda.length;
   const update = (patch: Partial<Draft>) => {
     // WF-07: a prior initials refusal must not stick after the draft changes, or it masks a later
@@ -607,6 +621,8 @@ export function PlannedAdmissionsPanel({
           <ul className={styles.agenda} aria-label="Booked planned admissions">
             {agenda.map((planned) => {
               const overdue = plannedAdmissionIsOverdue(planned, now);
+              const exactAt = plannedArrivalExactAt(planned);
+              const late = exactAt === null ? "" : formatRemaining(minutesUntil(exactAt, now));
               const unit = units.find((candidate) => candidate.id === planned.unitId);
               const service = unit ? unitHealthService(unit) : undefined;
               return (
@@ -617,7 +633,7 @@ export function PlannedAdmissionsPanel({
                 >
                   <span className={styles.when}>
                     {overdue ? <StatusGlyph tone="warning" size={8} /> : null}
-                    <span className={styles.time}>{formatInstantWithDay(planned.expectedArrivalAt, now)}</span>
+                    <span className={styles.time}>{plannedArrivalLabel(planned, now)}</span>
                   </span>
                   <span className={styles.who}>{whoText(planned)}</span>
                   <span className={`${styles.facts} ${redesign.plannedFacts}`}>
@@ -630,19 +646,15 @@ export function PlannedAdmissionsPanel({
                         {")"}
                       </>
                     ) : null}{" "}
-                    · {planned.expectedStayDays}d · {planned.legalStatus}
+                    · {planned.expectedStayDays === null ? plannedStayText(null) : `${planned.expectedStayDays}d`} ·{" "}
+                    {planned.legalStatus}
                     {overdue && !compactActions ? (
-                      <span className={styles.overdue}>
-                        {" "}
-                        · arrival not recorded, {formatRemaining(minutesUntil(planned.expectedArrivalAt, now))}
-                      </span>
+                      <span className={styles.overdue}> · arrival not recorded{late ? `, ${late}` : ""}</span>
                     ) : null}
                     {/* Polish (Josh, 31 Oct 2026): on Capacity the facts are reason, ward, stay and
                         legal status; a late arrival is a small tag under them. */}
                     {overdue && compactActions ? (
-                      <span className={redesign.plannedLate}>
-                        Not arrived · {formatRemaining(minutesUntil(planned.expectedArrivalAt, now))}
-                      </span>
+                      <span className={redesign.plannedLate}>Not arrived{late ? ` · ${late}` : ""}</span>
                     ) : null}
                   </span>
                   {compactActions && (canConvert || canChange || canCancel) ? (
@@ -928,10 +940,15 @@ export function PlannedAdmissionsPanel({
                 <Select
                   value={String(draft.dayOffset)}
                   onChange={(event) => {
-                    update({ dayOffset: Number(event.target.value) });
+                    const { value } = event.target;
+                    update({ dayOffset: value === "unknown" ? value : Number(value) });
                   }}
                   data-testid="ward-planned-day"
                 >
+                  <option value="" disabled>
+                    Choose a day
+                  </option>
+                  <option value="unknown">Not known yet</option>
                   {plannedDayOffsets(draft.dayOffset).map((offset) => (
                     <option key={offset} value={offset}>
                       {dayLabel(offset)}
@@ -939,30 +956,52 @@ export function PlannedAdmissionsPanel({
                   ))}
                 </Select>
               </Field>
-              <Field label="Arrival time" hint="HH:MM or am/pm">
-                <TimeField
-                  value={draft.time}
-                  onValueChange={(time) => {
-                    update({ time });
-                  }}
-                  data-testid="ward-planned-time"
+              <div>
+                <Field label="Arrival time" hint="HH:MM or am/pm">
+                  <TimeField
+                    value={draft.time}
+                    disabled={timeNotKnown}
+                    onValueChange={(time) => {
+                      update({ time });
+                    }}
+                    data-testid="ward-planned-time"
+                  />
+                </Field>
+                <Checkbox
+                  label="Not known yet"
+                  aria-label="Arrival time not known yet"
+                  checked={timeNotKnown}
+                  // With no day there is no time to give, so the box follows the day.
+                  disabled={draft.dayOffset === "unknown"}
+                  onChange={(event) => update({ timeNotKnown: event.target.checked, time: "" })}
+                  data-testid="ward-planned-time-unknown"
                 />
-              </Field>
+              </div>
             </div>
             <div className={styles.pair}>
-              <Field label="Expected stay" hint="days">
-                <TextInput
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={PLANNED_ADMISSION_MAX_STAY_DAYS}
-                  value={draft.stayDays}
-                  onChange={(event) => {
-                    update({ stayDays: event.target.value });
-                  }}
-                  data-testid="ward-planned-stay"
+              <div>
+                <Field label="Expected stay" hint="days">
+                  <TextInput
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={PLANNED_ADMISSION_MAX_STAY_DAYS}
+                    value={draft.stayDays}
+                    disabled={draft.stayNotKnown}
+                    onChange={(event) => {
+                      update({ stayDays: event.target.value });
+                    }}
+                    data-testid="ward-planned-stay"
+                  />
+                </Field>
+                <Checkbox
+                  label="Not known yet"
+                  aria-label="Expected stay not known yet"
+                  checked={draft.stayNotKnown}
+                  onChange={(event) => update({ stayNotKnown: event.target.checked, stayDays: "" })}
+                  data-testid="ward-planned-stay-unknown"
                 />
-              </Field>
+              </div>
               <Field label="Legal status">
                 <Select
                   value={draft.legalStatus}
@@ -1045,8 +1084,7 @@ export function PlannedAdmissionsPanel({
             style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
           >
             <p className={styles.formWho}>
-              {whoText(cancelling)} · {unitName(cancelling.unitId)} ·{" "}
-              {formatInstantWithDay(cancelling.expectedArrivalAt, now)}
+              {whoText(cancelling)} · {unitName(cancelling.unitId)} · {plannedArrivalText(cancelling, now)}
             </p>
             <Field label="Reason">
               <Select

@@ -9,6 +9,7 @@ import {
   applyDraftPatch,
   clockInputValue,
   draftTiming,
+  draftTimingMissing,
   parseClockInput,
   plannedDayOffsets,
   type PlannedAdmissionDraft,
@@ -27,7 +28,9 @@ const DRAFT: PlannedAdmissionDraft = {
   unitId: "fre-adult-open",
   dayOffset: 1,
   time: "09:30",
+  timeNotKnown: false,
   stayDays: "7",
+  stayNotKnown: false,
   legalStatus: "Voluntary",
   ageBand: "Adult",
 };
@@ -73,6 +76,28 @@ describe("draftTiming", () => {
   it("keeps an overdue booking's past day rather than moving it to today", () => {
     const timing = draftTiming({ ...DRAFT, dayOffset: -1 }, NOW);
     expect(timing.ok && timing.expectedArrivalAt).toBe((dayOf(NOW) - 1) * MINUTES_PER_DAY + 9 * 60 + 30);
+  });
+
+  it("sends nothing in place of a day, time or stay that is not known yet (D-701)", () => {
+    expect(draftTiming({ ...DRAFT, dayOffset: "unknown", time: "", stayDays: "", stayNotKnown: true }, NOW)).toEqual({
+      ok: true,
+      expectedArrivalAt: null,
+      expectedStayDays: null,
+    });
+    expect(draftTiming({ ...DRAFT, time: "", timeNotKnown: true }, NOW)).toEqual({
+      ok: true,
+      expectedArrivalAt: (dayOf(NOW) + 1) * MINUTES_PER_DAY,
+      arrivalTimeNotKnown: true,
+      expectedStayDays: 7,
+    });
+  });
+
+  it("asks for each of day, time and stay until it is given or not known yet", () => {
+    const blank = { ...DRAFT, dayOffset: "" as const, time: "", stayDays: "" };
+    expect(draftTimingMissing(blank)).toBe("Choose a day first");
+    expect(draftTimingMissing({ ...blank, dayOffset: 1 })).toBe("Enter an arrival time first");
+    expect(draftTimingMissing({ ...blank, dayOffset: "unknown" })).toBe("Enter an expected stay first");
+    expect(draftTimingMissing({ ...blank, dayOffset: "unknown", stayNotKnown: true })).toBeUndefined();
   });
 
   it("refuses a time that is not hh:mm", () => {

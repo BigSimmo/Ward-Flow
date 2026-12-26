@@ -107,9 +107,7 @@ describe("Coming and going (wave 4)", () => {
     expect(within(part).queryByRole("heading", { name: /Expected to leave/u })).toBeNull();
     expect(part).toHaveTextContent("Bed 07 freed 07:42.");
     expect(part).not.toHaveTextContent("None still due today.");
-    expect(screen.getByTestId("ward-tomorrow-line")).toHaveTextContent(
-      "Tomorrow 1 short · range 1 short to 2 spare · From ward dates",
-    );
+    expect(screen.getByTestId("ward-tomorrow-line")).toHaveTextContent("Tomorrow 1 short to 2 spare · From ward dates");
     expect(within(part).getByRole("button", { name: "All discharges · 11 open" })).toBeInTheDocument();
 
     const pull = within(part).getByRole("button", { name: "Pull the bed Pellingworth, Keira" });

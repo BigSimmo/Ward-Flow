@@ -2655,8 +2655,11 @@ export type WardFlowEvent =
       gender?: ReferralGender;
       reason: PlannedAdmissionReason;
       unitId: string;
-      expectedArrivalAt: Instant;
-      expectedStayDays: number;
+      /** D-701: `null` when the day is not known yet; the start of the day with `arrivalTimeNotKnown`. */
+      expectedArrivalAt: Instant | null;
+      arrivalTimeNotKnown?: true;
+      /** D-701: `null` when the stay is not known yet. */
+      expectedStayDays: number | null;
       legalStatus: LegalStatus;
       /** The age group booked for: from the record for a linked patient, recorded for initials. */
       ageBand: Cohort;
@@ -2688,8 +2691,11 @@ export type WardFlowEvent =
       gender?: ReferralGender;
       reason: PlannedAdmissionReason;
       unitId: string;
-      expectedArrivalAt: Instant;
-      expectedStayDays: number;
+      /** D-701: `null` when the day is not known yet; the start of the day with `arrivalTimeNotKnown`. */
+      expectedArrivalAt: Instant | null;
+      arrivalTimeNotKnown?: true;
+      /** D-701: `null` when the stay is not known yet. */
+      expectedStayDays: number | null;
       legalStatus: LegalStatus;
       /** As on `BOOK_PLANNED_ADMISSION`: required when a linked booking's arrival moves to another day. */
       calendarDate?: string;

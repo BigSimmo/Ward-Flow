@@ -11,6 +11,7 @@ import { PlannedAdmissionsPanel } from "@/components/ward-management/capacity/pl
 import { PLANNED_ADMISSION_REASONS } from "@/components/ward-management/ward-admissions";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { givePlannedBookingWhen } from "./helpers/planned-booking-when";
 
 const UNAUTHORISED = "sjgs-adult-open";
 
@@ -30,6 +31,7 @@ function openInvoluntaryBooking(unitId: string) {
   fireEvent.change(screen.getByTestId("ward-planned-reason"), { target: { value: PLANNED_ADMISSION_REASONS[0] } });
   fireEvent.change(screen.getByTestId("ward-planned-unit"), { target: { value: unitId } });
   fireEvent.change(screen.getByTestId("ward-planned-legal"), { target: { value: "Involuntary inpatient" } });
+  givePlannedBookingWhen();
 }
 
 describe("Audit 24-1 CS2-19: booking form on a ward not authorised for the legal status", () => {

@@ -197,7 +197,7 @@ function AgendaRun({ run, now }: { run: readonly PlannedRow[]; now: Instant }) {
         {run.map((row) => (
           <li key={row.id} className={styles.runRow} data-past={row.past ? "true" : undefined}>
             <time className={styles.time}>
-              {formatInstantWithDay(row.at, now)}
+              {row.when?.(now) ?? formatInstantWithDay(row.at, now)}
               {row.past ? <SrOnly>, past planned time</SrOnly> : null}
             </time>
             <p className={styles.runLine}>
@@ -225,7 +225,7 @@ function AgendaRow({ row, now }: { row: PlannedRow; now: Instant }) {
     <li className={styles.row} data-kind={row.kind} data-past={row.past ? "true" : undefined}>
       {/* The time as recorded; a passed one is in warning ink, said in words to a screen reader. */}
       <time className={styles.time}>
-        {formatInstantWithDay(row.at, now)}
+        {row.when?.(now) ?? formatInstantWithDay(row.at, now)}
         {row.past ? <SrOnly>, past planned time</SrOnly> : null}
       </time>
       <div className={styles.main}>

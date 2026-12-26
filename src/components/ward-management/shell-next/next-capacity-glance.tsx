@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, ChevronLeft, ChevronRight, PhoneOutgoing, X } from "lucide-react";
 
 import { Sheet, durMinutes } from "@/components/wf";
+import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { dayOf, formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
@@ -356,6 +357,7 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
             </b>
             Last confirmed{" "}
             <span className={styles.mono}>{formatInstantWithDay(chase.allocatable.confirmedAt, now)}</span>
+            {confirmedByText(chase)}
             {confirm.waiting.length > 1 ? ` · ${confirm.waiting.length - 1} more` : ""}
           </span>
           <button
