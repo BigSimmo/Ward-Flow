@@ -1,5 +1,7 @@
 "use client";
 
+import type { ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
+import { crewArrivalTime } from "@/components/ward-management/ward-crew-arrival-time";
 import { arrivedEvent } from "@/components/ward-management/ward-entered-late";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 
@@ -1099,13 +1101,13 @@ export function WardHomeTab({
   const routeRole = useRouteRole();
   const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
   const arriveRowMovement = movements.find((item) => item.id === arriveRowId);
-  function recordRowArrival(movement: Movement, happenedAt?: number) {
+  function recordRowArrival(movement: Movement, late: ArrivalTimes) {
     setArriveRowId(null);
     priorRejectionCountRef.current = rejections.length;
     const who = resolvePatientIdentity(movement).displayName;
     runStep(
       // Screens send the route's role; the shell's desk stamp decides (D-222).
-      arrivedEvent({ role: routeRole, now, movementId: movement.id, actingUnitId: unit.id }, happenedAt),
+      arrivedEvent({ role: routeRole, now, movementId: movement.id, actingUnitId: unit.id }, late),
       {
         success: arrivalRecordedWords(who, movement, bedsList ?? []),
         who,
@@ -1798,7 +1800,8 @@ export function WardHomeTab({
           comingFrom={arriveRowMovement ? originPlaceLabel(arriveRowMovement) : undefined}
           onClose={() => setArriveRowId(null)}
           enteredLate
-          onConfirm={(late) => recordRowArrival(arriveRowMovement, late.happenedAt)}
+          crewArrivedAt={crewArrivalTime(arriveRowMovement)}
+          onConfirm={(late) => recordRowArrival(arriveRowMovement, late)}
         />
       ) : null}
 

@@ -429,6 +429,7 @@ const COLLECTION_FIELDS = [
   "arrivalMode",
   "arrivalDetails",
   "arrivalException",
+  "arrivalTimeCheck",
   "medicalClearance",
   "uploadedForms",
 ] as const satisfies readonly (keyof Movement)[];

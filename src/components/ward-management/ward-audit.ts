@@ -39,6 +39,7 @@ import {
   type LegalStatus,
   SUPPORT_SERVICE_TYPES,
   type SupportServiceType,
+  type ArrivalTimeCheck,
 } from "./ward-model";
 import { validateConfiguration, type WardConfiguration } from "./ward-configuration";
 import { SELECTABLE_LEGAL_FORMS, CONTINUATION_LEGAL_FORMS } from "./ward-legal-forms";
@@ -375,7 +376,13 @@ type TypedAuditEvent = AuditBase &
         category: "arrival";
         action: "PATIENT_ARRIVED";
         /** `happenedAt`: D-339 item 3, the typed real time when entered late after an outage. */
-        details: { step: "delivered" | "arrived"; unitId: string | null; happenedAt?: Instant };
+        details: {
+          step: "delivered" | "arrived";
+          unitId: string | null;
+          happenedAt?: Instant;
+          /** R2-7-17: both times and the ward's choice, when the ward was asked. The actor confirmed it. */
+          timeCheck?: Pick<ArrivalTimeCheck, "crewArrivedAt" | "at" | "used">;
+        };
       }
     | {
         category: "configuration";
@@ -1234,6 +1241,7 @@ export function captureAuditEvent(
     }
     case "PATIENT_ARRIVED": {
       const movement = mayResolveSubject ? uniqueRecord(before.movements, event.movementId) : undefined;
+      const check = movement && uniqueRecord(after.movements, movement.id)?.arrivalTimeCheck;
       captured = {
         ...base,
         category: "arrival",
@@ -1242,6 +1250,9 @@ export function captureAuditEvent(
           step: event.role === "officer" ? "delivered" : "arrived",
           unitId: uniqueRecord(before.units, movement?.acceptedUnitId)?.id ?? null,
           ...lateDetail(event),
+          ...(decision.outcome === "accepted" && check
+            ? { timeCheck: { crewArrivedAt: check.crewArrivedAt, at: check.at, used: check.used } }
+            : {}),
         },
       };
       break;

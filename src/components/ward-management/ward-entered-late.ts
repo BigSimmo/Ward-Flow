@@ -108,10 +108,15 @@ export function enteredLateBlock(
   return undefined;
 }
 
-/** D-339 item 3: a "they have arrived" step, with the typed real time when one was given. */
+/** A "they have arrived" step, with the typed outage time (D-339 item 3) or the confirmed one (R2-7-17). */
 export function arrivedEvent(
   base: { role: WardFlowRole; now: Instant; movementId: string; actingUnitId: string },
-  happenedAt?: Instant,
+  { happenedAt, arrivalTime }: { happenedAt?: Instant; arrivalTime?: "crew" | "now" } = {},
 ): Extract<WardFlowEvent, { type: "PATIENT_ARRIVED" }> {
-  return { type: "PATIENT_ARRIVED", ...base, ...(happenedAt === undefined ? {} : { happenedAt }) };
+  return {
+    type: "PATIENT_ARRIVED",
+    ...base,
+    ...(happenedAt === undefined ? {} : { happenedAt }),
+    ...(arrivalTime === undefined ? {} : { arrivalTime }),
+  };
 }

@@ -19,6 +19,7 @@ import {
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import { enteredOfflineNote, type EventLogEntry } from "@/components/ward-management/ward-event-log";
+import { arrivalTimeCheckWords, crewArrivalWords } from "@/components/ward-management/ward-crew-arrival-time";
 import { enteredLateNote, readHappenedAt } from "@/components/ward-management/ward-entered-late";
 import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import {
@@ -531,6 +532,14 @@ function movementRows(movement: Movement, units: readonly Unit[], dayZero: Date,
   if (finite(movement.leftDepartmentAt) !== null) {
     add({ recordedAt: finite(movement.leftDepartmentAt), who: NOT_RECORDED, action: "Left the emergency department" });
   }
+  if (movement.arrivalTimeCheck) {
+    add({
+      recordedAt: finite(movement.arrivalTimeCheck.at),
+      who: whoLabel(movement.arrivalTimeCheck.by),
+      action: arrivalTimeCheckWords(movement.arrivalTimeCheck),
+      after: crewArrivalWords(movement.arrivalTimeCheck.crewArrivedAt, movement.arrivalTimeCheck.at),
+    });
+  }
   if (movement.closure) {
     add({
       recordedAt: finite(movement.closure.at),
@@ -582,7 +591,9 @@ function transportRows(
   });
   // The ward's own arrival also stamps arrivedAt when no officer pressed Delivered; that instant is the
   // closure itself, so only a different instant is the officer's delivery.
-  const officerDelivered = job.arrivedAt !== undefined && job.arrivedAt !== movement.closure?.at;
+  // R2-7-17: the ward is only asked about a crew time, so the delivery is the crew's even when both match.
+  const officerDelivered =
+    job.arrivedAt !== undefined && (movement.arrivalTimeCheck !== undefined || job.arrivedAt !== movement.closure?.at);
   const steps: [string, Instant | undefined][] = [
     ["Transport accepted", job.acceptedAt],
     ["Transport en route", job.enRouteAt],

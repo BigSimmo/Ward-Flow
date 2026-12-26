@@ -81,7 +81,8 @@ import {
 } from "@/components/ward-management/transport/transport-booking-form";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import { patientIdentityLine, resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-identity-dialog";
+import { ArrivalIdentityDialog, type ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
+import { crewArrivalTime } from "@/components/ward-management/ward-crew-arrival-time";
 import { originName, sourceWardName } from "@/components/ward-management/ward-movement-origin";
 import ph from "../referrals/referral-match-phone.module.css";
 import styles from "./patient-transit-operations.module.css";
@@ -241,7 +242,7 @@ export function PatientTransitOperations({
   // time of an arrival done on paper during a recorded outage (D-339 item 3).
   const recordArrival = (
     destinationId: string,
-    extra: { exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason }; happenedAt?: Instant },
+    extra: { exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason } } & ArrivalTimes,
   ) => {
     setArrivalDialog(null);
     noteAttempt();
@@ -1230,6 +1231,7 @@ export function PatientTransitOperations({
                   comingFrom={sourceWardName(movement, admissions, units) ?? originName(movement)}
                   onClose={() => setArrivalDialog(null)}
                   enteredLate
+                  crewArrivedAt={crewArrivalTime(movement)}
                   onConfirm={(late) => recordArrival(destination.id, late)}
                   testId="ward-patient-arrival-identity"
                 />

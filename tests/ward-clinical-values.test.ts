@@ -286,6 +286,11 @@ function typedThresholdsIn(file: string, source: string): string[] {
  */
 const NOT_CLINICAL: ReadonlyArray<{ file: string; name: string; why: string }> = [
   {
+    file: "ward-crew-arrival-time.ts",
+    name: "CREW_ARRIVAL_ASK_MINUTES",
+    why: "how far the crew's recorded arrival and the check-in may differ before the check-in box asks which is right (R2-7-17, 26 Dec 2026; the build's choice for 'a few minutes'); a data-entry question, never a clinical limit",
+  },
+  {
     file: "ward-entered-late.ts",
     name: "ENTERED_LATE_OFFER_MINUTES",
     why: "how long after a recorded outage ends the optional 'happened at' time is still offered (D-339 item 3); a data-entry window, never a clinical limit",
