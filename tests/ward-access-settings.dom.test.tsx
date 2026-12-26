@@ -364,7 +364,7 @@ describe("the Access tab", () => {
     act(() => fireEvent.click(screen.getByTestId("test-advance-clock")));
     expect(screen.getByTestId("ward-access-role-row")).not.toHaveTextContent("used 5 minutes ago");
     const grant = screen.getByTestId("ward-access-grant");
-    fireEvent.change(within(grant).getByLabelText("Account id"), {
+    fireEvent.change(within(grant).getByLabelText("Person"), {
       target: { value: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d" },
     });
     chooseGrant();
@@ -390,7 +390,14 @@ describe("the Access tab", () => {
       setWardAccess({ role: "admin", scope: { kind: "statewide" } });
     });
     const api: SharedAccessApi = {
-      listAccess: vi.fn(async () => ({ memberships: [], requests: [] })),
+      // The person's role has ended, so only the known accounts name them (REG-286).
+      listAccess: vi.fn(async () => ({
+        memberships: [],
+        requests: [],
+        accounts: [
+          { actorId: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", role: "ward", scope: { kind: "ward", unitIds: ["x"] } },
+        ],
+      })),
       listCovers: vi.fn(async () => []),
       listRecordViews: vi.fn(async () => []),
       grantAccess: vi.fn(async () => "step-up" as const),
@@ -403,7 +410,8 @@ describe("the Access tab", () => {
     const reauthenticate = vi.fn(() => new Promise<void>((resolve) => (signedIn = resolve)));
     sharedSettings(api, reauthenticate);
     const grant = await screen.findByTestId("ward-access-grant");
-    fireEvent.change(within(grant).getByLabelText("Account id"), {
+    await within(grant).findByRole("option", { name: /^Account 1a2b3c4d/ });
+    fireEvent.change(within(grant).getByLabelText("Person"), {
       target: { value: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d" },
     });
     chooseGrant();

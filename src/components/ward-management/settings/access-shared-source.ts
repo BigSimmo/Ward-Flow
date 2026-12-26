@@ -20,6 +20,7 @@ import type {
   SharedMembership,
   SharedRecordView,
 } from "@/components/ward-management/ward-shared-client";
+import type { SharedAccessDirectory } from "@/components/ward-management/ward-access-directory";
 import type { SharedAccessApi } from "@/components/ward-management/shell/ward-shared-access-context";
 import { parseStoredAccess, sharedAccessNeedsService } from "@/components/ward-management/shell/ward-access-store";
 import type { StepUpResult } from "@/components/ward-management/shell/ward-step-up";
@@ -124,11 +125,27 @@ const readAccess = (api: SharedAccessApi) => api.listAccess();
 const readCovers = (api: SharedAccessApi) => api.listCovers();
 const readRecordViews = (api: SharedAccessApi) => api.listRecordViews();
 
+export type KnownAccount = { readonly id: string; readonly label: string; readonly access: WardAccess | null };
+
+/** Everyone who can be picked for a role: never yourself, and never an id nobody has signed in with. */
+export function knownAccounts(list: SharedAccessDirectory | null, self: string | null): KnownAccount[] {
+  const found = new Map<string, KnownAccount>();
+  for (const row of [...(list?.memberships ?? []), ...(list?.requests ?? []), ...(list?.accounts ?? [])])
+    if (row.actorId !== self && !found.has(row.actorId))
+      found.set(row.actorId, {
+        id: row.actorId,
+        label: accountLabel(row.actorId, self),
+        access: accessOf(row.role, row.scope),
+      });
+  return [...found.values()].sort((a, b) => a.label.localeCompare(b.label));
+}
+
 /** What `AccessSettings` needs for the admin's lists, from the server. */
 export type SharedAdminSource = {
   readonly memberships: readonly AccessMembership[];
   readonly requests: readonly AccessRequest[];
-  readonly people: null;
+  /** REG-286: the accounts this workspace knows, each with a role it holds, held or asked for. */
+  readonly people: readonly KnownAccount[];
   /** The signed-in account, so the roles list can keep an admin from removing their own admin role. */
   readonly self: string | null;
   readonly problem: string | null;
@@ -153,7 +170,7 @@ export function useSharedAdminSource(
     return {
       memberships: (value?.memberships ?? []).map((row) => sharedMembership(row, at)).filter(present),
       requests: (value?.requests ?? []).map((row) => sharedRequest(row, at)).filter(present),
-      people: null,
+      people: knownAccounts(value, self),
       self,
       problem,
       loading,

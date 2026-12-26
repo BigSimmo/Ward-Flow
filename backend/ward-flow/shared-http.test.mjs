@@ -626,7 +626,11 @@ test("access and break glass routes check their fields and pass the store's answ
   assert.equal((await handler(request("/break-glass", { patientId: "p-1", reason: "handover" }))).status, 200);
   assert.deepEqual(seen, [
     ["list", view],
-    ["grant", view, { actorId: other, role: "ward", scope: grant.scope, expiresAt: new Date(grant.expiresAt) }],
+    [
+      "grant",
+      view,
+      { actorId: other, role: "ward", scope: grant.scope, expiresAt: new Date(grant.expiresAt), knownOnly: true },
+    ],
     ["approve", view, membershipId],
     ["revoke", view, membershipId],
     ["breakGlass", view, "p-1", "handover"],

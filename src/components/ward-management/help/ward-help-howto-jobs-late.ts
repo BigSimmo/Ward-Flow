@@ -418,12 +418,9 @@ export const LATE_JOBS: readonly HowTo[] = [
         body: "Every role has an end date. Fill in the four choices in order.",
       },
       {
-        target: [
-          { sel: '[data-testid="ward-access-grant"] label', text: "Person", up: 2 },
-          { sel: '[data-testid="ward-access-grant"] label', text: "Account id", up: 2 },
-        ],
+        target: [{ sel: '[data-testid="ward-access-grant"] label', text: "Person", up: 2 }],
         title: "Person",
-        body: "Choose the person, or type their account id.",
+        body: "Choose the person. Someone new signs in and asks for access first.",
       },
       {
         target: { sel: '[data-testid="ward-access-grant"] label', text: "Role", up: 2 },

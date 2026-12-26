@@ -1,5 +1,5 @@
 import { timedFetch } from "./ward-slow-connection";
-import { readAccessDirectory } from "./ward-access-directory";
+import { readAccessDirectory, type SharedAccessDirectory } from "./ward-access-directory";
 import { takeRecentUserInput } from "./recent-user-input";
 import { recoverCommandReceipts } from "./ward-command-recovery-run";
 import {
@@ -1545,7 +1545,7 @@ export class SharedWorkspaceClient {
     return typeof value?.error === "string" ? value.error : "The change was not made.";
   }
   /** Roles and open requests inside this access admin's own place. */
-  async listAccess(): Promise<{ memberships: SharedMembership[]; requests: SharedAccessRequest[] }> {
+  async listAccess(): Promise<SharedAccessDirectory> {
     const lifetime = this.roleLifetime;
     return readAccessDirectory(
       (path) => this.request(path),

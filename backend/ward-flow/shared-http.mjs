@@ -812,6 +812,8 @@ export function createSharedHandler({
             role: body.role,
             scope: body.scope,
             expiresAt,
+            // REG-286: only an account the server already knows.
+            knownOnly: true,
           });
         } else if (path === "/v1/workspace/access/cover") {
           if (

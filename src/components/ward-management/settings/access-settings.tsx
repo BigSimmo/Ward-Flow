@@ -96,8 +96,8 @@ export function showsAccessTab(desk: WardAccess): boolean {
 type AccessAdminSource = {
   readonly memberships: readonly AccessMembership[];
   readonly requests: readonly AccessRequest[];
-  /** Who can be picked to grant to. `null` in the shared workspace, where an account id is typed. */
-  readonly people: readonly { readonly id: string; readonly label: string }[] | null;
+  /** Who can be picked to grant to: the demo staff, or the accounts the server knows (REG-286). */
+  readonly people: readonly { readonly id: string; readonly label: string; readonly access?: WardAccess | null }[];
   readonly label: (actorId: string) => string;
   /** The signed-in account. An admin cannot remove their own admin role here. */
   readonly self?: string | null;
@@ -491,21 +491,19 @@ function GrantForm({
       <CardHead title="Give a role" icon={KeyRound} meta="Every role has an end date" />
       <div className={styles.form}>
         <p className={cx(styles.intro, styles.formNote)}>{note}</p>
-        <Field label={source.people ? "Person" : "Account id"}>
-          {source.people ? (
-            <Select value={person} onChange={(event) => setPerson(event.target.value)}>
-              <option value="" disabled>
-                Choose a person
+        <Field label="Person">
+          <Select value={person} onChange={(event) => setPerson(event.target.value)}>
+            <option value="" disabled>
+              {source.loading || source.people.length > 0 ? "Choose a person" : "Nobody has asked for access yet"}
+            </option>
+            {source.people.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.access
+                  ? `${option.label} · ${ACCESS_ROLE_LABELS[option.access.role]}, ${accessPlaceLabel(option.access, units)}`
+                  : option.label}
               </option>
-              {source.people.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </Select>
-          ) : (
-            <TextInput value={person} onChange={(event) => setPerson(event.target.value.trim())} autoComplete="off" />
-          )}
+            ))}
+          </Select>
         </Field>
         <Field label="Role">
           <Select
