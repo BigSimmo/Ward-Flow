@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { wardReferralInboxEntries } from "@/components/ward-management/referrals/referral-inbox";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -60,12 +61,16 @@ describe("waitListAhead", () => {
         },
       ],
     };
-    const entries = wardWaitListEntries(state.movements, [asked], UNIT);
+    const entries = wardWaitListEntries(state.movements, wardReferralInboxEntries([asked], UNIT), UNIT);
     expect(entries.map((entry) => entry.id)).toEqual(["RF-R233", ...listed.map((movement) => movement.id)]);
     expect(waitListAhead(state.movements, UNIT, listed[0]!.id, [asked])).toBe(1);
     const answered = { ...asked, destinations: [{ ...asked.destinations[0]!, state: "accepted" as const }] };
-    expect(wardWaitListEntries(state.movements, [answered], UNIT)).toHaveLength(listed.length);
-    expect(wardWaitListEntries(state.movements, [asked], "another-ward")).toHaveLength(0);
+    expect(wardWaitListEntries(state.movements, wardReferralInboxEntries([answered], UNIT), UNIT)).toHaveLength(
+      listed.length,
+    );
+    expect(
+      wardWaitListEntries(state.movements, wardReferralInboxEntries([asked], "another-ward"), "another-ward"),
+    ).toHaveLength(0);
   });
 
   it("is undefined for someone not on that ward's list", () => {

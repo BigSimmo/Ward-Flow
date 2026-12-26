@@ -21,7 +21,7 @@ export type WardReferralsTabBodyProps = {
 };
 
 export function WardReferralsTabBody({ unit, waiting, bedRequests, namedMovementId }: WardReferralsTabBodyProps) {
-  const { wardReferralInbox, movements, referrals } = useWardFlowSelect("wardReferralInbox", "movements", "referrals");
+  const { wardReferralInbox, movements } = useWardFlowSelect("wardReferralInbox", "movements");
   const entries = wardReferralInbox?.(unit.id) ?? [];
   // Audit three #24 (28 Nov 2026): with nothing waiting, on the wait list or answered for an ED, the
   // tab says so once: one empty state with the ready mark, then "Show N answered" if any.
@@ -29,7 +29,7 @@ export function WardReferralsTabBody({ unit, waiting, bedRequests, namedMovement
     waiting === 0 &&
     bedRequests === 0 &&
     !namedMovementId &&
-    wardWaitListEntries(movements, referrals, unit.id).length === 0 &&
+    wardWaitListEntries(movements, entries, unit.id).length === 0 &&
     wardRecentAnswers(movements, unit.id).length === 0;
   return (
     // Wave 4 (D-191, notes 3 and 6, review FS-12): the mock-up's two parts. The referrals to answer,

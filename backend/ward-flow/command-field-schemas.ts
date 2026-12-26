@@ -305,6 +305,10 @@ export const commandFieldSchemas = {
     admissionId: text,
     actingUnitId: text,
   }),
+  CLOSE_TRANSFER_ARRIVAL_CHECK: z.looseObject({
+    admissionId: text,
+    actingUnitId: text,
+  }),
   MARK_WARD_READY_FOR_NEXT: z.looseObject({
     unitId: text,
     actingUnitId: text.optional(),

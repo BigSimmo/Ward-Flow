@@ -6,7 +6,10 @@ import { BedSingle } from "lucide-react";
 import { Card, CardBody, CardHead } from "@/components/wf";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import {
+  useOptionalCommunityScopedReferrals,
+  useOptionalWardFlowSelect,
+} from "@/components/ward-management/ward-flow-provider";
 import { patientListName } from "@/components/ward-management/ward-patients";
 import styles from "../out-of-area/return-early-alerts.module.css";
 import { catchmentInHospital } from "./catchment-in-hospital";
@@ -17,9 +20,10 @@ import umrnStyles from "./home-team-heads-up.module.css";
 export function CatchmentInHospitalCard({ team, now }: { team: CommunityTeam; now: Instant }) {
   const headingId = useId();
   const nameFor = usePatientNameDisplay();
-  const source = useOptionalWardFlowSelect("admissions", "patients", "referrals");
+  const source = useOptionalWardFlowSelect("admissions", "patients");
+  const referrals = useOptionalCommunityScopedReferrals();
   if (!source) return null;
-  const stays = catchmentInHospital(source, team);
+  const stays = catchmentInHospital({ ...source, referrals }, team);
   if (stays.length === 0) return null;
   return (
     <Card aria-labelledby={headingId} data-testid="ward-community-catchment-in-hospital">

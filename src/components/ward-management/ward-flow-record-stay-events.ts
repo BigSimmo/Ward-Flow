@@ -7,6 +7,7 @@ import { classifyLegalStatus } from "./ward-legal-status";
 import { openRestrictivePracticeRefusal } from "./restrictive-practice/ward-restrictive-practice";
 import { type Admission, isLeavingDestination } from "./ward-admissions";
 import { stayBedKind } from "./ward-bed-numbers";
+import { dischargeStillOpen } from "./ward-discharge-still-open";
 import { leftWardRefusal } from "./ward-left-ward";
 import { reopenedWardArm } from "./referrals/referral-arm-reopen";
 import type { Instant } from "@/components/ward-management/ward-clock";
@@ -58,6 +59,7 @@ type RecordedStayEvent = Extract<
     type:
       | "RECORD_LEAVING"
       | "MARK_TRANSPORT_COLLECTED"
+      | "CLOSE_TRANSFER_ARRIVAL_CHECK"
       | "RECORD_AWAY_AT_EMERGENCY_DEPARTMENT"
       | "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT"
       | "RECORD_STAY_DISCHARGE_BLOCKER"
@@ -265,6 +267,39 @@ export function reduceRecordedStayEvent(
       // The projected discharge record changes too, so its revision moves: a protected-record
       // command carrying the revision from before collection is then refused as stale.
       const next = replaceAdmission(state, admission.id, collected);
+      return {
+        ...next,
+        dischargeRevisions: {
+          ...next.dischargeRevisions,
+          [admission.id]: (state.dischargeRevisions[admission.id] ?? 0) + 1,
+        },
+      };
+    }
+
+    case "CLOSE_TRANSFER_ARRIVAL_CHECK": {
+      // R2-3-6: a person says the missing arrival has been looked into. Nothing else moves.
+      if (finiteInstant(event.now) === null) {
+        decision.reasonCode = "invalid-payload";
+        return reject(state, event, "Clearing a missing arrival needs a finite time");
+      }
+      const admission = findAdmission(state, event.admissionId);
+      if (!admission) return reject(state, event, `no admission found for id ${event.admissionId}`);
+      if (event.actingUnitId !== admission.unitId) {
+        decision.reasonCode = "scope";
+        return reject(
+          state,
+          event,
+          `CLOSE_TRANSFER_ARRIVAL_CHECK was raised acting as unit ${event.actingUnitId} but admission ${admission.id} belongs to unit ${admission.unitId}`,
+        );
+      }
+      if (dischargeStillOpen(admission, state) !== "transfer_arrival")
+        return reject(state, event, `admission ${admission.id} has no missing arrival to clear`);
+      decision.outcome = "accepted";
+      decision.reasonCode = "none";
+      const next = replaceAdmission(state, admission.id, {
+        ...admission,
+        transferArrival: { state: "closed", at: event.now, by: event.role },
+      });
       return {
         ...next,
         dischargeRevisions: {

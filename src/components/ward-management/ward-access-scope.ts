@@ -1,3 +1,4 @@
+import { dischargeStillOpen, withTransferArrivals } from "./ward-discharge-still-open";
 import { registrationIsInScope } from "./ward-patient-registration";
 import { communityDischargeCriteria } from "./ward-discharge-criteria";
 import {
@@ -1283,7 +1284,12 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
     }
     case "ward": {
       admissions = workspace.admissions.filter(
-        (admission) => unitIn(admission.unitId) && (admission.leftAt === null || now - admission.leftAt <= wardWindow),
+        (admission) =>
+          unitIn(admission.unitId) &&
+          (admission.leftAt === null ||
+            now - admission.leftAt <= wardWindow ||
+            // R2-3-5, R2-3-6 (Josh): a named row stays until a person closes it.
+            (admission.patientId !== null && dischargeStillOpen(admission, workspace) !== undefined)),
       );
       const ownAdmissionIds = new Set(admissions.map((admission) => admission.id));
       const sentReferralIds = new Set(
@@ -1603,6 +1609,9 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
     movements = movements.map(edMovementCopy);
     referrals = referrals.map(edReferralCopy);
   }
+
+  // R2-3-6: the receiving ward's stay is not in this copy, so say only that the person arrived.
+  if (!anonymise) admissions = withTransferArrivals(admissions, workspace);
 
   const patientIds = new Set<string>(grantIds);
   for (const movement of movements) if (movement.patientId) patientIds.add(movement.patientId);

@@ -464,6 +464,7 @@ describe("front-door contract — an ED may close to all admissions, never refus
     RECORD_LEAVING: false,
     // Item 18: the end of a wait for transport home. Not a refusal of anyone.
     MARK_TRANSPORT_COLLECTED: false,
+    CLOSE_TRANSFER_ARRIVAL_CHECK: false,
     RECORD_LEFT_DEPARTMENT: false,
     // Item 9: a police or ambulance crew's typed times. Records when a crew waited; refuses nobody.
     RECORD_CREW_TIMES: false,

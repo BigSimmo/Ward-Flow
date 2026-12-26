@@ -9,6 +9,7 @@ import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-managemen
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
+import { wardReferralInboxEntries } from "@/components/ward-management/referrals/referral-inbox";
 import { wardWaitListEntries } from "./ward-wait-list";
 import styles from "./ward-ready-for-next-lines.module.css";
 
@@ -44,7 +45,7 @@ export function WardReadyForNextLines({ now: heldNow }: { now?: Instant } = {}) 
   return (
     <ul className={styles.lines} aria-label="Wards ready for their next patient" data-testid="home-ward-ready-lines">
       {ready.map((unit) => {
-        const first = wardWaitListEntries(movements, referrals, unit.id)[0];
+        const first = wardWaitListEntries(movements, wardReferralInboxEntries(referrals, unit.id), unit.id)[0];
         const who = first ? resolveSubjectPatient(first.movement ?? first.referral, resolverState) : undefined;
         // R2-4-3: the ward says it is ready; its shared bed counts sit beside that, and order nothing.
         const beds = bedStates(unit, admissions, bedReleases, [], holds);

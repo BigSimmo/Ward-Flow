@@ -12,6 +12,10 @@ import { usePatientNameDisplay } from "@/components/ward-management/settings/dis
 import { movementHref, patientHref } from "@/components/ward-management/shell/ward-facade";
 import { useWardRecordActors } from "@/components/ward-management/shell/ward-access";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
+import {
+  wardReferralInboxEntries,
+  type WardReferralInboxEntry,
+} from "@/components/ward-management/referrals/referral-inbox";
 import { isAwaitingAnswer } from "@/components/ward-management/ward-referrals";
 import { waitlistStands } from "@/components/ward-management/ward-waitlist";
 import type { Admission } from "@/components/ward-management/ward-admissions";
@@ -37,15 +41,16 @@ export function wardWaitList(movements: readonly Movement[], unitId: string): Mo
 /** One person on a ward's wait list: a journey, or a referral the ward wait-listed before any journey. */
 export type WaitListEntry =
   | { id: string; since: Instant; movement: Movement; referral?: undefined }
-  | { id: string; since: Instant; movement?: undefined; referral: Referral };
+  | { id: string; since: Instant; movement?: undefined; referral: WardReferralInboxEntry };
 
 /**
  * R2-3-3 (Josh: "A named row stays until a person closes it"): the ward's whole wait list. A referral
- * the ward put on its waiting list joins the journeys, in the same oldest-first order.
+ * the ward put on its waiting list joins the journeys, in the same oldest-first order. `inbox` is
+ * this ward's own referrals (`wardReferralInbox`), never where else a person was referred (FD-23).
  */
 export function wardWaitListEntries(
   movements: readonly Movement[],
-  referrals: readonly Referral[],
+  inbox: readonly WardReferralInboxEntry[],
   unitId: string,
 ): WaitListEntry[] {
   const journeys = wardWaitList(movements, unitId).map((movement): WaitListEntry => ({
@@ -54,19 +59,9 @@ export function wardWaitListEntries(
     movement,
   }));
   const listed = new Set(journeys.map((entry) => entry.movement?.referralId));
-  const asked = referrals.flatMap((referral): WaitListEntry[] => {
-    const arm = referral.destinations.find(
-      ({ destination, waitlistedAt, ...line }) =>
-        destination.kind === "psychiatric_ward" &&
-        destination.unitId === unitId &&
-        waitlistedAt !== undefined &&
-        isAwaitingAnswer(line),
-    );
-    if (!arm || listed.has(referral.id)) return [];
-    // As the referral inbox: a ward asked later waits from when it was asked.
-    const since = arm.addedBy !== undefined && arm.referredAt !== undefined ? arm.referredAt : referral.raisedAt;
-    return [{ id: referral.id, since, referral }];
-  });
+  const asked = inbox
+    .filter((entry) => entry.waitlistedAt !== undefined && isAwaitingAnswer(entry) && !listed.has(entry.id))
+    .map((referral): WaitListEntry => ({ id: referral.id, since: referral.raisedAt, referral }));
   return [...journeys, ...asked].sort((a, b) => a.since - b.since || a.id.localeCompare(b.id));
 }
 
@@ -112,7 +107,9 @@ export function waitListAhead(
   movementId: string,
   referrals: readonly Referral[] = [],
 ): number | undefined {
-  const ahead = wardWaitListEntries(movements, referrals, unitId).findIndex((entry) => entry.id === movementId);
+  const ahead = wardWaitListEntries(movements, wardReferralInboxEntries(referrals, unitId), unitId).findIndex(
+    (entry) => entry.id === movementId,
+  );
   return ahead < 0 ? undefined : ahead;
 }
 
@@ -155,7 +152,10 @@ export function WardWaitList({
   );
   const role = actor?.role === "ward" ? "ward" : "coordinator";
   const { run } = useUndoableStep({ dispatch, rejections, now, routeRole: role });
-  const list = useMemo(() => wardWaitListEntries(movements, referrals, unit.id), [movements, referrals, unit.id]);
+  const list = useMemo(
+    () => wardWaitListEntries(movements, wardReferralInboxEntries(referrals, unit.id), unit.id),
+    [movements, referrals, unit.id],
+  );
   const nextDischarge = nextDischargeWords(admissions, unit.id, now);
   const resolverState = useMemo(() => ({ patients, referrals, movements }), [patients, referrals, movements]);
   const mark = (cancel: boolean) => {

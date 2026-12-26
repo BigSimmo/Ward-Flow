@@ -35,6 +35,7 @@ import type {
   RecordOrderSightedEvent,
   RecordTransportCadEvent,
 } from "./ward-transport-collection-events";
+import type { CloseTransferArrivalCheckEvent } from "./ward-discharge-still-open";
 import type { MarkTransportCollectedEvent } from "./ward-left-ward";
 import type { RecordPatientUmrnEvent } from "./ward-patient-umrn-events";
 import type { ReferralInformationNeed } from "@/components/ward-management/referrals/referral-information-needs";
@@ -1931,6 +1932,7 @@ export type WardFlowEvent =
       bedReadyNow?: true; // Q5 (D-330): "Bed ready now" ticked; the bed skips "Being made ready".
     }
   | MarkTransportCollectedEvent
+  | CloseTransferArrivalCheckEvent
   | {
       /**
        * A WARD SENDS ONE OF ITS OWN OCCUPANTS OUT TO AN EMERGENCY DEPARTMENT, AND KEEPS THE BED.

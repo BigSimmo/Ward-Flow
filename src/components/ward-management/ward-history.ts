@@ -52,6 +52,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   REVIEW_AUDIT_EVENT: { category: "neither", plainWording: "Governance audit review completed" },
   RECORD_LEAVING: { category: "both", plainWording: "Patient departed ward" },
   MARK_TRANSPORT_COLLECTED: { category: "patient", plainWording: "Collected by transport" },
+  CLOSE_TRANSFER_ARRIVAL_CHECK: { category: "patient", plainWording: "No arrival recorded, cleared" },
   RECORD_AWAY_AT_EMERGENCY_DEPARTMENT: {
     category: "patient",
     plainWording: "Patient temporarily away at Emergency Department",

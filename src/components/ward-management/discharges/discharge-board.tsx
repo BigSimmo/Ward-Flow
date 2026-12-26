@@ -310,9 +310,16 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
      the last 7 days, newest first, with where each person went and whether their 7 day follow-up is
      booked. Held up and expected people stay on Now alone, so the two tabs never repeat each other. */
   const recordedSince = now - RECORDED_DAYS * MINUTES_PER_DAY;
+  // R2-3-5, R2-3-6 (Josh): older named rows stay until a person closes them.
+  const inWindow = (record: { leftAt: number | null }) => (record.leftAt ?? 0) >= recordedSince;
   const recorded = visibleRecords
-    .filter((record) => recordStage(record) === "departed" && record.leftAt !== null && record.leftAt >= recordedSince)
+    .filter(
+      (record) =>
+        recordStage(record) === "departed" && record.leftAt !== null && (inWindow(record) || record.stillOpen),
+    )
     .sort((a, b) => (b.leftAt ?? 0) - (a.leftAt ?? 0));
+  const recent = recorded.filter(inWindow);
+  const olderOpen = recorded.length - recent.length;
   const followUpOf = (record: (typeof recorded)[number]) =>
     followUpWithinWindowCheck({
       followUp: record.followUp,
@@ -327,7 +334,8 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   const copyRecorded = () => {
     const text =
       `Recorded discharges, last ${RECORDED_DAYS} days, as of ${formatSheetMoment(now, dayZero)}. ` +
-      `${recorded.length} ${recorded.length === 1 ? "discharge" : "discharges"} recorded, ` +
+      `${recent.length} ${recent.length === 1 ? "discharge" : "discharges"} recorded, ` +
+      (olderOpen > 0 ? `${olderOpen} older still open, ` : "") +
       `${followUpToCheck} ${followUpToCheck === 1 ? "follow-up" : "follow-ups"} to check.`;
     copyTextToClipboard(text).then(
       () => base.setCopyNote("Summary copied."),
@@ -342,6 +350,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
         (value) => value !== "all",
       ),
       recordedDays: RECORDED_DAYS,
+      olderOpen,
       asAt: formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone }),
       at: (instant) => formatSheetMoment(instant, dayZero),
       wardName: (unitId) =>
@@ -744,7 +753,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                   items={[
                     {
                       id: "recorded",
-                      value: recorded.length,
+                      value: recent.length,
                       label: "recorded",
                       testId: "ward-discharge-figure-recorded",
                     },
@@ -1046,7 +1055,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                 {population === "records" && guarded.status === "denied"
                   ? "Unavailable"
                   : population === "records"
-                    ? `Last ${RECORDED_DAYS} days`
+                    ? `Last ${RECORDED_DAYS} days${olderOpen > 0 ? ` · ${olderOpen} older still open` : ""}`
                     : status === "all" && shown === total
                       ? `${toWorkCount} to work${counts.departed > 0 ? ` · ${counts.departed} discharged` : ""}`
                       : `${shown} shown`}
@@ -1055,7 +1064,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
             </header>
             {isPhone ? null : <DischargeFilterCard s={s} bare />}
             {population === "records" && guarded.status === "denied" ? null : (
-              <DischargeGoalNote recorded={recorded} now={now} days={RECORDED_DAYS} />
+              <DischargeGoalNote recorded={recent} now={now} days={RECORDED_DAYS} />
             )}
             <div
               ref={listRef}
@@ -1088,7 +1097,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                   <caption className={pageStyles.localTitle}>
                     {population === "releases"
                       ? "Discharges by bed, held up first. Rows may include identifiers. Completed discharges cover the last 24 hours."
-                      : `Discharges recorded in the last ${RECORDED_DAYS} days, newest first. Rows may include identifiers.`}
+                      : `Discharges recorded in the last ${RECORDED_DAYS} days, and older ones still open, newest first. Rows may include identifiers.`}
                   </caption>
                   {population === "releases" && !isPhone ? (
                     <thead>

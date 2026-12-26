@@ -298,7 +298,8 @@ export function recordedMoment(value: Instant | null, dayZero: Date, options: { 
 export function recordGoingTo(record: DischargeRecord, dayZero: Date, options: { amPm?: boolean } = {}): string {
   const going = LEAVING_DESTINATIONS.find((item) => item.id === record.leavingDestination)?.label ?? "Not recorded";
   const wait = record.waitingForTransport;
-  return wait ? `${going}. Waiting for transport since ${recordedMoment(wait.since, dayZero, options)}.` : going;
+  if (wait) return `${going}. Waiting for transport since ${recordedMoment(wait.since, dayZero, options)}.`;
+  return record.stillOpen === "transfer_arrival" ? `${going}. No arrival recorded.` : going;
 }
 
 /** The calendar day alone ("Fri 9 Oct"), for a release already past its date. */
