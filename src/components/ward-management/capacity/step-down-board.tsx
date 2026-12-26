@@ -153,8 +153,8 @@ export function StepDownRowDetail({
           {row.wards.map((ward) => (
             <li key={ward.unit.id} className={styles.ward}>
               <span>
-                {ward.unit.name}
-                <LocalMark siteCode={ward.unit.siteCode} home={home} />, {ward.readyBeds} ready
+                {ward.unit.name}, {ward.readyBeds} ready
+                <LocalMark siteCode={ward.unit.siteCode} home={home} />
                 {noTravel ? null : <span className={styles.travel}>{travelWords(ward.unit.siteCode)}</span>}
               </span>
               {row.transferMovement ? (

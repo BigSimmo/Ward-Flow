@@ -33,11 +33,7 @@ const rows = deriveStepDownBoard({
   now: NOW_ANCHOR,
 });
 const homeOf = (row: StepDownBoardRow) =>
-  homeCatchment(
-    row.admission.homeRegion ?? undefined,
-    seed.referrals.find((referral) => referral.id === row.admission.referralId),
-    resolveSubjectPatient(row.admission, seed).patient,
-  );
+  homeCatchment(row.admission.homeRegion ?? undefined, undefined, resolveSubjectPatient(row.admission, seed).patient);
 const isLocal = (row: StepDownBoardRow) => row.wards.map((ward) => wardIsLocal(ward.unit.siteCode, homeOf(row)));
 
 function Board({ row }: { row: StepDownBoardRow }) {
