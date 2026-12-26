@@ -142,3 +142,6 @@ export function refusedActionText(attempted: string): string {
   if (!/^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/.test(attempted)) return attempted;
   return capitalised(attempted.toLowerCase().split("_").join(" "));
 }
+
+/** A save that lost to another desk's earlier one: Governance and the Recent list say it the same way (R2-15-05). */
+export const STALE_OUTCOME_LABEL = "Record changed before the request was saved";

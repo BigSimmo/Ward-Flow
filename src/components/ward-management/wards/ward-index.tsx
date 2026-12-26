@@ -57,7 +57,7 @@ import {
   BED_ALERT_THRESHOLD_PERCENT,
   BED_MARKER_TICK_PERCENT,
 } from "@/components/ward-management/shell/ward-service-bed-alerts";
-import { wardBedsInUse } from "@/components/ward-management/ward-occupancy";
+import { IN_USE_NOUN, wardBedsInUse } from "@/components/ward-management/ward-occupancy";
 import { remainingSpeciallingCapacity } from "@/components/ward-management/ward-admissions";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { HealthService, Unit } from "@/components/ward-management/ward-model";
@@ -1304,7 +1304,7 @@ function WardPhoneSheet({
       <WardBedSquares row={row} className={styles.strip} />
       <dl className={styles.phoneSheetFigures}>
         <div>
-          <dt>Occupied</dt>
+          <dt>{IN_USE_NOUN}</dt>
           <dd>{Math.round(row.occupancy * 100)}%</dd>
         </div>
         <div>

@@ -427,7 +427,10 @@ export function DelaysBoard({
   // B4 (Josh, 19 Oct 2026): the 1 hour chip names its noun, beside the 3 hour Form due view.
   const dueSoonLabel = `Form ends within ${windowText(urgentMinutes)}`;
   // Referrals in the Referrals decision queue are not movements yet, so the list only counts them.
-  const queuedReferrals = useMemo(() => queuedReferralCount(allReferrals, scope, units), [allReferrals, scope, units]);
+  const queuedReferrals = useMemo(
+    () => queuedReferralCount(allReferrals, scope, units, wardDesk || accessRole === "bed_manager"),
+    [allReferrals, scope, units, wardDesk, accessRole],
+  );
   const referralsLine = (
     <p className={`${styles.footNote} ${waitingKeys.referralsLine}`} data-testid="delays-referrals-line">
       {/* Role view (nurse in charge): the referrals counted are this ward's own to answer. */}

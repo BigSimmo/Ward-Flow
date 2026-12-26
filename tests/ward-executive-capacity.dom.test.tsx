@@ -85,7 +85,7 @@ describe("Capacity for a signed-in executive (WF-06)", () => {
     expect(screen.getByTestId("ward-capacity-executive-ready")).toHaveTextContent(/Ready/u);
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: /Bed map/u })).toBeInTheDocument();
-    expect(screen.getByTestId("ward-capacity-executive-as-at")).toHaveTextContent(/^As at /u);
+    expect(screen.getByTestId("ward-capacity-executive-as-at")).toHaveTextContent(/^Report taken /u);
     expect(screen.getByTestId("ward-capacity-executive-as-at")).not.toHaveTextContent(/paused/u);
     expect(screen.getByTestId("ward-capacity-executive-footer")).toBeInTheDocument();
     expect(guard.operational).not.toHaveBeenCalled();
@@ -103,11 +103,19 @@ describe("Capacity for a signed-in executive (WF-06)", () => {
     const asAt = screen.getByTestId("ward-capacity-executive-as-at");
     // PR C's time words (C owns time wording): day, year, clock and the clock's zone label. A line, not a pill.
     expect(asAt.tagName).toBe("P");
-    expect(asAt).toHaveTextContent(/^As at \w{3} \d{1,2} \w+ \d{4}, \d\d:\d\d (demo time|AWST) · bed counts only$/u);
+    expect(asAt).toHaveTextContent(
+      /^Report taken \w{3} \d{1,2} \w+ \d{4}, \d\d:\d\d (demo time|AWST) · Oldest count: confirmed .+ · bed counts only$/u,
+    );
+    // REG-282: a ward count past the 1 hour limit says its age on its own card.
+    for (const ward of data.wards.filter((entry) => data.network.asAt.now - entry.confirmedAt > 60))
+      expect(screen.getByTestId(`ward-capacity-executive-ward-${ward.id}`)).toHaveTextContent(/Count .+ old/u);
     // Every service with wards heads its group with its own counts.
     for (const service of data.services.filter((entry) => entry.wards > 0))
       expect(screen.getByTestId(`ward-capacity-executive-service-${service.service}`)).toHaveTextContent(
-        new RegExp(`^${service.beds.ready} ready · .*in use · ${service.beds.closed} closed$`, "u"),
+        new RegExp(
+          `^${service.beds.ready} ready · .*in use · ${service.beds.closed} closed( · ${service.beds.beingMadeReady} being made ready)?$`,
+          "u",
+        ),
       );
     // Every ward has its card on a computer (every service starts open), with its ready figure.
     for (const ward of data.wards)

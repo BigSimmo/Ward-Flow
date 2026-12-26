@@ -32,6 +32,7 @@ import { railEntries } from "@/components/ward-management/shell/ward-rail-entrie
 import { useWardFeatureFlagCheck } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import type { NewMenuKind } from "@/components/ward-management/shell-next/next-new-menu";
+import { updateBedHref } from "@/components/ward-management/shell-next/update-bed-href";
 import { NEW_MENU_ID } from "@/components/ward-management/shell-next/next-new-menu-id";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import { NextPhoneMenu } from "@/components/ward-management/shell-next/next-phone-menu";
@@ -561,13 +562,13 @@ const QUICK_START_WORDS: Record<NewMenuKind, string> = {
   triage: "New triage",
   referral: "New referral",
   delay: "Go to Waiting",
-  bed: "Go to Wards",
+  bed: "Update a bed",
   patient: "Add patient",
 };
 
 /** The words said when a start's page is the one already open (it has nowhere to go). */
 const ALREADY_THERE: Partial<Record<NewMenuKind, string>> = {
-  bed: "You are on Wards. Choose a bed to open or close.",
+  bed: "Choose a ward to open or close a bed.",
   delay: "You are on Waiting. Choose the patient to record a delay.",
 };
 
@@ -582,7 +583,9 @@ function goToStart(router: ReturnType<typeof useRouter>, pathname: string, href:
     router.push(href);
     return;
   }
-  const main = document.getElementById("main-content");
+  // A link to one part of the page goes to that part; without it on screen, to the page's top.
+  const part = href.split("#")[1];
+  const main = (part && document.getElementById(part)) || document.getElementById("main-content");
   if (main) {
     if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
     main.scrollIntoView({ block: "start" });
@@ -628,6 +631,7 @@ function WardBarQuickStartButton({
  */
 function useDeskQuickStarts(): { kinds: NewMenuKind[]; hrefs: Partial<Record<NewMenuKind, string>> } {
   const accessNav = useAccessNavFilter();
+  const canOpen = useCanOpenHref();
   const flagOn = useWardFeatureFlagCheck();
   const byId = new Map(accessNav(railEntries(flagOn)).map((entry) => [entry.id, entry]));
   const { ids } = usePhoneCreateOptions(byId);
@@ -643,7 +647,8 @@ function useDeskQuickStarts(): { kinds: NewMenuKind[]; hrefs: Partial<Record<New
   }
   if (ids.includes("wards") && wards) {
     kinds.push("bed");
-    hrefs.bed = currentUnitId === undefined ? wards.href : unitHref(decodeURIComponent(currentUnitId));
+    hrefs.bed =
+      currentUnitId === undefined ? updateBedHref(canOpen, wards.href) : unitHref(decodeURIComponent(currentUnitId));
   }
   if (ids.includes("add-patient")) {
     kinds.push("patient");

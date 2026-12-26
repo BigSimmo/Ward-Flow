@@ -975,7 +975,9 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
                 Beds nearly full
                 {/* Item 99: with no place at or over the line the chip is hidden (D-438), so on the folded
                     pill the title and arrow stood alone. One quiet word says there is none. */}
-                {overLine.over === 0 ? <span className={railParts.capacityNone}> · none</span> : null}
+                {overLine.over === 0 ? (
+                  <span className={railParts.capacityNone}> · none at {BED_ALERT_THRESHOLD_PERCENT}%</span>
+                ) : null}
               </span>{" "}
               <span className={styles.alertsChip} data-alert={overLine.over > 0 ? "true" : undefined}>
                 {overLine.over > 0 ? <Dot tone="warning" /> : null}
@@ -1098,7 +1100,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
               <div className={styles.alertsDropdownFoot}>
                 <span className={styles.alertsLegend}>
                   <Dot tone="warning" />
-                  At or over {BED_ALERT_THRESHOLD_PERCENT}%
+                  At or over {BED_ALERT_THRESHOLD_PERCENT}% · thin mark at {BED_MARKER_TICK_PERCENT}%, a guide only
                 </span>
                 {capacityOpen ? (
                   <Link

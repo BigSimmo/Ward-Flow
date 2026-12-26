@@ -262,6 +262,12 @@ function BedMeetingSheetView({
               ))}
             </ol>
             <More count={waitingLongest.morePeople} noun="people" />
+            {waitingLongest.arrivalNotRecorded > 0 ? (
+              <p className={styles.note} data-testid="bed-meeting-arrival-not-recorded">
+                {waitingLongest.arrivalNotRecorded}{" "}
+                {waitingLongest.arrivalNotRecorded === 1 ? "person has" : "people have"} no ED arrival time recorded.
+              </p>
+            ) : null}
           </section>
         )}
 

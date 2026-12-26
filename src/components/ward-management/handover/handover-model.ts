@@ -26,7 +26,7 @@ import {
 import { typedClock, type LegalClockFace } from "@/components/ward-management/ward-legal-time-as-typed";
 import { isStoppedTransportAwaitingRelease, transportLeg } from "@/components/ward-management/ward-derivations";
 import type { Patient } from "@/components/ward-management/ward-patients";
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import type {
   BedRelease,
   HealthService,
@@ -894,8 +894,9 @@ export function toHandoverWard(
     empty: unit.empty.value,
     // Audit 6 (Josh, 20 Oct 2026): the one ready figure, leaving out beds pulled for an incoming patient.
     ready: readyBedsNow(unit, admissions, bedReleases, holds),
-    pendingPreparation: bedsPendingPreparation(unit.id, bedReleases),
-    confirmedAt: unit.empty.confirmedAt,
+    pendingPreparation: bedsPendingPreparationToOffer(unit, bedReleases),
+    // REG-42: the bed count every other screen dates, not the physical empty count beside it.
+    confirmedAt: unit.allocatable.confirmedAt,
     staleAfter: CLINICAL_VALUES.bedCountFresh.value,
     // Audit 24-4 NA2-03: the Pulled box Capacity and Home print, never closed beds.
     held: bedStates(unit, admissions, bedReleases, [], holds).pulled,
@@ -927,7 +928,7 @@ export function wardsByService<W extends Pick<HandoverWard, "name" | "service">>
   }));
 }
 
-export const wardIsStale = (ward: HandoverWard, now: Instant) => now - ward.confirmedAt > ward.staleAfter;
+export const wardIsStale = (ward: HandoverWard, now: Instant) => !(now - ward.confirmedAt <= ward.staleAfter);
 
 export type HeldDischarge = {
   admission: Admission;

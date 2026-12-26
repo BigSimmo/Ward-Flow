@@ -354,8 +354,14 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
               <span className={styles.dot} aria-hidden="true" />
               {chase.name}
             </b>
-            Last confirmed{" "}
-            <span className={styles.mono}>{formatInstantWithDay(chase.allocatable.confirmedAt, now)}</span>
+            {Number.isFinite(chase.allocatable.confirmedAt) ? (
+              <>
+                Last confirmed{" "}
+                <span className={styles.mono}>{formatInstantWithDay(chase.allocatable.confirmedAt, now)}</span>
+              </>
+            ) : (
+              "Never confirmed"
+            )}
             {confirm.waiting.length > 1 ? ` · ${confirm.waiting.length - 1} more` : ""}
           </span>
           <button

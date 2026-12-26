@@ -20,6 +20,7 @@ import { CapacityMapFilterFold } from "./capacity-map-filter-fold-lazy";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { isConfirmationFresh } from "./capacity-gap-words";
 import type { NetworkWardRow } from "./capacity-derivations";
+import { NO_BEDS_TEXT, occupancyText } from "@/components/ward-management/statistics/statistics-occupancy";
 import type { BedMapWard } from "./bed-map";
 
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -38,6 +39,7 @@ import {
   wardMatchesBedMapFilters,
   type BedMapFilters,
 } from "./capacity-bed-map-filters";
+import { useBedMapFilters } from "./use-bed-map-filters";
 import styles from "./capacity-page.module.css";
 
 // Area 3 item 17 (mock-up, 26 Nov 2026): Locked ready and Open ready are gone. The hero's bed-type
@@ -207,7 +209,7 @@ export function BedMapCards({
 }) {
   const isPhone = useIsPhone();
   const { networkRows, now } = model;
-  const [filters, setFilters] = useState<BedMapFilters>(NO_BED_MAP_FILTERS);
+  const [filters, setFilters] = useBedMapFilters();
   // C-02 (5 Dec 2026, D-375): All wards' Table view is the bed map's second view, on a tablet or desktop.
   const [view, setView] = useState<"cards" | "table">("cards");
   const asTable = view === "table" && !isPhone;
@@ -329,7 +331,7 @@ export function BedMapCards({
           const ready = groupRows.reduce((sum, row) => sum + row.ready, 0);
           const closed = group.wards.reduce((sum, ward) => sum + ward.closed, 0);
           const beds = group.wards.reduce((sum, ward) => sum + ward.unit.beds, 0);
-          const inUse = group.wards.reduce((sum, ward) => sum + ward.occupied + ward.pulled, 0);
+          const inUse = group.wards.reduce((sum, ward) => sum + ward.inUse, 0);
           const isOpen = isGroupOpen(group.service);
           const panelId = `capacity-map-${group.service.replace(/\W+/g, "-").toLowerCase()}`;
           return (
@@ -361,8 +363,15 @@ export function BedMapCards({
                     {group.wards.length} {group.wards.length === 1 ? "ward" : "wards"}
                   </span>
                   <span className={styles.mapGroupFigures}>
-                    <b>{ready}</b> ready · <b>{beds ? Math.round((inUse / beds) * 100) : 0}%</b> in use · {closed}{" "}
-                    closed
+                    <b>{ready}</b> ready ·{" "}
+                    {beds > 0 ? (
+                      <>
+                        <b>{occupancyText({ beds, inUse })}</b> in use
+                      </>
+                    ) : (
+                      NO_BEDS_TEXT
+                    )}{" "}
+                    · {closed} closed
                   </span>
                 </button>
               </h3>
