@@ -163,7 +163,7 @@ function OpenActivityPanel({
     "dispatch",
   );
   // The same role and place the bar's Activity drawer reads, so the notices are this desk's.
-  const { role, placeId } = useWardNavCounts();
+  const { role, noticePlaces } = useWardNavCounts();
   const derivedActivity = useMemo(
     () =>
       deriveCommandActivity({
@@ -202,9 +202,9 @@ function OpenActivityPanel({
   const deskNotices = useMemo(
     () =>
       notices
-        .filter((notice) => noticeIsForWardChrome(notice, role, placeId, now))
+        .filter((notice) => noticeIsForWardChrome(notice, role, noticePlaces, now))
         .sort((a, b) => b.raisedAt - a.raisedAt),
-    [notices, role, placeId, now],
+    [notices, role, noticePlaces, now],
   );
   const umrnText = useUmrnText();
   const unitName = useMemo(() => new Map(units.map((unit) => [unit.id, unit.name])), [units]);
@@ -228,8 +228,9 @@ function OpenActivityPanel({
     wasOpen.current = open;
   }, [open, initialTab, live.length, capture, unreadCount]);
   const markRead = (noticeId: string) => {
-    // The bar's own notice action: only a person's click marks a notice read.
-    wardRaise(dispatch, role, now)("MARK_NOTICE_READ", { noticeId, actingPlaceId: placeId });
+    // The bar's own notice action: only a person's click marks a notice read, from the place it names.
+    const actingPlaceId = deskNotices.find((notice) => notice.id === noticeId)?.to.placeId;
+    wardRaise(dispatch, role, now)("MARK_NOTICE_READ", { noticeId, actingPlaceId });
   };
   // B3 P170 and audit 0c5yr2: a row is a link only where this desk may open the page it names.
   const canOpenHref = useCanOpenHref();

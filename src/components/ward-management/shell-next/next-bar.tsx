@@ -330,7 +330,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
   // The header is ready: press the panel button a reader tapped while it was still loading.
   useEffect(() => replayEarlyHeaderTap(), []);
 
-  const { role, shellRole, placeId } = useWardNavCounts();
+  const { role, shellRole, noticePlaces } = useWardNavCounts();
   const deskAccess = useEffectiveWardAccess();
   const deskRoleLabel = useDeskRoleLabel(role);
   // Walk C item 5 (F-54/F-65, 13 Nov 2026): the Tools header names the signed-in desk (as the rail
@@ -488,7 +488,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
     () => waitingInEds(movements, now, acceptedReferralsAwaitingPull(referrals, units, movements)),
     [movements, now, referrals, units],
   );
-  const { scopedNotices, unreadNoticeCount } = useWardBarNotices({ role, placeId, now, notices });
+  const { scopedNotices, unreadNoticeCount } = useWardBarNotices({ role, noticePlaces, now, notices });
 
   const navigationPendingRef = useNavigationPendingRef(pathname);
 
