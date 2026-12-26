@@ -358,7 +358,6 @@ export function WardHomeTab({
       timeLabel: formatInstant(unit.allocatable.confirmedAt),
       title: "Capacity confirmed",
       detail: `${capacity.available} ready now`,
-      // FR-17 (D-711): the role that confirmed it, which is not always the ward.
       status: `Confirmed${confirmedByText(unit)}`,
     });
   }

@@ -18,7 +18,6 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
-
 import { hasCommunityEngagement, recordExtrasFor } from "./patient-record-extras";
 import { PatientRecordTabsRow } from "./patient-flight-header";
 import {
