@@ -130,8 +130,6 @@ import { edWaitStart, requestMadeAt } from "@/components/ward-management/ward-sh
 
 const URGENT_FLAG_UNCHOSEN = "Choose why this patient is being flagged urgent first.";
 const CANCEL_TRANSPORT_UNCHOSEN = "Choose why the transport job is being cancelled first.";
-const CANCEL_TRANSPORT_NOT_YOURS =
-  "This ward did not book the job, so ask the bed coordinator or the referring emergency department to cancel it.";
 const WITHDRAW_REASON_UNCHOSEN = "Choose why the acceptance is being withdrawn first.";
 const STEP_BACK_UNCHOSEN = "Choose both the target stage and the reason first.";
 
@@ -1161,7 +1159,7 @@ export function MovementWorkspaceCockpit({
       admissions.find((admission) => admission.id === movement.sourceAdmissionId)?.unitId ??
       (movement as { originUnitId?: string }).originUnitId;
     const sendingWard = role === "ward" && sendingUnitId ? { actingUnitId: sendingUnitId } : {};
-    // A ward may cancel only the job it booked (TR-D6, WLQ-11), so other wards see why it is off.
+    // A ward may cancel only the job it booked (TR-D6, WLQ-11), so other wards are not offered it.
     const wardCannotCancel =
       role === "ward" &&
       !(
@@ -1418,81 +1416,67 @@ export function MovementWorkspaceCockpit({
                       ? `A transport job can be cancelled by the bed coordinator, by the referring emergency department, or by ${communityTeamById(movement.transport.bookedBy.placeId)?.name ?? "the community team"}, which booked it.`
                       : "A transport job can be cancelled by the bed coordinator or by the referring emergency department. Anyone else, including a ward with no recorded booking, cannot cancel it themselves — they have to ask one of those two."}
                 </p>
-                <div className={styles.controlRow}>
-                  <label className="sr-only" htmlFor="ward-console-cancel-transport-reason">
-                    Why is the job being cancelled?
-                  </label>
-                  <select
-                    id="ward-console-cancel-transport-reason"
-                    className={styles.controlSelect}
-                    data-testid="ward-console-cancel-transport-reason"
-                    value={cancelTransportReason ?? ""}
-                    onChange={(chosen) => {
-                      const value = chosen.target.value;
-                      setCancelTransportReason(
-                        CANCEL_TRANSPORT_REASONS.includes(value as CancelTransportReason)
-                          ? (value as CancelTransportReason)
-                          : undefined,
-                      );
-                    }}
-                  >
-                    <option value="">Choose a reason…</option>
-                    {CANCEL_TRANSPORT_REASONS.map((reason: CancelTransportReason) => (
-                      <option key={reason} value={reason}>
-                        {changeReasonLabels[reason]}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    className={styles.controlButton}
-                    data-testid="ward-console-cancel-transport"
-                    aria-disabled={wardCannotCancel || cancelTransportReason === undefined ? "true" : undefined}
-                    aria-describedby={
-                      wardCannotCancel
-                        ? "ward-console-cancel-transport-not-yours"
-                        : cancelTransportReason === undefined
+                {wardCannotCancel ? null : (
+                  <div className={styles.controlRow}>
+                    <label className="sr-only" htmlFor="ward-console-cancel-transport-reason">
+                      Why is the job being cancelled?
+                    </label>
+                    <select
+                      id="ward-console-cancel-transport-reason"
+                      className={styles.controlSelect}
+                      data-testid="ward-console-cancel-transport-reason"
+                      value={cancelTransportReason ?? ""}
+                      onChange={(chosen) => {
+                        const value = chosen.target.value;
+                        setCancelTransportReason(
+                          CANCEL_TRANSPORT_REASONS.includes(value as CancelTransportReason)
+                            ? (value as CancelTransportReason)
+                            : undefined,
+                        );
+                      }}
+                    >
+                      <option value="">Choose a reason…</option>
+                      {CANCEL_TRANSPORT_REASONS.map((reason: CancelTransportReason) => (
+                        <option key={reason} value={reason}>
+                          {changeReasonLabels[reason]}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className={styles.controlButton}
+                      data-testid="ward-console-cancel-transport"
+                      aria-disabled={cancelTransportReason === undefined ? "true" : undefined}
+                      aria-describedby={
+                        cancelTransportReason === undefined
                           ? `${baseId}-ward-console-cancel-transport-blocked`
                           : undefined
-                    }
-                    title={
-                      wardCannotCancel
-                        ? CANCEL_TRANSPORT_NOT_YOURS
-                        : cancelTransportReason === undefined
-                          ? CANCEL_TRANSPORT_UNCHOSEN
-                          : undefined
-                    }
-                    {...lock("CANCEL_TRANSPORT").buttonProps}
-                    onClick={
-                      wardCannotCancel || cancelTransportReason === undefined
-                        ? ignoreUnavailableActivation
-                        : () => {
-                            raise("CANCEL_TRANSPORT", {
-                              ...sendingWard,
-                              movementId: movement.id,
-                              reason: cancelTransportReason,
-                            });
-                            setCancelTransportReason(undefined);
-                          }
-                    }
-                  >
-                    Cancel the transport job for {commitName}
-                  </button>
-                  {lock("CANCEL_TRANSPORT").note}
-                  {wardCannotCancel ? (
-                    <span
-                      id="ward-console-cancel-transport-not-yours"
-                      className={styles.actionSay}
-                      data-testid="ward-console-cancel-transport-not-yours"
+                      }
+                      title={cancelTransportReason === undefined ? CANCEL_TRANSPORT_UNCHOSEN : undefined}
+                      {...lock("CANCEL_TRANSPORT").buttonProps}
+                      onClick={
+                        cancelTransportReason === undefined
+                          ? ignoreUnavailableActivation
+                          : () => {
+                              raise("CANCEL_TRANSPORT", {
+                                ...sendingWard,
+                                movementId: movement.id,
+                                reason: cancelTransportReason,
+                              });
+                              setCancelTransportReason(undefined);
+                            }
+                      }
                     >
-                      {CANCEL_TRANSPORT_NOT_YOURS}
-                    </span>
-                  ) : cancelTransportReason === undefined ? (
-                    <span id={`${baseId}-ward-console-cancel-transport-blocked`} className="sr-only">
-                      {CANCEL_TRANSPORT_UNCHOSEN}
-                    </span>
-                  ) : null}
-                </div>
+                      Cancel the transport job for {commitName}
+                    </button>
+                    {lock("CANCEL_TRANSPORT").note}
+                    {cancelTransportReason === undefined ? (
+                      <span id={`${baseId}-ward-console-cancel-transport-blocked`} className="sr-only">
+                        {CANCEL_TRANSPORT_UNCHOSEN}
+                      </span>
+                    ) : null}
+                  </div>
+                )}
               </section>
             ) : null}
 

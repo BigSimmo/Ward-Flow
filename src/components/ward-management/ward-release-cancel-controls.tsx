@@ -47,8 +47,18 @@ export function ReleaseCancelControls({
   const activeTransport = transport !== undefined && transport.cancelledAt === undefined;
   const releasable = movement.stage === "pulled" && !movement.closure;
   const canRelease = releasable && !activeTransport;
+  // PJ-22 (WLQ-11): a ward may cancel only the transport it booked, and acts as that ward to do it.
+  const bookedBy = transport?.bookedBy;
+  const { acting: bookingWard, bedElsewhere: notItsBooking } = useDeskActingWard(
+    routeRole,
+    bookedBy?.role === "ward" ? bookedBy.unitId : undefined,
+  );
   const canCancel =
-    activeTransport && transport.collectedAt === undefined && transport.arrivedAt === undefined && !movement.closure;
+    activeTransport &&
+    transport.collectedAt === undefined &&
+    transport.arrivedAt === undefined &&
+    !movement.closure &&
+    !notItsBooking;
   const releaseGate = gate("RELEASE_PULL", movement.id);
   const cancelGate = gate("CANCEL_TRANSPORT", movement.id);
   if (!releasable && !canCancel) return null;
@@ -89,12 +99,18 @@ export function ReleaseCancelControls({
           now,
           movementId: movement.id,
           reason: reasonId as (typeof CANCEL_TRANSPORT_REASONS)[number],
-          ...acting,
+          ...bookingWard,
         },
         {
           success: "Transport cancelled",
           who: patientName,
-          undo: (at) => ({ type: "UNDO_RELEASE_STEP", role: routeRole, now: at, movementId: movement.id, ...acting }),
+          undo: (at) => ({
+            type: "UNDO_RELEASE_STEP",
+            role: routeRole,
+            now: at,
+            movementId: movement.id,
+            ...bookingWard,
+          }),
           undone: "Undone: The transport is booked again",
         },
       );

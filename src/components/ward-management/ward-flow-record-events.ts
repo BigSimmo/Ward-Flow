@@ -1047,6 +1047,38 @@ export function reduceRecordedFactEvent(
           );
         }
       }
+      // PJ-22 (Q25): each ward or ED asked directly and still to answer is told too, once each. A ward
+      // already told through a linked journey is not told twice. The words hold for a referral the
+      // coordinator closes early as well, and name no one.
+      const wardsTold = new Set(
+        linkedOpenMovements.flatMap((m) => [...m.referredUnitIds, ...(m.acceptedUnitId ? [m.acceptedUnitId] : [])]),
+      );
+      for (const { destination } of waiting) {
+        if (destination.kind === "psychiatric_ward" && destination.unitId && !wardsTold.has(destination.unitId)) {
+          wardsTold.add(destination.unitId);
+          cascadeNotices.push(
+            makeNotice(
+              event.now,
+              cascadeNoticeCount++,
+              "ward_request_withdrawn",
+              { role: "ward", placeId: destination.unitId },
+              { referralId: referral.id, unitId: destination.unitId },
+              "A referral to your ward was withdrawn before you answered.",
+            ),
+          );
+        } else if (destination.kind === "emergency_department") {
+          cascadeNotices.push(
+            makeNotice(
+              event.now,
+              cascadeNoticeCount++,
+              "ward_request_withdrawn",
+              { role: "ed", placeId: destination.edId },
+              { referralId: referral.id },
+              "A referral to your department was withdrawn before you answered.",
+            ),
+          );
+        }
+      }
       return appendNotices(
         {
           ...stateAfterReleases,
