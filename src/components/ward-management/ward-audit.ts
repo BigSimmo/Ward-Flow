@@ -37,6 +37,7 @@ import {
   type BedRelease,
   type BedReleaseWaitingOn,
   type LegalStatus,
+  type TransportException,
   SUPPORT_SERVICE_TYPES,
   type SupportServiceType,
 } from "./ward-model";
@@ -59,6 +60,8 @@ import {
 } from "./ward-audit-categories";
 import { eventDesk } from "./ward-desk-stamp-shape";
 import type { HistoryLineDetails } from "./ward-history-lines";
+import { capturedFacts } from "./ward-history-facts-capture";
+import { sharedLineFacts } from "./ward-history-facts";
 import { BROADCAST_ANSWER_LABELS, type BroadcastAnswer } from "./alerts/ward-broadcast-model";
 import { TRIBUNAL_OUTCOMES } from "./ward-patient-care-plans";
 import type { WardFlowState } from "./ward-flow-reducer";
@@ -375,7 +378,13 @@ type TypedAuditEvent = AuditBase &
         category: "arrival";
         action: "PATIENT_ARRIVED";
         /** `happenedAt`: D-339 item 3, the typed real time when entered late after an outage. */
-        details: { step: "delivered" | "arrived"; unitId: string | null; happenedAt?: Instant };
+        details: {
+          step: "delivered" | "arrived";
+          unitId: string | null;
+          happenedAt?: Instant;
+          /** R2-15-01: the fit to travel gap open at check-in, and its chosen reason. */
+          exception?: Pick<TransportException, "gaps" | "reason">;
+        };
       }
     | {
         category: "configuration";
@@ -418,16 +427,20 @@ export type AuditEvent = TypedAuditEvent | HistoryLineAuditEvent;
 /**
  * D-222 (choice 1): a line as a desk other than the coordinator sees it, or `null` when it may not.
  * Accepted lines only; refusals stay with the coordinator, and so do record-access receipts (their
- * own rule) and reviews. A typed line's before and after facts are withheld: what changed, the desk
- * and the time remain. The one shape the stored-state check pins (`RECORD_ADMISSION_CARE`) keeps it.
+ * own rule) and reviews. A typed line's before and after facts are withheld, except the dates, form
+ * and fixed-list reason a ward, ED or bed manager desk may read (`sharedLineFacts`, R2-15-02), passed
+ * with `withFacts`. The one shape the stored-state check pins (`RECORD_ADMISSION_CARE`) keeps it.
  */
-export function sharedHistoryLine(event: AuditEvent): AuditEvent | null {
+export function sharedHistoryLine(event: AuditEvent, withFacts = false): AuditEvent | null {
   if (event.outcome !== "accepted" || event.category === "record-access" || event.category === "review") return null;
   if (isHistoryLine(event) && event.details.line === null) return event;
+  const facts = withFacts ? sharedLineFacts(event) : [];
+  const own =
+    isHistoryLine(event) && event.details.line && !("facts" in event.details.line) ? event.details.line : null;
   const details =
     event.action === "RECORD_ADMISSION_CARE"
       ? { kind: "care", operation: null, recorded: null }
-      : { kind: "history-line", line: isHistoryLine(event) ? event.details.line : null };
+      : { kind: "history-line", line: own ?? (facts.length > 0 ? { facts } : null) };
   return { ...event, details } as AuditEvent;
 }
 /** A line written by the D-222 table rather than a typed capture. Never on the Review list. */
@@ -1234,6 +1247,11 @@ export function captureAuditEvent(
     }
     case "PATIENT_ARRIVED": {
       const movement = mayResolveSubject ? uniqueRecord(before.movements, event.movementId) : undefined;
+      const recorded = uniqueRecord(after.movements, movement?.id)?.arrivalException;
+      const exception =
+        decision.outcome === "accepted" && recorded?.at === event.now
+          ? { exception: { gaps: recorded.gaps, reason: recorded.reason } }
+          : {};
       captured = {
         ...base,
         category: "arrival",
@@ -1242,6 +1260,7 @@ export function captureAuditEvent(
           step: event.role === "officer" ? "delivered" : "arrived",
           unitId: uniqueRecord(before.units, movement?.acceptedUnitId)?.id ?? null,
           ...lateDetail(event),
+          ...exception,
         },
       };
       break;
@@ -1424,7 +1443,7 @@ function lineFacts(before: WardFlowState, after: WardFlowState, event: WardFlowE
     case "RECORD_TRIBUNAL_OUTCOME":
       return { outcome: enumValue(TRIBUNAL_OUTCOMES, event.outcome) };
     default:
-      return null;
+      return capturedFacts(before, after, event);
   }
 }
 

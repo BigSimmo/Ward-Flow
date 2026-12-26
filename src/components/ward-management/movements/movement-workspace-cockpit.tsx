@@ -8,6 +8,7 @@
  */
 
 "use client";
+import { transportExceptionText } from "@/components/ward-management/ward-transport-checks";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { MovementWorkflowActions } from "./movement-workflow-actions";
@@ -392,6 +393,15 @@ export function MovementWorkspaceCockpit({
       : []),
     ...(patient.transport?.cancelledAt !== undefined
       ? [{ at: patient.transport.cancelledAt, label: "Transport cancelled" }]
+      : []),
+    // R2-15-01: a check-in with fit to travel open is shown with its reason, never only saved.
+    ...(patient.arrivalException
+      ? [
+          {
+            at: patient.arrivalException.at,
+            label: `Checked in with: ${transportExceptionText(patient.arrivalException)}`,
+          },
+        ]
       : []),
     ...(patient.closure
       ? [

@@ -501,7 +501,12 @@ export function scopeWardFlowState(
       !scoped.datesOnlyAdmissionIds.has(event.subject.admissionId);
     if (receipt) return [event];
     // D-222 (choice 1): accepted lines about records this desk sees, without their before/after facts.
-    const shared = inScope(event) && actedInScope(event, unitIn) ? sharedHistoryLine(event) : null;
+    // R2-15-02: a care desk also reads the dates, form and chosen reason, but not for a stay it sees
+    // the dates of only.
+    const withFacts =
+      (access.role === "ward" || access.role === "ed" || access.role === "bed_manager") &&
+      !(event.subject.kind === "admission" && scoped.datesOnlyAdmissionIds.has(event.subject.admissionId));
+    const shared = inScope(event) && actedInScope(event, unitIn) ? sharedHistoryLine(event, withFacts) : null;
     return shared ? [shared] : [];
   });
   const context: Context = { ...partial, auditEvents };

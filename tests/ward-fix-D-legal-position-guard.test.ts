@@ -109,6 +109,7 @@ const DIRECT_READ_ALLOWED: Record<string, string> = {
   "components/ward-management/ward-flow-record-events.ts": ENGINE,
   "components/ward-management/ward-flow-protected-record-events.ts": ENGINE,
   "components/ward-management/ward-audit.ts": "the audit trail records the value before a change",
+  "components/ward-management/ward-history-facts-capture.ts": "the History line names the form just saved",
   "components/ward-management/ward-sample-legal-status.ts": "synthetic seed data",
   "components/ward-management/legal-forms/legal-form-ledger.ts": ENGINE,
   "components/ward-management/legal-forms/legal-forms-panel.tsx": EDITOR,

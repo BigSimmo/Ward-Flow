@@ -1,3 +1,4 @@
+import { PLANNED_ADMISSION_CANCEL_REASON_LABELS } from "../ward-admissions";
 import type { Admission, PlannedAdmission } from "../ward-admissions";
 import type { Instant } from "../ward-clock";
 import type { Referral } from "../ward-model";
@@ -60,6 +61,34 @@ export function bookedPlannedAdmissionFor(
   return plannedAdmissions
     .filter((booking) => isOwnStay(booking, patientId) && booking.state === "booked" && booking.cancelledAt === null)
     .sort((a, b) => a.expectedArrivalAt - b.expectedArrivalAt)[0];
+}
+
+/** R2-37-3: this person's planned admissions that needed or were given a listed reason, as dated lines. */
+export function plannedAdmissionReasons(
+  patientId: string | undefined,
+  plannedAdmissions: readonly PlannedAdmission[] | undefined,
+): { at: number; text: string }[] {
+  if (patientId === undefined || !plannedAdmissions) return [];
+  return plannedAdmissions
+    .filter((booking) => isOwnStay(booking, patientId))
+    .flatMap((booking) => [
+      ...(booking.authorisationOverride
+        ? [
+            {
+              at: booking.authorisationOverride.at,
+              text: `Planned admission booked on a ward not set up for involuntary admissions. ${booking.authorisationOverride.reason}`,
+            },
+          ]
+        : []),
+      ...(booking.cancelledAt !== null && booking.cancelReason !== null
+        ? [
+            {
+              at: booking.cancelledAt,
+              text: `Planned admission cancelled. ${PLANNED_ADMISSION_CANCEL_REASON_LABELS[booking.cancelReason]}`,
+            },
+          ]
+        : []),
+    ]);
 }
 
 /** What a referral awaiting an answer was sent to, in the Patients list's words. */

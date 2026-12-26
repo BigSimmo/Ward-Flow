@@ -48,6 +48,8 @@ import { STAGES, type PatientNowRecord } from "./patient-now-records";
 import { recordExtrasFor, type EpisodeKind, type PastEpisode, type RecordDocument } from "./patient-record-extras";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { patientHistoryLines } from "./patient-history-lines";
+import { plannedAdmissionReasons } from "./patient-open-work";
+import { transportExceptionText } from "../ward-transport-checks";
 import s from "./patient-history-tab.module.css";
 
 /** The readmission window, read from the register (`readmissionWindow`), never typed in a label. */
@@ -307,6 +309,14 @@ function movementEvents(movement: Movement, unitName: (id: string) => string | u
   return events;
 }
 
+/** R2-15-01: a check-in with fit to travel open, and the reason chosen for it. */
+function arrivalExceptionEvent(movement: Pick<Movement, "arrivalException">): LogEvent[] {
+  const exception = movement.arrivalException;
+  return exception
+    ? [{ at: exception.at, tone: "warning", text: `Checked in with: ${transportExceptionText(exception)}` }]
+    : [];
+}
+
 /** One label per admission state: a pulled bed is kept for them ("hold" is for a leave bed only). */
 const STAY_CHIP: Record<Admission["state"], string> = {
   waitlisted: "On waiting list",
@@ -418,6 +428,8 @@ export function PatientHistoryTab({
   const readAuditEvents = useOptionalWardFlowSelect("readAuditEvents")?.readAuditEvents;
   const coordinatorDesk = useEffectiveWardAccess().role === "coordinator";
   const patients = useOptionalWardFlowSelect("patients")?.patients ?? [];
+  const flow = useOptionalWardFlowSelect("movements", "plannedAdmissions");
+  const movements = flow?.movements ?? [];
   const extras = recordExtrasFor(patientId ?? record.id);
   const current = record.presentations.find((p) => p.current);
   const rows: EpisodeRow[] = [
@@ -457,6 +469,15 @@ export function PatientHistoryTab({
         text: "Away at an emergency department",
       });
   }
+  if (movement) events.push(...arrivalExceptionEvent(movement));
+  // An arrival closes its journey, so a stay's own journey is read for the gap it was checked in with.
+  for (const stay of stays) {
+    const arrival = movements.find((row) => row.id !== movement?.id && row.admissionId === stay.id);
+    if (arrival) events.push(...arrivalExceptionEvent(arrival));
+  }
+  // R2-37-3: why a planned admission was cancelled, or booked on a ward not set up for it.
+  for (const line of plannedAdmissionReasons(patientId, flow?.plannedAdmissions))
+    events.push({ ...line, tone: "neutral" });
   if (absence) events.push(...absenceEvents(absence, absenceWord));
   // who created this record and when, from the registration itself.
   const created = createdEvent(
@@ -473,7 +494,10 @@ export function PatientHistoryTab({
     movementIds: movement ? [movement.id] : [],
     referralIds: movement?.referralId ? [movement.referralId] : [],
     admissionIds: stays.map((stay) => stay.id),
-    places: { unit: unitName },
+    places: {
+      unit: unitName,
+      when: (at, day) => (day ? dayLabel(at, dayZero) : `${timeLabel(at, dayZero)} ${dayLabel(at, dayZero)}`),
+    },
   });
 
   const chronology = chronologyHref ? (
