@@ -702,9 +702,7 @@ export function seedWardFlowStateAt(
 function makeRejection(state: WardFlowState, event: WardFlowEvent, reason: string): RecordedRejection {
   const subject = subjectId(event);
   const words = withoutRecordNumbers(withUmrnInPlaceOfMovementIds(reason, state));
-  const line = refusedLine(state, event, words, "denied");
   return {
-    ...(line ? { line } : {}),
     id: `rejection-${subject}-${event.type}-${state.rejections.length}`,
     at: event.now,
     movementId: subject,
@@ -1445,8 +1443,26 @@ function withStepUndo(state: WardFlowState, next: WardFlowState, event: WardFlow
   };
 }
 
-/** Capture is one reducer-boundary append; clinical branches supply their actual verdict. */
 export function wardFlowReducer(state: WardFlowState, event: WardFlowEvent): WardFlowState {
+  return withRefusedLine(state, reduceWardFlowEvent(state, event), event);
+}
+
+/**
+ * R2-15-04: gives a refusal this event recorded its Governance line, read from the board the event
+ * met. Done once here, never in `reject`, which also runs for steps that are only being tried.
+ */
+function withRefusedLine(state: WardFlowState, next: WardFlowState, event: WardFlowEvent): WardFlowState {
+  if (next.rejections.length <= state.rejections.length) return next;
+  const rejections = next.rejections.map((rejection: RecordedRejection, index) => {
+    if (index < state.rejections.length || rejection.line) return rejection;
+    const line = refusedLine(state, event, rejection.reason, "denied");
+    return line ? { ...rejection, line } : rejection;
+  });
+  return { ...next, rejections };
+}
+
+/** Capture is one reducer-boundary append; clinical branches supply their actual verdict. */
+function reduceWardFlowEvent(state: WardFlowState, event: WardFlowEvent): WardFlowState {
   if (event.type === "RAISE_REFERRAL" && event.pullBed === true) return raiseAndPullBed(state, event);
   const protectedEvent =
     event.type === "OPEN_DISCHARGE_RECORD" ||

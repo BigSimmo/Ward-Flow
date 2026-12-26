@@ -29,7 +29,7 @@ import { OBSERVATION_LEVELS, observationAt } from "@/components/ward-management/
 import { activeSnooze, SNOOZE_REASON_IDS } from "@/components/ward-management/ward-inbox-snooze";
 import { referralState } from "../../src/components/ward-management/ward-referrals";
 import { afterAll, expect } from "vitest";
-import type { AuditDecision } from "../../src/components/ward-management/ward-audit";
+import { boundAudit, type AuditDecision } from "../../src/components/ward-management/ward-audit";
 import { createPreparationProfile } from "../../scripts/ward-flow/test-preparation-profile.mjs";
 
 import {
@@ -2559,7 +2559,9 @@ export function applyFirstAccepted(
     if (next.rejections.length === state.rejections.length) {
       preparationProfile.count("acceptedTransitions");
       preparationProfile.count(`accepted.${code ?? "unrestricted"}.${supplyDueAt ? "supplied" : "absent"}.${type}`);
-      return { applied: next, event };
+      // The day's copy of the history is held to the shared server's limit, as every live save is
+      // (`boundAudit`), so thousands of steps do not each copy an ever longer list.
+      return { applied: boundAudit(next), event };
     }
     preparationProfile.count("refusedTransitions");
   }

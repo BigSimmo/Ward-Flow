@@ -396,7 +396,7 @@ test.describe("@mockup BedChart coordinator screen", () => {
     // ED is still on the strip, as a tile or named in the folded line.
     const folded = strip.getByTestId("ward-home-ed-clear");
     const foldedIds = (await folded.count()) ? ((await folded.getAttribute("data-ed-ids")) ?? "").split(" ") : [];
-    expect((await cards.count()) + foldedIds.filter(Boolean).length).toBe(10);
+    expect((await cards.count()) + foldedIds.filter(Boolean).length).toBe(14);
     expect(await cards.count()).toBeGreaterThan(0);
 
     // The worst department leads, and says why it is worst.
@@ -1136,7 +1136,13 @@ test.describe("@mockup BedChart coordinator screen", () => {
     // from an empty-state placeholder. Home notes 4, issue 4 (Josh, 9 Nov 2026): the Registers'
     // Refused tab became "Stopped by the app" on Today's review, opened from Home's link once
     // the placement drawer over the page is closed (H7).
-    await closePlacement(page);
+    // R2-25-05: the refused override is still filled in and was not saved, so closing asks first.
+    await page.getByRole("button", { name: "Close placement" }).click();
+    await page
+      .getByRole("alertdialog", { name: "Close without saving?" })
+      .getByRole("button", { name: "Close without saving" })
+      .click();
+    await expect(shortlist).toHaveCount(0);
     await openTodaysReview(page);
     const today = page.getByTestId("review-everything-today");
     // V3-54 (13 Dec 2026 audit): the list filter is a chip row now, not a second tab bar.

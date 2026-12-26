@@ -1298,6 +1298,8 @@ export function ShortlistPanel({
             data-live={isLive ? "true" : undefined}
             data-fit={kind}
             aria-pressed={isSelected}
+            // Ticking a ward to read its checks is looking, not a form, so closing never asks.
+            data-leave-free=""
             className={`${styles.shortlistCandidateRow} ${shortlistStyles.candidateRow} ${shortlistStyles.allocationButtonTouch}`}
             onClick={() => {
               onSelectUnit(candidate.unit.id);

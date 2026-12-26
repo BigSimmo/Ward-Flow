@@ -3,9 +3,7 @@
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useAddressFilter, useAddressPick, useAddressTab } from "@/components/ward-management/ward-url-state";
 import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/return-early-alerts";
-import { DiversionReturnReview } from "./diversion-return-review-lazy";
-import { CatchmentInHospital } from "./catchment-in-hospital-lazy";
-import { HomeTeamHeadsUp } from "./home-team-heads-up-lazy";
+import { CommunityLateCards } from "./community-late-cards-lazy";
 import { WardNotFoundBody } from "@/components/ward-management/shell/ward-not-found";
 import { useCanOpenHref, useDeskHomeHref } from "@/components/ward-management/shell/ward-access";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
@@ -1251,12 +1249,7 @@ export function CommunityScreen(props: CommunityScreenProps) {
         <CommunityScreenSwitchDrawer view={view} />
         {/* Out of area "Flag early" (3 Nov 2026): the home team hears it in the app. */}
         <ReturnEarlyAlerts desk={{ role: "community" }} now={view.now} />
-        {/* Home team heads-up (item 46, D-133): open-episode patients now in an ED. */}
-        <HomeTeamHeadsUp team={view.team} now={view.now} />
-        {/* REG-174: people in the team's area who are in hospital, with the dates only. */}
-        <CatchmentInHospital team={view.team} now={view.now} />
-        {/* Batch 3 item 28 (D-136): only the team that took the person sees this review prompt. */}
-        <DiversionReturnReview team={view.team} now={view.now} />
+        <CommunityLateCards team={view.team} now={view.now} />
 
         {isPhone ? null : (
           <div className={`${styles.contentWorkspace} ${v6.sections}`} data-community-section={teamSection}>

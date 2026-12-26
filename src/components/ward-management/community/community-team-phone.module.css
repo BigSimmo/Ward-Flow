@@ -26,6 +26,13 @@
     linear-gradient(180deg, var(--wf-hero-1), var(--wf-hero-2));
 }
 
+/* First paint: the band is already in place, with the usual 12px phone insets, before the measure
+   lands, as the kit's own phone hero is (`phone.module.css`), so the page does not move as it loads. */
+:global([data-wf-scroller]) .band:not([data-band]) {
+  margin: calc(-1 * var(--wf-s-3));
+  background: linear-gradient(180deg, var(--wf-hero-1), var(--wf-hero-2));
+}
+
 .band[data-band="on"]::after,
 .band[data-band="off"]::after {
   position: absolute;
@@ -40,6 +47,7 @@
   pointer-events: none;
 }
 
+:global([data-wf-scroller]) .band:not([data-band]) .teamHero,
 .band:is([data-band="on"], [data-band="off"]) .teamHero {
   padding: var(--wf-s-4) max(var(--wf-band-right, 0px), 16px) calc(var(--wf-s-4) + var(--wf-band-lip))
     max(var(--wf-band-left, 0px), 16px);
@@ -80,6 +88,7 @@
 
 /* Phone review F-32: the band tucks 12px under its lip (margin-bottom above), so the first card
  * (the "No changes" line) was clipped at its top. The body steps down by the same 12px. */
+:global([data-wf-scroller]) .band:not([data-band]) + .body,
 .band:is([data-band="on"], [data-band="off"]) + .body {
   padding-top: var(--wf-s-3);
 }

@@ -552,7 +552,8 @@ describe("DischargeBoard", () => {
       expectedGroups.expected.length +
       expectedGroups["discharged-today"].length;
     expect(inspected).toBe(expectedTotal);
-  });
+    // It opens every release in turn, about 10 s here and up to 30 s on a busy hosted runner.
+  }, 90_000);
 
   it("counts a release expected beyond tonight without listing it in any group", () => {
     render(

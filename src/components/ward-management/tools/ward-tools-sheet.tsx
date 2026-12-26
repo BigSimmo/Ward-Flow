@@ -228,6 +228,10 @@ const GROUPS: readonly { id: GroupId; title: string }[] = [
 // Q309: the last four tools opened, in this browser only (a convenience, never a record).
 const RECENT_KEY = "ward-flow:tools-recent";
 const recentListeners = new Set<() => void>();
+/** Tools that only look something up or take effect at once, so closing one never asks about saving. */
+const NOTHING_TO_SAVE = new Set<string>(["bed-finder", "figures", "catchment", "demo"]);
+const leaveFree = (id: string) => (NOTHING_TO_SAVE.has(id) ? "" : undefined);
+
 const NO_RECENT: readonly ToolsSheetToolId[] = [];
 let recentCache: readonly ToolsSheetToolId[] | null = null;
 function readRecent(): readonly ToolsSheetToolId[] {
@@ -969,7 +973,7 @@ function ToolsSheetView({
           </span>
         </span>
       </header>
-      <div className={styles.pageBody} id={`ward-tools-${pageEntry.key}`}>
+      <div className={styles.pageBody} id={`ward-tools-${pageEntry.key}`} data-leave-free={leaveFree(pageEntry.key)}>
         {pageEntry.body}
       </div>
     </section>
@@ -1058,7 +1062,7 @@ function ToolsSheetView({
           {!words && role === "coordinator" && recentIds.length > 0 ? (
             <section className={styles.quick} aria-label={quickTitle}>
               <h3 className={styles.groupHeading}>{quickTitle}</h3>
-              <div className={styles.chips}>
+              <div className={styles.chips} data-leave-free="">
                 {quickIds.map((id) => {
                   const entry = usable(id);
                   if (!entry) return null;
@@ -1218,7 +1222,9 @@ function ToolsSheetView({
                     );
                   })()}
                 </header>
-                <div className={styles.paneBody}>{paneEntry.body}</div>
+                <div className={styles.paneBody} data-leave-free={leaveFree(paneEntry.key)}>
+                  {paneEntry.body}
+                </div>
               </>
             ) : (
               <p className={styles.quiet}>Choose a tool.</p>
