@@ -142,7 +142,7 @@ describe("Tools sheet mockup (Tools review, 15 Oct 2026)", () => {
     // list at once, with a quiet line to pick one.
     expect(
       within(screen.getByTestId("ward-tools-bed-finder")).getByTestId("ward-bed-finder-legal-unset"),
-    ).toHaveTextContent("Pick a legal status to filter");
+    ).toHaveTextContent("Every ward is shown, whatever the legal status.");
     fireEvent.click(screen.getByRole("button", { name: "All tools" }));
     expect(screen.queryByTestId("ward-tools-page")).toBeNull();
     expect(screen.getByRole("region", { name: "Look up" })).toBeTruthy();

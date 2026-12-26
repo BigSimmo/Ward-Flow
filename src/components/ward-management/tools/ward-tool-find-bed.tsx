@@ -52,7 +52,7 @@ import styles from "./ward-tool-find-bed.module.css";
  * (never-build rule), and only wards with a Ready bed are listed. Legal status keeps its no-default
  * rule (audit 24-1 decision 1): nothing is chosen for the person, and until one is chosen the filters
  * stay open. Item 18 (30 Nov 2026 rulings): the wards are listed meanwhile, unfiltered by legal status.
- * The last choice is remembered on this device only.
+ * REG-81: nothing is remembered, so a search never opens on the last person's filters.
  */
 
 type Filters = Omit<BedFinderFilters, "home">;
@@ -60,7 +60,6 @@ type Bed = Filters["bed"];
 type Sex = Filters["sex"];
 type Legal = NonNullable<Filters["legalStatus"]>;
 
-const STORAGE_KEY = "wf-tools-find-bed";
 const LIMIT = 8;
 const DEFAULT_FILTERS: Filters = { cohort: "Adult", bed: "any", sex: "any" };
 
@@ -78,31 +77,6 @@ const LEGAL_ITEMS: { id: Legal | ""; label: string }[] = [
   { id: "voluntary", label: "Voluntary" },
   { id: "involuntary", label: "Involuntary" },
 ];
-
-function readStored(): Filters | null {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const value = JSON.parse(raw) as Partial<Filters>;
-    if (!COHORTS.includes(value.cohort as Cohort)) return null;
-    if (!BED_ITEMS.some((item) => item.id === value.bed)) return null;
-    if (!SEX_ITEMS.some((item) => item.id === value.sex)) return null;
-    const legalStatus = LEGAL_ITEMS.some((item) => item.id === value.legalStatus)
-      ? (value.legalStatus as Legal)
-      : undefined;
-    return { cohort: value.cohort as Cohort, bed: value.bed as Bed, sex: value.sex as Sex, legalStatus };
-  } catch {
-    return null;
-  }
-}
-
-function writeStored(filters: Filters) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(filters));
-  } catch {
-    // Storage blocked or full: the choice is simply not remembered.
-  }
-}
 
 function summaryText(filters: Filters): string {
   const bed = filters.bed === "any" ? "Any bed" : filters.bed === "locked" ? "Locked bed" : "Open bed";
@@ -138,30 +112,25 @@ type FoundRow = {
 
 /**
  * L11-2 (approved 1 Dec 2026): opened for one patient, the finder starts at their age group and
- * recorded gender ("Any" when none is recorded). Legal status is never carried over (D-309), and one
- * remembered from someone else is cleared, so it is asked afresh for this patient.
+ * recorded gender ("Any" when none is recorded). REG-81: opened for a shortage, it starts at that
+ * bed type. Legal status is never carried over (D-309).
  */
-export function bedFinderStartFilters(stored: Filters | null, preset: BedFinderPreset | undefined): Filters {
-  const base = stored ?? DEFAULT_FILTERS;
-  if (!preset) return base;
-  return { cohort: preset.cohort, bed: base.bed, sex: preset.gender ?? "any", legalStatus: undefined };
+export function bedFinderStartFilters(preset: BedFinderPreset | undefined): Filters {
+  if (!preset) return DEFAULT_FILTERS;
+  return { cohort: preset.cohort, bed: preset.bed ?? "any", sex: preset.gender ?? "any", legalStatus: undefined };
 }
 
 export function ToolFindBed({ onNavigate }: { onNavigate: () => void }) {
   const executive = useExecutiveStatisticsControl().executive;
   // The tool draws only after its row is opened in the browser, so the saved choice is read at once.
   const [preset] = useState(peekBedFinderPreset);
-  const [filters, setFilters] = useState<Filters>(() => bedFinderStartFilters(readStored(), preset));
-  const [editing, setEditing] = useState(() => !bedFinderStartFilters(readStored(), preset).legalStatus);
+  const [filters, setFilters] = useState<Filters>(() => bedFinderStartFilters(preset));
+  const [editing, setEditing] = useState(true);
   // Read once: cleared after the first draw (not inside the state set-up, which React may run twice).
   useEffect(() => clearBedFinderPreset(), []);
 
   const update = (next: Partial<Filters>) => {
-    setFilters((current) => {
-      const merged = { ...current, ...next };
-      writeStored(merged);
-      return merged;
-    });
+    setFilters((current) => ({ ...current, ...next }));
   };
 
   return (
@@ -182,7 +151,7 @@ export function ToolFindBed({ onNavigate }: { onNavigate: () => void }) {
       </div>
       {preset ? (
         <p className={styles.note} data-testid="ward-bed-finder-preset">
-          Age group and gender set from the patient
+          {preset.shortage ? "Set to the bed type that is short" : "Age group and gender set from the patient"}
         </p>
       ) : null}
       {editing ? <FilterPanel filters={filters} onChange={update} /> : null}
@@ -192,11 +161,11 @@ export function ToolFindBed({ onNavigate }: { onNavigate: () => void }) {
         </p>
       ) : null}
       {/* Item 18 (30 Nov 2026 rulings, psychology audit P41): this read-only tool lists the wards at
-          once; until a legal status is picked a quiet line says the list is not filtered by it. The
+          once. REG-81: legal status takes no ward off the list (D-209 item 9), and the line says so. The
           referral's own bed checks are unchanged. */}
       {filters.legalStatus ? null : (
         <p className={styles.note} role="note" data-testid="ward-bed-finder-legal-unset">
-          Pick a legal status to filter
+          {BED_FINDER_AUTHORISATION_HINT}
         </p>
       )}
       {executive ? (
@@ -250,8 +219,8 @@ function FilterPanel({ filters, onChange }: { filters: Filters; onChange: (next:
           }}
         />
       </FilterRow>
-      {/* V5-29 (13 Dec 2026 audit): until a status is picked, the tool's own "Pick a legal status to
-          filter" line says it, so this second caption waits until there is a choice. */}
+      {/* V5-29 (13 Dec 2026 audit): until a status is picked, the tool's own own line
+          says it, so this second caption waits until there is a choice. */}
       {filters.legalStatus ? (
         <p className={styles.note} role="note" data-testid="ward-bed-finder-authorisation-hint">
           {BED_FINDER_AUTHORISATION_HINT}

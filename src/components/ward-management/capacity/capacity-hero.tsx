@@ -36,6 +36,7 @@ import { requestToolsTool } from "@/components/ward-management/shell/ward-tools-
 import type { BedKindGap } from "./capacity-derivations";
 import { isConfirmationFresh } from "./capacity-gap-words";
 import { shortNeed } from "./capacity-mismatch-band";
+import { shortagePreset } from "./capacity-gap-words";
 import { MismatchPopup } from "./capacity-mismatch-popup";
 import type { CapacityModel } from "./capacity-model";
 import { waitingHref } from "../delays/waiting-href";
@@ -154,7 +155,7 @@ export function CapacityHero({
                 size="sm"
                 icon={Search}
                 className={styles.heroFindBed}
-                onClick={(event) => requestToolsTool("bed-finder", event.currentTarget)}
+                onClick={(event) => requestToolsTool("bed-finder", event.currentTarget, shortagePreset(gapRows))}
                 data-testid="capacity-hero-find-bed"
               >
                 Find a bed

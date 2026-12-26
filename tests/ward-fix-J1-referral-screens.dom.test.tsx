@@ -63,7 +63,9 @@ describe("A9-05: No suitable bed is confirmed and leaves Awaiting your answer", 
     });
     await waitFor(() => expect(screen.queryByTestId(`ward-incoming-${TARGET}`)).toBeNull());
     // 16 Nov walk: the toast names the person.
-    expect(await screen.findByText(/^Referral for \S.*, \S.* waitlisted for this ward\.$/u)).toBeInTheDocument();
+    expect(await screen.findByTestId("toast")).toHaveTextContent(
+      /Referral for \S.*, \S.* waitlisted for this ward · Undo until \d{2}:\d{2}/u,
+    );
     expect(screen.getAllByText(/\bWaitlisted\b/).length).toBeGreaterThan(0);
   });
 });

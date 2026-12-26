@@ -9,6 +9,7 @@ import {
   type ReadyBedsLookup,
   acceptsWaitingForBed,
   eligibility,
+  movementWaitsForBed,
   readyBedsFor,
   SUITABILITY_GATES,
   wardFacingGateDetail,
@@ -281,7 +282,7 @@ export function shortlistCandidates(
    */
   return units
     .map((unit) => {
-      const verdict = shortlistVerdict(unit, eligibility(movement, unit, now, ready), ready);
+      const verdict = shortlistVerdict(movement, unit, eligibility(movement, unit, now, ready), ready);
       const failing = verdict.gates.filter((gate) => !gate.pass);
       /*
        * 🔴 Owner reversal, item 2, 17 September 2026: a Non-binary movement failing ONLY
@@ -377,8 +378,12 @@ export function blockingGate(verdict: ReturnType<typeof eligibility>) {
  * movement path's own `allocatable_bed` gate stays lenient for accept-in-principle in the engine;
  * this changes only what a list shows, as `closureAwareVerdict` does for a closed ward. Without a
  * lookup the verdict is left as it is.
+ *
+ * R2-1-1 (D-328): when a locked bed is needed, a free open bed is not a bed for this person, so a ward
+ * with locked beds and none free reads "no bed now". A ward with no locked beds is answered by `security`.
  */
 export function shortlistVerdict(
+  movement: Pick<Movement, "security">,
   unit: Unit,
   verdict: ReturnType<typeof eligibility>,
   ready?: ReadyBedsLookup,
@@ -386,9 +391,14 @@ export function shortlistVerdict(
   const closed = closureAwareVerdict(unit, verdict);
   if (ready === undefined || unit.isClosed) return closed;
   const readyNow = ready(unit);
+  const noLockedBed = readyNow > 0 && unitHasLockedBeds(unit) && movementWaitsForBed(movement, unit, ready);
   const gates = closed.gates.map((gate) =>
     gate.gate === "allocatable_bed"
-      ? { ...gate, pass: readyNow > 0, detail: `${readyNow} ready (${unit.allocatable.value} allocatable)` }
+      ? {
+          ...gate,
+          pass: readyNow > 0 && !noLockedBed,
+          detail: `${readyNow} ready (${unit.allocatable.value} allocatable)${noLockedBed ? ", no locked bed free" : ""}`,
+        }
       : gate,
   );
   return { eligible: gates.every((gate) => gate.pass), gates };

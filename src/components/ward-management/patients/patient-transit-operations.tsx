@@ -7,17 +7,10 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, BedSingle, Check, Hospital, Info, ShieldCheck, Ambulance } from "lucide-react";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { wardRaise } from "../ward-flow-raise";
-import {
-  acceptsWaitingForBed,
-  candidateReason,
-  eligibility,
-  gateMark,
-  placementFit,
-  readyBedsFor,
-  staleCountWords,
-} from "../ward-eligibility";
-import { shortlistVerdict, stageCopy } from "../ward-derivations";
-import { lockedBedsFree, lockedForOpenBedNeed } from "@/components/ward-management/ward-bed-designation";
+import { eligibility, gateMark } from "../ward-eligibility";
+import { decidingReason, notAskedRow, isOwnMovementStep, transitCandidates } from "./patient-transit-candidates";
+import { stageCopy } from "../ward-derivations";
+import { lockedBedsFree } from "@/components/ward-management/ward-bed-designation";
 import { useSharedReadyLookup } from "../use-shared-ready";
 import { legalFormName } from "../ward-legal-forms";
 import { chooseFactsLine, pullAsksLegalForm } from "../pull-bed-facts";
@@ -316,9 +309,7 @@ export function PatientTransitOperations({
   // coordinator's shortlist, so a ward with no Ready bed never reads "Fits, bed ready" here, a closed
   // ward never fits, and a ward whose only failing check is an old bed count can still be asked.
   const ready = useSharedReadyLookup();
-  const candidates = units
-    .filter((u) => u.cohort === movement.cohort)
-    .map((unit) => ({ unit, verdict: shortlistVerdict(unit, eligibility(movement, unit, now, ready), ready) }));
+  const candidates = transitCandidates(movement, units, now, ready);
   const eligibleCount = candidates.filter((c) => c.verdict.eligible).length;
   // D-77 (Josh, 21 Oct 2026): one Ask wards list. Wards already asked come first, then the wards that
   // fit, then the rest to review, three at a time. D-91: the list is the one Find a ward list, A to Z,
@@ -328,20 +319,7 @@ export function PatientTransitOperations({
     .sort((a, b) => a.unit.name.localeCompare(b.unit.name));
   const notAskedRows = candidates
     .filter((c) => !movement.referredUnitIds.includes(c.unit.id))
-    .map(({ unit, verdict }) => {
-      const kind = placementFit(verdict).kind;
-      return {
-        unit,
-        fit: kind === "fits" || kind === "stale_count",
-        ready: readyBedsFor(unit, ready),
-        ...(kind === "stale_count" ? { stale: staleCountWords(unit, now) } : {}),
-        ...(kind === "not_suitable" ? { unsuitable: true } : {}),
-        ...(kind === "no_bed" && !unit.isClosed && acceptsWaitingForBed(verdict) ? { noBed: true } : {}),
-        // D-228: a fully locked ward for a movement that needs an open bed reads "Locked", not "Fits".
-        ...(lockedForOpenBedNeed(movement, unit) ? { locked: true } : {}),
-        reason: candidateReason(verdict),
-      };
-    });
+    .map((candidate) => notAskedRow(candidate, movement, ready, now));
   // F-108 (A14-14): asking wards and withdrawing the bed search are the coordinator's
   // (`EVENT_ROLE.REFER_TO_UNITS`). Both are raised as the coordinator below, so a desk that may never
   // ask (a ward desk) is not offered them at all: no Ask button and no Withdraw referral.
@@ -425,7 +403,7 @@ export function PatientTransitOperations({
   const latestAudit = submitted
     ? auditEvents
         .slice(submitted.audit)
-        .filter((e) => e.subject.kind === "movement" && e.subject.movementId === movement.id)
+        .filter((e) => isOwnMovementStep(e, movement.id, routeRole))
         .at(-1)
     : undefined;
 
@@ -605,7 +583,7 @@ export function PatientTransitOperations({
                     <Check size={16} aria-hidden="true" />
                     <span className={ph.who}>
                       <span className={ph.nm}>{unit.name}</span>
-                      <span className={ph.sub}>{candidateReason(verdict)}</span>
+                      <span className={ph.sub}>{decidingReason(verdict)}</span>
                     </span>
                     <span className={ph.lab}>
                       <StatusGlyph tone={accepted ? "success" : "neutral"} size={9} />
@@ -682,6 +660,12 @@ export function PatientTransitOperations({
           />
         </div>
       ) : null}
+      {/* R2-11-1: above the button that raised it, never under the sticky footer. */}
+      {askSave.error ? (
+        <p className={styles.deckHint} role="alert" data-testid="ward-transit-ask-failure">
+          {askSave.error}
+        </p>
+      ) : null}
       {referAllowed ? (
         <div className={cx(styles.cardFooter, styles.askFoot)}>
           <span data-testid="ward-ask-count">
@@ -743,11 +727,6 @@ export function PatientTransitOperations({
             <ArrowRight size={16} aria-hidden="true" />
           </button>
         </div>
-      ) : null}
-      {askSave.error ? (
-        <p className={styles.deckHint} role="alert" data-testid="ward-transit-ask-failure">
-          {askSave.error}
-        </p>
       ) : null}
     </section>
   );
@@ -1476,13 +1455,18 @@ export function PatientTransitOperations({
                       return;
                     }
                     noteAttempt();
-                    dispatch({
-                      type: "WITHDRAW_REFERRAL",
-                      role: "coordinator",
-                      now,
-                      movementId: movement.id,
-                      actingPlaceId: "coordinator",
-                    });
+                    // R2-11-1: a refusal (a ward accepted first) is said on the toast, because this
+                    // section goes once the ward has accepted.
+                    runStep(
+                      {
+                        type: "WITHDRAW_REFERRAL",
+                        role: "coordinator",
+                        now,
+                        movementId: movement.id,
+                        actingPlaceId: "coordinator",
+                      },
+                      { success: "Referral withdrawn", who: patientName },
+                    );
                   }}
                 >
                   Withdraw referral

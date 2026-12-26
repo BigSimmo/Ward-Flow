@@ -462,6 +462,29 @@ export type EligibilitySubject = Pick<
   legalStatus: Movement["legalStatus"] | undefined;
 };
 
+/**
+ * R2-4-6: the movement path's bed gate names Ready, the figure the ward header prints, so a closed bed
+ * is never called available. The pass rule is untouched. With none ready that pass only means the ward
+ * may accept and wait (D-328), so it is marked as information, never as a check that was met.
+ */
+function readyWords(gate: GateResult, readyNow: number): GateResult {
+  const { info: _info, ...rest } = gate;
+  void _info;
+  return {
+    ...rest,
+    ...(gate.pass && readyNow <= 0 ? { info: true as const } : {}),
+    detail: readyNow > 0 ? `${readyNow} ready` : "0 ready, no bed now",
+  };
+}
+
+/** A verdict whose bed gate names the Ready this screen's own header prints. No pass changes. */
+export function withReadyWords(verdict: EligibilityVerdict, readyNow: number): EligibilityVerdict {
+  return {
+    ...verdict,
+    gates: verdict.gates.map((gate) => (gate.gate === "allocatable_bed" ? readyWords(gate, readyNow) : gate)),
+  };
+}
+
 export function eligibility(
   movement: EligibilitySubject,
   unit: Unit,
@@ -552,28 +575,31 @@ export function eligibility(
           : "No prior decline",
     },
     freshnessGate(unit, now),
-    {
-      /*
-       * ⚠️ **THE LENIENT FIGURE, AND WHAT MAKES THAT SAFE IS NOT IN THIS FILE.** This passes on
-       * `allocatable` alone, so a ward with three allocatable and no empty bed is eligible here.
-       * **The guard is `PULL_PATIENT`** (`ward-flow-placement-events.ts`), which refuses when Ready,
-       * `min(allocatable, empty)`, is 0 (Audit 2 E-08, Josh 20 Oct 2026). `PATIENT_ARRIVED` is NOT a
-       * guard: an arrival is always recorded, and one into a ward with no empty bed is kept as an
-       * arrival capacity conflict ("Arrived — Bed Turnaround").
-       *
-       * **A pull is a reservation; an arrival is the physical act.** The leniency is what lets a
-       * ward accept in principle today and receive tomorrow, which is the whole of the
-       * `accepted_awaiting_bed` stage.
-       *
-       * ⚠️ **THE EDIT THAT BREAKS IT LOOKS LIKE A STRENGTHENING.** Hoisting the empty check here
-       * "for symmetry" with `referralEligibility`'s gate of the same name would read as tightening
-       * a loose rule and would delete accept-in-principle. If that looks right to you, go and read
-       * the guard named above first — it is the reason this line is allowed to be lenient.
-       */
-      gate: "allocatable_bed",
-      pass: unit.allocatable.value > 0,
-      detail: `${unit.allocatable.value} allocatable`,
-    },
+    readyWords(
+      {
+        /*
+         * ⚠️ **THE LENIENT FIGURE, AND WHAT MAKES THAT SAFE IS NOT IN THIS FILE.** This passes on
+         * `allocatable` alone, so a ward with three allocatable and no empty bed is eligible here.
+         * **The guard is `PULL_PATIENT`** (`ward-flow-placement-events.ts`), which refuses when Ready,
+         * `min(allocatable, empty)`, is 0 (Audit 2 E-08, Josh 20 Oct 2026). `PATIENT_ARRIVED` is NOT a
+         * guard: an arrival is always recorded, and one into a ward with no empty bed is kept as an
+         * arrival capacity conflict ("Arrived — Bed Turnaround").
+         *
+         * **A pull is a reservation; an arrival is the physical act.** The leniency is what lets a
+         * ward accept in principle today and receive tomorrow, which is the whole of the
+         * `accepted_awaiting_bed` stage.
+         *
+         * ⚠️ **THE EDIT THAT BREAKS IT LOOKS LIKE A STRENGTHENING.** Hoisting the empty check here
+         * "for symmetry" with `referralEligibility`'s gate of the same name would read as tightening
+         * a loose rule and would delete accept-in-principle. If that looks right to you, go and read
+         * the guard named above first — it is the reason this line is allowed to be lenient.
+         */
+        gate: "allocatable_bed",
+        pass: unit.allocatable.value > 0,
+        detail: "",
+      },
+      readyBedsFor(unit, ready),
+    ),
   ];
 
   return { eligible: gates.every((gate) => gate.pass), gates };

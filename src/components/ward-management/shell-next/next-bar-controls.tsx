@@ -4,6 +4,7 @@
 
 // The bar's own controls, moved out of `ward-bar.tsx` to keep it under the line cap: the phone
 // Menu entry, the Service selector with its sheet, the drawer buttons and the primary action.
+import { headerReferralRequest } from "@/components/ward-management/shell/header-referral-request";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { preloadWhenIdle } from "@/components/ward-management/preload-when-idle";
@@ -174,7 +175,10 @@ export function NextPhoneMenuEntry({
         activityUnread={activityUnread}
         onOpenDrawer={onOpenDrawer}
         onNewReferral={(returnFocus) =>
-          onOpenReferral({ category: roleCategory }, returnFocus?.isConnected ? returnFocus : returnFocusRef.current)
+          onOpenReferral(
+            headerReferralRequest(roleCategory),
+            returnFocus?.isConnected ? returnFocus : returnFocusRef.current,
+          )
         }
         onDockOwnsPageChange={setDockOwnsPage}
       />
@@ -698,7 +702,9 @@ export function WardBarPrimaryAction({
         <WardBarNewMenuButton
           primaryTriggerRef={primaryTriggerRef}
           onReferral={
-            canRefer ? () => openReferral({ category: roleCategory }, primaryTriggerRef.current) : () => undefined
+            canRefer
+              ? () => openReferral(headerReferralRequest(roleCategory), primaryTriggerRef.current)
+              : () => undefined
           }
           kinds={newKinds}
           hrefs={quickStarts.hrefs}
@@ -735,7 +741,7 @@ export function WardBarPrimaryAction({
             // shows; the button still names the referral it opens.
             aria-label="New referral"
             onClick={() => {
-              openReferral({ category: roleCategory }, primaryTriggerRef.current);
+              openReferral(headerReferralRequest(roleCategory), primaryTriggerRef.current);
             }}
           >
             <Plus className={styles.primaryIcon} aria-hidden="true" strokeWidth={1.75} />

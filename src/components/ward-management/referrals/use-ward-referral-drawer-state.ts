@@ -110,6 +110,7 @@ import {
   transportRequested,
   PATIENT_KEY_PREFIX,
   sampleProfile,
+  profileWithSex,
   ageSexLabel,
   wardRecipientLabels,
   useWardCapacity,
@@ -164,6 +165,7 @@ export function useWardReferralDrawerState({
   view,
   onViewChange,
   onRestart,
+  onOpenKeptDraft,
 }: WardReferralDrawerContentProps) {
   const searchId = useId();
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -636,12 +638,9 @@ export function useWardReferralDrawerState({
   }, [onViewChange]);
 
   const rawCurrentPatient = sampleProfiles[activePatientKey] ?? sampleProfiles["WF-009"]!;
-  const currentPatient: MockPatientProfile =
-    !rawCurrentPatient.gender && referralSex !== "Not recorded"
-      ? { ...rawCurrentPatient, gender: referralSex.charAt(0).toUpperCase() }
-      : rawCurrentPatient;
+  const currentPatient = profileWithSex(rawCurrentPatient, referralSex);
   const profileRecord = { movements, patients, referrals, dayZero, admissions, units };
-  const { filteredPatients, handleSelectPatient } = useReferralPatientSelection({
+  const patientSelection = useReferralPatientSelection({
     activePatientKey,
     searchQuery,
     profiles: sampleProfiles,
@@ -656,6 +655,9 @@ export function useWardReferralDrawerState({
     setSearchQuery,
     setIsSearchOpen,
     onSelect: selectPatient,
+    stopDraftAutosave,
+    draftDiscardOwner,
+    onOpenKeptDraft,
   });
 
   function selectPatient(key: string, addedInForm: boolean) {
@@ -667,8 +669,6 @@ export function useWardReferralDrawerState({
     setNotOnWard(undefined);
     setUnidentified(null);
     setNewPatientOpen(false);
-    setSearchQuery("");
-    setIsSearchOpen(false);
     setSelectedUnitIds([]);
     setSelectedRecipient("");
     setCommunityPurpose("");
@@ -746,7 +746,7 @@ export function useWardReferralDrawerState({
       allowed: addPatientGate.allowed,
       reason: addPatientGate.reason,
       patient: newPatient,
-      onSelect: (id) => handleSelectPatient(`${PATIENT_KEY_PREFIX}${id}`, true),
+      onSelect: (id) => patientSelection.handleSelectPatient(`${PATIENT_KEY_PREFIX}${id}`, true),
       intentVersion: registrationDraft.intentVersion,
       getIntentVersion: registrationDraft.getIntentVersion,
     });
@@ -1529,9 +1529,8 @@ export function useWardReferralDrawerState({
     handleDrawerClose,
     rawCurrentPatient,
     currentPatient,
-    handleSelectPatient,
+    ...patientSelection,
     toggleRisk,
-    filteredPatients,
     addNewPatient,
     realTimeMatch,
     coordinatorToPlace,

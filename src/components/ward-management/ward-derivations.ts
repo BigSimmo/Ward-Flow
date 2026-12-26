@@ -1440,7 +1440,7 @@ function eligibleWardsInFixedOrder(
     .flatMap((unit): CompatibleWardCandidate[] => {
       // M14(c) and H7: closed to admissions reads as no bed, and the bed check reads the shared
       // Ready, as on the coordinator's shortlist.
-      const check = shortlistVerdict(unit, eligibility(movement, unit, now, ready), ready);
+      const check = shortlistVerdict(movement, unit, eligibility(movement, unit, now, ready), ready);
       // A previous decline is informational: the ward may be referred again without an override.
       const failingGates = (check.gates ?? [])
         .filter((g) => !g.pass && !INFORMATIONAL_GATES.includes(g.gate))

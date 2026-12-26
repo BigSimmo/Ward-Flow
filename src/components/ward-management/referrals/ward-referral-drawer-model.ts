@@ -685,6 +685,8 @@ export type WardReferralDrawerContentProps = WardReferralDrawerProps & {
   view: DrawerView;
   onViewChange: (view: DrawerView) => void;
   onRestart: () => void;
+  /** Reopens the form on the draft kept earlier for this person. */
+  onOpenKeptDraft: (personId: string) => void;
 };
 
 /** The location of referral is a listed site, and an emergency department when the referral comes from one. */
@@ -693,4 +695,9 @@ export function isListedOrigin(originSiteCode: string, sourceKind: "community" |
     !!originSiteCode &&
     siteDirectory.some((site) => site.code === originSiteCode && (sourceKind !== "ed" || !!site.emergencyDepartment))
   );
+}
+
+/** The chosen person's profile, with the form's own sex answer where the record holds none. */
+export function profileWithSex(profile: MockPatientProfile, sex: string): MockPatientProfile {
+  return !profile.gender && sex !== "Not recorded" ? { ...profile, gender: sex.charAt(0).toUpperCase() } : profile;
 }
