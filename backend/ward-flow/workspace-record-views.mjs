@@ -241,6 +241,15 @@ export function recordViewsStore({
     auditPage,
     /** REG-35: whether a reason is on the fixed list. */
     viewReason: (reason) => engine.isOnBehalfReason(reason),
+    /** FR-14: whether this desk's own board holds the referral or bed request, by id. */
+    async referralInView(view, id) {
+      if (view?.access?.role === "executive") return false;
+      return currentRecordRead(view, async (_client, at, current, stored) => {
+        if (current?.access?.role === "executive" || !stored || !engine.validWorld(stored.payload)) return false;
+        const { state } = engine.scopeWorldForRecordAccess(stored.payload, current.access, at, current.grants);
+        return state.referrals.some((row) => row.id === id) || state.movements.some((row) => row.id === id);
+      });
+    },
     /**
      * Readiness review item 9: who opened which patient record. One row each time a desk opens a
      * patient or movement page, naming its role and place. A repeat by the same account of the

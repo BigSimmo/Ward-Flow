@@ -21,6 +21,8 @@ export type SharedSession = {
    * REG-35: with the reason a coordinator chose, from the fixed list.
    */
   logRecordView: (patientId: string, surface: RecordViewSurface, reason?: OnBehalfReasonId) => Promise<boolean> | void;
+  /** FR-14: says this desk has the referral open; settles with the roles of the other desks that do. */
+  referralOpen?: (id: string) => Promise<readonly string[]>;
   /** #791: the signed-in account's email, beside Sign out in the rail and the phone menu. */
   accountEmail?: string;
   /** Work as another of this account's roles; absent when the account has only one. */

@@ -65,7 +65,7 @@ import {
 export type { ExecutiveAggregateSnapshot, SharedWorkspaceSnapshot } from "./ward-shared-executive-snapshot";
 import * as conflict from "./ward-conflict-scope";
 import * as push from "./ward-shared-push-api";
-import type { SharedAsk } from "./ward-shared-push-api";
+import { referralOpen } from "./ward-referral-open";
 export type { SharedBreakGlassOpening, SharedCoverGiven, SharedRecordView } from "./ward-shared-record-access-types";
 import type { SharedAccessRequest, SharedMembership } from "./ward-shared-access-types";
 import { readOwnRequestStatus } from "./ward-shared-own-request";
@@ -1403,7 +1403,8 @@ export class SharedWorkspaceClient {
     }
   }
   /** Phone push (feature 4): the calls live in `ward-shared-push-api.ts`. */
-  private readonly ask: SharedAsk = (path, body) => this.request(path, body);
+  private readonly ask: push.SharedAsk = (path, body) => this.request(path, body);
+  referralOpen = (id: string) => referralOpen(this.ask, id);
   pushKey = () => push.pushKey(this.ask);
   pushSubscribe = (subscription: push.PushSubscriptionShape) => push.pushSubscribe(this.ask, subscription);
   pushStatus = (endpoint: string) => push.pushStatus(this.ask, endpoint);
@@ -1414,11 +1415,7 @@ export class SharedWorkspaceClient {
     if (this.view.executiveSnapshot || !this.view.snapshot) return false;
     const asked = this.recordDetail.view; // H-0731: a logged opening also sends that record's detail.
     try {
-      const { response, value } = await this.request("/v1/workspace/record-access", {
-        patientId,
-        surface,
-        ...(reason ? { reason } : {}),
-      });
+      const { response, value } = await this.request("/v1/workspace/record-access", { patientId, surface, reason });
       const held = this.view.snapshot;
       if (!held || !this.rawPayload || !this.recordDetail.take(response.ok ? value : null, asked)) return false;
       const payload = this.withArchive(this.rawPayload, held.accessContext);

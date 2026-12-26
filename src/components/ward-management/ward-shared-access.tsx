@@ -37,7 +37,7 @@ import {
 } from "./shell/ward-access-store";
 import { StepUpReauthContext } from "./shell/ward-step-up-context";
 import { SharedAccessContext, type SharedAccessApi } from "./shell/ward-shared-access-context";
-import { SharedSessionContext, type RecordViewSurface, type SharedSession } from "./shell/ward-shared-session-context";
+import { SharedSessionContext, type SharedSession } from "./shell/ward-shared-session-context";
 import { sharedDeskLabel } from "./shell/ward-access-labels";
 import styles from "./ward-shared-access.module.css";
 import { CLINICAL_VALUES } from "./ward-clinical-values";
@@ -139,6 +139,7 @@ export type WardSharedConnection = SharedView & {
   reauthenticate?: (password: string) => Promise<void>;
   /** Tells the server this desk opened a patient's record. Best effort; nothing when not connected. */
   logRecordView?: SharedSession["logRecordView"];
+  referralOpen?: SharedSession["referralOpen"];
 };
 
 /**
@@ -263,6 +264,7 @@ export function useWardShared(enabled: boolean): WardSharedConnection {
     pushApi,
     accessApi,
     logRecordView: (...view) => supabase.client.current?.logRecordView(...view),
+    referralOpen: (id) => supabase.client.current?.referralOpen(id) ?? Promise.resolve([]),
     dispatch: (event) =>
       supabase.client.current?.dispatchConfirmed(event) ??
       Promise.resolve({
@@ -378,6 +380,7 @@ export function WardSharedAccess({ connection, children }: { connection: WardSha
         ? {
             signOut: (reason) => latest.current.signOut(reason),
             logRecordView: (...view) => latest.current.logRecordView?.(...view),
+            referralOpen: (id) => latest.current.referralOpen?.(id) ?? Promise.resolve([]),
             accountEmail,
             switchRole: canSwitchRole ? () => latest.current.switchRole?.() : undefined,
           }
