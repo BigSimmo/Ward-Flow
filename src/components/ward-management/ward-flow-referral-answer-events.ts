@@ -44,6 +44,7 @@ import {
   type Movement,
   type Notice,
   type Referral,
+  type ReferralAcceptOverride,
   type ReferralAddressing,
   type ReferralDeclineReason,
   type ReferralDestinationKind,
@@ -1013,6 +1014,7 @@ export function reduceReferralAnswerEvent(
       }
 
       let accepted: ReferralAddressing;
+      let acceptOverride: ReferralAcceptOverride | undefined;
       // T12 (item 9): set only inside the ward branch below, when this acceptance is the FIRST
       // thing to clear a `Non-binary` referral for this specific unit.
       let genderPlacementAddition:
@@ -1116,6 +1118,15 @@ export function reduceReferralAnswerEvent(
         );
         if (acceptRefusal.refusal) return reject(state, event, acceptRefusal.refusal);
         decision.overrideFactRecorded = acceptRefusal.overrideApplied;
+        // R2-15-06: kept on the referral with the check it went past, so an Undo cannot erase it.
+        if (acceptRefusal.overrideApplied && event.overrideReason !== undefined && acceptRefusal.gate !== undefined)
+          acceptOverride = {
+            at: event.now,
+            by: WARD_FLOW_ROLE_LABELS[event.role],
+            reason: event.overrideReason,
+            unitId: unit.id,
+            gate: acceptRefusal.gate,
+          };
         accepted = {
           ...addressing,
           state: "accepted",
@@ -1186,6 +1197,9 @@ export function reduceReferralAnswerEvent(
       const next = replaceReferral(state, referral.id, {
         ...referral,
         destinations,
+        ...(acceptOverride === undefined
+          ? {}
+          : { acceptOverrides: [...(referral.acceptOverrides ?? []), acceptOverride] }),
         // T12: appended only when this acceptance supplied a fresh clearance.
         genderPlacements:
           genderPlacementAddition === undefined

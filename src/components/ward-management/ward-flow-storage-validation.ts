@@ -98,7 +98,7 @@ import { communityTeamById } from "./community/community-derivations";
 import { syntheticGovernanceAuditEvents } from "./ward-governance-seed";
 import { isBreakGlassReviewId } from "./ward-break-glass-review-id";
 import { UNDO_STEP_ACTIONS } from "./ward-undo";
-import { BED_RELEASE_BLOCKERS } from "./ward-change-reasons";
+import { BED_RELEASE_BLOCKERS, OVERRIDE_REASONS } from "./ward-change-reasons";
 import { dischargeLogisticsFields } from "./discharges/discharge-dependency-validation";
 import { numberedBedKind } from "./ward-bed-designation";
 import { isObservation, type Observation } from "./ward-observation";
@@ -817,6 +817,18 @@ const referral = z.looseObject({
   patientId: link,
   originUnitId: link,
   ownerHistory: z.optional(z.array(referralOwnerEntry)),
+  acceptOverrides: z.optional(
+    z.array(
+      z.looseObject({
+        at: finite,
+        by: text,
+        reason: z.enum(OVERRIDE_REASONS),
+        unitId: text,
+        gate: text,
+        undoneAt: z.optional(finite),
+      }),
+    ),
+  ),
   contactLog: z.optional(z.array(referralContactEntry)),
   alternativesConsidered: z.optional(z.unknown().check(z.refine((list) => alternativesConsideredError(list) === null))),
 });

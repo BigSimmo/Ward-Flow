@@ -2,6 +2,7 @@ import type React from "react";
 
 import type { Unit, Movement, Rejection, DeclineReason } from "@/components/ward-management/ward-model";
 import type { OverrideEntry } from "@/components/ward-management/ward-derivations";
+import type { ReferralOverrideEntry } from "@/components/ward-management/ward-referral-overrides";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import type { absentOnOrder } from "@/components/ward-management/ward-absence-tasks";
@@ -22,7 +23,7 @@ export interface WardHomeTabProps {
   /** Referral-inbox entries still waiting for this ward's answer (the Referrals tab's other half). */
   inboxWaiting?: number;
   withdrawn: Movement[];
-  overridesHere: OverrideEntry[];
+  overridesHere: (OverrideEntry | ReferralOverrideEntry)[];
   now: Instant;
   presentation: "overview" | "answer";
   activeAnswerIndex: number;

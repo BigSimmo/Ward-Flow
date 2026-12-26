@@ -990,7 +990,9 @@ function referralAcceptanceRefusal(
    * (`failingBeforeBed`); `"bed"` when a bed is held, which checks every gate as before.
    */
   stage: "accept" | "bed" = "bed",
-): { refusal: string; overrideApplied?: undefined } | { refusal: null; overrideApplied: boolean } {
+):
+  | { refusal: string; overrideApplied?: undefined }
+  | { refusal: null; overrideApplied: boolean; gate?: EligibilityGate } {
   const ready = state ? sharedReadyLookup(state, { referralId: referral.id }) : undefined;
   const verdict = referralEligibility(referral, destination, unit, now, ready);
   const failed = stage === "accept" ? failingBeforeBed(verdict.gates) : verdict.gates.filter((gate) => !gate.pass);
@@ -1021,7 +1023,7 @@ function referralAcceptanceRefusal(
   if (!OVERRIDE_REASONS.includes(event.overrideReason)) {
     return { refusal: `${event.type} overrideReason must be chosen from OVERRIDE_REASONS` };
   }
-  return { refusal: null, overrideApplied: true };
+  return { refusal: null, overrideApplied: true, gate: failed[0]!.gate };
 }
 
 /** A recorded sending ward is the only exception to the one-current-stay placement rule. */

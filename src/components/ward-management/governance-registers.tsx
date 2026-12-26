@@ -7,13 +7,14 @@ import { useContext, useEffect, useRef, useState, type KeyboardEvent as ReactKey
 
 import { OverrideRegister } from "@/components/ward-management/override-register";
 import { allOverrides } from "@/components/ward-management/ward-derivations";
+import { allReferralOverrides } from "@/components/ward-management/ward-referral-overrides";
 import {
   formatInstant,
   formatInstantWithDay,
   formatSheetMoment,
   type Instant,
 } from "@/components/ward-management/ward-clock";
-import type { Movement, Unit } from "@/components/ward-management/ward-model";
+import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { ListExportButton } from "@/components/ward-management/ward-list-export-button";
@@ -124,17 +125,20 @@ export { EventFacts } from "./governance-event-facts";
  */
 export function GovernanceOverridesRegisterPanel({
   movements,
+  referrals = [],
   units,
   now,
   sessionCount,
 }: {
   movements: Movement[];
+  /** R2-15-06: overrides used to accept a referral join the register. */
+  referrals?: readonly Referral[];
   units: Unit[];
   now: Instant;
   /** The override events this session's Review holds: the same figure as the hero's Overrides. */
   sessionCount?: number;
 }) {
-  const entries = allOverrides(movements);
+  const entries = [...allOverrides(movements), ...allReferralOverrides(referrals)];
   return (
     <Card data-testid="ward-governance-overrides-register">
       <header className={thirdEdition.panelHead}>
@@ -745,6 +749,7 @@ function GovernanceSession({
 
   const phoneTree = (
     <GovernancePhone
+      referrals={flow?.referrals ?? []}
       accessCount={accessCount}
       adminDesk={adminDesk}
       adminRequestsWaiting={adminRequestsWaiting}
@@ -1347,6 +1352,7 @@ function GovernanceSession({
           <GovernanceRestrictiveRegister units={units} now={now} />
           {/* Audit two B23: Overrides take the full width; the Access record sits under them, not beside. */}
           <GovernanceOverridesRegisterPanel
+            referrals={flow?.referrals}
             movements={movements}
             units={units}
             now={now}

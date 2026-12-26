@@ -8,8 +8,9 @@ import { ChevronRight, ClipboardList, Clock, Ellipsis } from "lucide-react";
 import Link from "next/link";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { allOverrides } from "@/components/ward-management/ward-derivations";
+import { allReferralOverrides } from "@/components/ward-management/ward-referral-overrides";
 import { formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import type { Movement, Unit } from "@/components/ward-management/ward-model";
+import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import type { RoleGate } from "@/components/ward-management/ward-role-gate";
 import type { AuditEvent, AuditReview } from "./ward-audit";
 import { deskRoleLabel } from "./settings/workstation-desks";
@@ -88,6 +89,7 @@ type GovernancePhoneInputs = {
   followUp: number;
   history: AuditReview[];
   movements: Movement[];
+  referrals: readonly Referral[];
   nameFor: (name: string, umrn: string | undefined | null) => string;
   now: Instant;
   overrideCount: number;
@@ -136,6 +138,7 @@ export function GovernancePhone({
   followUp,
   history,
   movements,
+  referrals,
   nameFor,
   now,
   overrideCount,
@@ -235,7 +238,7 @@ export function GovernancePhone({
       />
     );
   };
-  const savedOverrideCount = allOverrides(movements).length;
+  const savedOverrideCount = allOverrides(movements).length + allReferralOverrides(referrals).length;
   const phoneReviewed = [...reviewable].filter((event) => reviewState(event) === "reviewed").reverse();
   const phoneSubject = selected?.subject;
   const phoneMovementId =

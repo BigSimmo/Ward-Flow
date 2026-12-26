@@ -72,6 +72,20 @@ export type Override = {
   secondSignOff?: OverrideSignOff;
 };
 
+/**
+ * R2-15-06: one override a ward's yes to a referral went past. Kept on the referral, so an Undo marks
+ * it (`undoneAt`) and never removes it. `gate` is the first check that failed.
+ */
+export type ReferralAcceptOverride = {
+  at: Instant;
+  /** A role, never a person. */
+  by: string;
+  reason: OverrideReason;
+  unitId: string;
+  gate: EligibilityGate;
+  undoneAt?: Instant;
+};
+
 /** The second sign-off on an override: the acting role and a typed name or initials (1 to 60 characters). */
 export type OverrideSignOff = { role: WardFlowRole; name: string };
 export const OVERRIDE_SIGN_OFF_NAME_MAX = 60;

@@ -186,6 +186,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     configuration,
     dayZero,
     wardReferralInbox,
+    wardReferralOverrides,
     patients,
     plannedAdmissions,
   } = useWardFlowSelect(
@@ -204,6 +205,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     "configuration",
     "dayZero",
     "wardReferralInbox",
+    "wardReferralOverrides",
     "patients",
     "plannedAdmissions",
   );
@@ -1368,13 +1370,17 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
    * before anything is rendered, so the presentation component is never handed the other wards'
    * ids and could not show them if it tried. It is not a filter applied at render.
    */
-  const overridesHere = overridesAgainstUnit(movements, unit.id).map((entry) => ({
-    movement: entry.movement,
-    override: {
-      ...entry.override,
-      unitIds: entry.override.unitIds.filter((id) => id === unit.id),
-    },
-  }));
+  const overridesHere = [
+    ...overridesAgainstUnit(movements, unit.id).map((entry) => ({
+      movement: entry.movement,
+      override: {
+        ...entry.override,
+        unitIds: entry.override.unitIds.filter((id) => id === unit.id),
+      },
+    })),
+    // R2-15-06: this ward's own yeses by override, undone ones too.
+    ...(wardReferralOverrides?.(unit.id) ?? []),
+  ];
 
   function toggleDecline(movementId: string) {
     startTransition(() => {

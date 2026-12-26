@@ -31,6 +31,7 @@ import type {
 import type { BedStateCounts } from "@/components/ward-management/ward-bed-states";
 import type { PatientResolutionSubject, ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
 import type { OverrideEntry } from "@/components/ward-management/ward-derivations";
+import type { ReferralOverrideEntry } from "@/components/ward-management/ward-referral-overrides";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import type { CapacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { wardLiveFormAlerts, type WardScreenBed } from "./ward-screen-derivations";
@@ -67,7 +68,7 @@ type WardScreenHomeSectionProps = {
   heldAfterStop: Movement[];
   incoming: Movement[];
   withdrawn: Movement[];
-  overridesHere: OverrideEntry[];
+  overridesHere: (OverrideEntry | ReferralOverrideEntry)[];
   presentation: "answer" | "overview";
   activeAnswerIndex: number;
   setAnswerIndex: Dispatch<SetStateAction<number>>;
