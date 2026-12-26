@@ -8,6 +8,9 @@ import { Card, CardHead, StatusGlyph } from "@/components/wf";
 import { bedKindGaps, bedKindTotals } from "@/components/ward-management/capacity/capacity-derivations";
 import { gapRangeWord, gapWord } from "@/components/ward-management/capacity/capacity-gap-words";
 import { forecastByKind, type KindForecast } from "@/components/ward-management/forecast/forecast-by-kind";
+import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
+import { deskServiceOf, gapUnits } from "@/components/ward-management/ward-own-units";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Instant } from "@/components/ward-management/ward-clock";
 
@@ -55,15 +58,29 @@ export function BedsGapCard({ now }: { now: Instant; bedsReady?: number; condens
     "plannedAdmissions",
     "referrals",
   );
+  // D-672: a site or service desk's waiting list is set against its own wards only, never the network's
+  // beds; the network-wide count that fits stands beside it. With a service only chosen, both sides
+  // are the network's, and the card says so.
+  const access = useEffectiveWardAccess();
+  const chosen = useServiceScope();
+  const wards = useMemo(() => [...gapUnits(access, units)], [access, units]);
+  const deskService = deskServiceOf(access);
   // WF-FIG-017: a referral holding a named bed takes it off the beds that fit, as on Capacity.
   const rows = useMemo(
-    () => bedKindGaps(movements, units, now, admissions, referrals, bedReleases),
-    [movements, units, now, admissions, referrals, bedReleases],
+    () => bedKindGaps(movements, wards, now, admissions, referrals, bedReleases),
+    [movements, wards, now, admissions, referrals, bedReleases],
   );
   const totals = useMemo(() => bedKindTotals(rows), [rows]);
+  const networkFit = useMemo(
+    () =>
+      deskService === null
+        ? null
+        : bedKindTotals(bedKindGaps(movements, units, now, admissions, referrals, bedReleases)).bedsThatFit,
+    [deskService, movements, units, now, admissions, referrals, bedReleases],
+  );
   const tomorrow = useMemo(
-    () => forecastByKind(units, bedReleases, admissions, movements, now, 1, plannedAdmissions ?? [], referrals),
-    [units, bedReleases, admissions, movements, now, plannedAdmissions, referrals],
+    () => forecastByKind(wards, bedReleases, admissions, movements, now, 1, plannedAdmissions ?? [], referrals),
+    [wards, bedReleases, admissions, movements, now, plannedAdmissions, referrals],
   );
   const tomorrowById = new Map(tomorrow.kinds.map((kind) => [kind.id, kind]));
   const [open, setOpen] = useState(false);
@@ -93,6 +110,11 @@ export function BedsGapCard({ now }: { now: Instant; bedsReady?: number; condens
           <>
             <span className={totals.gap < 0 ? styles.warnInk : undefined}>{`${gapRangeWord(totals.gap)} now`}</span>
             {` · ${gapRangeWord(tomorrow.total.likely)} tomorrow`}
+            {deskService !== null
+              ? ` · ${deskService}, ${networkFit} fit network-wide`
+              : chosen !== null && access.scope.kind !== "site"
+                ? " · network-wide"
+                : null}
           </>
         }
         icon={BedSingle}

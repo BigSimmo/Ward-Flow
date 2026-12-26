@@ -40,6 +40,7 @@ import { MismatchPopup } from "./capacity-mismatch-popup";
 import type { CapacityModel } from "./capacity-model";
 import { waitingHref } from "../delays/waiting-href";
 import type { SiteEdWaiting } from "./capacity-site-ed";
+import { unitHealthService } from "@/components/ward-management/ward-service-scope";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import styles from "./capacity-page.module.css";
 import pageTop from "@/components/ward-management/page-top-title.module.css";
@@ -118,11 +119,18 @@ export function CapacityHero({
     : gapRows;
   const openRow = gapRows.find((row) => row.id === openKind) ?? null;
   // D-191 item 4: the 85% figure keeps its amber dot, the rail's own rule (`isBedAlert`, the whole percent shown).
+  // D-672: Ready and In use count every ward, so on a service desk, or with a service chosen, they say
+  // "network-wide", and that service's own ready beds stand beside Ready.
+  const ownService = site ? null : (service ?? model.deskService);
+  const ownReady =
+    ownService === null
+      ? 0
+      : model.networkRows.reduce((sum, row) => sum + (unitHealthService(row.unit) === ownService ? row.ready : 0), 0);
   const occupancyAlert = occupancy.percent !== null && isBedAlert(occupancy.percent);
   const occupancyLabel = (
     <span className={styles.figLabel}>
       {occupancyAlert ? <StatusGlyph tone="warning" size={8} /> : null}
-      In use
+      In use{ownService === null ? null : " · network-wide"}
       {occupancy.percent === null ? null : <OccupancyBands percent={occupancy.percent} />}
       {/* Occupancy counts pulled beds as in use (audit P100, D-81). Last, so the link's name keeps its
           visible words in one run (axe label-content-name-mismatch). */}
@@ -272,6 +280,12 @@ export function CapacityHero({
                         data-testid="capacity-hero-being-made-ready"
                       >{` ${totals.pendingPreparation} being made ready`}</span>
                     ) : null}
+                    {ownService === null ? null : (
+                      <span
+                        className={styles.readyOwn}
+                        data-testid="capacity-hero-ready-own"
+                      >{` network-wide, ${ownReady} in ${ownService}`}</span>
+                    )}
                   </span>
                 ),
                 testId: "capacity-hero-ready",
@@ -301,6 +315,7 @@ export function CapacityHero({
                 label: (
                   <span className={styles.figLabel}>
                     Need a bed
+                    {model.deskService === null ? null : ` in ${model.deskService}`}
                     {isPhone ? <SrOnly>, no bed agreed yet</SrOnly> : ", no bed agreed yet"}
                   </span>
                 ),
@@ -364,7 +379,7 @@ export function CapacityHero({
           typeRows.length > 0 ? (
             <HeroBand
               title="By bed type"
-              aside={networkWide ? "Network-wide" : undefined}
+              aside={networkWide ? "Network-wide" : (model.deskService ?? undefined)}
               testId="capacity-mismatch"
               cells={typeRows.map((row) => {
                 const title = shortNeed(row.need);

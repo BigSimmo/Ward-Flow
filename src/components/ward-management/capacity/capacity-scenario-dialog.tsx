@@ -27,12 +27,15 @@ export function ScenarioDialog({
   onClose,
   model,
   networkWide = false,
+  ownWards = null,
 }: {
   open: boolean;
   onClose: () => void;
   model: ForecastModel;
   /** A service is chosen but the scenario counts the whole network, so it says so. */
   networkWide?: boolean;
+  /** D-672: the service whose own wards a service desk's scenario covers. */
+  ownWards?: string | null;
 }) {
   const { tomorrow, units } = model;
   const [scenario, setScenario] = useState<ForecastScenario>(EMPTY_SCENARIO);
@@ -59,7 +62,7 @@ export function ScenarioDialog({
       open={open}
       onClose={close}
       title="Try a scenario"
-      description={networkWide ? "Network-wide. Nothing here is saved." : "Nothing here is saved."}
+      description={`${networkWide ? "Network-wide. " : ownWards ? `${ownWards} only. ` : ""}Nothing here is saved.`}
       size="md"
       primary={{ label: "Done", onAction: close }}
       secondary={[
