@@ -90,7 +90,14 @@ import {
   type UrgentMarkReason,
 } from "@/components/ward-management/ward-change-reasons";
 import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
-import { candidateReason, eligibility, gateMark } from "@/components/ward-management/ward-eligibility";
+import {
+  candidateReason,
+  eligibility,
+  gateMark,
+  readyBedsFor,
+  withReadyWords,
+} from "@/components/ward-management/ward-eligibility";
+import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import {
   destinationNoLongerLawful,
   examinationRevokedWhileBedHeld,
@@ -204,6 +211,9 @@ export function MovementWorkspaceCockpit({
       releaseConfirm !== null,
   );
 
+  // R2-4-6: the bed line names the shared Ready, the figure the ward header prints.
+  const ready = useSharedReadyLookup();
+
   if (!patient) {
     return null;
   }
@@ -213,7 +223,9 @@ export function MovementWorkspaceCockpit({
   const escalations = escalationHistory(patient);
 
   const destination = patient.acceptedUnitId ? units.find((unit) => unit.id === patient.acceptedUnitId) : undefined;
-  const verdict = destination ? eligibility(patient, destination, now) : undefined;
+  const verdict = destination
+    ? withReadyWords(eligibility(patient, destination, now), readyBedsFor(destination, ready))
+    : undefined;
   const open = isOpen(patient);
   const destinationRestriction = destination ? restrictionNotice(patient, destination) : undefined;
   const blockerIsActive = !BLOCKERS_MEANING_NOTHING_IS_BLOCKING.some((inactive) => inactive === patient.blocker.trim());
