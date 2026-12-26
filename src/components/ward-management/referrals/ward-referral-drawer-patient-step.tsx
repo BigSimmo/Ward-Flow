@@ -582,7 +582,7 @@ export function ReferralPatientStep({
                 <p className={styles.patientName}>
                   {currentPatient.name} ({ageSexLabel(currentPatient)})
                 </p>
-                <p className={styles.patientSub}>
+                <p className={`${styles.patientSub} ${styles.patientSubWrap}`}>
                   {isPhone || currentPatient.umrn === UMRN_TO_ALLOCATE ? null : "UMRN "}
                   <span className={styles.mono}>{currentPatient.umrn}</span> · DOB {formatDob(currentPatient.dob)}
                   {/* RF4: "Medicare Not recorded" was a third fact that told the referrer nothing. */}

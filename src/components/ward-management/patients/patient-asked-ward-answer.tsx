@@ -5,6 +5,7 @@ import { buttonClass } from "@/components/wf";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import type { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { WardRangTick } from "@/components/ward-management/ward-rang-tick";
+import styles from "@/components/ward-management/patients/patient-transit-operations.module.css";
 
 /**
  * FE-26 and FE-66: under a ward already asked, the desk records that ward's yes. Its words never read
@@ -35,12 +36,14 @@ export function AskedWardAnswer({
   return (
     <>
       {role === "coordinator" && available ? (
-        <WardRangTick
-          wardName={unit.name}
-          checked={wardRang}
-          onChange={onWardRang}
-          testId={`ward-ask-ward-rang-${unit.id}`}
-        />
+        <div className={styles.askedAnswer}>
+          <WardRangTick
+            wardName={unit.name}
+            checked={wardRang}
+            onChange={onWardRang}
+            testId={`ward-ask-ward-rang-${unit.id}`}
+          />
+        </div>
       ) : null}
       <button
         type="button"
