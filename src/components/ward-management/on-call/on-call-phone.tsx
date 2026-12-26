@@ -62,7 +62,7 @@ function Until({ entry, minute }: { entry: DirectoryEntry; minute: number }) {
 
 function CallButton({ entry, actions, onHero }: { entry: DirectoryEntry; actions: ContactActions; onHero?: boolean }) {
   const number = numberAt(entry, actions.minute);
-  // Copy only, never a tel: link (D-189).
+  // Copy only, never a link that rings (D-189).
   if (number)
     return (
       <Button

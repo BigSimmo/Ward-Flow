@@ -1,3 +1,4 @@
+import { referrerAnswerSentence } from "./ward-referral-addressee";
 import { numberedBedPlacementRefusal } from "./ward-bed-numbers";
 import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
 import { RISK_ANSWER_REFUSED } from "./referral-risk-flags";
@@ -1214,7 +1215,7 @@ export function reduceReferralAnswerEvent(
             "referral_accepted_referrer",
             referrer,
             { referralId: referral.id },
-            `${acceptedBy} accepted referral ${referral.id}.`,
+            referrerAnswerSentence(referrer, referral, "accepted", `${acceptedBy} accepted referral ${referral.id}.`),
           ),
         );
       }
@@ -1389,7 +1390,12 @@ export function reduceReferralAnswerEvent(
           "referral_declined",
           referrer,
           { referralId: referral.id },
-          `${event.destinationKind.replace(/_/g, " ")} declined referral ${referral.id} (${declineLabel}).`,
+          referrerAnswerSentence(
+            referrer,
+            referral,
+            "declined",
+            `${event.destinationKind.replace(/_/g, " ")} declined referral ${referral.id} (${declineLabel}).`,
+          ),
         ),
       ]);
     }
@@ -1457,7 +1463,12 @@ export function reduceReferralAnswerEvent(
             "acceptance_withdrawn_referrer",
             referrer,
             { referralId: referral.id },
-            `The coordinator withdrew ${unitId === undefined ? "the ward" : unitName(state, unitId)}'s acceptance of this referral (${reasonText}). It is waiting for an answer again.`,
+            referrerAnswerSentence(
+              referrer,
+              referral,
+              "acceptance withdrawn",
+              `The coordinator withdrew ${unitId === undefined ? "the ward" : unitName(state, unitId)}'s acceptance of this referral (${reasonText}). It is waiting for an answer again.`,
+            ),
           ),
         );
       }

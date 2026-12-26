@@ -249,9 +249,9 @@ describe("the blocker opens in place when the greyed action is tapped", () => {
     // to travel reason, but it is not an answer left: the booking may save without one.
     expect(left.textContent).toContain("2 answers left: provider, escort answer");
     expect(left.getAttribute("role")).toBe("status");
-    // The confirm keeps its full sentence for screen readers.
+    // The full sentence shows under the button, and the button points at it for screen readers.
     const confirm = within(dialog).getByTestId("ward-ed-book-transport-confirm-WF-011");
-    expect(confirm.title).toMatch(/choose who is collecting the patient/);
+    expect(confirm).toHaveAccessibleDescription(/choose who is collecting the patient/i);
 
     fireEvent.click(within(left).getByRole("button", { name: "Go to provider" }));
     const provider = within(dialog).getByTestId("ward-ed-transport-provider-WF-011") as HTMLSelectElement;

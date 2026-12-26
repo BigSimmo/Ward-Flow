@@ -1474,17 +1474,6 @@
   background: linear-gradient(180deg, var(--wf-surface) 0 32%, transparent 32%), var(--wf-canvas);
 }
 
-.previewBright {
-  flex: 1 1 0;
-  border: 1.5px solid var(--wf-ink-1);
-  border-radius: inherit;
-  background:
-    linear-gradient(var(--wf-ink-1), var(--wf-ink-1)) 0 0 / 100% 32% no-repeat,
-    linear-gradient(var(--wf-ink-1), var(--wf-ink-1)) 8px 56% / 65% 2px no-repeat,
-    linear-gradient(var(--wf-ink-1), var(--wf-ink-1)) 8px 82% / 42% 2px no-repeat,
-    var(--wf-surface);
-}
-
 .appearanceChoice {
   display: flex;
   align-items: center;

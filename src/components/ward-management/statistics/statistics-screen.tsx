@@ -75,7 +75,7 @@ import { median, shortSiteName, type EdSortKey } from "./statistics-screen-parts
 import { HeldBackLine, ReasonCounts, SmallNumberNote, everyCountHeld, noCountReleased } from "./statistics-count-list";
 import { StatisticsUnavailablePage } from "./statistics-unavailable-page";
 import { StatisticsMoreFigures } from "./statistics-more-figures";
-import { StatisticsSampleFigures } from "./statistics-sample-figures";
+import { StatisticsSampleFigures } from "./statistics-sample-figures-lazy";
 import { useStatisticsSamples } from "./statistics-samples";
 import { windowLine } from "@/components/ward-management/figures/figure-windows";
 import {

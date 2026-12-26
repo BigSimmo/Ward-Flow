@@ -14,7 +14,8 @@ const CASES: Array<{ file: string; selectors: string[] }> = [
   { file: `${HOME}home-list.module.css`, selectors: [".headLink"] },
   { file: `${HOME}home-later-today.module.css`, selectors: [".name", ".link"] },
   { file: `${HOME}home-pinned.module.css`, selectors: [".name"] },
-  { file: `${HOME}home-activity.module.css`, selectors: [".textButton", ".tallyDepartments a"] },
+  { file: `${HOME}home-activity.module.css`, selectors: [".textButton"] },
+  { file: "src/components/ward-management/shell/ward-bar.module.css", selectors: [".tallyDepartments a"] },
   { file: `${HOME}since-last-look-links.module.css`, selectors: [".wardRow"] },
 ];
 

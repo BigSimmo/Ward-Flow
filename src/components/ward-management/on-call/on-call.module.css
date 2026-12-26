@@ -1691,8 +1691,9 @@ html .downtimeTable td:first-child {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
-  padding: 0 4px;
+  min-height: 36px;
+  padding: 0 12px;
+  background: var(--wf-surface-2);
   font: 600 var(--wf-fs-14) / 1 var(--wf-font);
   color: var(--wf-ink-1);
 }

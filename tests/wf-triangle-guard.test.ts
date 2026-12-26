@@ -45,8 +45,14 @@ const KNOWN: readonly Known[] = [
   {
     file: "src/components/ward-management/delays/delays-board.tsx",
     kind: "wait",
-    sites: ["<Glyph tone={waitTone(row.waited)} />", "tone: waitTone(row.waited),"],
-    reason: "Waiting rows (table and portrait) mark every wait over 24 hours with the triangle",
+    sites: ["<Glyph tone={waitTone(row.waited)} />"],
+    reason: "Waiting table rows mark every wait over 24 hours with the triangle",
+  },
+  {
+    file: "src/components/ward-management/delays/delays-board-portrait-row.tsx",
+    kind: "wait",
+    sites: ["tone: waitTone(row.waited),"],
+    reason: "Waiting portrait rows mark every wait over 24 hours with the triangle",
   },
   {
     file: "src/components/ward-management/restrictive-practice/seclusion-forms-view.tsx",

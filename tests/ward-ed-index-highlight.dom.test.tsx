@@ -127,7 +127,7 @@ describe("All EDs — v10 pass 3: RowSpark, preview and service bars", () => {
   it("leads each card with its longest wait and says the 12 hour change as a clock time", () => {
     renderIndex();
     const card = screen.getByTestId("ed-index-card-arm-ed");
-    // DA-061 and D-37: the change is said against a clock time, under the longest wait at the top right.
+    // DA-061 and D-87: the change is said against a clock time, under the longest wait at the top right.
     expect(card).toHaveTextContent(/longest wait/u);
     expect(within(card).getByText(/^(?:(?:Up|Down) \d+ since|Same as) 10:42 pm yesterday$/u)).toBeInTheDocument();
   });

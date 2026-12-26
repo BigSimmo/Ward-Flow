@@ -223,7 +223,7 @@ function EdCard({
         onClick={onPreview}
         data-testid={`ed-index-preview-${row.summary.ed.id}`}
       />
-      {/* D-37: the longest wait leads the card, at the top right, so EDs compare at a glance. */}
+      {/* D-87: the longest wait leads the card, at the top right, so EDs compare at a glance. */}
       <h2 className={styles.edTitle} title={summary.ed.name}>
         <span className={styles.rank} aria-hidden="true">
           {rank}

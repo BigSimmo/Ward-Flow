@@ -114,7 +114,7 @@ import { LOCK_NOW_EVENT } from "./ward-menu-events";
 import { forgetStepUp, useStepUp } from "./ward-step-up";
 import { accessPlaceLabel } from "./ward-access-labels";
 import { ACCESS_ADMIN_PERSONA, DEMO_DESK_ROLE, DESK_PERSONAS } from "./ward-desk-personas";
-import { LocalSettingsNote } from "./local-settings-note";
+import { LocalSettingsNote } from "./local-settings-note-on-change";
 import { SharedAccessContext } from "./ward-shared-access-context";
 import { SharedSessionContext } from "./ward-shared-session-context";
 import styles from "./ward-access.module.css";
@@ -125,7 +125,7 @@ import {
   useWardPartialDisplayHost,
   useWardPartialView,
 } from "../ward-partial-view";
-import { screenReturnPending } from "../ward-screen-return";
+import { screenReturnPending } from "../ward-screen-return-pending";
 import { allEmergencyDepartments } from "../ward-sites";
 import { returnEarlyNoticesFor } from "../out-of-area/return-early";
 import { retainSharedSenderReadCollection } from "../ward-sender-read-collection";

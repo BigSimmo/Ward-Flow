@@ -94,7 +94,7 @@ describe("Dec 10 live UX polish regressions (synthetic data)", () => {
     );
 
     const countdown = screen.getByTestId(`ward-stat-ed-next-${upcoming.id}`);
-    expect(countdown).toHaveTextContent(/^24h in /);
+    expect(countdown).toHaveTextContent(/^24 h in /);
     expect(countdown.className).toContain("nextCountdown");
     expect(countdown.parentElement?.className).toContain("wardStatusCell");
     expect(within(countdown.parentElement!).getByText("No ward yet").className).toContain("wardStatusLead");

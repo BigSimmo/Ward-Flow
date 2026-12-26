@@ -198,6 +198,12 @@ const CONSTANT_EXCLUSIONS: ReadonlyArray<{ id: string; why: string; file?: RegEx
     name: /^REREAD_MS$/,
   },
   {
+    id: "focus-hand-over",
+    why: "How long a pressed control waits for its answer before the keyboard focus hand-over is given up (REG-160); screen timing, never shown, not a limit.",
+    file: /^refocus-if-lost\.ts$/,
+    name: /^GIVE_UP_MS$/,
+  },
+  {
     id: "typing-pause",
     why: "The referral draft's autosave pause (9 Oct 2026): how long typing rests before tab memory is updated; never shown, not a limit.",
     file: /^referrals\/referral-draft-cache\.ts$/,
