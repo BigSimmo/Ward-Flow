@@ -179,7 +179,7 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
         },
         {
           id: "waiting",
-          label: "Waiting",
+          label: "Asked us",
           groups: [
             {
               id: "waiting",
@@ -595,7 +595,7 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
           {
             id: "waiting",
             value: phoneWaitingValue,
-            label: "Waiting",
+            label: "Asked us",
             tone: phoneUrgent > 0 ? "danger" : undefined,
           },
           {

@@ -1227,15 +1227,15 @@ export function CommunityScreen(props: CommunityScreenProps) {
 
         {isPhone ? null : (
           <div className={`${styles.contentWorkspace} ${v6.sections}`} data-community-section={teamSection}>
-            {/* ── Referrals: To answer (the waiting list) and Sent by team (D-77 group A) ── */}
+            {/* ── Referrals: Asked of us (the waiting list) and Sent by us (D-77 group A) ── */}
             <div {...sectionPanel("referrals")}>
               <Segmented
                 label="Referrals"
                 size="sm"
                 className={v6.sectionSwitch}
                 items={[
-                  { id: "tab-triage", label: "To answer", count: view.waitingCount },
-                  { id: "tab-sent", label: "Sent by team", count: view.sentReferrals.sent.length },
+                  { id: "tab-triage", label: "Asked of us", count: view.waitingCount },
+                  { id: "tab-sent", label: "Sent by us", count: view.sentReferrals.sent.length },
                 ]}
                 value={activeTab === "tab-sent" ? "tab-sent" : "tab-triage"}
                 onChange={view.setActiveTab}

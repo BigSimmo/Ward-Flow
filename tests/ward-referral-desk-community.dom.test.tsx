@@ -48,6 +48,7 @@ const scopedReferrals = (teamName: string) =>
     .referrals;
 // The demo has nothing waiting on a team, so one synthetic referral is sent to this one.
 const BUSY_TEAM = "Mead Centre (Armadale)";
+const WARD = SEED.units.find((unit) => unit.id === "scgh-adult-open")!;
 // A team with none waiting but some decided.
 const QUIET_TEAM = TEAMS.find((team) => {
   const own = scopedReferrals(team);
@@ -62,6 +63,38 @@ function deskAs(access: WardAccess) {
     setWardFeatureFlagOnDevice("role-access", true);
     setWardAccess(access);
   });
+}
+
+/** A referral this team sent to a ward (FE-37): it waits on the ward, never on the team. */
+function SendFromTeam() {
+  const { dispatch } = useWardFlow();
+  useEffect(() => {
+    dispatch({
+      type: "RECEIVE_REFERRAL",
+      role: "coordinator",
+      now: NOW_ANCHOR,
+      ageBand: "Adult",
+      source: "community",
+      sendingTeamName: BUSY_TEAM,
+      originSiteCode: "BTY",
+      urgency: 2,
+      destinations: [
+        {
+          kind: "psychiatric_ward",
+          unitId: WARD.id,
+          sex: "Female",
+          secureBedNeeded: false,
+          involuntaryBedNeeded: false,
+          highAcuityNursingNeeded: false,
+        },
+      ],
+      homeRegion: "Perth Metropolitan",
+      suburb: { kind: "named", name: "Bentley" },
+      transportNeeded: false,
+      history: "Synthetic referral.",
+    });
+  }, [dispatch]);
+  return null;
 }
 
 function ReferToTeam() {
@@ -85,10 +118,11 @@ function ReferToTeam() {
   return null;
 }
 
-function renderBoard({ refer = false } = {}) {
+function renderBoard({ refer = false, send = false } = {}) {
   render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
       {refer ? <ReferToTeam /> : null}
+      {send ? <SendFromTeam /> : null}
       <WardAccessScope>
         <ReferralBoard />
       </WardAccessScope>
@@ -147,21 +181,48 @@ describe("the community clinician's Referrals board", () => {
     const rows = await screen.findAllByTestId(/^ward-referral-board-select-(?!decided)/);
     fireEvent.click(rows[0]!);
     const detail = screen.getByTestId("ward-referral-detail");
-    expect(await within(detail).findByTestId("ward-referral-match-not-a-bed-question")).toBeInTheDocument();
+    const waits = await within(detail).findByTestId("ward-referral-match-waits-on");
+    expect(waits).toHaveTextContent("Asked of us");
+    expect(within(waits).getByRole("link", { name: "Open team page" })).toHaveAttribute(
+      "href",
+      `/bedchart/community/${communityTeamSlug(BUSY_TEAM)}`,
+    );
     expect(within(detail).queryByTestId("ward-referral-match-accept-community_team")).not.toBeInTheDocument();
     expect(within(detail).queryByTestId("ward-referral-match-decline-controls-community_team")).not.toBeInTheDocument();
   });
 
-  it("opens on History when nothing is waiting on the team", () => {
+  it("says who a referral the team sent is waiting on, with no Accept or Decline (FE-37, D-686)", async () => {
+    deskAs(teamDesk(BUSY_TEAM));
+    renderBoard({ send: true });
+    const hero = await screen.findByTestId("ward-referral-kpis");
+    expect(
+      await within(hero).findByRole("heading", { name: endsWith("1 sent, waiting on others") }),
+    ).toBeInTheDocument();
+    expect(within(hero).queryByText(/waiting on the/)).toBeNull();
+    const line = screen.getByTestId(/^ward-referral-board-waits-on-/);
+    expect(line).toHaveTextContent(`Sent by us · waiting on ${WARD.name}`);
+    fireEvent.click(screen.getByRole("button", { name: /^Open / }));
+    const detail = screen.getByTestId("ward-referral-detail");
+    const waits = await within(detail).findByTestId("ward-referral-match-waits-on");
+    expect(waits).toHaveTextContent(`Waiting on ${WARD.name}.`);
+    expect(within(detail).queryByRole("button", { name: /accept|decline|decide/i })).toBeNull();
+    expect(within(detail).queryByTestId("ward-referral-match-not-your-decision")).toBeNull();
+  });
+
+  it("stays on the queue and says so when nothing is waiting (D-686)", () => {
     expect(QUIET_TEAM).toBeDefined();
     deskAs(teamDesk(QUIET_TEAM!));
     renderBoard();
     expect(
       screen.getByRole("heading", { name: endsWith(`Nothing waiting on the ${teamWords(QUIET_TEAM!)}`) }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /^History/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /^Queue/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("ward-referral-board-queued-empty")).toHaveTextContent(
+      "No referrals waiting. Answered ones are under History.",
+    );
     // D-285: no key hint row on a desk; the demo's own list has none.
     expect(document.querySelector("[data-kbd-hint]")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: /^History/ }));
     const decided = screen.getByTestId("ward-referral-board-decided");
     expect(within(decided).queryByTestId("ward-referral-board-decided-note")).not.toBeInTheDocument();
   });

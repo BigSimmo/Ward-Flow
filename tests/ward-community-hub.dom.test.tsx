@@ -603,7 +603,7 @@ describe("community hub — referrals this team sent", () => {
       .map((cell) => cell.textContent ?? "");
     expect(cells[1]).toBe("Ward bedSent less than an hour ago");
     expect(cells[2]).toMatch(/^Asked /);
-    expect(cells[3]).toContain("Waiting for an answer.");
+    expect(cells[3]).toMatch(/^Waiting on .+\./);
     expect(cells[3]).toMatch(/: Queued\./);
     expect(rows[0].textContent).not.toContain("scgh-adult-open");
   });
