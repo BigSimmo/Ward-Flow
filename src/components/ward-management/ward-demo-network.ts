@@ -22,6 +22,7 @@ import type { Gender, Patient, PatientId } from "@/components/ward-management/wa
 import { mixSexOf } from "@/components/ward-management/ward-eligibility";
 import { NOW_ANCHOR, STANDARD_WARD_SITES } from "@/components/ward-management/ward-sites";
 import { GENERAL_OBSERVATION, observationAt } from "@/components/ward-management/ward-observation";
+import { addDeskPressure, HOME_REGION_WAITS, type HomeRegionWait } from "./ward-demo-desk-pressure-seed";
 import { DEMO_WARD_SPECS, OPEN, demoSites, demoWard, type WardSpec } from "./ward-demo-topology";
 import { completeSyntheticReferralIntake } from "./ward-referral-intake-seed";
 import { withSampleLegalStatusFromForm } from "./ward-sample-legal-status";
@@ -338,6 +339,13 @@ class NetworkBuilder {
   readonly leaveBeds: LeaveBed[] = [];
   /** The first person placed in Royal Perth High Dependency, whom the step-down referral names. */
   firstHighDependencyPatient: PatientId | undefined;
+  /**
+   * Who each waiting journey was written for, remembered as it is written, so a bed held for that
+   * journey names the same person without reading a patient link back off a record (archived D-14).
+   */
+  readonly personOnJourney = new Map<string, PatientId>();
+  /** The journey whose bed hold is about to pass its limit. */
+  lapsingMovementId: string | undefined;
   private readonly next: () => number;
 
   constructor(readonly variant: DemoNetworkVariant) {
@@ -596,6 +604,7 @@ function edMovement(
   }
   const patientId = build.patient(person);
   const id = `WF-DN-${String(build.movements.length + 1).padStart(3, "0")}` as const;
+  build.personOnJourney.set(id, patientId);
   const movement: Movement = {
     id,
     patientId,
@@ -972,6 +981,41 @@ function inTransitTransfer(build: NetworkBuilder): void {
   );
 }
 
+/** A country resident waiting in a metropolitan ED for a bed in their home region (surge days only). */
+function homeRegionMovement(build: NetworkBuilder, wait: HomeRegionWait, index: number): void {
+  const sex: Sex = index % 2 === 0 ? "Male" : "Female";
+  const patientId = build.patient({ cohort: "Adult", sex, gender: sex });
+  const id = `WF-DN-${String(build.movements.length + 1).padStart(3, "0")}` as const;
+  build.personOnJourney.set(id, patientId);
+  build.movements.push({
+    id,
+    patientId,
+    originEdId: wait.edId,
+    openedAt: NOW_ANCHOR - wait.waited,
+    flaggedUrgent: false,
+    urgency: 3,
+    cohort: "Adult",
+    security: "Open",
+    sex,
+    gender: sex,
+    homeRegion: wait.homeRegion,
+    observation: GENERAL_OBSERVATION,
+    highAcuity: false,
+    legalStatus: "Voluntary",
+    statusChanges: [],
+    urgencyChanges: [],
+    overrides: [],
+    stage: "placement_requested",
+    owner: "Bed coordinator",
+    referredUnitIds: [],
+    declines: [],
+    blocker: "Awaiting destination response",
+    withdrawnReferrals: [],
+    unwinds: [],
+    stageChanges: [],
+  });
+}
+
 /** Out-of-area patients in East Metro beds: their home is in a country region. */
 const OUT_OF_AREA: readonly { unitId: string; homeRegion: HomeRegion }[] = [
   { unitId: "dn-rph-acute", homeRegion: "Wheatbelt" },
@@ -1177,9 +1221,11 @@ function buildNetwork(variant: DemoNetworkVariant): DemoNetwork {
   // onto the first held bed, whose pull was 25 minutes ago, so its limit did not run from its pull.
   const lapsing = lapsingHoldWait(variant);
   for (const [edId, waits] of Object.entries(ED_WAITS[variant])) {
-    waits.forEach((waited, index) =>
-      edMovement(build, edId, waited, index, heldBeds, lapsing?.edId === edId && lapsing.index === index),
-    );
+    waits.forEach((waited, index) => {
+      const lapse = lapsing?.edId === edId && lapsing.index === index;
+      const movement = edMovement(build, edId, waited, index, heldBeds, lapse);
+      if (lapse) build.lapsingMovementId = movement.id;
+    });
   }
 
   for (const spec of DEMO_WARD_SPECS) fillWard(build, spec);
@@ -1191,6 +1237,33 @@ function buildNetwork(variant: DemoNetworkVariant): DemoNetwork {
     const patient = spec.source === "psychiatric_ward" ? build.firstHighDependencyPatient : undefined;
     build.referrals.push(buildReferral(build, spec, index, patient));
   });
+
+  // R2-22-07: the two surge days also give the ward desks and the transport officer work to do.
+  if (variant === "surge" || variant === "winter") {
+    HOME_REGION_WAITS[variant].forEach((wait, index) => homeRegionMovement(build, wait, index));
+    addDeskPressure({
+      variant,
+      now: NOW_ANCHOR,
+      movements: build.movements,
+      admissions: build.admissions,
+      units: () => DEMO_WARD_SPECS.map((spec) => deriveUnit(build, spec)),
+      siteOfEd: (edId) => ED_SITE[edId]!,
+      serviceOf,
+      untouchedMovementId: build.lapsingMovementId,
+      holdBed: (admissionId, unitId, movement, locked, pulledAt) => ({
+        ...pulledAdmission(
+          admissionId,
+          unitId,
+          movement.id,
+          build.personOnJourney.get(movement.id)!,
+          { cohort: movement.cohort, sex: movement.sex as Sex, gender: movement.gender as Gender },
+          locked,
+          pulledAt,
+        ),
+        homeRegion: movement.homeRegion ?? null,
+      }),
+    });
+  }
 
   return {
     sites: demoSites((spec) => deriveUnit(build, spec)),
