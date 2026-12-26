@@ -3,7 +3,12 @@
 import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
 import { CircleCheck, Copy, FileText, Info, ListChecks, Phone, Printer, Send } from "lucide-react";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
-import { formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import {
+  formatClock24,
+  formatClock24WithDay,
+  formatInstant,
+  formatInstantWithDay,
+} from "@/components/ward-management/ward-clock";
 import { OPERATIONAL_DEFAULT_LABEL } from "@/components/ward-management/ward-operational-defaults";
 import { TIER_NOT_RECORDED } from "@/components/ward-management/ward-priority";
 import styles from "./ward-referral-drawer.module.css";
@@ -24,11 +29,14 @@ import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-l
 export function ReferralLetterPreview({
   s,
   stamp,
+  printStamp,
   hint = "This is the letter the receiving team reads.",
 }: {
   s: WardReferralDrawerState;
   /** Overrides the draft stamp, for the letter as sent. */
   stamp?: string;
+  /** The same stamp with a 24-hour time, printed in its place. */
+  printStamp?: string;
   hint?: string;
 }) {
   const { now, letterInput, copyText } = s;
@@ -61,7 +69,11 @@ export function ReferralLetterPreview({
           Print or save PDF
         </button>
       </div>
-      <ReferralLetterDocument input={letterInput} stamp={stamp ?? `Draft ${draftedAt} ${zone}`} />
+      <ReferralLetterDocument
+        input={letterInput}
+        stamp={stamp ?? `Draft ${draftedAt} ${zone}`}
+        printStamp={printStamp ?? `Draft ${formatClock24(now)} ${zone}`}
+      />
     </section>
   );
 }
@@ -152,6 +164,7 @@ export function ReferralConfirmation({ s }: { s: WardReferralDrawerState }) {
           <ReferralLetterPreview
             s={s}
             stamp={`${sentReferralId} · sent ${sentAt === null ? formatInstant(now) : formatInstantWithDay(sentAt, now)} ${zone}`}
+            printStamp={`${sentReferralId} · sent ${sentAt === null ? formatClock24(now) : formatClock24WithDay(sentAt, now)} ${zone}`}
             hint="The letter as sent."
           />
           <section className={styles.refCard} data-testid="ward-referral-isbar">

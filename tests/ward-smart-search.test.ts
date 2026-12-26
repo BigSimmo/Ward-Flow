@@ -434,6 +434,8 @@ describe("pages by their own name (SA-15, R2-30-7)", () => {
     "Out of area",
     "Bed meeting",
     "New referral",
+    "Start a triage",
+    "Bed meeting TV",
     "Downtime pack",
     "Patient chronology",
     "Privacy and data",

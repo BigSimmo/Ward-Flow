@@ -106,6 +106,9 @@ describe("C14: the phone helper says what Send will do", () => {
     const refusal = referralContactSendError(typed);
     expect(refusal).not.toBeNull();
     expect(contactFieldErrors(typed).phone).toBe(refusal);
+    // REG-175: nor does any other blank field while that number stops Send.
+    expect(contactFieldErrors({ ...typed, role: "" }).role).toBe("Role not recorded.");
+    expect(contactFieldErrors({ ...contact(""), role: "" }).role).toBe("Role not recorded. You can still send.");
   });
 
   it("a short number Send accepts still warns that it can be sent", () => {

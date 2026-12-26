@@ -4,7 +4,13 @@
 // highlight stat, the phone group heading and the tier pill. Split out of movements-screen.tsx to
 // keep that file under the line cap.
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
-import { currentLegalPosition, FORM_RECORDED_ENDED } from "@/components/ward-management/ward-legal-form-progression";
+import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
+import {
+  currentLegalPosition,
+  FORM_RECORDED_ENDED,
+  legalEndMissing,
+  NO_END_TIME_RECORDED,
+} from "@/components/ward-management/ward-legal-form-progression";
 import Link from "next/link";
 import { usePrintClock } from "@/components/ward-management/use-print-clock";
 import { type Instant, splitDuration } from "@/components/ward-management/ward-clock";
@@ -263,7 +269,7 @@ export function StageRow({
       // A person recorded the form ended: its typed expiry is history, not a deadline.
       legalText = FORM_RECORDED_ENDED;
     } else if (dueAt === undefined) {
-      legalText = "No end time recorded";
+      legalText = NO_END_TIME_RECORDED;
     } else {
       if (standing.word) legalTagTone = standing.urgent ? "danger" : "warn";
       legalText = `${typedTimePhrase(dueAt, now, dayZero, face)}${standingSuffix(standing)}`;
@@ -557,7 +563,9 @@ export function StageRow({
           {/* H-32 (5 Dec 2026): the journey and the patient record hold different legal statuses. */}
           <StatusesDifferBadge movement={movement} patient={patientInfo.patient} />
         </span>
-        {legalText ? (
+        {legalEndMissing(movement) ? (
+          <NoEndTimeRecorded />
+        ) : legalText ? (
           <span className={cx(flow.sub, legalRow.legalLine)} data-tone={legalTagTone}>
             {dueAt !== undefined && legalTagTone ? (
               <StatusGlyph
