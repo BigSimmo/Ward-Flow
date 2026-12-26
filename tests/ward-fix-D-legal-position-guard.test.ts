@@ -134,8 +134,6 @@ const DIRECT_READ_ALLOWED: Record<string, string> = {
   "components/ward-management/delays/delays-board-model.ts": NAMING,
   "components/ward-management/delays/waiting-next-crossings.tsx": NAMING,
 };
-/** Mock-up copies reached only from the /mockups preview route, never from a live screen. */
-const MOCKUP_DIR = "components/ward-redesign/";
 
 /** Reading the stored form's code, typed end or recorded end straight off the record. */
 const DIRECT_READ = /legalForm\??\.(?:code|dueAt|endedBy)\b/u;
@@ -185,7 +183,7 @@ describe("one current legal position: source", () => {
     const files = sourceFiles();
     expect(files.length).toBeGreaterThan(400);
     const offenders = files
-      .filter((file) => !(file in DIRECT_READ_ALLOWED) && !file.startsWith(MOCKUP_DIR))
+      .filter((file) => !(file in DIRECT_READ_ALLOWED))
       .flatMap((file) =>
         codeLines(readFileSync(join(SRC_DIR, file), "utf8"))
           .filter(({ code }) => DIRECT_READ.test(code))
@@ -194,16 +192,6 @@ describe("one current legal position: source", () => {
     expect(offenders, "read it through currentLegalPosition, or name the reason in DIRECT_READ_ALLOWED").toEqual([]);
     const stale = Object.keys(DIRECT_READ_ALLOWED).filter((file) => !existsSync(join(SRC_DIR, file)));
     expect(stale, "an allowed file moved: update the allow-list in the same change").toEqual([]);
-  });
-
-  it("keeps the mock-up copies off live screens, so their direct reads never reach a desk (audit H4)", () => {
-    const importsMockup = /from\s+["'][^"']*ward-redesign\//u;
-    const offenders = sourceFiles()
-      .filter((file) => !file.startsWith(MOCKUP_DIR) && !file.startsWith("app/mockups/"))
-      .filter((file) =>
-        codeLines(readFileSync(join(SRC_DIR, file), "utf8")).some(({ code }) => importsMockup.test(code)),
-      );
-    expect(offenders).toEqual([]);
   });
 
   it("no screen names a form number as the next form to record (item 2)", () => {

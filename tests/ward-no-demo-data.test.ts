@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
-import loadNextConfig, { LIVE_BUILD_DEMO_DATA, LIVE_BUILD_MOCKUP_VIEWER } from "../next.config";
+import loadNextConfig, { LIVE_BUILD_DEMO_DATA } from "../next.config";
 import * as standIn from "@/components/ward-management/live-build/ward-no-demo-data";
 import * as AdmissionsSeed from "@/components/ward-management/ward-admissions-seed";
 import * as CommunityDemoCohort from "@/components/ward-management/community/community-demo-cohort";
@@ -236,10 +236,8 @@ describe("a live shared build carries no demo records", () => {
       }
     };
     expect(plugins(false)).toEqual([]);
-    const [replacement, viewer] = plugins(true);
-    // D-440 (SEC-1): the mock-up viewer, whose notes name sample people, is swapped too.
-    expect(viewer.pattern).toBe(LIVE_BUILD_MOCKUP_VIEWER);
-    expect(viewer.replacement).toBe(path.join(root, "app/mockups/ward-flow-redesign/_preview/mockup-viewer-live.tsx"));
+    const [replacement, ...others] = plugins(true);
+    expect(others).toEqual([]);
     expect(replacement.pattern).toBe(LIVE_BUILD_DEMO_DATA);
     expect(replacement.replacement).toBe(path.join(root, "components/ward-management/live-build/ward-no-demo-data.ts"));
     expect(replacement.pattern.test("@/components/ward-management/ward-demo-network")).toBe(true);

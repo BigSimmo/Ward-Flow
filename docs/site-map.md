@@ -75,9 +75,6 @@ See also [`ward-flow/SCREEN-MAP.md`](ward-flow/SCREEN-MAP.md), which pairs each 
 
 ## Mockup/prototype routes
 
-- `/mockups/ward-flow-redesign` - Route discovered from app directory Source: `src/app/mockups/ward-flow-redesign/page.tsx`.
-- `/mockups/ward-flow-redesign/[screen]` - Route discovered from app directory Source: `src/app/mockups/ward-flow-redesign/[screen]/page.tsx`.
-
 ## Public utility route handlers
 
 - `/icons/[variant]` - Dynamically generated application icon handler. Source: `src/app/icons/[variant]/route.tsx`.

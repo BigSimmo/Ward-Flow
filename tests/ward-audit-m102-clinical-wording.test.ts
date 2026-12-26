@@ -162,7 +162,7 @@ const NOT_GLOSSED: readonly string[] = [];
 function screenFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) return /mockups|ward-redesign/.test(path) ? [] : screenFiles(path);
+    if (entry.isDirectory()) return /mockups/.test(path) ? [] : screenFiles(path);
     return entry.name.endsWith(".tsx") && !entry.name.includes(".test.") ? [path] : [];
   });
 }

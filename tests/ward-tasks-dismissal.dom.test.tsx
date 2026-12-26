@@ -9,7 +9,6 @@ import { NOW_ANCHOR, activeWardNetwork } from "@/components/ward-management/ward
 import { dueSoonThresholdsOf } from "@/components/ward-management/ward-clock";
 import { Sheet } from "@/components/wf/sheet";
 import { NextBar as WardBar } from "@/components/ward-management/shell-next/next-bar";
-import { AlertsDrawer } from "@/components/ward-redesign/pop-alerts/alerts-drawer";
 import { ConfirmHost } from "@/components/wf";
 
 configure({ getElementError: (message) => new Error(message?.split("\n")[0] ?? "Query failed") });
@@ -374,47 +373,47 @@ describe("task draft protection through the real shell Sheet", () => {
 });
 
 describe("unsaved escalation asks in the kit's styled confirm (bug B2)", () => {
-  it.each([
-    ["Tasks drawer", WardTasksDrawer],
-    ["Alerts drawer", AlertsDrawer],
-  ] as const)("%s: closing waits for Discard, and Keep editing keeps the draft", async (_name, Drawer) => {
-    const confirm = vi.spyOn(window, "confirm");
-    const onClose = vi.fn();
-    render(
-      <>
-        <ConfirmHost />
-        <Drawer
-          alertsScreenOpen={false}
-          items={items}
-          acknowledgements={{}}
-          completions={{}}
-          role="coordinator"
-          now={NOW_ANCHOR}
-          dispatch={vi.fn()}
-          onClose={onClose}
-          onSelectMovement={vi.fn()}
-          records={{ ...seed, movements }}
-        />
-      </>,
-    );
-    const card = screen.getByTestId(`ward-task-${items[0].id}`).closest("li")!;
-    fireEvent.click(within(card).getByRole("button", { name: "Escalate" }));
-    const input = editDraft();
-    const close = () => fireEvent.click(screen.getByRole("button", { name: /^Close .+ panel$/ }));
+  it.each([["Tasks drawer", WardTasksDrawer]] as const)(
+    "%s: closing waits for Discard, and Keep editing keeps the draft",
+    async (_name, Drawer) => {
+      const confirm = vi.spyOn(window, "confirm");
+      const onClose = vi.fn();
+      render(
+        <>
+          <ConfirmHost />
+          <Drawer
+            alertsScreenOpen={false}
+            items={items}
+            acknowledgements={{}}
+            completions={{}}
+            role="coordinator"
+            now={NOW_ANCHOR}
+            dispatch={vi.fn()}
+            onClose={onClose}
+            onSelectMovement={vi.fn()}
+            records={{ ...seed, movements }}
+          />
+        </>,
+      );
+      const card = screen.getByTestId(`ward-task-${items[0].id}`).closest("li")!;
+      fireEvent.click(within(card).getByRole("button", { name: "Escalate" }));
+      const input = editDraft();
+      const close = () => fireEvent.click(screen.getByRole("button", { name: /^Close .+ panel$/ }));
 
-    close();
-    const dialog = await screen.findByRole("alertdialog", { name: "Discard the escalation contact?" });
-    expect(dialog).toHaveTextContent("You have an unsaved escalation contact. Discard it?");
-    expect(onClose).not.toHaveBeenCalled();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Keep editing" }));
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-    expect(input).toHaveValue("State bed desk");
-    expect(onClose).not.toHaveBeenCalled();
+      close();
+      const dialog = await screen.findByRole("alertdialog", { name: "Discard the escalation contact?" });
+      expect(dialog).toHaveTextContent("You have an unsaved escalation contact. Discard it?");
+      expect(onClose).not.toHaveBeenCalled();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Keep editing" }));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(input).toHaveValue("State bed desk");
+      expect(onClose).not.toHaveBeenCalled();
 
-    close();
-    fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
-    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
-    expect(screen.queryByPlaceholderText("Contact name or service")).toBeNull();
-    expect(confirm).not.toHaveBeenCalled();
-  });
+      close();
+      fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
+      await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+      expect(screen.queryByPlaceholderText("Contact name or service")).toBeNull();
+      expect(confirm).not.toHaveBeenCalled();
+    },
+  );
 });

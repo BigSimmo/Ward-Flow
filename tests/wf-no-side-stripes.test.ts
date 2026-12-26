@@ -117,7 +117,7 @@ describe("no coloured side edges (Josh, 31 Oct 2026)", () => {
     const roots = ["src/components", "src/app"].map((root) => path.join(process.cwd(), root));
     const found = roots
       .flatMap(cssFiles)
-      .filter((file) => !/[\\/](?:ward-redesign|mockups)[\\/]/u.test(file))
+      .filter((file) => !/[\\/]mockups[\\/]/u.test(file))
       .flatMap(sideEdges);
     expect(found.length, found.join("\n")).toBeLessThanOrEqual(BASELINE);
   });

@@ -84,7 +84,6 @@ describe("M46 web addresses carry no names", () => {
   it("every dynamic route segment is a reviewed id, never a name", () => {
     const reviewed = new Set([
       "icons/[variant]",
-      "mockups/ward-flow-redesign/[screen]",
       "bedchart/board/[unitId]",
       "bedchart/community/[teamId]",
       "bedchart/ed/[edId]",

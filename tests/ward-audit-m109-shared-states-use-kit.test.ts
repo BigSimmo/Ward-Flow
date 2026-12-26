@@ -22,7 +22,7 @@ import { join } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-const LEFT_OUT = /mockups|ward-redesign/;
+const LEFT_OUT = /mockups/;
 const KIT = /^src\/components\/(?:wf|primitive-recipes)\//;
 
 function files(dir: string): string[] {

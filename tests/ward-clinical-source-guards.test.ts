@@ -168,22 +168,6 @@ describe("D-186 item 4: the D-69 rule keeps its name", () => {
   });
 });
 
-describe("D-187 item 19: the design-only redesign board keeps the raise guard", () => {
-  // The redesign copy (D-89, D-91) raises only from its inbox, which a test render does not reach, so
-  // its guard is read here. The live board's behaviour is checked rendered in
-  // ward-clinical-review-fixes-2.dom.test.tsx.
-  it("refuses an unfinished draft and sends an interval only for Intermittent", () => {
-    const redesign = readFileSync("src/components/ward-redesign/ed-board/ed-board-redesign.tsx", "utf8").replace(
-      /\s+/g,
-      " ",
-    );
-    expect(redesign).toContain("referralDraftBlockedReason({ ...draft, patientFound: draft.patientId !== undefined })");
-    expect(redesign).toContain(
-      'intervalMinutes: observation === "intermittent" ? draft.observationIntervalMinutes : null',
-    );
-  });
-});
-
 describe("D-194 item 3 (review R5): past 24 hours is neutral on the whose-move boxes", () => {
   // A colour is the stylesheet's; jsdom draws none. A-21 (26 Dec 2026): four equal boxes,
   // whose "Longest" line is quiet ink at every band. The boxes are checked rendered in

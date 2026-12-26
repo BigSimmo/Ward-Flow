@@ -58,7 +58,4 @@ export const NO_LITERAL_DESK_ROLE_BASELINE = {
   "src/components/ward-management/ward/ward-screen-helpers.ts": 3,
   "src/components/ward-management/ward/ward-screen.tsx": 5,
   "src/components/ward-management/wards/ward-index.tsx": 1,
-  "src/components/ward-redesign/ed-board/ed-board-redesign.tsx": 3,
-  "src/components/ward-redesign/ed-board/ed-lists-redesign.tsx": 3,
-  "src/components/ward-redesign/legal-copies/ed-screen-lists.tsx": 1,
 };
