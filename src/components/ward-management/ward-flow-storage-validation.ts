@@ -182,7 +182,10 @@ const NESTED_KEY_RULES = new Map<string, z.ZodMiniType>([
   ["overrides", history({ by: text, reason: text, unitIds: strings })],
   ["declines", history({ unitId: text, reason: z.optional(text) })],
   ["withdrawnReferrals", history({ unitId: text, reason: text })],
-  ["referralAnswerHistory", history({ unitId: text, answer: z.enum(["waitlisted", "declined", "withdrawn"]) })],
+  [
+    "referralAnswerHistory",
+    history({ unitId: text, answer: z.enum(["waitlisted", "no_bed", "declined", "withdrawn"]) }),
+  ],
   ["unwinds", history({ kind: text, by: text, reason: text })],
   // D-191: a pull's entry may name the pull form facts its desk changed, from the fixed list only.
   // FE-24: it may also hold the hold-up note the pull cleared.
@@ -627,6 +630,7 @@ const movement = z
       ),
     ),
     extendedHoldAt: z.optional(finite),
+    wardRangAt: z.optional(finite),
     closure: z.optional(closureRule),
     // D-74: the community purpose that closed this record is one of the two listed values, or absent.
     communityPurpose: z.optional(z.custom(isCommunityReferralPurpose)),
@@ -849,6 +853,7 @@ const referral = z.looseObject({
       destination: referralDestination,
       state: z.enum(REFERRAL_ADDRESSING_STATES),
       acceptedUnitId: link,
+      wardRang: z.optional(z.literal(true)),
       openedAt: z.optional(finite),
       informationNeeds: z.optional(z.array(informationNeed)),
       commitments: z.optional(z.array(referralCommitmentEntry)),

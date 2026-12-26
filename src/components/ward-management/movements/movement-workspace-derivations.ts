@@ -17,7 +17,12 @@ import {
   restrictionNotice,
   transportNeedState,
 } from "@/components/ward-management/ward-derivations";
-import { changeReasonLabels, escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
+import {
+  changeReasonLabels,
+  ESCALATION_CONTACTS,
+  ESCALATION_RECORDED_ONLY,
+  escalationContactLabel,
+} from "@/components/ward-management/ward-change-reasons";
 import { legalFormNameLabelFirst } from "@/components/ward-management/ward-legal-forms";
 import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
@@ -458,7 +463,9 @@ export function attentionItems({
       who: escalationContactLabel(movement.escalation.contact),
       chip: "Escalated",
       level: "stalled",
-      say: `Escalated to ${escalationContactLabel(movement.escalation.contact)} at ${formatInstantWithDay(movement.escalation.at, now)}. No answer recorded.`,
+      say: `Escalated to ${escalationContactLabel(movement.escalation.contact)} at ${formatInstantWithDay(movement.escalation.at, now)}. ${
+        movement.escalation.contact === ESCALATION_CONTACTS[0] ? ESCALATION_RECORDED_ONLY : "No answer recorded."
+      }`,
     });
   }
 

@@ -7,6 +7,7 @@
  * here invents a time limit or a status. The 8, 12 and 24 hour bands are the same named waits the
  * rest of the screen uses (see `delays-view-model.ts`), not new clinical limits.
  */
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { wardIntakeNote } from "@/components/ward-management/ward-intake-note";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
@@ -649,7 +650,7 @@ export function rowEvents(row: BoardRow, units: readonly Unit[], now: Instant): 
   if (movement.acceptedAt !== undefined && movement.acceptedUnitId !== undefined)
     events.push({
       at: movement.acceptedAt,
-      what: `Accepted, ${unitName(units, movement.acceptedUnitId)}`,
+      what: withWardRang(`Accepted, ${unitName(units, movement.acceptedUnitId)}`, acceptedByPhone(movement)),
       tone: "success",
     });
   if (movement.escalation !== undefined)

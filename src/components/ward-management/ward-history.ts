@@ -290,6 +290,7 @@ export const EVENT_HISTORY_TABLE: Record<WardFlowEvent["type"], EventTypeHistory
   UNDO_PLACE_IN_BED: { category: "both", plainWording: "Bed move undone" },
   // v10 pass 3 (10 Oct 2026): the undoable steps.
   UNDO_REFER_TO_UNITS: { category: "patient", plainWording: "Referral to wards undone" },
+  UNDO_ASK_MORE_WARDS: { category: "patient", plainWording: "Ask to more wards undone" },
   UNDO_ACCEPT_IN_PRINCIPLE: { category: "both", plainWording: "Acceptance undone" },
   UNDO_WARD_DECLINE: { category: "both", plainWording: "Ward decline undone" },
   UNDO_LEGAL_FORM_RECORD: { category: "patient", plainWording: "Legal form record undone" },

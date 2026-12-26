@@ -52,6 +52,7 @@ import {
   type WardAccess,
   type WardAccessScope,
 } from "../../src/components/ward-management/ward-role-access";
+import { edStillHoldsPerson } from "../../src/components/ward-management/ward-referrals";
 import { deskFor } from "../../src/components/ward-management/ward-desk";
 import { NOT_YOUR_ROLE, UNKNOWN_CHANGE, permit } from "../../src/components/ward-management/ward-permit";
 import { EVENT_ROLE, type WardFlowEvent } from "../../src/components/ward-management/ward-flow-events";
@@ -1071,7 +1072,8 @@ export function breakGlassRefusal(world: SharedWorld, access: WardAccess, patien
     state.referrals.some(
       (referral) =>
         referral.patientId === patientId &&
-        referral.destinations.some((line) => line.state === "queued" && line.withdrawnAt === undefined),
+        (referral.destinations.some((line) => line.state === "queued" && line.withdrawnAt === undefined) ||
+          edStillHoldsPerson(referral, state.movements)),
     ) ||
     state.admissions.some(
       (admission) =>

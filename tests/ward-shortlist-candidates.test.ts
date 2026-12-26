@@ -17,10 +17,11 @@ import {
 import { acceptsWaitingForBed } from "../src/components/ward-management/ward-eligibility";
 import { fitKind } from "../src/components/ward-management/coordinator/home-fit";
 import { SUITABILITY_GATES, seedWardFlowState } from "../src/components/ward-management/ward-flow-reducer";
-import { NOW_ANCHOR, siteByCode } from "../src/components/ward-management/ward-sites";
+import { allUnits, NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 
 const state = seedWardFlowState();
 const NOW = NOW_ANCHOR;
+const networkPlace = (unitId: string) => allUnits().findIndex((unit) => unit.id === unitId);
 const movement = state.movements[0];
 const all = shortlistCandidates(movement, state.units, NOW);
 
@@ -247,11 +248,9 @@ describe("shortlistCandidates — ordering", () => {
   // Audit 1, Josh 20 Oct (NB-4): inside each group, a fixed neutral order (health service, then name).
   it("does not rank wards against each other inside a group", () => {
     for (const availability of ["eligible", "previously_declined", "overridable", "unavailable"] as const) {
-      const keys = all
-        .filter((c) => c.availability === availability)
-        .map((c) => [siteByCode(c.unit.siteCode)?.service ?? "", c.unit.name] as const);
-      const sorted = [...keys].sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
-      expect(keys, `${availability} follows health service, then ward name`).toEqual(sorted);
+      const keys = all.filter((c) => c.availability === availability).map((c) => networkPlace(c.unit.id));
+      const sorted = [...keys].sort((a, b) => a - b);
+      expect(keys, `${availability} follows the network's fixed order (REG-131)`).toEqual(sorted);
     }
   });
 });
@@ -303,7 +302,7 @@ describe("no catchment-priority ordering, for any patient", () => {
     NOW,
   );
 
-  it("orders a secure-bed patient's wards by fit group, then health service and name only", () => {
+  it("orders a secure-bed patient's wards by fit group, then the network's fixed order only", () => {
     const rank = {
       eligible: 0,
       previously_declined: 1,
@@ -312,10 +311,8 @@ describe("no catchment-priority ordering, for any patient", () => {
       waitlist: 3,
       unavailable: 4,
     } as const;
-    const keys = secure.map(
-      (c) => [rank[c.availability], siteByCode(c.unit.siteCode)?.service ?? "", c.unit.name] as const,
-    );
-    const sorted = [...keys].sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]) || a[2].localeCompare(b[2]));
+    const keys = secure.map((c) => [rank[c.availability], networkPlace(c.unit.id)] as const);
+    const sorted = [...keys].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     expect(keys).toEqual(sorted);
   });
 

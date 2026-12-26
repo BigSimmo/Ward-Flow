@@ -146,8 +146,8 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
   },
   "ward-global-search.tsx": { cover: "no form", why: "Search only; it saves nothing to a record." },
   "ward-release-cancel-controls.tsx": {
-    cover: "no form",
-    why: "Release bed and Cancel transport fold open reason chips; each chip saves in one tap, with Undo (item 154).",
+    cover: "held",
+    why: "Chips save in one tap with Undo (item 154); No longer coming holds while its acceptance tick is open (FE-10).",
   },
   "ward-shared-access.tsx": { cover: "no form", why: "Sign-in, not a shared board save." },
   "ward-tasks-drawer.tsx": { cover: "popup" },

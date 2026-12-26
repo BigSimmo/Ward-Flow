@@ -372,7 +372,7 @@ export function WardAnswerView({
                 ).then(
                   (undone) => {
                     if (!undone || undone.status === "accepted")
-                      triggerToast(undoneToastTitle(waitlisted ? "Waiting list place" : "Decline", who));
+                      triggerToast(undoneToastTitle(waitlisted ? "No bed yet" : "Decline", who));
                     else
                       triggerToast(
                         undone.message ? refusalReasonText(undone.message) : DECLINE_UNDO_NOT_RECORDED,

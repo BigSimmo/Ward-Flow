@@ -13,7 +13,7 @@ import { UseMyDetailsButton } from "@/components/ward-management/referrals/refer
 import { SETTINGS_DEMO_PROFILE, profileForChromeRole } from "@/components/ward-management/settings/settings-profile";
 import { referralIsbarText, referralLetterText } from "@/components/ward-management/referrals/referral-letter";
 import { referralIntakeError } from "@/components/ward-management/referrals/referral-submission";
-import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { TRAVEL_MODES } from "@/components/ward-management/ward-model";
 
 /** The age band worked out from a date of birth shows as text with Change; open it to reach the select. */
@@ -533,12 +533,17 @@ describe("owner pins carried over from the retired full-page form", () => {
     expect(text.some((row) => row.includes("sjgs-adult-secure"))).toBe(false);
     const sjgs = text.find((row) => row.includes("SJGS Adult Secure"))!;
     expect(sjgs).not.toContain("Not set up for involuntary admissions");
-    // Every count says how fresh it is, and the order is by health service, never by beds or catchment.
+    // Every count says how fresh it is, and the order is the network's (REG-131), never beds or catchment.
     for (const row of text) expect(row).toMatch(/confirmed \d{2}:\d{2}/);
-    const services = text.map(
-      (row) => / · (North Metro|South Metro|East Metro|WACHS|CAHS|Private) · /.exec(row)?.[1] ?? "",
+    const names = allUnits().map((unit) => unit.name);
+    const places = text.map((row) =>
+      names.indexOf(names.filter((name) => row.startsWith(name)).sort((a, b) => b.length - a.length)[0] ?? ""),
     );
-    expect(services).toEqual([...services].sort((a, b) => a.localeCompare(b)));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    expect(screen.getByTestId("ward-referral-ward-order")).toHaveTextContent(
+      "Wards are in fixed network order, not ranked. Travel time not recorded.",
+    );
   });
 
   it("caps the wards chosen and says choose up to the cap", () => {

@@ -61,6 +61,7 @@ import {
   unitHealthService,
 } from "@/components/ward-management/ward-service-scope";
 import { allEmergencyDepartments, edById, edShortName, siteByCode } from "@/components/ward-management/ward-sites";
+import { noBedAnswerStands } from "@/components/ward-management/ward-waitlist";
 import { originPlace } from "@/components/ward-management/origin-place";
 import { referralsAskingWard, waitingOnWard } from "@/components/ward-management/bed-meeting/tv-referrals-asking";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";

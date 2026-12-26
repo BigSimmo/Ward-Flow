@@ -181,6 +181,70 @@ export function bedPlacementAccepted(referral: Referral): boolean {
   );
 }
 
+/** R2-15-07: an ED review request its own ED closed, by recording the arrival or asking for a bed. */
+export function edReviewClosedByEd(addressing: Pick<ReferralAddressing, "state" | "closedByEd">): boolean {
+  return addressing.state === "cancelled" && addressing.closedByEd !== undefined;
+}
+
+/**
+ * R2-15-07: closes the ED review still waiting at one department, in the form a ward's acceptance
+ * closes it (D-179 item 5): `cancelled`, with the time. Only that ED's own line changes.
+ */
+export function closeEdReview(
+  referral: Referral,
+  closedByEd: NonNullable<ReferralAddressing["closedByEd"]>,
+  now: Instant,
+  edId?: string,
+): Referral {
+  const closes = (line: ReferralAddressing) =>
+    line.destination.kind === "emergency_department" &&
+    line.destination.purpose === "psychiatric_review" &&
+    (edId === undefined || line.destination.edId === edId) &&
+    isAwaitingAnswer(line);
+  if (!referral.destinations.some(closes)) return referral;
+  return {
+    ...referral,
+    destinations: referral.destinations.map((line) =>
+      closes(line) ? { ...line, state: "cancelled" as const, decidedAt: now, closedByEd } : line,
+    ),
+  };
+}
+
+/**
+ * R2-15-07: the ED closed its review and no bed journey now stands for this person, so they are
+ * still the ED's: every list of people in the ED or needing a bed must keep them. A journey that
+ * did not proceed hands them back, unless the ED recorded an outcome or that they left.
+ */
+export function edStillHoldsPerson(referral: Referral, movements: readonly Movement[]): boolean {
+  return (
+    referral.destinations.some(edReviewClosedByEd) &&
+    !movements.some(
+      (movement) =>
+        movement.referralId === referral.id &&
+        (movement.closure?.outcome !== "did_not_proceed" ||
+          movement.edOutcome !== undefined ||
+          movement.leftDepartmentAt !== undefined),
+    )
+  );
+}
+
+function journeyEnded(movement: Movement): boolean {
+  return (
+    movement.closure !== undefined ||
+    movement.stage === "arrived" ||
+    movement.edOutcome !== undefined ||
+    movement.leftDepartmentAt !== undefined
+  );
+}
+
+/** R2-15-07: nothing on this referral waits for an answer, because the ED closed its review. */
+export function referralClosedByEd(referral: Referral): boolean {
+  return (
+    referral.destinations.some(edReviewClosedByEd) &&
+    !referral.destinations.some((addressing) => addressing.state === "accepted" || isAwaitingAnswer(addressing))
+  );
+}
+
 export function referralState(referral: Referral): ReferralState {
   const nonCommunityStillOpen = referral.destinations.some(
     (addressing) => addressing.destination.kind !== "community_team" && isAwaitingAnswer(addressing),
@@ -200,6 +264,8 @@ export function referralState(referral: Referral): ReferralState {
   if (
     decisive.length > 0 &&
     decisive.some((addressing) => addressing.state === "declined") &&
+    // An ED that took the person in did not decline them.
+    !decisive.some(edReviewClosedByEd) &&
     decisive.every((addressing) => !isAwaitingAnswer(addressing))
   ) {
     return "declined";
@@ -535,6 +601,7 @@ export function edExpectsFor(
   referrals: readonly Referral[],
   edId: string,
   purpose: ReferralPurpose,
+  movements: readonly Movement[] = [],
 ): EdAddressedReferral[] {
   const expects: EdAddressedReferral[] = [];
   for (const referral of referrals) {
@@ -547,7 +614,9 @@ export function edExpectsFor(
       // ⚠️ `accepted` is admitted on its own terms (an accepted addressing is still an
       // expect until arrival). Anything else must be an addressing still awaiting an answer — a
       // withdrawn one, though still `state === "queued"`, is neither.
-      if (addressing.state !== "accepted" && !isAwaitingAnswer(addressing)) continue;
+      // R2-15-07: nor does asking for a bed make anybody arrive.
+      const held = edReviewClosedByEd(addressing) && edStillHoldsPerson(referral, movements.filter(journeyEnded));
+      if (addressing.state !== "accepted" && !isAwaitingAnswer(addressing) && !held) continue;
       expects.push({ referral, addressing, destination });
     }
   }
@@ -578,6 +647,7 @@ export function edArrivedFor(
   referrals: readonly Referral[],
   edId: string,
   purpose: ReferralPurpose,
+  movements: readonly Movement[] = [],
 ): EdAddressedReferral[] {
   const here: EdAddressedReferral[] = [];
   for (const referral of referrals) {
@@ -588,7 +658,10 @@ export function edArrivedFor(
       if (destination.edId !== edId) continue;
       if (destination.purpose !== purpose) continue;
       // ⚠️ same admission rule as `edExpectsFor` above, over the arrived half of the split.
-      if (addressing.state !== "accepted" && !isAwaitingAnswer(addressing)) continue;
+      // R2-15-07: the arrival closed the request, not the person's need. They stay here until a bed
+      // journey stands for them on the board.
+      const held = edReviewClosedByEd(addressing) && edStillHoldsPerson(referral, movements);
+      if (addressing.state !== "accepted" && !isAwaitingAnswer(addressing) && !held) continue;
       here.push({ referral, addressing, destination });
     }
   }
@@ -657,7 +730,8 @@ export function edAnsweredReferralsFor(
       if (destination.kind !== "emergency_department") continue;
       if (destination.edId !== edId) continue;
       if (destination.purpose !== purpose) continue;
-      if (addressing.state === "queued") continue;
+      // The ED's own closure is not an answer it gave, so there is nothing here to check (R2-15-07).
+      if (addressing.state === "queued" || edReviewClosedByEd(addressing)) continue;
       answered.push({ referral, addressing, destination });
     }
   }
@@ -888,7 +962,7 @@ export function recentlyDecidedReferrals(referrals: Referral[]): Referral[] {
 export function decidedReferrals(referrals: Referral[]): Referral[] {
   return referrals.filter((referral) => {
     const state = referralState(referral);
-    if (state !== "queued") return true;
+    if (state !== "queued" || referralClosedByEd(referral)) return true;
     return (
       referral.destinations.length > 0 &&
       referral.destinations.every((addressing) => addressing.withdrawnAt !== undefined)
@@ -1370,6 +1444,8 @@ export function referralAddressingStateLabel(addressing: ReferralAddressing): st
     case "accepted":
       return "Accepted.";
     case "cancelled":
+      if (addressing.closedByEd === "arrived") return "Closed. The patient arrived in the department.";
+      if (addressing.closedByEd === "bed_request") return "Closed. The department asked for a ward bed.";
       return "Cancelled — this referral was accepted somewhere else.";
     case "declined": {
       // Mirrors `refusalLines()` in `referral-board.tsx` exactly, including its spelling of the

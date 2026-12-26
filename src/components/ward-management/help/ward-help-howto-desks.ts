@@ -1022,7 +1022,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     title: "Record a call",
     keywords: "log phone rang rung follow up callback",
     answer:
-      "Open the referral on Referrals, then its Patient tab (on a phone, Show patient details) and Owner and calls. Under Record a call, choose who was rung and what they said, then press Record a call. The call is listed, newest first. A call does not answer the referral: the decision time keeps running.",
+      "Open the referral on Referrals, then its Timeline tab (on a phone, Show timeline) and Record a call. Choose who was rung and what they said, then press Record a call. The call is listed, newest first. A call does not answer the referral: the decision time keeps running.",
     desks: ["ed", "community"],
     acts: ["LOG_REFERRAL_CONTACT"],
     go: "referrals",
@@ -1030,16 +1030,16 @@ export const DESK_JOBS: readonly HowTo[] = [
       { target: REFERRAL_ROW, title: "Open the referral", body: "Record a call is in the referral's panel." },
       {
         target: [
-          { sel: '[role="tablist"][aria-label="Referral detail"] [role="tab"]', text: "Patient" },
-          { sel: "button[aria-expanded]", text: "Show patient details" },
+          { sel: '[role="tablist"][aria-label="Referral detail"] [role="tab"]', text: "Timeline" },
+          { sel: "button[aria-expanded]", text: "Show timeline" },
         ],
-        title: "Patient details",
-        body: "On a computer, press the Patient tab. On a phone, press Show patient details.",
+        title: "Timeline",
+        body: "On a computer, press the Timeline tab. On a phone, press Show timeline.",
       },
       {
-        target: { sel: "button[aria-expanded]", text: "Owner and calls" },
-        title: "Owner and calls",
-        body: "Near the foot of the referral's Patient tab. Press it to open the owner and the calls.",
+        target: { sel: "button[aria-expanded]", text: "Record a call" },
+        title: "Record a call",
+        body: "Under the timeline. Press it to open the owner and the calls.",
       },
       {
         target: { sel: '[data-testid^="ward-referral-call-who-"]' },

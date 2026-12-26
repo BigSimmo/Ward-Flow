@@ -7,7 +7,11 @@
 // Waiting redesign (round 8, approved 31 Oct 2026): Summary and Wards tabs, pinned links, and the
 // recorded form time as typed, with no countdown (D-93).
 import { waitPlaceWords } from "@/components/ward-management/ward-movement-origin";
-import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
+import {
+  ESCALATION_CONTACTS,
+  ESCALATION_RECORDED_ONLY,
+  escalationContactLabel,
+} from "@/components/ward-management/ward-change-reasons";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -113,6 +117,8 @@ export function PersonPanel({
   const escalations = escalationHistory(movement);
   const escalation = escalations.at(-1);
   const earlierEscalations = escalations.slice(0, -1);
+  // R2-7-08: Escalate records the State bed desk and tells nobody. Once a ward accepts, no ring is owed.
+  const stillToRing = escalation?.contact === ESCALATION_CONTACTS[0] && movement.acceptedUnitId === undefined;
   const unitNameFor = (unitId: string) => units.find((unit) => unit.id === unitId)?.name ?? "a ward";
   const triedUnits = (escalation?.triedUnitIds ?? [])
     .map((unitId) => units.find((unit) => unit.id === unitId))
@@ -384,6 +390,7 @@ export function PersonPanel({
                   <span>
                     <strong>Escalated {ago(now - escalation.at)}</strong>
                     {` (${formatInstantWithDay(escalation.at, now)}) to ${escalationContactLabel(escalation.contact)}`}
+                    {stillToRing ? ` · ${ESCALATION_RECORDED_ONLY}` : null}
                     {/* The three escalation facts stay on the note: when, who to, and which wards were
                     tried, by name, since a ward tried but never asked is named nowhere else. */}
                     {triedUnits.length === 0 ? (

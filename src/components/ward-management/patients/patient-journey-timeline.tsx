@@ -9,6 +9,7 @@
  */
 
 import { diversionHistory } from "@/components/ward-management/ward-diversion-destination";
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
 import { Route } from "lucide-react";
 
 import { Card, CardHead, ShowMoreRow, StatusGlyph, type WfTone } from "@/components/wf";
@@ -53,7 +54,10 @@ export function journeyEvents(movement: Movement, unitName: (id: string) => stri
     events.push({
       at: movement.acceptedAt,
       tone: "success",
-      text: `Accepted by ${unitName(movement.acceptedUnitId) ?? movement.acceptedUnitId}`,
+      text: withWardRang(
+        `Accepted by ${unitName(movement.acceptedUnitId) ?? movement.acceptedUnitId}`,
+        acceptedByPhone(movement),
+      ),
     });
   if (movement.medicalClearance)
     events.push({

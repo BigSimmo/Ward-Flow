@@ -897,7 +897,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
     title: "Record an escalation when no bed is found",
     keywords: "escalate escalation no bed found exhausted search contact next manager",
     answer:
-      "In the placement panel from Home, press Record escalation. Choose the role or service being contacted next and press Record escalation. Escalate also shows on an exhausted bed search alert. The escalation shows on the movement and in handover.",
+      "In the placement panel from Home, press Record escalation. Choose the role or service being contacted next and press Record escalation. Escalate also shows on an exhausted bed search alert. It saves a record only, so someone still needs to ring. The escalation shows on the movement and in handover.",
     desks: ["coordinator"],
     acts: ["RECORD_ESCALATION"],
     go: "home",
@@ -923,7 +923,7 @@ export const CRAWL_JOBS: readonly HowTo[] = [
       {
         target: { sel: '[data-testid="ward-shortlist-escalation-submit"]' },
         title: "Save it",
-        body: "Stays greyed until you choose who. The escalation shows on the movement and in handover.",
+        body: "Stays greyed until you choose who. It saves a record only, so someone still needs to ring. The escalation shows on the movement and in handover.",
       },
       {
         target: { sel: '[data-testid="ward-shortlist-escalation-record"]' },

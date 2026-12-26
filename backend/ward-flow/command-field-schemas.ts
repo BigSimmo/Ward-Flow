@@ -59,6 +59,7 @@ export const commandFieldSchemas = {
     overrideSignOff: overrideSignOff.optional(),
     bedNumber: number.optional(),
     extendedHold: flag.optional(),
+    wardRang: z.literal(true).optional(),
     actingUnitId: text.optional(),
   }),
   ACKNOWLEDGE_BROADCAST_ALERT: z.looseObject({
@@ -960,6 +961,10 @@ export const commandFieldSchemas = {
     recordSeq: number.optional(),
     admissionId: text,
     actingUnitId: text.optional(),
+  }),
+  UNDO_ASK_MORE_WARDS: z.looseObject({
+    recordSeq: number.optional(),
+    referralId: text,
   }),
   UNDO_REFER_TO_UNITS: z.looseObject({
     recordSeq: number.optional(),

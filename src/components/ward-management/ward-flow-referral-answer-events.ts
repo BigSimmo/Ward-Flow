@@ -12,6 +12,7 @@ import { isWardTransferJourney } from "./ward-left-on-transfer";
 import { endedTransferJourney, startTransferJourney, transferSendingStay } from "./ward-transfer-journey";
 import { stepBackReasonLabels } from "./ward-model-vocabulary";
 import { GENDER_PLACEMENT_REASONS, GENDER_PLACEMENT_REFUSAL } from "@/components/ward-management/ward-change-reasons";
+import { patientHeldBedUnitId, patientInBedOnUnit } from "@/components/ward-management/ward-patient-resolver";
 import { type Instant } from "@/components/ward-management/ward-clock";
 import { isTentativeDiagnosisBlock } from "@/components/ward-management/ward-diagnosis";
 import { isCommunityReferralPurpose } from "@/components/ward-management/ward-model-referral-parts";
@@ -70,7 +71,7 @@ import {
 } from "@/components/ward-management/ward-referrals";
 import { scenarioEmergencyDepartments, scenarioSite } from "@/components/ward-management/ward-scenarios";
 import { stageCopy } from "@/components/ward-management/ward-stage-copy";
-import { waitlistStands } from "@/components/ward-management/ward-waitlist";
+import { noBedAnswerStands } from "@/components/ward-management/ward-waitlist";
 import type { ReferralAnswerEventHelpers, WardFlowState } from "./ward-flow-reducer";
 
 /**
@@ -232,6 +233,8 @@ export function reduceReferralAnswerEvent(
         acceptedAt: event.now,
         // D-72: the extra-travel bed hold belongs to this acceptance only. See `Movement.extendedHoldAt`.
         extendedHoldAt: event.extendedHold === true ? event.now : undefined,
+        // FE-66: only the coordinator answering for a ward can say the ward rang.
+        wardRangAt: event.role === "coordinator" && event.wardRang === true ? event.now : undefined,
         stage: "accepted_awaiting_bed",
         referredUnitIds: [],
         withdrawnReferrals: [...movement.withdrawnReferrals, ...withdrawn],
@@ -296,31 +299,25 @@ export function reduceReferralAnswerEvent(
       if ((WAITLIST_INSTEAD_OF_DECLINE_REASONS as readonly string[]).includes(reason)) {
         // Item 33 (30 Nov 2026 rulings, MECH-4): a ward's "no bed yet" counts once. A repeat answer
         // while its wait list answer still stands adds no second row, so it cannot read as two.
-        if (waitlistStands(movement, event.unitId)) {
+        if (noBedAnswerStands(movement, event.unitId)) {
           return reject(
             state,
             event,
             `${unitName(state, event.unitId)} has already answered "no bed yet" for this request`,
           );
         }
-        const waitlistedUnitIds = [...(movement.waitlistedUnitIds ?? [])];
-        if (!waitlistedUnitIds.includes(event.unitId)) {
-          if (waitlistedUnitIds.length >= state.configuration.parallelReferralCap) {
-            return reject(
-              state,
-              event,
-              `movement ${movement.id} is already waitlisted at ${state.configuration.parallelReferralCap} wards; release one before waitlisting another`,
-            );
-          }
-          waitlistedUnitIds.push(event.unitId);
-        }
+        // R2-7-14 (Josh, 26 Dec 2026): at the cap the answer is still saved, without a wait list
+        // place, and nothing said to the ward counts the others. The cap on places stands (D-122).
+        const onLists = movement.waitlistedUnitIds ?? [];
+        const listed = onLists.includes(event.unitId);
+        const placed = listed || onLists.length < state.configuration.parallelReferralCap;
         const updated: Movement = {
           ...movement,
-          waitlistedUnitIds,
+          ...(placed && !listed ? { waitlistedUnitIds: [...onLists, event.unitId] } : {}),
           declines: [...movement.declines, { unitId: event.unitId, at: event.now, reason }],
           referralAnswerHistory: [
             ...(movement.referralAnswerHistory ?? []),
-            { unitId: event.unitId, at: event.now, answer: "waitlisted" },
+            { unitId: event.unitId, at: event.now, answer: placed ? "waitlisted" : "no_bed" },
           ],
         };
         const next = replaceMovement(state, movement.id, updated);
@@ -334,7 +331,9 @@ export function reduceReferralAnswerEvent(
             "referral_waitlisted",
             journeySenderNoticeTo(movement, state.admissions),
             { movementId: movement.id, unitId: event.unitId },
-            `${unitName(state, event.unitId)} waitlisted ${movement.id} (no bed yet).`,
+            placed
+              ? `${unitName(state, event.unitId)} waitlisted ${movement.id} (no bed yet).`
+              : `${unitName(state, event.unitId)} has no bed yet for ${movement.id}. The request stays open.`,
           ),
         ]);
       }
@@ -567,6 +566,23 @@ export function reduceReferralAnswerEvent(
           state,
           event,
           `RECEIVE_REFERRAL raised as role ward must send from its own ward: acting as ${event.actingUnitId ?? "no named ward"}, origin ${event.originUnitId}`,
+        );
+      }
+      // R2-24-12 (Josh, 26 Dec 2026): a person in a bed is sent to another ward only by the ward they
+      // are on. The acting ward is checked against the desk's own wards on the server, so a desk that
+      // does not hold the person's ward is refused here too.
+      if (
+        event.role === "ward" &&
+        event.patientId !== undefined &&
+        event.originUnitId !== undefined &&
+        event.destinations.some((destination) => destination.kind === "psychiatric_ward") &&
+        !patientInBedOnUnit(state.admissions, event.patientId, event.originUnitId) &&
+        patientHeldBedUnitId(state.admissions, event.patientId) !== undefined
+      ) {
+        return reject(
+          state,
+          event,
+          "This person already has a bed, or a pulled bed, on another ward. Only the ward they are on can send them to a ward",
         );
       }
       // `homeRegion` is a region from a fixed list, never an address or free text; see
@@ -1163,6 +1179,8 @@ export function reduceReferralAnswerEvent(
           acceptedUnitId: unit.id,
           decidedAt: event.now,
           decidedBy: WARD_FLOW_ROLE_LABELS[event.role],
+          // FE-66: only the coordinator answering for a ward can say the ward rang.
+          wardRang: event.role === "coordinator" && event.wardRang === true ? true : undefined,
           // Written unconditionally, so `...addressing` cannot carry an old reason onto a clean
           // acceptance.
           declineReason: undefined,
@@ -1407,6 +1425,11 @@ export function reduceReferralAnswerEvent(
               declineReason: event.reason,
               decidedAt: event.now,
               decidedBy: WARD_FLOW_ROLE_LABELS[event.role],
+              ...(event.role === "coordinator" &&
+              event.wardRang === true &&
+              candidate.destination.kind === "psychiatric_ward"
+                ? { wardRang: true as const }
+                : {}),
             }
           : candidate,
       );
@@ -1734,6 +1757,7 @@ function withReferralAcceptanceReopened(state: WardFlowState, movement: Movement
       acceptedUnitId: _ward,
       decidedAt: _decidedAt,
       decidedBy: _decidedBy,
+      wardRang: _wardRang,
       acceptOverrideReason: _reason,
       heldBedNumber: _bed,
       declineReason: _decline,
@@ -1741,7 +1765,7 @@ function withReferralAcceptanceReopened(state: WardFlowState, movement: Movement
       waitlistedAt: _waitlistedAt,
       ...rest
     } = arm;
-    void [_ward, _decidedAt, _decidedBy, _reason, _bed, _decline, _openedAt, _waitlistedAt];
+    void [_ward, _decidedAt, _decidedBy, _wardRang, _reason, _bed, _decline, _openedAt, _waitlistedAt];
     return { ...rest, state: "queued", referredAt: now };
   });
   if (!changed) return state;

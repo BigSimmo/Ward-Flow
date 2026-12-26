@@ -14,7 +14,7 @@ import styles from "./next-ward-after-refusal.module.css";
 /**
  * Wards not yet asked after a refusal (Top 25 item 3). Shown in the shortlist once a ward has
  * declined and none has accepted. It lists every ward nobody has asked yet that passes every
- * eligibility gate (`deriveNextWardsAfterRefusal`), in a fixed order (health service, then name)
+ * eligibility gate (`deriveNextWardsAfterRefusal`), in the network's fixed order
  * with no cap and no pick (Audit 1, Josh 20 Oct), and adds a chosen ward to the shortlist's
  * own referral selection, so the existing Refer button sends `REFER_TO_UNITS` with all of its
  * usual checks. Nothing is referred from here directly.

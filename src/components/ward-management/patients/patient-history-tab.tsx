@@ -9,6 +9,7 @@
 // `patient-dossier-tabs.tsx` (removed 1 November 2026, Q141).
 
 import { diversionHistory } from "@/components/ward-management/ward-diversion-destination";
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
 import { noWardText } from "@/components/ward-management/ward-withheld";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -285,7 +286,10 @@ function movementEvents(movement: Movement, unitName: (id: string) => string | u
     events.push({
       at: movement.acceptedAt,
       tone: "success",
-      text: `Accepted by ${unitName(movement.acceptedUnitId) ?? movement.acceptedUnitId}`,
+      text: withWardRang(
+        `Accepted by ${unitName(movement.acceptedUnitId) ?? movement.acceptedUnitId}`,
+        acceptedByPhone(movement),
+      ),
     });
   if (movement.medicalClearance)
     events.push({

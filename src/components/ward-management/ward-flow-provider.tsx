@@ -1700,8 +1700,8 @@ export function useDiversionReturnPrompts(matchesTeam: TeamMatch, windowMinutes:
 
 /** Fix plan item 17 (D-74): referrals as the community team that sent them sees them, never the record. */
 export function useCommunitySentReferrals(): ReturnType<typeof communitySentView> {
-  const { referrals } = useWardFlowSelect("referrals");
-  return useMemo(() => communitySentView(referrals), [referrals]);
+  const { referrals, movements } = useWardFlowSelect("referrals", "movements");
+  return useMemo(() => communitySentView(referrals, movements), [referrals, movements]);
 }
 
 /**

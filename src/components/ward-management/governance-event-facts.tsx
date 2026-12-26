@@ -403,7 +403,9 @@ export function EventFacts({ event, units, now }: { event: AuditEvent; units: Un
                 ? "Not recorded"
                 : event.details.answer === "waitlisted"
                   ? "Waitlisted"
-                  : "Declined",
+                  : event.details.answer === "no_bed"
+                    ? "No bed yet"
+                    : "Declined",
             ],
             ["Ward", wardName(units, event.details.unitId)],
             ["Reason", reason === null ? "Not recorded" : (labels[reason] ?? reason)],

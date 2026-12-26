@@ -392,7 +392,20 @@ describe("every release path restores the bed kind PULL_PATIENT took", () => {
       role: "community",
       now: PULL_NOW,
       ageBand: "Adult",
-      destinations: [{ kind: "emergency_department", edId: "jhc-ed", purpose: "psychiatric_review" }],
+      destinations: [
+        { kind: "emergency_department", edId: "jhc-ed", purpose: "psychiatric_review" },
+        // R2-15-07: the ED's own line closes when it asks for a bed, so a ward line is still waiting
+        // for this withdrawal to act on.
+        {
+          kind: "psychiatric_ward",
+          unitId: "scgh-adult-open",
+          sex: "Female",
+          gender: "Female",
+          secureBedNeeded: false,
+          involuntaryBedNeeded: false,
+          highAcuityNursingNeeded: false,
+        },
+      ],
       homeRegion: "Perth Metropolitan",
       suburb: { kind: "named", name: "Armadale" },
       source: "community",

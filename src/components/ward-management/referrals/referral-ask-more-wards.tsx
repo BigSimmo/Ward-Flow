@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Button, useOptionalToast } from "@/components/wf";
+import { Button } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import {
   acceptsWaitingForBed,
@@ -26,6 +26,8 @@ import {
 } from "@/components/ward-management/ward-model";
 import { isAwaitingAnswer, referralWithdrawn } from "@/components/ward-management/ward-referrals";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
+import { byNetworkOrder } from "@/components/ward-management/ward-sites";
+import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
 import { referralClosedForFollowUp } from "./referral-owner-and-calls-model";
@@ -35,7 +37,7 @@ import ph from "./referral-match-phone.module.css";
  * Fix plan item 16 (D-76, mock-up version 2 locked in by Josh on 22 Oct 2026): the coordinator asks
  * more wards about an open community referral from the decision pane. The card lists every ward
  * asked and its answer, how many are waiting out of the cap, and one control. The list it opens is
- * A to Z and never ranked (D-71); only a ward that fits can be ticked. While it is open the pane's
+ * in the network's fixed order and never ranked (D-71, REG-131); only a ward that fits can be ticked. While it is open the pane's
  * footer shows Cancel and Ask instead of Decline and Accept, so there is only one set of actions.
  */
 
@@ -57,7 +59,6 @@ export function useAskMoreWards({
   rejections: Rejection[];
 }) {
   const configuration = useOptionalWardFlowSelect("configuration")?.configuration;
-  const toast = useOptionalToast();
   const patientOf = usePatientOf();
   // H7 (D-210 (Josh, 14 Nov 2026)): the shared Ready, as ASK_MORE_WARDS checks it.
   const ready = useSharedReadyLookup();
@@ -83,6 +84,8 @@ export function useAskMoreWards({
   // raised it as the coordinator whatever the desk, so a ward desk could ask a fourth ward itself. It
   // is now raised as the desk's own role and left out where that role may never ask.
   const role = useRouteRole();
+  // REG-114, BL-33 (Josh, 26 Dec 2026): no confirm step; the toast offers the usual Undo instead.
+  const { offer: offerUndo } = useUndoableStep({ dispatch, rejections, now, routeRole: role });
   const roleMayAsk = dispatchPermission(role, "ASK_MORE_WARDS").allowed;
   // The engine's own preconditions, so the card never offers what ASK_MORE_WARDS would refuse.
   const applies =
@@ -107,7 +110,7 @@ export function useAskMoreWards({
     applies && template
       ? units
           .filter((unit) => !askedIds.has(unit.id))
-          .sort((a, b) => a.name.localeCompare(b.name))
+          .sort(byNetworkOrder)
           .map((unit) => {
             const verdict = referralEligibility(referral, { ...template, unitId: unit.id }, unit, now, ready);
             // H8: the shared classifier. A ward whose only failing check is an old bed count can
@@ -186,13 +189,17 @@ export function useAskMoreWards({
       const asked = opening.current;
       save.submit(
         () => wardRaise(dispatch, role, now)("ASK_MORE_WARDS", { referralId: referral.id, unitIds: chosen }),
-        () => {
+        (outcome) => {
           // R-BEDS-12: the toast names the person, surname first, so a quick move between referrals is checked.
           const count = chosen.length;
-          toast?.push({
-            tone: "success",
-            title: `Asked ${count} ward${plural(count)} for ${patientOf(referral).formalName}`,
-          });
+          offerUndo(
+            {
+              success: `Asked ${count} ward${plural(count)}`,
+              who: patientOf(referral).formalName,
+              undo: (at) => ({ type: "UNDO_ASK_MORE_WARDS", role, now: at, referralId: referral.id }),
+            },
+            { completion: outcome },
+          );
           if (opening.current === asked) close();
         },
       );

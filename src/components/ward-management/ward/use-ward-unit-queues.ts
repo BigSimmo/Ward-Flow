@@ -4,6 +4,7 @@ import { isOpen, isStoppedTransportAwaitingRelease } from "@/components/ward-man
 import {
   awaitingWardAnswer,
   isWaitlistReason,
+  recordedWithoutPlace,
   waitlistAnswersWithoutDecline,
 } from "@/components/ward-management/ward-waitlist";
 import { repeatedAcceptanceIds } from "@/components/ward-management/ward-undone-pull";
@@ -68,7 +69,7 @@ export function useWardUnitQueues({
         const wardAnswers: Array<{
           key: string;
           movementId: string;
-          outcome: "Accepted" | "Declined" | "Waitlisted";
+          outcome: "Accepted" | "Declined" | "Waitlisted" | "No bed yet";
           at?: Instant;
           reason?: DeclineReason;
         }> = [];
@@ -89,7 +90,11 @@ export function useWardUnitQueues({
               key: `${movement.id}-declined-${index}`,
               movementId: movement.id,
               // A9-05: "No suitable bed" puts the referral on this ward's wait list.
-              outcome: isWaitlistReason(decline.reason) ? "Waitlisted" : "Declined",
+              outcome: recordedWithoutPlace(movement, decline)
+                ? "No bed yet"
+                : isWaitlistReason(decline.reason)
+                  ? "Waitlisted"
+                  : "Declined",
               at: decline.at,
               reason: decline.reason,
             });

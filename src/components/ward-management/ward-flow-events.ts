@@ -467,6 +467,8 @@ export type WardFlowEvent =
    */
   | {
       type: "ACCEPT_IN_PRINCIPLE";
+      /** FE-66: the ward rang with this answer. Kept only from a coordinator answering for a ward. */
+      wardRang?: true;
       role: WardFlowRole;
       now: Instant;
       movementId: string;
@@ -1743,6 +1745,8 @@ export type WardFlowEvent =
     }
   | {
       type: "ACCEPT_REFERRAL";
+      /** FE-66: the ward rang with this answer. Kept only from a coordinator answering for a ward. */
+      wardRang?: true;
       role: WardFlowRole;
       now: Instant;
       /** The referral being decided. */
@@ -1815,6 +1819,8 @@ export type WardFlowEvent =
     }
   | {
       type: "DECLINE_REFERRAL";
+      /** FE-66: the ward rang with this answer. Kept only from a coordinator answering for a ward. */
+      wardRang?: true;
       /** Keep a targeted ward request live when explicitly waitlisting for a bed. */
       waitlist?: boolean;
       /** Required to answer one of several explicitly addressed wards. */
@@ -2881,6 +2887,18 @@ export type WardFlowEvent =
       /** The record number of the step this Undo is for; a newer step on the same subject refuses it. */
       recordSeq?: number;
       movementId: string;
+    }
+  | {
+      /**
+       * Takes back the newest `ASK_MORE_WARDS` on this referral: exactly the wards it asked. Refused
+       * once the referral has changed, such as a ward opening it (`MARK_REFERRAL_OPENED`) or answering.
+       */
+      type: "UNDO_ASK_MORE_WARDS";
+      role: WardFlowRole;
+      now: Instant;
+      /** The record number of the step this Undo is for; a newer step on the same subject refuses it. */
+      recordSeq?: number;
+      referralId: string;
     }
   | {
       /** Takes back the newest `ACCEPT_IN_PRINCIPLE` on this movement, its held bed with it. */

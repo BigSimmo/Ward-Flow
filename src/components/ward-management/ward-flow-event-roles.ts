@@ -701,6 +701,7 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   // v10 pass 3 (Josh, 10 Oct 2026): each step's undo carries the roles of the step it takes back.
   // The reducer narrows it to the role that acted (a ward to its own unit), or the coordinator.
   UNDO_REFER_TO_UNITS: ["coordinator"],
+  UNDO_ASK_MORE_WARDS: ["coordinator"],
   UNDO_ACCEPT_IN_PRINCIPLE: ["ward", "coordinator"],
   UNDO_WARD_DECLINE: ["ward", "coordinator"],
   UNDO_LEGAL_FORM_RECORD: ["ed", "coordinator", "ward", "community"],

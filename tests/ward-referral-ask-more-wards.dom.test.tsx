@@ -19,7 +19,7 @@ vi.mock("next/link", () => ({
 
 import { ReferralMatchView } from "@/components/ward-management/referrals/referral-match";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
-import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 
 /**
@@ -115,7 +115,7 @@ function fitBoxes(card: HTMLElement) {
 }
 
 describe("Ask more wards on a community referral (fix plan item 16, D-76)", () => {
-  it("lists the ward asked, opens an A to Z list, swaps the footer and asks the chosen wards", () => {
+  it("lists the ward asked, opens a list in network order, swaps the footer and asks the chosen wards", () => {
     renderPane();
     const card = screen.getByTestId("ward-referral-ask-more-wards");
     expect(within(card).getByTestId("ward-referral-ask-waiting")).toHaveTextContent("1 of 3 waiting");
@@ -128,7 +128,8 @@ describe("Ask more wards on a community referral (fix plan item 16, D-76)", () =
 
     const boxes = fitBoxes(card);
     const names = boxes.map((box) => box.getAttribute("aria-label") ?? "");
-    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+    const order = allUnits().map((unit) => unit.name);
+    expect(names).toEqual([...names].sort((a, b) => order.indexOf(a) - order.indexOf(b)));
     expect(boxes.length).toBeGreaterThanOrEqual(3);
 
     fireEvent.click(boxes[0]);

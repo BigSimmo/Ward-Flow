@@ -156,11 +156,11 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
                   id: referral.id,
                   testId: `ward-community-phone-sent-${referral.id}`,
                   name: phoneName(person, "No person on file"),
-                  meta: `${sentAskedFor(referral)} · ${sentToLine(referral, units)}`,
+                  meta: `${sentAskedFor(referral)} · ${sentToLine(referral)}`,
                   time: `Sent ${sentAgo(referral.raisedAt, now)}`,
                   note: [
-                    sentAnswer(referral, units).text,
-                    ...referral.addressings.map((addressing) => sentPlaceLine(addressing, units)),
+                    sentAnswer(referral, dayZero).text,
+                    ...referral.addressings.map((addressing) => sentPlaceLine(addressing)),
                   ].join(" "),
                   onSelect: patientId !== undefined ? () => openDossier(patientId) : undefined,
                   // D-80: the team changes its own journey's urgency or legal status.

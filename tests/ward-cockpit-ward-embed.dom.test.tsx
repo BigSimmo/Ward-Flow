@@ -76,14 +76,9 @@ describe("the movement cockpit embedded on a ward page", () => {
       </WardFlowProvider>,
     );
     fireEvent.click(screen.getByTestId("test-orphan"));
-    const cancel = screen.getByTestId("ward-console-cancel-transport");
-    expect(cancel).toHaveAttribute("aria-disabled", "true");
-    expect(cancel).toHaveAttribute("aria-describedby", "ward-console-cancel-transport-not-yours");
-    expect(screen.getByTestId("ward-console-cancel-transport-not-yours")).toHaveTextContent(/did not book the job/);
-    fireEvent.change(screen.getByTestId("ward-console-cancel-transport-reason"), {
-      target: { value: "destination_changed" },
-    });
-    fireEvent.click(cancel);
+    // PJ-22: a control the engine always refuses is not shown.
+    expect(screen.queryByTestId("ward-console-cancel-transport")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("ward-console-cancel-transport-reason")).not.toBeInTheDocument();
     expect(screen.getByTestId("ward-patient-orphaned-transport")).toBeInTheDocument();
   });
 });

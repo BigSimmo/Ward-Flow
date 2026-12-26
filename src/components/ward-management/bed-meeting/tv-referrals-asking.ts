@@ -5,17 +5,17 @@
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { isAwaitingAnswer } from "@/components/ward-management/ward-referrals";
-import { waitlistStands } from "@/components/ward-management/ward-waitlist";
+import { noBedAnswerStands } from "@/components/ward-management/ward-waitlist";
 
 /**
  * Waiting on this ward's answer: referred here, accepted nowhere, and not already answered by this
- * ward with a waitlist that still stands (the reducer keeps a waitlisted ward in `referredUnitIds`).
+ * ward with a "no bed yet" that still stands (the reducer keeps a waitlisted ward in `referredUnitIds`).
  */
 export function waitingOnWard(movement: Movement, unitId: string): boolean {
   return (
     movement.acceptedUnitId === undefined &&
     movement.referredUnitIds.includes(unitId) &&
-    !waitlistStands(movement, unitId)
+    !noBedAnswerStands(movement, unitId)
   );
 }
 

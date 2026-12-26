@@ -150,7 +150,7 @@ describe("sender referral presentation from a partial record", () => {
     expect(outcomeLabel(referral, null)).toBe("Progress unavailable");
   });
   it("does not turn a follow-up answer into an overall decision while the bed question stays open", () => {
-    const queued = { ...summary, state: "queued" as const, canWithdraw: true };
+    const queued = { ...summary, state: "queued" as const, decidedAt: null, canWithdraw: true };
     expect(
       referralTimeline(source, [], queued).some((entry) => /^Referral (declined|accepted|withdrawn)$/.test(entry.text)),
     ).toBe(false);

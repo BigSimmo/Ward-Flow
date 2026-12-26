@@ -74,7 +74,6 @@ import {
   nextStepUndoSeq,
   undoStepTypeFor,
   type StepUndo,
-  type UndoStepType,
 } from "./ward-undo";
 import {
   admissionCriteriaEligibility,
@@ -1406,28 +1405,6 @@ function withReferralDecisionUndo(state: WardFlowState, next: WardFlowState, eve
   };
 }
 
-/** What each step undo says when there is nothing of its kind on the subject to take back. */
-export const UNDO_STEP_NOTHING: Record<UndoStepType, string> = {
-  UNDO_REFER_TO_UNITS: "There is no referral to wards on this patient to undo",
-  UNDO_ACCEPT_IN_PRINCIPLE: "There is no acceptance on this patient to undo",
-  UNDO_WARD_DECLINE: "There is no decline on this patient to undo",
-  UNDO_LEGAL_FORM_RECORD: "There is no legal form record on this patient to undo",
-  UNDO_SUPPORT_NOTIFICATION: "There is no Tell record on this move to undo",
-  UNDO_REPATRIATION: "There is no repatriation on this stay to undo",
-  UNDO_FLAG_RETURN_EARLY: "There is no early return flag on this stay to undo",
-  UNDO_HANDOVER_SIGN_OFF: "There is no handover sign-off to undo",
-  UNDO_SITE_HANDOVER_SIGN_OFF: "There is no site handover sign-off to undo",
-  UNDO_ED_STEP: "There is no ED step on this patient to undo",
-  UNDO_TRANSPORT_STEP: "There is no transport step on this journey to undo",
-  UNDO_DEPARTURE: "There is no recorded departure on this stay to undo",
-  UNDO_ABSENT_WITHOUT_LEAVE: "There is no absence on this stay to undo",
-  UNDO_BED_MEETING_ACTION: "There is no bed meeting action recorded or marked done here to undo",
-  UNDO_BED_STEP:
-    "There is no bed, leave, hold-up, discharge date, seclusion, weekend review or escalation step here to undo",
-  UNDO_RELEASE_STEP: "There is no release, cancellation or planned arrival here to undo",
-  UNDO_PATIENT_RECORD: "There is no order or archive on this record to undo",
-};
-
 /**
  * v10 pass 3: after an undoable step that changed something, keeps exactly what it changed so its
  * undo event can restore it (`UNDO_STEP_ACTIONS`). A refused step changes nothing to undo; a partly
@@ -1691,6 +1668,7 @@ export function reduceClinicalEvent(
     case "UNDO_REFERRAL_DECISION":
     case "UNDO_PLACE_IN_BED":
     case "UNDO_REFER_TO_UNITS":
+    case "UNDO_ASK_MORE_WARDS":
     case "UNDO_ACCEPT_IN_PRINCIPLE":
     case "UNDO_WARD_DECLINE":
     case "UNDO_LEGAL_FORM_RECORD":
@@ -2405,7 +2383,6 @@ const RECORDED_FACT_EVENT_HELPERS: RecordedFactEventHelpers = {
 };
 
 const UNDO_EVENT_HELPERS: UndoEventHelpers = {
-  UNDO_STEP_NOTHING,
   bedNumberRefusal,
   findAdmission,
   findReferral,

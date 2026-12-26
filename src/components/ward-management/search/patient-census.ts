@@ -59,7 +59,7 @@ import {
   patientGoesBy,
   type Patient,
 } from "@/components/ward-management/ward-patients";
-import { isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
+import { edStillHoldsPerson, isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
 import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
@@ -448,7 +448,9 @@ export function buildCensus(state: {
     // accepted referral with no movement yet still has a person waiting for that movement.
     const awaiting = referral.destinations.filter(isAwaitingAnswer);
     const accepted = outcome === "accepted" ? referral.destinations.find((arm) => arm.state === "accepted") : undefined;
-    if (accepted === undefined && (outcome !== "queued" || awaiting.length === 0)) continue;
+    // R2-15-07: the ED closed its review and no bed journey stands for the person, so they stay listed.
+    const heldByEd = accepted === undefined && awaiting.length === 0 && edStillHoldsPerson(referral, movements);
+    if (accepted === undefined && !heldByEd && (outcome !== "queued" || awaiting.length === 0)) continue;
     const linked = resolve(referral).patient;
     if (linked && busy.has(linked.id)) continue;
     // Completion belongs to this referral episode, never to the person's lifetime history.
@@ -489,7 +491,13 @@ export function buildCensus(state: {
     const wards = awaiting.filter((arm) => arm.destination.kind === "psychiatric_ward").length;
     const others = awaiting.length - wards;
     const acceptedUnit = accepted?.acceptedUnitId ? unitOf.get(accepted.acceptedUnitId) : undefined;
-    const answerer = wards > 0 ? "Ward" : awaiting[0]?.destination.kind === "emergency_department" ? "ED" : "Team";
+    const answerer = heldByEd
+      ? "ED"
+      : wards > 0
+        ? "Ward"
+        : awaiting[0]?.destination.kind === "emergency_department"
+          ? "ED"
+          : "Team";
     rows.push({
       key: referral.id,
       kind: "referral",
@@ -507,11 +515,13 @@ export function buildCensus(state: {
         : referralOriginService(referral.originSiteCode),
       to: accepted
         ? (acceptedUnit?.name ?? "Accepted")
-        : wards > 0 && others === 0
-          ? `Sent to ${plural(wards, "ward")}`
-          : `Sent to ${plural(awaiting.length, "place")}`,
-      toSub: accepted ? "Accepted, no movement yet" : "Awaiting answer",
-      next: accepted ? "Arrange the move" : `${answerer} to answer`,
+        : heldByEd
+          ? "No bed request"
+          : wards > 0 && others === 0
+            ? `Sent to ${plural(wards, "ward")}`
+            : `Sent to ${plural(awaiting.length, "place")}`,
+      toSub: accepted ? "Accepted, no movement yet" : heldByEd ? "With the ED" : "Awaiting answer",
+      next: accepted ? "Arrange the move" : heldByEd ? "ED to decide" : `${answerer} to answer`,
       nextWho: accepted ? "State bed desk" : answerer,
       glyph: "wait",
       // The referral's own legal status first, then the person's record; "Not recorded" only when neither has one.

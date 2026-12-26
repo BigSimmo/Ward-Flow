@@ -1,5 +1,6 @@
 "use client";
 
+import { formatUmrn } from "@/components/ward-management/ward-patients";
 import { referralLetterModel, type ReferralLetterRow, type ReferralTextInput } from "./referral-letter";
 import styles from "./referral-letter-document.module.css";
 
@@ -44,7 +45,7 @@ export function ReferralLetterDocument({
       <section className={styles.patient} aria-label="Patient">
         <p className={styles.name}>{model.patient.name}</p>
         <p className={styles.patientMeta}>
-          <span className={styles.mono}>UMRN {model.patient.umrn}</span>
+          <span className={styles.mono}>{formatUmrn(model.patient.umrn)}</span>
           <span>{model.patient.ageSex}</span>
           {model.patient.suburb ? <span>{model.patient.suburb}</span> : null}
         </p>

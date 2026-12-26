@@ -59,7 +59,7 @@ import {
   type Referral,
   type Unit,
 } from "@/components/ward-management/ward-model";
-import { edById, siteByCode } from "@/components/ward-management/ward-sites";
+import { byNetworkOrder, edById, siteByCode } from "@/components/ward-management/ward-sites";
 import { originSiteCode } from "@/components/ward-management/ward-movement-origin";
 import { unitHasOpenBeds } from "@/components/ward-management/ward-bed-designation";
 import { authorisationBlocksPlacement } from "@/components/ward-management/ward-authorisation";
@@ -1423,8 +1423,8 @@ interface CompatibleWardCandidate {
 }
 
 /**
- * Every ward not yet asked that passes every eligibility gate, in a fixed neutral order: health
- * service, then ward name.
+ * Every ward not yet asked that passes every eligibility gate, in the network's fixed
+ * order (REG-131).
  *
  * Audit 1, Josh 20 Oct (CS-03, NB-3): this replaces `deriveTopCompatibleWards`, which ranked
  * in-area first, then most free beds, and cut the list to three. That was a "best match" pick and
@@ -1437,7 +1437,6 @@ function eligibleWardsInFixedOrder(
   ready?: ReadyBedsLookup,
 ): CompatibleWardCandidate[] {
   const originService = movementHealthService(movement);
-  const serviceOf = (unit: Unit) => siteByCode(unit.siteCode)?.service ?? "";
   return units
     .filter((u) => !movement.referredUnitIds.includes(u.id))
     .flatMap((unit): CompatibleWardCandidate[] => {
@@ -1461,13 +1460,13 @@ function eligibleWardsInFixedOrder(
         },
       ];
     })
-    .sort((a, b) => serviceOf(a.unit).localeCompare(serviceOf(b.unit)) || a.unit.name.localeCompare(b.unit.name));
+    .sort((a, b) => byNetworkOrder(a.unit, b.unit));
 }
 
 export interface NextWardsAfterRefusal {
   /** The most recent decline, so the screen can say why the last ward said no. */
   latestDecline: Decline;
-  /** Every eligible ward not yet asked, in fixed order (health service, then name). Not ranked. */
+  /** Every eligible ward not yet asked, in the network's fixed order. Not ranked. */
   candidates: CompatibleWardCandidate[];
 }
 

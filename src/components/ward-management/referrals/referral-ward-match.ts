@@ -1,3 +1,5 @@
+import { byNetworkOrder } from "../ward-sites";
+
 /** The capacity facts the Wards step matches and counts. */
 type WardRecord = {
   unitId: string;
@@ -21,12 +23,10 @@ export function referralWardMatch<T extends WardRecord>(
   // FE-05 (Josh: "list locked wards marked Locked"): with "Open" chosen, locked wards follow the open
   // ones and say so, as on the patient page (D-228). They stay out of the figures above the list.
   const locked = security === "Open" ? cohortRecords.filter((r) => r.security === "Secure") : [];
-  // Audit 1 (decision 6), Josh 20 Oct: a fixed, neutral order (health service, then ward name),
-  // never catchment first or most ready beds. Every matching ward stays listed.
+  // REG-131 (Josh, 26 Dec 2026): the network's fixed order, as the Decide sheet, never catchment
+  // first or most ready beds (Audit 1 decision 6). Every matching ward stays listed.
   const inOrder = (wards: readonly T[]) =>
-    [...wards].sort(
-      (a, b) => (a.healthService ?? "~").localeCompare(b.healthService ?? "~") || a.name.localeCompare(b.name),
-    );
+    [...wards].sort((a, b) => byNetworkOrder({ id: a.unitId }, { id: b.unitId }));
   return {
     readyBedsCount: matching.reduce((sum, r) => sum + r.readyBeds, 0),
     pulledBedsCount: matching.reduce((sum, r) => sum + r.pulledBeds, 0),

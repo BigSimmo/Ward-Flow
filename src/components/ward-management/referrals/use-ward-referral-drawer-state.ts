@@ -75,6 +75,7 @@ import { useReferralSectionNavigation } from "./use-referral-section-navigation"
 import { drawerFootStatus } from "./referral-drawer-foot-status";
 import { focusFirstInvalidField, referralInboxSummary } from "./referral-drawer-helpers";
 import * as fromRecord from "./referral-record-prefill";
+import * as facts from "./use-referral-recorded-facts";
 import { catchmentFromAddress, catchmentLetterWords, catchmentReadyRow } from "./referral-catchment-suggestion";
 import { useReferralCarryOver } from "./use-referral-carry-over";
 import { useReferralAlternatives } from "./use-referral-alternatives";
@@ -209,7 +210,6 @@ export function useWardReferralDrawerState({
   const { scenario, worldGeneration } = useWardFlowSelect("scenario", "worldGeneration");
   const now = useWardFlowClock();
   const zone = useClockZoneLabel();
-  const { sendGate, sendingWard, senderMissing } = useSheetSender(gate, units, pathname, searchId);
   const toast = useOptionalToast();
   const urlPrefill = useReferralUrlPrefill({
     initialOriginSiteCode,
@@ -302,10 +302,11 @@ export function useWardReferralDrawerState({
     : activePatientKey.startsWith(PATIENT_KEY_PREFIX)
       ? patients.find((patient) => patient.id === activePatientKey.slice(PATIENT_KEY_PREFIX.length))
       : undefined;
+  const { sendGate, sendingWard, senderMissing } = useSheetSender(gate, units, pathname, searchId, patientRecord?.id);
   const movementCohort = liveMovement?.cohort;
   const effectiveCohort: Cohort | "" = movementCohort ?? ageBand;
   const arrivalRole = initialCategory === "community" ? "community" : initialCategory === "ed" ? "ed" : "ward";
-  const recordState = { patients, referrals, movements }; // WS-06, WS-08, WS-11: referral-record-prefill.ts
+  const recordState = { patients, referrals, movements, admissions, dayZero }; // WS-06, WS-08, WS-11: referral-record-prefill.ts
   const [documentation, setDocumentation] = useState<DocumentationDraft>(
     () => kept?.documentation ?? fromRecord.documentationFromBoard(liveMovement),
   );
@@ -330,12 +331,13 @@ export function useWardReferralDrawerState({
       initialFromAddress?.service ??
       "",
   );
-  const [recordedRegion] = useState(() => fromRecord.recordedHomeRegion(patientRecord?.id, liveMovement, recordState));
+  // PJ-24: the region and the note naming its record, which a kept draft drops as feature 39 does.
+  const region = facts.useRecordedRegion(!!kept, patientRecord?.id, liveMovement, recordState);
   // The step the sheet opens on reads this, as before D-436 item 8: an address alone skips no step.
   const confirmedOnOpen =
     kept?.catchmentConfirmed ??
     ((fromEntryPoint && !!(initialTeams?.length === 1 ? initialTeams[0] : defaultPatient.catchment)?.trim()) ||
-      fromRecord.catchmentFromRecord(patientRecord, catchmentTeam, recordedRegion));
+      facts.recordConfirmsCatchment(region.fact, patientRecord, catchmentTeam));
   const [catchmentConfirmed, setCatchmentConfirmed] = useState(
     confirmedOnOpen || (kept?.catchmentConfirmed === undefined && !!initialFromAddress),
   );
@@ -344,11 +346,12 @@ export function useWardReferralDrawerState({
   const [catchmentNotKnown, setCatchmentNotKnown] = useState(kept?.catchmentNotKnown ?? false);
   const catchmentAnswered = catchmentNotKnown || (catchmentConfirmed && !!catchmentTeam.trim());
   const [homeRegion, setHomeRegion] = useState<HomeRegion | "">(
-    kept?.homeRegion ?? recordedRegion ?? initialFromAddress?.region ?? "",
+    kept?.homeRegion ?? facts.startingRegion(region.fact, initialFromAddress?.region),
   );
+  const openedRegion = region.fact.note ? undefined : region.fact.region; // PJ-24: a noted one is checked first.
   const [activeSection, setActiveSection] = useState<DrawerSection>(
     (kept?.destType === "community" && kept.activeSection === "documentation" ? "referral" : kept?.activeSection) ??
-      (confirmedOnOpen && !!(kept?.homeRegion ?? recordedRegion) && !!liveMovement?.cohort ? "referral" : "patient"),
+      (confirmedOnOpen && !!(kept?.homeRegion ?? openedRegion) && !!liveMovement?.cohort ? "referral" : "patient"),
   );
   const [unidentified, setUnidentified] = useState<string | null>(kept?.unidentified ?? null);
   const liveOriginSite = liveMovement ? edById(liveMovement.originEdId)?.siteCode : undefined;
@@ -372,11 +375,17 @@ export function useWardReferralDrawerState({
           ? "community"
           : ""),
   );
-  const [originSiteCode, setOriginSiteCode] = useState(
-    effectiveInitialOriginSiteCode ?? kept?.originSiteCode ?? deskOriginSite ?? liveOriginSite ?? "",
-  );
-  const openJourney = fromRecord.openEdJourneyFor(patientRecord?.id, recordState);
   const [sendingTeam, setSendingTeam] = useState(initialSendingTeam ?? kept?.sendingTeam ?? deskSendingTeam ?? "");
+  // PJ-24: a community team's own location for this person, from its earlier referrals of them.
+  const { originSiteCode, setOriginSiteCode, readReferringSite, siteNote } = facts.useReferringSite({
+    known: effectiveInitialOriginSiteCode ?? kept?.originSiteCode ?? deskOriginSite ?? liveOriginSite,
+    kept: !!kept,
+    community: sourceKind === "community",
+    patientId: patientRecord?.id,
+    sendingTeam,
+    state: recordState,
+  });
+  const openJourney = fromRecord.openEdJourneyFor(patientRecord?.id, recordState);
   // WS-01 (workflow speed audit, 26 Oct 2026): from the record, else the journey the ED board shows.
   const [known] = useState(() => recordedSexAndGender(patientRecord, liveMovement));
   const [referralSex, setReferralSex] = useState<RecordedSex>(kept?.referralSex ?? known.sex);
@@ -704,11 +713,12 @@ export function useWardReferralDrawerState({
     const nextCarry = carryFor(key, !!band?.band);
     setAgeBand(band?.band ?? nextCarry.ageBand ?? "");
     setAgeBandNote(band?.note ?? null);
-    const region = fromRecord.recordedHomeRegion(record?.id, matchedMovement, recordState);
+    if (!originSite) readReferringSite(record?.id);
+    const nextRegion = region.readRegion(record?.id, matchedMovement);
     const fromAddress = catchmentFromAddress(p.suburb, team, record?.catchmentCommunityTeam);
-    setHomeRegion(region ?? fromAddress?.region ?? "");
+    setHomeRegion(facts.startingRegion(nextRegion, fromAddress?.region));
     setCatchmentService(fromAddress?.service ?? "");
-    setCatchmentConfirmed(fromRecord.catchmentFromRecord(record, team, region) || !!fromAddress);
+    setCatchmentConfirmed(facts.recordConfirmsCatchment(nextRegion, record, team) || !!fromAddress);
     const identity = recordedSexAndGender(record, matchedMovement);
     setReferralSex(identity.sex);
     setReferralGender(identity.gender);
@@ -1285,6 +1295,8 @@ export function useWardReferralDrawerState({
   const phStepIndex = sectionIds.indexOf(activeSection);
 
   return {
+    regionNote: region.regionNoteFor(homeRegion),
+    siteNote,
     onClose: requestClose,
     onSelectPatient,
     withBackdrop,

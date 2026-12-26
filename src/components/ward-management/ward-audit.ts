@@ -1,6 +1,7 @@
 import { isObservation, type Observation } from "./ward-observation";
 import { communityTeamById, communityTeamSlug } from "./community/community-derivations";
 import { stepUndoSubjectId } from "./ward-flow-subject-id";
+import { noBedWithoutPlaceStands } from "./ward-waitlist";
 import { validCareChange, type CareChange } from "./ward-care-journey";
 import {
   ADMISSION_STATES,
@@ -372,7 +373,7 @@ type TypedAuditEvent = AuditBase &
         // decline count can be checked against the trail. Fixed-list reason and ward only.
         category: "referral-answer";
         action: "DECLINE" | "DECLINE_REFERRAL";
-        details: { answer: "declined" | "waitlisted" | null; unitId: string | null; reason: string | null };
+        details: { answer: "declined" | "waitlisted" | "no_bed" | null; unitId: string | null; reason: string | null };
       }
     | {
         // M35 (Josh, 10 Nov 2026): a patient reaching the ward (or the officer's Delivered step).
@@ -537,6 +538,7 @@ function typedAuditCategory(event: WardFlowEvent): AuditCategory | null {
       return "review";
     case "UNDO_REFERRAL_DECISION":
     case "UNDO_REFER_TO_UNITS":
+    case "UNDO_ASK_MORE_WARDS":
     case "UNDO_ACCEPT_IN_PRINCIPLE":
     case "UNDO_WARD_DECLINE":
     case "UNDO_LEGAL_FORM_RECORD":
@@ -930,6 +932,7 @@ export function captureAuditEvent(
       break;
     }
     case "UNDO_REFER_TO_UNITS":
+    case "UNDO_ASK_MORE_WARDS":
     case "UNDO_ACCEPT_IN_PRINCIPLE":
     case "UNDO_WARD_DECLINE":
     case "UNDO_LEGAL_FORM_RECORD":
@@ -1239,12 +1242,14 @@ export function captureAuditEvent(
         event.type === "DECLINE_REFERRAL"
           ? event.waitlist === true
           : (uniqueRecord(after.movements, event.movementId)?.referredUnitIds ?? []).includes(event.unitId);
+      const answered = event.type === "DECLINE" ? uniqueRecord(after.movements, event.movementId) : undefined;
+      const withoutPlace = answered !== undefined && noBedWithoutPlaceStands(answered, event.unitId ?? "");
       captured = {
         ...base,
         category: "referral-answer",
         action: event.type,
         details: {
-          answer: accepted ? (waitlisted ? "waitlisted" : "declined") : null,
+          answer: accepted ? (waitlisted ? (withoutPlace ? "no_bed" : "waitlisted") : "declined") : null,
           // A ward answer that names no ward is kept to the ward that sent it, so a refused row
           // never falls out of ward scope.
           unitId: uniqueRecord(before.units, event.unitId ?? event.actingUnitId)?.id ?? null,

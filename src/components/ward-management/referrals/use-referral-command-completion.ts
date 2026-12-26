@@ -234,6 +234,8 @@ export type NewPatientDraft = {
   givenName: string;
   familyName: string;
   umrn: string;
+  /** D-653: no number has been given yet, so the UMRN is blank on purpose, as on Add a patient. */
+  umrnLater?: boolean;
   dateOfBirth: string;
   gender: Gender | "";
   sex?: RecordedSex | "";
@@ -286,9 +288,16 @@ export function useReferralRegistrationDraft() {
   };
 }
 
+/** The UMRN, or the name and birth date while there is no UMRN yet. */
+function registrationIdentity(record: Pick<Patient, "umrn" | "familyName" | "givenName" | "dateOfBirth">): string {
+  const umrn = record.umrn.trim().toLowerCase();
+  return umrn || JSON.stringify([record.familyName.trim(), record.givenName.trim(), record.dateOfBirth]).toLowerCase();
+}
+
 type PendingPatientRegistration = {
   priorIds: Set<string>;
-  umrn: string;
+  /** Who was added. A blank UMRN matches nobody by itself, so the name and birth date are read too. */
+  added: ReturnType<typeof registrationIdentity>;
   accepted: boolean;
   outcome?: WardCommandOutcome;
   generation: number;
@@ -370,7 +379,7 @@ export function useReferralPatientRegistration({
     }
     if (!pending.accepted) return;
     const added = patients.find(
-      (record) => !pending.priorIds.has(record.id) && record.umrn.trim().toLowerCase() === pending.umrn,
+      (record) => !pending.priorIds.has(record.id) && registrationIdentity(record) === pending.added,
     );
     if (!added) return;
     pendingNewPatient.current = null;
@@ -385,7 +394,7 @@ export function useReferralPatientRegistration({
     const umrn = patient.umrn.trim();
     if (!familyName || !givenName) return setNewPatientError("Enter the family and given names.");
     if (!patient.dateOfBirth) return setNewPatientError("Enter the date of birth.");
-    if (!umrn) return setNewPatientError("Enter the UMRN.");
+    if (!umrn && !patient.umrnLater) return setNewPatientError("Enter the UMRN.");
     if (!allowed) return setNewPatientError(reason ?? null);
     if (requiresRegistrationScope && !registrationScope)
       return setNewPatientError(
@@ -394,7 +403,7 @@ export function useReferralPatientRegistration({
     setNewPatientError(null);
     const pending: PendingPatientRegistration = {
       priorIds: new Set(patients.map((record) => record.id)),
-      umrn: umrn.toLowerCase(),
+      added: registrationIdentity({ umrn, familyName, givenName, dateOfBirth: patient.dateOfBirth }),
       accepted: false,
       generation,
       ownerVersion: referralDraftSessionVersion(),
@@ -446,6 +455,7 @@ export function useReferralPatientRegistration({
         givenName,
         familyName,
         umrn,
+        ...(umrn === "" ? { umrnToAllocate: true as const } : {}),
         dateOfBirth: patient.dateOfBirth,
         ...(dayZero ? { demoToday: perthIsoDay(calendarDateOf(now, dayZero)) } : {}),
         ...(patient.gender ? { gender: patient.gender } : {}),

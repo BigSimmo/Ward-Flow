@@ -863,6 +863,18 @@
   background: transparent;
 }
 
+/* FE-66: "Ward rang" keeps the kit tick's one line; the deck's field labels stack above their boxes. */
+.deck .askedAnswer label:not(.pick) {
+  display: inline-flex;
+  gap: var(--wf-s-2);
+  margin: 0;
+}
+
+/* The sticky bar passes over the ward list, so it needs its own surface. */
+[data-ward-design="v6"] .cardFooter.askFoot {
+  background: var(--wf-surface);
+}
+
 [data-ward-design="v6"] .primary,
 [data-ward-design="v6"] .secondary,
 [data-ward-design="v6"] .danger {

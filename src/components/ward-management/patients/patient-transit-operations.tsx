@@ -6,6 +6,7 @@ import { useEnteredLateField } from "@/components/ward-management/ward-entered-l
 import { usePermit } from "@/components/ward-management/shell/use-permit";
 import type { Change } from "@/components/ward-management/ward-permit";
 import { journeySentByKind } from "@/components/ward-management/ward-journey-sender";
+import { AskedWardAnswer } from "@/components/ward-management/patients/patient-asked-ward-answer";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, BedSingle, Check, Hospital, ShieldCheck, Ambulance } from "lucide-react";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
@@ -45,7 +46,6 @@ import {
   type GenderPlacementReason,
   OVERRIDE_REASONS,
   type OverrideReason,
-  type ReleasePullReason,
   CANCEL_TRANSPORT_REASONS,
   type CancelTransportReason,
   changeReasonLabels,
@@ -87,6 +87,7 @@ import { patientIdentityLine, resolveSubjectPatient } from "@/components/ward-ma
 import { ArrivalIdentityDialog, type ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
 import { crewArrivalTime } from "@/components/ward-management/ward-crew-arrival-time";
 import { originName, sourceWardName } from "@/components/ward-management/ward-movement-origin";
+import { movementHomeCatchment } from "../referrals/referral-home-catchment";
 import ph from "../referrals/referral-match-phone.module.css";
 import styles from "./patient-transit-operations.module.css";
 import { WardIntakeNote } from "@/components/ward-management/ward-intake-note";
@@ -98,6 +99,7 @@ import {
 } from "@/components/ward-management/referrals/find-a-ward";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
+import { PatientReleasePullFold } from "./patient-release-pull-fold";
 import { ReleaseCancelControls } from "@/components/ward-management/ward-release-cancel-controls";
 import { useDeskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
 import { calendarDateOf } from "@/components/ward-management/ward-clock";
@@ -267,7 +269,6 @@ export function PatientTransitOperations({
   const overrideSave = useWardFormSave(`${movement.id}:override`);
   // Item 5 (30 Nov 2026 rulings): collection asks the arrival identity check first.
   const [collectIdentity, setCollectIdentity] = useState(false);
-  const [releaseReason, setReleaseReason] = useState<ReleasePullReason | "">("");
   const [cancelReason, setCancelReason] = useState<CancelTransportReason | "">("");
   const [backTo, setBackTo] = useState<MovementStage | "">("");
   const [backReason, setBackReason] = useState<StepBackReason | "">("");
@@ -310,6 +311,10 @@ export function PatientTransitOperations({
       nextActionRef.current?.focus({ preventScroll: true });
     }
   }, [workflowCheckpoint]);
+  // FE-66: the asked ward whose answer the coordinator says came by phone.
+  const [wardRangUnitId, setWardRangUnitId] = useState<string>();
+  const wardRangField = (unitId: string) =>
+    routeRole === "coordinator" && wardRangUnitId === unitId ? { wardRang: true as const } : {};
   const formRef = useRef<HTMLFormElement>(null);
   const bookTriggerRef = useRef<HTMLButtonElement>(null);
   const open = !movement.closure && movement.stage !== "arrived";
@@ -324,13 +329,13 @@ export function PatientTransitOperations({
     verdict.eligible || placementFit(verdict).kind === "fits";
   const eligibleCount = candidates.filter((c) => c.verdict.eligible).length;
   // D-77 (Josh, 21 Oct 2026): one Ask wards list. Wards already asked come first, then the wards that
-  // fit, then the rest to review, three at a time. D-91: the list is the one Find a ward list, A to Z,
+  // fit, then the rest to review, three at a time. D-91: the list is the one Find a ward list,
   // and its search reads the ward and its hospital, here as there.
-  const askedRows = candidates
-    .filter((c) => movement.referredUnitIds.includes(c.unit.id) && wardMatchesQuery(wardQuery, c.unit))
-    .sort((a, b) => a.unit.name.localeCompare(b.unit.name));
+  // REG-131: `candidates` keep the network's own order, so the asked wards need no sort of their own.
+  const isAsked = (c: { unit: { id: string } }) => movement.referredUnitIds.includes(c.unit.id);
+  const askedRows = candidates.filter((c) => isAsked(c) && wardMatchesQuery(wardQuery, c.unit));
   const notAskedRows = candidates
-    .filter((c) => !movement.referredUnitIds.includes(c.unit.id))
+    .filter((c) => !isAsked(c))
     .map(({ unit, verdict }) => askWardRow(movement, unit, verdict, now, ready));
   // F-108 (A14-14): asking wards and withdrawing the bed search are the coordinator's
   // (`EVENT_ROLE.REFER_TO_UNITS`). Both are raised as the coordinator below, so a desk that may never
@@ -371,13 +376,6 @@ export function PatientTransitOperations({
     (routeRole === "coordinator" || routeRole === "ed");
   // Reasons a correction button is unavailable. The buttons stay focusable (aria-disabled, not native
   // disabled) and point at these reasons so keyboard and screen-reader users hear why.
-  const releasePullBlocked = !releaseReason
-    ? "Choose a release reason first"
-    : job?.collectedAt !== undefined
-      ? "The bed cannot be released after the patient has been collected"
-      : activeJob
-        ? "Cancel the transport job before releasing the bed"
-        : null;
   const stepBackBlocked = !backTo || !backReason ? "Choose both an earlier stage and a reason first" : null;
   const withdrawBlocked = !confirmWithdraw
     ? "Tick confirmation before withdrawing referral"
@@ -504,6 +502,7 @@ export function PatientTransitOperations({
                       movementId: movement.id,
                       unitId,
                       ...(routeRole === "ward" ? { actingUnitId: unitId } : {}),
+                      ...wardRangField(unitId),
                       overrideReason: reason,
                     });
                   }
@@ -569,7 +568,7 @@ export function PatientTransitOperations({
           <span className={styles.eyebrow}>DESTINATION REVIEW</span>
           <h3 id={`${baseId}-candidate-title`}>Ask wards</h3>
         </div>
-        <span className={styles.count}>{eligibleCount} fit</span>
+        <span className={styles.count}>{candidates.filter((c) => c.verdict.eligible).length} fit</span>
       </div>
       {/* D-91: the one Find a ward list, shared with Referrals' Ask more wards. Asked wards keep
           their own Accept bed action; the cap stays a warning, never a limit on ticking (finding 188). */}
@@ -595,6 +594,7 @@ export function PatientTransitOperations({
           query={wardQuery}
           onQueryChange={setWardQuery}
           rows={notAskedRows}
+          home={movementHomeCatchment(movement, referrals, subjectPatient.patient)}
           chosen={selectedTargets}
           onToggle={(unitId, on) => setSelected(on ? [...selected, unitId] : selected.filter((id) => id !== unitId))}
           disabled={!canRefer}
@@ -622,34 +622,28 @@ export function PatientTransitOperations({
                     </span>
                   </div>
                   {open && movement.stage === "destination_review" && (
-                    <>
-                      <button
-                        type="button"
-                        className={styles.secondary}
-                        aria-disabled={canAccept ? undefined : "true"}
-                        aria-describedby={acceptGate.buttonProps["aria-describedby"]}
-                        onClick={(e) => {
-                          if (!canAccept) {
-                            ignoreUnavailableActivation(e);
-                            return;
-                          }
-                          setOverrideUnitId(unit.id);
-                          noteAttempt();
-                          dispatch({
-                            type: "ACCEPT_IN_PRINCIPLE",
-                            role: routeRole,
-                            now,
-                            movementId: movement.id,
-                            unitId: unit.id,
-                            ...(routeRole === "ward" ? { actingUnitId: unit.id } : {}),
-                          });
-                        }}
-                      >
-                        {waitsForBed ? `Accept at ${unit.name}, wait for a bed` : `Accept at ${unit.name}`}{" "}
-                        <ArrowRight size={15} aria-hidden="true" />
-                      </button>
-                      {acceptGate.note}
-                    </>
+                    <AskedWardAnswer
+                      unit={unit}
+                      role={routeRole}
+                      fits={fitsNow(verdict)}
+                      waitsForBed={waitsForBed}
+                      gate={acceptGate}
+                      wardRang={wardRangUnitId === unit.id}
+                      onWardRang={(rang) => setWardRangUnitId(rang ? unit.id : undefined)}
+                      onRecord={() => {
+                        setOverrideUnitId(unit.id);
+                        noteAttempt();
+                        dispatch({
+                          type: "ACCEPT_IN_PRINCIPLE",
+                          role: routeRole,
+                          now,
+                          movementId: movement.id,
+                          unitId: unit.id,
+                          ...(routeRole === "ward" ? { actingUnitId: unit.id } : {}),
+                          ...wardRangField(unit.id),
+                        });
+                      }}
+                    />
                   )}
                 </div>
               );
@@ -1315,64 +1309,20 @@ export function PatientTransitOperations({
               </details>
             )}
             {movement.stage === "pulled" && !bedElsewhere && (
-              <details>
-                <summary>Release bed pull</summary>
-                <label>
-                  Release reason
-                  <select value={releaseReason} onChange={(e) => setReleaseReason(e.target.value as ReleasePullReason)}>
-                    <option value="">Choose reason</option>
-                    {releasePullReasonsFor(movement, now).map((r) => (
-                      <option value={r} key={r}>
-                        {changeReasonLabels[r]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {releasePullBlocked ? (
-                  <span id={`${baseId}-release-pull-disabled-guidance`} className="sr-only">
-                    {releasePullBlocked}
-                  </span>
-                ) : null}
-                {/* Audit 24-7 (CT-19): the final button sits beside the name and UMRN of the patient
-                    whose pulled bed is released. */}
-                <p className={styles.deckHint} id={`${baseId}-release-pull-who`} data-testid="ward-release-pull-who">
-                  For {identity}
-                </p>
-                <button
-                  type="button"
-                  className={styles.secondary}
-                  aria-disabled={releasePullBlocked ? "true" : undefined}
-                  aria-describedby={
-                    releasePullBlocked
-                      ? `${baseId}-release-pull-who ${baseId}-release-pull-disabled-guidance`
-                      : `${baseId}-release-pull-who`
-                  }
-                  onClick={(e) => {
-                    if (releasePullBlocked || !releaseReason) {
-                      ignoreUnavailableActivation(e);
-                      return;
-                    }
-                    noteAttempt();
-                    dispatch({
-                      type: "RELEASE_PULL",
-                      role: routeRole,
-                      ...wardActing,
-                      now,
-                      movementId: movement.id,
-                      reason: releaseReason,
-                    });
-                  }}
-                >
-                  Release pull
-                </button>
-                {activeJob && (
-                  <p className={styles.deckHint}>
-                    {canCancelTransport
-                      ? "Cancel transport above before releasing the bed."
-                      : "The team that booked transport cancels it before the bed can be released."}
-                  </p>
-                )}
-              </details>
+              <PatientReleasePullFold
+                movementId={movement.id}
+                reasons={releasePullReasonsFor(movement, now)}
+                routeRole={routeRole}
+                acting={wardActing}
+                now={now}
+                patientName={patientName}
+                identity={identity}
+                collected={job?.collectedAt !== undefined}
+                jobActive={Boolean(activeJob)}
+                canCancelTransport={Boolean(canCancelTransport)}
+                runStep={runStep}
+                noteAttempt={noteAttempt}
+              />
             )}
             {MOVEMENT_STAGES.indexOf(movement.stage) > 0 && (
               <details>

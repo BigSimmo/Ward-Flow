@@ -1,5 +1,6 @@
 "use client";
 
+import { WardRangTick } from "@/components/ward-management/ward-rang-tick";
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { HOME_REGION_NOT_RECORDED, REFERRED_BY_LABELS } from "@/components/ward-management/ward-model";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
@@ -572,6 +573,8 @@ export function ShortlistPanel({
   // the recorded fact itself, which lives on `movement.escalation` and is read fresh on every
   // render, the same discipline `overrideSucceeded` already holds to for the override record.
   const [escalationOpen, setEscalationOpen] = useState(false);
+  // FE-66: the asked ward whose answer the coordinator says came by phone.
+  const [wardRangUnitId, setWardRangUnitId] = useState<string>();
   // Task 6 (spec item 11): chosen, never typed — the free-text `escalationContact` string state
   // this replaces is gone. Finding 110 (27 Oct 2026): opens blank, like every list that records a
   // choice, so Record escalation cannot be pressed without choosing who is being contacted.
@@ -651,6 +654,7 @@ export function ShortlistPanel({
     // own draft. A draft is removed only on submit (below), where the key is still the right one.
     setReferTargets([]);
     setEscalationOpen(false);
+    setWardRangUnitId(undefined);
     setEscalationContact("");
     setUrgencyChangeOpen(false);
     setUrgencyDraft({
@@ -900,9 +904,11 @@ export function ShortlistPanel({
           genderPlacementReason: reason as GenderPlacementReason,
           genderPlacementChecked: true,
         }),
-      () => {
+      (outcome) => {
         setGenderPlacementReason("");
         setGenderPlacementChecked(false);
+        // BL-33 (Josh, 26 Dec 2026): the reason routes offer the same Undo as Refer.
+        offerUndo(referToUnitsUndoStep(movementId, patientIdentity.formalName), { completion: outcome });
       },
     );
   }
@@ -943,7 +949,8 @@ export function ShortlistPanel({
           unitIds: [...referTargets],
           overrideReason: reason as OverrideReason,
         }),
-      () => {
+      (outcome) => {
+        offerUndo(referToUnitsUndoStep(movementId, patientIdentity.formalName), { completion: outcome });
         setOverrideRecord({ unitIds: [...referTargets], at: now, reason });
         setOverrideOpen(false);
         setOverrideReason("");
@@ -1642,6 +1649,14 @@ export function ShortlistPanel({
                 {/* S-8 (audit 13 Oct 2026): the coordinator can do everything, so an offer the
                     coordinator made can also be accepted here for that ward, not only withdrawn. */}
                 {unit && !movement.acceptedUnitId ? (
+                  <WardRangTick
+                    wardName={unit.name}
+                    checked={wardRangUnitId === id}
+                    onChange={(on) => setWardRangUnitId(on ? id : undefined)}
+                    testId={`ward-shortlist-ward-rang-${id}`}
+                  />
+                ) : null}
+                {unit && !movement.acceptedUnitId ? (
                   <Button
                     variant="pri"
                     size="md"
@@ -1650,7 +1665,14 @@ export function ShortlistPanel({
                     data-testid={`ward-shortlist-accept-for-ward-${id}`}
                     onClick={() =>
                       runStep(
-                        { type: "ACCEPT_IN_PRINCIPLE", role: "coordinator", now, movementId, unitId: id },
+                        {
+                          type: "ACCEPT_IN_PRINCIPLE",
+                          role: "coordinator",
+                          now,
+                          movementId,
+                          unitId: id,
+                          ...(wardRangUnitId === id ? { wardRang: true as const } : {}),
+                        },
                         {
                           success: `Accepted ${patientIdentity.formalName} in principle for ${unit.name}`,
                           undo: (at) => ({

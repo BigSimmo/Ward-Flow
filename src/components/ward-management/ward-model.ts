@@ -994,6 +994,11 @@ export type Movement = MovementBase & {
    * carries it. `undefined` when the standard hold applies.
    */
   extendedHoldAt?: Instant;
+  /**
+   * FE-66: the `acceptedAt` of the acceptance the coordinator recorded because the ward rang, so a
+   * withdrawn or replaced acceptance never carries it. Absent: nobody said how the answer came.
+   */
+  wardRangAt?: Instant;
   /** Smart features idea 5: actions the bed meeting agreed for this request. Absent when none. */
   meetingActions?: BedMeetingAction[];
   /** Closing the loop D1 and D2: a cancelled move's checklist marks; the accepting ward's conditions (display only). */
@@ -1081,11 +1086,15 @@ export type Movement = MovementBase & {
    * Ordered ward answers, including answers recorded in the same provider minute. This is kept
    * separately from the per-answer history below because timestamps alone cannot order a waitlist
    * answer and a subsequent decline when both clocks report the same minute.
+   *
+   * `no_bed` (R2-7-14, Josh, 26 Dec 2026): the ward answered "No suitable bed" when the person was
+   * already on as many wait lists as allowed. The request stays live and it is not a decline, but
+   * the ward is not in `waitlistedUnitIds`.
    */
   referralAnswerHistory?: {
     unitId: string;
     at: Instant;
-    answer: "waitlisted" | "declined" | "withdrawn";
+    answer: "waitlisted" | "no_bed" | "declined" | "withdrawn";
   }[];
   /** Referrals ended because another unit accepted. A shrinking `referredUnitIds` tells nobody. */
   /** ⚠️ `reason` is a CODE from `WITHDRAWAL_REASONS`, never free text, and it may never name a
@@ -1401,9 +1410,14 @@ export type ReferralAddressing = {
   state: ReferralAddressingState;
   /** When this destination answered, or when acceptance elsewhere cancelled it. */
   decidedAt?: Instant;
+  /** R2-15-07: only on a `cancelled` ED review, closed by that ED's own act (the arrival, or its bed
+   *  request) rather than by an acceptance elsewhere. Absent on records saved before it. */
+  closedByEd?: "arrived" | "bed_request";
   /** A ROLE, never a person — see `WARD_FLOW_ROLE_LABELS`. Absent on a `cancelled` addressing,
    *  because nobody decided it: it is a consequence of an acceptance, not an act. */
   decidedBy?: string;
+  /** FE-66: the coordinator recorded this ward's answer because the ward rang. Absent: not said. */
+  wardRang?: true;
   /**
    * Only on a `declined` addressing. From `REFERRAL_DECLINE_REASONS` when `destination.kind` is
    * `psychiatric_ward` or `emergency_department` (the latter further narrowed to

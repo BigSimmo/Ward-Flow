@@ -97,7 +97,9 @@ export type NoticeKind =
   // RA1 (item 18, owner answer 18, 2026-09-17) — WITHDRAW_WARD_REQUEST, told to the one ward whose
   // live request was withdrawn. Distinct from `referral_revoked_ward` (an ACCEPTED referral pulled
   // back after WLQ-38) and from `acceptance_withdrawn_ward` (a ward's own "yes" undone): this ward
-  // never said yes and never held a bed — only a live request, now taken back.
+  // never said yes and never held a bed — only a live request, now taken back. PJ-22 (Q25): also
+  // RECORD_REFERRER_WITHDRAWAL, told to each ward or ED the referral asked directly and which had
+  // not answered; that one names the referral, not a journey.
   | "ward_request_withdrawn"
   // CANCEL_TRANSPORT, the officer's half.
   | "transport_cancelled_officer"
@@ -139,10 +141,7 @@ export type NoticeKind =
   | "movement_gender_recorded_after_placement"
   // Owner ruling 11 (2026-09-17) — RECORD_REFERRER_WITHDRAWAL's `destinationKind: "community_team"`
   // variant, told to the one community team whose still-queued arm was taken back. The whole-
-  // referral withdrawal above raises no notice at all (nobody in this model currently holds a
-  // resolvable identity for most referrers to be told anything back — see `referralReferrer`'s own
-  // doc comment, `ward-flow-reducer.ts`); this scoped act names a real, resolvable addressee (the
-  // community team itself), so it is the one variant of this event that can tell anybody at all.
+  // referral withdrawal tells the wards and EDs still to answer instead (`ward_request_withdrawn`).
   | "community_referral_withdrawn"
   // SET_ARRIVAL_DETAILS / EVALUATE_ARRIVAL_LATENESS — estimated arrival more than 60 minutes past
   // and the person has not arrived. Told to the referrer role AND the destination ward (two notices).

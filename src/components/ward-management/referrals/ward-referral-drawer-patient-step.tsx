@@ -11,7 +11,7 @@ import {
   type NotOnSendingWardReason,
 } from "@/components/ward-management/ward-change-reasons";
 import styles from "./ward-referral-drawer.module.css";
-import { DateField, Segmented, StatusGlyph, type ChoiceItem, type ErrorSummaryItem } from "@/components/wf";
+import { Checkbox, DateField, Segmented, StatusGlyph, type ChoiceItem, type ErrorSummaryItem } from "@/components/wf";
 import { revealWardOption } from "@/components/ward-management/ward-scroll";
 import { ReadmissionFlag } from "@/components/ward-management/ward-readmission-flag";
 import { ageSexLabel, formatDob } from "./ward-referral-drawer-model";
@@ -25,6 +25,7 @@ import type { WardReferralDrawerState } from "./use-ward-referral-drawer-state";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import { siteDirectory } from "@/components/ward-management/ward-sites";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
+import { UMRN_TO_ALLOCATE } from "@/components/ward-management/ward-patients";
 import { UmrnSymbolWarning } from "@/components/ward-management/umrn-symbol-warning";
 import { ReferralDuplicateCheck } from "./ward-referral-drawer-duplicate-check";
 import { ReferralFold } from "./ward-referral-drawer-referral-step";
@@ -311,24 +312,38 @@ export function ReferralPatientStep({
                     onValueChange={(dateOfBirth) => setNewPatient((p) => ({ ...p, dateOfBirth }))}
                   />
                 </Field>
-                <Field label="UMRN" htmlFor={`${sectionId}-np-umrn`} required>
-                  <input
-                    id={`${sectionId}-np-umrn`}
-                    className={styles.fieldInput}
-                    value={newPatient.umrn}
-                    maxLength={20}
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    enterKeyHint="done"
-                    // One word in capitals, as Add a patient writes it (31 Oct 2026).
-                    onChange={({ target: { value } }) =>
-                      setNewPatient((p) => ({ ...p, umrn: value.replace(/\s+/g, "").toUpperCase() }))
+                <div>
+                  <Field label="UMRN" htmlFor={`${sectionId}-np-umrn`} required={!newPatient.umrnLater}>
+                    <input
+                      id={`${sectionId}-np-umrn`}
+                      className={styles.fieldInput}
+                      value={newPatient.umrn}
+                      disabled={newPatient.umrnLater}
+                      placeholder={newPatient.umrnLater ? UMRN_TO_ALLOCATE : undefined}
+                      maxLength={20}
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      enterKeyHint="done"
+                      // One word in capitals, as Add a patient writes it (31 Oct 2026).
+                      onChange={({ target: { value } }) =>
+                        setNewPatient((p) => ({ ...p, umrn: value.replace(/\s+/g, "").toUpperCase() }))
+                      }
+                    />
+                    <UmrnSymbolWarning umrn={newPatient.umrn} />
+                  </Field>
+                  {/* D-653: the same tick as Add a patient, so nobody types a made-up number. */}
+                  <Checkbox
+                    data-testid="ward-referral-umrn-later"
+                    checked={newPatient.umrnLater ?? false}
+                    disabled={newPatientPending}
+                    onChange={({ target: { checked } }) =>
+                      setNewPatient((p) => ({ ...p, umrnLater: checked, umrn: checked ? "" : p.umrn }))
                     }
+                    label="Not allocated yet, add it later"
                   />
-                  <UmrnSymbolWarning umrn={newPatient.umrn} />
-                </Field>
+                </div>
               </div>
               <ReferralFold
                 inset
@@ -567,8 +582,8 @@ export function ReferralPatientStep({
                 <p className={styles.patientName}>
                   {currentPatient.name} ({ageSexLabel(currentPatient)})
                 </p>
-                <p className={styles.patientSub}>
-                  {isPhone ? null : "UMRN "}
+                <p className={`${styles.patientSub} ${styles.patientSubWrap}`}>
+                  {isPhone || currentPatient.umrn === UMRN_TO_ALLOCATE ? null : "UMRN "}
                   <span className={styles.mono}>{currentPatient.umrn}</span> · DOB {formatDob(currentPatient.dob)}
                   {/* RF4: "Medicare Not recorded" was a third fact that told the referrer nothing. */}
                   {currentPatient.medicare && currentPatient.medicare !== "Not recorded"

@@ -2,6 +2,7 @@
 // the counts, the Needs you items and the hero chips. Split out of `ed-screen.tsx` unchanged (fix
 // list 2.5 and 9.6, 15 Oct 2026). A plain function, not a hook: `EdScreen` calls it after its early
 // return, exactly where this code used to run.
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
 import { arrivalTiming, arrivalTimingPhrase } from "@/components/ward-management/ward-arrival-timing";
 import { currentLegalDueAt, currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { edHasNoBedYet } from "@/components/ward-management/ed/ed-no-bed";
@@ -210,8 +211,8 @@ export function deriveEdScreen({
    * from opposite sides, so the partition holds by construction rather than by two filters somebody
    * has to keep in step.
    */
-  const inbox = edArrivedFor(referrals, thisEdId, "psychiatric_review");
-  const rawExpects = edExpectsFor(referrals, thisEdId, "psychiatric_review");
+  const inbox = edArrivedFor(referrals, thisEdId, "psychiatric_review", movements);
+  const rawExpects = edExpectsFor(referrals, thisEdId, "psychiatric_review", movements);
   const expects = [...rawExpects].sort((a, b) => {
     const etaA = movements.find((m) => m.referralId === a.referral.id)?.transport?.estimatedAt;
     const etaB = movements.find((m) => m.referralId === b.referral.id)?.transport?.estimatedAt;
@@ -673,7 +674,10 @@ export function deriveEdScreen({
       events.push({
         min: subject.acceptedAt,
         tone: "good",
-        what: `${units.find((u) => u.id === subject.acceptedUnitId)?.name ?? subject.acceptedUnitId} accepted`,
+        what: withWardRang(
+          `${units.find((u) => u.id === subject.acceptedUnitId)?.name ?? subject.acceptedUnitId} accepted`,
+          acceptedByPhone(subject),
+        ),
         by: null,
       });
     }
