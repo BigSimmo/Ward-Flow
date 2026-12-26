@@ -70,3 +70,15 @@ export function canonical(value) {
 /** Minutes from `at` to a stored time, so a screen can place it on its own clock. */
 export const minutesFrom = (value, at) =>
   value ? Math.round((new Date(value).getTime() - at.getTime()) / 60_000) : null;
+
+/**
+ * A copy of `value` with object keys in PostgreSQL's jsonb order (shorter keys first, then by
+ * bytes), so a record kept from a save reads back exactly as the database would send it.
+ */
+export function jsonbOrdered(value) {
+  if (Array.isArray(value)) return value.map(jsonbOrdered);
+  if (!value || typeof value !== "object") return value;
+  const keys = Object.keys(value).map((key) => ({ key, bytes: Buffer.from(key, "utf8") }));
+  keys.sort((a, b) => a.bytes.length - b.bytes.length || Buffer.compare(a.bytes, b.bytes));
+  return Object.fromEntries(keys.map(({ key }) => [key, jsonbOrdered(value[key])]));
+}

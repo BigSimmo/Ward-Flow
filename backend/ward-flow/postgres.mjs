@@ -40,7 +40,7 @@ import { accountPreferencesStore } from "./account-preferences.mjs";
 import { staleReply } from "./conflict-desk.mjs";
 import { deskAuditPage } from "./desk-audit.mjs";
 import { ownCommandReceipt } from "./own-command-receipt.mjs";
-import { canonical, createReadValidator } from "./workspace-shared.mjs";
+import { canonical, createReadValidator, jsonbOrdered } from "./workspace-shared.mjs";
 import { createPushDelivery, pushStore } from "./workspace-push.mjs";
 import { createReviewAuthority } from "./workspace-review-authority.mjs";
 import { accessStore, createViewer } from "./workspace-access.mjs";
@@ -79,17 +79,6 @@ export const ARCHIVE_READ_LIMIT = 5000;
 /** The archive reply's record hashes are 48 bits, summed modulo this so the sum stays exact. */
 export const ARCHIVE_SUM_MODULUS = 2 ** 48;
 const RECORD_COLUMNS = "collection, record_id, kind, ordinal, revision, body";
-/**
- * A copy of `value` with object keys in PostgreSQL's jsonb order (shorter keys first, then by
- * bytes), so a record kept from a save reads back exactly as the database would send it.
- */
-function jsonbOrdered(value) {
-  if (Array.isArray(value)) return value.map(jsonbOrdered);
-  if (!value || typeof value !== "object") return value;
-  const keys = Object.keys(value).map((key) => ({ key, bytes: Buffer.from(key, "utf8") }));
-  keys.sort((a, b) => a.bytes.length - b.bytes.length || Buffer.compare(a.bytes, b.bytes));
-  return Object.fromEntries(keys.map(({ key }) => [key, jsonbOrdered(value[key])]));
-}
 /** Whether a stored workspace row stands in for rows of `ward_flow.workspace_records`. */
 const hasMarkers = (payload) =>
   !!payload?.state &&
