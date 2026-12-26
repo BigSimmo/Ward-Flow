@@ -276,11 +276,10 @@
 }
 
 /* Item 182 (mock-up): a sheet opened as a page on a phone. Full screen, square, no border. One top
-   bar carries the top safe area: Back at the start, the sheet's title beside it, Close at the end
-   (PhoneSheet draws the same bar in its own header). Above 40rem nothing changes. */
+   bar carries the top safe area: Back at the start (the one way out, so no cross as well, DA-030), the
+   sheet's title beside it, and a drawer's list pager at the end. Above 40rem nothing changes. */
 .pageBar,
-.pageTitle,
-.pageClose {
+.pageTitle {
   display: none;
 }
 
@@ -317,33 +316,26 @@
     background: var(--wf-surface);
   }
 
-  .pageClose {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    min-height: 40px;
-    border: 0;
-    border-radius: var(--wf-r-md);
-    background: transparent;
-    color: var(--wf-accent-ink);
-    font: 600 var(--wf-fs-14, 0.875rem) / 1 var(--wf-font);
-  }
-
   .pageBack.pageBack {
     display: inline-flex;
     flex: none;
-    /* Round 3: neutral ink like the Close beside it (the kit ghost button is accent blue). */
+    /* Round 3: neutral ink (the kit ghost button is accent blue). */
     color: var(--wf-ink-2);
   }
 
-  .pageClose {
-    min-width: 40px;
-    color: var(--wf-ink-2);
+  /* DA-030: "1 of 28" sits in the bar, so the name moves up. It stays in the drawer's head in the DOM. */
+  .panel[data-mobile-page="true"] :global([data-drawer-pager]) {
+    position: absolute;
+    top: env(safe-area-inset-top);
+    right: var(--wf-s-2);
+    height: 52px;
   }
 
-  .pageBack:active,
-  .pageClose:active {
+  .panel[data-mobile-page="true"]:has(:global([data-drawer-pager])) .pageBar {
+    padding-inline-end: 10.5rem;
+  }
+
+  .pageBack:active {
     background: var(--wf-surface-2);
   }
 

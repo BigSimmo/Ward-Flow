@@ -18,7 +18,6 @@ describe("screen help", () => {
   it("gives detail pages their own help, never Home's", () => {
     expect(screenHelpFor("/bedchart/settings", entries)?.id).toBe("settings");
     expect(screenHelpFor("/bedchart/ward/u1", entries)?.id).toBe("ward");
-    expect(screenHelpFor("/bedchart/ward/u1/answer", entries)?.id).toBe("ward-answer");
     expect(screenHelpFor("/bedchart/people/p1", entries)?.id).toBe("patient");
     expect(screenHelpFor("/bedchart/people/new", entries)?.id).toBe("add-patient");
     expect(screenHelpFor("/bedchart/ed/e1", entries)?.id).toBe("ed-board");

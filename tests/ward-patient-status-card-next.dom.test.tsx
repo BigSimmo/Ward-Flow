@@ -231,3 +231,31 @@ describe("patient status card next step on desktop", () => {
     expect(onHandoverReady).toHaveBeenCalledOnce();
   });
 });
+
+describe("F47: Mark en route on the patient page", () => {
+  const seeded = seedWardFlowState().movements.find(
+    (m) => m.stage === "handover_ready" && m.transport?.acceptedAt !== undefined,
+  )!;
+  const cell = (status: ReturnType<typeof buildPatientStatus>, key: string) =>
+    status.cells.find((c) => c.key === key)?.action;
+
+  it("sits on the Collected row, ahead of Update arrival", () => {
+    const onEnRoute = vi.fn();
+    const status = buildPatientStatus("transit", contextFor(seeded, { onEnRoute }));
+    expect(cell(status, "collected")).toMatchObject({ label: "Mark en route" });
+    expect(cell(status, "arrival")).toMatchObject({ secondary: true });
+    expect(status.next).toBeUndefined();
+  });
+
+  it("is the pinned step on a phone, where the row keeps Update booking", () => {
+    const status = buildPatientStatus("transit", contextFor(seeded, { onEnRoute: noop, bookingInCard: true }));
+    expect(cell(status, "collected")).toMatchObject({ label: "Update booking" });
+    expect(status.next).toMatchObject({ label: "Mark en route" });
+  });
+
+  it("is left out where the desk may not take it", () => {
+    const status = buildPatientStatus("transit", contextFor(seeded));
+    expect(cell(status, "collected")).toBeUndefined();
+    expect(cell(status, "arrival")).toMatchObject({ secondary: false });
+  });
+});

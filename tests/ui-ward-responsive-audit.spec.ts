@@ -679,7 +679,7 @@ test.describe("@mockup Movements timeline fits its rows on a ward desktop monito
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto("/bedchart/movements", { waitUntil: "networkidle" });
-    // D-265 (Josh, 18 Nov 2026): a Graph | Table control under "Today’s traffic" replaces the M3
+    // D-265 (Josh, 18 Nov 2026): a Graph | Table control (beside the tabs since DA-095) replaces the M3
     // Shown/Hidden switch. Graph is the default, but a stored "Table" would hide the chart.
     const graphOption = page
       .getByRole("radiogroup", { name: "Show today’s traffic as" })

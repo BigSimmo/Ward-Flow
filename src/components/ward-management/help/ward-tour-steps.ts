@@ -347,7 +347,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
         step(
           "Finding your way",
           "brief",
-          { sel: '[aria-label="More ward actions"]' },
+          { sel: "[data-ward-brief-menu]" },
           "Shift brief",
           "Shift brief, under More, sums up the ward for the start of a shift. Ward handover, also under More, is the sheet you pass to the next nurse in charge.",
         ),

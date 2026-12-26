@@ -1364,8 +1364,9 @@
     font-size: var(--wf-fs-14);
   }
 
+  /* The UMRN sits on its own line under the name, so two people with one name read apart. */
   .jobUmrn {
-    flex: none;
+    flex: 1 0 100%;
   }
 
   .jobMeta {
@@ -1729,7 +1730,6 @@
   }
 
   .jobsTable .jobRow.jobRow > td:nth-child(6),
-  .jobUmrn,
   .jobEscort,
   .stageFor > :not(.stageDelayed),
   .stageFor:not(:has(.stageDelayed)) {
@@ -1765,8 +1765,9 @@
   /* Visual review (13 Dec 2026): a fixed 48px box clipped a name that wraps to two lines. The 44px
      target now comes from padding grown into the row's padding, so the box grows with the name. */
   .selectButton.selectButton {
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--wf-s-1);
+    gap: 0 var(--wf-s-1);
     min-height: 0;
     margin-block: -15px;
     padding-block: 15px;

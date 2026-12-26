@@ -24,9 +24,6 @@ export interface WardHomeTabProps {
   withdrawn: Movement[];
   overridesHere: OverrideEntry[];
   now: Instant;
-  presentation: "overview" | "answer";
-  activeAnswerIndex: number;
-  setAnswerIndex: React.Dispatch<React.SetStateAction<number>>;
   visibleIncoming: Movement[];
   declineOpenFor: string | null | undefined;
   toggleDecline: (movementId: string) => void;

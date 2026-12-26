@@ -2,14 +2,14 @@
 
 /**
  * Graph or Table switch (Josh, 18 Nov 2026, D-265; replaces the M3 Shown/Hidden switch of 3 Nov and
- * Note 7 of 8 Nov). The 48-hour timeline keeps its place under the stage cards. One switch on its bar
+ * Note 7 of 8 Nov). The 48-hour timeline keeps its place under the stage cards. One switch
  * swaps it for the people list in the same spot: "Graph" shows the timeline, "Table" puts the
  * worklist there instead. Table is the default (UX review, Josh "yes", 20 Nov 2026; D-270). The
  * choice is remembered on this device only; a stored "off" from the old switch reads as "Table".
  * The bar keeps the one fact worth seeing without the chart.
  *
- * Simplification mock-up (26 Nov 2026): the Graph or Table switch moved into the worklist head's
- * tools menu ("Traffic graph"). With the table chosen nothing is drawn here, so no empty heading row
+ * DA-095: the Graph or Table switch sits beside the page's tabs, in the same place in both views. With
+ * the table chosen nothing is drawn here, so no empty heading row
  * sits between the stages and the list; with the graph on, its bar names it and offers Hide.
  */
 import { useSyncExternalStore, type ReactNode } from "react";

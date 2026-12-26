@@ -160,11 +160,12 @@ export function oneToOneStaffRow(used: number, staffed: number): FitToCheckRow {
   };
 }
 
-/** The one-line patient sentence for a card: names what was checked, never claims a full fit. */
-export function patientFitLine(fit: ReferralFit): string {
+/** The one-line patient sentence for a card: names what was checked, never claims a full fit. `listChecks` names each check. */
+export function patientFitLine(fit: ReferralFit, listChecks = false): string {
   if (fit.patientIssues.length === 0) {
     const authorisation = fit.authorisationToCheck ? ` ${fit.authorisationToCheck}.` : "";
-    return `Passes the ${fit.patientTotal} bed checks. ${FIT_TO_CHECK_LINE}${authorisation}`;
+    const names = listChecks ? `: ${fit.patientCheckNames.join(", ")}` : "";
+    return `Passes the ${fit.patientTotal} bed checks${names}. ${FIT_TO_CHECK_LINE}${authorisation}`;
   }
   return `Does not fit this ward. ${fit.patientIssues.join(" ")}`;
 }

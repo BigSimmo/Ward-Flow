@@ -1,4 +1,4 @@
-/* Decisions tab: window steps, one window card, a progress panel. v6 tokens only. */
+/* Decisions tab: window steps over one window card. v6 tokens only. */
 
 .container {
   display: flex;
@@ -132,14 +132,6 @@
   background: var(--wf-surface);
 }
 
-/* Main card beside the progress panel. */
-.split {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 2fr);
-  gap: var(--wf-s-4);
-  align-items: start;
-}
-
 .card {
   position: relative;
   display: flex;
@@ -180,17 +172,6 @@
   color: var(--wf-ink-2);
   font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-mono);
   white-space: nowrap;
-}
-
-.headMeta,
-.headEnd {
-  margin-left: auto;
-  white-space: nowrap;
-}
-
-.headMeta {
-  color: var(--wf-ink-3);
-  font-size: var(--wf-fs-12);
 }
 
 /* The window's hours beside its name, in the text face with even figures. */
@@ -309,6 +290,25 @@
   grid-column: 3 / -1;
 }
 
+/* A person's Before handover line and buttons, joined to their own row (each person once). */
+.joinedLine {
+  overflow: visible;
+  white-space: normal;
+}
+
+.joinedLine:empty,
+.joinedActs:empty {
+  display: none;
+}
+
+.joinedActs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wf-s-2);
+  grid-column: 2 / -1;
+  min-width: 0;
+}
+
 .rowText {
   display: flex;
   flex-direction: column;
@@ -407,84 +407,6 @@
   font-family: var(--wf-mono);
 }
 
-/* Progress panel. */
-.progress {
-  display: flex;
-  flex-direction: column;
-  /* Audit two #58: 12 above and below the bar, so the shorter card reads as finished. */
-  gap: var(--wf-s-3);
-  padding: var(--wf-s-4);
-  border-bottom: 1px solid var(--wf-line);
-}
-
-.progress:last-child {
-  border-bottom: 0;
-}
-
-.prow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--wf-s-2);
-  color: var(--wf-ink-3);
-  font-size: var(--wf-fs-12);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.prow b {
-  color: var(--wf-ink-1);
-  font: 600 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
-}
-
-.bar {
-  height: 8px;
-  overflow: hidden;
-  border-radius: var(--wf-r-pill);
-  background: var(--wf-track);
-  box-shadow: inset 0 0 0 1px var(--wf-line);
-}
-
-.bar i {
-  display: block;
-  height: 100%;
-  border-radius: var(--wf-r-pill);
-  background: var(--wf-data-ready);
-  transition: width var(--wf-m-base) var(--wf-ease);
-}
-
-.proj {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--wf-s-2);
-}
-
-.proj div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--wf-s-2) 10px;
-  border: 1px solid var(--wf-line-2);
-  border-radius: var(--wf-r-md);
-  background: var(--wf-surface-2);
-}
-
-.proj b {
-  font: 600 var(--wf-fs-16) / var(--wf-lh-16) var(--wf-mono);
-}
-
-.proj span {
-  color: var(--wf-ink-3);
-  font-size: var(--wf-fs-12);
-  white-space: nowrap;
-}
-
-@media (max-width: 960px) {
-  .split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 720px) {
   .steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -528,10 +450,9 @@
   }
 }
 
-/* Reduced motion: the window steps and the progress bar change without animating. */
+/* Reduced motion: the window steps change without animating. */
 @media (prefers-reduced-motion: reduce) {
-  .windowStep,
-  .bar i {
+  .windowStep {
     transition: none;
   }
 }
@@ -563,6 +484,20 @@
     font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
   }
 
+  .phoneHeadWords {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--wf-s-3);
+  }
+
+  .phoneHours {
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
   .phoneCount {
     color: var(--wf-ink-2);
     font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-mono);
@@ -574,6 +509,13 @@
     gap: var(--wf-s-3);
     min-height: 60px;
     padding: var(--wf-s-2) var(--wf-s-3);
+  }
+
+  /* A name is never cut short: it, and the line under it, wrap. */
+  .phoneRow .rowTitle,
+  .phoneRow .rowSub {
+    overflow: visible;
+    white-space: normal;
   }
 
   .phoneRow .rowTitle {

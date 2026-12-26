@@ -468,7 +468,7 @@ export function WardWalkRound({
           onChange={(id) => setRound((previous) => ({ ...previous, peopleOnly: id === "people" }))}
         />
         {progress}
-        <Button variant="pri" data-walk-start="true" onClick={startOrCarryOn}>
+        <Button variant="sec" data-walk-start="true" onClick={startOrCarryOn}>
           {reviewedCount === 0
             ? "Start the round"
             : allReviewed

@@ -134,7 +134,7 @@ describe("New referral catchment after another patient-step error", () => {
     next("Next");
     // The age band blocks and is marked.
     expect(ageBandSelect()).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByRole("link", { name: "Choose the age band" })).toBeInTheDocument();
+    expect(ageBandSelect()).toHaveAccessibleDescription(expect.stringContaining("Choose the age band"));
     // The catchment and home region only warn: nothing in the card says it is required or invalid.
     expect(screen.queryByText("Confirm the catchment before continuing")).toBeNull();
     expect(screen.queryByText("Use the suggested catchment or change it before continuing")).toBeNull();

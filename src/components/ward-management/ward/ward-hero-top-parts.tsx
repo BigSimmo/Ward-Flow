@@ -23,6 +23,8 @@ export type WardHeroTopInput = {
   actNowCount: number;
   /** Audit two B7: the decisions due plus overdue, the same count as the Decisions tab badge. */
   decisionsDue: number;
+  /** Decisions is the open tab: its own count is the one total on the page, so the step leaves it out. */
+  decisionsOpen?: boolean;
   /** Something on Decisions is past its time (the morning numbers), so the step is red; else amber. */
   decisionsOverdue: boolean;
   /** REG-225: the morning numbers are still to confirm, so a single decision can be named. */
@@ -53,6 +55,7 @@ export function wardHeroTopParts({
   arrivalsToday,
   openArrivals,
   decisionsDue,
+  decisionsOpen = false,
   decisionsOverdue,
   rollupOpen = false,
   countOld,
@@ -128,7 +131,7 @@ export function wardHeroTopParts({
     decisionsDue > 0 ? (
       <HeroAct
         tone={decisionsOverdue ? "danger" : "warning"}
-        title={`${decisionsDue} ${decisionsDue === 1 ? "decision" : "decisions"} due`}
+        title={decisionsOpen ? "Decisions due" : `${decisionsDue} ${decisionsDue === 1 ? "decision" : "decisions"} due`}
         action={{
           label: nextLabel,
           phoneLabel: "Open",

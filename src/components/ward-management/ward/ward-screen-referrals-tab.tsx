@@ -33,6 +33,9 @@ type WardScreenReferralsTabProps = {
   bedRequests: number;
   /** A request a link names (`?movement=`), opened in place of the longest wait. */
   namedMovementId?: string;
+  /** The page's own accept and pull, which "Accept and pull bed" runs one after the other (Q4, D-330). */
+  onAccept: (movementId: string, unitId: string, extendedHold: boolean, report: (recorded?: boolean) => void) => void;
+  onPull: (movementId: string) => void;
 };
 
 export function WardScreenReferralsTab({
@@ -41,6 +44,8 @@ export function WardScreenReferralsTab({
   waiting,
   bedRequests,
   namedMovementId,
+  onAccept,
+  onPull,
 }: WardScreenReferralsTabProps) {
   return (
     <section
@@ -57,6 +62,8 @@ export function WardScreenReferralsTab({
           waiting={waiting}
           bedRequests={bedRequests}
           namedMovementId={namedMovementId}
+          onAccept={onAccept}
+          onPull={onPull}
         />
       ) : null}
     </section>

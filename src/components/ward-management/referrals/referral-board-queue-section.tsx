@@ -23,13 +23,7 @@ import { useSenderPresentation } from "@/components/ward-management/ward-sender-
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { Button, Count, RowChevron, StatusGlyph, TierTile, Timer, cx, listRowClasses } from "@/components/wf";
 import { useMemo } from "react";
-import {
-  GENDER_REVIEW_FLAG,
-  QUEUED_REFUSED_LEAD,
-  referralAllWardsDeclined,
-  referralDueAt,
-  referralNeedsGenderReview,
-} from "./referral-board-model";
+import { QUEUED_REFUSED_LEAD, referralAllWardsDeclined, referralDueAt } from "./referral-board-model";
 import {
   REFERRAL_SOURCE_WORDS,
   WaitCell,
@@ -42,14 +36,7 @@ import {
 } from "./referral-board-parts";
 import a from "./referral-board.module.css";
 import { openInformationNeeds } from "./referral-information-needs";
-import {
-  ReferralNoReplyFlag,
-  ReferralNotOpenedTag,
-  ReferralOpenedLine,
-  useOpenedLineShown,
-} from "./referral-no-reply-flag";
-import { referralFollowUpLine } from "./referral-owner-and-calls-model";
-import redesign from "./referral-page.module.css";
+import { ReferralRowNotes, useOpenedLineShown } from "./referral-no-reply-flag";
 import { personLine } from "./referral-panel-parts";
 import { getReferralPriority, referralPriorityLabel } from "./referral-priority";
 import { ReferralQueueCards, ReferralQueueTable } from "./referral-queue-layouts";
@@ -155,10 +142,10 @@ export function QueuedSection({
               <col className={a.colWait} />
               <col className={a.colFrom} />
               {/* Audit three #58: Needs sits inside Asking for as quiet tags, so one column fewer. */}
-              <col className={cx(a.colAsk, redesign.colAskNeeds)} />
+              <col />
               <col className={a.colFit} />
               {/* V3-2 (13 Dec 2026 audit): the row's one action, as Home's Needs you list has it. */}
-              <col className={listRowClasses.colAction} />
+              <col className={cx(listRowClasses.colAction, a.colDecide)} />
             </colgroup>
             <thead>
               <tr>
@@ -255,35 +242,11 @@ export function QueuedSection({
                         flag={referralReadmissionFlag(referral, readmissionIndex)}
                         testId={`ward-referral-board-readmission-${referral.id}`}
                       />
-                      {referralNeedsGenderReview(referral) ? (
-                        <span className={a.rowNote} data-testid={`ward-referral-board-review-${referral.id}`}>
-                          <StatusGlyph tone="warning" size={8} /> {GENDER_REVIEW_FLAG}
-                        </span>
-                      ) : null}
-                      {/* Fix plan item 4: who is chasing it and when it was last rung about. */}
-                      {referralFollowUpLine(referral, now) ? (
-                        <span className={a.rowNote} data-testid={`ward-referral-board-follow-up-${referral.id}`}>
-                          {referralFollowUpLine(referral, now)}
-                        </span>
-                      ) : null}
-                      <ReferralNoReplyFlag
+                      <ReferralRowNotes
                         referral={referral}
                         now={now}
                         className={a.rowNote}
-                        testId={`ward-referral-board-no-reply-${referral.id}`}
-                      />
-                      <ReferralNotOpenedTag
-                        referral={referral}
-                        now={now}
-                        className={a.rowNote}
-                        testId={`ward-referral-board-not-opened-${referral.id}`}
-                      />
-                      {/* Item 111: the quiet receipt that a ward has opened it. */}
-                      <ReferralOpenedLine
-                        referral={referral}
-                        now={now}
-                        className={a.rowNote}
-                        testId={`ward-referral-board-opened-${referral.id}`}
+                        testIdPrefix="ward-referral-board"
                       />
                     </td>
                     <td className={a.numCell} data-testid={`ward-referral-board-wait-${referral.id}`}>
@@ -379,7 +342,7 @@ export function QueuedSection({
                       )}
                     </td>
                     <td>
-                      <span className={listRowClasses.actionCell}>
+                      <span className={cx(listRowClasses.actionCell, a.decideCell)}>
                         <Button
                           size="sm"
                           variant={firstOverdue ? "pri" : "sec"}
@@ -458,6 +421,7 @@ export function QueuedSection({
                           testId={`ward-referral-board-card-readmission-${referral.id}`}
                         />
                       </span>
+                      <span className={a.cardUmrn}>{patientInfo.umrn}</span>
                       <span className={a.cardRoute}>
                         <b>{referral.originSiteCode ?? ORIGIN_NOT_RECORDED}</b>
                         {summary === undefined && referralAllWardsDeclined(referral) ? (
@@ -510,33 +474,11 @@ export function QueuedSection({
                       {`Declined by ${refusals.length} ${refusals.length === 1 ? "ward" : "wards"}`}
                     </span>
                   ) : null}
-                  {referralNeedsGenderReview(referral) ? (
-                    <span className={a.cardNote} data-testid={`ward-referral-board-card-review-${referral.id}`}>
-                      {GENDER_REVIEW_FLAG}
-                    </span>
-                  ) : null}
-                  {referralFollowUpLine(referral, now) ? (
-                    <span className={a.cardNote} data-testid={`ward-referral-board-card-follow-up-${referral.id}`}>
-                      {referralFollowUpLine(referral, now)}
-                    </span>
-                  ) : null}
-                  <ReferralNoReplyFlag
+                  <ReferralRowNotes
                     referral={referral}
                     now={now}
                     className={a.cardNote}
-                    testId={`ward-referral-board-card-no-reply-${referral.id}`}
-                  />
-                  <ReferralNotOpenedTag
-                    referral={referral}
-                    now={now}
-                    className={a.cardNote}
-                    testId={`ward-referral-board-card-not-opened-${referral.id}`}
-                  />
-                  <ReferralOpenedLine
-                    referral={referral}
-                    now={now}
-                    className={a.cardNote}
-                    testId={`ward-referral-board-card-opened-${referral.id}`}
+                    testIdPrefix="ward-referral-board-card"
                   />
                 </li>
               );

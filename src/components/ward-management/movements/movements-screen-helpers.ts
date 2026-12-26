@@ -206,17 +206,6 @@ export function bedReadyNote(items: Movement[]): string {
   return pulled ? "each has a bed pulled" : "accepted, and no bed has been named yet";
 }
 
-/** Short stage words for the hero stage track and the highlight note. */
-export const STAGE_SHORT: Record<Movement["stage"], string> = {
-  placement_requested: "Referred",
-  destination_review: "Review",
-  accepted_awaiting_bed: "Accepted",
-  pulled: "Pulled",
-  handover_ready: "Handover",
-  moving: "Moving",
-  arrived: "Arrived",
-};
-
 export type HeroHighlight = { id: string; label: string; tone?: WfTone; test: (movement: Movement) => boolean };
 
 /**

@@ -104,7 +104,15 @@ describe("the Referrals tab's last accept (FE-16, REG-27)", () => {
       const waiting = movements.filter(
         (movement) => movement.stage === "destination_review" && awaitingWardAnswer(movement, unit.id),
       );
-      return <WardReferralsTabBody unit={unit} waiting={0} bedRequests={waiting.length} />;
+      return (
+        <WardReferralsTabBody
+          unit={unit}
+          waiting={0}
+          bedRequests={waiting.length}
+          onAccept={() => {}}
+          onPull={() => {}}
+        />
+      );
     }
     mount(<Tab />);
     fireEvent.click((await screen.findAllByRole("button", { name: /^Accept/u }))[0]!);

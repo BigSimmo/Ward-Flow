@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { WardReferralDrawer } from "@/components/ward-management/referrals/ward-referral-drawer";
-import { WardAnswerView } from "@/components/ward-management/ward/ward-answer-view";
+import { WardScreen } from "@/components/ward-management/ward/ward-screen";
 import { SettingsScreen } from "@/components/ward-management/settings/settings-screen";
 import {
   discardReferralDraft,
@@ -212,25 +212,18 @@ describe("Task 2 — Referral drawer patient sex retention, dirty guards, and se
     expect(localStorageText()).not.toContain("Confidential synthetic clinical story");
   });
 
-  it("removes tabIndex={0} from non-interactive sections in WardAnswerView and guards unsaved capacity edits on beforeunload", () => {
-    const { container } = render(
+  it("guards an unsaved bed count in Confirm numbers on beforeunload", async () => {
+    render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <WardAnswerView unitId="rph-adult-secure" />
+        <WardScreen unitId="rph-adult-secure" />
       </WardFlowProvider>,
     );
 
-    const sections = Array.from(container.querySelectorAll("section"));
-    expect(sections.length).toBeGreaterThanOrEqual(3);
-    for (const sec of sections) {
-      expect(sec.getAttribute("tabindex")).toBeNull();
-    }
-
+    fireEvent.click(screen.getByTestId("ward-confirm-numbers"));
+    const count = await screen.findByTestId("ward-capacity-input");
     expect(fireBeforeUnload()).toBe(false);
 
-    // Edit a capacity step button to dirty the capacity draft
-    const incButtons = screen.getAllByRole("button", { name: /Increase/i });
-    expect(incButtons.length).toBeGreaterThan(0);
-    fireEvent.click(incButtons[0]!);
+    fireEvent.change(count, { target: { value: "0" } });
 
     expect(fireBeforeUnload()).toBe(true);
   });

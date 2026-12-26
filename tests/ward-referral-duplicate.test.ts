@@ -8,8 +8,9 @@ import {
   DUPLICATE_SENTENCES,
   duplicateCaseHref,
   duplicateSentence,
+  type DuplicatePlacements,
 } from "@/components/ward-management/referrals/referral-duplicate";
-import type { Referral } from "@/components/ward-management/ward-model";
+import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import type { PatientId } from "@/components/ward-management/ward-patients";
 import { referrals as seedReferrals } from "@/components/ward-management/ward-movements";
 import { allUnits } from "@/components/ward-management/ward-sites";
@@ -117,6 +118,47 @@ describe("the duplicate sentence", () => {
       referrals: [referralFor(SOMEONE, "queued"), referralFor(SOMEONE, "accepted"), referralFor(SOMEONE, "queued")],
     });
     expect(several).toBe(one);
+  });
+});
+
+describe("F2: a finished referral is not open", () => {
+  const accepted = referralFor(SOMEONE, "accepted");
+  // Only the first arm says yes; the rest are settled, as they are once a place is found.
+  const settled: Referral = { ...accepted, destinations: accepted.destinations.slice(0, 1) };
+  const ask = (referral: Referral, placements: DuplicatePlacements) => {
+    const input = { patientId: SOMEONE, referrals: [referral], ...placements };
+    const sentence = duplicateSentence(input);
+    expect(duplicateCaseHref(input) === undefined).toBe(sentence === undefined);
+    return sentence !== undefined;
+  };
+  const move = (stage: "arrived" | "moving", outcome?: "arrived" | "did_not_proceed") => ({
+    referralId: settled.id,
+    stage,
+    ...(outcome ? { closure: { outcome } as NonNullable<Movement["closure"]> } : {}),
+  });
+
+  it("stops once the person has arrived, on the movement or on the ward's own stay", () => {
+    expect(ask(settled, { movements: [move("arrived")] })).toBe(false);
+    expect(ask(settled, { movements: [move("moving", "arrived")] })).toBe(false);
+    expect(ask(settled, { admissions: [{ referralId: settled.id, arrivedAt: 1 }] })).toBe(false);
+  });
+
+  it("stops once every copy is withdrawn", () => {
+    const queued = referralFor(SOMEONE, "queued");
+    const withdrawn = { ...queued, destinations: queued.destinations.map((arm) => ({ ...arm, withdrawnAt: 1 })) };
+    expect(ask(withdrawn, {})).toBe(false);
+  });
+
+  it("still warns while the referral is genuinely open", () => {
+    expect(ask(settled, {})).toBe(true);
+    expect(ask(settled, { movements: [move("moving")] })).toBe(true);
+    expect(ask(settled, { movements: [move("moving", "did_not_proceed")] })).toBe(true);
+    expect(ask(settled, { movements: [move("arrived"), move("moving")] })).toBe(true);
+    expect(ask(settled, { movements: [{ ...move("arrived"), referralId: "RF-other" }] })).toBe(true);
+    expect(ask(settled, { admissions: [{ referralId: settled.id, arrivedAt: null }] })).toBe(true);
+    const [arm] = settled.destinations;
+    const stillAsking: Referral = { ...settled, destinations: [arm!, { ...arm!, state: "queued" }] };
+    expect(ask(stillAsking, { movements: [move("arrived")] })).toBe(true);
   });
 });
 

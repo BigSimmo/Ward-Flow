@@ -5291,12 +5291,17 @@
     row-gap: var(--wf-s-1);
   }
 
+  /* The name wraps, and the overdue label keeps its own column beside it (the toned rows' column 3
+     above is not drawn here, so the label printed over the name). */
   .screen .shiftBedLink {
     grid-column: 1;
     grid-row: 1;
+    white-space: normal;
   }
 
-  .screen .shiftTag {
+  .screen .shiftTag,
+  .screen .shiftTile[data-tone="warn"] .shiftTag,
+  .screen .shiftTile[data-tone="danger"] .shiftTag {
     grid-column: 2;
     grid-row: 1;
   }
@@ -6146,15 +6151,42 @@
   box-shadow: none;
 }
 
-/* Past its date is "at risk", amber, as the Ward picture marks the same beds; red means act now. */
-.screen.embedded .bedPast {
-  border-color: var(--wf-warning);
-  outline: 0;
-  box-shadow: 0 0 0 1px var(--wf-warning);
+/* The Grid tile says what Picture says: a held-up bed is tinted, never outlined; past its date is the
+   dot and the words. The stay bar sits at every tile's foot; an empty bed's words sit in its middle. */
+.screen.embedded .bed {
+  display: flex;
+  flex-direction: column;
 }
 
-.screen.embedded .pastMark[data-testid$="-past"] .statusGlyph {
-  color: var(--wf-warning);
+.screen.embedded .bedPast {
+  border-color: var(--line);
+  outline: 0;
+  box-shadow: none;
+}
+
+.screen.embedded .bed[data-act="true"] {
+  background: var(--wf-act-tint);
+}
+
+.screen.embedded .bedEmpty {
+  border: 1px solid var(--wf-fit-edge);
+  background: var(--wf-fit-tint);
+}
+
+.screen.embedded .bed .stayBar {
+  order: 1;
+  max-width: none;
+  margin-top: auto;
+}
+
+.screen.embedded :is(.bedEmpty, .bedHeld, .bedBlocked) .bedState {
+  align-self: center;
+  margin-top: auto;
+}
+
+.screen.embedded :is(.bedEmpty, .bedHeld, .bedBlocked) .bedNote {
+  margin-bottom: auto;
+  text-align: center;
 }
 
 .screen.embedded .legendBar {
@@ -6175,18 +6207,4 @@
    (the board's `align-self: start` shrank it to its content in the flex column). */
 .screen.embedded .embeddedZones > .workZone {
   align-self: stretch;
-}
-
-/* Fable re-review: the key's past-date swatch matches the tiles (amber outline and amber dot),
-   not the board's red inset outline. */
-.screen.embedded .legendSwatchPast {
-  outline: 0;
-  border-color: var(--wf-warning);
-  box-shadow: 0 0 0 1px var(--wf-warning);
-  background: var(--wf-surface);
-}
-
-.screen.embedded .legendSwatchPast .statusGlyph,
-.screen.embedded .legendSwatchPast .legendGlyph {
-  color: var(--wf-warning);
 }

@@ -11,6 +11,7 @@ import {
   admissionsForUnit,
   LEAVING_DESTINATIONS,
   type LeavingDestination,
+  daysInBed,
 } from "@/components/ward-management/ward-admissions";
 import { capacityBreakdown, capacityBreakdownLists } from "@/components/ward-management/ward-bed-availability";
 import type { BreakdownRow } from "@/components/ward-management/count-breakdown-model";
@@ -68,9 +69,12 @@ import {
   type BoardOrder,
   type FlowTab,
   type OutgoingBasis,
+  type JoinedRowSlots,
   type ShiftTileItem,
+  withStayPrompts,
   type Tile,
 } from "./ward-board-model";
+import { gridBedsByTile, type GridBed } from "./ward-board-grid-beds";
 import { WardBoardHero, WardBoardTools } from "./ward-board-hero";
 import hero from "./ward-board-hero.module.css";
 import panels from "./ward-board-panels.module.css";
@@ -160,15 +164,16 @@ export function WardBoard({
    * a person opens the Ward bed drawer when `onOpenStay` knows their bed (it returns true).
    */
   embedded?: {
-    /** `grid` (default): the dense grid. `stranded`: the Worth a look prompts. `handover`: Before handover. */
-    part?: "grid" | "stranded" | "handover";
+    /** `grid` (default): the dense grid. `forecast`: the ward's part in tomorrow's beds. `handover`: Before handover. */
+    part?: "grid" | "forecast" | "handover";
     controlsSlot?: HTMLElement | null;
     onOpenStay?: (admissionId: string) => boolean;
-    /**
-     * One bed record (batch 3, A): any Grid tile, occupied or not, opens the Ward drawer through
-     * `?bed=`. Given the tile's kind and its place among tiles of that kind; true when it opened.
-     */
-    onOpenTile?: (tile: { key: string; kind: Tile["kind"]; preparing: boolean; ordinal: number }) => boolean;
+    /** The Ward page's own beds, so each Grid tile shows the bed number, state and tag Picture shows. */
+    beds?: readonly GridBed[];
+    /** One bed record (batch 3, A): any Grid tile paired with a bed opens the Ward drawer through `?bed=`. */
+    onOpenBed?: (bedNumber: number) => void;
+    /** `handover`: people whose Decisions row is on screen take their line and buttons there instead. */
+    joinedRows?: JoinedRowSlots;
   };
 }) {
   const part = embedded ? (embedded.part ?? "grid") : null;
@@ -733,10 +738,16 @@ export function WardBoard({
     tileIndexMap.set(tiles[i], i);
   }
 
+  const gridBeds = embedded?.beds ? gridBedsByTile(tiles, embedded.beds) : undefined;
   const orderedTiles = [...tiles].sort((a, b) => {
     const aIdx = tileIndexMap.get(a) ?? 0;
     const bIdx = tileIndexMap.get(b) ?? 0;
-    if (bedOrder === "recorded") return aIdx - bIdx;
+    if (bedOrder === "recorded") {
+      // Tiles that carry a bed number (the Grid on the Ward page) follow it; the rest keep recorded order.
+      const aBed = gridBeds?.get(a.key)?.bedNumber ?? Number.POSITIVE_INFINITY;
+      const bBed = gridBeds?.get(b.key)?.bedNumber ?? Number.POSITIVE_INFINITY;
+      return aBed === bBed ? aIdx - bIdx : aBed - bBed;
+    }
     const aOccupant = occupantByKey.get(a.key);
     const bOccupant = occupantByKey.get(b.key);
     if (bedOrder === "stay") {
@@ -870,7 +881,8 @@ export function WardBoard({
   ];
 
   // Page tops (9 Nov 2026): the hero's next step is the "Worth a look" list, the same flags it shows.
-  const worthALook = strandedFlags(admissionsForUnit(admissions, unit.id), now, liveBedReleases).length;
+  const stayFlags = strandedFlags(admissionsForUnit(admissions, unit.id), now, liveBedReleases);
+  const worthALook = stayFlags.length;
   const showWorthALook = () => {
     const panel = document.querySelector<HTMLDetailsElement>('[data-testid="ward-board-stranded"]');
     if (!panel) return;
@@ -1176,10 +1188,25 @@ export function WardBoard({
   // The end of the current shift, as the sidebar handover countdown counts to, so the board never
   // names a handover already past in the evening or overnight (Audit 24-6 TC-02).
   const handoverAt = formatInstantWithDay(shiftEndInstant(now), now);
+  // Decisions (cuts-dec-1): each person once, and no second count beside the tab's own.
+  const workTiles =
+    part === "handover"
+      ? withStayPrompts(
+          shiftTiles,
+          stayFlags,
+          (id) => cardNameByKey.get(id),
+          (id) => {
+            const stay = admissions.find((admission) => admission.id === id);
+            return stay ? daysInBed(stay, now) : null;
+          },
+        )
+      : shiftTiles;
   const shiftDigest =
-    shiftTiles.length > 0
-      ? `${shiftTiles.length} ${shiftTiles.length === 1 ? "thing needs" : "things need"} you before the handover at ${handoverAt}.`
-      : `Nothing needs you before the handover at ${handoverAt}.`;
+    part === "handover" && workTiles.length > 0
+      ? `People who need you before the handover at ${handoverAt}.`
+      : shiftTiles.length > 0
+        ? `${shiftTiles.length} ${shiftTiles.length === 1 ? "thing needs" : "things need"} you before the handover at ${handoverAt}.`
+        : `Nothing needs you before the handover at ${handoverAt}.`;
 
   const chooseFilter = (filter: BoardFilter) => {
     setBedFilter(filter);
@@ -1192,17 +1219,9 @@ export function WardBoard({
   const pickStay = (admissionId: string) => embedded?.onOpenStay?.(admissionId) === true;
   const pickTile: typeof setSelectedKey = (next) => {
     if (typeof next === "string" && embedded) {
-      if (pickStay(next)) return;
-      const tile = tiles.find((candidate) => candidate.key === next);
-      if (tile && embedded.onOpenTile) {
-        const preparing = tile.kind === "empty" && tile.preparing === true;
-        const same = tiles.filter(
-          (candidate) =>
-            candidate.kind === tile.kind &&
-            (candidate.kind !== "empty" || (candidate.preparing === true) === preparing),
-        );
-        if (embedded.onOpenTile({ key: tile.key, kind: tile.kind, preparing, ordinal: same.indexOf(tile) })) return;
-      }
+      const bed = gridBeds?.get(next);
+      if (bed) embedded.onOpenBed?.(bed.bedNumber);
+      else pickStay(next);
       // On the Ward page the board's own record is not drawn (one bed record), so nothing else opens.
       return;
     }
@@ -1211,6 +1230,7 @@ export function WardBoard({
   const gridColumn = (
     <WardBoardGridColumn
       embedded={embedded ? { controlsSlot: embedded.controlsSlot ?? null } : undefined}
+      gridBeds={gridBeds}
       isPhone={isPhone}
       bedFilter={bedFilter}
       bedOrder={bedOrder}
@@ -1340,13 +1360,15 @@ export function WardBoard({
         {/* Stranded-patient prompts (smart feature 12): long stays with no expected date, and people
             ready to leave but waiting on something outside the ward. Scoped to this ward. */}
         <div className={hero.oneNotice} hidden={part === "grid" || part === "handover" ? true : undefined}>
-          <StrandedPrompts
-            admissions={admissionsForUnit(admissions, unit.id)}
-            now={now}
-            nameFor={listNameFor}
-            onOpen={pickTile}
-            bedReleases={liveBedReleases}
-          />
+          {embedded ? null : (
+            <StrandedPrompts
+              admissions={admissionsForUnit(admissions, unit.id)}
+              now={now}
+              nameFor={listNameFor}
+              onOpen={pickTile}
+              bedReleases={liveBedReleases}
+            />
+          )}
           <WardForecastShare unit={unit} now={now} nameFor={nameFor} onOpen={pickTile} />
         </div>
 
@@ -1421,7 +1443,7 @@ export function WardBoard({
            * zones' Escape handler skips events from it because it is portalled out of the zones.
            */}
           {embedded ? null : detailPanel}
-          {part === "grid" || part === "stranded" ? null : (
+          {part === "grid" || part === "forecast" ? null : (
             <WardBoardWorkBand
               blockerCloseBtnRef={blockerCloseBtnRef}
               blockerDialogItem={blockerDialogItem}
@@ -1439,10 +1461,11 @@ export function WardBoard({
               setToastMessage={setToastMessage}
               shiftDigest={shiftDigest}
               shiftExpanded={shiftExpanded}
-              shiftTiles={shiftTiles.map((tile) => ({
+              shiftTiles={workTiles.map((tile) => ({
                 ...tile,
                 acts: tile.acts.filter((act) => !neverOffered.has(act.word)),
               }))}
+              joinedRows={embedded?.joinedRows}
               unit={unit}
             />
           )}

@@ -481,6 +481,14 @@ a.figLink::after,
   min-width: 0;
 }
 
+.cell[data-below] {
+  flex-direction: column;
+}
+
+.cell[data-below] .cellNote {
+  white-space: normal;
+}
+
 .cellBody {
   display: flex;
   flex: 1 1 auto;

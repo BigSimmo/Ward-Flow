@@ -47,6 +47,8 @@ export type ComingRow = {
   tag?: string;
   /** The movement the row acts on (arrivals only). */
   movementId?: string;
+  /** An arrival whose person is on record: their record page, opened by the name. */
+  personHref?: string;
   /** Ward desk: a pull row also offers Confirm arrival (ruling 11: the pull comes first). */
   alsoArrive?: boolean;
   /** The bed this row opens (needs a look, back from leave). */
@@ -173,6 +175,7 @@ export function arrivalRows({
   unit,
   now,
   nameOf,
+  hrefOf,
   desk,
   thresholds,
   dayZero,
@@ -182,6 +185,8 @@ export function arrivalRows({
   unit: Unit;
   now: Instant;
   nameOf: (movement: Movement) => string;
+  /** The person's record page, when the movement names a person on record. */
+  hrefOf?: (movement: Movement) => string | undefined;
   /** "ward" is the ward desk; any other desk sees Pull the bed only. */
   desk: string;
   /** Audit L3, D-210 (Josh, 14 Nov 2026): the Settings due-time warnings the pull hold reads. */
@@ -228,6 +233,7 @@ export function arrivalRows({
       key: movement.id,
       movementId: movement.id,
       name,
+      personHref: hrefOf?.(movement),
       tag: arrivalLegalTag(movement),
       ...(legal.dueAt !== undefined
         ? { legalEnd: `${legal.formWords} ${typedTimePhrase(legal.dueAt, now, dayZero)}` }

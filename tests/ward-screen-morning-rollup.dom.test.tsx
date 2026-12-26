@@ -165,7 +165,7 @@ describe("WardScreen 09:30 Morning Rollup & Notification Center", () => {
     expect(screen.queryByTestId("ward-notification-center")).not.toBeInTheDocument();
 
     // Open from More
-    fireEvent.click(screen.getByTestId("ward-tools-more"));
+    fireEvent.click(screen.getAllByTestId("ward-hero-more")[0]!);
     fireEvent.click(await screen.findByRole("menuitem", { name: /^Notices/ }));
     expect(screen.getByTestId("ward-notification-center")).toBeInTheDocument();
 

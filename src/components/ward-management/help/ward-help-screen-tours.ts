@@ -385,7 +385,7 @@ const AROUND: readonly Around[] = [
       // D-265: the hero's stage band shows on a phone; a tablet or laptop has the stage cards instead.
       step([id("movements-stage-band"), named("Stages", "nav")], {
         title: "Stages",
-        body: "How many are at each stage, from Referred to on the way, with the longest wait in each.",
+        body: "How many are at each stage, from Referred to on the way, with the longest wait and how many are in each waiting time. Choose a count to see who.",
       }),
       step(id("movements-tabs"), {
         title: "All and Resolved today",
@@ -396,13 +396,13 @@ const AROUND: readonly Around[] = [
       step([id("ward-movement-horizon"), named("Show today’s traffic as", '[role="radiogroup"]')], {
         device: "desk",
         title: "The timeline",
-        body: "What is coming up for each receiving ward. Graph on the list head shows it above the list; Table hides it.",
+        body: "What is coming up for each receiving ward. Graph, beside the tabs, shows it above the list; Table hides it.",
       }),
       // Item 77 (Josh, 19 Dec 2026): Transport now left the side card; Shape of the day has it alone.
       step(named("Shape of the day", "section"), {
         device: "desk",
         title: "Shape of the day",
-        body: "Where the open movements wait, by stage, transport and wait, and what resolved today.",
+        body: "Movements raised and resolved by hour today, and how the resolved ones ended.",
       }),
       step(id("ward-movements-arrange-fold"), {
         device: "phone",
@@ -450,7 +450,7 @@ const AROUND: readonly Around[] = [
       }),
       step([id("ward-referral-beds-ready"), id("ward-referral-phone-beds")], {
         title: "Beds ready",
-        body: "Beds ready now, by kind, so you can see what is free before asking a ward.",
+        body: "Beds ready now, so you can see what is free before asking a ward.",
       }),
       step(id("ward-referral-tabs"), {
         title: "Queue and History",
@@ -1116,7 +1116,7 @@ const AROUND: readonly Around[] = [
       step([id("ward-open-tv"), id("ward-hero-more")], {
         device: "desk",
         title: "More ward actions",
-        body: "More, on the ward's top card, holds Open on TV (a read only screen for the ward's TV), Staff needed and Switch ward.",
+        body: "More, on the ward's top card, holds Open on TV (a read only screen for the ward's TV), Staff needed, Notices, Shift brief, Ward handover and, where you cover more than one, Switch ward.",
       }),
       step(id("ward-open-bed-board"), {
         title: "Place or move",

@@ -354,6 +354,10 @@ export function WardIndex({
   // still due later today and not held up (`isFreeingToday`), so the two never disagree.
   const dischargesToday = bedsFreeingTodayTotal(bedReleases, now, new Set(heroUnits.map((unit) => unit.id))) ?? 0;
   const staleCount = heroRows.filter((row) => row.stale).length;
+  const oldestCount = oldestBedCountMarker(
+    heroRows.map((row) => row.confirmedAt),
+    now,
+  );
   // Page tops (Josh, 9 Nov 2026): the counts confirmed this shift, the same pill and words as Capacity.
   const confirmations = shiftConfirmations(heroUnits, now);
   const firstToConfirm = confirmations.waiting[0];
@@ -593,10 +597,8 @@ export function WardIndex({
                     value: readyNow,
                     unit: `/ ${totalBeds}`,
                     label: "Ready",
-                    sub: oldestBedCountMarker(
-                      heroRows.map((row) => row.confirmedAt),
-                      now,
-                    ),
+                    // On a phone the count's age sits in the pill below, so all three figures fit.
+                    sub: isPhone ? undefined : oldestCount,
                     testId: "ward-index-figure-ready",
                   },
                   {
@@ -663,6 +665,9 @@ export function WardIndex({
                       {confirmations.confirmed} of {confirmations.total}
                     </b>{" "}
                     confirmed
+                    {isPhone && oldestCount ? (
+                      <span className={styles.pillAge}>{oldestCount.replace("confirmed ", "")}</span>
+                    ) : null}
                   </>
                 }
                 // Audit two #55: Ask sits on every Counts to check row; the pill only opens the ward for a desk that cannot ask.
