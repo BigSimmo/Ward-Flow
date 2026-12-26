@@ -209,6 +209,7 @@ export function SuburbTeamPanel() {
       </p>
 
       <form
+        data-leave-free=""
         className={styles.suburbForm}
         data-testid="ward-suburb-team-form"
         onSubmit={(event) => {

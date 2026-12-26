@@ -1,5 +1,6 @@
 import { referralReferrer } from "./ward-referral-addressee";
 import { holdPullBedNumber, journeyHalfOf } from "./ward-flow-pull-bed-number";
+import { refusedLine } from "./ward-refused-lines";
 import type { ClinicalFollowUp } from "./ward-clinical-follow-up";
 import { movementWithUrgentFlagCleared } from "@/components/ward-management/ward-urgent-flag-clear";
 import { reducerSlices } from "./ward-flow-reducer-slice-registry";
@@ -100,7 +101,7 @@ import {
   withLateNoticesReconciled,
   withSeedLateNotices,
 } from "./ward-flow-notice-steps";
-export { appendNotices, makeNotice, reconcileMovementLateNotices };
+export { appendNotices, makeNotice, reconcileMovementLateNotices, departAdmission, recordedByLabel };
 import type { RecordedFactEventHelpers } from "./ward-flow-record-events";
 import { reduceObservationLevelEvent } from "./ward-flow-observation-events";
 import type { UndoEventHelpers } from "./ward-flow-undo-events";
@@ -143,26 +144,25 @@ import {
   type OverrideSignOff,
   type CapacityRefreshRequest,
   changedOnPullRefusal,
-} from "@/components/ward-management/ward-model";
-import type {
-  MovementId,
-  BedRelease,
-  LeaveBed,
-  Movement,
-  MovementStage,
-  Notice,
-  PullFormField,
-  Referral,
-  WardReferralDestination,
-  Rejection,
-  TransportLegalStatus,
-  TransportProvider,
-  Unit,
+  type MovementId,
+  type BedRelease,
+  type LeaveBed,
+  type Movement,
+  type MovementStage,
+  type Notice,
+  type PullFormField,
+  type Referral,
+  type WardReferralDestination,
+  type Rejection,
+  type TransportLegalStatus,
+  type TransportProvider,
+  type Unit,
 } from "@/components/ward-management/ward-model";
 import {
   defaultWardConfiguration,
   describeInvalidConfiguration,
   validateConfiguration,
+  configurationMergeRefusal,
   mergeConfiguration,
   type WardConfiguration,
 } from "@/components/ward-management/ward-configuration";
@@ -223,7 +223,6 @@ import { stepUndoSubjectId, subjectId } from "./ward-flow-subject-id";
 // The departure arithmetic lives in its own file (line cap, 10 Nov 2026), re-exported here.
 import { departAdmission, recordedByLabel } from "./ward-flow-departure";
 import type { OverridableWardFlowEvent } from "./ward-flow-overridable-events";
-export { departAdmission, recordedByLabel };
 import { isPatientCarePlanEvent } from "./ward-patient-care-plan-events";
 import { isHandoverWorkEvent } from "@/components/ward-management/handover-work-events";
 // From the reasons file, never the protected-record slice: a re-export loads its module, which put the
@@ -702,14 +701,17 @@ export function seedWardFlowStateAt(
  */
 function makeRejection(state: WardFlowState, event: WardFlowEvent, reason: string): Rejection {
   const subject = subjectId(event);
+  const words = withoutRecordNumbers(withUmrnInPlaceOfMovementIds(reason, state));
+  const line = refusedLine(state, event, words, "denied");
   return {
+    ...(line ? { line } : {}),
     id: `rejection-${subject}-${event.type}-${state.rejections.length}`,
     at: event.now,
     movementId: subject,
     attempted: event.type,
     // D-39: a refusal names the patient by UMRN, never by the WF journey number it was keyed on,
     // and says "this referral" or "this stay" in place of any other record number.
-    reason: withoutRecordNumbers(withUmrnInPlaceOfMovementIds(reason, state)),
+    reason: words,
   };
 }
 
@@ -991,7 +993,9 @@ function referralAcceptanceRefusal(
    * (`failingBeforeBed`); `"bed"` when a bed is held, which checks every gate as before.
    */
   stage: "accept" | "bed" = "bed",
-): { refusal: string; overrideApplied?: undefined } | { refusal: null; overrideApplied: boolean } {
+):
+  | { refusal: string; overrideApplied?: undefined }
+  | { refusal: null; overrideApplied: boolean; gate?: EligibilityGate } {
   const ready = state ? sharedReadyLookup(state, { referralId: referral.id }) : undefined;
   const verdict = referralEligibility(referral, destination, unit, now, ready);
   const failed = stage === "accept" ? failingBeforeBed(verdict.gates) : verdict.gates.filter((gate) => !gate.pass);
@@ -1022,7 +1026,7 @@ function referralAcceptanceRefusal(
   if (!OVERRIDE_REASONS.includes(event.overrideReason)) {
     return { refusal: `${event.type} overrideReason must be chosen from OVERRIDE_REASONS` };
   }
-  return { refusal: null, overrideApplied: true };
+  return { refusal: null, overrideApplied: true, gate: failed[0]!.gate };
 }
 
 /** A recorded sending ward is the only exception to the one-current-stay placement rule. */
@@ -1700,6 +1704,7 @@ export function reduceClinicalEvent(
     case "UNDO_BED_STEP":
     case "UNDO_RELEASE_STEP":
     case "UNDO_PATIENT_RECORD":
+    case "CORRECT_DEPARTURE":
       return reducerSlices().reduceUndoEvent(state, event, decision, UNDO_EVENT_HELPERS);
     case "PLACE_IN_BED":
     case "UPDATE_EXPECTED_DISCHARGE":
@@ -1727,6 +1732,7 @@ export function reduceClinicalEvent(
       return reducerSlices().reducePatientRegistration(state, event, reject);
     // FLOW-17 (D-441 item 5): a UMRN "to allocate later" filled in from the person's record.
     case "RECORD_PATIENT_UMRN":
+    case "CORRECT_PATIENT_IDENTITY":
       return reducerSlices().reducePatientUmrn(state, event, reject, decision);
     case "ARCHIVE_PATIENT":
       return reducerSlices().reducePatientArchive(state, event, reject, decision);
@@ -1779,13 +1785,7 @@ export function reduceClinicalEvent(
           : mergeConfiguration(state.configuration, requested, event.baseConfiguration, event.replaceAll === true);
       if (merge.status !== "merged") {
         decision.reasonCode = merge.status === "conflict" ? "revision" : "invalid-payload";
-        return reject(
-          state,
-          event,
-          merge.status === "conflict"
-            ? `Configuration changed while this draft was open: ${merge.fields.join(", ")}. Review the latest settings.`
-            : "Configuration draft or its baseline is invalid; review the latest settings.",
-        );
+        return reject(state, event, configurationMergeRefusal(merge));
       }
       decision.outcome = "accepted";
       decision.reasonCode = "none";
@@ -1815,6 +1815,7 @@ export function reduceClinicalEvent(
     case "RECORD_EXAMINATION":
     case "RECORD_LEAVING":
     case "MARK_TRANSPORT_COLLECTED":
+    case "CLOSE_TRANSFER_ARRIVAL_CHECK":
     case "RECORD_MOVEMENT_BLOCKER":
     case "RECORD_AWAY_AT_EMERGENCY_DEPARTMENT":
     case "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT":
@@ -2345,6 +2346,7 @@ export function reduceClinicalEvent(
     case "SET_SITE_FEATURE_SWITCH": // Batch 4 (10 Nov 2026): one small record each.
     case "RECORD_DOWNTIME_PACK_PRINTED":
     case "RECORD_OUTAGE_WINDOW":
+    case "RECORD_OUTAGE_ENTRIES":
       return reducerSlices().reducePilotControlEvent(state, event, decision, reject);
     // Triage and risk (7 Nov 2026): a signed triage on one person. No Undo: it is a signed record.
     case "RECORD_TRIAGE_SIGNED":

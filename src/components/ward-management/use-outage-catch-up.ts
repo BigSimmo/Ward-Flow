@@ -14,7 +14,7 @@ export function useWardOutageCatchUp(
   unit: { id: string; beds: number; allocatable: CapacityFigure } | null | undefined,
   now: Instant,
 ): WardCatchUp | null {
-  const records = useOptionalWardFlowSelect("outageWindows", "downtimePackPrints");
+  const records = useOptionalWardFlowSelect("outageWindows", "outageEntries", "downtimePackPrints");
   if (!unit || !records) return null;
   return wardCatchUp(unit, records, now);
 }

@@ -249,19 +249,6 @@ const ALLOWED: readonly Allowed[] = [
     n: 1,
     why: "gesture: a 60 px swipe closes the phone drawer; pixels, not time",
   },
-  {
-    file: "search/search-filters.ts",
-    expr: "hours < 6",
-    n: 1,
-    why: "search filter band; matches WAIT_FILTER_SHORT_MINUTES but does not read it (non-clinical)",
-  },
-  {
-    file: "search/search-filters.ts",
-    expr: "hours >= 6",
-    n: 1,
-    why: "search filter band; matches WAIT_FILTER_SHORT_MINUTES but does not read it (non-clinical)",
-  },
-  { file: "search/search-filters.ts", expr: "hours >= 24", n: 1, why: "search filter band 'over 24 hours'" },
   { file: "settings/access-settings.tsx", expr: "minutes >= 60", n: 1, why: "formatting: hours rather than minutes" },
   {
     file: "shell-next/next-rail-body.tsx",

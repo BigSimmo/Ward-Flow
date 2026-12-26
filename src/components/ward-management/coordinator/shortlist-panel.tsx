@@ -126,6 +126,7 @@ import { openWardHelp } from "@/components/ward-management/help/ward-help-events
 import styles from "./coordinator.module.css";
 import drawer from "@/components/ward-management/movements/movement-drawer.module.css";
 import shortlistStyles from "./shortlist-panel.module.css";
+import { WardIntakeNote } from "@/components/ward-management/ward-intake-note";
 import { WardDetailIntakeNotes } from "./shortlist-ward-intake-notes";
 import { FIT_LABEL, fitGroups, fitReasonWords, type FitKind } from "./home-fit";
 import { NextWardAfterRefusal } from "./next-ward-after-refusal";
@@ -432,6 +433,10 @@ export function ShortlistPanel({
   /** FitHighlight groups (v10 Home): fits with a bed, fits with no bed now, needs review, and what
    *  no reason can buy (collapsed behind a disclosure that states its count). */
   const groups = useMemo(() => fitGroups(shortlist, movement), [shortlist, movement]);
+  // R2-1-3 (card 23): only a ward that needs a recorded reason counts as "need an override". A ward that
+  // declined before, or a locked ward for a voluntary patient, is listed openly with its own warning.
+  const noReasonWards = groups.review.filter((c) => needsNoRecordedReason(c.availability));
+  const overrideWards = groups.review.filter((c) => !needsNoRecordedReason(c.availability));
   const [unavailableOpen, setUnavailableOpen] = useState(false);
   // Wards that take this person only with an override reason sit behind one disclosure, so the
   // wards that fit lead; it opens itself while one of them is chosen.
@@ -441,7 +446,7 @@ export function ShortlistPanel({
   // no ward that fits with a bed ready, the first ward a person can choose is behind the override
   // disclosure, so that opens too: Choose a ward still reaches the same first choosable ward.
   const chooseWard = (from: HTMLElement) => {
-    const openReview = groups.bed.length === 0 && groups.review.length > 0 && !reviewOpen;
+    const openReview = groups.bed.length === 0 && noReasonWards.length === 0 && overrideWards.length > 0 && !reviewOpen;
     if (!candidatesOpen || openReview) {
       flushSync(() => {
         setCandidatesOpen(true);
@@ -709,7 +714,11 @@ export function ShortlistPanel({
    * failure the rest of this panel already holds to.
    */
   const referral = referralForMovement(movement, referrals);
-  const suburbLabel = referral ? referralSuburbLabel(referral.suburb) : undefined;
+  // R2-43-3 (card 23): with no suburb on a referral, the one on the patient record is shown.
+  const suburbLabel =
+    referral?.suburb.kind === "named"
+      ? referralSuburbLabel(referral.suburb)
+      : patientIdentity.patient?.suburb?.trim() || (referral ? referralSuburbLabel(referral.suburb) : undefined);
 
   // A form with no current deadline is never breached — `undefined` must never reach
   // `clockState`'s arithmetic. As of the 2026-08-23 product-owner correction, neither a Form 1A
@@ -759,7 +768,7 @@ export function ShortlistPanel({
   const hasReferSelection = referTargets.length > 0;
   const reviewShown =
     reviewOpen ||
-    groups.review.some(
+    overrideWards.some(
       (candidate) => referTargets.includes(candidate.unit.id) || liveUnitIds.includes(candidate.unit.id),
     );
   /** The action bar's "To <ward>": the wards Refer will act on, by name. */
@@ -1313,6 +1322,7 @@ export function ShortlistPanel({
             <span className={`${styles.shortlistCandidateCapacity} ${shortlistStyles.tabularNum}`}>
               {capacityLine(candidate.unit, bedReleases, admissions, namedHolds)}
             </span>
+            <WardIntakeNote unit={candidate.unit} now={now} className={shortlistStyles.cleaningNote} />
             {staleCleaningNotes(candidate.unit.id, bedReleases, admissions, now).map((note, index) => (
               <span
                 key={index}
@@ -1386,6 +1396,7 @@ export function ShortlistPanel({
           <span className={`${styles.shortlistCandidateCapacity} ${shortlistStyles.tabularNum}`}>
             {capacityLine(candidate.unit, bedReleases, admissions, namedHolds)}
           </span>
+          <WardIntakeNote unit={candidate.unit} now={now} className={shortlistStyles.cleaningNote} />
           {staleCleaningNotes(candidate.unit.id, bedReleases, admissions, now).map((note, index) => (
             <span
               key={index}
@@ -1854,9 +1865,15 @@ export function ShortlistPanel({
                 {groups.stale.map((candidate) => renderCandidate(candidate, "stale"))}
               </FitGroup>
 
+              {/* R2-1-3: asked with nothing recorded, so not behind the override count. Each row keeps its
+              own words: declined before, or the legal status check for a locked ward. */}
+              <FitGroup kind="check" title="No reason needed, check first">
+                {noReasonWards.map((candidate) => renderCandidate(candidate, "review"))}
+              </FitGroup>
+
               {/* Wards that take this person only with an override reason: still choosable, so the
               count is stated while closed and the list opens itself while one of them is chosen. */}
-              {groups.review.length > 0 ? (
+              {overrideWards.length > 0 ? (
                 <div className={styles.shortlistUnavailableBlock} data-fit-group="review">
                   <button
                     type="button"
@@ -1866,12 +1883,13 @@ export function ShortlistPanel({
                     onClick={() => setReviewOpen((open) => !open)}
                   >
                     {/* Josh (31 Oct 2026): the button states the count, "3 need an override · Show". */}
-                    {groups.review.length} need an override · {reviewShown ? "Hide" : "Show"}
+                    {overrideWards.length} {overrideWards.length === 1 ? "needs" : "need"} an override ·{" "}
+                    {reviewShown ? "Hide" : "Show"}
                     <ChevronDown aria-hidden="true" className={shortlistStyles.chevron} />
                   </button>
                   {reviewShown ? (
                     <ul className={styles.shortlistCandidateList}>
-                      {groups.review.map((candidate) => renderCandidate(candidate, "review"))}
+                      {overrideWards.map((candidate) => renderCandidate(candidate, "review"))}
                     </ul>
                   ) : null}
                 </div>

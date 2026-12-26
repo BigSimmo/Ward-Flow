@@ -33,6 +33,7 @@ import {
   CLEARANCE_STATUS_LABELS,
   type ReferralIntakeDetails,
 } from "@/components/ward-management/referrals/referral-submission";
+import { ReferralAlsoOpen } from "@/components/ward-management/referrals/referral-also-open";
 import { documentLabel } from "@/components/ward-management/referrals/referral-document-links";
 import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
 import { observationStaffOnWard } from "@/components/ward-management/ward-admissions";
@@ -573,6 +574,7 @@ export function WardReferralDetailDrawer({
       }
       testId="ward-referral-detail-drawer"
     >
+      <ReferralAlsoOpen id={movement.referralId ?? movement.id} />
       <WardReferralDetail
         movement={movement}
         now={now}

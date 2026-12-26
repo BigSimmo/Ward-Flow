@@ -1,13 +1,9 @@
-// The patient search page's pure parts: the wait bands, the Show facets and the row tests and
-// presence the page and its sections share. Moved out of `patient-search.tsx` for the line cap.
-import type { Movement, Referral } from "@/components/ward-management/ward-model";
-import { isOpen, type PatientSearchResult } from "@/components/ward-management/ward-derivations";
-import { type Patient } from "@/components/ward-management/ward-patients";
+// The patient search page's pure parts: the wait bands, the Show facets and the row counts
+// the page and its sections share. Moved out of `patient-search.tsx` for the line cap.
+import type { Movement } from "@/components/ward-management/ward-model";
+import type { PatientSearchResult } from "@/components/ward-management/ward-derivations";
 import { LONG_WAIT_MINUTES, WAIT_FILTER_SHORT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
-import { recordLinksPatient } from "@/components/ward-management/ward-patient-resolver";
-import { referralState } from "@/components/ward-management/ward-referrals";
 import { CENSUS_HIGHLIGHTS, type CensusGroup, type CensusHighlight, type CensusRow } from "./patient-census";
-import { isCommunityReferral } from "./community-referral";
 import { waitedHours } from "./search-filters";
 
 /** The wait bands, in hours, from Josh's named defaults (D-22, D-24): under 6, 6 to 24, over 24. */
@@ -81,29 +77,4 @@ export function countGroups(rows: readonly CensusRow[]): Record<CensusGroup, num
 
 export function resultId(result: PatientSearchResult): string {
   return result.kind === "movement" ? result.movement.id : result.referral.id;
-}
-
-/** The Tier select holds "Tier 1" to "Tier 3", the same words each row shows. */
-export function matchesTier(result: PatientSearchResult, tier: string): boolean {
-  const urgency = result.kind === "movement" ? result.movement.urgency : result.referral.urgency;
-  return `Tier ${urgency}` === tier;
-}
-
-export function getPatientPresence(
-  patient: Patient,
-  referrals: readonly Referral[],
-  movements: readonly Movement[],
-): { key: "live" | "community" | "scheduled" | "past"; label: string } {
-  const movement = movements.find((m) => recordLinksPatient(m, patient.id) && isOpen(m));
-  if (movement) return { key: "live", label: "On this board" };
-  const referral = referrals.find((r) => recordLinksPatient(r, patient.id) && referralState(r) === "queued");
-  if (referral) {
-    // The same community test the rows use, so a community referral sent without its location is
-    // still "Community / Home" here (source "community"), not "On this board".
-    if (isCommunityReferral(referral)) {
-      return { key: "community", label: "Community / Home" };
-    }
-    return { key: "live", label: "On this board" };
-  }
-  return { key: "past", label: "Past / Discharged" };
 }

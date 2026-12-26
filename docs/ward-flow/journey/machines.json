@@ -1752,32 +1752,32 @@
       {
         "path": "src/components/ward-management/legal-forms/legal-forms-screen.tsx",
         "line": 1,
-        "sha256": "35db2198e6ca242c82173be0377c2aa0a9b5f18c0dbab497bc6120a4a84f8491"
+        "sha256": "5adeb051e54b665ae460196ff9c0478c75cecadc40846e64ac4d89f5683abdb0"
       },
       {
         "path": "src/components/ward-management/legal-forms/legal-forms-sheets.tsx",
-        "line": 362,
-        "sha256": "816c4465788586c9dd11a22ee5f5cd1c1e7f28568ccb5c60d6fd0b0cfdeef378"
+        "line": 372,
+        "sha256": "8849b0b60e0788ddf130c1684e0407814521d7dfc69f61ece8ad5bbaeeffee37"
       },
       {
         "path": "src/components/ward-management/patients/add-patient.tsx",
         "line": 83,
-        "sha256": "0ff0fc8cda0676298add7d889ec7ed3fce0427aa99a827b414ccbc733f28eb61"
+        "sha256": "7aa871ad451d4eb2fb48963f067ae8664a0c10f6324cded264e8658af355a562"
       },
       {
         "path": "src/components/ward-management/patients/patient-now-screen.tsx",
         "line": 1,
-        "sha256": "406004ad48fe5a9729580f30f5786466b00efe29566c35009cd8b19a587d114f"
+        "sha256": "3fdd8fb2917dbef1a1b95cf8f89ae1efcbc2c8776d7b434fa00962f21cdb7b11"
       },
       {
         "path": "src/components/ward-management/shell/ward-broadcast-banner-body.tsx",
         "line": 1,
-        "sha256": "79282c43ea23e0cbe57c6cbc6cb4898d651b2ada232a05b156eb5afc17760c56"
+        "sha256": "74a6497505c6490cec82401a3bcadffeeb64b8da809f43da496c48716fc6c2aa"
       },
       {
         "path": "src/components/ward-management/shell/ward-broadcast-banner.tsx",
         "line": 1,
-        "sha256": "0ba9789b74f098e484ec492ea0092e12b1cda7c33eb8cb386a481beb1e64a0cb"
+        "sha256": "0a6ba8cabd2df296d6b6405498e77b8718b61362c7f3e96a60b79cfebc523296"
       },
       {
         "path": "src/components/ward-management/shell/ward-facade.ts",
@@ -1792,7 +1792,7 @@
       {
         "path": "src/components/ward-management/ward-configuration.ts",
         "line": 34,
-        "sha256": "3e6cffc45878c910d85d900ae10360c06b6c647bbb4cf749875aaf5bb5640ca8"
+        "sha256": "3c2e4ac4b1c95dbb568aa3bda2b229b47ad5b01f2492b8cb05fec834bdac2427"
       },
       {
         "path": "src/components/ward-management/ward-derivations-transport.ts",
@@ -1816,8 +1816,8 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-bed-events.ts",
-        "line": 662,
-        "sha256": "4a07ecee8d98e045c305676032b60f9f1959a1e440046455fb84078a62da9e12"
+        "line": 667,
+        "sha256": "795c16aa94a1299a3cfce68e51496ef4368383c59ded08465d9b561dc3346b67"
       },
       {
         "path": "src/components/ward-management/ward-flow-departure.ts",
@@ -1827,12 +1827,12 @@
       {
         "path": "src/components/ward-management/ward-flow-event-roles.ts",
         "line": 1,
-        "sha256": "e94147b5f9ba51a18c35f6e890c0de93fa747e71d2a96c9f6fd90bf587800d06"
+        "sha256": "f462a1688b8d0c5e9406b0194f7ed1888ed9ac3ab4d2bec077a5782863a27223"
       },
       {
         "path": "src/components/ward-management/ward-flow-events.ts",
         "line": 2,
-        "sha256": "26814be692e4f98aeca72a5cf15dff4d1e05b012ca6e0559f46de24cf5954608"
+        "sha256": "d93e8779eab995b4c124550bc91cbf57e647a3ec816aef11a3be20bdacce3104"
       },
       {
         "path": "src/components/ward-management/ward-flow-placement-events.ts",
@@ -1842,12 +1842,12 @@
       {
         "path": "src/components/ward-management/ward-flow-protected-record-events.ts",
         "line": 1,
-        "sha256": "da11d14856d69484baf0e771fcdd5b560eb9605644c3dfbfa031f7ae86846d3c"
+        "sha256": "6d044e874c3a1c35d41ba577082c7377bde76cb142736b021f18853a1489b535"
       },
       {
         "path": "src/components/ward-management/ward-flow-record-events.ts",
-        "line": 611,
-        "sha256": "3180ed0c93a64e85202e17a44ff41fb57c622264c7db7b2ee63f1a9d0c7afb8b"
+        "line": 612,
+        "sha256": "0681e2e8252c9206edaeefbac7c5dae29362ca3b020859acc114a08a63bd9457"
       },
       {
         "path": "src/components/ward-management/ward-flow-record-legal-events.ts",
@@ -1856,18 +1856,18 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
-        "line": 426,
-        "sha256": "a82b2fef2f3c982efa9ab52c40427b5390d2a6037b794581155c7b21bf15dab0"
+        "line": 461,
+        "sha256": "7ad1ccf9cca9b95f36fa96be88fff469800035b7ed617b353e08ce5621a25f61"
       },
       {
         "path": "src/components/ward-management/ward-flow-reducer.ts",
-        "line": 1220,
-        "sha256": "70dd2cb2c87c58a1f8799d68bc7f444c4807a31ba3ebc432c9c7cfdcdff0d8da"
+        "line": 1224,
+        "sha256": "08aa1923f9f7b2273ca6d4a8b886cd6ebb2aef2a7ce5f2eb165631ae1c70d1ef"
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-        "line": 422,
-        "sha256": "c47b5ecf667fa82a07785adf47755e7f74531bd20ba7c6e6cd9a36f371dba39a"
+        "line": 424,
+        "sha256": "0e7763414695d59cb5658f6b78a62ab37e8d1b734be1957c18e7aa366a46e316"
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
@@ -1876,18 +1876,18 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-storage-validation.ts",
-        "line": 493,
-        "sha256": "528c9fa6925afdc28ea75050243552541bc68e6ebd07e422450a0178e4121925"
+        "line": 500,
+        "sha256": "6afde9d3c67b8e474c668603342aa3397c9db0b0bb32bcdd287ffa34f7e62155"
       },
       {
         "path": "src/components/ward-management/ward-flow-transport-events.ts",
         "line": 103,
-        "sha256": "3dede9ccbd091e733b24c3aee059cbe6a60385ea40662811494b3dc38fae5756"
+        "sha256": "32e402fa971ebc88aa8ffd942951a9b76e0a21d24b035311e97abb7a9912451b"
       },
       {
         "path": "src/components/ward-management/ward-flow-undo-events.ts",
-        "line": 296,
-        "sha256": "8df6e92eb859df410f777fe17ca6e4ca7efb1f38c703ff82944a2c542d1220f6"
+        "line": 307,
+        "sha256": "7f7675bc7acb1bb6ba7b00e49febd9d2eaddff0406ccad9f0f7664584613145d"
       },
       {
         "path": "src/components/ward-management/ward-inbox-reducer.ts",
@@ -1912,12 +1912,12 @@
       {
         "path": "src/components/ward-management/ward-model.ts",
         "line": 1,
-        "sha256": "6501aa9971cc06c8222574a085ec471815e060d29da709249dff18d9b2f231aa"
+        "sha256": "0e53bdd87e40153388282606fede99370d7fb8ff54ea6c54ce661ff46795aaa1"
       },
       {
         "path": "src/components/ward-management/ward-patient-registration-reducer.ts",
-        "line": 77,
-        "sha256": "25ea3388c2d0db7c1108322c83930db047af7b03325e6bcb23e2ce7676bf7ab4"
+        "line": 78,
+        "sha256": "c3823fc5c28518ae0920d980200abb9d56fab537b59912e8206754488d5daac0"
       },
       {
         "path": "src/components/ward-management/ward-ready-beds.ts",

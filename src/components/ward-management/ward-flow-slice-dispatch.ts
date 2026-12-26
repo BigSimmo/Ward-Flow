@@ -1,3 +1,4 @@
+import { noteFormSave } from "@/components/wf/sheet-leave";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { WardFlowEvent } from "./ward-flow-events";
 import { dispatchNetRefusal } from "./ward-dispatch-net";
@@ -54,8 +55,13 @@ export function useSliceGatedDispatch(
     void loadReducerSlices().catch(() => undefined);
   }, []);
   return useCallback<WardCommandDispatch>(
-    (event: WardFlowEvent) =>
-      repeatGuard(event, (event) => {
+    (event: WardFlowEvent) => {
+      // R2-25-05: once a save is accepted, the form it came from closes without asking.
+      const saved = noteFormSave();
+      const accepted = (outcome: WardCommandOutcome | void) => {
+        if (outcome?.status === "accepted") saved();
+      };
+      const sent = repeatGuard(event, (event) => {
         if (shared) return shared(event);
         const refusal = dispatchNetRefusal(access, event);
         if (refusal !== null)
@@ -89,7 +95,11 @@ export function useSliceGatedDispatch(
           })
           .catch(() => undefined);
         return queued;
-      }),
+      });
+      if (sent && "then" in sent) void sent.then(accepted, () => undefined);
+      else accepted(sent);
+      return sent;
+    },
     [shared, dispatchLocal, commands, captureLifetime, repeatGuard, access],
   );
 }

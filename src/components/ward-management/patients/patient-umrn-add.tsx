@@ -43,7 +43,7 @@ export function PatientUmrnAdd({ patientId }: { patientId: string }) {
   );
   if (unavailable) {
     return (
-      <span className={styles.form} data-testid="ward-patient-umrn-add">
+      <span className={styles.form} data-leave-form="" data-testid="ward-patient-umrn-add">
         {warning}
         <span className={styles.note}>{unavailable}</span>
       </span>

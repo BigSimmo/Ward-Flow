@@ -375,6 +375,8 @@ export function EdScreen({ edId }: EdScreenProps) {
   const {
     patients,
     heroHighlightMatch,
+    sentForBed,
+    inDepartment,
     selectedPatient,
     waitingForBed,
     longestHere,
@@ -515,6 +517,8 @@ export function EdScreen({ edId }: EdScreenProps) {
   };
 
   const boardSplit = waitingSplit(patients);
+  // The overview adds the accepted ones itself (FLOW-1).
+  const askedNotAccepted = sentForBed.filter((sent) => !sent.accepted).length;
   // Audit two #115: the hero act opens the longest-waiting person over the access target.
   const nextOverTarget = patients.filter(heroHighlightMatch.past).sort((a, b) => a.openedAt - b.openedAt)[0];
 
@@ -555,7 +559,7 @@ export function EdScreen({ edId }: EdScreenProps) {
               breaches: candidateMovements.filter((movement) => edWaitPast(movement, now, accessTarget)).length,
             };
           })}
-          onBoard={patients.length}
+          onBoard={patients.length + inDepartment.length + askedNotAccepted}
           onBoardBreakdown={{
             rows: () =>
               movementBreakdownRows(
@@ -571,6 +575,8 @@ export function EdScreen({ edId }: EdScreenProps) {
               ),
             waiting: boardSplit.waiting,
             inTransit: boardSplit.notWaiting.in_transit,
+            noRequest: inDepartment.length,
+            asked: askedNotAccepted,
           }}
           onOpenNext={nextOverTarget ? () => setPhoneSheetFor(nextOverTarget.id) : undefined}
           chips={heroChips}
@@ -581,7 +587,9 @@ export function EdScreen({ edId }: EdScreenProps) {
           highlightNote={
             activeHeroChip ? (
               <>
-                <b>{patients.filter(heroHighlightMatch[activeHeroChip.id]).length}</b> of {patients.length}{" "}
+                <b>{activeHeroChip.value}</b> of{" "}
+                {patients.length +
+                  (activeHeroChip.value - patients.filter(heroHighlightMatch[activeHeroChip.id]).length)}{" "}
                 {activeHeroChip.word}, everyone stays on the board
               </>
             ) : undefined

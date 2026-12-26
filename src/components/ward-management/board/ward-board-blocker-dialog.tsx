@@ -8,6 +8,8 @@ import { holdUpReasonsFor, type BedReleaseBlocker } from "@/components/ward-mana
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import type { ActionToast } from "@/components/ward-management/ward-action-toast";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
+import { ColleagueEntryLine, holdUpEntry, REPLACE_LABEL } from "@/components/ward-management/ward-colleague-entry";
+import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { Button, Dialog, Radio } from "@/components/wf";
 import { useCallback, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 
@@ -62,6 +64,14 @@ export function WardBoardBlockerDialog({
       blockerDialogRef.current = node?.closest<HTMLDivElement>('[role="dialog"]') ?? null;
     },
     [blockerDialogRef],
+  );
+
+  // R2-11-2: this dialog closes on save, so it always says what a new hold-up would replace.
+  const now = useWardFlowClock();
+  const { admissions } = useWardFlowSelect("admissions");
+  const recorded = holdUpEntry(
+    admissions.find((stay) => stay.id === item.selectableKey),
+    liveBedReleases?.find((r) => r.admissionId === item.selectableKey && r.state !== "discharged"),
   );
 
   const confirm = () => {
@@ -125,6 +135,7 @@ export function WardBoardBlockerDialog({
             />
           ))}
         </fieldset>
+        <ColleagueEntryLine entry={recorded} now={now} />
         {/* One footer row, as the other popups: Cancel, then the reason and the one filled button. */}
         <div className={blocker.actions}>
           <Button variant="ghost" onClick={closeBlockerDialog}>
@@ -135,7 +146,7 @@ export function WardBoardBlockerDialog({
             disabledReason={chosen === null ? "Choose a reason first" : undefined}
             onClick={confirm}
           >
-            Confirm blocker
+            {recorded ? REPLACE_LABEL : "Confirm blocker"}
           </Button>
         </div>
       </div>

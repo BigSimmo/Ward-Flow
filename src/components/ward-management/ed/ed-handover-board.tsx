@@ -9,6 +9,7 @@ import { ChevronDown, ChevronUp, Minimize2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, SearchField, StatusGlyph, FullScreenFrame, FullScreenMarkSlot, Units } from "@/components/wf";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
+import { EdInDepartment, EdSentForBed } from "./ed-sent-for-bed";
 import { EdBoardChips } from "./ed-board-chips";
 import { EdTier } from "./ed-handover-cells";
 import type { EdScreenContext } from "./ed-screen-context";
@@ -305,7 +306,10 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
         </span>
         <FullScreenMarkSlot />
       </div>
-      {body.length === 0 ? (
+      <EdInDepartment ctx={ctx} />
+      {/* The accepted people have rows of their own in the table (DA-064), so they are left out here. */}
+      <EdSentForBed ctx={ctx} omitAccepted />
+      {body.length === 0 && ctx.boardTotal === 0 ? (
         <p className={styles.placeholder}>Nobody recorded on this department&apos;s psychiatry list.</p>
       ) : (
         <>

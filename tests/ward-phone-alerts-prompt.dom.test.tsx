@@ -109,9 +109,11 @@ describe("the Alerts line", () => {
       expect(phoneOffLineWords(state)).toBeNull();
   });
 
-  it("renders nothing when alerts are on", () => {
+  // Card 26 (R2-24-4): one phone buzzes for one desk, so Alerts says which.
+  it("names the desk and offers nothing to turn on when alerts are on", () => {
     hook.state = "on";
     render(createElement(ToastProvider, null, createElement(AlertsPhoneOffLine)));
-    expect(screen.queryByTestId("alerts-phone-off-line")).toBeNull();
+    expect(screen.getByTestId("alerts-phone-off-line").textContent).toMatch(/This phone buzzes for .+ only\./u);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

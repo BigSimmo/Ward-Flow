@@ -8,7 +8,6 @@ import { CAD_TO_FOLLOW, cadNumberToFollow, providerNeedsCadNumber } from "@/comp
 import { TransportCadToFollow } from "@/components/ward-management/transport/transport-cad-to-follow";
 import { TransportBookingAmend } from "@/components/ward-management/transport-booking-amend";
 import { amendmentLines, bookingCanBeAmended } from "@/components/ward-management/transport-booking-amend-model";
-import type { ReactNode } from "react";
 import { Check, ListChecks, Lock } from "lucide-react";
 
 import { Button, Icon, Select, StatusGlyph, Timeline, type TimelineItem } from "@/components/wf";
@@ -69,7 +68,7 @@ import {
   officerLeg,
   transportLegalStatusLabel,
 } from "./officer-screen-helpers";
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type { WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 import { RISK_FLAG_LABELS } from "@/components/ward-management/referral-risk-flags";
@@ -78,6 +77,9 @@ export type OfficerDetailTab = "details" | "forms" | "activity";
 
 /** The `OfficerScreen` state and handlers the job panel's helpers read, passed in on every render. */
 export type OfficerJobDetailContext = {
+  /** R2-50-01: the optional real-time box after a recorded outage, and why what is typed cannot go. */
+  lateField: ReactNode;
+  lateBlock: string | undefined;
   blockedNote: (movement: Movement) => string | undefined;
   destinationLabelFor: (movement: Movement) => string;
   /** Transport mock-up: the job panel's open tab, kept by the screen and reset per job. */
@@ -194,7 +196,7 @@ export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailCon
   const step = steps[index];
   if (!step) return null;
   // Q154: `blockedNote` also carries a desk's "Transport officer only" (`withCrewLimit`).
-  const blocked = step.blocked() ?? blockedNote(movement);
+  const blocked = step.blocked() ?? ctx.lateBlock ?? blockedNote(movement);
   return (
     <div className={styles.phStageRow}>
       <Button
@@ -399,6 +401,8 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
             );
           })()
         : null}
+
+      {movement.transport && !movement.transport.arrivedAt && !movement.closure ? ctx.lateField : null}
 
       {lateWords ? (
         <div

@@ -1,5 +1,7 @@
 "use client";
 
+import { crewStepFloor } from "@/components/ward-management/ward-entered-late";
+import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import { plural } from "../ward-plural";
 import { confirmLeavingShell } from "../shell/ward-leave-guard";
 
@@ -132,10 +134,26 @@ import {
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
 import { useWardShellPublic } from "@/components/ward-management/shell/ward-shell-public-context";
-import { replaceSearchParams, useLocationSearch } from "@/components/ward-management/ward-url-state";
+import {
+  replaceSearchParams,
+  useAddressFilter,
+  useAddressPick,
+  useAddressTab,
+  useLocationSearch,
+} from "@/components/ward-management/ward-url-state";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import { usePrinting } from "@/components/ward-management/use-printing";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
+const OFFICER_MARKS: readonly HighlightPill[] = [
+  "requested",
+  "waiting",
+  "accepted",
+  "en_route",
+  "collected",
+  "late",
+  "forms",
+];
+
 export {
   acceptedBlockedReason,
   enRouteBlockedReason,
@@ -264,15 +282,19 @@ export function OfficerScreen() {
   // Highlights (Josh, 9 Oct 2026, page A): a pill, chip, provider or search lights rows up. Nothing
   // here hides a job, so the officer never loses a job behind a filter they forgot was on.
   const [searchQuery, setSearchQuery] = useState("");
-  const [pill, setPill] = useState<HighlightPill | null>(null);
+  const [pill, setPill] = useAddressPick<HighlightPill>("mark", OFFICER_MARKS);
   // Audit two #72: the "need transport" figure lights the Needs transport card, as the others light job rows.
   const [needsHighlight, setNeedsHighlight] = useState(false);
   const [providerHighlight, setProviderHighlight] = useState<string | null>(null);
   const [escortHighlight, setEscortHighlight] = useState(false);
   const [involuntaryHighlight, setInvoluntaryHighlight] = useState(false);
-  const [sortKey, setSortKey] = useState<SortKey>("next");
-  const [jobsTab, setJobsTab] = useState<JobsTab>("jobs");
-  const [historyTab, setHistoryTab] = useState<HistoryTab>("delivered");
+  const [sortKey, setSortKey] = useAddressFilter<SortKey>("order", ["next", "wait", "eta"], "next");
+  const [jobsTab, setJobsTab] = useAddressTab<JobsTab>("pane", ["jobs", "history"], "jobs");
+  const [historyTab, setHistoryTab] = useAddressTab<HistoryTab>(
+    "sub",
+    ["delivered", "refused", "cancelled"],
+    "delivered",
+  );
   const late = (movement: Movement) => pastWardEta(movement, now);
   // Audit round 2, S-14: "To accept" holds only jobs the officer can accept now. A job whose bed is
   // not yet at handover is waiting on the sending team, not on the officer.
@@ -362,6 +384,13 @@ export function OfficerScreen() {
   };
   const selectedJob = selectedId === undefined ? undefined : jobs.find((job) => job.id === selectedId);
   useLogJourneyOpening(selectedJob?.id, jobs);
+  // R2-50-01: after a recorded outage, the time a step done on paper happened. A new leg clears it.
+  const enteredLate = useEnteredLateField(
+    "ward-officer-happened-at",
+    `${selectedId}:${selectedJob?.transport ? officerLeg(selectedJob.transport) : ""}`,
+    crewStepFloor(selectedJob),
+    { afterOutageOnly: true },
+  );
   // ROLE BRANCH (officer): the officer's own desk (as-officer-home, Josh 31 Oct 2026). A long list opens on
   // its first rows, then "Show all"; a highlight, search or chosen job past the cut shows every row.
   const access = useEffectiveWardAccess();
@@ -533,19 +562,24 @@ export function OfficerScreen() {
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [formModalJob, selectedId]);
+  }, [formModalJob, selectedId, setJobsTab]);
 
+  // R2-50-01: the open job's step may carry the real time it happened on paper in a recorded outage.
+  const lateFor = (movement: Movement) =>
+    movement.id === selectedJob?.id && enteredLate.happenedAt !== undefined
+      ? { happenedAt: enteredLate.happenedAt }
+      : {};
   const runAccepted = (movement: Movement) =>
     reportOutcome(
       movement.id,
-      () => raise("TRANSPORT_ACCEPTED", { movementId: movement.id }),
+      () => raise("TRANSPORT_ACCEPTED", { movementId: movement.id, ...lateFor(movement) }),
       `Transport accepted for ${officerPatientName(movement)}.`,
       "Transport acceptance",
     );
   const runEnRoute = (movement: Movement) =>
     reportOutcome(
       movement.id,
-      () => raise("TRANSPORT_EN_ROUTE", { movementId: movement.id }),
+      () => raise("TRANSPORT_EN_ROUTE", { movementId: movement.id, ...lateFor(movement) }),
       `Transport on the way to collect ${officerPatientName(movement)}.`,
       "On the way to collect",
     );
@@ -565,6 +599,7 @@ export function OfficerScreen() {
           movementId: movement.id,
           ...(exception ? { exception } : {}),
           ...(identityCheckedIds.has(identityCheckKey(movement)) ? { identityChecked: true as const } : {}),
+          ...lateFor(movement),
         }),
       `Patient collected for ${officerPatientName(movement)}. In transit.`,
       "Collection",
@@ -574,14 +609,20 @@ export function OfficerScreen() {
   const runDelivered = async (movement: Movement) => {
     return reportOutcome(
       movement.id,
-      () => raise("PATIENT_ARRIVED", { movementId: movement.id }),
+      () => raise("PATIENT_ARRIVED", { movementId: movement.id, ...lateFor(movement) }),
       `Arrival at ward recorded for ${officerPatientName(movement)}. The receiving ward confirms the arrival.`,
       "Arrived at ward",
     );
   };
 
   /** The one action a job is waiting on, why it cannot be taken yet, and how to take it. */
-  const nextStep = (movement: Movement) => withCrewLimit(officerStep(movement), booking.crewLimit);
+  const nextStep = (movement: Movement) => {
+    const step = withCrewLimit(officerStep(movement), booking.crewLimit);
+    // A typed late time that cannot be read, or is outside the outage, never records as "now".
+    return step && !step.blocked && movement.id === selectedJob?.id && enteredLate.block
+      ? { ...step, blocked: enteredLate.block }
+      : step;
+  };
   const officerStep = (movement: Movement) => {
     const transport = movement.transport;
     const leg = transport ? officerLeg(transport) : undefined;
@@ -767,6 +808,8 @@ export function OfficerScreen() {
 
   // The job panel's render helpers (`officer-job-detail.tsx`) read this screen's state through this context.
   const detailContext: OfficerJobDetailContext = {
+    lateField: enteredLate.field,
+    lateBlock: enteredLate.block,
     blockedNote,
     destinationLabelFor,
     detailTab,

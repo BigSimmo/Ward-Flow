@@ -340,7 +340,11 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
   };
   return (
     // `embedded`: the ward page's Referrals tab (WH7) already gives the card and its heading.
-    <section className={embedded ? styles.inboxList : styles.refCard} aria-label="Ward referral inbox">
+    <section
+      className={embedded ? styles.inboxList : styles.refCard}
+      aria-label="Ward referral inbox"
+      data-leave-form=""
+    >
       {embedded ? null : <h2 className={styles.refCardTitle}>Referral inbox · {waiting.length} waiting</h2>}
       {waiting.map(renderEntry)}
       {/* Simplification 26 Nov 2026 (perfection): the kit's one Show more row, not a hand-made chip. */}

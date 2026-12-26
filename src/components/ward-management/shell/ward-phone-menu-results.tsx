@@ -50,7 +50,9 @@ function useMenuSearch(query: string, entries: RailEntry[], findHelp: ReturnType
   const canOpenHref = useCanOpenHref();
   const accessNav = useAccessNavFilter();
   // Search audit, 8 Nov 2026: the same role-led place order as the header search.
-  const deskRole = useEffectiveWardAccess().role;
+  const deskAccess = useEffectiveWardAccess();
+  const deskRole = deskAccess.role;
+  const deskUnitIds = deskAccess.scope.kind === "ward" ? deskAccess.scope.unitIds : undefined;
   const {
     movements,
     patients,
@@ -95,6 +97,7 @@ function useMenuSearch(query: string, entries: RailEntry[], findHelp: ReturnType
       admissions,
       bedReleases,
       dayZero,
+      deskUnitIds,
     });
     // Preserve engine keyword matches, then use the same destinations as the role menu.
     const views = accessNav(
@@ -180,6 +183,7 @@ function useMenuSearch(query: string, entries: RailEntry[], findHelp: ReturnType
     accessNav,
     findHelp,
     deskRole,
+    deskUnitIds,
   ]);
 }
 
@@ -199,7 +203,12 @@ function ResultRow({
       <SearchResultIcon kind={item.kind} id={item.id} className={styles.rowIcon} />
       <span className={styles.rowText}>
         <span className={styles.rowLabel}>{title}</span>
-        {item.meta ? <span className={styles.rowMeta}>{item.meta}</span> : null}
+        {item.meta ? (
+          <span className={styles.rowMeta}>
+            {item.meta}
+            {item.goesBy && title === item.title ? ` · Goes by ${item.goesBy}` : null}
+          </span>
+        ) : null}
       </span>
       <Chevron />
     </>

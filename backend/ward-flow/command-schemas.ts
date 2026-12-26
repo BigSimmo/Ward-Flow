@@ -89,6 +89,8 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
     onBehalfReason: z.enum(ON_BEHALF_REASON_IDS).optional(),
   }),
   RECEIVE_REFERRAL: z.looseObject({
+    // FE-14: when somebody already in the ED reached it, as typed.
+    inDepartmentAt: instant.optional(),
     submissionId: z
       .string()
       .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
@@ -164,10 +166,11 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
     actingUnitId: id.optional(),
   }),
   RELEASE_PULL: z.looseObject({ movementId: id, reason: z.union([label, record]), actingUnitId: id.optional() }),
-  TRANSPORT_EN_ROUTE: z.looseObject({ movementId: id }),
+  // R2-50-01: `happenedAt` on the crew and collection steps too.
+  TRANSPORT_EN_ROUTE: z.looseObject({ movementId: id, happenedAt: instant.optional() }),
   // X1b-5: only the server's own sweep raises late notices "automatically"; a desk may not claim it.
   EVALUATE_ARRIVAL_LATENESS: z.looseObject({ movementId: id, automatic: z.never().optional() }),
-  PATIENT_COLLECTED: z.looseObject({ movementId: id, exception: record.optional() }),
+  PATIENT_COLLECTED: z.looseObject({ movementId: id, exception: record.optional(), happenedAt: instant.optional() }),
   // D-339 item 3: `happenedAt`, the typed real time of an arrival entered late after an outage.
   PATIENT_ARRIVED: z.looseObject({
     movementId: id,

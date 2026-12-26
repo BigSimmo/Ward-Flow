@@ -246,7 +246,7 @@ export const DESK_GUIDES: Readonly<Record<WardTourRole, DeskGuide>> = {
     jobs: [
       {
         job: "Check counts",
-        how: "Check each ward's figures and who confirmed them. If one is old, ask the coordinator to request an update.",
+        how: "Check each ward's figures and who confirmed them. If one is old, open the ward and press Ask the ward.",
         go: "home",
       },
       {

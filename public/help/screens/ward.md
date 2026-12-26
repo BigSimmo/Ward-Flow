@@ -18,7 +18,7 @@ One ward's beds, who is coming and going, and the decisions due this shift.
 10. More ward actions. More, on the ward's top card, holds Open on TV (a read only screen for the ward's TV), Staff needed, Notices, Shift brief, Ward handover and, where you cover more than one, Switch ward.
 11. Place or move. Opens the bed board to place a patient in a bed or move one. The count says how many wait to be placed.
 12. Bed figures. Ready, pulled, closed and occupied beds, with when the ward last confirmed them.
-13. Movements. Arrivals today and the patients due to leave, past their date first.
+13. Movements. Arrivals today and the patients due to leave, past their date first. From midday it names who leaves tomorrow. This shift at its foot opens the to do list.
 
 ## On a phone
 

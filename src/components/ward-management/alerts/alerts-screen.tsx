@@ -1,5 +1,7 @@
 "use client";
 
+import { useAddressFilter } from "@/components/ward-management/ward-url-state";
+import { useFormModalFocus } from "@/components/ward-management/ward-modal-focus";
 import { useWardFormSave } from "../use-ward-form-save";
 import { useAlertCommandFeedback, type TrackAlertCommand } from "./use-alert-command-feedback";
 
@@ -117,7 +119,7 @@ import {
   OpenFilters,
   TodayPhoneCard,
   handoverText,
-  useAlertsHashTab,
+  useAlertsTab,
   useOpenFilter,
   type AlertsTab,
 } from "./alerts-log-filters";
@@ -129,15 +131,7 @@ import { liveBedCallFor, useBroadcastAudience } from "./use-broadcast-audience";
 import { ForecastAlertsGroup } from "@/components/ward-management/forecast/forecast-alerts-group";
 import styles from "./alerts.module.css";
 import parts from "./alerts-screen-parts.module.css";
-import {
-  Card,
-  PhoneSheet,
-  StatusGlyph,
-  TabPanel,
-  useIsPhone,
-  useIsTabletPortrait,
-  useModalFocus,
-} from "@/components/wf";
+import { Card, PhoneSheet, StatusGlyph, TabPanel, useIsPhone, useIsTabletPortrait } from "@/components/wf";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 
 /** Alerts addressed to the current role. Highlights never hide rows.
@@ -279,9 +273,8 @@ function AlertsWorkspace() {
     );
   }
 
-  const [tab, setTab] = useState<AlertsTab>("now");
-  useAlertsHashTab(setTab);
-  const [arrangeBy, setArrangeBy] = useState<ArrangeBy>("urgency");
+  const [tab, setTab] = useAlertsTab();
+  const [arrangeBy, setArrangeBy] = useAddressFilter<ArrangeBy>("group", ["urgency", "owner"], "urgency");
   const [ownerHighlight, setOwnerHighlight] = useState<string | null>(null);
   const [watchHighlight, setWatchHighlight] = useState<AlertKind | null>(null);
   const [chosenId, setChosenId] = useState<string | undefined>(undefined);
@@ -440,7 +433,7 @@ function AlertsWorkspace() {
 
   // The shared modal contract: the page behind is inert and held still, focus starts on the close
   // button, Tab wraps inside, Escape closes only this top layer, and focus returns to the trigger.
-  useModalFocus({
+  useFormModalFocus({
     open: isBroadcastModalOpen,
     onClose: handleCloseBroadcastModal,
     panelRef: modalRef,

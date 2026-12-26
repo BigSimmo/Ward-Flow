@@ -613,13 +613,6 @@ modules, plus five logic-only `.ts` files and one CSS-only stub).
   `WardActivityContent`, `WardAppearance`; re-exports `WardPrimaryAction` from `ward-nav.ts` rather
   than defining a second, incompatible version of it (D-16 closed that two-types-one-name trap by
   deletion, not translation). 3 importers.
-- **`shell/ward-sound-store.ts`** (137 lines) — offline Web Audio synthetic two-tone chime for
-  urgent buzz alerts, with `localStorage`-backed audio/visual-pulse preferences. Key exports:
-  `playSyntheticUrgentChime`, `triggerUrgentBuzzAlert`, `getAudioBuzzPreference`/
-  `setAudioBuzzPreference`, `getVisualPulsePreference`/`setVisualPulsePreference`. 2 importers
-  outside this scope's own directory: `settings/settings-screen.tsx` (the preference toggles) and
-  `ward/ward-notification-center.tsx` (the actual alert trigger) — both outside this part's file
-  list, so not detailed further here.
 
 ---
 

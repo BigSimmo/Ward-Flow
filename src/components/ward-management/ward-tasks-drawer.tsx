@@ -1091,6 +1091,7 @@ export function WardTasksDrawer({
       ) : null}
       <aside
         ref={drawerRef}
+        data-own-leave=""
         className={styles.drawer}
         role={withBackdrop ? "dialog" : "complementary"}
         aria-modal={withBackdrop ? "true" : undefined}
