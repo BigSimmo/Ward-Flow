@@ -555,7 +555,9 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
               : {
                   // a new record is on no board until something brings them in; say so and
                   // offer the next step there and then.
-                  body: "Not on a board yet. Start a referral to add this presentation.",
+                  body: deskEdId
+                    ? "Not on a board yet. If they are here, choose Add to my ED now on this page."
+                    : "Not on a board yet. Start a referral to add this presentation.",
                   nextStep: {
                     label: "Start referral",
                     onNextStep: () =>

@@ -12,7 +12,7 @@ import type { EdScreenContext } from "./ed-screen-context";
 import styles from "./ed.module.css";
 import { TierKey } from "../tier-key";
 import { EdHandoverBoard } from "./ed-handover-board";
-import { EdSentForBed } from "./ed-sent-for-bed";
+import { EdInDepartment, EdSentForBed } from "./ed-sent-for-bed";
 import { EdCrewsWaitingLine } from "@/components/ward-management/ed-crews-waiting-line";
 
 export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
@@ -83,7 +83,7 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
             </button>
           ) : null}
           <span className={styles.count}>
-            <b>{patients.length}</b> {patients.length === 1 ? "person" : "people"}
+            <b>{ctx.boardTotal}</b> {ctx.boardTotal === 1 ? "person" : "people"}
           </span>
         </div>
         <EdCrewsWaitingLine movements={patients} now={now} wide />
@@ -133,8 +133,9 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
           <b>{boardMatchCount}</b> of {patients.length} match<span className="sr-only"> · Synthetic data</span>
         </span>
       </div>
+      <EdInDepartment ctx={ctx} />
       <EdSentForBed ctx={ctx} />
-      {patients.length === 0 ? (
+      {ctx.boardTotal === 0 ? (
         <p className={styles.placeholder}>Nobody recorded on this department&apos;s psychiatry list.</p>
       ) : (
         (() => {

@@ -89,6 +89,8 @@ const SCHEMAS: Partial<Record<WardFlowEvent["type"], z.ZodType>> = {
     onBehalfReason: z.enum(ON_BEHALF_REASON_IDS).optional(),
   }),
   RECEIVE_REFERRAL: z.looseObject({
+    // FE-14: when somebody already in the ED reached it, as typed.
+    inDepartmentAt: instant.optional(),
     submissionId: z
       .string()
       .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)

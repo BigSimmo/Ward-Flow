@@ -16,6 +16,7 @@ import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-ro
 import type { Movement } from "@/components/ward-management/ward-model";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { edAnsweredReferralsFor, edArrivedFor, edExpectsFor } from "@/components/ward-management/ward-referrals";
+import { recordedPresenceAt } from "@/components/ward-management/ward-ed-arrival-time";
 import { edById } from "@/components/ward-management/ward-sites";
 import {
   ED_REFERRED_NOT_SEEN_MINUTES,
@@ -304,6 +305,10 @@ export function deriveEdScreen({
       id: referral.id,
       person,
       sentAt: referral.raisedAt,
+      accepted: referral.destinations.some(
+        (arm) =>
+          arm.destination.kind === "psychiatric_ward" && arm.withdrawnAt === undefined && arm.state === "accepted",
+      ),
       waitedMinutes: Math.max(now - referral.raisedAt, 0),
       // At least this long in the department: from the recorded arrival, else from the request, which
       // `referralPersonInEd` takes only from inside an ED.
@@ -325,6 +330,24 @@ export function deriveEdScreen({
       ),
     }))
     .sort((a, b) => a.sentAt - b.sentAt);
+  // FE-14: somebody recorded as arrived for this department's review, with no bed request yet, is in
+  // the department and so on its board, first arrived first.
+  const inDepartment = inbox
+    .filter(
+      ({ referral }) =>
+        !movements.some(
+          (movement) => movement.referralId === referral.id && movement.closure?.outcome !== "did_not_proceed",
+        ),
+    )
+    .map(({ referral }) => ({
+      id: referral.id,
+      person: resolveSubjectPatient(referral, resolveState),
+      arrivedAt: recordedPresenceAt(referral) ?? referral.raisedAt,
+    }))
+    .filter(({ person }) => !boardUmrns.has(person.umrn))
+    .sort((a, b) => a.arrivedAt - b.arrivedAt);
+  // Everyone in the department, whether or not a movement has started.
+  const boardTotal = patients.length + sentForBed.length + inDepartment.length;
 
   // P3-1 (Ward Lead audit, 2026-09-17): `&& !m.edOutcome` on both chips below. A patient whose ED
   // outcome is already recorded has a settled answer — "for discharge" or "for community
@@ -693,7 +716,9 @@ export function deriveEdScreen({
     (movement) => movement.stage === "handover_ready" || movement.stage === "moving",
   ).length;
   // MR-04: people asked for a ward bed have no board row yet, and still count past a wait line.
-  const sentForBedPast = (minutes: number) => sentForBed.filter((sent) => sent.inEdMinutes >= minutes).length;
+  const sentForBedPast = (minutes: number) =>
+    sentForBed.filter((sent) => sent.inEdMinutes >= minutes).length +
+    inDepartment.filter((here) => now - here.arrivedAt >= minutes).length;
   const heroChips = [
     {
       id: "past",
@@ -787,6 +812,8 @@ export function deriveEdScreen({
     answered,
     outbox,
     sentForBed,
+    inDepartment,
+    boardTotal,
     notReviewedCount,
     underFormCount,
     noDestCount,

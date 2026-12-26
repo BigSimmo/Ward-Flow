@@ -116,3 +116,11 @@ export function acceptedNotPulledFacts(count: number): BreakdownFact[] {
     ? [{ id: "accepted-not-pulled", label: "Accepted, bed not pulled (pull from Home)", value: count }]
     : [];
 }
+
+/** FE-14, MR-04: people in the department whose movement has not started. */
+export function noMovementYetFacts(noRequest: number, asked: number): BreakdownFact[] {
+  return [
+    ...(noRequest > 0 ? [{ id: "no-request", label: "In this ED, no bed request yet", value: noRequest }] : []),
+    ...(asked > 0 ? [{ id: "asked", label: "Asked for a ward bed, no movement yet", value: asked }] : []),
+  ];
+}

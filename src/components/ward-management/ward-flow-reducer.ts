@@ -173,7 +173,6 @@ import {
 } from "@/components/ward-management/ward-movements";
 import { applyRulingsDemoOverlay } from "@/components/ward-management/ward-rulings-demo";
 
-import { siteByCode } from "@/components/ward-management/ward-sites";
 import {
   WARD_SCENARIOS,
   scenarioNetwork,
@@ -207,7 +206,7 @@ const wardPatients: Patient[] = [
     combineWardPatients(generatedOccupantPatients, generatedMovementPatients).map((patient) => [patient.id, patient]),
   ).values(),
 ];
-import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { NOW_ANCHOR, siteByCode } from "@/components/ward-management/ward-sites";
 import { withDemoPlannedMoveTimes } from "@/components/ward-management/ward-demo-planned-moves";
 import { withDemoStageTimes } from "@/components/ward-management/ward-demo-stage-times";
 

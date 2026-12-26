@@ -16,7 +16,11 @@ import { edById } from "@/components/ward-management/ward-sites";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { CountBreakdown } from "@/components/ward-management/count-breakdown";
 import type { BreakdownRow } from "@/components/ward-management/count-breakdown-model";
-import { acceptedNotPulledFacts, waitingTransitFacts } from "@/components/ward-management/count-breakdown-rows";
+import {
+  acceptedNotPulledFacts,
+  noMovementYetFacts,
+  waitingTransitFacts,
+} from "@/components/ward-management/count-breakdown-rows";
 import { useSinceLastLookReview } from "@/components/ward-management/since-last-look-pill";
 
 import {
@@ -68,6 +72,9 @@ type Props = {
     inTransit: number;
     /** FLOW-1: accepted, bed not pulled: counted above, listed on Home, not a row here. */
     acceptedNotPulled?: number;
+    /** FE-14, MR-04: in the department with no movement yet, listed above the board rows. */
+    noRequest?: number;
+    asked?: number;
   };
   /** Audit two #115: the act button opens the longest-waiting person over the access target. */
   onOpenNext?: () => void;
@@ -204,6 +211,7 @@ export function EdOverview({
                               waiting: onBoardBreakdown.waiting,
                               inTransit: onBoardBreakdown.inTransit,
                             }),
+                            ...noMovementYetFacts(onBoardBreakdown.noRequest ?? 0, onBoardBreakdown.asked ?? 0),
                             ...acceptedNotPulledFacts(onBoardBreakdown.acceptedNotPulled ?? 0),
                           ]}
                           className={press.className}

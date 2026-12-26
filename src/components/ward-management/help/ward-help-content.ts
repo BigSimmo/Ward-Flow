@@ -676,6 +676,7 @@ export const PAGE_HELP: readonly PageHelp[] = [
       "Fill in family name, given name, date of birth and UMRN. Everything else is optional.",
       "Read the Duplicate check first, so one person does not get two records.",
       "Choose Add patient to open the new record, or Add and start referral to go straight to a referral.",
+      "On an ED desk, for someone already here, choose Add to my ED now on the new record and type when they arrived.",
     ],
     questions: [
       {

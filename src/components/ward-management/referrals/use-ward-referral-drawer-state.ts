@@ -22,6 +22,7 @@ import {
 } from "@/components/ward-management/ward-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { referralAgeBand } from "./referral-age-band";
+import { referralWardMatch } from "./referral-ward-match";
 import { cleanReferralContact, cleanReferralFields, cleanReferralText } from "./referral-text-clean";
 import { referralDraftKeptOnScreen } from "./referral-draft-kept-check";
 import { noticeDraftKept } from "./referral-draft-saved-notice";
@@ -752,30 +753,11 @@ export function useWardReferralDrawerState({
     });
 
   // Live capacity for the patient's cohort (from the record or age band) and chosen bed security.
-  const realTimeMatch = (() => {
-    const patientCohort = movementCohort ?? ageBand;
-    // A ward never refers to itself (Qodo's review), so the sending ward is not offered.
-    const cohortRecords = capacityRecords.filter(
-      (r) => r.cohort === patientCohort && r.unitId !== sendingWard?.id && security !== "",
-    );
-    const matchingRecords = cohortRecords.filter((r) => r.security === security);
-    // FE-05 (Josh: "list locked wards marked Locked"): with "Open" chosen, locked wards follow the open
-    // ones and say so, as on the patient page (D-228). They stay out of the figures above the list.
-    const lockedRecords = security === "Open" ? cohortRecords.filter((r) => r.security === "Secure") : [];
-    const readyBedsCount = matchingRecords.reduce((sum, r) => sum + r.readyBeds, 0);
-    const pulledBedsCount = matchingRecords.reduce((sum, r) => sum + r.pulledBeds, 0);
-    // D-179 item 8 (13 Nov 2026): `readyBedsCount` leaves these out; they are counted on their own.
-    const pendingPreparationCount = matchingRecords.reduce((sum, r) => sum + (r.pendingPreparation ?? 0), 0);
-    // Audit 1 (decision 6), Josh 20 Oct: a fixed, neutral order (health service, then ward name),
-    // never catchment first or most ready beds. Every matching ward stays listed.
-    const inOrder = (records: typeof matchingRecords) =>
-      [...records].sort(
-        (a, b) => (a.healthService ?? "~").localeCompare(b.healthService ?? "~") || a.name.localeCompare(b.name),
-      );
-    const sortedUnits = [...inOrder(matchingRecords), ...inOrder(lockedRecords)];
-    const lockedUnitIds = new Set(lockedRecords.map((r) => r.unitId));
-    return { readyBedsCount, pulledBedsCount, pendingPreparationCount, sortedUnits, lockedUnitIds };
-  })();
+  const realTimeMatch = referralWardMatch(capacityRecords, {
+    cohort: movementCohort ?? ageBand,
+    security,
+    sendingUnitId: sendingWard?.id,
+  });
 
   /** The chosen wards still offered, so a ward the match no longer lists (the sending ward, or one a
    *  changed need rules out) neither counts toward the cap nor is sent to. */

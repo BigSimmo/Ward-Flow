@@ -1612,6 +1612,11 @@ export type WardFlowEvent =
        * Ward Referrals; third instance of that shape in one night.
        */
       triagedAt?: Instant;
+      /**
+       * FE-14: when somebody already in this ED reached it, as that ED's desk typed it. Only on an ED's
+       * own review of its own patient, and never later than `now`. Everyone else is marked arrived.
+       */
+      inDepartmentAt?: Instant;
       /** Where the referral arrived from — one of `REFERRAL_SOURCES`. */
       source: ReferralSource;
       /**

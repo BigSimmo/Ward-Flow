@@ -9,7 +9,7 @@ import { ChevronDown, ChevronUp, Minimize2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, InfoTip, SearchField, StatusGlyph, FullScreenFrame, FullScreenMarkSlot } from "@/components/wf";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
-import { EdSentForBed } from "./ed-sent-for-bed";
+import { EdInDepartment, EdSentForBed } from "./ed-sent-for-bed";
 import { EdBoardChips } from "./ed-board-chips";
 import type { EdScreenContext } from "./ed-screen-context";
 import styles from "./ed.module.css";
@@ -237,8 +237,9 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
         {filtered ? <span className={handover.filterNote}>Filters highlight; everyone stays on the table</span> : null}
         <FullScreenMarkSlot />
       </div>
+      <EdInDepartment ctx={ctx} />
       <EdSentForBed ctx={ctx} />
-      {patients.length === 0 ? (
+      {ctx.boardTotal === 0 ? (
         <p className={styles.placeholder}>Nobody recorded on this department&apos;s psychiatry list.</p>
       ) : (
         <>
