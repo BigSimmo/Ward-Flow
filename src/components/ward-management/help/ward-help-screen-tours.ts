@@ -389,7 +389,7 @@ const AROUND: readonly Around[] = [
       }),
       step(id("movements-tabs"), {
         title: "All and Resolved today",
-        body: "All shows the open movements and today's resolved ones. Resolved today shows only those closed since midnight.",
+        body: "All shows the open movements and today's resolved ones. Resolved today shows only those closed since 7:00 am.",
       }),
       // D-265: the timeline shows by default; light the Graph or Table bar when Table is chosen.
       // Simplification (26 Nov 2026): the graph shows only once Graph is chosen on the list head.

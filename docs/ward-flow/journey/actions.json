@@ -2460,7 +2460,7 @@
     "group": "The journey",
     "lane": "expected",
     "nodes": ["handover", "dNoLongerSuits"],
-    "roles": ["ed", "community", "coordinator"],
+    "roles": ["ed", "ward", "community", "coordinator"],
     "does": "Confirms the patient is ready for the booked crew to collect.",
     "needs": "An open movement at pulled, the sending desk or coordinator, and either a booked job or recorded no-transport answer. Explicit negative medical clearance or unresolved deterioration, gender/legal bed issues refuse onward movement.",
     "changes": "Moves the record to handover ready.",

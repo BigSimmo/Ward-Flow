@@ -381,7 +381,9 @@ describe("a pull the ward cannot staff", () => {
       ...world.state,
       units: world.state.units.map((unit) => (unit.id === RECEIVER ? { ...unit, speciallingCapacity: 0 } : unit)),
       admissions: world.state.admissions.map((stay) =>
-        stay.id === admissionId ? { ...stay, observation: { level: "arms_length" } } : stay,
+        stay.id === admissionId
+          ? { ...stay, observation: { level: "arms_length", intervalMinutes: null, reviewAt: null } }
+          : stay,
       ) as typeof world.state.admissions,
     };
     const refusal = world.refused(holdEvent(referralId, RECEIVER, bed));
