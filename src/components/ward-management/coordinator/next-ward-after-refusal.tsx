@@ -6,6 +6,7 @@ import { deriveNextWardsAfterRefusal } from "@/components/ward-management/ward-d
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { staleCountWords } from "@/components/ward-management/ward-eligibility";
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
+import { WardIntakeNote } from "@/components/ward-management/ward-intake-note";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 
 import styles from "./next-ward-after-refusal.module.css";
@@ -66,7 +67,10 @@ export function NextWardAfterRefusal({
               const chosen = chosenUnitIds.includes(candidate.unit.id);
               return (
                 <li key={candidate.unit.id} className={styles.row} data-testid="ward-next-ward-row">
-                  <span className={styles.name}>{candidate.unit.name}</span>
+                  <span className={styles.name}>
+                    {candidate.unit.name}
+                    <WardIntakeNote unit={candidate.unit} now={now} className={styles.intake} />
+                  </span>
                   {candidate.bedCountStale ? (
                     <Badge size="sm" tone="warning">
                       {staleCountWords(candidate.unit, now)}

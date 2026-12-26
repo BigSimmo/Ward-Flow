@@ -126,7 +126,7 @@ export function WardPracticeLine() {
  * A quiet notice when the device loses its network connection. The prototype keeps its state in
  * this tab's memory, so screens keep working; the notice says so, and that nothing is syncing, so
  * nobody reads "Live" as current while Wi-Fi is down. It also says which downtime pack to use if
- * the screen stops. Renders nothing while online. It also carries the practice line (CT-17), unless
+ * the screen stops. Online, it shows only while the server cannot be reached or the connection is slow. It also carries the practice line (CT-17), unless
  * `practice` is false: the ward layout mounts that line itself, lower in its notice order.
  */
 export function WardOfflineBanner({ practice = true }: { practice?: boolean } = {}) {
@@ -191,7 +191,9 @@ function WardOfflineNotice() {
   const sharedSave = useWardSharedSave();
   const waiting = sharedSave?.pendingCount ?? 0;
   const slow = useSlowConnection();
-  if (online) {
+  // R2-50-04 (Card 19, Josh, 26 Dec 2026): the server away with the network up names the pack too.
+  const serverAway = online && sharedSave?.status === "unavailable";
+  if (online && !serverAway) {
     if (!slow) return null;
     // Item 60: the one slow connection line, in the offline banner's own look. No control.
     return placeNote(
@@ -221,12 +223,12 @@ function WardOfflineNotice() {
     <p
       className={styles.banner}
       role="status"
-      data-testid="ward-offline-banner"
+      data-testid={serverAway ? "ward-server-away-banner" : "ward-offline-banner"}
       data-wf-offline-note=""
       style={fullscreenElement ? FULLSCREEN_PLACEMENT : undefined}
     >
       {/* Audit four #84 (28 Nov 2026): short sentences; D-339 item 6: the pack's taken and printed times. */}
-      {`You're offline. ${lines.status} `}
+      {serverAway ? "BedChart cannot be reached. " : `You're offline. ${lines.status} `}
       <span className={styles.bannerPack} data-testid="ward-offline-banner-pack">
         {lines.pack}
       </span>

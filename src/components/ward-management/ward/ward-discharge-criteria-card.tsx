@@ -149,7 +149,7 @@ export function WardDischargeCriteriaCard({
   }
 
   return (
-    <section className={drawerStyles.card} data-testid="ward-drawer-discharge-criteria">
+    <section className={drawerStyles.card} data-leave-form="" data-testid="ward-drawer-discharge-criteria">
       <h3 className={drawerStyles.cardTitle}>Criteria led discharge</h3>
       <div className={styles.body}>
         <p className={styles.summary} data-testid="ward-drawer-criteria-status">

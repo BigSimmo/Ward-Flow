@@ -33,7 +33,15 @@ export type SharedSnapshot = {
  */
 type SharedStatus = "loading" | "ready" | "saving" | "unavailable" | "not-authorised" | "choose-role" | "no-role";
 /** One role this account may work as: the membership id (or "bootstrap") and its role and place. */
-export type SharedRoleChoice = { workingAs: string; role: string; scope: unknown };
+export type SharedRoleChoice = {
+  workingAs: string;
+  role: string;
+  scope: unknown;
+  /** Card 26: act-now rows waiting there, a number only. Absent for a desk that hears none. */
+  waiting?: number;
+};
+/** Card 26: cover this account holds now. `joined`: the open desk already works the covered place. */
+export type SharedCover = { id: string; role: string; scope: unknown; until: number; joined: boolean };
 export type SharedView = {
   /** The authoritative server workspace; absent on older servers until a full read supplies it. */
   workspaceId?: string;
@@ -67,6 +75,7 @@ export type SharedView = {
   actorId?: string | null;
   /** This tab chose its role, so it can go back and choose another. */
   canSwitch?: boolean;
+  covers?: readonly SharedCover[];
   /** Server-bounded retention authorisation; a failed poll never renews it. */
   accessUntil?: number;
   receiptScope?: string;

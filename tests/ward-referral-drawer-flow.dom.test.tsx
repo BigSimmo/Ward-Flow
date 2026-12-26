@@ -425,3 +425,25 @@ describe("an ED referral's expected arrival time (PR #1474 review)", () => {
     expect(screen.queryByText(/Tick the risks that apply/u)).not.toBeInTheDocument();
   });
 });
+
+describe("locked wards when an open bed is chosen (FE-05)", () => {
+  it("lists them after the open wards, marked Locked, and none when a locked bed is chosen", () => {
+    setup();
+    tab("Referral");
+    answer("Bed security", "Open");
+    tab("Wards");
+    const rows = within(screen.getByRole("list", { name: "Destinations" })).getAllByRole("listitem");
+    const locked = rows.map((row) => within(row).queryByText("Locked") !== null);
+    expect(locked).toContain(true);
+    expect(locked).toContain(false);
+    // Every open ward comes first.
+    expect(locked).toEqual([...locked].sort((a, b) => Number(a) - Number(b)));
+    const box = within(rows.at(-1)!).getByRole("checkbox");
+    fireEvent.click(box);
+    expect(box).toBeChecked();
+    tab("Referral");
+    answer("Bed security", "Locked");
+    tab("Wards");
+    expect(within(screen.getByRole("list", { name: "Destinations" })).queryByText("Locked")).toBeNull();
+  });
+});

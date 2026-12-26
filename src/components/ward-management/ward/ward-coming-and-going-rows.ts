@@ -11,7 +11,9 @@ import {
   type DueSoonThresholds,
   formatInstant,
   formatInstantWithDay,
+  minuteOfDay,
   perthDateLabel,
+  workingDayOf,
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import { refusalLine } from "@/components/ward-management/ward-refusal-words";
@@ -26,6 +28,8 @@ import { divertedAwaitingRelease, movementStatusLabel } from "@/components/ward-
 import { originName } from "@/components/ward-management/ward-movement-origin";
 import { arrivalTiming, arrivalTimingWords } from "@/components/ward-management/ward-arrival-timing";
 import { leaveOpenWarning } from "@/components/ward-management/ward-leave-open-warning";
+import type { Admission } from "@/components/ward-management/ward-admissions";
+import { dischargeChecklist, outstandingDischargeChecks } from "@/components/ward-management/ward-discharge-checklist";
 import type { BedItem } from "./ward-bed-tone";
 import { pullBlockedReason } from "./ward-pull-blocked";
 import { wardDischargesDueToday, wardFlowReleaseGroup } from "./ward-home-tab-model";
@@ -36,6 +40,9 @@ import { wardDischargesDueToday, wardFlowReleaseGroup } from "./ward-home-tab-mo
  * rule: held up, past date and discharges today use the selectors the page already had (PR C owns
  * the "by tomorrow" and "still due today" windows).
  */
+
+/** When "the afternoon before" starts. */
+const MIDDAY_MINUTE = 12 * 60;
 
 type ComingRowAction = "pull" | "confirm-arrival" | "release-diverted" | null;
 
@@ -386,6 +393,59 @@ export function dischargeTodayRows(
       };
     });
 }
+
+/**
+ * R2-5-02 (card 31, Josh, 26 Dec 2026): tomorrow's leavers, named from midday the day before, each with
+ * the leaving time and what is still open on the discharge checklist. Information only: no row says who
+ * owns a job. "Tomorrow" is the working day after the one `isFreeingToday` reads, so nobody drops out
+ * of both groups overnight.
+ */
+export function leavingTomorrowRows(
+  releases: readonly BedRelease[],
+  admissions: readonly Admission[],
+  beds: readonly BedItem[],
+  now: Instant,
+): ComingRow[] {
+  const today = workingDayOf(now);
+  // From midday until the working day turns at 07:00.
+  if (dayOf(now) === today && minuteOfDay(now) < MIDDAY_MINUTE) return [];
+  return releases
+    .filter((release) => release.state !== "discharged" && workingDayOf(release.expectedAt) === today + 1)
+    .sort((left, right) => left.expectedAt - right.expectedAt)
+    .map((release): ComingRow => {
+      const bed = beds.find((item) => item.admissionId === release.admissionId);
+      const admission = admissions.find((item) => item.id === release.admissionId);
+      const open = outstandingDischargeChecks(dischargeChecklist({ ...admission, dependencies: release.dependencies }));
+      const state = release.blocker
+        ? `Held up · ${release.blocker}`
+        : release.state === "confirmed"
+          ? "Confirmed"
+          : "Expected";
+      return {
+        key: `tomorrow-${release.id}`,
+        name: bed?.patientAlias ?? bed?.bedLabel ?? "Name not recorded",
+        bedNumber: bed ? Number(bed.bedNumber) : undefined,
+        lines: [
+          [bedWord(bed), state].filter(Boolean).join(" · "),
+          open.length > 0 ? `Still outstanding: ${open.join(", ")}` : "Checklist settled",
+        ],
+        when: formatInstant(release.expectedAt),
+        tone: release.blocker ? "danger" : release.state === "confirmed" ? "success" : "neutral",
+        action: null,
+      };
+    });
+}
+
+/** Between midnight and 07:00 those people leave today, so the heading stops saying tomorrow. */
+export function leavingTomorrowTitle(now: Instant): string {
+  return dayOf(now) === workingDayOf(now) ? "Expected to leave tomorrow" : "Expected to leave from 07:00";
+}
+
+/** The group as Ward home shows it: its heading and its rows. */
+export const leavingTomorrow = (...[releases, admissions, beds, now]: Parameters<typeof leavingTomorrowRows>) => ({
+  title: leavingTomorrowTitle(now),
+  rows: leavingTomorrowRows(releases, admissions, beds, now),
+});
 
 /** "Bed 07 freed 07:42": the latest discharge completed today, for the empty Discharges line. */
 export function lastFreedToday(

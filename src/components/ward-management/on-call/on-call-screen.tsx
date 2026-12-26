@@ -1,5 +1,6 @@
 "use client";
 
+import { useAddressFilter, useAddressPick } from "@/components/ward-management/ward-url-state";
 import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell/ward-character-shortcuts";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { Fragment, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -95,6 +96,9 @@ import { useActionToast } from "@/components/ward-management/use-action-toast";
 import { useShowAll } from "@/components/ward-management/use-printing";
 
 export type Highlight = "now" | "due";
+const HIGHLIGHT_IDS: readonly Highlight[] = ["now", "due"];
+const GROUPS = ["place", "role"] as const;
+const DIRECTORY_TABS: readonly DirectoryTab[] = ["hospitals", "community", "statewide", "mine"];
 
 /** Highlights mark rows and never hide one: a contact you cannot see is a contact you cannot ring. */
 const HIGHLIGHTS: { id: Highlight; label: string; test: (entry: DirectoryEntry, minute: number) => boolean }[] = [
@@ -199,10 +203,10 @@ export function OnCallScreen() {
 
   // WF-45: an officer's three transport lines all sit in Statewide, so an officer starts there, not
   // on an empty Hospitals tab. Derived until a tab is picked, so a late-arriving role still applies.
-  const [pickedTab, setTab] = useState<DirectoryTab | null>(null);
+  const [pickedTab, setTab] = useAddressPick("pane", DIRECTORY_TABS);
   const tab: DirectoryTab = pickedTab ?? (access.role === "officer" ? "statewide" : "hospitals");
-  const [groupBy, setGroupBy] = useState<"place" | "role">("place");
-  const [highlight, setHighlight] = useState<Highlight | null>(null);
+  const [groupBy, setGroupBy] = useAddressFilter("group", GROUPS, "place");
+  const [highlight, setHighlight] = useAddressPick<Highlight>("mark", HIGHLIGHT_IDS);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("nmhs-bfc");
   // R-HOME-24: a press that selects a card below the fold brings it into view.

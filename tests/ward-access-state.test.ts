@@ -395,7 +395,7 @@ describe("planned bookings for every desk that reads the bed forecast (Josh, 27 
 });
 
 describe("a community team's catchment clients", () => {
-  it("are sent as ward and dates only, with no leave, bed release or discharge history", () => {
+  it("are sent as dates only, with no leave, bed release or discharge history", () => {
     const client = state.admissions.find((admission) => {
       const patient = state.patients.find((candidate) => candidate.id === admission.patientId);
       return admission.leftAt === null && patient?.catchmentCommunityTeam;
@@ -413,6 +413,8 @@ describe("a community team's catchment clients", () => {
     };
     const scoped = scopeWardFlowState(world, team, options).state;
     expect(scoped.admissions.map((admission) => admission.id)).toContain(client.id);
+    // REG-174: no ward, and the copy still passes the browser's own check of what it was sent.
+    expect(scoped.admissions.find((admission) => admission.id === client.id)!.unitId).toBe("ward-withheld");
     expect(scoped.leaveBeds.map((bed) => bed.id)).not.toContain("LB-SCOPE-TEST");
     expect(scoped.bedReleases.map((bed) => bed.id)).not.toContain("BR-SCOPE-TEST");
     expect(Object.keys(scoped.dischargeRevisions)).not.toContain(client.id);

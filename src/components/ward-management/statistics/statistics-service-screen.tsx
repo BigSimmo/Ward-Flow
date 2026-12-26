@@ -1,5 +1,6 @@
 "use client";
 
+import { WARDS_DIFFER_NOTE } from "@/components/ward-management/statistics/ward-case-mix-note";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { LayoutList, MapPin } from "lucide-react";
@@ -859,6 +860,7 @@ function ServicePhone({
             ))}
           </PhoneList>
         )}
+        {wards.length > 0 ? <p className={phone.note}>{WARDS_DIFFER_NOTE}</p> : null}
       </PhoneGroup>
       <PhoneGroup title="ED movements" aside={`${edWaiting} open ED movements`}>
         {busiest.length === 0 ? (

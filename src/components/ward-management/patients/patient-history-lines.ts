@@ -3,15 +3,16 @@
  * line naming the desk that made it; this picks the person's: lines about their journeys, referrals
  * and stays. (Lines about the person record itself wait on a D-14 allowlist decision.) A desk other
  * than the coordinator sees accepted
- * lines only, with no before/after facts (`sharedHistoryLine`); refusals stay with the coordinator.
+ * lines only, with the dates, forms and chosen reasons it may read (`sharedHistoryLine`); refusals stay with the coordinator.
  * Pure.
  */
-import { sharedHistoryLine, type AuditEvent } from "@/components/ward-management/ward-audit";
+import { isHistoryLine, sharedHistoryLine, type AuditEvent } from "@/components/ward-management/ward-audit";
 import {
   historyActorLabel,
   historyLineWording,
   type HistoryPlaceNames,
 } from "@/components/ward-management/ward-history-lines";
+import { lineFactsOf } from "@/components/ward-management/ward-history-facts";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import type { WfTone } from "@/components/wf";
 
@@ -46,12 +47,12 @@ export function patientHistoryLines(input: PatientHistoryLineInput): PatientHist
   const lines: PatientHistoryLine[] = [];
   for (const event of input.events) {
     if (event.at === null || !aboutThisPerson(event, input)) continue;
-    const line = input.coordinator ? event : sharedHistoryLine(event);
+    const line = input.coordinator ? event : sharedHistoryLine(event, true);
     if (line === null) continue;
-    const facts = (line.details as { kind?: unknown; line?: unknown }).kind === "history-line" ? line.details : null;
+    const facts = lineFactsOf(line);
     const what = historyLineWording(
       line.action as WardFlowEvent["type"],
-      facts ? ((facts as { line: Parameters<typeof historyLineWording>[1] }).line ?? null) : null,
+      isHistoryLine(line) ? line.details.line : facts.length > 0 ? { facts } : null,
       input.places,
     );
     const refused = line.outcome === "accepted" ? "" : " (refused)";

@@ -167,6 +167,7 @@ export const INSTANT_FIELDS: ReadonlySet<string> = new Set([
   // that had moved — and "18h in department" beside "40m since referral" reads as a data
   // error, not a bug, to the person looking at it.
   "triagedAt",
+  "undoneAt",
   // 2026-09-07, with `Referral.inDepartmentAt`. Added because the guard refused the commit without
   // it — and the guard is right: an instant the model declares and this list omits stays on the OLD
   // anchor when the demo clock re-anchors, so one arrival time would disagree with every other

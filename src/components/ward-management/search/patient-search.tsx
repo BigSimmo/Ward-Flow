@@ -32,28 +32,8 @@ import {
   useMediaQuery,
 } from "@/components/wf";
 
-import { MOVEMENT_STAGES, ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
-import type { Movement, MovementStage } from "@/components/ward-management/ward-model";
-import {
-  isOpen,
-  searchMovements,
-  searchPatients,
-  type PatientSearchResult,
-  stageCopy,
-  type MovementSearchQuery,
-} from "@/components/ward-management/ward-derivations";
-import {
-  calendarDateOf,
-  formatInstant,
-  formatInstantWithDay,
-  formatSheetMoment,
-} from "@/components/ward-management/ward-clock";
-import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
-import {
-  currentLegalPosition,
-  FORM_RECORDED_ENDED,
-  legalFormNowWords,
-} from "@/components/ward-management/ward-legal-form-progression";
+import { searchPatients } from "@/components/ward-management/ward-derivations";
+import { formatInstant, formatSheetMoment } from "@/components/ward-management/ward-clock";
 import {
   useDueSoonThresholds,
   useWardFlowClock,
@@ -63,38 +43,20 @@ import {
   findPatients,
   foldPatientSearchHaystack,
   foldPatientSearchText,
-  patientAgeYears,
-  type Patient,
 } from "@/components/ward-management/ward-patients";
+import { readPatientQuery } from "@/components/ward-management/ward-patient-query";
 import { WARD_ADD_PERSON_HREF } from "@/components/ward-management/ward-nav";
-import { compareFormalNames } from "@/components/ward-management/ward-name-collation";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { accessPlaceLabel } from "@/components/ward-management/shell/ward-access-labels";
 import titles from "@/components/ward-management/page-top-title.module.css";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
-import { allEmergencyDepartments } from "@/components/ward-management/ward-sites";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
-import { edById } from "@/components/ward-management/ward-sites";
-import { LONG_WAIT_MINUTES, LONG_WAIT_TEXT } from "@/components/ward-management/ward-operational-defaults";
 
+import { CensusBedNote, findBedOccupants } from "./bed-occupants";
 import { recordSearch, type AccessEntry } from "./access-record";
 import { handOffTypedPatientQuery, isNewTabClick, takeHandedOffPatientSearchText } from "./patient-query-handoff";
 import { refusalFor } from "./search-refusals";
-import { movementOriginService, movementSearchState, referralOriginService } from "./search-operational-state";
-import {
-  LEGAL_FILTER_OPTIONS,
-  QUICK_CHIPS,
-  type PresenceFilter,
-  matchesPresence,
-  matchesService,
-  matchesSetting,
-  matchesLegal,
-  matchesWait,
-  isQuickChipQuery,
-  matchesQuickChip,
-} from "./search-filters";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 
 import {
@@ -124,7 +86,6 @@ import { ShiftSummary } from "./census-shift-summary";
 import styles from "./search.module.css";
 import cs from "./census.module.css";
 import ct from "./census-top.module.css";
-import { isCommunityReferral } from "./community-referral";
 import {
   censusSections,
   countPatientStates,
@@ -135,20 +96,10 @@ import {
 import { EdPlacementPrintSheet } from "./census-print";
 import { usePrinting, usePrintScope } from "@/components/ward-management/use-printing";
 import { patientPrintChoices } from "@/components/ward-management/ward-list-print-menu";
-import {
-  LONG_WAIT_HOURS,
-  SHORT_WAIT_HOURS,
-  countGroups,
-  getPatientPresence,
-  highlightTest,
-  matchesTier,
-  resultId,
-  waitedHours,
-} from "./patient-search-model";
+import { countGroups, highlightTest, resultId } from "./patient-search-model";
 import { ResultsSection } from "./patient-search-sections";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { rememberReturnRow, rowWithAttribute, useReturnedView, useReturnToPlace } from "../use-return-to-place";
-import { aboriginalOrTorresStraitIslanderIdentityLabel } from "@/components/ward-management/ward-patient-aboriginal-status";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 
 // Moved to `patient-search-sections.tsx`; re-exported so existing importers keep working.
@@ -161,15 +112,6 @@ const PATIENTS_ROUTE = "/bedchart/search";
  */
 type PatientsPlace = {
   censusScroll?: { top: number; left: number };
-  stage: MovementStage | "";
-  edId: string;
-  presenceFilter: PresenceFilter;
-  activeKpiFacet: KpiFacet;
-  serviceFilter: string;
-  settingFilter: string;
-  legalFilter: string;
-  waitFilter: string;
-  tierFilter: string;
   highlight: CensusHighlight | null;
   censusSort: CensusSort;
   tab: "now" | "history";
@@ -178,63 +120,6 @@ type PatientsPlace = {
 };
 /** The census row: a table row on desktop and tablet, the row's own button on a phone. */
 const censusRow = (id: string) => rowWithAttribute("data-id", id);
-
-const stageIsSearchable = (stage: MovementStage) => isOpen({ stage, closure: undefined } as Movement);
-const SELECTABLE_STAGES = MOVEMENT_STAGES.filter(stageIsSearchable);
-
-type KpiFacet = "all" | "live" | "unplaced" | "notin" | "breaches";
-
-function originDepartmentText(movement: Movement): string {
-  const originEd = edById(movement.originEdId);
-  return movementOriginLabel(movement, originEd && `${originEd.name} (${originEd.siteCode})`);
-}
-
-const NO_CLINICAL_NOTE = "No clinical note is recorded in BedChart.";
-
-/** Whole years from the recorded date of birth, or `null` when there is none to read. */
-function recordedAge(patient: Patient | undefined, today: Date): number | null {
-  if (!patient) return null;
-  const years = patientAgeYears(patient, today);
-  return Number.isFinite(years) && years >= 0 ? years : null;
-}
-
-interface UnifiedCaseloadPatient {
-  id: string;
-  urm: string;
-  name: string;
-  /** Whole years from the recorded date of birth; `null` when the record holds none. */
-  age: number | null;
-  /** The recorded sex (or gender); `null` when the record holds neither. */
-  sex: string | null;
-  /** The recorded community team; `null` when none is recorded. */
-  communityTeam: string | null;
-  indigenous: boolean;
-  origin: string;
-  setting: string;
-  service: string;
-  legalStatus: string;
-  legalExpires: string;
-  urgency: string;
-  waitHours: number;
-  openedAt: string;
-  destination: string | null;
-  destinationName: string;
-  holdStatus: string;
-  stage: string;
-  transportNeeded: boolean;
-  transportStatus: string;
-  presence: "live" | "community" | "scheduled" | "past";
-  presenceLabel: string;
-  presenceDetail: string;
-  clinicalNote: string;
-  /** The person's record id when the subject resolves to one, for "Open patient". */
-  personRecordId: string | null;
-  /** When the movement opened or the referral was raised, in ward minutes. */
-  openedAtInstant: number;
-  /** The recorded legal due time, in ward minutes, for the "Form ending" sort. */
-  legalDueAt: number | null;
-  originalSubject: PatientSearchResult | { kind: "person"; patient: Patient };
-}
 
 export function PatientSearchPage({
   pageSwitch,
@@ -274,23 +159,12 @@ export function PatientSearchPage({
   // Search audit, 8 Nov 2026: the census, its stage counts and the people list re-scan every record
   // per keystroke, so they read a deferred copy and the field itself never waits on them.
   // Audit three #62: a date of birth is typed into the same box; the rest of the words are the name.
-  const typedSplit = splitTypedDob(typedText);
+  const typedSplit = splitTypedDob(readPatientQuery(typedText));
   const text = useDeferredValue(typedSplit.rest);
   const dob = typedSplit.dob ?? "";
   const dobOn = typedSplit.dob !== null;
   // Return to your place (usability item 3, 24 Oct 2026): null unless Back brought us here.
   const returned = useReturnedView<PatientsPlace>(PATIENTS_ROUTE);
-  const [stage, setStage] = useState<MovementStage | "">(returned?.stage ?? "");
-  const [edId, setEdId] = useState(returned?.edId ?? "");
-  const [presenceFilter, setPresenceFilter] = useState<PresenceFilter>(returned?.presenceFilter ?? "all");
-  const [activeKpiFacet, setActiveKpiFacet] = useState<KpiFacet>(returned?.activeKpiFacet ?? "all");
-  const [serviceFilter, setServiceFilter] = useState<string>(returned?.serviceFilter ?? "all");
-  const [settingFilter, setSettingFilter] = useState<string>(returned?.settingFilter ?? "all");
-  const [legalFilter, setLegalFilter] = useState<string>(returned?.legalFilter ?? "all");
-  const [waitFilter, setWaitFilter] = useState<string>(returned?.waitFilter ?? "all");
-  const [tierFilter, setTierFilter] = useState<string>(returned?.tierFilter ?? "all");
-  // The legacy list's order. The census sorts itself (`censusSort`); this keeps the inert record list stable.
-  const sortBy = "wait-desc" as "wait-desc" | "tier-asc" | "form-asc" | "name-asc" | "urm-asc" | "opened-desc";
   const [requestedSelectedId, setSelectedId] = useState<string | null>(null);
   const [copyNote, setCopyNote] = useState<string | null>(null);
   const [accessRecord, setAccessRecord] = useState<AccessEntry[]>([]);
@@ -316,24 +190,7 @@ export function PatientSearchPage({
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [flashKey, setFlashKey] = useState<string | null>(null);
   // Identity remains in this mounted component only; return memory holds numeric offsets.
-  const censusScrollIdentity = JSON.stringify([
-    text,
-    dobOn,
-    dob,
-    stage,
-    edId,
-    presenceFilter,
-    activeKpiFacet,
-    serviceFilter,
-    settingFilter,
-    legalFilter,
-    waitFilter,
-    tierFilter,
-    highlight,
-    censusSort,
-    tab,
-    patientState,
-  ]);
+  const censusScrollIdentity = JSON.stringify([text, dobOn, dob, highlight, censusSort, tab, patientState]);
   const censusScroll = useRef<CensusScrollPosition>({
     identity: censusScrollIdentity,
     top: returned?.censusScroll?.top ?? 0,
@@ -349,15 +206,6 @@ export function PatientSearchPage({
       censusScroll.current = { identity: censusScrollIdentity, top: 0, left: 0 };
   }, [censusScrollIdentity]);
   const currentPlace: PatientsPlace = {
-    stage,
-    edId,
-    presenceFilter,
-    activeKpiFacet,
-    serviceFilter,
-    settingFilter,
-    legalFilter,
-    waitFilter,
-    tierFilter,
     highlight,
     censusSort,
     tab,
@@ -394,17 +242,6 @@ export function PatientSearchPage({
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
   }, [detailsOpen]);
 
-  const query: MovementSearchQuery = useMemo(
-    () => ({
-      text,
-      stage: stage === "" ? undefined : stage,
-      edId: edId === "" ? undefined : edId,
-    }),
-    [text, stage, edId],
-  );
-
-  const isChip = isQuickChipQuery(text);
-
   /*
    * Each row's person, as the table shows them: display name and record number. The engine's own
    * text match reads the record's id, department, ward, stage and owner, none of which holds the
@@ -412,31 +249,20 @@ export function PatientSearchPage({
    */
   const { subjectWords, subjectPerson } = useMemo(() => {
     const words = new Map<string, string>();
-    const persons = new Map<string, string>();
+    const person = new Map<string, string>();
     const context = { patients, referrals, movements };
     for (const movement of movements) {
       const info = resolveSubjectPatient(movement, context);
+      if (info.patient) person.set(movement.id, info.patient.id);
       words.set(movement.id, foldPatientSearchHaystack(`${info.displayName} ${info.formalName} ${info.umrn}`));
-      if (info.patient) persons.set(movement.id, info.patient.id);
     }
     for (const referral of referrals) {
       const info = resolveSubjectPatient(referral, context);
+      if (info.patient) person.set(referral.id, info.patient.id);
       words.set(referral.id, foldPatientSearchHaystack(`${info.displayName} ${info.formalName} ${info.umrn}`));
-      if (info.patient) persons.set(referral.id, info.patient.id);
     }
-    return { subjectWords: words, subjectPerson: persons };
+    return { subjectWords: words, subjectPerson: person };
   }, [patients, referrals, movements]);
-
-  // R2-30-3: the one person match the header search uses (record numbers and dates of birth however
-  // they are typed), so a person's open movement or referral is found here whenever it is found there.
-  const matchedPeople = useMemo(
-    () => (isChip ? [] : findPatients(patients, text, { movements, referrals, units })),
-    [isChip, patients, text, movements, referrals, units],
-  );
-  const matchesPerson = useMemo(() => {
-    const ids = new Set<string>(matchedPeople.map((person) => person.id));
-    return (recordId: string) => ids.has(subjectPerson.get(recordId) ?? "");
-  }, [matchedPeople, subjectPerson]);
 
   const census = useMemo(
     () =>
@@ -456,350 +282,65 @@ export function PatientSearchPage({
     [movements, referrals, units, patients, admissions, plannedAdmissions, now, dayZero, thresholds, printing],
   );
 
-  const baseResults = useMemo(() => {
-    const needle = foldPatientSearchText(text);
-    if (isChip || needle === "") return searchPatients(movements, referrals, units, { ...query, text: "" });
-    const byRecord = new Set(searchPatients(movements, referrals, units, query).map(resultId));
-    return searchPatients(movements, referrals, units, { ...query, text: "" }).filter(
-      (result) =>
-        byRecord.has(resultId(result)) ||
-        (subjectWords.get(resultId(result)) ?? "").includes(needle) ||
-        matchesPerson(resultId(result)) ||
-        (needle.length >= 2 &&
-          census.rows.some((row) => row.key === resultId(result) && row.placeText.includes(needle))),
-    );
-  }, [movements, referrals, units, query, isChip, text, subjectWords, matchesPerson, census]);
-
-  const results = useMemo(() => {
-    return baseResults.filter((result) => {
-      if (isChip && !matchesQuickChip(result, text, now)) return false;
-
-      if (activeKpiFacet === "live") {
-        if (result.kind === "movement" && !isOpen(result.movement)) return false;
-        if (result.kind === "referral") {
-          const isComm = isCommunityReferral(result.referral);
-          if (isComm) return false;
-        }
-      }
-      if (activeKpiFacet === "unplaced") {
-        if (result.kind === "movement" && (result.movement.acceptedUnitId || !isOpen(result.movement))) return false;
-        if (result.kind === "referral" && result.referral.destinations.some((d) => d.acceptedUnitId)) return false;
-      }
-      if (activeKpiFacet === "notin") {
-        if (result.kind === "movement") return false;
-        if (result.kind === "referral") {
-          const isComm = isCommunityReferral(result.referral);
-          if (!isComm) return false;
-        }
-      }
-      if (activeKpiFacet === "breaches") {
-        if (result.kind === "movement" && waitedHours(result.movement, now) * 60 < LONG_WAIT_MINUTES) return false;
-        if (result.kind === "referral") return false;
-      }
-
-      if (presenceFilter !== "all" && !matchesPresence(result, presenceFilter)) return false;
-      if (serviceFilter !== "all" && !matchesService(result, serviceFilter)) return false;
-      if (settingFilter !== "all" && !matchesSetting(result, settingFilter, admissions)) return false;
-      if (legalFilter !== "all" && !matchesLegal(result, legalFilter)) return false;
-      if (waitFilter !== "all" && !matchesWait(result, waitFilter, now)) return false;
-      if (tierFilter !== "all" && !matchesTier(result, tierFilter)) return false;
-      return true;
-    });
-  }, [
-    baseResults,
-    isChip,
-    text,
-    activeKpiFacet,
-    presenceFilter,
-    serviceFilter,
-    settingFilter,
-    legalFilter,
-    waitFilter,
-    tierFilter,
-    now,
-    admissions,
-  ]);
-
   const refusal = useMemo(() => refusalFor(text), [text]);
 
-  const people = useMemo(() => {
-    if (isChip) {
-      const allPeople = findPatients(patients, "", { movements, referrals, units });
-      if (text === "On this board") {
-        return allPeople.filter((p) => getPatientPresence(p, referrals, movements).key === "live");
-      }
-      if (text === "Not in Hospital") {
-        return allPeople.filter((p) => {
-          const key = getPatientPresence(p, referrals, movements).key;
-          return key === "community" || key === "scheduled";
-        });
-      }
-      if (text === "Past Patient") {
-        return allPeople.filter((p) => getPatientPresence(p, referrals, movements).key === "past");
-      }
-      if (text === "Form 1A") {
-        return allPeople.filter((p) => p.legalStatus === "Form 1A");
-      }
-      return allPeople;
-    }
-    return matchedPeople;
-  }, [patients, text, isChip, referrals, movements, units, matchedPeople]);
+  const needle = foldPatientSearchText(text);
+  const peopleIds = useMemo(
+    () => new Set<string>(findPatients(patients, text).map((person) => person.id)),
+    [patients, text],
+  );
+  // A numbered bed ("4B bed 4", or "bed 4" on a ward desk) lists who is in that bed, on the wards
+  // this desk may open, and never people who only match those words elsewhere (card 27, 26 Dec 2026).
+  const bedAnswer = useMemo(
+    () =>
+      findBedOccupants(
+        text,
+        registerAccess,
+        units,
+        admissions,
+        census.rows,
+        (stay) => resolveSubjectPatient(stay, { patients, referrals, movements }).patient?.id,
+      ),
+    [text, registerAccess, units, admissions, census, patients, referrals, movements],
+  );
 
-  // ═══ UNIFIED CASELOAD DATA PIPELINE (100% RECONCILED) ═══
-  const unifiedCaseload: UnifiedCaseloadPatient[] = useMemo(() => {
-    const list: UnifiedCaseloadPatient[] = [];
-
-    for (const r of results) {
-      if (r.kind === "movement") {
-        const m = r.movement;
-        const info = resolveSubjectPatient(m, { patients, referrals, movements });
-        const waitH = waitedHours(m, now);
-        const originText = originDepartmentText(m);
-        const operational = movementSearchState(m, admissions);
-        const destUnit = m.acceptedUnitId ? units.find((u) => u.id === m.acceptedUnitId) : null;
-        const destName = destUnit ? destUnit.name : "No ward yet";
-        const svc = movementOriginService(m);
-
-        // The movement's own legal record and urgency. A table keyed by movement id and a default
-        // of "Voluntary" used to stand in here, and an age of 38 and a sex of "Male" filled any gap
-        // (25 September 2026 audit, A5).
-        // 1.1 (K1): the one current legal position, "Form 3B ended" once a person records the end.
-        const legalPosition = currentLegalPosition(m);
-        const legal = legalFormNowWords(m) ?? m.legalStatus;
-        const urgency = `Tier ${m.urgency}`;
-        const patientAge = recordedAge(info.patient, calendarDateOf(now, dayZero));
-
-        const movementDueAt = legalPosition.dueAt;
-        let legalExpires = "Voluntary status";
-        if (legal !== "Voluntary") {
-          if (legalPosition.ended) {
-            legalExpires = FORM_RECORDED_ENDED;
-          } else if (movementDueAt !== undefined) {
-            // Legal times only as typed (31 Oct 2026): never a running "1h 15m overdue".
-            legalExpires = typedTimeLine(movementDueAt, now, dayZero);
-          } else {
-            legalExpires = "No end time recorded";
-          }
-        }
-
-        list.push({
-          id: m.id,
-          urm: info.umrn,
-          name: info.formalName,
-          age: patientAge,
-          sex: info.patient?.sex ?? info.patient?.gender ?? null,
-          communityTeam: info.patient?.catchmentCommunityTeam ?? null,
-          indigenous:
-            aboriginalOrTorresStraitIslanderIdentityLabel(info.patient?.aboriginalOrTorresStraitIslanderStatus) !==
-            undefined,
-          origin: originText,
-          setting: operational.setting,
-          service: svc,
-          legalStatus: legal,
-          legalExpires,
-          urgency,
-          waitHours: waitH,
-          openedAt: formatInstantWithDay(m.openedAt, now),
-          destination: m.acceptedUnitId ?? null,
-          destinationName: destName,
-          holdStatus: operational.holdStatus,
-          stage: stageCopy[m.stage].label,
-          transportNeeded: Boolean(m.transport),
-          transportStatus: operational.transportStatus,
-          presence: "live",
-          presenceLabel: "On this board",
-          presenceDetail: `${operational.setting === "transit" ? "Collected from" : "Origin"} ${originText} · ${operational.holdStatus}`,
-          clinicalNote: NO_CLINICAL_NOTE,
-          personRecordId: info.patient?.id ?? null,
-          openedAtInstant: m.openedAt,
-          legalDueAt: legalPosition.dueAt ?? null,
-          originalSubject: { kind: "movement", movement: m },
-        });
-      } else if (r.kind === "referral") {
-        const ref = r.referral;
-        const info = resolveSubjectPatient(ref, { patients, referrals, movements });
-        const isComm = isCommunityReferral(ref);
-        const acceptedDest = ref.destinations.find((d) => d.acceptedUnitId);
-        const destUnit = acceptedDest ? units.find((u) => u.id === acceptedDest.acceptedUnitId) : null;
-        const waitH = Math.max(0, (now - ref.raisedAt) / 60);
-        const svc = referralOriginService(ref.originSiteCode);
-
-        const patientAge = recordedAge(info.patient, calendarDateOf(now, dayZero));
-
-        // A referral carries no legal status or form; "Voluntary" used to be assumed for a community
-        // one.
-        const refLegal = "Not recorded";
-        const refLegalExpires = "No end time recorded";
-
-        list.push({
-          id: ref.id,
-          urm: info.umrn,
-          name: info.formalName,
-          age: patientAge,
-          sex: info.patient?.sex ?? info.patient?.gender ?? null,
-          communityTeam: info.patient?.catchmentCommunityTeam ?? null,
-          indigenous:
-            aboriginalOrTorresStraitIslanderIdentityLabel(info.patient?.aboriginalOrTorresStraitIslanderStatus) !==
-            undefined,
-          origin:
-            ref.originSiteCode === undefined
-              ? ORIGIN_NOT_RECORDED
-              : `${ref.originSiteCode} ${isComm ? "Community" : "ED"}`,
-          setting: isComm ? "community" : "ed",
-          service: svc,
-          legalStatus: refLegal,
-          legalExpires: refLegalExpires,
-          urgency: `Tier ${ref.urgency}`,
-          waitHours: waitH,
-          openedAt: formatInstantWithDay(ref.raisedAt, now),
-          destination: acceptedDest?.acceptedUnitId ?? null,
-          destinationName: destUnit ? destUnit.name : "No ward yet",
-          holdStatus: isComm ? "Community management" : "Unplaced",
-          stage: "Referred",
-          transportNeeded: !isComm,
-          transportStatus: isComm ? "Not required" : "Pending allocation",
-          presence: isComm ? "community" : "live",
-          presenceLabel: isComm ? "Not in Hospital" : "On this board",
-          presenceDetail: isComm
-            ? `Active Community Referral · ${ref.originSiteCode ?? ORIGIN_NOT_RECORDED}`
-            : `Queued Referral · ${ref.originSiteCode === undefined ? ORIGIN_NOT_RECORDED : `${ref.originSiteCode} ED`}`,
-          clinicalNote: NO_CLINICAL_NOTE,
-          personRecordId: info.patient?.id ?? null,
-          openedAtInstant: ref.raisedAt,
-          legalDueAt: null,
-          originalSubject: { kind: "referral", referral: ref },
-        });
-      }
-    }
-
-    // Sort according to current sortBy
-    return [...list].sort((a, b) => {
-      if (sortBy === "wait-desc") return b.waitHours - a.waitHours;
-      if (sortBy === "tier-asc") {
-        const rank: Record<string, number> = { "Tier 1": 1, "Tier 2": 2, "Tier 3": 3, Discharged: 4 };
-        return (rank[a.urgency] ?? 99) - (rank[b.urgency] ?? 99);
-      }
-      if (sortBy === "form-asc") {
-        // Recorded legal due times first, soonest first; rows without one keep the wait order.
-        if (a.legalDueAt === null && b.legalDueAt === null) return b.waitHours - a.waitHours;
-        if (a.legalDueAt === null) return 1;
-        if (b.legalDueAt === null) return -1;
-        return a.legalDueAt - b.legalDueAt;
-      }
-      if (sortBy === "name-asc") return compareFormalNames(a.name, b.name);
-      if (sortBy === "urm-asc") return a.urm.localeCompare(b.urm);
-      if (sortBy === "opened-desc") return b.id.localeCompare(a.id);
-      return 0;
-    });
-  }, [results, patients, referrals, movements, units, admissions, now, dayZero, sortBy]);
-
-  // KPI Metrics Calculation
-  const yieldMetrics = useMemo(() => {
-    const total = unifiedCaseload.length;
-    const live = unifiedCaseload.filter((p) => p.presence === "live").length;
-    const unplaced = unifiedCaseload.filter((p) => p.destinationName === "No ward yet" && p.presence === "live").length;
-    const notIn = unifiedCaseload.filter((p) => p.presence === "community" || p.presence === "scheduled").length;
-    const past = unifiedCaseload.filter((p) => p.presence === "past").length;
-    const breaches = unifiedCaseload.filter((p) => p.waitHours * 60 >= LONG_WAIT_MINUTES).length;
-    const holds = unifiedCaseload.filter((p) => p.holdStatus === "Bed pulled").length;
-    const transit = unifiedCaseload.filter((p) => p.setting === "transit").length;
-    return { total, live, unplaced, notIn, past, breaches, holds, transit };
-  }, [unifiedCaseload]);
-
-  const activeFilterCount = useMemo(() => {
-    let count = 0;
-    if (text) count++;
-    if (stage !== "") count++;
-    if (edId !== "") count++;
-    if (presenceFilter !== "all") count++;
-    if (activeKpiFacet !== "all") count++;
-    if (serviceFilter !== "all") count++;
-    if (settingFilter !== "all") count++;
-    if (legalFilter !== "all") count++;
-    if (waitFilter !== "all") count++;
-    if (tierFilter !== "all") count++;
-    if (dobOn && parseDob(dob) !== null) count++;
-    return count;
-  }, [
-    text,
-    stage,
-    edId,
-    presenceFilter,
-    activeKpiFacet,
-    serviceFilter,
-    settingFilter,
-    legalFilter,
-    waitFilter,
-    tierFilter,
-    dobOn,
-    dob,
-  ]);
+  // The open movements and waiting referrals a typed name, UMRN or place finds.
+  const caseIds = useMemo(() => {
+    const everyone = searchPatients(movements, referrals, units, { text: "" });
+    if (needle === "") return new Set(everyone.map(resultId));
+    const byRecord = new Set(searchPatients(movements, referrals, units, { text }).map(resultId));
+    const byPlace = new Set(
+      needle.length >= 2 ? census.rows.filter((row) => row.placeText.includes(needle)).map((row) => row.key) : [],
+    );
+    return new Set(
+      everyone
+        .map(resultId)
+        .filter(
+          (id) =>
+            byRecord.has(id) ||
+            byPlace.has(id) ||
+            (subjectWords.get(id) ?? "").includes(needle) ||
+            peopleIds.has(subjectPerson.get(id) ?? ""),
+        ),
+    );
+  }, [movements, referrals, units, text, needle, subjectWords, subjectPerson, peopleIds, census]);
 
   const resetAllFilters = () => {
     setText("");
-    setStage("");
-    setEdId("");
-    setServiceFilter("all");
-    setSettingFilter("all");
-    setLegalFilter("all");
-    setWaitFilter("all");
-    setTierFilter("all");
-    setPresenceFilter("all");
-    setActiveKpiFacet("all");
     setPatientState("all");
   };
 
-  // The counts beside each stage and department match the same way the table does, name included.
-  const { stageCounts, allStagesCount, departmentCounts, allDepartmentsCount } = useMemo(() => {
-    const needle = isChip ? "" : foldPatientSearchText(text);
-    const countMovements = (stage?: MovementStage, edId?: string) => {
-      const byRecord = new Set(searchMovements(movements, units, { text, stage, edId }).map((m) => m.id));
-      return searchMovements(movements, units, { text: "", stage, edId }).filter(
-        (m) =>
-          text.trim() === "" ||
-          byRecord.has(m.id) ||
-          matchesPerson(m.id) ||
-          (needle !== "" && (subjectWords.get(m.id) ?? "").includes(needle)),
-      ).length;
-    };
-    return {
-      stageCounts: new Map<MovementStage, number>(
-        SELECTABLE_STAGES.map((candidate) => [candidate, countMovements(candidate, query.edId)]),
-      ),
-      allStagesCount: countMovements(undefined, query.edId),
-      departmentCounts: new Map<string, number>(
-        allEmergencyDepartments().map((ed) => [ed.id, countMovements(query.stage, ed.id)]),
-      ),
-      allDepartmentsCount: countMovements(query.stage, undefined),
-    };
-  }, [movements, units, text, isChip, subjectWords, matchesPerson, query.stage, query.edId]);
-
   // ═══ THE CENSUS (Josh's pick, 9 Oct 2026: direction A with search bar 1) ═══
-  // Every person the app holds, grouped by where they are now. The movement and referral rows are
-  // the same records as `unifiedCaseload` above, so every search and filter that narrows that list
-  // narrows these rows the same way; the bed and record rows answer the typed name or UMRN.
+  // Every person the app holds, grouped by where they are now. The movement and referral rows answer
+  // through `caseIds`; the bed and record rows answer the typed name, UMRN or place.
   const isPhone = usePhoneLayout();
-  const needle = isChip ? "" : foldPatientSearchText(text);
   const dobIso = dobOn ? parseDob(dob) : null;
   const searching = needle !== "" || dobIso !== null;
-  // Ward and person rows carry no stage, department, service, legal, wait or tier, so those filters
-  // leave them out; a setting or presence filter keeps the ward rows it names.
-  const legacyNarrowing =
-    isChip ||
-    stage !== "" ||
-    edId !== "" ||
-    activeKpiFacet !== "all" ||
-    serviceFilter !== "all" ||
-    legalFilter !== "all" ||
-    waitFilter !== "all" ||
-    tierFilter !== "all";
-
-  const caseIds = useMemo(() => new Set(unifiedCaseload.map((row) => row.id)), [unifiedCaseload]);
-  const peopleIds = useMemo(() => new Set<string>(people.map((person) => person.id)), [people]);
   const visibleRows = useMemo(() => {
     const lifted = highlightTest(highlight);
     return sortCensusRows(
-      (refusal ? [] : census.rows).filter((row) => {
+      (refusal ? [] : (bedAnswer?.rows ?? census.rows)).filter((row) => {
+        if (bedAnswer) return dobIso === null || (row.dob ?? "").startsWith(dobIso);
         // A referral with a bed found has left the legacy record search (it only holds queued
         // referrals) but stays in the census, so it is filtered like a ward or person row instead of
         // dropped: dropping it made the list read "Bed found 31" under a hero "41" (device audit
@@ -808,40 +349,20 @@ export function PatientSearchPage({
         if ((row.kind === "movement" || row.kind === "referral") && !foundReferral) {
           // A place shown in the census also finds the case, not only the legacy record search.
           if (!caseIds.has(row.key)) return false;
-        } else {
-          if (legacyNarrowing) return false;
-          const onWard = row.kind === "admission" && row.group === "ward";
-          if (settingFilter === "inpatient" && !(onWard && !row.awayAtEd)) return false;
-          if (settingFilter === "ed" && !(onWard && row.awayAtEd)) return false;
-          if (settingFilter !== "all" && settingFilter !== "inpatient" && settingFilter !== "ed") return false;
-          if (presenceFilter !== "all" && !(presenceFilter === "live" && onWard)) return false;
-          if (
-            needle !== "" &&
-            !row.searchText.includes(needle) &&
-            !(row.patientRecordId !== null && peopleIds.has(row.patientRecordId)) &&
-            !(needle.length >= 2 && row.placeText.includes(needle))
-          ) {
-            return false;
-          }
+        } else if (
+          needle !== "" &&
+          !row.searchText.includes(needle) &&
+          !(row.patientRecordId !== null && peopleIds.has(row.patientRecordId)) &&
+          !(needle.length >= 2 && row.placeText.includes(needle))
+        ) {
+          return false;
         }
         return dobIso === null || (row.dob ?? "").startsWith(dobIso);
       }),
       censusSort,
       lifted,
     );
-  }, [
-    census,
-    refusal,
-    caseIds,
-    peopleIds,
-    legacyNarrowing,
-    settingFilter,
-    presenceFilter,
-    needle,
-    dobIso,
-    censusSort,
-    highlight,
-  ]);
+  }, [census, refusal, caseIds, peopleIds, bedAnswer, needle, dobIso, censusSort, highlight]);
 
   const stateCounts = countPatientStates(visibleRows);
   const stateRows =
@@ -875,8 +396,7 @@ export function PatientSearchPage({
   const groupMatches = countGroups(visibleRows);
   const liveCount = census.rows.length - groupTotals.off;
   // shell-16: the highlight chips count what the search and filters leave, as the tiles do.
-  const countedRows =
-    searching || legacyNarrowing || settingFilter !== "all" || presenceFilter !== "all" ? visibleRows : census.rows;
+  const countedRows = searching ? visibleRows : census.rows;
   const highlightCounts = Object.fromEntries(
     CENSUS_HIGHLIGHTS.map((chip) => [chip.id, countedRows.filter(chip.test).length]),
   ) as Record<CensusHighlight, number>;
@@ -960,8 +480,7 @@ export function PatientSearchPage({
 
   // Export (feature 44): the rows on screen, never names; the builder loads on the click.
   const exportList = async () => {
-    const narrowed =
-      searching || legacyNarrowing || [settingFilter, presenceFilter, patientState].some((v) => v !== "all");
+    const narrowed = searching || patientState !== "all";
     (await import("./census-export")).downloadPatientList(
       stateRows,
       { wardName: (unitId) => units.find((unit) => unit.id === unitId)?.name ?? unitId },
@@ -1085,17 +604,12 @@ export function PatientSearchPage({
     <CensusEmpty
       query={`${text} ${dobOn ? dob : ""}`.trim()}
       onReset={resetAllFilters}
-      nothingHeld={
-        census.rows.length === 0 &&
-        !searching &&
-        !legacyNarrowing &&
-        settingFilter === "all" &&
-        presenceFilter === "all"
-      }
+      nothingHeld={census.rows.length === 0 && !searching}
       addHref={canAddPatient ? WARD_ADD_PERSON_HREF : undefined}
       onAdd={addPatientClick}
     />
   );
+  const bedNote = !refusal && bedAnswer ? <CensusBedNote answer={bedAnswer} /> : null;
   const refusalNotice = refusal ? (
     <p className={cs.notice} role="status" aria-live="polite" data-testid="ward-patient-search-refusal">
       {refusal.sentence}
@@ -1189,179 +703,10 @@ export function PatientSearchPage({
           </Hero>
           {stateTabs}
 
-          {/* The counts and filters below the bar that tests and assistive tech read directly. Out of the
-              Tab order (11 Oct 2026), so keyboard focus never lands on a control nobody can see. */}
-          <div className="sr-only" data-testid="ward-patient-search-yield-strip">
-            <span data-testid="ward-patient-search-yield-total">{yieldMetrics.total}</span>
-            <span data-testid="ward-patient-search-yield-holds">{yieldMetrics.live}</span>
-            <span data-testid="ward-patient-search-yield-transit">{yieldMetrics.transit}</span>
-            <span data-testid="ward-patient-search-yield-unplaced">{yieldMetrics.unplaced}</span>
-            <span id="kpi-breaches">
-              Waiting {LONG_WAIT_TEXT}
-              <span data-testid="ward-patient-search-yield-breaches">{yieldMetrics.breaches}</span>
-              Your default
-            </span>
-
-            <div role="group" aria-label="Quick queries">
-              {QUICK_CHIPS.map((chip) => {
-                const isActive = typedText === chip.query;
-                return (
-                  <button
-                    tabIndex={-1}
-                    key={chip.label}
-                    type="button"
-                    data-chip={chip.query}
-                    onClick={() => setText(isActive ? "" : chip.query)}
-                  >
-                    {chip.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <label htmlFor="ward-patient-search-wait">Wait band</label>
-            <select
-              tabIndex={-1}
-              id="ward-patient-search-wait"
-              value={waitFilter}
-              onChange={(e) => setWaitFilter(e.target.value)}
-              aria-label="Wait band"
-            >
-              <option value="all">Wait: Any ({unifiedCaseload.length})</option>
-              <option value="under6">
-                Under {SHORT_WAIT_HOURS} hours (
-                {unifiedCaseload.filter((p) => p.waitHours < SHORT_WAIT_HOURS && p.waitHours > 0).length})
-              </option>
-              <option value="6to24">
-                {SHORT_WAIT_HOURS} to {LONG_WAIT_HOURS} hours (
-                {unifiedCaseload.filter((p) => p.waitHours >= SHORT_WAIT_HOURS && p.waitHours < LONG_WAIT_HOURS).length}
-                )
-              </option>
-              <option value="over24">
-                Over {LONG_WAIT_HOURS} hours ({unifiedCaseload.filter((p) => p.waitHours >= LONG_WAIT_HOURS).length})
-              </option>
-            </select>
-
-            <label htmlFor="ward-patient-search-presence">Presence</label>
-            <select
-              tabIndex={-1}
-              id="ward-patient-search-presence"
-              value={presenceFilter}
-              onChange={(e) => setPresenceFilter(e.target.value as PresenceFilter)}
-              aria-label="Presence"
-            >
-              <option value="all">All</option>
-              <option value="live">Live</option>
-              <option value="community">Community</option>
-              <option value="scheduled">Scheduled</option>
-              <option value="past">Past</option>
-            </select>
-
-            <label htmlFor="ward-patient-search-stage">Stage</label>
-            <select
-              tabIndex={-1}
-              id="ward-patient-search-stage"
-              value={stage}
-              aria-label="Stage"
-              onChange={(e) => setStage(e.target.value as MovementStage | "")}
-            >
-              <option value="">Stage: All ({allStagesCount})</option>
-              {SELECTABLE_STAGES.map((v) => (
-                <option key={v} value={v}>
-                  {stageCopy[v].shortLabel} ({stageCounts.get(v) ?? 0})
-                </option>
-              ))}
-            </select>
-
-            <label htmlFor="ward-patient-search-department">Department</label>
-            <select
-              tabIndex={-1}
-              id="ward-patient-search-department"
-              value={edId}
-              aria-label="Department"
-              onChange={(e) => setEdId(e.target.value)}
-            >
-              <option value="">Department: All ({allDepartmentsCount})</option>
-              {allEmergencyDepartments().map((ed) => (
-                <option key={ed.id} value={ed.id}>
-                  {ed.siteCode} — {ed.name} ({departmentCounts.get(ed.id) ?? 0})
-                </option>
-              ))}
-            </select>
-
-            <label htmlFor="ward-patient-search-setting">Setting</label>
-            <select
-              tabIndex={-1}
-              id="ward-patient-search-setting"
-              value={settingFilter}
-              onChange={(e) => setSettingFilter(e.target.value)}
-              aria-label="Setting"
-            >
-              <option value="all">Setting</option>
-              <option value="ed">Emergency Dept</option>
-              <option value="inpatient">Inpatient Ward</option>
-              <option value="transit">In-Transit</option>
-              <option value="community">Community</option>
-              <option value="scheduled">Scheduled</option>
-              <option value="discharged">Discharged</option>
-            </select>
-
-            <label htmlFor="ward-patient-search-service">Service</label>
-            <select
-              tabIndex={-1}
-              id="ward-patient-search-service"
-              value={serviceFilter}
-              onChange={(e) => setServiceFilter(e.target.value)}
-              aria-label="Service"
-            >
-              <option value="all">Service</option>
-              <option value="East Metro">East Metro</option>
-              <option value="North Metro">North Metro</option>
-              <option value="South Metro">South Metro</option>
-              <option value="WACHS">WACHS</option>
-            </select>
-
-            <label htmlFor="ward-patient-search-legal">Legal status</label>
-            <select
-              tabIndex={-1}
-              id="ward-patient-search-legal"
-              value={legalFilter}
-              onChange={(e) => setLegalFilter(e.target.value)}
-              aria-label="Legal status"
-            >
-              <option value="all">All legal statuses ({unifiedCaseload.length})</option>
-              {LEGAL_FILTER_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label} ({results.filter((r) => matchesLegal(r, opt.value)).length})
-                </option>
-              ))}
-            </select>
-
-            <label htmlFor="ward-patient-search-tier">Acuity tier</label>
-            <select
-              tabIndex={-1}
-              id="ward-patient-search-tier"
-              value={tierFilter}
-              onChange={(e) => setTierFilter(e.target.value)}
-              aria-label="Acuity tier"
-            >
-              <option value="all">Tier</option>
-              <option value="Tier 1">Tier 1</option>
-              <option value="Tier 2">Tier 2</option>
-              <option value="Tier 3">Tier 3</option>
-            </select>
-
-            <button
-              tabIndex={-1}
-              type="button"
-              onClick={resetAllFilters}
-              data-testid="ward-patient-search-reset-filters"
-              // Spec item 9 (13 Nov 2026): the name starts with the visible words, "Reset (n)".
-              aria-label={`Reset (${activeFilterCount}), ${activeFilterCount === 0 ? "no active filters" : activeFilterCount === 1 ? "1 active filter" : `${activeFilterCount} active filters`}`}
-            >
-              Reset ({activeFilterCount})
-            </button>
-          </div>
+          {/* One short count for screen readers; every filter is on screen (card 9, 26 Dec 2026). */}
+          <p className="sr-only" data-testid="ward-patient-search-count">
+            {`${stateRows.length} ${stateRows.length === 1 ? "person" : "people"} shown`}
+          </p>
 
           {refusal ? (
             <p className={styles.v6Refusal} data-testid="ward-patient-search-refusal-filter-bar">
@@ -1389,7 +734,8 @@ export function PatientSearchPage({
             onTab={setTab}
             history={history}
             historyCount={historyCount}
-            empty={refusalNotice ?? empty}
+            empty={refusalNotice ?? (bedNote ? null : empty)}
+            notice={bedNote}
             onJump={jumpToGroup}
           />
         ) : null}
@@ -1450,8 +796,8 @@ export function PatientSearchPage({
               printChoices={printChoices}
               printedAt={printing ? formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone }) : undefined}
               copyNote={drawerOpen ? null : copyNote}
-              empty={refusal ? null : empty}
-              notice={refusalNotice}
+              empty={refusal || bedNote ? null : empty}
+              notice={refusalNotice ?? bedNote}
             />
           </div>
         )}

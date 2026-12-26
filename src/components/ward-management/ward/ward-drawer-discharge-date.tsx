@@ -8,6 +8,7 @@ import { clockInputValue } from "../capacity/planned-admissions-draft";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { useWardRaise } from "../ward-flow-raise";
 import { useStayStepUndo } from "../use-stay-step-undo";
+import { ColleagueEntryLine, dischargeDateEntry, REPLACE_LABEL, useColleagueEntry } from "../ward-colleague-entry";
 import { useWardFormSave } from "../use-ward-form-save";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";
 import { DISCHARGE_DAYS, dayOptionLabel, typedTimeToInstant } from "../patients/patient-ward-change-card";
@@ -35,7 +36,7 @@ export function WardDrawerDischargeDate({
   /** The expected discharge already recorded, or null. */
   recordedAt: Instant | null;
 }) {
-  const { dayZero } = useWardFlowSelect("dayZero");
+  const { dayZero, admissions, leaveBeds } = useWardFlowSelect("dayZero", "admissions", "leaveBeds");
   const now = useWardFlowClock();
   const routeRole = useRouteRole();
   const raise = useWardRaise(routeRole);
@@ -48,6 +49,14 @@ export function WardDrawerDischargeDate({
   const [time, setTime] = useState("");
   const [reason, setReason] = useState<DelayedDischargeReason | null>(null);
   const [openedAt, setOpenedAt] = useState(now);
+  const colleague = useColleagueEntry(
+    open ? admissionId : null,
+    dischargeDateEntry(
+      admissions.find((stay) => stay.id === admissionId),
+      leaveBeds,
+      now,
+    ),
+  );
   const parsed = typedTimeToInstant(time, day, openedAt);
   const dayFromToday = day + dayOf(openedAt) - dayOf(now);
   const dayLabel =
@@ -175,6 +184,7 @@ export function WardDrawerDischargeDate({
       </p>
       {hasDate ? <DischargeDateMoveReason value={reason} onChange={setReason} unavailable={save.pending} /> : null}
       {save.error ? <p role="alert">{save.error}</p> : null}
+      <ColleagueEntryLine entry={colleague} now={now} />
       <div className={styles.actions}>
         <Button
           variant="pri"
@@ -191,7 +201,7 @@ export function WardDrawerDischargeDate({
                   : undefined
           }
         >
-          Save date
+          {colleague ? REPLACE_LABEL : "Save date"}
         </Button>
         <Button variant="sec" size="sm" onClick={() => setOpen(false)}>
           Cancel

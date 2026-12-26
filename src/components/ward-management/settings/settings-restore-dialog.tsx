@@ -21,7 +21,6 @@ const BROWSER_DEFAULTS: readonly (readonly [string, string])[] = [
   ["Single-key shortcuts", "On"],
   ["Reduce motion", "Off"],
   ["High contrast", "Off"],
-  ["Buzz sound", "On"],
 ];
 
 export function SettingsRestoreDialog({

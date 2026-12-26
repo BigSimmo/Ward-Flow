@@ -28,6 +28,7 @@ import { useId, type ReactNode } from "react";
 import { Badge, cx, SearchField, ShowMoreRow, StatusGlyph, EmptyState } from "@/components/wf";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { WardIntakeNote } from "@/components/ward-management/ward-intake-note";
 import { bedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { byNetworkOrder, siteByCode } from "@/components/ward-management/ward-sites";
 import { NOT_RECORDED_LABEL, TRAVEL_BAND_LABELS, travelBand } from "@/components/ward-management/ward-distance";
@@ -267,6 +268,7 @@ export function FindAWard({
               .filter(Boolean)
               .join(" · ")}
           </span>
+          <WardIntakeNote unit={unit} now={now} className={cx(ph.sub, styles.wrap)} />
         </span>
         <span className={ph.lab}>
           <StatusGlyph

@@ -226,6 +226,7 @@ export function MovementPeopleSheet({
       <button
         type="button"
         className={ps.stat}
+        data-leave-free=""
         aria-pressed={filter === "mine"}
         disabled={mineCount === 0}
         onClick={() => toggle("mine")}
@@ -236,6 +237,7 @@ export function MovementPeopleSheet({
       <button
         type="button"
         className={ps.stat}
+        data-leave-free=""
         aria-pressed={filter === "overDay"}
         disabled={overDay === 0}
         onClick={() => toggle("overDay")}

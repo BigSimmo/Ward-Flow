@@ -3,6 +3,7 @@
 import { useStayStepUndo } from "@/components/ward-management/use-stay-step-undo";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DischargeCareJourney } from "./discharge-care-journey";
+import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import Link from "next/link";
 import { releaseBand, type ReleaseBand } from "@/components/ward-management/ward-bed-availability";
 import { formatClock24 } from "@/components/ward-management/ward-clock";
@@ -23,6 +24,7 @@ import {
   buttonClass,
   durMinutes,
 } from "@/components/wf";
+import { DischargeTransferArrival } from "./discharge-transfer-arrival";
 import { DischargeFollowUp } from "./discharge-follow-up";
 import { SupportNotificationChecklist } from "../movements/support-notification-checklist";
 import pageStyles from "./discharges-third-edition.module.css";
@@ -35,6 +37,14 @@ import {
   recordName,
   recordedMoment,
 } from "./discharge-board-model";
+import {
+  ColleagueEntryLine,
+  dischargeDateEntry,
+  REPLACE_LABEL,
+  useColleagueEntry,
+} from "@/components/ward-management/ward-colleague-entry";
+import { DepartureCorrection } from "./departure-correction";
+import { DischargeBackToExpected } from "./discharge-back-to-expected";
 import { RecordedDischargeMilestones } from "./discharge-board-parts";
 // Closing-the-loop package B (24 Oct 2026): discharge arrangements, loaded when idle.
 import { DischargeDependenciesPanel } from "./discharge-logistics-lazy";
@@ -143,6 +153,12 @@ export function DischargeRecordDetail({
   const [dateMessage, setDateMessage] = useState("");
   const [dateTimeWrong, setDateTimeWrong] = useState(false);
   const datePendingRef = useRef(false);
+  // R2-11-2: the date a colleague saved while this form was open.
+  const { leaveBeds } = useWardFlowSelect("leaveBeds");
+  const colleague = useColleagueEntry(
+    s.showUpdateDate ? activeRecord.admissionId : null,
+    dischargeDateEntry({ ...activeRecord, id: activeRecord.admissionId }, leaveBeds, s.now),
+  );
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
@@ -332,6 +348,7 @@ export function DischargeRecordDetail({
                     required
                   />
                 </Field>
+                <ColleagueEntryLine entry={colleague} now={now} />
                 <Button
                   type="submit"
                   size="sm"
@@ -339,7 +356,7 @@ export function DischargeRecordDetail({
                   data-testid="ward-discharge-save-time-btn"
                   disabledReason={datePending ? "Waiting for confirmation" : undefined}
                 >
-                  Save
+                  {colleague ? REPLACE_LABEL : "Save"}
                 </Button>
                 <Button
                   size="sm"
@@ -382,6 +399,12 @@ export function DischargeRecordDetail({
             {LEAVING_DESTINATIONS.find((item) => item.id === activeRecord.leavingDestination)?.label ?? "Not recorded"}
           </dd>
         </dl>
+        <DischargeTransferArrival
+          key={`arrival-${activeRecord.id}`}
+          record={activeRecord}
+          actor={s.recordActorFor(activeRecord.unitId)}
+        />
+        <DepartureCorrection key={`left-${activeRecord.id}`} admissionId={activeRecord.admissionId} />
         <DischargeFollowUp key={activeRecord.id} record={activeRecord} actor={s.recordActorFor(activeRecord.unitId)} />
         <DischargeCareJourney
           key={`care-${activeRecord.id}`}
@@ -563,6 +586,10 @@ export function DischargeReleaseDetail({
             },
           ]}
         />
+        <DischargeBackToExpected key={detailRelease.id} release={detailRelease} />
+        {detailRelease.admissionId ? (
+          <DepartureCorrection key={`left-${detailRelease.id}`} admissionId={detailRelease.admissionId} />
+        ) : null}
       </div>
 
       <div ref={panelRef} className={releasePaneClass("barriers")}>

@@ -28,6 +28,7 @@ import {
   noBedWithoutPlaceStands,
   waitlistStands,
 } from "@/components/ward-management/ward-waitlist";
+import { wardReferralInboxEntries } from "./referral-inbox";
 import { nextDischargeWords, waitListAhead } from "@/components/ward-management/ward/ward-wait-list";
 
 import board from "./referral-board.module.css";
@@ -183,7 +184,9 @@ export function WardOffersTable({
             // R2-7-14: "No suitable bed" with no wait list place is an answer, not a decline.
             const noBed = noBedWithoutPlaceStands(movement, unitId);
             const no = declined.has(unitId) && !listed && !noBed;
-            const ahead = listed ? waitListAhead(movements, unitId, movement.id) : undefined;
+            const ahead = listed
+              ? waitListAhead(movements, unitId, movement.id, wardReferralInboxEntries(referrals, unitId))
+              : undefined;
             const wait = waits.find((entry) => entry.unitId === unitId);
             return (
               <span key={unitId} className={styles.answer}>

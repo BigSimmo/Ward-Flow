@@ -1,5 +1,6 @@
 "use client";
 
+import { WARDS_DIFFER_NOTE } from "@/components/ward-management/statistics/ward-case-mix-note";
 import { useMemo } from "react";
 
 import { SrOnly, ShowMoreRow, foldHidden, foldLimit } from "@/components/wf";
@@ -79,6 +80,7 @@ export function WeeklyDelayHeatmap({
             Math.round((map.total - pressureBedDays) * 10) / 10,
           )} under recorded hold-ups.`
         : null}
+      {map.rows.length > 0 ? ` · ${WARDS_DIFFER_NOTE}` : null}
     </Foot>
   );
   const legend = (

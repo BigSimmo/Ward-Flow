@@ -167,6 +167,8 @@ export type BedRelease = {
    * over or derived without being recorded, and on records saved before 31 Oct 2026.
    */
   blockerRecordedAt?: Instant;
+  /** R2-37-2: confirmations taken back to expected, kept and marked Corrected. Absent when none. */
+  confirmationCorrections?: readonly import("./ward-corrections").ConfirmationCorrection[];
   /**
    * Q4 of the 2026-08-28 decisions: this bed is being MADE READY (cleaning and the like).
    * **Informational only — it must NEVER gate allocation.** A bed being prepared is still

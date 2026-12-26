@@ -22,6 +22,7 @@ import {
 } from "@/components/ward-management/ward-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { referralAgeBand } from "./referral-age-band";
+import { referralWardMatch } from "./referral-ward-match";
 import { cleanReferralContact, cleanReferralFields, cleanReferralText } from "./referral-text-clean";
 import { referralDraftKeptOnScreen } from "./referral-draft-kept-check";
 import { noticeDraftKept } from "./referral-draft-saved-notice";
@@ -74,7 +75,6 @@ import { useReferralSectionNavigation } from "./use-referral-section-navigation"
 import { drawerFootStatus } from "./referral-drawer-foot-status";
 import { focusFirstInvalidField, referralInboxSummary } from "./referral-drawer-helpers";
 import * as fromRecord from "./referral-record-prefill";
-import { matchingWards } from "./referral-matching-wards";
 import * as facts from "./use-referral-recorded-facts";
 import { catchmentFromAddress, catchmentLetterWords, catchmentReadyRow } from "./referral-catchment-suggestion";
 import { useReferralCarryOver } from "./use-referral-carry-over";
@@ -769,8 +769,11 @@ export function useWardReferralDrawerState({
     });
 
   // Live capacity for the patient's cohort (from the record or age band) and chosen bed security.
-  // A ward never refers to itself (Qodo's review), so the sending ward is not offered.
-  const realTimeMatch = matchingWards(capacityRecords, movementCohort ?? ageBand, security, sendingWard?.id);
+  const realTimeMatch = referralWardMatch(capacityRecords, {
+    cohort: movementCohort ?? ageBand,
+    security,
+    sendingUnitId: sendingWard?.id,
+  });
 
   /** The chosen wards still offered, so a ward the match no longer lists (the sending ward, or one a
    *  changed need rules out) neither counts toward the cap nor is sent to. */

@@ -52,6 +52,7 @@ export const CLOSING_LOOP_CONTEXT_KEYS = {
   siteFeatureSwitches: true,
   downtimePackPrints: true,
   outageWindows: true,
+  outageEntries: true,
   handedItems: true,
   carerCallbacks: true,
 } as const;
@@ -71,6 +72,7 @@ export function closingLoopContext(state: WardFlowState): Required<ClosingLoopCo
     siteFeatureSwitches: Array.isArray(state.siteFeatureSwitches) ? state.siteFeatureSwitches : NONE,
     downtimePackPrints: Array.isArray(state.downtimePackPrints) ? state.downtimePackPrints : NONE,
     outageWindows: Array.isArray(state.outageWindows) ? state.outageWindows : NONE,
+    outageEntries: Array.isArray(state.outageEntries) ? state.outageEntries : NONE,
     handedItems: Array.isArray(state.handedItems) ? state.handedItems : NONE,
     carerCallbacks: Array.isArray(state.carerCallbacks) ? state.carerCallbacks : NONE,
   };

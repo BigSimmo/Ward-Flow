@@ -397,7 +397,9 @@ export function useReferralPatientRegistration({
     if (!umrn && !patient.umrnLater) return setNewPatientError("Enter the UMRN.");
     if (!allowed) return setNewPatientError(reason ?? null);
     if (requiresRegistrationScope && !registrationScope)
-      return setNewPatientError("Open the referral from a single source ward before registering the patient.");
+      return setNewPatientError(
+        "Your desk holds more than one ward. Open one ward's page and start the referral there.",
+      );
     setNewPatientError(null);
     const pending: PendingPatientRegistration = {
       priorIds: new Set(patients.map((record) => record.id)),

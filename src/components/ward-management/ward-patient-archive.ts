@@ -131,5 +131,6 @@ const REGISTRATION_FIELDS: ReadonlySet<string> = new Set([
   "enduringGuardian",
   "addedAt",
   "registrationScope",
+  "identityCorrections",
   "aboriginalOrTorresStraitIslanderStatus",
 ]);

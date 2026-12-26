@@ -205,6 +205,7 @@ function ArrivalTimeModalContent({ isOpen, onClose, movement, role: sentRole }: 
       onClose={dismiss}
       title="Update arrival time & transport"
       closable={!saving}
+      data-own-leave=""
       data-testid="arrival-time-dialog"
       // The patient's identity is the dialog's description, so it is announced with the title.
       description={identity}

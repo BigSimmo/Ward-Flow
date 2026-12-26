@@ -1,3 +1,4 @@
+import { dischargeStillOpen, withTransferArrivals } from "./ward-discharge-still-open";
 import { registrationIsInScope } from "./ward-patient-registration";
 import { communityDischargeCriteria } from "./ward-discharge-criteria";
 import {
@@ -66,6 +67,8 @@ import {
   edStillHoldsPerson,
   referralState,
 } from "@/components/ward-management/ward-referrals";
+import { referralPersonInEd } from "@/components/ward-management/ward-ed-presence";
+import { WARD_WITHHELD_ID } from "@/components/ward-management/ward-withheld";
 
 // Moved to `ward-access-scope-records.ts` (F-17); re-exported so existing importers keep working.
 export {
@@ -291,7 +294,8 @@ function trimReferral(
   if (
     destinations.length === referral.destinations.length &&
     referral.genderPlacements === undefined &&
-    referral.contactLog === undefined
+    referral.contactLog === undefined &&
+    referral.acceptOverrides === undefined
   )
     return referral;
   const kept = new Set(destinations);
@@ -305,6 +309,11 @@ function trimReferral(
       const unitIds = placement.unitIds.filter((id) => keptUnits.has(id));
       return unitIds.length || (!keepEmpty && !placement.unitIds.length) ? [{ ...placement, unitIds }] : [];
     });
+  // R2-15-06: an override names the ward that accepted, so a desk keeps only its own wards'.
+  if (referral.acceptOverrides)
+    trimmed.acceptOverrides = referral.acceptOverrides.filter(
+      ({ unitId }) => keptUnits.has(unitId) || destinations.some((line) => line.acceptedUnitId === unitId),
+    );
   if (referral.contactLog === undefined) return trimmed;
   const keptTeams = new Set(
     destinations.flatMap((line) =>
@@ -951,6 +960,28 @@ function datesOnlyAdmission(admission: Admission): Admission {
   };
 }
 
+/**
+ * REG-174 (Josh: "Dates-only list. They see that the person is in hospital and the dates. No ward or
+ * clinical detail."). A stay the team knows of only because the person lives in its catchment: the
+ * ward and where they left to go stay on the server.
+ */
+function catchmentAdmission(admission: Admission): Admission {
+  return { ...datesOnlyAdmission(admission), unitId: WARD_WITHHELD_ID, leavingDestination: null };
+}
+
+/** The same person's registration without its legal and care planning facts (REG-174). */
+function catchmentPatient(patient: Patient): Patient {
+  const copy = { ...patient };
+  delete copy.legalStatus;
+  delete copy.communityTreatmentOrder;
+  delete copy.carePlans;
+  delete copy.tribunalHearing;
+  delete copy.culturalSupportRequested;
+  delete copy.advanceHealthDirective;
+  delete copy.enduringGuardian;
+  return copy;
+}
+
 function noticeInScope(notice: Notice, access: WardAccess, places: PlaceLookup): boolean {
   if (notice.to.role !== access.role) return false;
   const placeId = notice.to.placeId;
@@ -1310,7 +1341,12 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
     }
     case "ward": {
       admissions = workspace.admissions.filter(
-        (admission) => unitIn(admission.unitId) && (admission.leftAt === null || now - admission.leftAt <= wardWindow),
+        (admission) =>
+          unitIn(admission.unitId) &&
+          (admission.leftAt === null ||
+            now - admission.leftAt <= wardWindow ||
+            // R2-3-5, R2-3-6 (Josh): a named row stays until a person closes it.
+            (admission.patientId !== null && dischargeStillOpen(admission, workspace) !== undefined)),
       );
       const ownAdmissionIds = new Set(admissions.map((admission) => admission.id));
       const sentReferralIds = new Set(
@@ -1392,10 +1428,32 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
         const edSite = places.edSiteCode(scope.edId);
         if (edSite) ownEdSiteCodes.add(edSite);
       }
+      // MR-04 (Josh: "An ED sees every referral for people in it"): whoever sent it, while the
+      // person is in this ED. A journey that ended, or a bed they reached, says they have gone.
+      const gone = new Set<string | null | undefined>([
+        ...workspace.movements
+          .filter((movement) => {
+            const outcome = movement.closure?.outcome;
+            return movementEndedAt(movement) !== undefined && outcome !== "did_not_proceed";
+          })
+          .map((movement) => movement.referralId),
+        ...workspace.admissions
+          .filter((admission) => admission.arrivedAt !== null)
+          .map((admission) => admission.referralId),
+      ]);
+      const personHere = (referral: Referral) =>
+        referral.originSiteCode !== undefined &&
+        ownEdSiteCodes.has(referral.originSiteCode) &&
+        referralPersonInEd(referral) &&
+        !gone.has(referral.id) &&
+        referral.destinations.some(
+          (line) => line.withdrawnAt === undefined && (line.state === "queued" || line.state === "accepted"),
+        );
       // An ED sees its own referrals whole: it sent them, so it knows where they went.
       referrals = workspace.referrals.filter(
         (referral) =>
           referralIds.has(referral.id) ||
+          personHere(referral) ||
           (referral.source === "ed_medical" &&
             referral.originSiteCode !== undefined &&
             ownEdSiteCodes.has(referral.originSiteCode) &&
@@ -1435,8 +1493,8 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
           ? []
           : [askedOfTeam.has(movement.referralId) ? movement : ownReferredUnits(movement, () => false, false)],
       );
-      // Own team's stays in full, and catchment clients' stays as ward and dates only (round 3,
-      // decision 2) so the team can make the 7 day follow up.
+      // Own team's stays in full, and catchment clients' stays as dates only (round 3, decision 2,
+      // narrowed by REG-174: no ward) so the team can make the 7 day follow up.
       const catchment = new Set(
         workspace.patients.filter((patient) => ownTeam(patient.catchmentCommunityTeam)).map((patient) => patient.id),
       );
@@ -1467,11 +1525,14 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
           return [admission];
         if (
           (admission.referralId !== null && referralIds.has(admission.referralId)) ||
-          (admission.movementId !== null && movementIds.has(admission.movementId)) ||
-          (admission.patientId !== null && catchment.has(admission.patientId))
+          (admission.movementId !== null && movementIds.has(admission.movementId))
         ) {
           datesOnlyAdmissionIds.add(admission.id);
           return [datesOnlyAdmission(admission)];
+        }
+        if (admission.patientId !== null && catchment.has(admission.patientId)) {
+          datesOnlyAdmissionIds.add(admission.id);
+          return [catchmentAdmission(admission)];
         }
         return [];
       });
@@ -1604,6 +1665,9 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
     referrals = referrals.map(edReferralCopy);
   }
 
+  // R2-3-6: the receiving ward's stay is not in this copy, so say only that the person arrived.
+  if (!anonymise) admissions = withTransferArrivals(admissions, workspace);
+
   const patientIds = new Set<string>(grantIds);
   for (const movement of movements) if (movement.patientId) patientIds.add(movement.patientId);
   for (const admission of admissions) if (admission.patientId) patientIds.add(admission.patientId);
@@ -1621,6 +1685,17 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
     }
   let patients = workspace.patients.filter((patient) => patientIds.has(patient.id));
   if (officer) patients = patients.map(officerPatient);
+  // REG-174: a person known only through a catchment stay is an identity, with no clinical facts.
+  if (access.role === "community") {
+    const byCatchmentOnly = new Set(
+      admissions.filter((admission) => datesOnlyAdmissionIds.has(admission.id)).map((admission) => admission.patientId),
+    );
+    patients = patients.map((patient) =>
+      byCatchmentOnly.has(patient.id) && !ownPatientIds.has(patient.id) && !grantIds.has(patient.id)
+        ? catchmentPatient(patient)
+        : patient,
+    );
+  }
   if (anonymise) patients = workspace.patients.filter((patient) => patientIds.has(patient.id)).map(anonymousPatient);
 
   let notices = anonymise ? [] : workspace.notices.filter((notice) => noticeInScope(notice, access, places));

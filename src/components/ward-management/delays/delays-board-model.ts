@@ -9,6 +9,7 @@
  */
 import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
+import { wardIntakeNote } from "@/components/ward-management/ward-intake-note";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import {
   ED_ARRIVAL_NOT_RECORDED,
@@ -526,12 +527,14 @@ type CandidateWard = {
   text: string;
   /** In catchment with no free locked bed: kept and marked rather than rejected. */
   waitlist: boolean;
+  /** R2-1-5: the ward's own intake note; information only. */
+  intakeNote?: string;
 };
 
 export type CandidateWards = {
   offerable: CandidateWard[];
   /** Wards no recorded reason can buy, each with the gate that actually blocks it. */
-  unavailable: { unitId: string; name: string; reason: string }[];
+  unavailable: { unitId: string; name: string; reason: string; intakeNote?: string }[];
 };
 
 /**
@@ -574,6 +577,7 @@ export function candidateWards(movement: Movement, units: Unit[], now: Instant):
       text: candidateText(candidate),
       // R2-1-4: only for a person who needs a locked bed, at a ward that has locked beds.
       waitlist: candidate.waitlist === true && movement.security === "Secure" && candidate.unit.lockedBeds > 0,
+      intakeNote: wardIntakeNote(candidate.unit, now),
     }));
   const unavailable = fresh
     .filter((candidate) => candidate.availability === "unavailable")
@@ -581,6 +585,7 @@ export function candidateWards(movement: Movement, units: Unit[], now: Instant):
       unitId: candidate.unit.id,
       name: candidate.unit.name,
       reason: blockingGate(candidate.verdict)?.detail ?? candidateReason(candidate.verdict),
+      intakeNote: wardIntakeNote(candidate.unit, now),
     }));
   return { offerable, unavailable };
 }

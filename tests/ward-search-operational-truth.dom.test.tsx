@@ -38,8 +38,6 @@ describe("search operational facts on visible cards", () => {
     const rows = search(movement.id);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveTextContent("North Metro");
-    fireEvent.change(screen.getByLabelText("Service"), { target: { value: "North Metro" } });
-    expect(screen.getByTestId(`ward-patient-search-case-${movement.id}`)).toHaveTextContent("North Metro");
   });
   it("booked but not collected movement should not be labelled In Transit", () => {
     const movement = seed.movements.find(
@@ -58,10 +56,6 @@ describe("search operational facts on visible cards", () => {
     // Drawer review (6 Nov 2026): the details open in the kit drawer once the row is chosen.
     fireEvent.click(rows[0]!);
     expect(screen.getByTestId("ward-patient-search-details")).not.toHaveTextContent("Vehicle dispatched");
-    fireEvent.change(screen.getByLabelText("Setting"), { target: { value: "ed" } });
-    expect(screen.getByTestId(`ward-patient-search-case-${movement.id}`)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Setting"), { target: { value: "transit" } });
-    expect(screen.queryByTestId(`ward-patient-search-case-${movement.id}`)).not.toBeInTheDocument();
   });
 });
 
@@ -71,11 +65,11 @@ it("a collected movement is visible in the transit filter and excluded from ED",
   )!;
   expect(movement).toBeDefined();
   search(movement.id);
-  fireEvent.change(screen.getByLabelText("Setting"), { target: { value: "transit" } });
+  fireEvent.click(screen.getByRole("radio", { name: /In placement/u }));
   expect(screen.getByTestId(`ward-patient-search-case-${movement.id}`)).toHaveTextContent("In transit");
   fireEvent.click(screen.getByTestId(`ward-patient-search-case-${movement.id}`));
   expect(screen.getByTestId("ward-patient-search-details")).toHaveTextContent("Collected");
-  fireEvent.change(screen.getByLabelText("Setting"), { target: { value: "ed" } });
+  fireEvent.click(screen.getByRole("radio", { name: /In ED/u }));
   expect(screen.queryByTestId(`ward-patient-search-case-${movement.id}`)).not.toBeInTheDocument();
 });
 
@@ -179,8 +173,8 @@ it("acceptance in principle does not falsely show a bed hold or current inpatien
   const card = screen.getByTestId(`ward-patient-search-case-${mid}`);
   expect(card).not.toHaveTextContent("Bed hold active");
   expect(card).toHaveTextContent("Accepted, awaiting bed");
-  fireEvent.change(screen.getByLabelText("Setting"), { target: { value: "ed" } });
+  fireEvent.click(screen.getByRole("radio", { name: /In placement/u }));
   expect(screen.getByTestId(`ward-patient-search-case-${mid}`)).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Setting"), { target: { value: "inpatient" } });
+  fireEvent.click(screen.getByRole("radio", { name: /Inpatient/u }));
   expect(screen.queryByTestId(`ward-patient-search-case-${mid}`)).not.toBeInTheDocument();
 });

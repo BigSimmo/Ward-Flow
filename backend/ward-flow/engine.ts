@@ -1,4 +1,5 @@
 // Registers every reducer slice before the engine runs a command (see ward-flow-reducer-slice-registry.ts).
+import { accessPlaceLabel } from "@/components/ward-management/shell/ward-access-labels";
 import "../../src/components/ward-management/ward-flow-reducer-slices";
 export { dropDanglingArchived } from "../../src/components/ward-management/ward-archive-links";
 import { commandMetadata } from "../../src/components/ward-management/ward-command-metadata";
@@ -70,6 +71,7 @@ import {
   governanceSeedEnabled,
   syntheticGovernanceAuditEvents,
 } from "../../src/components/ward-management/ward-governance-seed";
+import { refusedLine } from "../../src/components/ward-management/ward-refused-lines";
 import { stampDesk, stampedRole } from "../../src/components/ward-management/ward-desk-stamp";
 import { withoutDeskStamp } from "../../src/components/ward-management/ward-desk-stamp-shape";
 import { cleanReferralFields } from "../../src/components/ward-management/referrals/referral-text-clean";
@@ -77,7 +79,32 @@ import { offlineEntryTime } from "../../src/components/ward-management/ward-offl
 
 export { checkSyntheticPayload, governanceSeedEnabled, hasFullPatientAccess, syntheticGovernanceAuditEvents };
 
+export { isOnBehalfReason } from "../../src/components/ward-management/ward-on-behalf-reason";
+
 export type SharedWorld = { version: 1; state: WardFlowState; dayZero: string; startedAt: string };
+
+/**
+ * R2-15-04: a refused save for the coordinator's Governance list, stored with the audit row the
+ * refusal already writes. It names the patient by record id and gives the app's own words; it is
+ * never logged.
+ */
+export function refusedSave(
+  world: SharedWorld,
+  supplied: Record<string, unknown>,
+  reason: string,
+  outcome: string,
+  access: WardAccess | null,
+  at: Date,
+) {
+  if (!Object.hasOwn(EVENT_ROLE, supplied.type as string)) return null;
+  const sent = { ...supplied, now: worldNow(world, at) } as WardFlowEvent;
+  return refusedLine(
+    world.state,
+    access ? stampDesk(sent, deskFor(access)) : sent,
+    reason,
+    outcome === "stale" ? "stale" : "denied",
+  );
+}
 
 /** The full world stays on the server; executive desks receive only its reporting contract. */
 export function executiveReport(world: SharedWorld, access: WardAccess, at: Date) {
@@ -924,6 +951,11 @@ export function revokeRefusal(
     },
     places: accessPlaces(world),
   });
+}
+
+/** The place a desk works, in the words the screens use: a phone alert names the desk it is for (R2-24-4). */
+export function deskPlace(world: SharedWorld, access: WardAccess): string {
+  return accessPlaceLabel(access, validWorld(world) ? world.state.units : []);
 }
 
 /** Who hears phone alerts by role (feature 10). One list, in the access admin's rules. */

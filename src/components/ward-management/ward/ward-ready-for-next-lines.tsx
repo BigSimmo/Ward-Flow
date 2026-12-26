@@ -9,7 +9,7 @@ import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-managemen
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
-import { wardWaitList } from "./ward-wait-list";
+import { wardWaitListEntries } from "./ward-wait-list";
 import styles from "./ward-ready-for-next-lines.module.css";
 
 /**
@@ -18,10 +18,11 @@ import styles from "./ward-ready-for-next-lines.module.css";
  * because that is the ward's own first-in, first-out list, and the coordinator still pulls by hand.
  */
 export function WardReadyForNextLines({ now: heldNow }: { now?: Instant } = {}) {
-  const { units, movements, referrals, patients, admissions, bedReleases } = useWardFlowSelect(
+  const { units, movements, referrals, wardReferralInbox, patients, admissions, bedReleases } = useWardFlowSelect(
     "units",
     "movements",
     "referrals",
+    "wardReferralInbox",
     "patients",
     "admissions",
     "bedReleases",
@@ -44,8 +45,8 @@ export function WardReadyForNextLines({ now: heldNow }: { now?: Instant } = {}) 
   return (
     <ul className={styles.lines} aria-label="Wards ready for their next patient" data-testid="home-ward-ready-lines">
       {ready.map((unit) => {
-        const first = wardWaitList(movements, unit.id)[0];
-        const who = first ? resolveSubjectPatient(first, resolverState) : undefined;
+        const first = wardWaitListEntries(movements, wardReferralInbox?.(unit.id) ?? [], unit.id)[0];
+        const who = first ? resolveSubjectPatient(first.movement ?? first.referral, resolverState) : undefined;
         // R2-4-3: the ward says it is ready; its shared bed counts sit beside that, and order nothing.
         const beds = bedStates(unit, admissions, bedReleases, [], holds);
         return (

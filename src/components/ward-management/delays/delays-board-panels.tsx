@@ -67,6 +67,10 @@ import {
 } from "@/components/ward-management/movements/escalation-history";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import { useShowAll } from "@/components/ward-management/use-printing";
+import { useAddressPick } from "@/components/ward-management/ward-url-state";
+
+type RegisterTab = "escalated" | "attention" | "resolved";
+const REGISTER_TABS: readonly RegisterTab[] = ["escalated", "attention", "resolved"];
 
 /** Round 7: candidate wards shown before Show more. */
 const CANDIDATE_LIMIT = 5;
@@ -568,6 +572,7 @@ export function WaitingCandidates({
                 {candidate.text}
                 {candidate.waitlist ? ". In catchment, waiting list for a locked bed" : ""}
               </small>
+              {candidate.intakeNote ? <small>{candidate.intakeNote}</small> : null}
             </li>
           ))}
         </ul>
@@ -599,6 +604,7 @@ export function WaitingCandidates({
                     <span className={styles.ell}>{ward.name}</span>
                   </span>
                   <small>{`Unavailable: ${ward.reason}`}</small>
+                  {ward.intakeNote ? <small>{ward.intakeNote}</small> : null}
                 </li>
               ))}
             </ul>
@@ -621,7 +627,7 @@ export function WaitingCandidates({
               type="button"
               className={styles.inlineAction}
               // L11-2 (approved 1 Dec 2026): the finder starts at this patient's age group and
-              // gender; never their legal status (D-309).
+              // gender; never their legal status.
               onClick={(event) =>
                 requestToolsTool("bed-finder", event.currentTarget, {
                   cohort: movement.cohort,
@@ -803,9 +809,9 @@ export function Registers({
   const desk = useWaitingDeskWords();
   // Diagnosed issues W3 (Josh, 3 Nov 2026): "Today's follow-up" opens on whatever needs acting on
   // first: the urgent list when it has anyone, else today's escalations.
-  const [tab, setTab] = useState<"escalated" | "attention" | "resolved">(
-    initialTab ?? (attention.length > 0 ? "attention" : "escalated"),
-  );
+  const [openingTab] = useState<RegisterTab>(initialTab ?? (attention.length > 0 ? "attention" : "escalated"));
+  const [pickedTab, setTab] = useAddressPick("pane", REGISTER_TABS);
+  const tab = pickedTab ?? openingTab;
   const onBoard = (id: string) => rows.some((row) => row.movement.id === id);
   // Round 4 (Josh, 31 Oct 2026): four register tabs, each an icon, its count and its name in one
   // column, so the choice reads at a glance; the open one is lifted with its colour underneath.
