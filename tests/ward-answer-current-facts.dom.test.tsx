@@ -20,10 +20,8 @@ vi.mock("next/link", () => ({
 
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import { formatInstant } from "@/components/ward-management/ward-clock";
 import { eligibility, wardFacingGateDetail } from "@/components/ward-management/ward-eligibility";
 import { MOVEMENT_DECLINE_REASONS } from "@/components/ward-management/ward-model";
-import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
 import { movementById } from "@/components/ward-management/ward-movements";
 import {
   allEmergencyDepartments,
@@ -42,7 +40,6 @@ const UNIT = unitById("fsh-older-adult")!;
 const LINKED_REFERRAL = seedWardFlowState().referrals.find((referral) => referral.id === MOVEMENT.referralId)!;
 const COADDRESSED = movementById("WF-013")!;
 const COADDRESSED_UNIT = unitById("bty-older-adult")!;
-const HISTORY_UNIT = unitById("rph-adult-secure")!;
 
 function DeclineProbe() {
   const { movements } = useWardFlow();

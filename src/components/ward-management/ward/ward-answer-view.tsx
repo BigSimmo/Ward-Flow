@@ -5,7 +5,7 @@ import { WardUnresolvedBody } from "@/components/ward-management/ward-unresolved
 import { ChevronLeft, ChevronRight, ChevronRight as RowChevron, ShieldCheck, UserRound, Info } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 
-import { formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { pullHoldText } from "@/components/ward-management/ward-bed-hold";
 import {
   elapsedLabel,

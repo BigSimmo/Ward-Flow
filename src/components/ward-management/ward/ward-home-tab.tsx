@@ -61,6 +61,8 @@ import {
   shortDateLabel,
   type ComingRow,
 } from "./ward-coming-and-going-rows";
+import { WardBedKey } from "./ward-bed-key";
+import { bedRowNote, bedStateWord } from "./ward-bed-row-words";
 import { WardMakeReadyList } from "./ward-make-ready-list";
 import { WardDeskChecks } from "./ward-desk-checks";
 import { makeReadyListProps } from "./ward-make-ready-model";
@@ -72,13 +74,7 @@ import {
   bedSquareFor,
   squareCounts,
 } from "./ward-every-bed-squares";
-import {
-  BedSquare,
-  BedSquaresKey,
-  BedSquaresStrip,
-  bedSquaresNotes,
-  bedSquaresTag,
-} from "@/components/ward-management/bed-squares";
+import { BedSquare, BedSquaresStrip, bedSquaresNotes, bedSquaresTag } from "@/components/ward-management/bed-squares";
 import { useWardTomorrowOutlook } from "./ward-home-outlook";
 import {
   Button,
@@ -100,12 +96,11 @@ import {
   type WfTone,
 } from "@/components/wf";
 import { MissingValue } from "@/components/wf/missing-value";
-import { bedGlyphTone, NOT_BACK_FROM_LEAVE, type BedItem } from "./ward-bed-tone";
+import { bedGlyphTone, type BedItem } from "./ward-bed-tone";
 import { CriteriaLedTag } from "./ward-criteria-led-tag";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { useWalkRound, WardWalkRound, bedStripWord, walkRoundBeds, type WalkRoundMark } from "./ward-walk-round";
 import type { WardBedFilter } from "./ward-telemetry-ribbon";
-import { observationSummary } from "@/components/ward-management/ward-observation";
 import { declineTargetLeftNote } from "./decline-target-left";
 import { WardPhoneRoundList } from "./ward-phone-round-list";
 import { NOT_CONFIRMED_SINCE_OUTAGE, OutageMeta, useWardOutageCatchUp } from "./ward-outage-tags";
@@ -433,54 +428,11 @@ export function WardHomeTab({
     const delivered = bed.status === "incoming" && typeof bed.deliveredAt === "number";
     const look =
       !free && (bed.pastDate === true || awayAtEd || Boolean(bed.dischargeBarrier) || Boolean(bed.blockReason));
-    const stateWord =
-      bed.status === "ready"
-        ? preparing
-          ? BED_STATE_LABELS.beingMadeReady
-          : "Ready"
-        : bed.status === "leave"
-          ? bed.statusText === "Absent without leave"
-            ? "Absent without leave"
-            : bed.leaveBack?.returnPassed
-              ? NOT_BACK_FROM_LEAVE
-              : "On leave"
-          : bed.status === "incoming"
-            ? delivered
-              ? "Arrived at ward"
-              : "Pulled"
-            : bed.status === "closed"
-              ? "Closed"
-              : "Occupied";
+    const stateWord = bedStateWord(bed, { preparing, delivered });
     const days = typeof bed.stayDays === "number" ? `${bed.stayDays}d` : "";
     // Audit A1-3: every pulled bed shows its hold time, from the one bed-hold rule.
     const hold = bed.status === "incoming" ? (bed.bedHold ?? null) : null;
-    // Item 6: a closed bed with a review time says it on the tile ("Review 14:00", "Review overdue").
-    const note =
-      bed.status === "closed" && bed.closedReview
-        ? bed.closedReview
-        : hold
-          ? hold.label
-          : delivered
-            ? `Arrived at ward ${formatInstantWithDay(bed.deliveredAt as Instant, now)}, confirm arrival`
-            : awayAtEd
-              ? `Away at an ED ${bed.awayAtEdHours} h`
-              : bed.blockReason
-                ? `Held up, ${String(bed.blockReason)}`
-                : bed.pastDate
-                  ? "Past date"
-                  : bed.dischargeBarrier
-                    ? String(bed.dischargeBarrier)
-                    : leaving
-                      ? bed.dischargeConfirmed
-                        ? "Discharge confirmed"
-                        : "Expected out today"
-                      : bed.isSpecialling && bed.observation
-                        ? observationSummary(bed.observation)
-                        : bed.criteriaLedChip && bed.status === "occupied"
-                          ? bed.criteriaLedChip.label
-                          : free
-                            ? "Ready"
-                            : stateWord;
+    const note = bedRowNote(bed, { hold, delivered, awayAtEd, leaving, free, stateWord, now });
     // U1 (site review, 12 Oct 2026): the tile's status word is short so it never truncates
     // ("Discharge confir…", "Held up, Awaiti…"). The full note stays in the accessible name, the
     // list view and the bed panel.
@@ -1091,36 +1043,7 @@ export function WardHomeTab({
     .map((note) => note.text)
     .join(" · ");
 
-  const bedKeyBlock = (
-    <div className={styles.bedKey}>
-      {/* Two labelled groups: what a square means, then what a mark means. */}
-      <span className={styles.keyTitle} aria-hidden="true">
-        Bed squares
-      </span>
-      <BedSquaresKey className={styles.squaresKey} />
-      <span className={styles.keyTitle} aria-hidden="true">
-        Bed marks
-      </span>
-      <span className={styles.keyItems} role="group" aria-label="Symbol key">
-        <span>
-          <StatusGlyph tone="danger" size={9} />
-          Act now
-        </span>
-        <span>
-          <StatusGlyph tone="warning" size={9} />
-          At risk
-        </span>
-        <span>
-          <StatusGlyph tone="info" size={9} />
-          Moving
-        </span>
-        <span>
-          <StatusGlyph tone="neutral" size={9} />
-          Waiting
-        </span>
-      </span>
-    </div>
-  );
+  const bedKeyBlock = <WardBedKey />;
 
   function refusalUnder(movementId: string) {
     return lastActionRejection?.movementId === movementId ? (

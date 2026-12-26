@@ -20,8 +20,6 @@ vi.mock("next/link", () => ({
 }));
 
 import { WardAnswerView } from "@/components/ward-management/ward/ward-answer-view";
-import { WardScreen } from "@/components/ward-management/ward/ward-screen";
-import { setForceDynamicLoading } from "./setup/jsdom.setup";
 import { TAP_AREA_PX, tapAreaHeight, tapAreaWidth } from "./helpers/css-tap-area";
 import { PatientSearchPage } from "@/components/ward-management/search/patient-search";
 import { ArrivalTimeModal } from "@/components/ward-management/referrals/arrival-time-modal";
@@ -29,7 +27,7 @@ import { WardTasksDrawer } from "@/components/ward-management/ward-tasks-drawer"
 import { LegalFormsScreen } from "@/components/ward-management/legal-forms/legal-forms-screen";
 import { HandoverPage } from "@/components/ward-management/handover/handover-page";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
-import { NOW_ANCHOR, unitById } from "@/components/ward-management/ward-sites";
+import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { buildActionInbox, isOpen } from "@/components/ward-management/ward-derivations";
 

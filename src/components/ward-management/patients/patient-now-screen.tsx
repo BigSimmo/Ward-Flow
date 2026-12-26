@@ -36,7 +36,7 @@ import { divertedAwaitingRelease } from "@/components/ward-management/ward-stage
 import { heldUnitGenderRefusal } from "@/components/ward-management/ward-flow-reducer";
 import type { UploadFormsModalProps } from "@/components/ward-management/referrals/upload-forms-modal";
 import { acceptedWardReferralFor } from "@/components/ward-management/referrals/accepted-ward-referral";
-import { SYNTHETIC_COPY_LINE } from "@/components/ward-management/ward-clipboard";
+import { copyTextToClipboard, SYNTHETIC_COPY_LINE } from "@/components/ward-management/ward-clipboard";
 import { activeCommunityTreatmentOrder, type Patient } from "@/components/ward-management/ward-patients";
 import { arrivalTimingIsLate } from "@/components/ward-management/ward-arrival-timing";
 import { WardMovementNotFound } from "@/components/ward-management/ward-movement-not-found";
@@ -178,9 +178,7 @@ import { referralSafetyFacts } from "./patient-referral-safety";
 import { patientCareJourney } from "./patient-care-journey";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { MeetingActionsDue } from "@/components/ward-management/bed-meeting/meeting-actions-due";
-import { usePermitFor } from "@/components/ward-management/shell/use-permit";
-import { crewLimitFor } from "@/components/ward-management/officer/officer-crew-only";
-import { enRouteBlockedReason } from "@/components/ward-management/officer/officer-screen-helpers";
+import { usePatientEnRouteStep } from "./use-patient-en-route-step";
 import { useCanOpenHref, useIsDatesOnlyStay } from "@/components/ward-management/shell/ward-access";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { Dialog, PhoneSheet, StateLine, cx, folderTabClasses, requestConfirm, useIsPhone } from "@/components/wf";
@@ -195,7 +193,6 @@ import { renderArrivalSection } from "./patient-now-arrival-section";
 import { PatientNowPanel, type NowSheet } from "./patient-now-panel";
 import { PatientNowSummary } from "./patient-now-summary";
 import { renderTransportSection } from "./patient-now-transport-section";
-import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { movementTransferNotesText } from "@/components/ward-management/referral-notes-text";
 import { originName as movementOriginName } from "@/components/ward-management/ward-movement-origin";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
@@ -262,12 +259,12 @@ export function PatientNowScreen({
   const routeRole = useRouteRole();
   // Access audit (31 Oct 2026): a link this desk cannot open is left off, never a dead end.
   const canOpenHref = useCanOpenHref();
-  const permitFor = usePermitFor();
   const openable = (href: string | undefined) => (href !== undefined && canOpenHref(href) ? href : undefined);
   const pathname = usePathname() ?? "";
   const router = useOptionalRouter();
   // Audit A3-10 (13 Oct 2026): Mark absent offers the standard toast with Undo, as other moves do.
   const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
+  const enRouteStepFor = usePatientEnRouteStep(routeRole, runStep);
   // Bug-hunt card 4 (Josh, 7 Dec 2026): a leave start or a new discharge date comes back from its toast.
   const offerStayUndo = useStayStepUndo(routeRole);
   // A question can stay open while the board clock moves on, so a step recorded after one reads
@@ -888,17 +885,6 @@ export function PatientNowScreen({
   const openReferral = acceptedWardFor ? undefined : openReferralFor(livePatient?.id, referrals);
   const plannedBooking = bookedPlannedAdmissionFor(livePatient?.id, plannedAdmissions);
   const waitingForTriage = referralWaitingForTriage(livePatient?.id, referrals, triages);
-  // F47: Mark en route shows only for a desk that can take it on Movements, and only while it is due.
-  const enRoutePermit = permitFor({ type: "TRANSPORT_EN_ROUTE", role: routeRole, movementId: liveMovement?.id ?? "" });
-  const enRouteMovementId =
-    liveMovement?.transport &&
-    liveMovement.transport.cancelledAt === undefined &&
-    enRoutePermit.kind === "allow" &&
-    crewLimitFor(access) === undefined &&
-    canOpenHref("/bedchart/transport/officer") &&
-    enRouteBlockedReason(liveMovement) === undefined
-      ? liveMovement.id
-      : undefined;
   const statusContext: PatientStatusContext = {
     thresholds,
     awolHoldReview,
@@ -994,23 +980,8 @@ export function PatientNowScreen({
         },
       );
     },
-    onArrivalTime: () => {
-      setShowArrivalTimeModal(true);
-    },
-    onEnRoute: enRouteMovementId
-      ? () => {
-          const movementId = enRouteMovementId;
-          runStep(
-            { type: "TRANSPORT_EN_ROUTE", role: routeRole, now, movementId },
-            {
-              success: `Transport en route for ${displayName}`,
-              who: displayName,
-              undo: (at) => ({ type: "UNDO_TRANSPORT_STEP", role: routeRole, now: at, movementId }),
-            },
-          );
-          focusAfterAction(() => statusCardFocusTargets(null));
-        }
-      : undefined,
+    onArrivalTime: () => setShowArrivalTimeModal(true),
+    onEnRoute: enRouteStepFor(liveMovement, displayName),
     leaveBed: stayLeaveBed,
     stayUnitName: stayUnit?.name,
     onRecordReturn: recordReturn,

@@ -17,7 +17,6 @@ vi.mock("next/navigation", async (importOriginal) => ({
 
 import { networkWardRows } from "@/components/ward-management/capacity/capacity-derivations";
 import { bedStates } from "@/components/ward-management/ward-bed-states";
-import { releasesDueByShiftEnd } from "@/components/ward-management/ward-board-time-features";
 import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement } from "@/components/ward-management/ward-model";

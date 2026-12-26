@@ -105,11 +105,6 @@ function openResolvedTab() {
   fireEvent.click(screen.getByRole("tab", { name: /^Resolved today/u }));
 }
 
-// Item 77 (19 Dec 2026): the desk's side card shows Shape of the day alone.
-function openShapeOfTheDay(): HTMLElement {
-  return screen.getByRole("region", { name: "Shape of the day" });
-}
-
 // Item 77 (19 Dec 2026): Transport now, the legs grouped by where they stand, is the phone's sheet.
 // This replaces whatever is rendered with the phone's Movements and opens that sheet.
 function openTransportSummary(): HTMLElement {

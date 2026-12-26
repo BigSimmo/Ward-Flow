@@ -11,8 +11,6 @@ import { StateLine } from "@/components/wf";
 import { preloadWhenIdle } from "../preload-when-idle";
 import { wardRouteUnitId } from "../ward-chrome-role";
 import { useWardFlowSelect } from "../ward-flow-provider";
-import { recordIdFromParam } from "../shell/ward-record-address";
-import { useOptionalSearchParams } from "./ward-screen-helpers";
 import styles from "./ward.module.css";
 
 // PERF-05 (21 Oct 2026): each ward tab body below arrives as its own chunk, which is slow on a

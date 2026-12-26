@@ -3,7 +3,7 @@
 // open, the sentence shows under the census. Dabakarn (rph-adult-secure) is seeded with one waiting
 // request (D-347, 4 Dec 2026), so the empty state takes it away and the open state copies a synthetic
 // request onto it. Synthetic data only.
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -16,13 +16,12 @@ import { WardAnswerView } from "@/components/ward-management/ward/ward-answer-vi
 import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import type { Movement } from "@/components/ward-management/ward-model";
-import { NOW_ANCHOR, unitById } from "@/components/ward-management/ward-sites";
+import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 afterEach(() => cleanup());
 
 const WARD_ID = "rph-adult-secure";
 const SYNTHETIC_ID = "WF-SYNTH-ANSWER-OPEN";
-const REASON = "Only a ready bed can take a request.";
 
 const waitingOn = (movement: Movement, unitId: string) =>
   isOpen(movement) && movement.stage === "destination_review" && movement.referredUnitIds.includes(unitId);
@@ -63,7 +62,6 @@ function renderAnswer(adjust: (movements: Movement[]) => Movement[] = withoutReq
 describe("ward answer: the Bed request panel follows whether a request is open", () => {
   it("with nothing to answer, draws no request panel", () => {
     renderAnswer();
-    const unit = unitById(WARD_ID)!;
     expect(screen.queryByTestId(/^ward-incoming-/)).not.toBeInTheDocument();
     const line = screen.getByTestId("ward-answer-all-answered");
     // Round 2 (audit four): the page title says "Nothing to answer"; the all-answered block holds only

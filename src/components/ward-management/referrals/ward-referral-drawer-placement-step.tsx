@@ -220,7 +220,6 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
     referralGender,
     legalStatus,
     highAcuity,
-    attempted,
   } = s;
   // The person's own needs, as the send will carry them, for the engine's check on each ward.
   const [needs] = wardReferralDestinations([""], {
