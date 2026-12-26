@@ -634,7 +634,7 @@ export function HelpTasks({
           ) : null}
         </h3>
         {all ? (
-          <div className={s.chips} role="group" aria-label="Show jobs about">
+          <div className={s.chips} role="group" aria-label="Show jobs about" data-leave-free="">
             <button type="button" className={s.chip} aria-pressed={topic === "all"} onClick={() => setTopic("all")}>
               All
             </button>

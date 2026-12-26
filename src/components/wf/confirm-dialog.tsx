@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import type { Dialog } from "./dialog";
+import { setSheetQuestion } from "./sheet-leave";
 
 /**
  * The kit's styled confirm (#1118 handover: "Three window.confirm boxes remain ... They need a styled
@@ -100,8 +101,12 @@ export function ConfirmHost({
 
   useEffect(() => {
     showRequest = setRequest;
+    setSheetQuestion(requestConfirm);
     return () => {
-      if (showRequest === setRequest) showRequest = null;
+      if (showRequest === setRequest) {
+        showRequest = null;
+        setSheetQuestion(null);
+      }
       abandonOpenRequest();
     };
   }, []);

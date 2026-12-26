@@ -3,6 +3,7 @@
 // The ED screen's own state, grouped by what it serves. Split out of `ed-screen.tsx` unchanged
 // (fix list 2.5 and 9.6, 15 Oct 2026). `EdScreen` calls these hooks in the order their state was
 // declared there, so every effect still runs in the same order.
+import { useAddressFilter, useAddressPick, useAddressTab } from "@/components/ward-management/ward-url-state";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { hasOpenSheet, holdOpenForm } from "@/components/wf/sheet-focus";
 import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
@@ -16,7 +17,8 @@ import type { WardFlowContextValue } from "@/components/ward-management/ward-flo
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import type { edById } from "@/components/ward-management/ward-sites";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
-import { useModalFocus, type useOptionalToast } from "@/components/wf";
+import { useFormModalFocus } from "@/components/ward-management/ward-modal-focus";
+import type { useOptionalToast } from "@/components/wf";
 import {
   BLANK_TRANSPORT_DRAFT,
   BLANK_TYPED_EXPIRY_DRAFT,
@@ -133,7 +135,7 @@ export function useEdRowPanels() {
    * focus returns to the control that opened it. The stack reads the DOM live, so a field added to
    * the dialog later is trapped automatically.
    */
-  const { rootRef: transportBackdropRef } = useModalFocus({
+  const { rootRef: transportBackdropRef } = useFormModalFocus({
     open: transportDialogMounted,
     onClose: closeTransportDialog,
     panelRef: transportDialogRef,
@@ -260,20 +262,24 @@ export function useEdRowPanels() {
 }
 
 export type DepartmentTabKey = "review" | "cleared" | "expected" | "forms" | "referred";
+const DEPARTMENT_TABS: readonly DepartmentTabKey[] = ["review", "cleared", "expected", "forms", "referred"];
+const ED_PANES = ["board", "needs", "lists"] as const;
+const BOARD_FILTERS = ["all", "not_reviewed", "under_form", "no_destination", "discharge", "withdrawn"] as const;
+/** The hero figures that light rows (`heroHighlightMatch`). */
+const ED_MARKS = ["past", "severe", "no_bed", "under_form"] as const;
+const ED_ORDERS = ["longest", "name"] as const;
 
 /** How the board is viewed: panes, sheets, filters, search, sort, the open record and the lists tab. */
 export function useEdBoardView() {
   const [needsRailOpen, setNeedsRailOpen] = useState(false);
-  const [phonePane, setPhonePane] = useState<"board" | "needs" | "lists">("board");
+  const [phonePane, setPhonePane] = useAddressFilter("pane", ED_PANES, "board");
   /** Phone: the board row whose person sheet is open, and why the last tapped action is unavailable. */
   const [phoneSheetFor, setPhoneSheetFor] = useState<string | undefined>(undefined);
   const [phoneSheetReason, setPhoneSheetReason] = useState<string | undefined>(undefined);
-  const [departmentListTab, setDepartmentListTab] = useState<DepartmentTabKey>("review");
-  const [boardFilter, setBoardFilter] = useState<
-    "all" | "not_reviewed" | "under_form" | "no_destination" | "discharge" | "withdrawn"
-  >("all");
+  const [departmentListTab, setDepartmentListTab] = useAddressTab("sub", DEPARTMENT_TABS, "review");
+  const [boardFilter, setBoardFilter] = useAddressFilter("show", BOARD_FILTERS, "all");
   /** v10 hero highlight: the pressed hero chip keeps its rows solid and dims the rest. */
-  const [heroHighlight, setHeroHighlight] = useState<string | null>(null);
+  const [heroHighlight, setHeroHighlight] = useAddressPick<string>("mark", ED_MARKS);
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const patientDialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -290,7 +296,7 @@ export function useEdBoardView() {
 
   const [fullscreenBoard, setFullscreenBoard] = useState(false);
   const [patientQuery, setPatientQuery] = useState("");
-  const [patientSort, setPatientSort] = useState("longest");
+  const [patientSort, setPatientSort] = useAddressFilter<string>("order", ED_ORDERS, "longest");
   const [referralDetailsOpenFor, setReferralDetailsOpenFor] = useState<string>();
   return {
     needsRailOpen,

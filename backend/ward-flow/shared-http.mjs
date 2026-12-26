@@ -530,7 +530,8 @@ export function createSharedHandler({
           {
             code: "choose-role",
             error: "This account holds more than one role. Say which one to work as.",
-            choices: view.choices,
+            // Card 26: how much is waiting at each. The list still opens if the count cannot be read.
+            choices: store.deskWaiting ? await store.deskWaiting(view.choices).catch(() => view.choices) : view.choices,
           },
           "auth_denied",
         );
@@ -583,6 +584,8 @@ export function createSharedHandler({
           serverTime: Date.now(),
           role: view.access.role,
           access: view.access,
+          // Card 26: this person's own cover, so the screen can say when each starts and ends.
+          ...(view.covers?.length ? { covers: view.covers } : {}),
           workingAs: view.membershipId ?? "bootstrap",
           actorId,
           workspaceId: config.workspaceId,
@@ -949,7 +952,9 @@ export function createSharedHandler({
         if (!endpoint) return reply(400, { error: "A push endpoint is required" });
         // Ownership is the server's record for this signed-in account, never the browser's own
         // subscription: another coordinator may have turned alerts on with this device earlier.
-        return reply(200, { owned: await store.pushStatus(actorId, endpoint, view.membershipId ?? null) });
+        const owned = await store.pushStatus(actorId, endpoint, view.membershipId ?? null);
+        const desk = store.pushDesk ? await store.pushDesk(actorId, endpoint) : null;
+        return reply(200, { owned, ...(desk ? { desk } : {}) });
       }
       if (path !== "/v1/workspace/commands" || request.method !== "POST")
         return reply(405, { error: "Method not allowed" });

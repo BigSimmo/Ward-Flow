@@ -8,7 +8,7 @@
  */
 
 import { useRef, useState } from "react";
-import { useModalFocus } from "@/components/wf";
+import { useFormModalFocus } from "@/components/ward-management/ward-modal-focus";
 import type { CancelTransportReason } from "@/components/ward-management/ward-change-reasons";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
@@ -42,7 +42,7 @@ export function useCommunityScreenOverlayFocus({
   // before this screen's own Escape, which would otherwise clear every overlay at once), and focus
   // returns to the opener. Hook order is stacking order when two open together: drawer, then dialogs.
   const drawerPanelRef = useRef<HTMLDivElement | null>(null);
-  const { rootRef: drawerScrimRef } = useModalFocus({
+  const { rootRef: drawerScrimRef } = useFormModalFocus({
     open: activeDrawer !== null,
     onClose: () => setActiveDrawer(null),
     panelRef: drawerPanelRef,
@@ -50,7 +50,7 @@ export function useCommunityScreenOverlayFocus({
     keyPhase: "capture",
   });
   const noteModalRef = useRef<HTMLDivElement | null>(null);
-  const { rootRef: noteModalOverlayRef } = useModalFocus({
+  const { rootRef: noteModalOverlayRef } = useFormModalFocus({
     open: activeModalType !== null,
     onClose: () => setActiveModalType(null),
     panelRef: noteModalRef,
@@ -58,7 +58,7 @@ export function useCommunityScreenOverlayFocus({
     keyPhase: "capture",
   });
   const referralModalRef = useRef<HTMLDivElement | null>(null);
-  const { rootRef: referralModalBackdropRef } = useModalFocus({
+  const { rootRef: referralModalBackdropRef } = useFormModalFocus({
     open: activeModal !== null,
     onClose: () => setActiveModal(null),
     panelRef: referralModalRef,

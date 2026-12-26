@@ -1209,7 +1209,7 @@ export function createWorkspaceStore(
         dayZeroDriftMinutes: typeof dayZero === "string" ? engine.dayZeroDriftMinutes(dayZero) : null,
       };
     },
-    ...pushStore({ pool, workspaceId, push, schemaVersion, transaction, lock, deskListening }),
+    ...pushStore({ ...accessStoreArgs, push, deskListening }),
     /**
      * The timer trigger calls this. Time alone can turn a row red (a wait passing its target), so
      * it re-evaluates; then it sends whatever is due, including retries and deliveries an earlier

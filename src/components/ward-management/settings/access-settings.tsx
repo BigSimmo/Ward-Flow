@@ -564,7 +564,7 @@ function GrantForm({
               : undefined;
 
   return (
-    <Card data-testid="ward-access-grant">
+    <Card data-leave-form="" data-testid="ward-access-grant">
       <CardHead title="Give a role" icon={KeyRound} meta="Every role has an end date" />
       <div className={styles.form}>
         <p className={cx(styles.intro, styles.formNote)}>{note}</p>
@@ -810,7 +810,7 @@ function CoverPanel() {
   return (
     <>
       {result}
-      <Card data-testid="ward-access-cover" data-setting="cover">
+      <Card data-leave-form="" data-testid="ward-access-cover" data-setting="cover">
         <CardHead title="Give cover" icon={KeyRound} meta="One ward or one ED" />
         {givable.length === 0 ? (
           <p className={styles.empty}>This desk has no ward or ED to give cover of.</p>

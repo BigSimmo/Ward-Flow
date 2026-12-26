@@ -61,7 +61,7 @@ export function AppearanceRadioGroup({
 }: AppearanceRadioGroupProps) {
   const hintBase = useId();
   return (
-    <RadioGroup className={className} selectOnMove={false} {...label}>
+    <RadioGroup className={className} selectOnMove={false} data-leave-free="" {...label}>
       {APPEARANCE_CHOICES.map((choice) => (
         <button
           key={choice.id}

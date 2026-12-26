@@ -64,8 +64,12 @@ export function WardRolePicker({
   onSignOut: () => void;
 }) {
   const named = choices
-    .map((choice) => ({ id: choice.workingAs, access: parseStoredAccess(JSON.stringify(choice), { shared: true }) }))
-    .filter((choice): choice is { id: string; access: WardAccess } => choice.access !== null);
+    .map((choice) => ({
+      id: choice.workingAs,
+      waiting: choice.waiting,
+      access: parseStoredAccess(JSON.stringify({ role: choice.role, scope: choice.scope }), { shared: true }),
+    }))
+    .filter((choice): choice is typeof choice & { access: WardAccess } => choice.access !== null);
   return (
     <main id="main-content" className={styles.notice} aria-label="Choose a role" data-testid="ward-role-picker">
       <h1>Which role are you working as?</h1>
@@ -78,6 +82,9 @@ export function WardRolePicker({
             <li key={choice.id}>
               <button type="button" onClick={() => onChoose(choice.id)}>
                 {sharedDeskLabel(choice.access)}
+                {choice.waiting === undefined
+                  ? null
+                  : ` · ${choice.waiting === 0 ? "nothing urgent waiting" : `${choice.waiting} urgent waiting`}`}
               </button>
             </li>
           ))}
@@ -288,6 +295,7 @@ export function WardAskForAccess({
                 />
               ) : null}
               <form
+                data-leave-free=""
                 className={`${door.form} ${gate.ask}`}
                 aria-busy={busy || undefined}
                 onSubmit={(event) => {

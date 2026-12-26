@@ -937,6 +937,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
             onClose={() => setPhoneFiltersOpen(false)}
             title="Filters"
             primary={{ label: "Done", onAction: () => setPhoneFiltersOpen(false) }}
+            data-leave-free=""
           >
             {filterCard}
           </PhoneSheet>

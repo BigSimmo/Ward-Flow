@@ -3,6 +3,7 @@
 import { BellRing, Play } from "lucide-react";
 
 import type { NotificationSupport } from "@/components/ward-management/shell/ward-act-now-notifications";
+import { usePhoneDeskWords } from "@/components/ward-management/shell/use-phone-desk-words";
 import { phonePushRow, type PhonePushState } from "@/components/ward-management/shell/ward-phone-push";
 import type { WardAppearance } from "@/components/ward-management/shell/ward-shell-types";
 import { Card, CardHead, SrOnly, Switch, buttonClass } from "@/components/wf";
@@ -80,8 +81,20 @@ export function DeviceAlertsRow({
   onChange: (next: boolean) => void;
 }) {
   const row = deviceAlertsRow({ notifications, permission, phonePush });
+  const { buzzesFor } = usePhoneDeskWords(phonePush);
   return (
-    <SettingRow setting="device-alerts" title="Alerts on this device" sub={row.sub} testId="setting-device-alerts-row">
+    <SettingRow
+      setting="device-alerts"
+      title="Alerts on this device"
+      sub={
+        !buzzesFor
+          ? row.sub
+          : phonePush === "on"
+            ? `For ${buzzesFor}, with BedChart closed`
+            : `Phone buzzes for ${buzzesFor} only`
+      }
+      testId="setting-device-alerts-row"
+    >
       <Switch
         checked={row.checked}
         unavailable={row.unavailable}

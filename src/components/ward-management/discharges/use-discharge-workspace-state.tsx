@@ -1,10 +1,11 @@
 import { useWardRecordActors } from "@/components/ward-management/shell/ward-access";
+import { useAddressFilter, useAddressSeed, useAddressTab } from "@/components/ward-management/ward-url-state";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { useEffect, useRef, useState } from "react";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
 import { formatSheetMoment } from "@/components/ward-management/ward-clock";
 import { MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
-import { type LeavingDestination } from "@/components/ward-management/ward-admissions";
+import { LEAVING_DESTINATIONS, type LeavingDestination } from "@/components/ward-management/ward-admissions";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import type { DischargeRecord, DischargeOpenHandle } from "@/components/ward-management/ward-discharge-records";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -101,17 +102,30 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   const now = useWardFlowClock();
   // Return to your place (usability item 3, 24 Oct 2026): null unless Back brought us here.
   const returned = useReturnedView<DischargesPlace>(DISCHARGES_ROUTE);
-  const [population, setPopulation] = useState<Population>(returned?.population ?? "releases");
-  const [status, setStatus] = useState<WorkStatus | "all">(returned?.status ?? "all");
-  const [service, setService] = useState(returned?.service ?? "all");
-  const [ward, setWard] = useState(returned?.ward ?? "all");
+  const kept = (value: string | undefined, plain: string) => (value === plain ? undefined : value);
+  useAddressSeed({
+    pane: kept(returned?.population, "releases"),
+    status: kept(returned?.status, "all"),
+    service: kept(returned?.service, "all"),
+    ward: kept(returned?.ward, "all"),
+    to: kept(returned?.destination, "all"),
+    order: kept(returned?.sortMode, "due-first"),
+  });
+  const [population, setPopulation] = useAddressTab<Population>("pane", ["releases", "records"], "releases");
+  const [status, setStatus] = useAddressFilter<WorkStatus | "all">("status", ["all", ...WORK_ORDER], "all");
+  const [service, setService] = useAddressFilter<string>("service", ["all", ...units.map(healthServiceLabel)], "all");
+  const [ward, setWard] = useAddressFilter<string>("ward", ["all", ...units.map((unit) => unit.id)], "all");
   const [identity, setIdentity] = useState(returned?.identity ?? "all");
-  const [destination, setDestination] = useState<string>(returned?.destination ?? "all");
+  const [destination, setDestination] = useAddressFilter<string>(
+    "to",
+    ["all", ...LEAVING_DESTINATIONS.map((entry) => entry.id)],
+    "all",
+  );
   // R5 review fix (5 Dec 2026): no control sets a barrier filter now, so one saved by an earlier build
   // is not restored (it would narrow the list with no way to see or lift it but Clear all).
   const [blockerCategory, setBlockerCategory] = useState<string>("all");
   // Card 28 (26 Dec 2026): Discharges go by date, so the most overdue lead until another order is chosen.
-  const [sortMode, setSortMode] = useState<DueSortMode>(returned?.sortMode ?? "due-first");
+  const [sortMode, setSortMode] = useAddressFilter<DueSortMode>("order", ["default", "due-first"], "due-first");
   // D-80 item 17: a null handle is a coordinator's choice still waiting for its "on behalf of the
   // ward" reason; nothing is opened or logged until the reason is given (`openOnBehalf`).
   const [selected, setSelected] = useState<{ admissionId: string; handle: DischargeOpenHandle | null } | null>(null);
@@ -204,7 +218,7 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
     }
     setPopulation("records");
     setSelected({ admissionId: initialAdmissionId, handle });
-  }, [initialAdmissionId, linkedRecordExists, openDischargeRecord, recordActors, records]);
+  }, [initialAdmissionId, linkedRecordExists, openDischargeRecord, recordActors, records, setPopulation]);
   const services = [...new Set(units.map(healthServiceLabel))].sort();
   const scopedUnits = units.filter((unit) => service === "all" || healthServiceLabel(unit) === service);
   const inScope = (unitId: string) => {

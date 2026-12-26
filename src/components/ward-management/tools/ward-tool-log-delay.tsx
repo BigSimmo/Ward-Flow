@@ -101,7 +101,7 @@ export function ToolLogDelay() {
   }
 
   return (
-    <div className={remind.tool} data-testid="tools-log-delay">
+    <div className={remind.tool} data-testid="tools-log-delay" data-leave-form="">
       <fieldset className={styles.said}>
         <legend className={remind.label}>Who</legend>
         <TextInput

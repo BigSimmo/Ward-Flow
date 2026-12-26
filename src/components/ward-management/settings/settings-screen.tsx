@@ -1283,6 +1283,8 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
             open={sheetTab !== null}
             onClose={() => setPhoneSheet(null)}
             height="tall"
+            // Rule changes stay on the page behind, which asks before it is left; the rest save at once.
+            data-own-leave={sheetTab === "access" ? undefined : ""}
             data-testid="ward-settings-phone-sheet"
             title={sheetTab ? SECTION_LABELS[sheetTab] : "Settings"}
             description={

@@ -12,6 +12,8 @@ const DESK_PAGE = 500;
 const DESK_LIST_LIMIT = 2000;
 /** A device whose sends keep failing for a reason that may pass is tried this many times. */
 export const MAX_DELIVERY_ATTEMPTS = 5;
+/** The desks that hear act-now rows: an officer hears its jobs and a community team its own updates. */
+const ACT_NOW_ROLES = new Set(["coordinator", "bed_manager", "ward", "ed"]);
 /** A membership still in use, as the viewer counts it: cover, or used since `param` (a cutoff). */
 const inUse = (param) => `(m.kind = 'cover' OR coalesce(m.last_used_at, m.granted_at) > ${param}::timestamptz)`;
 
@@ -19,7 +21,7 @@ const inUse = (param) => `(m.kind = 'cover' OR coalesce(m.last_used_at, m.grante
  * Phone push as createWorkspaceStore uses it: push.mjs `createPush`.
  * @typedef {{
  *   send: (subscription: any, payload: any) => Promise<any>,
- *   payload: (alerts: any, waiting?: number) => any,
+ *   payload: (alerts: any, waiting?: number, desk?: string) => any,
  *   coordinatorIds: string[],
  *   maxPerAccount: number,
  * }} WorkspacePush
@@ -388,10 +390,13 @@ export function createPushDelivery({
         const sendingItems = new Map();
         // D-339 item 1: the desk's current total of act-now rows, for the push words.
         const sendingWaiting = new Map();
+        // Card 26 (R2-24-4): the desk each phone buzzes for, by its place name only.
+        const sendingDesk = new Map();
         for (const [deskId, access] of sendingAccesses) {
           const own = engine.scopedActNowAlerts(world, access, sendingAt);
           sendingItems.set(deskId, new Set(own.map((item) => item.id)));
           sendingWaiting.set(deskId, own.filter(isActNowRow).length);
+          sendingDesk.set(deskId, engine.deskPlace?.(world, access));
         }
         const redWaiting = [...red.values()].filter(isActNowRow).length;
         const noLongerAllowed = [];
@@ -413,7 +418,11 @@ export function createPushDelivery({
           list.map((device) =>
             sender.send(
               device,
-              sender.payload(device.items, device.desk_id ? sendingWaiting.get(device.desk_id) : redWaiting),
+              sender.payload(
+                device.items,
+                device.desk_id ? sendingWaiting.get(device.desk_id) : redWaiting,
+                device.desk_id ? sendingDesk.get(device.desk_id) : undefined,
+              ),
             ),
           ),
         );
@@ -507,7 +516,20 @@ export function createPushDelivery({
 }
 
 /** The store's phone alert subscription methods. */
-export function pushStore({ pool, workspaceId, push, schemaVersion, transaction, lock, deskListening }) {
+export function pushStore({
+  pool,
+  workspaceId,
+  engine,
+  clock,
+  push,
+  schemaVersion,
+  transaction,
+  lock,
+  readWorld,
+  unusedBefore,
+  MAX_TERM,
+  deskListening,
+}) {
   return {
     /** D-339 item 1: which desks have a phone listening, for a coordinator (booleans only). */
     pushDesks: deskListening,
@@ -598,6 +620,41 @@ export function pushStore({ pool, workspaceId, push, schemaVersion, transaction,
         byRole ? [workspaceId, actorId, endpoint, membershipId] : [workspaceId, actorId, endpoint],
       );
       return rowCount > 0;
+    },
+    /**
+     * Card 26 (R2-24-4): the desk this account's phone buzzes for, whichever desk is open now, or
+     * null. Read for the signed-in account's own record only, so another account's is never named.
+     */
+    async pushDesk(actorId, endpoint) {
+      if (!push || (await schemaVersion()) < ACCESS_COVER_MIGRATION) return null;
+      const at = clock();
+      const { rows } = await pool.query(
+        `SELECT s.membership_id, m.role, m.scope FROM ward_flow.push_subscriptions s LEFT JOIN ward_flow.memberships m ON m.id = s.membership_id AND m.revoked_at IS NULL AND m.expires_at > $4 AND m.granted_at > $4::timestamptz - ${MAX_TERM} AND ${inUse("$5")} WHERE s.workspace_id=$1 AND s.actor_id=$2 AND s.endpoint=$3 AND s.revoked_at IS NULL`,
+        [workspaceId, actorId, endpoint, at, unusedBefore(at)],
+      );
+      if (!rows.length) return null;
+      if (rows[0].membership_id == null) return engine.STATEWIDE ?? null;
+      return engine.parseAccess(rows[0].role, rows[0].scope) ?? null;
+    },
+    /**
+     * Card 26 (R2-24-5): the act-now rows waiting at each of the account's own desks, beside its name
+     * in the Switch desk list. A number only, and only what that desk's own Alerts would show, so no
+     * patient detail of a desk that is not open is sent. A desk that hears no act-now rows has none.
+     */
+    async deskWaiting(choices) {
+      const stored = await readWorld(pool, undefined, { copy: false });
+      if (!stored || !engine.validWorld(stored.payload)) return choices;
+      const at = clock();
+      return choices.map((choice) =>
+        ACT_NOW_ROLES.has(choice.role)
+          ? {
+              ...choice,
+              waiting: engine
+                .scopedActNowAlerts(stored.payload, { role: choice.role, scope: choice.scope }, at)
+                .filter(isActNowRow).length,
+            }
+          : choice,
+      );
     },
   };
 }

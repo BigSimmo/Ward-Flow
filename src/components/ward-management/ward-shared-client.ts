@@ -53,15 +53,7 @@ import { reuseUnchangedPayload } from "./ward-shared-client-reuse";
 import type { WardExportKind } from "./ward-export-log";
 import type { SharedRecordAccess, SharedRecordView } from "./ward-shared-record-access-types";
 import { RecordDetailHold } from "./ward-shared-record-detail";
-import {
-  bindWorkspaceReply,
-  refusesRecordPath,
-  roleChoices,
-  sentBindingFor,
-  verifyResponseBinding,
-  viewLifetimeChanged,
-  type SentBinding,
-} from "./ward-shared-role-binding";
+import * as roles from "./ward-shared-role-binding";
 export type { ExecutiveAggregateSnapshot, SharedWorkspaceSnapshot } from "./ward-shared-executive-snapshot";
 import * as conflict from "./ward-conflict-scope";
 import * as push from "./ward-shared-push-api";
@@ -546,7 +538,7 @@ export class SharedWorkspaceClient {
       this.archiveEpoch++;
     }
     if (update.snapshot) update = { ...update, executiveSnapshot: null };
-    const changedLifetime = viewLifetimeChanged(this.view, update);
+    const changedLifetime = roles.viewLifetimeChanged(this.view, update);
     this.syncUnloadWarning();
     this.view = {
       ...this.view,
@@ -666,7 +658,7 @@ export class SharedWorkspaceClient {
     body: PendingCommand | Record<string, unknown> | undefined,
     retried: boolean,
   ) {
-    if (refusesRecordPath(this.view, path))
+    if (roles.refusesRecordPath(this.view, path))
       throw new Error("Record operations are unavailable for aggregate reporting.");
     const roleSignal = this.roleLifetime.signal;
     const generation = this.viewGeneration;
@@ -717,7 +709,7 @@ export class SharedWorkspaceClient {
     if (this.disposed || roleSignal.aborted) throw new Error("Connection closed");
     const stored = this.workingAs();
     const workingAs = stored && (stored === "bootstrap" || UUID.test(stored)) ? stored : null;
-    let sentBinding: SentBinding | undefined;
+    let sentBinding: roles.SentBinding | undefined;
     const send = async (as: string | null) => {
       // A token wait may outlive the ready board. Check at the actual access-write boundary too.
       if (
@@ -738,7 +730,7 @@ export class SharedWorkspaceClient {
       }
       if (body && this.options.authenticatedActorId)
         sentBinding =
-          sentBindingFor(this.view, authenticatedActor, this.roleEpoch, this.grantGeneration) ?? sentBinding;
+          roles.sentBindingFor(this.view, authenticatedActor, this.roleEpoch, this.grantGeneration) ?? sentBinding;
       const response = await timedFetch(this.options.fetch ?? fetch)(`${this.options.baseUrl}${path}`, {
         method: body ? "POST" : "GET",
         cache: "no-store",
@@ -803,8 +795,7 @@ export class SharedWorkspaceClient {
     if (answer.noRole && workingAs) {
       // The working role has ended or been removed. Forget it, even when the external setter cannot
       // persist that; never re-send a write under a remaining role the server would pick by default.
-      this.workingAsOverride = null;
-      this.options.workingAs?.set(null);
+      this.workAs(null);
       if (body) {
         // Commands queued or awaiting retry were made under the ended role, so they go too. The desk
         // is cleared, so nothing more can be queued, and read again in full before any change.
@@ -854,14 +845,19 @@ export class SharedWorkspaceClient {
     }
     // The server holds more than one role for this account and needs to be told which.
     if (response.status === 409 && value?.code === "choose-role") {
-      const choices = roleChoices(value.choices);
+      const choices = roles.roleChoices(value.choices);
+      const held = retried || this.workingAs() ? null : roles.heldDesk(this.view, choices);
+      if (held) {
+        this.workAs(held);
+        throw FRESH_TOKEN;
+      }
       throw gate({ status: "choose-role", choices });
     }
     if (value === null) throw new Error("Workspace unavailable");
     if (path === "/v1/workspace/commands" && body && response.ok)
       checkCommandReceipt(value, this.rawPayload, isValidSharedState);
     if (this.options.authenticatedActorId && (workspaceRead || value.snapshot || path === "/v1/workspace/commands")) {
-      const rebound = await verifyResponseBinding(
+      const rebound = await roles.verifyResponseBinding(
         {
           ...this.bindingHost(),
           current,
@@ -984,7 +980,7 @@ export class SharedWorkspaceClient {
         [this.headRevision, this.needsRefresh] = [0, true];
         return this.publish({ snapshot: null, workspaceId, status: "loading", error: null });
       }
-      const bound = await bindWorkspaceReply(
+      const bound = await roles.bindWorkspaceReply(
         {
           ...this.bindingHost(),
           stale: () =>
@@ -1053,6 +1049,7 @@ export class SharedWorkspaceClient {
         workingAs: typeof value.workingAs === "string" ? value.workingAs : null,
         actorId: typeof value.actorId === "string" ? value.actorId : null,
         canSwitch: !!this.workingAs(),
+        covers: roles.sharedCovers(value.covers, this.view.covers),
         choices: undefined,
         canRequest: undefined,
         accessUntil: Number.isFinite(value.accessUntil) ? value.accessUntil : undefined,
@@ -1506,20 +1503,20 @@ export class SharedWorkspaceClient {
   /** Work as one of this account's roles (`choose-role`), then read the board again. */
   chooseRole = (workingAs: string) => {
     if (workingAs !== "bootstrap" && !UUID.test(workingAs)) return;
-    this.retireWorkingView();
-    this.workingAsOverride = workingAs;
-    this.options.workingAs?.set(workingAs);
-    this.publish({ snapshot: null, eventLog: [], status: "loading", choices: undefined, error: null });
-    void this.refresh();
+    this.openAs(workingAs);
   };
   /** Forget the role worked as, so the server lists this account's roles again. */
-  switchRole = () => {
+  switchRole = () => this.openAs(null);
+  private openAs(id: string | null) {
     this.retireWorkingView();
-    this.workingAsOverride = null;
-    this.options.workingAs?.set(null);
-    this.publish({ snapshot: null, eventLog: [], status: "loading", error: null });
+    this.workAs(id);
+    this.publish({ snapshot: null, eventLog: [], status: "loading", choices: undefined, error: null });
     void this.refresh();
-  };
+  }
+  private workAs(id: string | null) {
+    this.workingAsOverride = id;
+    this.options.workingAs?.set(id);
+  }
   private accessChangeAllowed(requestingRole = false): boolean {
     if (
       this.disposed ||

@@ -5,8 +5,9 @@
 // view." The three views (Open, Cleared, Broadcasts), the address that opens one, and the Open
 // view's filters. Kept out of `alerts-screen.tsx` so the screen stays under its line cap; the screen
 // keeps the state and the acts. Presentation only: the engine and reducer are untouched.
+import { useAddressFilter, useAddressPick } from "@/components/ward-management/ward-url-state";
 import { ChevronRight, Clock, X } from "lucide-react";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import {
   Button,
@@ -43,6 +44,8 @@ const HASH_TABS: Record<string, AlertsTab> = {
   broadcasts: "broadcasts",
 };
 
+const ALERTS_TABS: readonly AlertsTab[] = ["now", "earlier", "broadcasts"];
+
 export function alertsTabFromHash(hash: string): AlertsTab | undefined {
   const key = hash.replace(/^#/u, "").toLowerCase();
   return Object.hasOwn(HASH_TABS, key) ? HASH_TABS[key] : undefined;
@@ -54,18 +57,27 @@ function subscribeHash(onChange: () => void) {
 }
 
 /** Opens the view the address names, once for each new hash, as the screen reads `?alert=`. */
-export function useAlertsHashTab(setTab: (tab: AlertsTab) => void) {
+export function useAlertsTab(): [AlertsTab, (next: AlertsTab) => void] {
   const hash = useSyncExternalStore(
     subscribeHash,
     () => window.location.hash,
     () => "",
   );
-  const [hashUsed, setHashUsed] = useState("");
-  if (hash !== hashUsed) {
-    setHashUsed(hash);
-    const tab = alertsTabFromHash(hash);
-    if (tab) setTab(tab);
-  }
+  const [picked, pick] = useAddressPick("pane", ALERTS_TABS);
+  const linked = alertsTabFromHash(hash);
+  // A link to a tab on this page, followed while it is open, wins over the tab picked before it.
+  useEffect(
+    () =>
+      subscribeHash(() => {
+        if (alertsTabFromHash(window.location.hash)) pick(null);
+      }),
+    [pick],
+  );
+  const setTab = useCallback(
+    (next: AlertsTab) => pick(next === "now" && !alertsTabFromHash(window.location.hash) ? null : next),
+    [pick],
+  );
+  return [picked ?? linked ?? "now", setTab];
 }
 
 /**
@@ -131,7 +143,7 @@ export function useOpenFilter(quiet: boolean, figures: OpenFilterFigures) {
     if (figures.notices > 0) counts.notices = figures.notices;
     if (figures.yours !== undefined) counts.yours = figures.yours;
   }
-  const [chosen, setFilter] = useState<OpenFilter>("all");
+  const [chosen, setFilter] = useAddressFilter("show", Object.keys(FILTER_LABEL) as OpenFilter[], "all");
   const filter: OpenFilter = chosen === "all" || counts[chosen] !== undefined ? chosen : "all";
   return {
     filter,

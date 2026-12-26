@@ -1,4 +1,5 @@
 // Registers every reducer slice before the engine runs a command (see ward-flow-reducer-slice-registry.ts).
+import { accessPlaceLabel } from "@/components/ward-management/shell/ward-access-labels";
 import "../../src/components/ward-management/ward-flow-reducer-slices";
 export { dropDanglingArchived } from "../../src/components/ward-management/ward-archive-links";
 import { commandMetadata } from "../../src/components/ward-management/ward-command-metadata";
@@ -949,6 +950,11 @@ export function revokeRefusal(
     },
     places: accessPlaces(world),
   });
+}
+
+/** The place a desk works, in the words the screens use: a phone alert names the desk it is for (R2-24-4). */
+export function deskPlace(world: SharedWorld, access: WardAccess): string {
+  return accessPlaceLabel(access, validWorld(world) ? world.state.units : []);
 }
 
 /** Who hears phone alerts by role (feature 10). One list, in the access admin's rules. */

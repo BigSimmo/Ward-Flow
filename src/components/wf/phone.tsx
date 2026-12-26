@@ -31,7 +31,7 @@ import foldStyles from "./phone-fold.module.css";
 import { useModalFocus } from "./use-modal-focus";
 import { useScrollRegionFocus } from "./use-scroll-region-focus";
 import { useSwallowRepeatClickAfterClose } from "./swallow-click";
-import { useCloseOnBack } from "./sheet-history";
+import { useCloseAskingFirst } from "./sheet-leave";
 import { SHEET_ENTER_SAVE_ATTRIBUTE, useTypedInput } from "./sheet-fields";
 
 /*
@@ -123,7 +123,7 @@ export function PhoneSheet({
     onCloseRef.current = onClose;
   }, [onClose]);
   // NAV-1: the phone or browser Back closes the sheet first; its own controls close through `closeByUser`.
-  const closeByUser = useCloseOnBack(open, onClose);
+  const closeByUser = useCloseAskingFirst(open, true, onClose, panelRef);
   const hasTypedInput = useTypedInput(panelRef, open);
 
   // Stack, inert background, opening focus, Tab wrap, top-layer Escape and focus return.
@@ -846,7 +846,9 @@ export function PhoneFilterFold({
         primary={{ label: "Done", onAction: close }}
         data-testid={testId ? `${testId}-sheet` : undefined}
       >
-        <div className={foldStyles.foldBody}>{children}</div>
+        <div className={foldStyles.foldBody} data-leave-free="">
+          {children}
+        </div>
       </PhoneSheet>
     </>
   );
