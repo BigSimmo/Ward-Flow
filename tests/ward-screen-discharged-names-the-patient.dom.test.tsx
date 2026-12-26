@@ -144,6 +144,7 @@ describe("a bed held for an absence without leave never reads as approved leave 
       (admission) =>
         admission.state === "occupied" &&
         admission.patientId &&
+        admission.awayAtEmergencyDepartmentSince === null &&
         // "Absent without leave" is the term for a person on an order; a voluntary one is "Not back from leave" (D-493).
         /^involuntary/iu.test(wardPatients.find((patient) => patient.id === admission.patientId)?.legalStatus ?? "") &&
         !leaveBeds.some((leaveBed) => leaveBed.admissionId === admission.id),
