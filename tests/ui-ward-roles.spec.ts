@@ -349,11 +349,18 @@ test.describe("@mockup Ward screen", () => {
     await assertStructure();
 
     // Print keeps whichever tab is active, and the tab buttons are hidden, so Home is selected
-    // before print. The bed figures live on Home.
+    // before print.
     await homeTab.click();
     await page.emulateMedia({ colorScheme: "light", forcedColors: "none", media: "print" });
-    await expect(wardScreen.getByRole("region", { name: "Every bed", exact: true })).toBeVisible();
-    await expect(wardScreen.getByTestId("ward-unit-governance")).toBeVisible();
+    // Approved print change (26 Dec 2026, D-520, set app-print-1): the ward page prints its bed list
+    // alone, on one page. The list is its own print-only region, so the Every bed card and the screen's
+    // governance footer stay off paper; the list's head and the page foot carry the synthetic-data words.
+    const printedBeds = wardScreen.getByRole("region", { name: "BTY Adult Secure bed list for printing", exact: true });
+    await expect(printedBeds).toBeVisible();
+    await expect(printedBeds.getByRole("row").nth(1)).toBeVisible();
+    await expect(printedBeds).toContainText("Synthetic data.");
+    await expect(wardScreen.getByRole("region", { name: "Every bed", exact: true })).toBeHidden();
+    await expect(wardScreen.getByTestId("ward-unit-governance")).toBeHidden();
   });
 });
 

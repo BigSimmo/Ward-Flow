@@ -77,6 +77,18 @@
   width: var(--rail-closed-w);
 }
 
+/* Toasts are drawn outside the rail, so the desktop rail tells the page how much room it takes
+   (overlay.module.css, .toastRegion). Keep equal to the two widths above. Tablet and phone set nothing. */
+@media (min-width: 75.0625rem) {
+  :global(html):has(.rail) {
+    --wf-toast-rail-clear: 17rem;
+  }
+
+  :global(html):has(.rail[data-rail="closed"]) {
+    --wf-toast-rail-clear: 4rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rail,
   .brand,

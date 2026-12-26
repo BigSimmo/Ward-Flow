@@ -155,7 +155,9 @@
 }
 
 /* One toast place for the whole app (26 Dec 2026, REG-168; was bottom right, and bottom left under a
-   sheet): bottom left, just above the rail's account button, so a toast already showing never moves
+   sheet): bottom left, level with the space above the rail's account button and starting just right of
+   the rail (--wf-toast-rail-clear, set by ward-rail.module.css; 0 where no desktop rail shows), so it
+   never covers a menu item such as More, and a toast already showing never moves
    when a panel opens and never covers the panel's foot. It still rises for a page's pinned foot bar
    (data-wf-foot-bar) and a showing note. The card is the solid overlay surface, not glass, so the page
    never shows through it (below). Phone keeps its own place (further below). */
@@ -165,7 +167,7 @@
     top: auto;
     right: auto;
     bottom: max(4rem, calc(var(--wf-s-6) + var(--wf-toast-rest)));
-    left: var(--wf-s-3);
+    left: calc(var(--wf-toast-rail-clear, 0px) + var(--wf-s-3));
     padding: 0 0 env(safe-area-inset-bottom, 0px);
     align-items: flex-start;
   }
@@ -178,9 +180,9 @@
 
   :global(html:has(:is([role="dialog"], [role="alertdialog"])[aria-modal="true"]:not([data-sheet-placement="left"])))
     .toastRegion {
-    /* On a tablet a right drawer leaves little room beside it, so the toast narrows to stay clear
-       of the drawer's footer actions. */
-    --wf-toast-max: max(240px, min(560px, calc(100vw - 33rem)));
+    /* A right drawer leaves little room beside it, so the toast narrows to stay clear of the
+       drawer's footer actions. */
+    --wf-toast-max: max(240px, min(560px, calc(100vw - 33rem - var(--wf-toast-rail-clear, 0px))));
   }
 
   /* Two lines, then a Details button (ToastView). The whole text can open out to every word. */
