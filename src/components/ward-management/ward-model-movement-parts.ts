@@ -1,6 +1,7 @@
 // The records a movement is built from: overrides, gender placement, status and urgency changes,
 // transport jobs and exceptions, stage changes, unwinds, outcomes and reassessments. Moved out of
 // `ward-model.ts` unchanged; that file re-exports all of it and keeps `Movement` itself.
+import type { RefusedLine } from "./ward-refused-lines";
 import type { EligibilityGate } from "./ward-eligibility";
 import type {
   GenderPlacementReason,
@@ -721,6 +722,8 @@ export type Rejection = {
   movementId: string;
   attempted: string;
   reason: string;
+  /** R2-15-04: the same refusal as Governance lists it. Held for the session only, like the rejection. */
+  line?: RefusedLine;
 };
 
 /** Where a journey starts. Exactly one of the two is present (the storage validator enforces it). */

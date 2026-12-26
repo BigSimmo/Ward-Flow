@@ -91,6 +91,7 @@ import { WhoOpenedList } from "./governance-record-views";
 import { AccessLog } from "./settings/access-log";
 import { deskHidesPart } from "./desk-inapplicable-parts";
 import { useOpenAccessRequestCount } from "./settings/access-settings";
+import { useGovernanceRefusals } from "./use-governance-refusals";
 import { useGovernanceAccessReview } from "./use-governance-access-review";
 
 export { EventFacts } from "./governance-event-facts";
@@ -343,9 +344,12 @@ function GovernanceSession({
   // D-80 item 14: each break glass opening joins the list, from the server or the demo, in time order,
   // and each cover given beside them (M58, D-129).
   const accessReview = useGovernanceAccessReview(events, now);
+  // R2-15-04: the saves the app refused, listed for the coordinator only.
+  const refusals = useGovernanceRefusals(events);
   const rows = allowed
     ? [
         ...events,
+        ...refusals.lines.filter((line) => line.generation === (api?.worldGeneration ?? line.generation)),
         ...openingEvents(accessReview.openings, api?.worldGeneration ?? 0),
         ...coverEvents(accessReview.covers, api?.worldGeneration ?? 0),
       ].sort((a, b) => (a.at ?? Number.MAX_SAFE_INTEGER) - (b.at ?? Number.MAX_SAFE_INTEGER))
@@ -961,6 +965,13 @@ function GovernanceSession({
               <div className={cx(thirdEdition.filterRow, thirdEdition.reviewFilter)}>
                 <span className={thirdEdition.quietText} data-testid="ward-governance-break-glass-source">
                   Break glass could not be read from the server
+                </span>
+              </div>
+            )}
+            {adminEmpty || !refusals.problem ? null : (
+              <div className={cx(thirdEdition.filterRow, thirdEdition.reviewFilter)}>
+                <span className={thirdEdition.quietText} data-testid="ward-governance-refusals-source">
+                  Refused saves could not be read from the server
                 </span>
               </div>
             )}

@@ -1,4 +1,5 @@
 import { holdPullBedNumber, journeyHalfOf } from "./ward-flow-pull-bed-number";
+import { refusedLine } from "./ward-refused-lines";
 import type { ClinicalFollowUp } from "./ward-clinical-follow-up";
 import { movementWithUrgentFlagCleared } from "@/components/ward-management/ward-urgent-flag-clear";
 import { reducerSlices } from "./ward-flow-reducer-slice-registry";
@@ -701,14 +702,17 @@ export function seedWardFlowStateAt(
  */
 function makeRejection(state: WardFlowState, event: WardFlowEvent, reason: string): Rejection {
   const subject = subjectId(event);
+  const words = withoutRecordNumbers(withUmrnInPlaceOfMovementIds(reason, state));
+  const line = refusedLine(state, event, words, "denied");
   return {
+    ...(line ? { line } : {}),
     id: `rejection-${subject}-${event.type}-${state.rejections.length}`,
     at: event.now,
     movementId: subject,
     attempted: event.type,
     // D-39: a refusal names the patient by UMRN, never by the WF journey number it was keyed on,
     // and says "this referral" or "this stay" in place of any other record number.
-    reason: withoutRecordNumbers(withUmrnInPlaceOfMovementIds(reason, state)),
+    reason: words,
   };
 }
 

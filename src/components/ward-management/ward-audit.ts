@@ -579,7 +579,7 @@ function typedAuditCategory(event: WardFlowEvent): AuditCategory | null {
 
 const FLOW_ROLES = Object.keys(WARD_FLOW_ROLE_LABELS) as WardFlowRole[];
 
-function auditActor(state: WardFlowState, event: WardFlowEvent): AuditActor {
+export function auditActor(state: WardFlowState, event: WardFlowEvent): AuditActor {
   // X1b-5 (D-221 item 7): the server's five-minute sweep raises due late notices with no desk.
   if (event.type === "EVALUATE_ARRIVAL_LATENESS" && event.automatic === true)
     return { role: null, actingUnitId: null, attribution: "system" };
@@ -768,7 +768,7 @@ export function auditSubject(state: WardFlowState, event: WardFlowEvent): AuditS
  * D-222: the subject of a line no record above names: a bed call, a person, or a ward. Only ids the
  * state knows; anything else stays unresolved, which no narrower desk ever sees.
  */
-function otherSubject(state: WardFlowState, event: WardFlowEvent): AuditSubject {
+export function otherSubject(state: WardFlowState, event: WardFlowEvent): AuditSubject {
   const fields = event as { alertId?: unknown; patientId?: unknown; unitId?: unknown };
   const alert = uniqueRecord(state.broadcastAlerts ?? [], fields.alertId);
   if (alert) return { kind: "alert", alertId: alert.id };
