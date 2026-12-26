@@ -34,6 +34,8 @@ import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 // longer true of anything. Every test below that used to assert one of those numbers now computes
 // its expectation from this same exported `bedReleases` array, using the SAME `groupDischarges`
 // the board itself calls — never a number read off the old fixture and typed in here.
+import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import { blockedDischargesByReason } from "@/components/ward-management/statistics/statistics-derivations";
 import { bedReleases as seededBedReleases } from "@/components/ward-management/ward-movements";
 import { giveOnBehalfReason } from "./helpers/ward-on-behalf-reason";
 
@@ -375,7 +377,11 @@ describe("DischargeBoard", () => {
     expect(
       within(releaseGroup("blocked")).getByRole("heading", {
         // D-191 item 5: this board's held-up group is every date, and its heading says so.
-        name: new RegExp(`^Held up · any date\\s+${expectedGroups.blocked.length}$`, "u"),
+        // N-07: it also counts held-up stays with no release, so it is Statistics' figure (D-220).
+        name: new RegExp(
+          `^Held up · any date\\s+${blockedDischargesByReason(seedWardFlowState().admissions).totalCount}$`,
+          "u",
+        ),
       }),
     ).toBeInTheDocument();
     expect(

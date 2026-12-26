@@ -5,10 +5,10 @@ import { ChevronDown, ChevronRight, Network } from "lucide-react";
 import { Button, Card, CardHead } from "@/components/wf";
 import { usePrinting } from "@/components/ward-management/use-printing";
 import { formatSheetMoment, type Instant } from "@/components/ward-management/ward-clock";
-import { heldUpAnyDate, type HeldUpRelease } from "@/components/ward-management/ward-bed-availability";
+import { heldUpAnyDate } from "@/components/ward-management/ward-bed-availability";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
-import { BLOCKER_CATEGORIES, barrierCategory, barrierLabel, unitLabel } from "./discharge-board-model";
+import { BLOCKER_CATEGORIES, barrierCategory, barrierLabel, type HeldUpStay, unitLabel } from "./discharge-board-model";
 import styles from "./discharge-held-up-network.module.css";
 
 /*
@@ -29,10 +29,18 @@ export function heldUpNetworkNamesShown(role: string | undefined): boolean {
   return role === "coordinator" || role === "bed_manager";
 }
 
+/** One held-up person here: from a bed release, or from the stay alone when it has none (N-07). */
+export type HeldUpPerson = Pick<BedRelease, "id" | "admissionId" | "unitId" | "waitingOn" | "blockedBy"> & {
+  blocker: NonNullable<BedRelease["blocker"]>;
+  /** `null` when the ward has recorded no expected discharge date. */
+  expectedAt: Instant | null;
+  stay?: HeldUpStay;
+};
+
 export type HeldUpReasonCount = { id: string; label: string; count: number };
 
 /** Counts by reason, largest first; reasons with none are left out. */
-function heldUpReasonCounts(releases: readonly HeldUpRelease[]): HeldUpReasonCount[] {
+function heldUpReasonCounts(releases: readonly HeldUpPerson[]): HeldUpReasonCount[] {
   return [...BLOCKER_CATEGORIES.map((category) => category.id as string), "other"]
     .map((id) => ({
       id,
@@ -45,6 +53,7 @@ function heldUpReasonCounts(releases: readonly HeldUpRelease[]): HeldUpReasonCou
 
 export function DischargeHeldUpNetwork({
   releases,
+  stays = [],
   units,
   showNames,
   nameFor,
@@ -55,24 +64,26 @@ export function DischargeHeldUpNetwork({
   onExport,
 }: {
   releases: readonly BedRelease[];
+  /** Held-up stays with no release, so the total is everyone held up (N-07). */
+  stays?: readonly HeldUpPerson[];
   units: readonly Unit[];
   /** Coordinator and bed manager desks only. Never the executive desk (D-137). */
   showNames: boolean;
-  nameFor?: (release: BedRelease) => string | null;
-  umrnFor?: (release: BedRelease) => string | null;
+  nameFor?: (release: HeldUpPerson) => string | null;
+  umrnFor?: (release: HeldUpPerson) => string | null;
   now: Instant;
   dayZero: Date;
-  onOpen?: (releaseId: string, opener: HTMLElement) => void;
+  onOpen?: (person: HeldUpPerson, opener: HTMLElement) => void;
   /** The page's own CSV, handed every person counted here. Left out on the executive desk. */
-  onExport?: (releases: readonly BedRelease[]) => void;
+  onExport?: (releases: readonly HeldUpPerson[]) => void;
 }) {
   // Review fix (18 Dec 2026): counts by reason and by who recorded it; the names stay behind one tap
   // per reason, so the page never lists the same held-up people a third time by default.
   // D-254: am/pm on screen, 24-hour on paper.
   const amPm = !usePrinting();
   const [openReason, setOpenReason] = useState<string | null>(null);
-  // The open releases with a recorded hold-up, any date, the same set as the Held up chip.
-  const all = heldUpAnyDate(releases);
+  // Everyone with a recorded hold-up, any date or none, the same set as the Held up chip.
+  const all: HeldUpPerson[] = [...heldUpAnyDate(releases), ...stays];
   const counts = heldUpReasonCounts(all);
   const recorders = [...new Set(all.map((release) => release.blockedBy ?? "Not recorded"))]
     .map((who) => ({ who, count: all.filter((release) => (release.blockedBy ?? "Not recorded") === who).length }))
@@ -168,7 +179,7 @@ export function DischargeHeldUpNetwork({
                               <button
                                 type="button"
                                 className={styles.row}
-                                onClick={(event) => onOpen?.(release.id, event.currentTarget)}
+                                onClick={(event) => onOpen?.(release, event.currentTarget)}
                               >
                                 <span className={styles.rowName}>{name ?? "Name not recorded"}</span>
                                 <span className={styles.rowMeta}>
@@ -176,7 +187,9 @@ export function DischargeHeldUpNetwork({
                                   {unitLabel(unit, release.unitId)} · {siteName(release.unitId)}
                                 </span>
                                 <span className={styles.rowSide}>
-                                  Out {formatSheetMoment(release.expectedAt, dayZero, { amPm })}
+                                  {release.expectedAt === null
+                                    ? "No date"
+                                    : `Out ${formatSheetMoment(release.expectedAt, dayZero, { amPm })}`}
                                 </span>
                               </button>
                             </li>
@@ -196,7 +209,7 @@ export function DischargeHeldUpNetwork({
         </p>
       ) : null}
       <p className={styles.foot}>
-        Every open discharge with a recorded hold-up, any date. As at {formatSheetMoment(now, dayZero, { amPm })}.
+        Everyone with a recorded hold-up, any date. As at {formatSheetMoment(now, dayZero, { amPm })}.
       </p>
     </Card>
   );

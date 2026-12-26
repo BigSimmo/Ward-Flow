@@ -2,7 +2,7 @@ import { RELEASE_BANDS, releaseBand, type ReleaseBand } from "@/components/ward-
 import { workingDayOf, formatSheetMoment, perthDateLabel, type Instant } from "@/components/ward-management/ward-clock";
 import type { DischargeRecord } from "@/components/ward-management/ward-discharge-records";
 import { LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
-import { BED_RELEASES_HELD_UP_ANY_DATE_LABEL } from "@/components/ward-management/ward-derivations";
+import { HELD_UP_ANY_DATE_LABEL } from "@/components/ward-management/ward-held-up";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { wardLabel } from "@/components/ward-management/ward-absence-labels";
 import { siteByCode } from "@/components/ward-management/ward-sites";
@@ -182,6 +182,41 @@ export function groupDischarges(
   };
 }
 
+/** A current stay with a recorded hold-up, read from its own record. */
+export type HeldUpStay = DischargeRecord & { readonly blockReason: NonNullable<DischargeRecord["blockReason"]> };
+
+/**
+ * N-07: the current stays with a hold-up and no held-up bed release, so nobody held up is left off.
+ * A stay with no expected discharge date has no release. With the held-up releases these make
+ * Statistics' "Held up · any date" (`blockedDischargesByReason`, D-220).
+ */
+export function heldUpStaysWithoutRelease(
+  records: readonly DischargeRecord[],
+  releases: readonly BedRelease[],
+): HeldUpStay[] {
+  const listed = new Set(
+    releases
+      .filter((release) => release.state !== "discharged" && release.blocker !== null)
+      .map((release) => release.admissionId),
+  );
+  return records.filter(
+    (record): record is HeldUpStay =>
+      record.admissionState !== "departed" && record.blockReason !== null && !listed.has(record.admissionId),
+  );
+}
+
+/** A held-up stay with no release as a row of the Now export: no expected date, nothing it waits on. */
+export function heldStayExportRow(stay: HeldUpStay) {
+  return {
+    id: stay.admissionId,
+    admissionId: stay.admissionId,
+    unitId: stay.unitId,
+    expectedAt: stay.expectedDischargeAt,
+    blocker: stay.blockReason,
+    waitingOn: null,
+  };
+}
+
 export function unitLabel(unit: Unit | undefined, unitId: string): string {
   // The unresolved sentence comes from `ward-absence-labels.ts` — Ward Lead's 2026-09-11 ruling.
   // This used to name handover-page as its precedent, which is a pointer that cannot follow.
@@ -260,8 +295,9 @@ export function kpiCardLabel(status: WorkStatus, population: Population): string
   // own words for this count, approved 6 Sept 2026 for the capacity figure, are "Discharges held up"
   // (`ward-derivations.ts`), so the board said the same. Decision 15 (26 Oct 2026) keeps "Discharges
   // held up" for patients with a recorded hold, so a count of releases says "Releases held up". Not
-  // "today and tomorrow": this board counts a held-up release whatever its date (WT-17).
-  if (status === "blocked") return population === "releases" ? BED_RELEASES_HELD_UP_ANY_DATE_LABEL : "Records held up";
+  // "today and tomorrow": this board counts a held-up release whatever its date (WT-17). N-07: it also
+  // counts held-up stays with no release, so it says "Held up · any date", as Statistics does (D-220).
+  if (status === "blocked") return population === "releases" ? HELD_UP_ANY_DATE_LABEL : "Records held up";
   if (status === "departed") return population === "releases" ? "Discharged · 24h" : "Discharged";
   return WORK_STATUS_LABELS[status];
 }

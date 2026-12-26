@@ -267,7 +267,15 @@ export function selectDischargeRecords(
   const value: DischargeRecord[] = [];
   for (const admission of state.admissions) {
     if (scopedUnit !== undefined && admission.unitId !== scopedUnit) continue;
-    if (admission.expectedDischargeAt === null && admission.dischargeConfirmedAt === null && admission.leftAt === null)
+    // N-07: a held-up current stay is a discharge record even with no date yet, for the desks that chase
+    // it. A community team's list is unchanged.
+    const heldUpNow = actor.role !== "community" && admission.state !== "departed" && admission.blockReason !== null;
+    if (
+      !heldUpNow &&
+      admission.expectedDischargeAt === null &&
+      admission.dischargeConfirmedAt === null &&
+      admission.leftAt === null
+    )
       continue;
     const result = selectDischargeRecord(state, actor, admission.id);
     if (result.status === "allowed") value.push(result.value);

@@ -19,6 +19,7 @@ import {
   Ambulance,
 } from "lucide-react";
 import { releaseBand, type ReleaseBand } from "@/components/ward-management/ward-bed-availability";
+import type { BedRelease } from "@/components/ward-management/ward-model";
 import { type LeavingDestination } from "@/components/ward-management/ward-admissions";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
@@ -86,6 +87,8 @@ import {
   recordedDate,
   matchesHighlight,
   recordGoingTo,
+  heldStayExportRow,
+  type HeldUpStay,
 } from "./discharge-board-model";
 import {
   DISCHARGE_TAB_IDS,
@@ -115,6 +118,7 @@ import { DischargeWeekendCard } from "./discharge-weekend-card";
 import * as heldUp from "./discharge-held-up-network-board";
 import { DischargeWeekendReview } from "./discharge-weekend-review-card";
 import { weekendReviewLeads } from "./discharge-weekend-review";
+import { DischargeHeldStayRow } from "./discharge-held-stay-row";
 import { DischargeSlippingList } from "./discharge-slipping-list";
 import { DischargeChecklistTag } from "./discharge-checklist-tag";
 import { followUpWithinWindowCheck } from "./discharge-follow-up-check";
@@ -169,9 +173,12 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
      own rows, and a click on either highlights within Now; it never switches to History. History keeps
      today's admission-record counts and behaviour. */
   const nowView = base.population === "releases";
-  const { releaseGroups: groups } = base;
-  const toWorkCount = groups.blocked.length + groups.confirmed.length + groups.expected.length;
+  const { releaseGroups: groups, heldStays } = base;
+  const heldUpCount = groups.blocked.length + heldStays.length;
+  const toWorkCount = heldUpCount + groups.confirmed.length + groups.expected.length;
   const openReleases = base.scopedReleases.filter((release) => release.state !== "discharged");
+  // N-07: a held-up stay with no release is open work too, so it is in both parts of "N / M to work now".
+  const openTotal = openReleases.length + heldStays.length;
   const overdueOpen = openReleases.filter((release) => release.expectedAt < base.now);
   const highlightWithinView: typeof base.highlightOn = (next) => {
     if (!nowView) {
@@ -189,12 +196,14 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
       }
     }
   };
-  const copyCounts = nowView ? () => copyNowSummary(base, toWorkCount, openReleases.length) : base.copySummary;
+  const copyCounts = nowView ? () => copyNowSummary(base, toWorkCount, openTotal) : base.copySummary;
   const s: typeof base = {
     ...base,
     highlightOn: highlightWithinView,
     copySummary: copyCounts,
-    barrierCounts: nowView ? heldUpByReason(groups.blocked) : base.barrierCounts,
+    barrierCounts: nowView
+      ? heldUpByReason([...groups.blocked, ...heldStays.map((stay) => ({ blocker: stay.blockReason }))])
+      : base.barrierCounts,
   };
   // Josh, 30 Oct: a row's button opens the release panel on the part it names.
   const [slippingOpen, setSlippingOpen] = useState(false);
@@ -204,6 +213,11 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
     setOpenOn((current) => ({ releaseId, part, n: (current?.n ?? 0) + 1 }));
     // Confirm date's control ("New expected out") sits in the release's arrangements, beside its barriers.
     base.setDrawerTab(part === "date" ? "barriers" : part);
+  };
+  /** N-07: a held-up stay with no release opens its own record, on the part named; it has no release. */
+  const openHeldStay = (stay: HeldUpStay, opener: HTMLElement, part: "milestones" | "barriers") => {
+    base.openRecord(stay, opener);
+    base.setDrawerTab(part);
   };
   // D-64: rows show where criteria led discharge stands, behind its flag (now on everywhere, D-65). L21 dropped
   // the Stage column, so the tag now sits in the Now list's Hold-up cell for a patient still in a bed.
@@ -303,9 +317,13 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   const shownGroups: typeof releaseGroups =
     dayExtra.length > 0 ? { ...releaseGroups, expected: [...releaseGroups.expected, ...dayExtra] } : releaseGroups;
   const shownHighlighted = highlightedCount + dayExtra.length;
+  // N-07: Held up also lists the held-up stays with no release, after the dated ones.
+  const rowsOf = (key: (typeof GROUP_ORDER)[number]): (BedRelease | HeldUpStay)[] =>
+    key === "blocked" ? [...shownGroups.blocked, ...heldStays] : shownGroups[key];
+  const rowLit = (row: BedRelease | HeldUpStay) => ("admissionState" in row ? base.recordLit(row) : releaseLit(row));
   // A highlight shows every lit row of a group before its Show more row.
   const groupCap = (key: (typeof GROUP_ORDER)[number]) =>
-    Math.max(GROUP_CAP, highlight === null ? 0 : shownGroups[key].filter(releaseLit).length);
+    Math.max(GROUP_CAP, highlight === null ? 0 : rowsOf(key).filter(rowLit).length);
   /* DC4 (Josh, 3 Nov 2026): Recorded, which replaces History, lists only the discharges recorded in
      the last 7 days, newest first, with where each person went and whether their 7 day follow-up is
      booked. Held up and expected people stay on Now alone, so the two tabs never repeat each other. */
@@ -350,8 +368,8 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
           unitId,
         ),
       releases: visibleReleaseGroups.flatMap((key) =>
-        shownGroups[key].map((release) => ({
-          ...release,
+        rowsOf(key).map((row) => ({
+          ...("admissionState" in row ? heldStayExportRow(row) : row),
           statusWord: WORK_STATUS_LABELS[key === "discharged-today" ? "departed" : key],
         })),
       ),
@@ -361,7 +379,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
       destinationOf: (record) => recordGoingTo(record, dayZero, { amPm: false }),
       followUpOf: (record) => followUpOf(record).status,
     });
-  const exportCount = nowView ? visibleReleaseGroups.reduce((n, k) => n + shownGroups[k].length, 0) : recorded.length;
+  const exportCount = nowView ? visibleReleaseGroups.reduce((n, k) => n + rowsOf(k).length, 0) : recorded.length;
   const filterCard = <DischargeFilterCard s={s} />;
   // Page tops (Josh, 9 Nov 2026): the held-up reasons as one slim band in the hero.
   const reasons = barrierCounts.filter((barrier) => barrier.count > 0);
@@ -405,15 +423,16 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
     // Audit four 55 (A2-115, Josh 28 Nov): "Open next" opens the first person in that group, as on
     // every other page, instead of selecting the tab just below.
     action:
-      nextKey === null || !nowView || groups[nextKey].length === 0
+      nextKey === null || !nowView || rowsOf(nextKey).length === 0
         ? undefined
         : {
             label: "Open next",
             testId: "ward-discharge-next-action",
             onClick: () => {
-              const first = groups[nextKey][0];
+              const first = rowsOf(nextKey)[0]!;
               const opener = document.activeElement instanceof HTMLElement ? document.activeElement : document.body;
-              openReleaseOn(first.id, opener, nextKey === "blocked" ? "barriers" : "milestones");
+              if ("admissionState" in first) openHeldStay(first, opener, "barriers");
+              else openReleaseOn(first.id, opener, nextKey === "blocked" ? "barriers" : "milestones");
             },
           },
   };
@@ -720,7 +739,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                         <>
                           <span aria-hidden="true"> / </span>
                           <SrOnly> of </SrOnly>
-                          {openReleases.length}
+                          {openTotal}
                           <SrOnly> open,</SrOnly>
                         </>
                       ),
@@ -975,6 +994,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
           <heldUp.DischargeHeldUpNetworkOnBoard
             {...{ releases: s.bedReleases, units, records, now, dayZero, onExportFailed: base.setCopyNote }}
             onOpen={(id, opener) => openReleaseOn(id, opener, "barriers")}
+            onOpenStay={(stay, opener) => openHeldStay(stay, opener, "barriers")}
           />
         ) : null}
         {/* Feature 6 (9 Nov 2026): stays whose expected date has slipped past the flag, most slipped first.
@@ -1078,7 +1098,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                       filtered out, so the line says plainly what is there. Open discharges due later
                       than the worklist's window can leave it empty while some are still open. */}
                   {population === "releases" && !filtersActive
-                    ? openReleases.length === 0
+                    ? openTotal === 0
                       ? "No discharges open."
                       : "No discharges to work now."
                     : `No ${population === "releases" ? "discharges" : "records"} match these filters.`}
@@ -1191,7 +1211,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                       <tbody
                         key={key}
                         data-testid={`ward-discharge-group-${key}`}
-                        data-has-items={shownGroups[key].length > 0}
+                        data-has-items={rowsOf(key).length > 0}
                       >
                         <tr className={pageStyles.groupRow}>
                           <th colSpan={4} scope="rowgroup">
@@ -1206,7 +1226,9 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                 <StatusGlyph tone={PHONE_GROUP_TONES[key]} size={10} />
                                 <h3>
                                   {PHONE_GROUP_TITLES[key]}{" "}
-                                  <span className={pageStyles.phGroupCount}>{releaseGroups[key].length}</span>
+                                  <span className={pageStyles.phGroupCount}>
+                                    {key === "blocked" ? heldUpCount : releaseGroups[key].length}
+                                  </span>
                                 </h3>
                                 {phoneGroupsFolded[key] ? (
                                   <ChevronRight size={16} aria-hidden="true" className={pageStyles.phGroupChevron} />
@@ -1219,7 +1241,9 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                 <StatusGlyph tone={PHONE_GROUP_TONES[key]} size={10} />
                                 <h3>
                                   {GROUP_TITLES[key]}{" "}
-                                  <span className={pageStyles.groupCount}>{releaseGroups[key].length}</span>
+                                  <span className={pageStyles.groupCount}>
+                                    {key === "blocked" ? heldUpCount : releaseGroups[key].length}
+                                  </span>
                                   {key === "expected" && dayExtra.length > 0 ? (
                                     <span className={pageStyles.groupCount}>+{dayExtra.length} that day</span>
                                   ) : null}
@@ -1232,7 +1256,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                             )}
                           </th>
                         </tr>
-                        {isPhone && phoneGroupsFolded[key] ? null : shownGroups[key].length === 0 ? (
+                        {isPhone && phoneGroupsFolded[key] ? null : rowsOf(key).length === 0 ? (
                           <tr>
                             <td colSpan={4} className={pageStyles.emptyGroup}>
                               None
@@ -1241,9 +1265,28 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                         ) : (
                           // Josh, 30 Oct: every width shows a group's first rows, then Show more, as the phone did.
                           (!phoneGroupsOpen[key]
-                            ? litFirst(shownGroups[key], releaseLit).slice(0, groupCap(key))
-                            : litFirst(shownGroups[key], releaseLit)
+                            ? litFirst(rowsOf(key), rowLit).slice(0, groupCap(key))
+                            : litFirst(rowsOf(key), rowLit)
                           ).map((release, index) => {
+                            if ("admissionState" in release) {
+                              const stayUnit = units.find((candidate) => candidate.id === release.unitId);
+                              return (
+                                <DischargeHeldStayRow
+                                  key={release.id}
+                                  stay={release}
+                                  unit={stayUnit}
+                                  dayZero={dayZero}
+                                  ownWard={Boolean(ownWard)}
+                                  isPhone={isPhone}
+                                  place={placeLine(stayUnit, release.unitId)}
+                                  first={index === 0}
+                                  selected={selected?.admissionId === release.admissionId}
+                                  lit={rowLit(release)}
+                                  dim={dimmed(rowLit(release))}
+                                  onOpen={openHeldStay}
+                                />
+                              );
+                            }
                             const unit = units.find((candidate) => candidate.id === release.unitId);
                             const linked = records.find((candidate) => candidate.admissionId === release.admissionId);
                             const overdue = release.state !== "discharged" && release.expectedAt < now;
@@ -1497,7 +1540,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                             );
                           })
                         )}
-                        {!(isPhone && phoneGroupsFolded[key]) && shownGroups[key].length > groupCap(key) ? (
+                        {!(isPhone && phoneGroupsFolded[key]) && rowsOf(key).length > groupCap(key) ? (
                           <tr className={releaseList.moreRow} data-testid={`ward-discharge-more-${key}`}>
                             <td colSpan={4}>
                               <ShowMoreRow
@@ -1506,7 +1549,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                               >
                                 {phoneGroupsOpen[key]
                                   ? "Show fewer"
-                                  : `Show ${shownGroups[key].length - groupCap(key)} more ${(key === "discharged-today" ? "discharged" : key === "blocked" ? HELD_UP : GROUP_TITLES[key]).toLowerCase()}`}
+                                  : `Show ${rowsOf(key).length - groupCap(key)} more ${(key === "discharged-today" ? "discharged" : key === "blocked" ? HELD_UP : GROUP_TITLES[key]).toLowerCase()}`}
                               </ShowMoreRow>
                             </td>
                           </tr>
