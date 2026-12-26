@@ -147,16 +147,18 @@ describe("Confirm ready says it was recorded and offers Undo (FE-47)", () => {
     const undo = vi.fn();
     const release = { id: "BR-1", state: "expected", expectedAt: NOW_ANCHOR + 30 } as BedRelease;
     renderWithToasts(
-      <WardDischargesMatrix
-        unit={unitById("rph-adult-secure")!}
-        releasesCountedToday={[release]}
-        unitLeaveBeds={[]}
-        blockedReleases={[]}
-        now={NOW_ANCHOR}
-        confirmBedRelease={(_id, report) => report?.(true, undo)}
-        clearBedReleaseBlock={vi.fn()}
-        endLeaveBed={vi.fn()}
-      />,
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <WardDischargesMatrix
+          unit={unitById("rph-adult-secure")!}
+          releasesCountedToday={[release]}
+          unitLeaveBeds={[]}
+          blockedReleases={[]}
+          now={NOW_ANCHOR}
+          confirmBedRelease={(_id, report) => report?.(true, undo)}
+          clearBedReleaseBlock={vi.fn()}
+          endLeaveBed={vi.fn()}
+        />
+      </WardFlowProvider>,
     );
     fireEvent.click(screen.getByTestId("ward-today-release-confirm-BR-1"));
     expect(screen.getByText(/^Discharge confirmed/u)).toBeVisible();

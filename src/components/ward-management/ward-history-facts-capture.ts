@@ -103,7 +103,7 @@ export function capturedFacts(
       if (answerCameByPhone(event)) facts.push({ t: "words", words: WARD_RANG_LABEL });
       break;
     case "ASK_MORE_WARDS": {
-      const unitIds = event.unitIds.filter((id) => after.units.some((unit) => unit.id === id));
+      const unitIds = after.units.map((unit) => unit.id).filter((id) => event.unitIds?.includes(id));
       if (unitIds.length > 0) facts.push({ t: "wards", unitIds });
       break;
     }

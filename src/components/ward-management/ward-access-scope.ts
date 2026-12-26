@@ -1404,7 +1404,13 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
             // R2-3-5, R2-3-6 (Josh): a named row stays until a person closes it.
             (admission.patientId !== null && dischargeStillOpen(admission, workspace) !== undefined)),
       );
-      const ownAdmissionIds = new Set(admissions.map((admission) => admission.id));
+      // A row kept only until someone closes it (R2-3-5) keeps the stay, not the onward journey: the
+      // sending ward still loses sight of where the person went when the handover window ends.
+      const ownAdmissionIds = new Set(
+        admissions
+          .filter((admission) => admission.leftAt === null || now - admission.leftAt <= wardWindow)
+          .map((admission) => admission.id),
+      );
       const sentReferralIds = new Set(
         workspace.referrals.filter((referral) => referralSentByWard(referral, unitIn)).map((referral) => referral.id),
       );

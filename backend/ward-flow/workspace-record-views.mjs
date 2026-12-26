@@ -37,6 +37,9 @@ const VIEW_RATE_LIMIT = 60;
 /** A desk's whole-list or TV reads are logged at most once in this window for each account (H-0731). */
 const LIST_VIEW_REPEAT_MS = 15 * 60_000;
 
+/**
+ * @param {{ pool: any, workspaceId: any, engine: any, clock: () => Date, forgetVersionOnMissing?: any, transaction?: any, readWorld?: any, currentRecordRead: any, recordsInPlace?: any }} options
+ */
 export function recordViewsStore({
   pool,
   workspaceId,
@@ -263,6 +266,10 @@ export function recordViewsStore({
      * H-0731: the reply then carries that patient's detail (`record-detail.mjs`), which no board
      * holds, so a desk is only sent it for an opening the server has logged, now or in the last
      * minute. Nothing is sent when the opening could not be logged.
+     * @param {any} view
+     * @param {unknown} patientId
+     * @param {unknown} surface
+     * @param {string | null} [reason]
      */
     async logView(view, patientId, surface, reason = null) {
       if (view?.access?.role === "executive")

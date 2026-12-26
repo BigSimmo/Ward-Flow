@@ -38,9 +38,7 @@ describe("Back to expected (R2-37-2)", () => {
     fireEvent.click(screen.getByTestId(`discharge-back-to-expected-${id}`));
     fireEvent.click(screen.getByTestId(`discharge-back-to-expected-save-${id}`));
     expect(current!.bedReleases.find((release) => release.id === id)!.state).toBe("confirmed");
-    fireEvent.change(screen.getByTestId(`discharge-back-to-expected-waiting-${id}`), {
-      target: { value: "Awaiting transport" },
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Awaiting transport" }));
     fireEvent.click(screen.getByTestId(`discharge-back-to-expected-save-${id}`));
     await waitFor(() =>
       expect(current!.bedReleases.find((release) => release.id === id)).toMatchObject({

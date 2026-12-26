@@ -51,6 +51,8 @@ const DESCRIBERS = new Set(
     "ward-flow-subject-id.ts",
     "ward-audit.ts",
     "ward-history-lines.ts",
+    "ward-history-facts.ts",
+    "ward-history-facts-capture.ts",
     "governance-event-facts.tsx",
     "ed/ed-screen-model.ts",
   ].map((f) => `${WM}/${f}`),
@@ -66,7 +68,6 @@ const KNOWN_LEGAL_STATUS_COPIES = [
   // patient-documents-tab.tsx and patient-now-cards.tsx left the list: both now use the named
   // "not voluntary" rule (D-186 item 4, held clinical PR).
   "referrals/ward-referral-drawer-referral-step.tsx",
-  "search/patient-search.tsx",
 ].map((f) => `${WM}/${f}`);
 const code = (source: string) =>
   source

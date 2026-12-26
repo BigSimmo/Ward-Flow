@@ -201,11 +201,14 @@ describe("the community clinician's Referrals board", () => {
     ).toBeInTheDocument();
     expect(within(hero).queryByText(/waiting on the/)).toBeNull();
     const line = screen.getByTestId(/^ward-referral-board-waits-on-/);
-    expect(line).toHaveTextContent(`Sent by us · waiting on ${WARD.name}`);
+    expect(line).toHaveTextContent("Sent by us · waiting on a ward");
+    // D-657: no ward name reaches a community team.
+    expect(line).not.toHaveTextContent(WARD.name);
     fireEvent.click(screen.getByRole("button", { name: /^Open / }));
     const detail = screen.getByTestId("ward-referral-detail");
     const waits = await within(detail).findByTestId("ward-referral-match-waits-on");
-    expect(waits).toHaveTextContent(`Waiting on ${WARD.name}.`);
+    expect(waits).toHaveTextContent("Waiting on a ward.");
+    expect(detail).not.toHaveTextContent(WARD.name);
     expect(within(detail).queryByRole("button", { name: /accept|decline|decide/i })).toBeNull();
     expect(within(detail).queryByTestId("ward-referral-match-not-your-decision")).toBeNull();
   });

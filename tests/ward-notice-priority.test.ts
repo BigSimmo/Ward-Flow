@@ -24,6 +24,8 @@ const PRIORITY = [
   "WardDowntimePackLine",
   "WardAccessBanner",
   "WardPracticeLine",
+  // D-601 item 3 (Josh, 26 Dec 2026): every desk is told a recorded outage.
+  "WardOutageRecordedLine",
   "WardDemoTypedTextNote",
 ];
 

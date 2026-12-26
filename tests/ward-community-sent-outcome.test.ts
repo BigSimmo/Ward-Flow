@@ -100,7 +100,8 @@ const ward = { role: "ward" as const, unitId: WARD.id, actingUnitId: WARD.id };
 describe("PJ-06: the Sent list follows the referral to its outcome", () => {
   it("says the ED closed its review, then waits again while the bed request is open", () => {
     const { sent, arrived, raised, asked, id } = bedRequestFromReferral();
-    expect(text(sent, id)).toBe("Waiting for an answer.");
+    // FE-37 (D-686): it names who it waits on. The ED was asked, so it is no secret; a ward never is.
+    expect(text(sent, id)).toBe("Waiting on Emergency department (for psychiatric review).");
     expect(text(arrived, id)).toBe("Closed by the emergency department 26 Dec.");
     expect(text(raised, id)).toBe("Waiting for an answer.");
     expect(text(asked, id)).toBe("Waiting for an answer.");

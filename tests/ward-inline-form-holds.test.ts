@@ -51,6 +51,7 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
     cover: "popup",
     why: "r10: the list holds filters and folds only; a person's edits open in the movement drawer, a Sheet the board holds.",
   },
+  "discharges/discharge-back-to-expected.tsx": { cover: "held", why: "Held while the waiting on chips are open." },
   "discharges/discharge-board.tsx": {
     cover: "popup",
     why: "r10: the slipping fold and Record or release panels open only inside the discharge PanelDrawer, which the board holds.",
