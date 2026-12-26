@@ -458,7 +458,7 @@ export function AlertPhoneRow({ entry, now, handlers }: { entry: QueueEntry; now
       }
       who={
         <span className={styles.phoneRowTagLine}>
-          {unitAlert ? null : (
+          {unitAlert || !entry.subject.umrn ? null : (
             <>
               <SameNameTag show={handlers.sameNames?.has(entry.item.id) ?? false} />
               <span className={styles.umrn}>

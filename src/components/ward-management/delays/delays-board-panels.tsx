@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 import { Ban, CircleCheck, Flag, Hospital, MoonStar, ChevronRight, Stethoscope, TriangleAlert } from "lucide-react";
 import { DrawerFootRow, PanelDrawer, ShowMoreRow, buttonClass, type DrawerPagerProps, Units } from "@/components/wf";
 import { formatInstantWithDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import { stageCopy } from "@/components/ward-management/ward-derivations";
 import { useDueSoonThresholds, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";

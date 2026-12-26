@@ -117,8 +117,8 @@ describe("D-187 item 2: a Form 1A before the examination reads Referred for psyc
   });
 });
 
-describe("D-189 item 1: Calder, Keira, Saoirse and Cyril stay as they run today", () => {
-  it("keeps Calder (WF-312): tier 1, 13 h 24 min in ED, referred on a 1A, no review, no blocker", () => {
+describe("D-189 item 1, with Q29m and Q29n of the 26 Dec 2026 sitting: the sample stories", () => {
+  it("gives Calder (WF-312) a review time, a ward asked and a reason (sitting Q29n)", () => {
     const calder = movementById("WF-312")!;
     expect([calder.urgency, NOW_ANCHOR - calder.openedAt, calder.legalStatus, calder.legalForm?.code]).toEqual([
       1,
@@ -126,8 +126,9 @@ describe("D-189 item 1: Calder, Keira, Saoirse and Cyril stay as they run today"
       "Referred for psychiatric examination",
       "1A",
     ]);
-    expect(calder.psychReview).toBeUndefined();
-    expect(calder.blocker).toBe("No blocker");
+    expect(calder.psychReview?.requestedAt).toBe(calder.openedAt + 60);
+    expect([calder.stage, calder.referredUnitIds]).toEqual(["destination_review", ["rph-older-adult"]]);
+    expect(calder.blocker).toBe("Awaiting destination response");
   });
 
   it("keeps Keira (WF-003): tier 1, locked, general observation, Form 3B", () => {
@@ -139,6 +140,8 @@ describe("D-189 item 1: Calder, Keira, Saoirse and Cyril stay as they run today"
       "general",
     ]);
     expect([keira.legalStatus, keira.legalForm?.code]).toEqual(["Involuntary inpatient", "3B"]);
+    // Sitting Q29m: the Form 3A her 3B continues sits between her 1A and her 3B.
+    expect(keira.legalForm?.earlierForms?.map((form) => form.code)).toEqual(["1A", "3A"]);
   });
 
   it("keeps Saoirse (WF-010) detained awaiting examination on a 1A, with the change that put her there", () => {

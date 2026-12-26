@@ -17,7 +17,14 @@ import {
   OVERDUE_AFTER_ANY_TIER_MINUTES,
   OVERDUE_AFTER_MINUTES_BY_TIER,
 } from "@/components/ward-management/ward-operational-defaults";
-import { askingForShort, isOverdue, runwayGapPercent, runwayMarkerPercent, waitWords } from "./referral-board-parts";
+import {
+  askingForShort,
+  isOverdue,
+  RUNWAY_MARKER_GAP_PX,
+  runwayGapPercent,
+  runwayMarkerPercent,
+  waitWords,
+} from "./referral-board-parts";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { OverlayPortal, TierTile, cx, durMinutes } from "@/components/wf";
 import styles from "./referral-board.module.css";
@@ -184,7 +191,8 @@ export function WaitRunway({
     return { referral, minutes, x: runwayMarkerPercent(runwayPercent(minutes), trackPx, compact) };
   });
   // Before the track is measured there is no width to keep the words clear of, so only touching marks group.
-  const groupExtra = trackPx === undefined ? 0 : (RUNWAY_GROUP_EXTRA_PX / trackPx) * 100;
+  const groupExtra =
+    trackPx === undefined ? 0 : runwayGapPercent(trackPx, compact) * (RUNWAY_GROUP_EXTRA_PX / RUNWAY_MARKER_GAP_PX);
   const groups = runwayGroups(entries, runwayGapPercent(trackPx, compact), groupExtra).map((group) =>
     group.entries.length > 1
       ? { ...group, x: Math.min(100 - 2 * groupExtra, Math.max(2 * groupExtra, group.x)) }

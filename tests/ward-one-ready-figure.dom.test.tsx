@@ -2,7 +2,7 @@
 // D-115). A bed named for someone, or still being made ready, is never Ready; the ward's confirm
 // boxes start at and mean the shared Ready, and confirming it changes nothing. Synthetic seed data.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const view = vi.hoisted(() => ({ phone: false }));
@@ -125,6 +125,49 @@ describe("confirming the Ready figure shown changes nothing (R2-4-1, P-208)", ()
     expect(input).toHaveValue(2);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: /^Confirm beds and morning numbers/ })));
     expect(screen.getByTestId("ready-probe")).toHaveTextContent("2 of 3 confirmed 1");
+  });
+
+  /** A pulled bed takes one off the offered count and moves its revision, as the reducer does. */
+  const pullBed = (world: World, unitId: string): World => ({
+    ...world,
+    units: world.units.map((unit) =>
+      unit.id === unitId
+        ? {
+            ...unit,
+            allocatable: {
+              ...unit.allocatable,
+              value: unit.allocatable.value - 1,
+              revision: (unit.allocatable.revision ?? 0) + 1,
+            },
+          }
+        : unit,
+    ),
+  });
+
+  it("asks before leaving only when a person typed a different number, not when the figures move", async () => {
+    function Turning() {
+      const [turned, setTurned] = useState(false);
+      return (
+        <Patched patch={(world) => (turned ? pullBed(world, MOODJAR) : world)}>
+          <button onClick={() => setTurned(true)}>Another desk pulls a bed</button>
+          <ReadyProbe unitId={MOODJAR} />
+          <WardScreen unitId={MOODJAR} />
+        </Patched>
+      );
+    }
+    const asksBeforeLeaving = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <Turning />
+      </WardFlowProvider>,
+    );
+    fireEvent.click(screen.getByTestId("ward-confirm-numbers"));
+    const input = await screen.findByTestId("ward-capacity-input");
+    fireEvent.click(screen.getByText("Another desk pulls a bed"));
+    expect(screen.getByTestId("ready-probe")).toHaveTextContent("0 of 1");
+    expect(asksBeforeLeaving()).toBe(false);
+    fireEvent.change(input, { target: { value: "2" } });
+    expect(asksBeforeLeaving()).toBe(true);
   });
 
   it("holds for every seeded ward, with a bed named and one being made ready", () => {

@@ -55,7 +55,7 @@ describe("F-113: one clock-zone label", () => {
       expect(text).toContain("demo time");
       expect(text).not.toContain("AWST");
     }
-    expect(summaryText([], "All wards", "day shift", NOW_ANCHOR, NOW_ANCHOR, "AWST")).toContain("10:42 am AWST.");
+    expect(summaryText([], "All wards", "day shift", NOW_ANCHOR, NOW_ANCHOR, "AWST")).toContain("10:42 AWST.");
     expect(formatReferralIntakeTime("2026-11-13T12:42+08:00", {}, DAY_ZERO, undefined, "AWST")).toBe(
       "13 Nov 2026, 12:42 AWST",
     );

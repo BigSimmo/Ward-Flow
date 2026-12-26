@@ -40,7 +40,7 @@ const WARD = "src/components/ward-management";
  * derivation (capacity-screen gets `pendingPreparation` from `networkWardRows`). Matching only the
  * helper name would report `capacity-screen` — which states the qualifier — as a defect.
  */
-const QUALIFIER_MARK = /bedsPendingPreparation\(|\.pendingPreparation\b|\.beingMadeReady\b/u;
+const QUALIFIER_MARK = /bedsPendingPreparation(?:ToOffer)?\(|\.pendingPreparation\b|\.beingMadeReady\b/u;
 // `.beingMadeReady` is the third route: `bedStates()` (ward-bed-states.ts) fills it from
 // `bedsPendingPreparation`, and the phone ward sheet in coordinator/home-phone-sheets.tsx printed it
 // beside Ready until that unreachable sheet was removed on 23 Oct 2026. That file used to pass only because a dead card in it also called the helper; the

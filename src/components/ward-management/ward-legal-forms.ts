@@ -1,9 +1,6 @@
 import type { ExaminationOutcome, LegalForm, Movement } from "@/components/ward-management/ward-model";
 import { formTitleForCode } from "@/lib/form-register";
-import {
-  currentLegalPosition,
-  legalFormNowWords,
-} from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalPosition, legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
 
 /**
  * The legal forms a clinician may choose from, and how a form names itself on screen.

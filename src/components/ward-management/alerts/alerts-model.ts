@@ -63,7 +63,7 @@ export type AlertKind =
 export type { AlertGroup };
 // Q260: the Alerts screen reads its Act now and Now figures from the shared module, as the bell does.
 export { alertsNowFigures };
-export { admissionIdOfInboxId } from "./inbox-row-admission";
+export { admissionIdOfInboxId } from "../ward-inbox-row-admission";
 
 const KIND_PREFIXES: [AlertKind, string][] = [
   // Audit A3-1 (13 Oct 2026): a person on an order absent without leave. Its remainder is a stay.
@@ -579,11 +579,15 @@ export function deskActionFor(
   return { kind: "link", label: "Patient page", href: subject.patientHref ?? "/bedchart/movements" };
 }
 
-/** F46: one line for a notice sent to several desks: the same words about the same move at the same minute. */
+/**
+ * F46: one line for a notice sent to several desks: the same words about the same move or referral
+ * at the same minute.
+ */
 export function groupNotices(notices: readonly Notice[]): Notice[][] {
   const groups = new Map<string, Notice[]>();
   for (const notice of notices) {
-    const key = JSON.stringify([notice.raisedAt, notice.about.movementId, notice.sentence]);
+    const { movementId, referralId } = notice.about;
+    const key = JSON.stringify([notice.raisedAt, movementId, referralId, notice.sentence]);
     groups.set(key, [...(groups.get(key) ?? []), notice]);
   }
   return [...groups.values()];

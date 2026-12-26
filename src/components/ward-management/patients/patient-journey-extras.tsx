@@ -12,7 +12,7 @@ import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provid
 import { admissionChecklist } from "@/components/ward-management/ward-admission-checklist";
 import { calendarDateOf, type Instant } from "@/components/ward-management/ward-clock";
 import { recordedMovementMedicalClearance } from "@/components/ward-management/ward-medical-clearance";
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { observationIsRecorded, observationSummary } from "@/components/ward-management/ward-observation";
 import { originName } from "@/components/ward-management/ward-movement-origin";

@@ -134,8 +134,8 @@ test("keyboard focus: after a shared save the activated control still has focus"
   const { page } = one;
   // Capacity redesign (31 Oct 2026): the old ward detail and its "Request ward update" are gone.
   // The "This shift" card's "Ask <ward> to confirm its beds" is the same shared save
-  // (REQUEST_CAPACITY_REFRESH) and stays on screen afterwards: it is never disabled, and asking does
-  // not confirm the ward, so the ward stays first in line. Focus therefore has somewhere to return.
+  // (REQUEST_CAPACITY_REFRESH). REG-117: a ward already asked is not asked again, so the same place
+  // then offers "Open" for that ward, and focus must land there, never on the page body.
   // (The ward panel's "Ask the ward" is disabled once asked, so it cannot hold focus.) The sign-in
   // lives in this tab's session storage, so a full navigation keeps it.
   await page.goto("/bedchart/capacity", { waitUntil: "domcontentloaded" });
@@ -162,7 +162,8 @@ test("keyboard focus: after a shared save the activated control still has focus"
   expect(
     await page.evaluate(() => (window as unknown as { wardControlWentInert?: boolean }).wardControlWentInert),
   ).toBe(true);
-  await expect.poll(() => request.evaluate((control) => control === document.activeElement)).toBe(true);
+  await expect(request).toHaveCount(0);
+  await expect(shift.getByRole("button", { name: "Open", exact: true })).toBeFocused();
 
   // Leave the desk where the other tests expect it (--repeat-each runs them again).
   await page.goto("/bedchart", { waitUntil: "domcontentloaded" });

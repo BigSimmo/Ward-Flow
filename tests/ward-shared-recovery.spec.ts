@@ -255,11 +255,13 @@ test("sign-out return: cancelling preserves a waiting change and confirmed sign-
   });
   try {
     const request = nextCommand(page);
-    await page
-      .getByRole("region", { name: "Bed counts confirmed" })
-      .getByRole("button", { name: /^Ask .+ to confirm its beds$/u })
-      .click();
+    // REG-117: a ward already asked is not asked again, and earlier tests may have used the page's own
+    // "Ask" button, so the change here is the same request from another ward's panel.
+    await page.locator('[data-testid^="capacity-map-ward-"]').first().click();
+    await page.getByRole("button", { name: "Ask the ward", exact: true }).click();
     await request;
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Ask the ward", exact: true })).toBeHidden();
     const status = page.getByTestId("ward-shared-status-bar");
     await status.getByRole("button", { name: "Sign out", exact: true }).click();
     const confirm = page.getByRole("alertdialog", { name: "Sign out with changes waiting?" });

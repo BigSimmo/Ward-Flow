@@ -38,7 +38,7 @@ export function EdFormReceivedForm({
     receivedAt === undefined
       ? "Enter the date and time received first."
       : receivedAt > now
-        ? "The time received can't be later than now."
+        ? "The time received can't be later than now. Check the date and time."
         : late && lateReason === undefined
           ? "Choose why it is entered late."
           : undefined;

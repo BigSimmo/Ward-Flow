@@ -114,7 +114,7 @@ import {
   useReturnToPlace,
 } from "@/components/ward-management/use-return-to-place";
 import { WaitBar, phoneUpdate, updateCell, wardAskedNote } from "./delays-board-rows";
-import { currentLegalDueAt, legalEndMissing } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt, legalEndMissing } from "@/components/ward-management/ward-legal-form-progression";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { LegalFormsLegend } from "./legal-forms-legend";
 import { WhoLabel } from "./delays-board-who-label";

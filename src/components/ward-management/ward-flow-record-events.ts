@@ -485,7 +485,11 @@ export function reduceRecordedFactEvent(
       }
       // Gap list item 1: a typed receipt time is kept as typed. It can't be after now.
       if (event.receivedAt !== undefined && (!Number.isFinite(event.receivedAt) || event.receivedAt > event.now)) {
-        return reject(state, event, "The time received can't be later than now. Check the time on the form.");
+        return reject(
+          state,
+          event,
+          "The time received can't be later than now. Check the date and time. Check the time on the form.",
+        );
       }
       // Q12 (clinical sitting 26 Dec 2026): received more than 24 hours ago needs a listed reason.
       const lateRefusal = enteredLateRefusal(event.receivedAt, event.now, event.lateReason);

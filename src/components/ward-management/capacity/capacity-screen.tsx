@@ -31,7 +31,7 @@ import { bedMeetingTvHref } from "@/components/ward-management/ward-nav";
 import { siteLabel } from "@/components/ward-management/ward-absence-labels";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
-import { askedToConfirmAt } from "@/components/ward-management/alerts/asked-to-confirm";
+import { askedToConfirmAt } from "@/components/ward-management/ward-asked-to-confirm";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 
 import { bedMeetingSheet } from "./bed-meeting-derivations";

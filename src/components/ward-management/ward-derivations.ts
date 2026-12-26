@@ -11,7 +11,7 @@ import { isUndonePullJourney } from "@/components/ward-management/ward-undone-pu
 import {
   currentLegalDueAt,
   currentLegalPosition,
-} from "@/components/ward-management/legal-forms/legal-form-progression";
+} from "@/components/ward-management/ward-legal-form-progression";
 import { formTimeAsTyped, typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import { RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
 import {

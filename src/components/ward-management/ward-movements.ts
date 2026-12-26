@@ -1350,7 +1350,7 @@ export const SAMPLE_STORIES: readonly SampleStory[] = [
   [1, 693, REFERRED, "1A", null, NO_BLOCKER], // WF-309
   [2, 730, "Voluntary", null, null, NO_BLOCKER], // WF-310
   [3, 767, "Voluntary", null, null, NO_BLOCKER], // WF-311
-  [1, 804, REFERRED, "1A", null, NO_BLOCKER], // WF-312, Calder: unchanged and unsigned (D-189 item 1)
+  [1, 804, REFERRED, "1A", 60, AWAITING], // WF-312, Calder: review and ward asked (sitting 26 Dec 2026, Q29n)
   [2, 841, "Voluntary", null, null, IN_TRANSIT], // WF-313
   [3, 878, "Voluntary", null, null, HANDED_OVER], // WF-314
   [1, 915, REFERRED, "1A", null, AWAITING], // WF-315
@@ -1499,6 +1499,8 @@ function routineMovements(count: number, startIndex: number): Movement[] {
       unwinds: [],
       stageChanges: [],
       ...stageFields(stage, cohort, security, index, legalStatus, sex, ed.siteCode),
+      // Clinical sitting, 26 Dec 2026, Q29n: Calder's one ward asked, so her tier 1 wait has a plan.
+      ...(id === "WF-312" ? { stage: "destination_review" as const, referredUnitIds: ["rph-older-adult"] } : {}),
     } satisfies Movement;
   });
 }

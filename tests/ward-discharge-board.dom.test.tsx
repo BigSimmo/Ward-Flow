@@ -482,9 +482,9 @@ describe("DischargeBoard", () => {
     const confirmedBlockedRow = blockedRowByStage("Confirmed");
     fireEvent.click(rowOpener(confirmedBlockedRow));
     const detail = screen.getByRole("region", { name: "Selected discharge details" });
+    // N-35: a confirmation from another day names the day ("10:22 am yesterday").
     // Audit three: the freshness stamp sits in the drawer head as "Last reported ...", above the details.
     const drawer = detail.closest('[role="dialog"], aside') ?? document.body;
-    // N-35: a confirmation from another day says the day.
     const stamp = within(drawer as HTMLElement).getByText(/^Confirmed \d{1,2}:\d{2} [ap]m[^·]* · .+$/);
     const role = stamp.textContent?.replace(/^Confirmed \d{1,2}:\d{2} [ap]m[^·]* · /, "") ?? "";
     expect(role.length).toBeGreaterThan(0);

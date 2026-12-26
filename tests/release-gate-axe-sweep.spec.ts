@@ -82,7 +82,8 @@ const ROUTES = [
   ["/transport/officer", "ward-officer-screen"],
   ["/triage/new", "triage-start"],
   ["/ward/rph-adult-secure", "ward-unit-screen"],
-  ["/ward/rph-adult-secure/answer", "ward-unit-screen"],
+  // F69 (26 Dec 2026, D-520): a request is answered on the ward's Referrals tab; the old address opens it.
+  ["/ward/rph-adult-secure/answer", "ward-unit-screen", "/ward/rph-adult-secure?tab=referrals"],
   // C-02 (5 Dec 2026, D-375): All wards folded into Capacity's bed map; the old address forwards there.
   ["/wards", "ward-capacity-screen", "/capacity"],
 ] as const;
