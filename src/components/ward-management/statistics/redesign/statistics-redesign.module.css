@@ -481,6 +481,7 @@ html .wardsFit td:nth-child(3) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
 }
 
 .zero {
@@ -881,6 +882,8 @@ html .heat td {
   color: var(--wf-ink-3);
 }
 .support li > span:last-child {
+  flex: none;
+  white-space: nowrap;
   text-align: right;
   font-weight: 600;
   font-variant-numeric: tabular-nums;

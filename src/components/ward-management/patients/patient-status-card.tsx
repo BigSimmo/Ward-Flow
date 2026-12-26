@@ -29,7 +29,7 @@ import { arrivalTiming, arrivalTimingWords } from "@/components/ward-management/
 import { expectReviewDue, expectReviewTag } from "@/components/ward-management/ward-expect-review";
 import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-am-pm";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
-import { legalStatusTextIsInvoluntary } from "@/components/ward-management/ward-support-notifications";
+import { absenceVoluntary } from "@/components/ward-management/ward-stay-legal";
 import { hasCurrentLegalMismatch, LEGAL_MISMATCH_WARNING } from "@/components/ward-management/ward-stay-legal";
 import {
   calendarDateOf,
@@ -109,7 +109,7 @@ type StatusAction =
       kind: "unavailable";
       label: string;
       /** Why not yet, drawn under the button (design parts item 6). A step this desk can never take is
-       * left out instead, with no line about it (D-223 item 3). */
+       * left out instead, with no "who does this" line (D-223 item 3). */
       reason: string;
     };
 
@@ -165,6 +165,8 @@ export interface PatientStatusContext {
   onArrivalTime: () => void;
   /** F47: the crew's next step, given only when this desk may take it on Movements and it is due. */
   onEnRoute?: () => void;
+  /** F47: this desk records the crew's steps, so until collection Update arrival stays plain. */
+  takesCrewSteps?: boolean;
   /** Phone: the booking is updated from the Moving to card, as no separate transport block shows. */
   bookingInCard?: boolean;
   /** D-38: the stay's held bed when on leave or absent, and the actions on it. */
@@ -396,16 +398,6 @@ function legalValue(record: Movement | undefined, patient: Patient | undefined):
   const formWords = legalFormNowWords(movement);
   if (formWords) return `${movement?.legalStatus ?? patient?.legalStatus ?? "Legal status not recorded"}, ${formWords}`;
   return movement?.legalStatus ?? patient?.legalStatus ?? "Not recorded";
-}
-
-/**
- * A3-13: a voluntary patient is not on an order, so no return order is asked for. Either source
- * reading involuntary wins, as in the reducer's guards. Shared with the Now tab's Next step.
- */
-export function absenceVoluntary(movement: Movement | undefined, patient: Patient | undefined): boolean {
-  return (
-    /^voluntary\b/i.test(legalValue(movement, patient).trim()) && !legalStatusTextIsInvoluntary(patient?.legalStatus)
-  );
 }
 
 /**
@@ -834,7 +826,9 @@ function statusFor(
           action: {
             kind: "button",
             label: etaAt === undefined ? "Set arrival time" : "Update arrival",
-            secondary: enRoute !== undefined,
+            secondary:
+              enRoute !== undefined ||
+              (ctx.takesCrewSteps === true && job !== undefined && job.collectedAt === undefined),
             onClick: () => {
               ctx.onArrivalTime();
             },

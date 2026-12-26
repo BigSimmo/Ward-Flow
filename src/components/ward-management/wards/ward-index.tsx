@@ -43,9 +43,10 @@ import {
   folderTabClasses,
   useIsPhone,
   useOptionalToast,
+  Units,
 } from "@/components/wf";
 import { capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
-import { bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
+import { absentBeds, bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
 import {
   designationSummary,
   lockedBedsFree,
@@ -322,6 +323,7 @@ export function WardIndex({
           siteName: site?.name ?? unit.siteCode,
           siteShort: site ? siteShortName(site.name) : unit.siteCode,
           states,
+          absent: absentBeds(unit.id, leaveBeds, states),
           // Occupied or Pulled: the one occupancy count (`ward-occupancy.ts`).
           occupancy: unit.beds > 0 ? wardBedsInUse(unit, admissions, bedReleases) / unit.beds : 0,
           ready: states.ready,
@@ -529,7 +531,11 @@ export function WardIndex({
                     {row.unit.name}
                   </Link>
                   <span className={styles.checkAge}>
-                    Count <b className={styles.num}>{durMinutes(Math.max(0, now - row.confirmedAt))}</b> old
+                    Count{" "}
+                    <b className={styles.num}>
+                      <Units>{durMinutes(Math.max(0, now - row.confirmedAt))}</Units>
+                    </b>{" "}
+                    old
                   </span>
                   {askedAt !== undefined ? (
                     <span className={styles.checkAge} data-testid="ward-index-check-asked">
@@ -1216,7 +1222,7 @@ function WardPhoneList({
                             <>
                               <StatusGlyph tone="warning" size={8} />
                               <span>
-                                Count {durMinutes(Math.max(0, now - row.confirmedAt))} old
+                                Count <Units>{durMinutes(Math.max(0, now - row.confirmedAt))}</Units> old
                                 {countsOnly ? "" : ", ask the ward"}
                               </span>
                             </>
@@ -1427,7 +1433,7 @@ function WardTable({
                 </span>
                 <span role="cell" className={styles.num}>
                   {row.stale ? <StatusGlyph tone="warning" size={8} /> : null}{" "}
-                  {durMinutes(Math.max(0, now - row.confirmedAt))}
+                  <Units>{durMinutes(Math.max(0, now - row.confirmedAt))}</Units>
                 </span>
                 <span role="cell" className={styles.end}>
                   {countsOnly(row) ? (

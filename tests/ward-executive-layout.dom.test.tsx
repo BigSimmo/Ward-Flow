@@ -363,6 +363,27 @@ describe("the real layout's authenticated executive branch", () => {
     expect(guard.raw).not.toHaveBeenCalled();
     expect(guard.seed).not.toHaveBeenCalled();
   });
+  it.each(["/bedchart/statistics", "/bedchart/statistics/ward/any"])(
+    "DA-152: keeps its menu and header round the one Refresh card when no report can be shown (%s)",
+    async (path) => {
+      guard.path = path;
+      guard.connection = {
+        ...(guard.connection as WardSharedConnection),
+        // A report that fails its checks is never shown.
+        viewEpoch: undefined,
+      };
+      await openLayout();
+      expect(screen.getByTestId("ward-bar")).toBeInTheDocument();
+      expect(screen.getByTestId("ward-rail")).toBeInTheDocument();
+      expect(within(screen.getByRole("main")).getByRole("button", { name: "Refresh" })).toBeInTheDocument();
+      expect(screen.getAllByTestId("ward-statistics-unavailable")).toHaveLength(1);
+      // No report means no figures and no Board time.
+      expect(screen.queryByTestId("ward-rail-board-time")).toBeNull();
+      expect(screen.queryByTestId("public-report")).toBeNull();
+      expect(guard.raw).not.toHaveBeenCalled();
+      expect(guard.seed).not.toHaveBeenCalled();
+    },
+  );
   it("drops the public shell and its open panel as soon as authenticated access ends", async () => {
     const view = await openLayout();
     fireEvent.click(screen.getByTestId("ward-bar-activity-trigger"));

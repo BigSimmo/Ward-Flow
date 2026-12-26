@@ -71,7 +71,7 @@ export function movementNextStep(movement: Movement, now?: Instant): MovementNex
       return transportNeedState(movement) === "not_needed"
         ? { label: "Arrival", owner: "Receiving ward", kind: "wait" }
         : {
-            label: "Handover",
+            label: "Mark ready to move",
             owner: movement.originUnitId ? "Sending ward" : (movement.originCommunity?.teamName ?? "ED team"),
             kind: "wait",
           };

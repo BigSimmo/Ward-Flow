@@ -2,7 +2,7 @@
 // Two of one ward's statistics cards, split out of statistics-ward-screen.tsx to keep it under the
 // line cap. The coordinator and the ward desk lay them out differently (statistics-ward-screen.tsx).
 
-import { CardBody, SrOnly, cx } from "@/components/wf";
+import { CardBody, SrOnly, cx, Units } from "@/components/wf";
 import { splitDuration } from "@/components/ward-management/ward-clock";
 import type { WardDetailModel } from "./statistics-wards-index";
 import { StatCard } from "./statistics-hero";
@@ -81,23 +81,29 @@ export function ReferralsCard({
                     </SrOnly>
                   </span>
                 ) : (
-                  <span className={styles.tileValue}>{splitDuration(statistics.averageEmptyBedMinutes)}</span>
+                  <span className={styles.tileValue}>
+                    <Units>{splitDuration(statistics.averageEmptyBedMinutes)}</Units>
+                  </span>
                 )}
               </div>
               <div className={styles.tile}>
                 <span className={styles.tileLabel}>Shortest</span>
                 <span className={styles.tileValue} data-testid="ward-stat-empty-bed-shortest">
-                  {statistics.emptyBedMinutesShortest === null
-                    ? "none"
-                    : splitDuration(statistics.emptyBedMinutesShortest)}
+                  <Units>
+                    {statistics.emptyBedMinutesShortest === null
+                      ? "none"
+                      : splitDuration(statistics.emptyBedMinutesShortest)}
+                  </Units>
                 </span>
               </div>
               <div className={styles.tile}>
                 <span className={styles.tileLabel}>Longest</span>
                 <span className={styles.tileValue} data-testid="ward-stat-empty-bed-longest">
-                  {statistics.emptyBedMinutesLongest === null
-                    ? "none"
-                    : splitDuration(statistics.emptyBedMinutesLongest)}
+                  <Units>
+                    {statistics.emptyBedMinutesLongest === null
+                      ? "none"
+                      : splitDuration(statistics.emptyBedMinutesLongest)}
+                  </Units>
                 </span>
               </div>
               <div className={styles.tile} data-testid="ward-stat-empty-bed-incoherent">

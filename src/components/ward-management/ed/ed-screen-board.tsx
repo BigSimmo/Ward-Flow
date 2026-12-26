@@ -8,12 +8,15 @@ import type { ReactNode } from "react";
 import { SearchField, Segmented, FullScreenFrame, FullScreenMarkSlot } from "@/components/wf";
 import { EdBoardChips } from "./ed-board-chips";
 import { renderEdBoardRow } from "./ed-screen-board-row";
+import { EdTier } from "./ed-handover-cells";
 import type { EdScreenContext } from "./ed-screen-context";
 import styles from "./ed.module.css";
 import { TierKey } from "../tier-key";
 import { EdHandoverBoard } from "./ed-handover-board";
 import { EdInDepartment, EdSentForBed } from "./ed-sent-for-bed";
 import { EdCrewsWaitingLine } from "@/components/ward-management/ed-crews-waiting-line";
+import { formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
+import { patientIdentityLine } from "@/components/ward-management/ward-patient-resolver";
 
 export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
   const {
@@ -30,6 +33,7 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
     setPatientSort,
     hasBoardDrafts,
     boardMatchCount,
+    acceptedNotPulled,
     now,
   } = ctx;
   // Handover mock-up (Josh, 1 Nov 2026): the wider-screen table is the department's handover table.
@@ -134,7 +138,7 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
         </span>
       </div>
       <EdInDepartment ctx={ctx} />
-      <EdSentForBed ctx={ctx} />
+      <EdSentForBed ctx={{ now, sentForBed: ctx.sentForBed.filter((sent) => !acceptedNotPulled.includes(sent)) }} />
       {ctx.boardTotal === 0 ? (
         <p className={styles.placeholder}>Nobody recorded on this department&apos;s psychiatry list.</p>
       ) : (
@@ -195,7 +199,7 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
               ) : null}
               <div>
                 <div className={styles.phoneListHead}>
-                  <span>On the board {patients.length}</span>
+                  <span>On the board {ctx.boardTotal}</span>
                   <small data-testid="ward-tier-key">
                     <b>T1</b> most urgent to <b>T3</b> least
                   </small>
@@ -208,6 +212,26 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
           );
         })()
       )}
+      {acceptedNotPulled.length > 0 ? (
+        // DA-064: the group the laptop board already has, under the same words.
+        <div className={styles.sentForBed} data-testid="ed-accepted-not-pulled">
+          <h3 className={styles.sentForBedHeading}>
+            Accepted, bed not pulled yet <b>{acceptedNotPulled.length}</b>
+          </h3>
+          <ul aria-label="Accepted, bed not pulled yet">
+            {acceptedNotPulled.map((sent) => (
+              <li key={sent.id} data-testid={`ward-ed-accepted-${sent.id}`}>
+                <EdTier urgency={sent.urgency} />
+                <span className={styles.sentForBedName}>{patientIdentityLine(sent.person)}</span>
+                <span>{sent.acceptedBy}</span>
+                <span className={styles.sentForBedClock}>
+                  Sent {formatInstantWithDay(sent.sentAt, now)} · {splitDuration(sent.waitedMinutes)} since sent
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </FullScreenFrame>
   );
 }

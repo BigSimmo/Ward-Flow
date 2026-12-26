@@ -829,7 +829,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     title: "Record that a patient has left the ward",
     keywords: "discharged left gone home departure record discharge leaving",
     answer:
-      "On the bed board, choose the bed, say where they are going and press Record discharge. On Discharges, open the discharge and press Record discharge. The bed is then free for the ward to prepare. On a transfer, the ward that pulled their bed is told they are on the way. Undo shows straight after.",
+      "On the bed board, choose the bed, say where they are going and press Record discharge. On Discharges, open the discharge and press Record discharge. The bed goes to Being made ready, or tick Bed ready now if it is already clean. On a transfer, the ward that pulled their bed is told they are on the way. Undo shows straight after.",
     desks: ["ward", "coordinator"],
     acts: ["RECORD_PATIENT_DISCHARGE", "RECORD_LEAVING"],
     go: ["discharges", "wards", "home"],

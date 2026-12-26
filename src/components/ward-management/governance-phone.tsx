@@ -223,7 +223,7 @@ export function GovernancePhone({
                 ? `${reasonLabel(event.details.reason)} · ${shortDeskLabel(event.details.desk)}, ${event.details.place}`
                 : event.action === "ACCESS_COVER" && event.details.desk
                   ? `${coverReasonLabel(event.details.reason)} · ${shortDeskLabel(event.details.desk)}, ${event.details.place}`
-                  : `${categoryLabels[event.category]} · ${outcomeLabels[event.outcome]}${event.actor.role ? ` · ${rowRoleLabel(deskRoleLabel(event.actor.role))}` : ""}`}
+                  : `${categoryLabels[event.category]} · ${event.outcome === "stale" ? "Not saved, record changed first" : outcomeLabels[event.outcome]}${event.actor.role ? ` · ${rowRoleLabel(deskRoleLabel(event.actor.role))}` : ""}`}
             </span>
             {isPattern(event) ? (
               <span className={thirdEdition.phoneMetaLine}>

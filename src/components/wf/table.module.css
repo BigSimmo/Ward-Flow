@@ -90,6 +90,13 @@
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
   font-variant-numeric: tabular-nums;
   color: var(--wf-ink-2);
+  white-space: nowrap;
+}
+/* The mark never breaks, even in a table whose cells wrap anywhere ("T" above "3"). */
+.sq.sq > span[aria-hidden] {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 /* Small tier tile (audit two #77): for table cells and inline marks. 18px high, the 13px text's

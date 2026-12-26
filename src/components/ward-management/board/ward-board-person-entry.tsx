@@ -65,7 +65,7 @@ export function PersonEntry({
           ) : (
             <>
               <span className={styles.personDays} data-testid={`${idPrefix}-${occupant.key}-days`}>
-                {occupant.days} day{occupant.days === 1 ? "" : "s"}
+                {occupant.dayNumber === 1 ? "Today" : `${occupant.days} day${occupant.days === 1 ? "" : "s"}`}
               </span>
               {occupant.bandLabel !== null && <span className={styles.personBand}>{occupant.bandLabel}</span>}
             </>

@@ -114,7 +114,13 @@ export interface BedItem {
    * the one not-back-from-leave rule (`leaveReturnPassed`, as Tools > Due back), and `onOrder` the
    * fail-safe legal read (D-332 item 2) that makes it red rather than amber.
    */
-  leaveBack?: { dueBack: string; absentWithoutLeave: boolean; returnPassed?: boolean; onOrder?: boolean };
+  leaveBack?: {
+    dueBack: string;
+    absentWithoutLeave: boolean;
+    returnPassed?: boolean;
+    onOrder?: boolean;
+    voluntary?: boolean;
+  };
   /** The ward's own expected leaving time, already worded for this moment. */
   expectedDischargeLabel?: string | null;
   dischargeBarrier?: string | null;
@@ -152,7 +158,8 @@ export function namedBedWord(bed: { heldFor?: string; heldNotPulled?: boolean })
 
 /** Ward home's word for a bed whose person is on leave, the same three words as the tile and the card (R2-46-01). */
 export function leaveStateWord(bed: Pick<BedItem, "statusText" | "leaveBack">): string {
-  if (bed.statusText === "Absent without leave") return "Absent without leave";
+  if (bed.statusText === "Absent without leave")
+    return bed.leaveBack?.voluntary ? NOT_BACK_FROM_LEAVE : "Absent without leave";
   return bed.leaveBack?.returnPassed ? NOT_BACK_FROM_LEAVE : "On leave";
 }
 

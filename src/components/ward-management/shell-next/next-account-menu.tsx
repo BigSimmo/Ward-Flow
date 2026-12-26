@@ -91,7 +91,15 @@ export function RailAccountMenu({
     { kind: "heading", id: "appearance", label: "Appearance" },
     ...APPEARANCE_CHOICES.map((choice): MenuItem => ({
       id: `appearance-${choice.id}`,
-      label: choice.label,
+      label: (
+        <span className={parts.themeChoice}>
+          <span className={parts.themePreview} data-theme-preview={choice.id} aria-hidden="true">
+            {choice.id === "dark" ? null : <span className="day" />}
+            {choice.id === "auto" || choice.id === "dark" ? <span className="night" /> : null}
+          </span>
+          {choice.label}
+        </span>
+      ),
       checkable: "radio",
       checked: appearance === choice.id,
       onSelect: () => chooseAppearance(choice.id),

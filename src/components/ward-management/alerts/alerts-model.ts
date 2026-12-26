@@ -452,8 +452,8 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
 
 /**
  * REG-308: the row's one action as this desk may use it. A transport officer's one page is its jobs.
- * Releasing or pulling a bed stays with the coordinator and the ward holding it (`EVENT_ROLE`); any
- * other desk gets the Patient page, never a button it may not use.
+ * Releasing or pulling a bed stays with the coordinator and the ward holding it, and Find a bed with the
+ * desk that may ask more wards (`EVENT_ROLE`); any other desk gets the Patient page, never a button it may not use.
  */
 export function deskActionFor(
   item: InboxItem,
@@ -464,7 +464,13 @@ export function deskActionFor(
   if (access.role === "officer") return officerAlertAction(item);
   const action = alertActionFor(item, subject);
   const event =
-    action.kind === "release" ? "RELEASE_PULL" : action.label === "Pull the bed" ? "PULL_PATIENT" : undefined;
+    action.kind === "release"
+      ? "RELEASE_PULL"
+      : action.label === "Pull the bed"
+        ? "PULL_PATIENT"
+        : action.label === "Find a bed"
+          ? "ASK_MORE_WARDS"
+          : undefined;
   if (!event) return action;
   const ownBed =
     access.role !== "ward" ||
@@ -509,13 +515,5 @@ export function byOldest(a: { at?: Instant }, b: { at?: Instant }): number {
   return (a.at ?? Number.POSITIVE_INFINITY) - (b.at ?? Number.POSITIVE_INFINITY);
 }
 
-/**
- * Item 4 (usability, 24 Oct 2026): one line under the desktop Now list saying why it is in its
- * order. Every group sorts by `byOldest`. By urgency shows Act now, then Waiting. Lanes put the
- * running targets after the waiting rows. By owner puts you first, then the other owners A to Z,
- * with snoozed rows after the active ones.
- */
-export function alertsOrderLine(view: "urgency" | "owner"): string {
-  if (view === "owner") return "You first, then A to Z by owner. Oldest first in each, snoozed last.";
-  return "Act now first, then waiting. Oldest first in each.";
-}
+/** How the By owner list is sorted, kept behind the ⓘ on its first head (Josh, 26 Dec 2026). */
+export const OWNER_ORDER_LINE = "you first, then A to Z by owner, oldest first in each, snoozed last";

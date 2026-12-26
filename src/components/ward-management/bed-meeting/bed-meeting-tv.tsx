@@ -41,7 +41,7 @@ import { WARD_BED_MEETING_TV_HREF, WARD_CAPACITY_HREF, bedMeetingTvHref } from "
 import { currentShift } from "@/components/ward-management/ward-board-time-features";
 import { scenarioLabels } from "@/components/ward-management/ward-scenarios";
 import { useOnlineStatus } from "@/components/ward-management/use-online-status";
-import { Quiet, cx, heroChipClassName, useSharedRefreshLate } from "@/components/wf";
+import { Quiet, cx, heroChipClassName, useSharedRefreshLate, Units } from "@/components/wf";
 import { healthServiceAcronym } from "@/components/ward-management/ward-service-scope";
 import { allEmergencyDepartments, edById } from "@/components/ward-management/ward-sites";
 
@@ -324,7 +324,7 @@ function JourneyList({
               <span className={styles.wait}>
                 {/* D-24, restored by D-194 (Josh, 13 Nov 2026): a wait past 24 hours is neutral, no act-now glyph or red;
                     the time itself reads in days ("1d 1h"). */}
-                {splitDuration(row.waitMinutes)} <span className={styles.waitWord}>waiting</span>
+                <Units>{splitDuration(row.waitMinutes)}</Units> <span className={styles.waitWord}>waiting</span>
               </span>
             )}
           </li>
@@ -487,7 +487,7 @@ function ServiceTable({ rows }: { rows: MeetingTvExtras["services"] }) {
               <Quiet>{row.edWaiting}</Quiet>
             </td>
             <td className={styles.num} data-wait="">
-              {row.edWaiting === 0 ? "None" : splitDuration(row.longestWaitMinutes)}
+              {row.edWaiting === 0 ? <Quiet>None</Quiet> : <Units>{splitDuration(row.longestWaitMinutes)}</Units>}
             </td>
             <td className={styles.num}>
               <Quiet>{row.ready}</Quiet>
@@ -666,7 +666,9 @@ function BedMeetingTvView({
                   // rest keep their order and are counted below, never re-sorted.
                   <li key={group.cause} data-fit={index >= DELAYS_SHORT_ROWS ? "full" : undefined}>
                     <span className={styles.who}>{group.title}</span>
-                    <span className={styles.where}>longest {splitDuration(group.longestWaitMinutes)}</span>
+                    <span className={styles.where}>
+                      longest <Units>{splitDuration(group.longestWaitMinutes)}</Units>
+                    </span>
                     <span className={styles.wait}>{group.count}</span>
                   </li>
                 ))}
@@ -839,7 +841,9 @@ export function WardTvView({
                 {sheet.away.slice(0, TV_ROW_LIMIT).map((person) => (
                   <li key={person.key}>
                     <span className={styles.who}>{personLine(person, nameOfStay)}</span>
-                    <span className={styles.wait}>{splitDuration((person.awayAtEdHours ?? 0) * 60)}</span>
+                    <span className={styles.wait}>
+                      <Units>{splitDuration((person.awayAtEdHours ?? 0) * 60)}</Units>
+                    </span>
                   </li>
                 ))}
               </ol>

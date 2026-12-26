@@ -276,6 +276,7 @@ export function WardScreenTabSections({
           unit={unit}
           releasesCountedToday={releasesCountedToday}
           unitLeaveBeds={unitLeaveBeds}
+          bedsList={bedsList}
           blockedReleases={blockedReleases}
           now={now}
           confirmBedRelease={confirmBedRelease}

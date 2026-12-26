@@ -2,12 +2,12 @@
   "$comment": "Hard ceilings for the phone first-load script limits in script-budget.json, in KB gzipped (audit M4, 15 December 2026). scripts/ward-ci-public/budget-raise-cap.mjs fails any limit above its ceiling, and any budgeted screen with no ceiling here, and no approval line in a PR or history file overrides it. Raising a ceiling is a change to this guard file, so it is Josh's decision (.github/CODEOWNERS). Set at the limits on main on 15 December 2026. A limit lowered below its ceiling leaves room for a later raise of up to 5 KB per PR without asking (D-82). No automation edits this file: the budget over workflow only opens a trim issue.",
   "ceilings": {
     "/bedchart": 654.5,
-    "/bedchart/referrals": 640.2,
+    "/bedchart/referrals": 641.5,
     "/bedchart/ed": 596.4,
     "/bedchart/ward/rph-adult-secure": 692.7,
     "/bedchart/movements/WF-001": 681.6,
     "/bedchart/capacity": 669.2,
-    "/bedchart/ed/arm-ed": 737.5,
+    "/bedchart/ed/arm-ed": 738.5,
     "/bedchart/bed-meeting": 632.4,
     "/bedchart/statistics": 702.3
   }

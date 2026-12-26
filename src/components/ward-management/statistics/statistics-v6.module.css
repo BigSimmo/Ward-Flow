@@ -261,14 +261,6 @@ html .table th.num {
   color: var(--wf-ink-3);
 }
 
-.codeLead {
-  display: inline-block;
-  min-width: 44px;
-  margin-right: var(--wf-s-2);
-  font: 600 var(--wf-fs-12) / 1 var(--wf-mono);
-  color: var(--wf-ink-1);
-}
-
 .muted {
   color: var(--wf-ink-3);
   font-weight: 400;

@@ -103,13 +103,19 @@ export function StageWaitCounts({
       {waits.cells.map((people, band) => {
         const words = `${stage}, ${WAIT_BANDS[band].toLowerCase()}`;
         const name = `${words}: ${people.length}`;
+        if (people.length === 0)
+          return (
+            <span key={WAIT_BANDS[band]} className={styles.count} data-band={band} data-empty="" title={name}>
+              <i data-band={band} aria-hidden="true" />
+              <SrOnly>{`${words}: `}</SrOnly>0
+            </span>
+          );
         return (
           <button
             key={WAIT_BANDS[band]}
             type="button"
             className={styles.count}
             data-band={band}
-            disabled={people.length === 0}
             aria-haspopup="dialog"
             aria-label={name}
             title={name}

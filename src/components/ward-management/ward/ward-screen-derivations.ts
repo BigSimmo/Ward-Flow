@@ -51,7 +51,11 @@ import type { Patient } from "@/components/ward-management/ward-patients";
 import type { WardReferralInboxEntry } from "@/components/ward-management/referrals/referral-inbox";
 import type { DueSoonThresholds } from "@/components/ward-management/ward-clock";
 import { isConstantObservation, observationIsRecorded } from "@/components/ward-management/ward-observation";
-import { awayStayCountsAsOnOrder, legalChangedSincePull } from "@/components/ward-management/ward-stay-legal";
+import {
+  awayStayCountsAsOnOrder,
+  legalChangedSincePull,
+  stayAbsenceVoluntary,
+} from "@/components/ward-management/ward-stay-legal";
 import { leaveReturnPassed } from "@/components/ward-management/ward-model-leave";
 import { dischargeDateSlipDays } from "@/components/ward-management/ward-discharge-date-trail";
 
@@ -336,6 +340,8 @@ export function wardBedRoster({
             // Live ward desk review (20 Dec 2026): the Tools > Due back rule, so the tile agrees.
             returnPassed: leaveReturnPassed(unitLeaveBeds[leaveSlotIndex], now),
             onOrder: admission ? awayStayCountsAsOnOrder(admission, { movements, patients, plannedAdmissions }) : true,
+            // D-493: a voluntary patient reads "Not back from leave", as on the patient page.
+            voluntary: admission ? stayAbsenceVoluntary(admission, { movements, patients }) : false,
           }
         : undefined,
       // The recorded instant, so the printed list can date it absolutely.

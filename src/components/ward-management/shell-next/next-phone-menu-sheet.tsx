@@ -112,6 +112,11 @@ const CREATE_LINKS: readonly {
   { id: "wards", label: "Update a bed", meta: "Choose the ward, then open or close the bed", icon: BedSingle },
 ];
 
+/** Marks the first row that goes to a page, after the rows that make something new. */
+const startsPages = (key: string, previous: string | undefined) =>
+  previous !== undefined && isPageStart(key) && !isPageStart(previous) ? "" : undefined;
+const isPageStart = (key: string) => key === "delays" || key === "wards";
+
 function RowBody({ icon: Icon, label, meta }: { icon: typeof Plus; label: string; meta?: ReactNode }) {
   return (
     <>
@@ -503,8 +508,8 @@ function CoordinatorCreateSheet({
           ) : null}
           {pinned.length > 0 ? (
             <ul className={`${styles.list} ${styles.rich} ${styles.tiles}`} data-testid="ward-phone-create-coordinator">
-              {pinned.map((item) => (
-                <li key={item.key}>
+              {pinned.map((item, index) => (
+                <li key={item.key} data-pages-start={startsPages(item.key, pinned[index - 1]?.key)}>
                   {startControl(
                     item,
                     styles.row,
@@ -544,13 +549,15 @@ function CreateSheet({
   const canOpen = useCanOpenHref();
   // shell-2: on a ward's own page, Update a bed opens that ward's beds, not the statewide list.
   const currentUnitId = /^\/bedchart\/(?:ward|board)\/([^/?#]+)/u.exec(usePathname() ?? "")?.[1];
+  const shownIds = CREATE_LINKS.map((item) => item.id).filter((id) => ids.includes(id));
   const rows = CREATE_LINKS.flatMap((item) => {
     if (!ids.includes(item.id)) return [];
+    const previous = shownIds[shownIds.indexOf(item.id) - 1];
     const listed = item.href !== undefined ? { href: item.href } : byId.get(item.id);
     const entry = listed && item.id === "wards" ? { href: updateBedHref(canOpen, listed.href) } : listed;
     return entry
       ? [
-          <li key={item.id}>
+          <li key={item.id} data-pages-start={startsPages(item.id, previous)}>
             <Link
               href={
                 item.id === "wards" && currentUnitId !== undefined

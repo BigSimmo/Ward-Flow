@@ -282,7 +282,7 @@ function ServicesIndexView({
         </HeroTool>
       }
       phone={{
-        title: `${servicesOver} with a ward over ${BED_ALERT_THRESHOLD_PERCENT}%`,
+        title: `${servicesOver} with a ward at or over ${BED_ALERT_THRESHOLD_PERCENT}%`,
         sub: "Each ring shows the share of beds in use",
         stats: (
           <HeroFigures
@@ -337,7 +337,7 @@ function ServicesIndexView({
                 meta={
                   entry.beds === 0
                     ? "No inpatient beds"
-                    : `${entry.inUse} of ${entry.beds} in use · ${entry.over} over ${BED_ALERT_THRESHOLD_PERCENT}%`
+                    : `${entry.inUse} of ${entry.beds} in use · ${entry.over} at or over ${BED_ALERT_THRESHOLD_PERCENT}%`
                 }
                 value={
                   <span className={phone.flagged}>

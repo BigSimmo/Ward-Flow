@@ -95,6 +95,7 @@ import { WardIntakeNote } from "@/components/ward-management/ward-intake-note";
 import {
   askTargets,
   FindAWard,
+  fitsBedReady,
   noWardFitsLine,
   wardMatchesQuery,
 } from "@/components/ward-management/referrals/find-a-ward";
@@ -333,7 +334,6 @@ export function PatientTransitOperations({
   const candidates = transitCandidates(movement, units, now, ready);
   const fitsNow = (verdict: (typeof candidates)[number]["verdict"]) =>
     verdict.eligible || placementFit(verdict).kind === "fits";
-  const eligibleCount = candidates.filter((c) => c.verdict.eligible).length;
   // D-77 (Josh, 21 Oct 2026): one Ask wards list. Wards already asked come first, then the wards that
   // fit, then the rest to review, three at a time. D-91: the list is the one Find a ward list,
   // and its search reads the ward and its hospital, here as there.
@@ -343,6 +343,8 @@ export function PatientTransitOperations({
   const notAskedRows = candidates
     .filter((c) => !isAsked(c))
     .map(({ unit, verdict }) => askWardRow(movement, unit, verdict, now, ready));
+  // The same wards as the list's "Fits, bed ready" group, so the pill and its heading always agree.
+  const fitReadyCount = notAskedRows.filter((row) => fitsBedReady(row) && wardMatchesQuery(wardQuery, row.unit)).length;
   // F-108 (A14-14): asking wards and withdrawing the bed search are the coordinator's
   // (`EVENT_ROLE.REFER_TO_UNITS`). Both are raised as the coordinator below, so a desk that may never
   // ask (a ward desk) is not offered them at all: no Ask button and no Withdraw referral.
@@ -574,7 +576,9 @@ export function PatientTransitOperations({
           <span className={styles.eyebrow}>DESTINATION REVIEW</span>
           <h3 id={`${baseId}-candidate-title`}>Ask wards</h3>
         </div>
-        <span className={styles.count}>{candidates.filter((c) => c.verdict.eligible).length} fit</span>
+        <span className={styles.count}>
+          {fitReadyCount} {fitReadyCount === 1 ? "fits" : "fit"}, bed ready
+        </span>
       </div>
       {/* D-91: the one Find a ward list, shared with Referrals' Ask more wards. Asked wards keep
           their own Accept bed action; the cap stays a warning, never a limit on ticking (finding 188). */}
@@ -608,7 +612,6 @@ export function PatientTransitOperations({
           asked={{
             count: askedRows.length,
             rows: askedRows.map(({ unit, verdict }) => {
-              const accepted = destination?.id === unit.id;
               const acceptGate = gate("ACCEPT_IN_PRINCIPLE", unit.id);
               // RR-02 (D-328): a full ward that fits can say yes and wait for a bed; a closed ward cannot.
               const waitsForBed = !unit.isClosed && acceptsWaitingForBed(verdict);

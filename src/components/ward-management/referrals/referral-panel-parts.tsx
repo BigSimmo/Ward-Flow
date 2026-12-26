@@ -21,7 +21,7 @@ import { ReferralAlsoOpen } from "./referral-also-open";
 import { ReferralWorkedOn } from "./referral-worked-on-note";
 import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
 import { referralPresentation } from "@/components/ward-management/ward-partial-view-presenters";
-import { StatusGlyph, durMinutes } from "@/components/wf";
+import { StatusGlyph, durMinutes, Units } from "@/components/wf";
 
 import s from "./referral-panel.module.css";
 
@@ -67,7 +67,10 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
       <div className={s.clockTop}>
         <span className={s.clockWait}>
           {running ? <LiveDot tone={tone} /> : null}
-          <b className={s.mono}>{durMinutes(base.sinceReferral)}</b> waiting
+          <b className={s.mono}>
+            <Units>{durMinutes(base.sinceReferral)}</Units>
+          </b>{" "}
+          waiting
         </span>
         <span className={s.clockLeft}>
           {!running ? (
@@ -75,11 +78,17 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
           ) : overdue ? (
             <>
               <StatusGlyph tone="danger" size={12} />
-              <b className={s.mono}>{durMinutes(now - dueAt)}</b> overdue
+              <b className={s.mono}>
+                <Units>{durMinutes(now - dueAt)}</Units>
+              </b>{" "}
+              overdue
             </>
           ) : (
             <>
-              <b className={s.mono}>{durMinutes(dueAt - now)}</b> left
+              <b className={s.mono}>
+                <Units>{durMinutes(dueAt - now)}</Units>
+              </b>{" "}
+              left
             </>
           )}
         </span>

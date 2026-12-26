@@ -8,7 +8,7 @@
  */
 import { ArrowRight, ChevronRight, ShieldCheck } from "lucide-react";
 
-import { StatusGlyph, buttonClass, cx, durMinutes } from "@/components/wf";
+import { StatusGlyph, buttonClass, cx, durMinutes, Units } from "@/components/wf";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
@@ -147,7 +147,9 @@ export function TransportFeed({
                         </span>
                       ))}
                     </span>
-                    <span className={tr.when}>{durMinutes(leg.minutesSinceBooked)}</span>
+                    <span className={tr.when}>
+                      <Units>{durMinutes(leg.minutesSinceBooked)}</Units>
+                    </span>
                     <span className="sr-only">
                       {`, ${legStateWord(leg.movement, leg.state)} via ${leg.provider}, booked ${durMinutes(leg.minutesSinceBooked)} ago`}
                       {leg.movement.transport ? `, ${escortText(leg.movement.transport).toLowerCase()}` : ""}

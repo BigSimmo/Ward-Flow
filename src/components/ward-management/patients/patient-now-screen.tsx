@@ -187,6 +187,7 @@ import { bookedPlannedAdmissionFor, openReferralFor, openReferralNote, waitliste
 import { referralSafetyFacts } from "./patient-referral-safety";
 import { patientCareJourney } from "./patient-care-journey";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
+import footerStyles from "@/components/ward-management/shell/ward-prototype-footer.module.css";
 import { MeetingActionsDue } from "@/components/ward-management/bed-meeting/meeting-actions-due";
 import { usePatientEnRouteStep } from "./use-patient-en-route-step";
 import { useCanOpenHref, useIsDatesOnlyStay } from "@/components/ward-management/shell/ward-access";
@@ -279,7 +280,7 @@ export function PatientNowScreen({
   const router = useOptionalRouter();
   // Audit A3-10 (13 Oct 2026): Mark absent offers the standard toast with Undo, as other moves do.
   const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
-  const enRouteStepFor = usePatientEnRouteStep(routeRole, runStep);
+  const { takesCrewSteps, enRouteStepFor } = usePatientEnRouteStep(routeRole, runStep);
   // Bug-hunt card 4 (Josh, 7 Dec 2026): a leave start or a new discharge date comes back from its toast.
   const offerStayUndo = useStayStepUndo(routeRole);
   // A question can stay open while the board clock moves on, so a step recorded after one reads
@@ -1017,6 +1018,7 @@ export function PatientNowScreen({
     },
     onArrivalTime: () => setShowArrivalTimeModal(true),
     onEnRoute: enRouteStepFor(liveMovement, displayName),
+    takesCrewSteps: takesCrewSteps(liveMovement),
     leaveBed: stayLeaveBed,
     stayUnitName: stayUnit?.name,
     onRecordReturn: recordReturn,
@@ -1611,14 +1613,6 @@ export function PatientNowScreen({
                 </Suspense>
               ) : null}
             </div>
-
-            {/* Discreet provenance legal notice */}
-            <div className={styles.pnFoot}>
-              <p className={styles.provenanceSentence}>
-                Every figure on this screen is invented — nobody here is a real person and nothing here is a clinical
-                record.
-              </p>
-            </div>
           </div>
         </section>
       </div>
@@ -1711,7 +1705,7 @@ export function PatientNowScreen({
           </PhoneSheet>
         </>
       ) : null}
-      <WardPrototypeFooter testId="ward-patient-now-governance" />
+      <WardPrototypeFooter testId="ward-patient-now-governance" className={footerStyles.inset} />
     </main>
   );
   return <ReadOnlyRecordActions value={readOnlyRecord}>{content}</ReadOnlyRecordActions>;

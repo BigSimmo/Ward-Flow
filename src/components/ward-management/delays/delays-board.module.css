@@ -895,7 +895,6 @@ button.stat:hover .statV {
   overflow: hidden;
   border-radius: var(--wf-r-pill);
   background: var(--wf-track);
-  box-shadow: inset 0 0 0 1px var(--wf-line);
 }
 
 .wbAct {
@@ -1020,14 +1019,13 @@ button.stat:hover .statV {
 
 .sxTrack {
   position: absolute;
-  top: 6px;
+  top: 7px;
   right: 0;
   left: 0;
-  height: 10px;
+  height: 8px;
   overflow: hidden;
   border-radius: var(--wf-r-pill);
   background: var(--wf-track);
-  box-shadow: inset 0 0 0 1px var(--wf-line);
 }
 
 .sxAct {

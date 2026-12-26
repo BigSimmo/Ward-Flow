@@ -144,6 +144,7 @@ export function StageRow({
   onFocusMovement,
   marked,
   selected,
+  outlined = false,
   onCheckIn,
 }: {
   movement: Movement;
@@ -162,6 +163,8 @@ export function StageRow({
   /** Matched by the search or the hero highlight. Marked rows are tinted, never filtered. */
   marked: boolean;
   selected: boolean;
+  /** LE-11: only the first row waiting on the coordinator keeps an outlined button; the rest are quiet text. */
+  outlined?: boolean;
   /** Item 77: the transport leg's next step on the row, opening the Check in drawer. */
   onCheckIn: (id: string) => void;
 }) {
@@ -174,6 +177,7 @@ export function StageRow({
   const canOpen = useCanOpenHref();
   const presentation = movementPresentation(movement, sender.movementFor(movement));
   const progressText = movementProgressText(presentation);
+  const stepButton = buttonClass({ variant: outlined ? "sec" : "ghost", size: "sm" });
   const rowRef = useRef<HTMLLIElement>(null);
   const revealRequest = reveal?.id === movement.id ? reveal.request : null;
   useEffect(() => {
@@ -573,7 +577,7 @@ export function StageRow({
           // Item 77: the Transport now panel's step button, now on the row it belongs to.
           <button
             type="button"
-            className={buttonClass({ variant: "sec", size: "sm" })}
+            className={stepButton}
             aria-haspopup="dialog"
             aria-label={`${checkInWord}, ${patientInfo.formalName}`}
             data-testid={`movement-row-check-in-${movement.id}`}
@@ -589,7 +593,7 @@ export function StageRow({
           <>
             <PatientPeekLink
               movementId={step.kind === "refer" ? movement.id : undefined}
-              className={buttonClass({ variant: "sec", size: "sm" })}
+              className={stepButton}
               href={nextStepTarget(step, movement.id).href}
               title={`${nextStepAction(step)} on ${nextStepTarget(step, movement.id).where}`}
               onClick={step.kind === "escalate" ? () => onFocusMovement(movement.id) : undefined}

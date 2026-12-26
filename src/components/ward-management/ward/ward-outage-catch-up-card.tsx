@@ -106,7 +106,7 @@ export function WardOutageCatchUpCard({
         const failure = wardCommandFailure(outcome);
         if (failure) toast?.push({ tone: "warning", title: failure });
         else
-          savedAtToast(toast, `${figure.value} ${figure.value === 1 ? "bed" : "beds"} free to offer, confirmed`, now);
+          savedAtToast(toast, `${figure.value} ${figure.value === 1 ? "bed" : "beds"} ready to offer, confirmed`, now);
       },
     );
   };

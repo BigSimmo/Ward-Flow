@@ -93,6 +93,8 @@ export function CountBreakdown({
   const single =
     only.length === 1 && only[0]!.href !== undefined && breakdownTotal(only) === value ? only[0] : undefined;
   const whereId = useId();
+  // NEW-4, NEW-22: a hero figure's label is a button only on screen; on paper it names the figure.
+  const printShow = labelledBy ? "" : undefined;
 
   if (single?.href) {
     return (
@@ -123,6 +125,7 @@ export function CountBreakdown({
           aria-expanded={sheetOpen}
           data-testid={testId}
           data-count-breakdown=""
+          data-print-show={printShow}
           onClick={() => setSheetOpen(true)}
           onPointerEnter={() => void loadPanel().catch(() => undefined)}
         >
@@ -157,6 +160,7 @@ export function CountBreakdown({
           aria-labelledby={labelledBy}
           data-testid={testId}
           data-count-breakdown=""
+          data-print-show={printShow}
           onPointerEnter={() => void loadPanel().catch(() => undefined)}
           onFocus={() => void loadPanel().catch(() => undefined)}
         >

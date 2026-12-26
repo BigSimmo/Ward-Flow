@@ -8,7 +8,7 @@
 // the timeline show the recorded form time as typed, never a countdown, "left" or "overdue". Its
 // colour compares the typed time with the user's warning settings and always carries its words
 // ("within 1h", "within 3h", "passed").
-import { type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import {
   type DueSoonThresholds,
   formatInstantWithDay,
@@ -287,8 +287,8 @@ export function RowTimeline({ row, units, now }: { row: BoardRow; units: Unit[];
       tone: "danger",
     });
   labels.sort((a, b) => a.p - b.p);
-  // Keep labels apart: each needs about 18% of the width.
-  const width = 18;
+  // Keep labels apart: each has an equal share of the width, and its words wrap inside that share.
+  const width = Math.min(27, 100 / labels.length);
   const pos = labels.map((label) => label.p);
   for (let i = 0; i < pos.length; i += 1) {
     pos[i] = Math.max(pos[i], width / 2);
@@ -330,7 +330,11 @@ export function RowTimeline({ row, units, now }: { row: BoardRow; units: Unit[];
       </div>
       <ol className={`${styles.sxLabs} ${redesign.sxWrap}`} aria-label="This person's recorded movement">
         {labels.map((label, index) => (
-          <li key={`${label.time}-${label.text}`} className={styles.sxL} style={{ left: `${pos[index]}%` }}>
+          <li
+            key={`${label.time}-${label.text}`}
+            className={styles.sxL}
+            style={{ left: `${pos[index]}%`, "--sx-w": `${width}%` } as CSSProperties}
+          >
             <b className={styles.num}>
               <Glyph tone={label.tone} />
               {label.time}

@@ -162,7 +162,8 @@ export function BedForecast({
             <Legend
               label="Chart key"
               items={[
-                { label: "Firm" },
+                // MR-18: no ward has to have confirmed these, so the key names the days and never calls them firm.
+                { label: "Today and tomorrow" },
                 { label: "May move", swatchClassName: styles.swHatch },
                 { label: "Planned in", swatchClassName: styles.swSecond },
               ]}

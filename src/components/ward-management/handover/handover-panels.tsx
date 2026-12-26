@@ -23,7 +23,7 @@ import {
   PanelDrawer,
   SrOnly,
   StatusGlyph,
-  StatusPill,
+  TierTile,
   buttonClass,
   durMinutes,
   Units,
@@ -34,7 +34,7 @@ import { typedClock } from "@/components/ward-management/ward-legal-time-as-type
 import type { MovementStage } from "@/components/ward-management/ward-model";
 import { CHROME_ROLE_LABELS, type WardChromeRole } from "@/components/ward-management/ward-chrome-role";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
-import { rowTone, type ColumnContext } from "./handover-columns";
+import { type ColumnContext } from "./handover-columns";
 import { bedHold } from "@/components/ward-management/ward-bed-hold";
 import { noFormWords } from "@/components/ward-management/ward-legal-status";
 import { deliveredAwaitingWard, divertedAwaitingRelease } from "@/components/ward-management/ward-stage-copy";
@@ -253,7 +253,7 @@ export function HandoverFlowPanel({
       }
       tag={
         <span className={styles.flowHeadTag}>
-          <StatusPill tone={rowTone(row, ctx)}>Tier {row.tier}</StatusPill>
+          <TierTile tier={row.tier} />
         </span>
       }
       // Audit four #31: the kit pager in the head, in place of the hand-built steps.

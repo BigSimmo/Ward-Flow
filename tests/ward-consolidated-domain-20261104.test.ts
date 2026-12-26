@@ -137,7 +137,10 @@ describe("consolidated domain audit regressions", () => {
       ...rest,
       originCommunity: { teamName: "Synthetic community team", siteCode: "RPH" },
     } as typeof source;
-    expect(movementNextStep(community)).toMatchObject({ label: "Handover", owner: "Synthetic community team" });
+    expect(movementNextStep(community)).toMatchObject({
+      label: "Mark ready to move",
+      owner: "Synthetic community team",
+    });
     expect(movementNextStep(source)).toMatchObject({ owner: "ED team" });
   });
 

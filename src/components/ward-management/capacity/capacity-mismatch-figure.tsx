@@ -5,6 +5,10 @@ import type { KindForecast } from "@/components/ward-management/forecast/forecas
 import { gapWords } from "./capacity-range-line";
 import styles from "./capacity-page.module.css";
 
+/** REG-86: nothing spare is neither good nor bad, so it is never green. */
+const gapTone = (gap: number) => (gap < 0 ? "warning" : gap === 0 ? "neutral" : "success");
+const GAP_INK = { warning: styles.warnInk, neutral: undefined, success: styles.okInk };
+
 /** Past this many dots the row would wrap past three lines; the rest is a count. */
 const MAX_DOTS = 48;
 
@@ -60,8 +64,8 @@ export function MismatchFigure({
     <section className={styles.mmFigure} aria-label="Now and tomorrow" data-testid="capacity-mismatch-figure">
       <div className={styles.mmTop}>
         <p className={styles.mmHeadline}>
-          <StatusGlyph tone={short ? "warning" : "success"} size={10} />
-          <span className={short ? styles.warnInk : styles.okInk}>{gapWords(gap)}</span>
+          <StatusGlyph tone={gapTone(gap)} size={10} />
+          <span className={GAP_INK[gapTone(gap)]}>{gapWords(gap)}</span>
           <span className={styles.mmNow}>now</span>
         </p>
         <p className={styles.mmCounts}>
@@ -109,7 +113,7 @@ function TomorrowLine({ low, likely, high }: { low: number; likely: number; high
     <div className={styles.mmTomorrow}>
       <div className={styles.mmTomorrowText}>
         <span className={styles.mmKicker}>Tomorrow</span>
-        <span className={wide ? undefined : likely < 0 ? styles.warnInk : styles.okInk}>
+        <span className={wide ? undefined : GAP_INK[gapTone(likely)]}>
           {/* D-198: plain words, no "Likely" or "Could be". */}
           From ward dates: <b>{forecastLead({ low, likely, high }, gapWords)}</b>
         </span>
@@ -127,9 +131,7 @@ function TomorrowLine({ low, likely, high }: { low: number; likely: number; high
           style={{ left: at(bandFrom), width: `calc(${at(bandTo)} - ${at(bandFrom)})` }}
         />
         <span className={styles.mmZero} style={{ left: at(0) }} />
-        {wide ? null : (
-          <span className={styles.mmMark} data-tone={likely < 0 ? "warning" : "success"} style={{ left: at(likely) }} />
-        )}
+        {wide ? null : <span className={styles.mmMark} data-tone={gapTone(likely)} style={{ left: at(likely) }} />}
         <span className={styles.mmEven} style={{ left: at(0) }}>
           even
         </span>

@@ -25,7 +25,7 @@
 import { wardServiceOrder } from "@/components/ward-management/ward-derivations";
 import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
 import { wardBedsInUse } from "@/components/ward-management/ward-occupancy";
-import { bedStates, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
+import { absentBeds, bedStates, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import type { BedRelease, HealthService, LeaveBed, Unit } from "@/components/ward-management/ward-model";
@@ -46,6 +46,8 @@ export type BedMapWard = {
   inUse: number;
   /** Inside `occupied`: beds held for a patient on leave. A marker beside the squares, never one. */
   onLeave: number;
+  /** `absentBeds`: inside `occupied` too, held for somebody recorded absent. Never in `onLeave`. */
+  absent: number;
   /**
    * How many discharged beds are still being made ready — `bedsPendingPreparation`, every record,
    * said in words beside the squares. Since D-179 item 8 (Josh, 13 Nov 2026) these are not Ready:
@@ -92,6 +94,7 @@ export function bedMapWards(
       occupied: states.occupied,
       inUse: wardBedsInUse(unit, admissions, bedReleases),
       onLeave: states.onLeave,
+      absent: absentBeds(unit.id, leaveBeds, states),
       pendingPreparation,
     };
   });

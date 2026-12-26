@@ -87,7 +87,7 @@ export function referralFit(gates: readonly GateResult[], unit: Unit, now: Insta
 /**
  * D-187 item 9 (Q30) with D-189 item 9(i): recorded risk, escort need, observation level and medical
  * clearance show in the fit check as a "To check" group, each with its recorded fact or "Not
- * recorded". They are never a fail: never counted in "Passes the N bed checks", never in
+ * recorded". They are never a fail: never counted in "Passes the N patient checks", never in
  * `patientIssues`, and nothing is scored (D-71). This replaces the root-cause review 6.1 line that
  * said they were not part of the checks.
  */
@@ -167,7 +167,7 @@ export function patientFitLine(fit: ReferralFit, listChecks = false): string {
   if (fit.patientIssues.length === 0) {
     const authorisation = fit.authorisationToCheck ? ` ${fit.authorisationToCheck}.` : "";
     const names = listChecks ? `: ${fit.patientCheckNames.join(", ")}` : "";
-    return `Passes the ${fit.patientTotal} bed checks${names}. ${FIT_TO_CHECK_LINE}${authorisation}`;
+    return `Passes the ${fit.patientTotal} patient checks${names}. ${FIT_TO_CHECK_LINE}${authorisation}`;
   }
   return `Does not fit this ward. ${fit.patientIssues.join(" ")}`;
 }

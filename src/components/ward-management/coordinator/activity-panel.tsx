@@ -423,7 +423,7 @@ function ChangeGroupSection({
 
 /** The words that repeat down a section, greyed so what differs (the hospital, the ward) stands out. */
 const REPEATED =
-  /^(new referral from|journey opened at|expected discharge date moved ·|escalated to|transferred to another psychiatric ward, from) /u;
+  /^(?:(?:new referral from|journey opened at|expected discharge date moved ·|escalated to|transferred to another psychiatric ward, from|acceptance withdrawn by|ready beds|new delay:) |acceptance withdrawn$)/u;
 
 function changeText(text: string) {
   const lead = REPEATED.exec(text)?.[0];

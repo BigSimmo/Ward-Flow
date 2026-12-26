@@ -53,6 +53,11 @@ describe("BedSquares", () => {
     ]);
   });
 
+  it("counts absent people on their own, never inside on leave (N-16)", () => {
+    expect(bedSquaresNotes({ onLeave: 1, absent: 2 })).toEqual([{ text: "1 on leave" }, { text: "2 absent" }]);
+    expect(bedSquaresNotes({ onLeave: 0, absent: 0 })).toEqual([]);
+  });
+
   it("never colours more discharge squares than beds in use", () => {
     expect(bedSquareCounts({ beds: 4, ready: 2, closed: 1, dischargesToday: 5 })).toEqual({
       ready: 2,

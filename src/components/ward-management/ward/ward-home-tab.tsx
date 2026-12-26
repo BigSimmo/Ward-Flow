@@ -98,7 +98,15 @@ import {
 } from "@/components/wf";
 import { MissingValue } from "@/components/wf/missing-value";
 import { WardRequestLeftNotice } from "./ward-request-left-notice";
-import { bedGlyphTone, DATE_MOVED, eddMovedBadge, namedBedWord, stayWord, type BedItem } from "./ward-bed-tone";
+import {
+  bedGlyphTone,
+  DATE_MOVED,
+  eddMovedBadge,
+  namedBedWord,
+  NOT_BACK_FROM_LEAVE,
+  stayWord,
+  type BedItem,
+} from "./ward-bed-tone";
 import { CriteriaLedTag, DateMovedTag } from "./ward-criteria-led-tag";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { useWalkRound, WardWalkRound, bedStripWord, walkRoundBeds, type WalkRoundMark } from "./ward-walk-round";
@@ -383,7 +391,11 @@ export function WardHomeTab({
       key: `leave-${leaveBed.id}`,
       at: leaveBed.confirmedAt,
       timeLabel: formatInstantWithDay(leaveBed.confirmedAt, now),
-      title: leaveBed.absentWithoutLeave ? "Absent without leave" : "Approved leave",
+      title: leaveBed.absentWithoutLeave
+        ? bedsList?.find((bed) => bed.admissionId === leaveBed.admissionId)?.leaveBack?.voluntary
+          ? NOT_BACK_FROM_LEAVE
+          : "Absent without leave"
+        : "Approved leave",
       detail: leaveBed.absentWithoutLeave
         ? `Since ${formatInstantWithDay(leaveBed.absentWithoutLeave.since, now)}`
         : `Expected back ${formatInstantWithDay(leaveBed.expectedReturn, now)}`,
@@ -1535,8 +1547,7 @@ export function WardHomeTab({
                   },
                   { id: "free", label: "Ready", count: bedRows.filter((row) => row.readyNow).length },
                   { id: "making", label: "Being made ready", count: makeReady.rows.length },
-                  // The hero's Occupied figure sets a filter this group does not list, so it joins
-                  // the group while on and a radio is always checked.
+                  // The hero's Occupied filter is not in this group, so it joins it while on and a radio is always checked.
                   ...(bedFilter === "occupied"
                     ? [{ id: "occupied" as const, label: "Occupied", count: bedTally.occupied }]
                     : []),

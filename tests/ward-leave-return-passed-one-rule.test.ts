@@ -23,6 +23,7 @@ import {
   leaveStateWord,
   type BedItem,
 } from "@/components/ward-management/ward/ward-bed-tone";
+import { stayAbsenceVoluntary } from "@/components/ward-management/ward-stay-legal";
 import { wardLiveFormAlerts } from "@/components/ward-management/ward/ward-screen-derivations";
 
 const now = NOW_ANCHOR + 600;
@@ -144,6 +145,35 @@ describe("Ward home and Coming and going say the same (R2-46-01, REG-109)", () =
     );
     expect(leaveStateWord({ statusText: "On leave", leaveBack: { ...back, returnPassed: false } })).toBe("On leave");
     expect(leaveStateWord({ statusText: "Absent without leave" })).toBe("Absent without leave");
+  });
+
+  it("never says absent without leave for a voluntary patient (NEW-2)", () => {
+    const voluntaryFor = (state: WardFlowState) => {
+      const leave = state.leaveBeds.find((bed) => bed.id === "LB-review")!;
+      return stayAbsenceVoluntary(
+        state.admissions.find((stay) => stay.id === leave.admissionId)!,
+        state,
+      );
+    };
+    expect(voluntaryFor(onLeave("Voluntary"))).toBe(true);
+    expect(voluntaryFor(onLeave("Involuntary inpatient order"))).toBe(false);
+    expect(voluntaryFor(onLeave(undefined))).toBe(false);
+
+    const leave = { ...onLeave("Voluntary").leaveBeds.find((bed) => bed.id === "LB-review")! };
+    leave.absentWithoutLeave = { since: now - 10, steps: [] } as never;
+    const bedFor = (voluntary: boolean) =>
+      ({
+        bedNumber: 18,
+        bedLabel: "Bed 18",
+        status: "leave",
+        statusText: "Absent without leave",
+        admissionId: leave.admissionId,
+        leaveBack: { dueBack: "18:29", absentWithoutLeave: true, voluntary },
+      }) as unknown as BedItem;
+    expect(leaveStateWord(bedFor(true))).toBe(NOT_BACK_FROM_LEAVE);
+    expect(leaveStateWord(bedFor(false))).toBe("Absent without leave");
+    expect(leaveRows([leave], [bedFor(true)], now)[0]!.lines[0]).toMatch(/not back from leave$/u);
+    expect(leaveRows([leave], [bedFor(false)], now)[0]!.lines[0]).toMatch(/absent without leave$/u);
   });
 
   it("marks only the leave rows whose return time has passed as not back", () => {

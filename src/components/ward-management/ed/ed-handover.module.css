@@ -860,6 +860,11 @@ td.riskAhead {
 /* P-157: the whole ED board on A4. Columns share the sheet, the bands and recorded values that
    are buttons on screen print as text, and an unanswered "Add" prints nothing. */
 @media print {
+  /* NEW-4: a search box means nothing on paper. */
+  .handoverTools > .handoverSearch {
+    display: none;
+  }
+
   .handoverTable[data-columns="handover"] {
     font-size: 8.5pt;
   }

@@ -86,6 +86,8 @@ afterEach(() => vi.unstubAllGlobals());
 describe("Community team on a phone", () => {
   it("renders the phone tree, not the desktop stack", () => {
     renderTeam();
+    // F57: a team with nothing on record shows one card, so the lists need a referral.
+    fireEvent.click(screen.getByTestId("fixture-receive-for-team"));
     expect(screen.getByTestId("ward-community-phone")).toBeInTheDocument();
     expect(screen.getByTestId("ward-community-phone-hero")).toHaveTextContent("on the caseload");
     expect(screen.queryByRole("tablist", { name: "Community team lists" })).not.toBeInTheDocument();
@@ -101,6 +103,8 @@ describe("Community team on a phone", () => {
 
   it("switches lists from the segmented control and the CTO register chip", () => {
     renderTeam();
+    // F57: a team with nothing on record shows one card, so the lists need a referral.
+    fireEvent.click(screen.getByTestId("fixture-receive-for-team"));
     fireEvent.click(screen.getByRole("radio", { name: /^In bed/u }));
     expect(screen.getByTestId("ward-community-phone-list-inBed")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: /^Back/u }));

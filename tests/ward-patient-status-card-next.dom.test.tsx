@@ -253,6 +253,18 @@ describe("F47: Mark en route on the patient page", () => {
     expect(status.next).toMatchObject({ label: "On the way to collect" });
   });
 
+  it("leaves Update arrival plain once en route, until the person is collected", () => {
+    const crew = { takesCrewSteps: true };
+    const waiting = { ...seeded, transport: { ...seeded.transport!, enRouteAt: NOW_ANCHOR, collectedAt: undefined } };
+    expect(cell(buildPatientStatus("transit", contextFor(waiting, crew)), "arrival")).toMatchObject({
+      secondary: true,
+    });
+    const collected = { ...waiting, transport: { ...waiting.transport, collectedAt: NOW_ANCHOR } };
+    expect(cell(buildPatientStatus("transit", contextFor(collected, crew)), "arrival")).toMatchObject({
+      secondary: false,
+    });
+  });
+
   it("is left out where the desk may not take it", () => {
     const status = buildPatientStatus("transit", contextFor(seeded));
     expect(cell(status, "collected")).toBeUndefined();

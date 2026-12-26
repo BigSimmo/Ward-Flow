@@ -33,7 +33,7 @@ import { ReferralCommitments } from "./referral-commitments-lazy";
 import { ReferralInformationNeedsPanel } from "./referral-information-needs-lazy";
 import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
 import { referralPresentation } from "@/components/ward-management/ward-partial-view-presenters";
-import { StatusGlyph, cx, durMinutes } from "@/components/wf";
+import { StatusGlyph, cx, durMinutes, Units } from "@/components/wf";
 
 import { ReferralDocuments } from "./referral-documents";
 import { referralExpectedTime } from "./referral-expected-time";
@@ -333,7 +333,10 @@ export function TimelineTab({
       tone: overdue ? "danger" : "success",
       text: (
         <>
-          Now · waiting <span className={s.mono}>{durMinutes(clocks.sinceReferral)}</span>
+          Now · waiting{" "}
+          <span className={s.mono}>
+            <Units>{durMinutes(clocks.sinceReferral)}</Units>
+          </span>
         </>
       ),
       kind: "now",

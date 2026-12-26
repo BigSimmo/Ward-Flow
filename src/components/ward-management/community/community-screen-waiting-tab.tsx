@@ -15,7 +15,7 @@ import { communityDeclineBlockedReason } from "@/components/ward-management/comm
 import { COMMUNITY_DECLINE_REASONS, type CommunityDeclineReason } from "@/components/ward-management/ward-model";
 import { COMMUNITY_DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
-import { DisabledReason, EmptyState } from "@/components/wf";
+import { DisabledReason, EmptyState, InfoTip } from "@/components/wf";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import styles from "./community.module.css";
 import { originIsEdOrCrisis, referralOriginLabel } from "./community-screen-helpers";
@@ -301,7 +301,7 @@ export function CommunityScreenWaitingTab({ view }: { view: CommunityScreenView 
               </div>
               {/* The list is sorted by raisedAt, oldest first (community-screen.tsx), so it says so. */}
               <div className={styles.filterMeta} data-testid="ward-community-waiting-order">
-                Longest wait first
+                <InfoTip about="this order">Order: longest wait first.</InfoTip>
               </div>
               {visibleWaitingReferrals.length === 0 ? (
                 <EmptyState

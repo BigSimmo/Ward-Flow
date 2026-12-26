@@ -698,25 +698,6 @@
   color: var(--muted);
 }
 
-/* Foot section */
-.pnFoot {
-  border-top: 1px solid var(--line);
-  background: var(--surface-2);
-  border-radius: 0 0 var(--r1i) var(--r1i);
-  padding: 10px 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.provenanceSentence {
-  margin: 0;
-  font-size: var(--t-0);
-  line-height: 1.45;
-  color: var(--muted);
-  text-align: center;
-}
-
 /* Responsive adjustments */
 
 .segmentBtn {
@@ -2263,17 +2244,6 @@
   font-size: var(--wf-fs-12);
 }
 
-.screen[data-ward-design="v6"] .pnFoot {
-  border: 0;
-  background: transparent;
-  padding: var(--wf-s-2) 0;
-}
-
-.screen[data-ward-design="v6"] .provenanceSentence {
-  color: var(--wf-ink-3);
-  font-size: var(--wf-fs-12);
-}
-
 /* ── The record and the live journey rail ── */
 
 .v6Main {
@@ -2842,13 +2812,6 @@
 .phStayStrip {
   width: 100%;
   margin-top: var(--wf-s-1);
-}
-
-/* v10 phone: one disclaimer line per page, the shared footer; this page-level copy hides on phone (A7). */
-@media (max-width: 46.4375rem) {
-  .pnFoot {
-    display: none;
-  }
 }
 
 @media (forced-colors: active) {

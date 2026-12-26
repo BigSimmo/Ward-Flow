@@ -198,7 +198,7 @@ describe("Mark ready to move once 3 of 3 are clear (A4-9)", () => {
       label: "Mark ready to move",
       reason: "ED only",
     });
-    // A step this desk can never take is left out (F-54).
+    // A step this desk can never take is left out (F-54), with no line naming who does it (D-223 item 3).
     expect(buildPatientStatus("held", { ...context, roleLimit: () => null }).next).toBeUndefined();
   });
 
@@ -216,6 +216,7 @@ describe("Mark ready to move once 3 of 3 are clear (A4-9)", () => {
     const never = render(<PatientStatusCard mode="held" context={{ ...context, roleLimit: () => null }} />);
     expect(never.container.querySelector("[data-touch-reason]")).toBeNull();
     expect(never.container.querySelector("[data-wf-reason]")).toBeNull();
+    expect(never.container.querySelector("[data-wf-who-does-this]")).toBeNull();
     expect(screen.queryByRole("button", { name: "Mark ready to move" })).toBeNull();
     never.unmount();
     const notYet = render(

@@ -533,6 +533,12 @@ describe("R-STYLE-1 and R-STYLE-4 one type scale and icon rule (lane A)", () => 
 });
 
 describe("R-STYLE-5 toast place and clamp (lane A)", () => {
+  it("REG-168: the toast also clears the icon rail from 1001px to 1200px", () => {
+    expect(readCss("src/components/ward-management/shell/ward-rail.module.css")).toMatch(
+      /@media \(min-width: 62\.5625rem\) and \(max-width: 75rem\) \{\s*:global\(html\):has\(\.rail\) \{\s*--wf-toast-rail-clear: 4rem;/u,
+    );
+  });
+
   const css = readCss("src/components/wf/overlay.module.css");
 
   describe("toast place and clamp styles", () => {

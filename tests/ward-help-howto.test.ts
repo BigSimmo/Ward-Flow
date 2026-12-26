@@ -69,7 +69,13 @@ function deadTargets(targets: readonly TourTarget[]): string[] {
               SOURCE.includes(`${value}\${`) ||
               quoted(value.replace(/-$/, "")) ||
               templated(value.replace(/-$/, ""))
-            : quoted(value) || templated(value) || (attribute === "aria-label" && SOURCE.includes(`${value}\${`));
+            : quoted(value) ||
+              templated(value) ||
+              (attribute === "aria-label" && SOURCE.includes(`${value}\${`)) ||
+              // The kit's InfoTip names its button "About <about>".
+              (attribute === "aria-label" &&
+                value.startsWith("About ") &&
+                SOURCE.includes(`about="${value.slice(6)}"`));
       if (!found) dead.push(`${attribute}${prefix}="${value}"`);
     }
     if (target.text && !SOURCE_LOWER.includes(target.text.toLowerCase())) dead.push(`text "${target.text}"`);

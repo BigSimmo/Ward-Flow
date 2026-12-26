@@ -45,6 +45,7 @@ import {
   communityCoveragePanel,
 } from "./community-screen-panels";
 import type { CommunityScreenView } from "./community-screen";
+import { CommunityTeamEmptyCard, communityTeamIsEmpty } from "./community-team-empty";
 import { SentReferralJourneyChanges } from "../movements/sent-referral-journey-changes";
 import {
   sentAgo,
@@ -633,6 +634,7 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
         ]}
         attention={phoneAttentionItems}
         lists={phoneLists}
+        empty={communityTeamIsEmpty(view) ? <CommunityTeamEmptyCard view={view} /> : undefined}
       />
       {phoneSheets}
     </>

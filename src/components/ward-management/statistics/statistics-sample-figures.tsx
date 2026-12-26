@@ -27,7 +27,7 @@ function useScopeParam(): string | null {
 }
 
 /**
- * On a phone the trend is its own closed row at the end of the page (the statistics layout draws it).
+ * On a phone the trend is its own closed row at the end of the page, above the footer.
  * On a larger screen it sits in the Network page's More figures fold (`inFold`).
  */
 export function StatisticsSampleFigures({ inFold = false }: { inFold?: boolean } = {}) {

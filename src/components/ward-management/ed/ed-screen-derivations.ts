@@ -11,7 +11,11 @@ import { isUnderAForm } from "@/components/ward-management/ed/ed-home-derivation
 import { isEdOriginJourney, isWaitingInEd, referralPersonInEd } from "@/components/ward-management/ward-ed-presence";
 import { stageCopy, deriveNextWardsAfterRefusal } from "@/components/ward-management/ward-derivations";
 import { formatInstantWithDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
-import { acceptedWardOf } from "@/components/ward-management/ward-accepted-awaiting-pull";
+import {
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+  acceptedWardOf,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { bedHold, pullLapsedBeforeBooking, PULL_EXPIRED_SENDER_STEP } from "@/components/ward-management/ward-bed-hold";
 import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import type { WardFlowContextValue } from "@/components/ward-management/ward-flow-provider";
@@ -355,6 +359,14 @@ export function deriveEdScreen({
     .sort((a, b) => a.arrivedAt - b.arrivedAt || byRecordOrder(a, b));
   // Everyone in the department, whether or not a movement has started.
   const boardTotal = patients.length + sentForBed.length + inDepartment.length;
+  // DA-064: accepted by a ward, no bed pulled, so they have no board row. The same query the hero's
+  // figure adds, so the board's own count and its accepted group always agree with that figure.
+  const countedIds = new Set(
+    acceptedNotPulledInEd(acceptedReferralsAwaitingPull(referrals, units, movements)).map(
+      ({ referral }) => referral.id,
+    ),
+  );
+  const acceptedNotPulled = sentForBed.filter((sent) => countedIds.has(sent.id));
 
   // P3-1 (Ward Lead audit, 2026-09-17): `&& !m.edOutcome` on both chips below. A patient whose ED
   // outcome is already recorded has a settled answer — "for discharge" or "for community
@@ -831,6 +843,7 @@ export function deriveEdScreen({
     sentForBed,
     inDepartment,
     boardTotal,
+    acceptedNotPulled,
     notReviewedCount,
     underFormCount,
     noDestCount,

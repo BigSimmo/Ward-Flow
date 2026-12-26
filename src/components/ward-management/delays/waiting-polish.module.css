@@ -146,12 +146,6 @@ button.strip:disabled {
   flex: 0 1 15rem;
   width: 15rem;
 }
-.orderNote {
-  flex-basis: 100%;
-  order: 10;
-  margin-top: -4px;
-  white-space: normal;
-}
 /* Simplification mock-up (26 Nov 2026): the filters still on with no other home, one slim row under
    the list head, only while one is on. */
 .appliedRow {

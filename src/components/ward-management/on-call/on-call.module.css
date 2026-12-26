@@ -668,9 +668,7 @@ html .row[data-dim="true"] td *,
   min-width: 0;
   font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-mono);
   color: var(--wf-ink-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .rowActions {
@@ -1284,17 +1282,13 @@ html .row[data-dim="true"] td *,
 .ladderRole b {
   font-size: var(--wf-fs-13);
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .ladderRole span {
   font-size: var(--wf-fs-12);
   color: var(--wf-ink-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .ladderEnd,
@@ -1686,10 +1680,7 @@ html .downtimeTable td:first-child {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 36px;
-  padding: 0 12px;
-  background: var(--wf-surface-2);
-  font: 600 var(--wf-fs-14) / 1 var(--wf-font);
+  font: 600 var(--wf-fs-14) / var(--wf-lh-14) var(--wf-font);
   color: var(--wf-ink-1);
 }
 

@@ -1764,6 +1764,8 @@ section:first-child > .keysGroup {
 }
 
 @media print {
+  /* The waiting runway's markers are buttons, which never print, so it would be an empty line. */
+  .runway,
   .heroBand,
   .queueFoot,
   .panelFoot {

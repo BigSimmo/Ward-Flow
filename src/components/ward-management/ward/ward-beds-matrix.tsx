@@ -12,14 +12,7 @@ import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { useWardSharedSave } from "../shell/ward-shared-save-context";
 import { StatusGlyph, cx, type WfTone } from "@/components/wf";
 import { leaveOpenWarning } from "@/components/ward-management/ward-leave-open-warning";
-import {
-  bedGlyphTone,
-  eddMovedBadge,
-  namedBedWord,
-  NOT_BACK_FROM_LEAVE,
-  stayWord,
-  type BedItem,
-} from "./ward-bed-tone";
+import { bedGlyphTone, eddMovedBadge, namedBedWord, leaveStateWord, stayWord, type BedItem } from "./ward-bed-tone";
 import { observationRatio, observationSummary } from "@/components/ward-management/ward-observation";
 import { plural } from "@/components/ward-management/ward-plural";
 import { whyNotLeavingWord } from "@/components/ward-management/ward-why-not-leaving";
@@ -38,7 +31,9 @@ interface WardBedsMatrixProps {
 }
 
 function formatBedAriaLabel(bed: BedItem, eddMoved: string | null = null): string {
-  const parts: string[] = [`${bed.bedLabel} ${namedBedWord(bed) ?? bed.statusText}`];
+  const parts: string[] = [
+    `${bed.bedLabel} ${namedBedWord(bed) ?? (bed.status === "leave" ? leaveStateWord(bed) : bed.statusText)}`,
+  ];
   if (bed.heldFor) parts.push(`For ${bed.heldFor}`);
   if (bed.patientAlias) parts.push(bed.patientAlias);
   if (bed.closedReview) parts.push(bed.closedReview); // Item 7: a closed bed's review prompt, overdue or due.
@@ -144,6 +139,8 @@ function areBedCardPropsEqual(prev: WardBedCardProps, next: WardBedCardProps): b
     p.bedLabel === n.bedLabel &&
     p.status === n.status &&
     p.statusText === n.statusText &&
+    p.leaveBack?.returnPassed === n.leaveBack?.returnPassed &&
+    p.leaveBack?.voluntary === n.leaveBack?.voluntary &&
     p.preparing === n.preparing &&
     p.patientAlias === n.patientAlias &&
     p.stayDays === n.stayDays &&
@@ -498,14 +495,8 @@ export function WardBedsMatrix({
           group: "off-ward",
           bedNumber,
           person: bed.patientAlias ?? null,
-          title: atEd ? "Away at an ED" : isAwol ? "Absent without leave" : notBack ? NOT_BACK_FROM_LEAVE : "On leave",
-          badge: atEd
-            ? bed.awayAtEdHours! >= 4
-              ? "Still away at an ED"
-              : "Away at an ED"
-            : notBack
-              ? NOT_BACK_FROM_LEAVE
-              : bed.statusText || "On leave",
+          title: atEd ? "Away at an ED" : leaveStateWord(bed),
+          badge: atEd ? (bed.awayAtEdHours! >= 4 ? "Still away at an ED" : "Away at an ED") : leaveStateWord(bed),
           badgeTone: shownTone,
           tag: atEd && bed.awayAtEdHours! >= 4 ? "Left earlier" : "Just left",
           desc: atEd
@@ -618,7 +609,7 @@ export function WardBedsMatrix({
           id: "ready",
           label: "Ready",
           count: ready.length,
-          note: preparing > 0 ? `${preparing} being made ready` : "Free to offer now",
+          note: preparing > 0 ? `${preparing} being made ready` : "Ready to offer now",
           tone: ready.length > 0 ? "success" : null,
         },
         {

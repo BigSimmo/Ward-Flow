@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, Lock } from "lucide-react";
 
-import { Icon, SrOnly, StatusGlyph, cx, durMinutes } from "@/components/wf";
+import { Icon, SrOnly, StatusGlyph, cx, durMinutes, Units } from "@/components/wf";
 import { BedSquares, bedSquareCounts, bedSquaresNotes } from "@/components/ward-management/bed-squares";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { bedStates } from "@/components/ward-management/ward-bed-states";
@@ -57,6 +57,8 @@ export type WardRow = {
   siteName: string;
   siteShort: string;
   states: ReturnType<typeof bedStates>;
+  /** Beds held for somebody recorded absent (`absentBeds`), never in `states.onLeave`. */
+  absent?: number;
   occupancy: number;
   ready: number;
   /** Beds being made ready, off Ready since D-179 item 8: the hollow squares' own figure (`bedStates`). */
@@ -95,11 +97,18 @@ export function Confirmed({ row, now }: { row: WardRow; now: Instant }) {
     <span className={styles.confirmed}>
       <StatusGlyph tone="warning" size={8} />
       {/* Site bed manager: another site's count is its own ward's to chase, not this desk's. */}
-      Count <b className={styles.num}>{age}</b> old
+      Count{" "}
+      <b className={styles.num}>
+        <Units>{age}</Units>
+      </b>{" "}
+      old
     </span>
   ) : (
     <span className={styles.confirmed}>
-      <b className={styles.num}>{age}</b> since confirmed
+      <b className={styles.num}>
+        <Units>{age}</Units>
+      </b>{" "}
+      since confirmed
     </span>
   );
 }
@@ -239,6 +248,7 @@ export function WardBedSquares({
               prep: row.pendingPreparation,
               closed: states.closed,
               onLeave: states.onLeave,
+              absent: row.absent,
               overBy: Math.max(0, Math.round((row.occupancy - 1) * unit.beds)),
             })
           : undefined
