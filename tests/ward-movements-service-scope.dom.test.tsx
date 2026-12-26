@@ -79,12 +79,10 @@ function worklistPanel(): HTMLElement {
 
 beforeEach(() => {
   resetServiceScopeForTests();
-  resetWardLiveRegionForTests();
 });
 
 afterEach(() => {
   resetServiceScopeForTests();
-  resetWardLiveRegionForTests();
 });
 
 // r10: the Open tab lists open movements, and Arrived ones sit on Resolved today.
