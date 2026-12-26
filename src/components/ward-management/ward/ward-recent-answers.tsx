@@ -6,7 +6,7 @@
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { repeatedAcceptanceIds } from "@/components/ward-management/ward-undone-pull";
-import { isWaitlistReason } from "@/components/ward-management/ward-waitlist";
+import { isWaitlistReason, waitlistAnswersWithoutDecline } from "@/components/ward-management/ward-waitlist";
 import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
 import type { DeclineReason, Movement } from "@/components/ward-management/ward-model";
 import { MissingValue } from "@/components/wf/missing-value";
@@ -48,6 +48,14 @@ export function wardRecentAnswers(movements: readonly Movement[], unitId: string
             reason: decline.reason,
           });
         });
+      waitlistAnswersWithoutDecline(movement, unitId).forEach((entry, index) => {
+        answers.push({
+          key: `${movement.id}-waitlisted-${index}`,
+          movementId: movement.id,
+          outcome: "Waitlisted",
+          at: entry.at,
+        });
+      });
       return answers;
     })
     .sort((left, right) => (right.at ?? Number.NEGATIVE_INFINITY) - (left.at ?? Number.NEGATIVE_INFINITY));
