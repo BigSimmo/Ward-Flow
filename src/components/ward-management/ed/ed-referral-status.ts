@@ -1,7 +1,10 @@
+import { TRANSPORT_DELAY_LABEL, transportDelay } from "@/components/ward-management/transport/transport-delay";
+import { STAGE_TRANSITION_BLOCKERS } from "@/components/ward-management/ward-flow-reducer";
 import { bedHold, PULL_NO_LIMIT_RECORDED, type BedHold } from "@/components/ward-management/ward-bed-hold";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { divertedAwaitingRelease, stageCopy } from "@/components/ward-management/ward-stage-copy";
 import type { Movement, MovementStage } from "@/components/ward-management/ward-model";
+import { STAYS_UNTIL_CLOSED, stillInEdAfterClosure } from "@/components/ward-management/ward-still-listed";
 import { waitlistStands } from "@/components/ward-management/ward-waitlist";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
 import type { EdScreenContext } from "./ed-screen-context";
@@ -134,8 +137,9 @@ export function edReferralStatus(
     return { title, line: "Coordinator deciding", tone: "warn", phone: "Coordinator deciding", steps };
   }
 
-  const accepted =
-    stage === "accepted_awaiting_bed"
+  const accepted = transportCancelledAwaitingRebook(movement)
+    ? "transport cancelled, book again"
+    : stage === "accepted_awaiting_bed"
       ? "no bed yet"
       : stage === "pulled"
         ? "bed pulled"
@@ -206,15 +210,33 @@ export function edWardsAskedLine(
   return `Asked ${asked} ${asked === 1 ? "ward" : "wards"}${when}; ${answer}`;
 }
 
+/** MR-17: a booking was cancelled and nobody has booked again, though the stage stays where it was. */
+export function transportCancelledAwaitingRebook(movement: Movement): boolean {
+  return movement.transport === undefined && movement.blocker === STAGE_TRANSITION_BLOCKERS.transportCancelled;
+}
+
 /** One board row's status, from what the row model already resolved. */
 export function edRowReferralStatus(
   row: Pick<EdBoardRowModel, "movement" | "acceptedUnit" | "destinationLabel" | "referredTo">,
   ctx: Pick<EdScreenContext, "now">,
 ): EdReferralStatus {
-  return edReferralStatus(row.movement, {
+  // Clinical sitting 26 Dec 2026, Q13: nothing takes this row away but a person.
+  if (stillInEdAfterClosure(row.movement)) {
+    return {
+      title: row.destinationLabel,
+      line: STAYS_UNTIL_CLOSED,
+      tone: "quiet",
+      phone: `${row.destinationLabel} · ${STAYS_UNTIL_CLOSED}`,
+    };
+  }
+  const status = edReferralStatus(row.movement, {
     acceptedUnitName: row.acceptedUnit?.name,
     fallback: row.destinationLabel,
     referredTo: row.referredTo,
     now: ctx.now,
   });
+  // R2-7-12 (26 Dec 2026): the transport desk's words when no crew has accepted in 30 minutes.
+  if (status.line === undefined || transportDelay(row.movement, ctx.now) !== "not_accepted") return status;
+  const words = `Transport: ${TRANSPORT_DELAY_LABEL.not_accepted.toLowerCase()}`;
+  return { ...status, tone: "warn", line: `${status.line} · ${words}`, phone: `${status.phone} · ${words}` };
 }

@@ -92,7 +92,13 @@ export function leaveStays(leave: readonly LeaveBed[]) {
  * One fact line above a breakdown's list: a part of the figure and how many it holds. Not a row of
  * the list, so the list still adds up to the figure on its own.
  */
-export type BreakdownFact = { id: string; label: string; value: number };
+export type BreakdownFact = {
+  id: string;
+  label: string;
+  value: number;
+  /** A share of the fact line above it, already counted there: set in and quiet, never added again. */
+  partOfAbove?: boolean;
+};
 
 /**
  * Audit two #91 (T11, P65): the split a first figure used to carry on the screen ("45 Waiting,
@@ -100,19 +106,27 @@ export type BreakdownFact = { id: string; label: string; value: number };
  * figure's breakdown, as two fact lines above its movement list. The counts are the caller's own;
  * nothing here counts again. Both lines always show, so the split reads the same at zero.
  */
-export function waitingTransitFacts(counts: { waiting: number; inTransit: number }): BreakdownFact[] {
+export function waitingTransitFacts(counts: {
+  waiting: number;
+  inTransit: number;
+  /** FLOW-1: how many of `waiting` are accepted with no bed pulled. */
+  acceptedNotPulled?: number;
+}): BreakdownFact[] {
   return [
     { id: "waiting", label: "Waiting", value: counts.waiting },
+    ...acceptedNotPulledFacts(counts.acceptedNotPulled ?? 0),
     { id: "in-transit", label: "In transit", value: counts.inTransit },
   ];
 }
 
 /**
  * FLOW-1: a figure that counts accepted, bed-not-pulled patients (no movement yet) lists one fewer
- * row than its number; this fact line says how many, so the rows and the figure still add up.
+ * row than its number; this fact line says how many, so the rows and the figure still add up. It sits
+ * under Waiting, which already counts them, so Waiting and In transit alone make the figure
+ * (clinical sitting 26 Dec 2026, Q14).
  */
-export function acceptedNotPulledFacts(count: number): BreakdownFact[] {
+function acceptedNotPulledFacts(count: number): BreakdownFact[] {
   return count > 0
-    ? [{ id: "accepted-not-pulled", label: "Accepted, bed not pulled (pull from Home)", value: count }]
+    ? [{ id: "accepted-not-pulled", label: "Includes accepted, bed not pulled", value: count, partOfAbove: true }]
     : [];
 }

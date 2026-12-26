@@ -65,7 +65,8 @@ export function useMidlandDischarged() {
       : result === "dna" && seeded
         ? `${day(seeded.visit)} · not rebooked`
         : d.detail;
-    const state: string = result === "seen" ? "seen" : result === "rebooked" ? "booked" : "dna";
+    // Q25 (clinical sitting 26 Dec 2026): a phone call clears the person from due; the label says how.
+    const state: string = result === "seen" || result === "phone" ? "seen" : result === "rebooked" ? "booked" : "dna";
     return {
       ...d,
       state,

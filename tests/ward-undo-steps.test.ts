@@ -202,7 +202,10 @@ describe("step undos restore exactly, by the role that acted or the coordinator"
             type !== "RECORD_LEFT_DEPARTMENT" &&
             // Item 93: the sweep's escalation is recorded after this test's Undo time (it needs a stay
             // past its escalation point); it is taken back exactly in tests/ward-undo-item93.test.ts.
-            type !== "MARK_STAY_ESCALATED",
+            type !== "MARK_STAY_ESCALATED" &&
+            // Clinical sitting 26 Dec 2026, Q8: the seed has no seclusion or restraint in use to end; it is
+            // taken back exactly in tests/ward-leave-seclusion-stop.test.ts.
+            type !== "RECORD_RESTRICTIVE_PRACTICE_END",
         )
         .map((type) => [undoType, type] as const),
     ),

@@ -25,6 +25,7 @@ vi.mock("next/link", () => ({
 
 import { AlertsScreen } from "@/components/ward-management/alerts/alerts-screen";
 import { CoordinatorScreen } from "@/components/ward-management/coordinator/coordinator-screen";
+import { bedAgreedPullInboxItems } from "@/components/ward-management/ward-act-now-items";
 import { PullAcceptedReferral } from "@/components/ward-management/referrals/pull-accepted-referral";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
 import {
@@ -50,6 +51,12 @@ function Capture() {
     current = flow;
   });
   return null;
+}
+
+/** Clinical sitting 26 Dec 2026, Q16: one accepted list, longest first, so Home folds more of it. */
+function showEveryAccepted() {
+  const more = within(screen.getByTestId("home-accepted-group")).queryByRole("button", { name: /^Show all/u });
+  if (more) fireEvent.click(more);
 }
 
 function PullFirst() {
@@ -189,6 +196,7 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     const first = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements).find(
       (entry) => entry.startsJourney,
     );
+    showEveryAccepted();
     const rows = screen.getByTestId("home-accepted-to-pull");
     const row = rows.querySelector(`[data-referral-id="${first!.referral.id}"]`) as HTMLElement;
     // V1-1 (D-436 item 2): the group header carries the tag once; the row's open control still says it.
@@ -250,6 +258,7 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     const entry = readAccepted(current!.referrals, current!.units, current!.movements).find(
       (candidate) => candidate.startsJourney,
     )!;
+    showEveryAccepted();
     const list = screen.getByTestId("home-accepted-to-pull");
     const row = list.querySelector<HTMLElement>(`[data-referral-id="${entry.referral.id}"]`)!;
     fireEvent.click(
@@ -303,6 +312,7 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     // D-446 (Josh, 14 Dec 2026): the hero's Open next opens Act now items before a bed pull, so the
     // seed's Act now alerts come first; the pull sheet opens from the accepted row's own button.
     const clickHero = () => {
+      showEveryAccepted();
       const row = screen.getByTestId("home-accepted-to-pull").querySelector(`[data-referral-id="${item.referral.id}"]`);
       fireEvent.click(
         within(row as HTMLElement)
@@ -360,6 +370,7 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     const entry = readAccepted(current!.referrals, current!.units, current!.movements).find(
       (candidate) => !candidate.startsJourney,
     )!;
+    showEveryAccepted();
     const row = screen.getByTestId("home-accepted-to-pull").querySelector(`[data-referral-id="${entry.referral.id}"]`);
     expect(
       within(row as HTMLElement)
@@ -368,8 +379,9 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     ).toHaveAttribute("href", `${unitHref(entry.unitId)}?tab=board`);
   });
 
-  // Q111 (Josh, 1 Nov 2026): Alerts lists the same rows in Act now, so Alerts and Home agree.
-  it("lists the same accepted referrals in Alerts' Act now, with the same Pull the bed", async () => {
+  // Q111 (Josh, 1 Nov 2026): Alerts lists the same rows as Home. Clinical sitting 26 Dec 2026, Q16: in
+  // their own neutral list, not in Act now.
+  it("lists the same accepted referrals in Alerts' accepted list, with the same Pull the bed", async () => {
     render(
       <ToastProvider>
         <WardFlowProvider initialNow={NOW_ANCHOR}>
@@ -380,12 +392,13 @@ describe("Home: Act now and Referrals to decide (WS-02, WS-04)", () => {
     );
     const toPull = acceptedReferralsAwaitingPull(current!.referrals, current!.units, current!.movements);
     expect(toPull.length).toBeGreaterThan(0);
-    const actNow = screen.getAllByRole("region", { name: "Act now" })[0]!;
-    const rows = within(actNow).getByTestId("ward-alerts-accepted-to-pull");
+    const accepted = screen.getByRole("region", { name: "Accepted, bed not pulled" });
+    const rows = within(accepted).getByTestId("ward-alerts-accepted-to-pull");
+    const agreed = bedAgreedPullInboxItems(current!).length;
     // Visual review (13 Dec 2026): as on Home, the group's one header carries the tag and the count,
     // and every accepted referral has its row under it.
-    expect(within(actNow).getByRole("heading", { name: /Accepted, bed not pulled/u })).toHaveTextContent(
-      String(toPull.length),
+    expect(within(accepted).getByRole("heading", { name: /Accepted, bed not pulled/u })).toHaveTextContent(
+      String(toPull.length + agreed),
     );
     for (const entry of toPull) {
       expect(rows.querySelector(`[data-referral-id="${entry.referral.id}"]`)).not.toBeNull();

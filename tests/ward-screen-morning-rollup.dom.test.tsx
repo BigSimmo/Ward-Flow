@@ -147,7 +147,7 @@ describe("WardScreen 09:30 Morning Rollup & Notification Center", () => {
     const confirmedBanner = screen.getByTestId("ward-morning-rollup-confirmed-banner");
     expect(confirmedBanner).toBeInTheDocument();
     expect(confirmedBanner).toHaveTextContent("Morning bed numbers confirmed (due 9:30 am)");
-    expect(confirmedBanner).toHaveTextContent("3 discharges planned today");
+    expect(confirmedBanner).toHaveTextContent("3 discharges due today");
   });
 
   it("opens the WardNotificationCenter from the More menu's Notices item, and Close shuts it", async () => {

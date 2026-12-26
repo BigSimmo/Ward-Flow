@@ -73,6 +73,7 @@ import { SHOW_WARDS_EVENT } from "./statistics-browse-slot";
 import { BrowseInitial, StatisticsBrowse, type BrowseSegment } from "./statistics-browse";
 import { arrivalBandsFor } from "./statistics-bands";
 import { median, shortSiteName, type EdSortKey } from "./statistics-screen-parts";
+import { HeldUpContextLine, heldUpContext } from "./statistics-held-up-context";
 import { ReasonCounts, SmallNumberNote, noCountReleased } from "./statistics-count-list";
 import { windowLine } from "@/components/ward-management/figures/figure-windows";
 import {
@@ -364,7 +365,10 @@ function OperationalStatisticsScreen({
   const pendingPreparation = siteUnits.reduce((sum, u) => sum + bedsPendingPreparation(u.id, sourceBedReleases), 0);
   // Open ED-origin journeys retain accountability through transit; Still open also includes other origins.
   // FLOW-1: accepted, bed-not-pulled people in an ED count as on Home (same helper).
-  const acceptedPulls = acceptedReferralsAwaitingPull(sourceReferrals, units, sourceMovements);
+  const acceptedPulls = useMemo(
+    () => acceptedReferralsAwaitingPull(sourceReferrals, units, sourceMovements),
+    [sourceReferrals, units, sourceMovements],
+  );
   const waitingCount = openEdJourneys(sourceMovements, now, acceptedPulls).total;
   // ...and Movements' Open count includes them too.
   const stillOpenCount = refused.openMovementCount + acceptedNotPulled(acceptedPulls).length;
@@ -383,7 +387,7 @@ function OperationalStatisticsScreen({
         // Bed manager: its own site's ED only. Another ED's row would count only journeys to this site.
         .filter((ed) => siteCode === undefined || ed.siteCode === siteCode)
         .map((ed) => {
-          const figures = edStatisticsFigures(sourceMovements, ed.id, now);
+          const figures = edStatisticsFigures(sourceMovements, ed.id, now, acceptedPulls);
           const waits = figures.waitingMovements.map((w) => w.waitMinutes);
           return {
             id: ed.id,
@@ -399,7 +403,7 @@ function OperationalStatisticsScreen({
         })
         .sort((a, b) => b.waiting - a.waiting || (b.longest ?? 0) - (a.longest ?? 0))
     );
-  }, [sourceMovements, now, siteCode]);
+  }, [sourceMovements, now, siteCode, acceptedPulls]);
 
   const totalEdWaiting = emergencyDepts.reduce((s, d) => s + d.waiting, 0);
   const networkMedianWait = median(emergencyDepts.flatMap((d) => d.waits));
@@ -480,6 +484,7 @@ function OperationalStatisticsScreen({
         arrivals,
         declinesReadout,
         blocked,
+        heldUpContext: heldUpContext(sourceAdmissions, now),
         totalBeds,
         occupiedCount,
         inUseCount,
@@ -599,6 +604,7 @@ function StatisticsSummaryView({
     arrivals,
     declinesReadout,
     blocked,
+    heldUpContext: besideHeldUp,
     totalBeds,
     occupiedCount,
     inUseCount,
@@ -842,6 +848,7 @@ function StatisticsSummaryView({
           </span>{" "}
           blocker categories.
         </span>
+        {besideHeldUp ? <HeldUpContextLine context={besideHeldUp} className={styles.muted} /> : null}
       </div>
     </StatCardR>
   );
@@ -956,6 +963,7 @@ function StatisticsSummaryView({
             site: ed.site,
             waiting: ed.waiting,
             longest: ed.longest,
+            over24: ed.over24,
           }))}
           referrals={{ raised: refRaised, accepted: refAccepted, declined: refDeclined, open: refOpen }}
           moreFigures={{
@@ -963,6 +971,7 @@ function StatisticsSummaryView({
               total: blocked.totalCount,
               admissions: blocked.admissionCount,
               tallies: blocked.tallies.map((tally) => ({ id: tally.reason, label: tally.reason, count: tally.count })),
+              context: besideHeldUp,
             },
             declines: declinesReadout.ok
               ? {

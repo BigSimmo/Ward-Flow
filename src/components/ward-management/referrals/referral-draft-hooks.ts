@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { draftSessionVersion, readSessionDraft, removeSessionDraft, sessionDraftKey } from "../ward-session-drafts";
+import { draftSessionVersion, removeSessionDraft, sessionDraftKey } from "../ward-session-drafts";
 import { useWardFlowSelect } from "../ward-flow-provider";
 import { resolveSubjectPatient } from "../ward-patient-resolver";
 import { PATIENT_KEY_PREFIX } from "./referral-patient-key";
@@ -19,12 +19,16 @@ export function useReferralDraftRecovery<T extends { activePatientKey: string }>
   patientId: string | undefined,
   prefillKey: string | null,
   patientKey: string,
+  /** MR-25: the desk that is writing, so a draft started on one desk never opens on another. */
+  desk = "",
 ) {
-  const [draftStorageKey] = useState(() => sessionDraftKey(scenario, "referral", patientId ?? "new"));
+  const [draftStorageKey] = useState(() =>
+    sessionDraftKey(scenario, desk ? `referral ${desk}` : "referral", patientId ?? "new"),
+  );
   const [{ draftRestored, storedDraft }] = useState(() => {
-    const hasSessionCopy = readSessionDraft(draftStorageKey) !== null;
     const storedDraft = readKeptReferralDraft<T>(draftStorageKey);
-    return { storedDraft, draftRestored: hasSessionCopy && storedDraft !== null };
+    // MR-25 (D-67): the notice shows for every draft carried on, whichever copy it came from.
+    return { storedDraft, draftRestored: storedDraft !== null };
   });
   const [draftOwnerVersion] = useState(referralDraftSessionVersion);
   const kept =
@@ -219,6 +223,7 @@ export function useLiveReferralDraftKey(
   activePatientKey: string,
   openedKey: string,
   keepsAnotherPersonsDraft: boolean,
+  desk = "",
 ): string {
   const { scenario, worldGeneration, movements, patients, referrals } = useWardFlowSelect(
     "scenario",
@@ -234,7 +239,9 @@ export function useLiveReferralDraftKey(
     : movement
       ? resolveSubjectPatient(movement, { movements, patients, referrals }).patient?.id
       : undefined;
-  const liveKey = personId ? sessionDraftKey(`${scenario}/${worldGeneration}`, "referral", personId) : openedKey;
+  const liveKey = personId
+    ? sessionDraftKey(`${scenario}/${worldGeneration}`, desk ? `referral ${desk}` : "referral", personId)
+    : openedKey;
   const previousKey = useRef(liveKey);
   useEffect(() => {
     if (previousKey.current !== liveKey && !keepsAnotherPersonsDraft) removeSessionDraft(previousKey.current);

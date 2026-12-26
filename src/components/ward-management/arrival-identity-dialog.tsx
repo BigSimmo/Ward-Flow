@@ -1,9 +1,10 @@
 "use client";
 
+import type { LateEntry } from "@/components/ward-management/ward-entered-late";
 import type { ReactNode } from "react";
 import { Dialog } from "@/components/wf";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
-import { calendarDateOf, type Instant } from "@/components/ward-management/ward-clock";
+import { calendarDateOf } from "@/components/ward-management/ward-clock";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { formatDateOfBirth, patientAgeYears } from "@/components/ward-management/ward-patients";
@@ -28,6 +29,7 @@ export function ArrivalIdentityDialog({
   identity,
   wardName,
   comingFrom,
+  bed,
   onConfirm,
   onClose,
   testId = "ward-arrival-identity",
@@ -44,8 +46,10 @@ export function ArrivalIdentityDialog({
   wardName: string;
   /** Where the person is coming from, when known. */
   comingFrom?: string;
+  /** MR-21: the bed check-in puts them in ("Bed 07"), so it is never a surprise. */
+  bed?: string;
   /** D-339 item 3: `happenedAt` is the typed real time, when `enteredLate` offered it and one was typed. */
-  onConfirm: (late: { happenedAt?: Instant }) => void;
+  onConfirm: (late: LateEntry) => void;
   onClose: () => void;
   testId?: string;
   /** Why Record check-in cannot be pressed yet, drawn under it; left out, it can. */
@@ -58,13 +62,12 @@ export function ArrivalIdentityDialog({
    */
   step?: "arrival" | "collection";
   /**
-   * D-339 item 3: offer "It happened earlier (during the outage)" while a recorded outage ended in
-   * the last 24 hours. Only callers that send the typed time on to `PATIENT_ARRIVED` turn it on.
+   * D-339 item 3, Q12 (26 Dec 2026): offer "When it happened", at any time. Only callers that send the typed time on to `PATIENT_ARRIVED` turn it on.
    */
   enteredLate?: boolean;
 }) {
   const late = useEnteredLateField(`${testId}-happened-at`, open);
-  const offerLate = enteredLate && step === "arrival" && late.field !== null;
+  const offerLate = enteredLate && step === "arrival";
   const disabledReason = confirmDisabledReason ?? (offerLate ? late.block : undefined);
   const now = useWardFlowClock(0);
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
@@ -85,7 +88,7 @@ export function ArrivalIdentityDialog({
       secondary={[{ label: "Not yet", onAction: onClose }]}
       primary={{
         label: step === "collection" ? "Identity checked · collected" : "Record check-in",
-        onAction: () => onConfirm(offerLate && late.happenedAt !== undefined ? { happenedAt: late.happenedAt } : {}),
+        onAction: () => onConfirm(offerLate ? late.entry : {}),
         ...(disabledReason ? { disabledReason } : {}),
       }}
       data-testid={testId}
@@ -115,6 +118,12 @@ export function ArrivalIdentityDialog({
           <>
             <dt>Coming from</dt>
             <dd>{comingFrom}</dd>
+          </>
+        ) : null}
+        {bed ? (
+          <>
+            <dt>Bed</dt>
+            <dd data-testid={`${testId}-bed`}>{bed}</dd>
           </>
         ) : null}
       </dl>

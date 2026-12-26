@@ -125,7 +125,7 @@ describe("3.5 the ward page's constant observation figure is labelled as staff",
     // UX review (D-270): the hero's Checking band left for the page's checks card.
     const card = screen.getByTestId("ward-checks-foot");
     // Audit V5-7 (13 Dec 2026): the figure is a label and value row, "Staff on constant observation 2".
-    expect(card).toHaveTextContent(/Staff on constant observation ?\d+/u);
+    expect(card).toHaveTextContent(/Staff on constant observation, ward beds ?\d+/u);
     expect(card.textContent).not.toMatch(/Constant obs(?! staff)/);
     expect(screen.queryByTestId("ward-hero-checking")).toBeNull();
   });

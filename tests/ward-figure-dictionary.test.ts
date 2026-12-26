@@ -185,10 +185,10 @@ describe("the alerts and decision rows (Q260, A9-04)", () => {
     ).toEqual(awaiting.map((r) => r.id).sort());
   });
 
-  it("Needs you is act now plus the referrals to decide; Open alerts is act now plus waiting", () => {
+  it("Needs you is act now plus the referrals to decide; Open alerts is act now, waiting and accepted (26 Dec 2026, Q16)", () => {
     const toDecide = coordinatorReferralQueue(state.referrals).length;
     expect(needsYouCount(figures.actNow, toDecide)).toBe(figures.actNow + toDecide);
-    expect(figures.outstanding).toBe(figures.actNow + figures.waiting);
+    expect(figures.outstanding).toBe(figures.actNow + figures.waiting + figures.accepted);
   });
 
   it("the Late arrival row is the rule the act-now late rows are raised from (D-221)", () => {

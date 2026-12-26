@@ -2,6 +2,7 @@
 // Copied from src/components/ward-management/referrals/referral-match.tsx (Referrals redesign).
 // Final round (31 Oct 2026): reason and recipient choices use the kit Select, same options, nothing pre-chosen (D-71).
 
+import { LegalNotRecordedNote } from "./legal-not-recorded-note";
 import {
   acceptedReferralIdsAt,
   readyBedsAllPromised,
@@ -109,9 +110,11 @@ import {
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { readyPartition } from "@/components/ward-management/ward-shared-ready";
 import { wardRaise } from "@/components/ward-management/ward-flow-raise";
+import { UNDER_18_ADULT_WARD_NOTICE } from "@/components/ward-management/ward-under-18-adult-ward";
 import { outcomeLabel } from "./referral-board-model";
 import { destinationWords, outcomeDetail } from "./referral-ward-names";
 import { ReferralInformationNeedsPanel } from "./referral-information-needs-lazy";
+import { LOCKED_WARD_LABEL, readsLocked } from "@/components/ward-management/ward-choice-checks";
 
 type ReferralMatchViewProps = {
   referral: Referral;
@@ -996,6 +999,16 @@ export function ReferralMatchView({
               : placementFit(c.verdict).kind === "not_suitable"
                 ? candidateReason(c.verdict)
                 : `${readyBedsFor(c.unit, ready)} ready`}
+            {/* Q27d (clinical sitting 26 Dec 2026): the same "Locked" label as the patient page. */}
+            {readsLocked(
+              {
+                security: ward?.destination.secureBedNeeded ? "Secure" : "Open",
+                legalStatus: referral.intake?.legalStatus,
+              },
+              c.unit,
+            )
+              ? ` · ${LOCKED_WARD_LABEL}`
+              : ""}
           </span>
         </span>
         <span className={ph.lab}>
@@ -1288,6 +1301,12 @@ export function ReferralMatchView({
             {group("Does not fit: ask only with a reason", reasonCandidates, "review")}
             {group("Not suitable", unsuitableCandidates, "review")}
             <AskMoreWardsCard ask={askMore} />
+            {/* REG-26, Q27c (clinical sitting 26 Dec 2026): the approved under 18 notice, before the choice. */}
+            {pick && referral.ageBand === "Youth" && pick.unit.cohort !== "Youth" ? (
+              <p className={ph.note} data-testid="ward-referral-match-under-18">
+                {UNDER_18_ADULT_WARD_NOTICE}
+              </p>
+            ) : null}
             {pick && (pickGenderForm || overrideOpen) ? (
               <ul className={ph.pickForm}>
                 <MatchRow
@@ -1461,6 +1480,7 @@ export function ReferralMatchView({
                                 `Accept at ${pick.unit.name}, wait for a bed`}
                   </span>
                 </Button>
+                <LegalNotRecordedNote legalStatus={referral.intake?.legalStatus} />
               </>
             )}
           </div>

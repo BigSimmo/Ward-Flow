@@ -42,6 +42,33 @@
   color: var(--wf-ink-3);
 }
 
+/* One card, four numbers (sitting 26 Dec 2026, Q20): the number first, its name under it. */
+.morning {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--wf-line-2);
+  border-radius: var(--wf-r-md);
+  background: var(--wf-line-2);
+}
+
+.morningCell {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--wf-s-3);
+  background: var(--wf-surface);
+}
+
+.morningLabel {
+  font-size: var(--wf-fs-13);
+  color: var(--wf-ink-2);
+}
+
 .more {
   margin: var(--wf-s-2) 0 0;
   font-size: var(--wf-fs-13);
@@ -123,7 +150,8 @@
 }
 
 @media (max-width: 600px) {
-  .tiles {
+  .tiles,
+  .morning {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

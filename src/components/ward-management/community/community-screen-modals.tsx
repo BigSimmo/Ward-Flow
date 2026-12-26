@@ -135,7 +135,7 @@ function AssignReferralDialog({ view, referral }: { view: CommunityScreenView; r
 }
 
 const NOTE_TITLES = {
-  contact: "Record clinical contact",
+  contact: "Record team contact",
   handover: "Print catchment counts",
   crisis: "Catchment crisis response & outreach duty",
 } as const;
@@ -267,6 +267,7 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
                 onClick={() =>
                   handleSaveClinicalContact(
                     followPerson && followResult !== "" ? { umrn: followPerson.u, result: followResult } : undefined,
+                    followPerson?.n,
                   )
                 }
               >

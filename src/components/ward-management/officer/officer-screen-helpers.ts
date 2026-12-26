@@ -1,6 +1,7 @@
 // The transport officer screen's pure helpers: the refusal labels, the blocked-reason checks behind
 // each step button, the job's leg and ETA readings and the highlight and tab types. Split out of
 // `officer-screen.tsx`, which re-exports the helpers it exported.
+import { legalFormNowWords, type LegalPositionSource } from "@/components/ward-management/ward-legal-form-progression";
 import {
   EXAMINATION_REVOKED_WHILE_BED_HELD_NOTICE,
   examinationRevokedWhileBedHeld,
@@ -196,10 +197,14 @@ export function arrivedBlockedReason(movement: Movement, unit: Unit | undefined,
   return undefined;
 }
 
-export function formRequiredLabel(transport: TransportJob): string {
+export function formRequiredLabel(movement: Pick<Movement, "transport"> & LegalPositionSource): string {
   // Recorded code only — do not imply the officer holds a live MHA instrument.
-  if (!transport.formRequired) return "No transport form recorded";
-  const raw = transport.formRequired.trim();
+  // FE-70 (26 Dec 2026): with none named at booking, the legal form on the record is the one shown.
+  if (!movement.transport?.formRequired) {
+    const recorded = legalFormNowWords(movement);
+    return recorded ? `${recorded} (recorded)` : "No form recorded";
+  }
+  const raw = movement.transport.formRequired.trim();
   if (/^Form\s+/i.test(raw)) return `${raw} (recorded)`;
   if (/^[0-9A-Z]+$/i.test(raw)) return `Form ${raw} (recorded)`;
   return `${raw} (recorded)`;

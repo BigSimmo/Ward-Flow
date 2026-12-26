@@ -191,7 +191,7 @@ gone. The 16 November date for the sign-in test was dropped (Q390). Two asks are
 8. Set limits on who can grant administrator access.
 9. Name the privacy officer and the clinical safety owner.
 10. Arrange the clinician trial.
-11. Keep or strike the decision entries marked "Source unverified" (D-28 and D-30 to D-35).
+11. Keep or strike the decision entries marked "Source unverified" (D-28, D-30 to D-33 and D-35). D-34 was confirmed at the clinical sitting of 26 Dec 2026, Q29l: keep the rule, a person confirms it, and the words are "Cancel the bed allocation".
 12. Before any real data (deferred): the [real-data go/no-go checklist](governance/REAL-DATA-GO-NO-GO.md).
 
 ### Keeping this page true

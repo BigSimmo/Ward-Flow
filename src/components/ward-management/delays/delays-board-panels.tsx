@@ -35,7 +35,6 @@ import {
   catchmentName,
   wardLines,
   candidateWards,
-  waitTone,
   type BoardRow,
 } from "./delays-board-model";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
@@ -52,7 +51,7 @@ import { typedTimeStanding } from "@/components/ward-management/legal-forms/lega
 import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import redesign from "./waiting.module.css";
 import polish from "./waiting-polish.module.css";
-import { ED_ARRIVAL_NOT_RECORDED, edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
+import { ED_ARRIVAL_NOT_RECORDED, edWaitStart, edWaitWords } from "@/components/ward-management/ward-shared-figures";
 import {
   escalationHistory,
   escalationNextLabel,
@@ -60,6 +59,7 @@ import {
   escalationRecords,
 } from "@/components/ward-management/movements/escalation-history";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import { LOCKED_WARD_LABEL } from "@/components/ward-management/ward-choice-checks";
 
 /** Round 7: candidate wards shown before Show more. */
 const CANDIDATE_LIMIT = 5;
@@ -301,10 +301,7 @@ export function PersonPanel({
             {row.arrivalNotRecorded ? (
               ED_ARRIVAL_NOT_RECORDED
             ) : (
-              <>
-                <Glyph tone={waitTone(row.waited)} />
-                {`${splitDuration(row.waited)} in ED`}
-              </>
+              <>{edWaitWords(row.movement, now, splitDuration, (minutes) => `${splitDuration(minutes)} in ED`)}</>
             )}
           </span>
         </div>
@@ -544,6 +541,11 @@ export function WaitingCandidates({
                 <span className={styles.ell}>{candidate.name}</span>
               </span>
               <small>
+                {candidate.locked ? (
+                  <>
+                    <Glyph tone="warning" /> {LOCKED_WARD_LABEL}.{" "}
+                  </>
+                ) : null}
                 {candidate.text}
                 {candidate.waitlist ? ". In catchment, waiting list for a locked bed" : ""}
               </small>
@@ -954,7 +956,7 @@ export function Registers({
                     ) : null}
                   </small>
                 </span>
-                <span className={styles.num}>{inEdWaitText(movement, now, splitDuration)}</span>
+                <span className={styles.num}>{edWaitWords(movement, now, splitDuration)}</span>
               </RegisterItem>
             ))
           )}

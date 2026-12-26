@@ -42,7 +42,7 @@ function pullEvent(referral: Referral, unitId: string, edId: string): WardFlowEv
     referralId: referral.id,
     acceptedUnitId: unitId,
     draft: {
-      cohort: referral.ageBand!,
+      cohort: referral.ageBand as Exclude<typeof referral.ageBand, "Age not known">,
       security: destination.secureBedNeeded ? "Secure" : "Open",
       sex: destination.sex,
       gender: destination.gender,

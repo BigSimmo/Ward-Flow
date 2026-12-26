@@ -6,6 +6,10 @@ import Link from "next/link";
 
 import { Badge, Button, DisabledReason, Field, Radio, Select, cx, useOptionalToast } from "@/components/wf";
 
+import { riskFlagsWords } from "../referral-risk-flags";
+import { useNotClearedPull } from "../use-not-cleared-pull";
+import type { NotClearedPullReason } from "../ward-clinical-reasons";
+import { recordedNotMedicallyCleared } from "../ward-medical-clearance";
 import { minutesText } from "../alerts/alerts-model";
 import { originPlace } from "../origin-place";
 import { movementHref } from "../shell/ward-facade";
@@ -35,7 +39,7 @@ import {
 /** A level a person can choose on the form ("not recorded" is not a level). */
 type RecordedObservationLevel = (typeof OBSERVATION_LEVELS)[number];
 import { usePatientOf } from "../ward-patient-name";
-import { acceptedAddressing } from "../ward-referrals";
+import { acceptedAddressing, journeyCohort } from "../ward-referrals";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";
 import { useDeskInScope } from "../shell/ward-access";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
@@ -99,6 +103,7 @@ function ChoiceRows<T extends string>({
   value,
   options,
   source,
+  said,
   disabled,
   testId,
   onChange,
@@ -108,6 +113,8 @@ function ChoiceRows<T extends string>({
   value: T | "";
   options: readonly { value: T; label: string }[];
   source: PullFactSource;
+  /** S4: what the referral named, said in place of "Not recorded" while nothing is chosen. */
+  said?: string;
   disabled: boolean;
   testId: string;
   onChange: (value: T) => void;
@@ -119,8 +126,13 @@ function ChoiceRows<T extends string>({
     <fieldset className={styles.q} data-testid={testId}>
       <legend className={styles.qHead}>
         <span className={styles.qLabel}>{label}</span>
-        <SourceLine id={srcId} source={source} />
+        {said && value === "" ? null : <SourceLine id={srcId} source={source} />}
       </legend>
+      {said ? (
+        <p className={styles.ctx} data-testid={`${testId}-said`}>
+          Referral said: <strong>{said}</strong>.{value === "" ? " Choose the legal status." : null}
+        </p>
+      ) : null}
       <div className={styles.opts}>
         {options.map((option) => (
           <Radio
@@ -196,7 +208,8 @@ function PullAcceptedReferralForm({
 }) {
   const { referral, unitId, unitName } = item;
   const baseId = useId();
-  const { movements, dispatch, rejections, dayZero, shared } = useWardFlowSelect(
+  const { movements, dispatch, rejections, dayZero, shared, units } = useWardFlowSelect(
+    "units",
     "movements",
     "dispatch",
     "rejections",
@@ -253,6 +266,8 @@ function PullAcceptedReferralForm({
   const journeyId = journeyStarted
     ? movements.find((movement) => movement.referralId === referral.id && !movement.closure)?.id
     : reopened?.id;
+  const notClearedPull = useNotClearedPull();
+  const notCleared = reopened ? recordedNotMedicallyCleared(reopened, [referral]) : recorded.notCleared === true;
   const accepted = acceptedAddressing(referral);
   const destination = accepted?.destination.kind === "psychiatric_ward" ? accepted.destination : undefined;
   // A9-13: the journey starts at the department the referral is recorded at, whatever its source.
@@ -331,8 +346,13 @@ function PullAcceptedReferralForm({
   function pull(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (refusal) return;
-    if (reopened) pullAgain(reopened.id);
-    else start(true);
+    // Clinical sitting 26 Dec 2026, Q27a: warns and asks for a reason first when it applies.
+    notClearedPull.start({
+      id: referral.id,
+      name,
+      notCleared,
+      pull: (reason) => (reopened ? pullAgain(reopened.id, reason) : start(true, reason)),
+    });
   }
 
   /**
@@ -373,13 +393,18 @@ function PullAcceptedReferralForm({
   }
 
   /** Review P4-1: pulls the bed again on the journey an Undo left open, with its recorded facts. */
-  function pullAgain(movementId: string) {
+  function pullAgain(movementId: string, notClearedReason?: NotClearedPullReason) {
     if (!desk) return;
     setMessage(undefined);
     completeCommand(
       `pull-again:${movementId}`,
       () =>
-        raise("PULL_PATIENT", { movementId, unitId, ...(actingAs === undefined ? {} : { actingUnitId: actingAs }) }),
+        raise("PULL_PATIENT", {
+          movementId,
+          unitId,
+          ...(actingAs === undefined ? {} : { actingUnitId: actingAs }),
+          ...(notClearedReason ? { notClearedReason } : {}),
+        }),
       (outcome) => {
         const failure = wardCommandFailure(outcome);
         if (failure) setMessage(`The bed is not pulled. ${failure}`);
@@ -389,9 +414,11 @@ function PullAcceptedReferralForm({
   }
 
   /** Starts the accepted journey, with its bed pulled unless the pull was refused and declined. */
-  function start(pullBed: boolean) {
+  function start(pullBed: boolean, notClearedReason?: NotClearedPullReason) {
     if (originRefusal || (startsAtEd && !ed)) return;
-    if (!desk || !destination || !referral.ageBand || legalStatus === "" || legalForm === "" || level === "") return;
+    const unit = units.find((candidate) => candidate.id === unitId);
+    if (!unit || !desk || !destination || !referral.ageBand || legalStatus === "" || legalForm === "" || level === "")
+      return;
     if (level === "intermittent" && intervalMinutes === "") return;
     setMessage(undefined);
     // The recorded level is carried whole, with any review time a person typed; a changed level is new.
@@ -414,10 +441,11 @@ function PullAcceptedReferralForm({
           acceptedUnitId: unitId,
           ...(actingAs === undefined ? {} : { actingUnitId: actingAs }),
           ...(pullBed ? { pullBed: true } : {}),
+          ...(pullBed && notClearedReason ? { notClearedReason } : {}),
           ...(pullBed && bedNumber !== undefined ? { pullBedNumber: bedNumber } : {}),
           ...(pullBed && changedFacts.length > 0 ? { changedOnPull: changedFacts } : {}),
           draft: {
-            cohort: referral.ageBand,
+            cohort: journeyCohort(referral.ageBand, unit),
             security: destination.secureBedNeeded ? "Secure" : "Open",
             sex: destination.sex,
             gender: destination.gender,
@@ -494,153 +522,185 @@ function PullAcceptedReferralForm({
     );
 
   return (
-    <form
-      id={formElementId}
-      className={styles.form}
-      onSubmit={pull}
-      data-testid={`ward-pull-accepted-${referral.id}`}
-      data-changed-facts={changedFacts.join(" ") || undefined}
-      aria-label={`Pull the bed for ${name}`}
-    >
-      <div className={styles.person}>
-        <p className={styles.who}>
-          <span className={styles.name}>{name}</span>
-          <span className={styles.umrn}>{who.umrn}</span>
-          <Badge size="sm" className={styles.tag}>
-            Accepted, bed not pulled
-          </Badge>
-        </p>
-        <p className={styles.ctx}>
-          {reopened
-            ? "The movement is open without a bed. Pulling the bed keeps it for this patient again."
-            : "Pulling the bed starts the movement and keeps the bed for this patient."}
-        </p>
-      </div>
-      <section className={styles.group} aria-labelledby={`${baseId}-placement`}>
-        <h3 id={`${baseId}-placement`}>Placement</h3>
-        <dl className={styles.kv}>
-          <dt>Ward</dt>
-          <dd>{unitName}</dd>
-          <dt>Accepted</dt>
-          {decidedAt === undefined ? (
-            <dd className={styles.nr}>Not recorded</dd>
-          ) : (
-            <dd>
-              <span className={styles.mono}>{formatInstantWithDay(decidedAt, now)}</span>
-              {` · ${minutesText(Math.max(0, now - decidedAt))} ago`}
-            </dd>
-          )}
-          <dt>From</dt>
-          {/* FS-7: the place in words ("Royal Perth ED"), as the Home row that opened this says it. */}
-          <dd>{withSendingTeam(originPlace(referral), referral)}</dd>
-          <dt>Bed</dt>
-          {/* Item 16 (30 Nov 2026 rulings, psychology P7), words only: the ward picks the bed later. */}
-          {namedBed === undefined ? (
-            <dd className={styles.nr}>Ward to choose the bed</dd>
-          ) : (
-            <dd>Bed {String(namedBed).padStart(2, "0")}</dd>
-          )}
-        </dl>
-      </section>
-      {reopened ? (
-        <section
-          className={styles.group}
-          aria-labelledby={`${baseId}-carried`}
-          data-testid="ward-pull-accepted-recorded"
-        >
-          <h3 id={`${baseId}-carried`}>Carried with the movement</h3>
-          <dl className={styles.kv}>
-            <dt>Legal</dt>
-            <dd>{legalStatusFull(reopened)}</dd>
-            <dt>Observation level</dt>
-            <dd>{observationLevelName(reopened.observation.level)}</dd>
-          </dl>
-          <p className={styles.ctx}>
-            Recorded when the movement started. <Link href={movementHref(reopened.id)}>Open the movement</Link> to
-            change them.
+    <>
+      {notClearedPull.dialog}
+      <form
+        id={formElementId}
+        className={styles.form}
+        onSubmit={pull}
+        data-testid={`ward-pull-accepted-${referral.id}`}
+        data-changed-facts={changedFacts.join(" ") || undefined}
+        aria-label={`Pull the bed for ${name}`}
+      >
+        <div className={styles.person}>
+          <p className={styles.who}>
+            <span className={styles.name}>{name}</span>
+            <span className={styles.umrn}>{who.umrn}</span>
+            <Badge size="sm" className={styles.tag}>
+              Accepted, bed not pulled
+            </Badge>
           </p>
+          <p className={styles.ctx}>
+            {reopened
+              ? "The movement is open without a bed. Pulling the bed keeps it for this patient again."
+              : "Pulling the bed starts the movement and keeps the bed for this patient."}
+          </p>
+        </div>
+        <section className={styles.group} aria-labelledby={`${baseId}-placement`}>
+          <h3 id={`${baseId}-placement`}>Placement</h3>
+          <dl className={styles.kv}>
+            <dt>Sex and gender</dt>
+            <dd data-testid="ward-pull-accepted-sex-gender">
+              {`${who.patient?.sex ?? "Sex not recorded"} · ${who.patient?.gender ?? "Gender not recorded"}, from the patient record`}
+            </dd>
+            <dt>Ward</dt>
+            <dd>{unitName}</dd>
+            <dt>Accepted</dt>
+            {decidedAt === undefined ? (
+              <dd className={styles.nr}>Not recorded</dd>
+            ) : (
+              <dd>
+                <span className={styles.mono}>{formatInstantWithDay(decidedAt, now)}</span>
+                {` · ${minutesText(Math.max(0, now - decidedAt))} ago`}
+              </dd>
+            )}
+            <dt>From</dt>
+            {/* FS-7: the place in words ("Royal Perth ED"), as the Home row that opened this says it. */}
+            <dd>{withSendingTeam(originPlace(referral), referral)}</dd>
+            <dt>Bed</dt>
+            {/* Item 16 (30 Nov 2026 rulings, psychology P7), words only: the ward picks the bed later. */}
+            {namedBed === undefined ? (
+              <dd className={styles.nr}>Ward to choose the bed</dd>
+            ) : (
+              <dd>Bed {String(namedBed).padStart(2, "0")}</dd>
+            )}
+            {/* D-332 item 5: the referral's ticked risks, for whoever pulls the bed. */}
+            <dt>Risk</dt>
+            <dd className={referral.intake ? undefined : styles.nr} data-testid="ward-pull-accepted-risk">
+              {referral.intake
+                ? riskFlagsWords(referral.intake.riskFlags, referral.intake.noKnownRisks)
+                : "Not recorded"}
+            </dd>
+            {notCleared ? (
+              <>
+                <dt>Clearance</dt>
+                <dd>Not medically cleared</dd>
+              </>
+            ) : null}
+          </dl>
         </section>
-      ) : (
-        <section className={styles.group} aria-labelledby={`${baseId}-carried`}>
-          <h3 id={`${baseId}-carried`}>Carried with the movement</h3>
-          <ChoiceRows
-            label="Legal status"
-            name={`${formId}-status`}
-            value={legalStatus}
-            options={LEGAL_STATUSES.map((status) => ({ value: status, label: status }))}
-            source={statusSource}
-            disabled={journeyStarted}
-            testId="ward-pull-accepted-legal-status"
-            onChange={setLegalStatus}
-          />
-          {mismatch ? (
-            <p role="alert" className={styles.warning} data-testid="ward-pull-accepted-legal-mismatch">
-              {mismatch} You can still pull the bed.
+        {reopened ? (
+          <section
+            className={styles.group}
+            aria-labelledby={`${baseId}-carried`}
+            data-testid="ward-pull-accepted-recorded"
+          >
+            <h3 id={`${baseId}-carried`}>Carried with the movement</h3>
+            <dl className={styles.kv}>
+              <dt>Legal</dt>
+              <dd>{legalStatusFull(reopened)}</dd>
+              <dt>Observation level</dt>
+              <dd>{observationLevelName(reopened.observation.level)}</dd>
+            </dl>
+            <p className={styles.ctx}>
+              Recorded when the movement started. <Link href={movementHref(reopened.id)}>Open the movement</Link> to
+              change them.
             </p>
-          ) : null}
-          <div className={styles.q}>
-            {/* PR E swap: the kit list picker (spec item 15) replaces this select once it is built. */}
-            <Field label="Legal form" hint={<SourceLine id={`${baseId}-form-src`} source={formSource} />}>
-              <Select
-                value={legalForm}
-                onChange={(event) => setLegalForm(event.target.value)}
-                data-testid="ward-pull-accepted-legal-form"
-                disabled={journeyStarted}
-              >
-                <option value="">Choose a form, or No form</option>
-                {/* Item 19 (30 Nov 2026 rulings, P42): with a status chosen, the forms that fit it come
-                    first and every other choice follows. Order only; nothing is removed. */}
-                {formChoices.fitting.length > 0 ? (
-                  <>
-                    <optgroup label={`Fits ${legalStatus}`}>{formChoices.fitting.map(formOption)}</optgroup>
-                    <optgroup label="Other choices">{formChoices.rest.map(formOption)}</optgroup>
-                  </>
-                ) : (
-                  formChoices.rest.map(formOption)
-                )}
-              </Select>
-            </Field>
-            {recorded.endedForm ? (
-              <p className={styles.ctx} data-testid="ward-pull-accepted-ended-form">
-                {endedFormWords(recorded.endedForm, now, dayZero)}
+          </section>
+        ) : (
+          <section className={styles.group} aria-labelledby={`${baseId}-carried`}>
+            <h3 id={`${baseId}-carried`}>Carried with the movement</h3>
+            <ChoiceRows
+              label="Legal status"
+              name={`${formId}-status`}
+              value={legalStatus}
+              options={LEGAL_STATUSES.map((status) => ({ value: status, label: status }))}
+              source={statusSource}
+              said={recorded.referralSaid}
+              disabled={journeyStarted}
+              testId="ward-pull-accepted-legal-status"
+              onChange={setLegalStatus}
+            />
+            {mismatch ? (
+              <p role="alert" className={styles.warning} data-testid="ward-pull-accepted-legal-mismatch">
+                {mismatch} You can still pull the bed.
               </p>
             ) : null}
-          </div>
-          {formMismatch ? (
-            <p role="alert" className={styles.warning} data-testid="ward-pull-accepted-form-mismatch">
-              {formMismatch} You can still pull the bed.
-            </p>
-          ) : null}
-          <ChoiceRows
-            label="Observation level"
-            name={`${formId}-observation`}
-            value={level}
-            options={OBSERVATION_LEVELS.map((choice) => ({ value: choice, label: observationLevelName(choice) }))}
-            source={levelSource}
-            disabled={journeyStarted}
-            testId="ward-pull-accepted-observation"
-            onChange={setLevel}
-          />
-          {level === "intermittent" ? (
-            <Field label="Check every">
-              <Select
-                value={intervalMinutes}
-                disabled={journeyStarted}
-                onChange={(event) => setIntervalMinutes(event.target.value === "" ? "" : Number(event.target.value))}
-                data-testid="ward-pull-accepted-interval"
+            <div className={styles.q}>
+              {/* PR E swap: the kit list picker (spec item 15) replaces this select once it is built. */}
+              <Field
+                label="Legal form"
+                hint={
+                  recorded.referralSaid && formSource.kind !== "recorded" ? (
+                    <span id={`${baseId}-form-src`} className={styles.src}>
+                      Referral said {recorded.referralSaid}
+                    </span>
+                  ) : (
+                    <SourceLine id={`${baseId}-form-src`} source={formSource} />
+                  )
+                }
               >
-                <option value="">Choose how often</option>
-                {INTERMITTENT_INTERVAL_MINUTES.map((minutes) => (
-                  <option key={minutes} value={minutes}>
-                    {minutes} minutes
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          ) : null}
-        </section>
-      )}
-      {footSlot ? createPortal(foot, footSlot) : foot}
-    </form>
+                <Select
+                  value={legalForm}
+                  onChange={(event) => setLegalForm(event.target.value)}
+                  data-testid="ward-pull-accepted-legal-form"
+                  disabled={journeyStarted}
+                >
+                  <option value="">Choose a form, or No form</option>
+                  {/* Item 19 (30 Nov 2026 rulings, P42): with a status chosen, the forms that fit it come
+                    first and every other choice follows. Order only; nothing is removed. */}
+                  {formChoices.fitting.length > 0 ? (
+                    <>
+                      <optgroup label={`Fits ${legalStatus}`}>{formChoices.fitting.map(formOption)}</optgroup>
+                      <optgroup label="Other choices">{formChoices.rest.map(formOption)}</optgroup>
+                    </>
+                  ) : (
+                    formChoices.rest.map(formOption)
+                  )}
+                </Select>
+              </Field>
+              {recorded.endedForm ? (
+                <p className={styles.ctx} data-testid="ward-pull-accepted-ended-form">
+                  {endedFormWords(recorded.endedForm, now, dayZero)}
+                </p>
+              ) : null}
+            </div>
+            {formMismatch ? (
+              <p role="alert" className={styles.warning} data-testid="ward-pull-accepted-form-mismatch">
+                {formMismatch} You can still pull the bed.
+              </p>
+            ) : null}
+            <ChoiceRows
+              label="Observation level"
+              name={`${formId}-observation`}
+              value={level}
+              options={OBSERVATION_LEVELS.map((choice) => ({ value: choice, label: observationLevelName(choice) }))}
+              source={levelSource}
+              disabled={journeyStarted}
+              testId="ward-pull-accepted-observation"
+              onChange={setLevel}
+            />
+            {level === "intermittent" ? (
+              <Field label="Check every">
+                <Select
+                  value={intervalMinutes}
+                  disabled={journeyStarted}
+                  onChange={(event) => setIntervalMinutes(event.target.value === "" ? "" : Number(event.target.value))}
+                  data-testid="ward-pull-accepted-interval"
+                >
+                  <option value="">Choose how often</option>
+                  {INTERMITTENT_INTERVAL_MINUTES.map((minutes) => (
+                    <option key={minutes} value={minutes}>
+                      {minutes} minutes
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            ) : null}
+          </section>
+        )}
+        {footSlot ? createPortal(foot, footSlot) : foot}
+      </form>
+    </>
   );
 }

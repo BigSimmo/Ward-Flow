@@ -1,5 +1,6 @@
 "use client";
 
+import { ACCEPTED_CONSTANT_OBS_LABEL } from "./ward-accepted-constant-obs";
 import type { MouseEvent } from "react";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import { BED_STATE_LABELS, type bedStates } from "@/components/ward-management/ward-bed-states";
@@ -160,8 +161,8 @@ export function WardAnswerCensus({
           discharges figure lives once, in Confirm your beds. */}
       <div className={styles.milieuList}>
         <div className={styles.milieuRow}>
-          <span className={styles.milieuLabel}>Constant observation</span>
-          <span className={styles.milieuValue}>{activeSpeciallingCount} active</span>
+          <span className={styles.milieuLabel}>{ACCEPTED_CONSTANT_OBS_LABEL}</span>
+          <span className={styles.milieuValue}>{activeSpeciallingCount}</span>
         </div>
       </div>
     </section>

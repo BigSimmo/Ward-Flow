@@ -46,7 +46,7 @@ export function WardEverySquares({
   after,
   testId = "ward-unit-beds",
 }: {
-  unit: Pick<Unit, "cohort" | "beds" | "lockedBeds">;
+  unit: Pick<Unit, "cohort" | "beds" | "lockedBeds" | "sexDesignation">;
   /** One square per bed, from `bedSquareFor`. */
   squares: readonly BedSquareState[];
   /** The page's held-up selector (today: any date; PR C moves it to "by tomorrow"). */

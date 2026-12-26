@@ -3,6 +3,7 @@ import { referralDraftMemory } from "./referral-draft-lifecycle";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { WardFlowEvent } from "../ward-flow-events";
 import type { Patient, Gender } from "../ward-patients";
+import { DOUBLE_RECORD_REFUSAL, doubleRecordKey, hasPossibleDoubleRecord } from "../ward-double-record";
 import type { RecordedSex } from "../ward-model-vocabulary";
 import type { PatientRegistrationScope } from "../ward-patient-registration";
 import { calendarDateOf, perthIsoDay, type Instant } from "../ward-clock";
@@ -377,6 +378,7 @@ export function useReferralPatientRegistration({
     setNewPatientPending(false);
     onSelect(added.id);
   }, [patients, completion, generation, onSelect, context, intentVersion]);
+  const doubleRecordWarned = useRef<string | null>(null);
   function addNewPatient(event: React.FormEvent) {
     event.preventDefault();
     if (pendingNewPatient.current) return;
@@ -426,6 +428,7 @@ export function useReferralPatientRegistration({
       } else {
         pendingNewPatient.current = null;
         setNewPatientPending(false);
+        if (outcome?.message?.includes(DOUBLE_RECORD_REFUSAL)) doubleRecordWarned.current = doubleRecordKey(patient);
         setNewPatientError(
           outcome?.message
             ? outcome.status === "refused"
@@ -445,6 +448,10 @@ export function useReferralPatientRegistration({
         familyName,
         umrn,
         dateOfBirth: patient.dateOfBirth,
+        // Q28c: only when this person was shown the match, by the form or by the engine.
+        ...(hasPossibleDoubleRecord(patients, patient) || doubleRecordWarned.current === doubleRecordKey(patient)
+          ? { doubleRecordChecked: true as const }
+          : {}),
         ...(dayZero ? { demoToday: perthIsoDay(calendarDateOf(now, dayZero)) } : {}),
         ...(patient.gender ? { gender: patient.gender } : {}),
         ...(patient.sex ? { sex: patient.sex } : {}),

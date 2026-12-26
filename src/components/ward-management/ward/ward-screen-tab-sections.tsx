@@ -35,6 +35,7 @@ type WardScreenTabSectionsProps = {
   morningRollupTimeLabel: string;
   rollupConfirmation: { confirmedAt: number; confirmedByRole: string; expectedDischarges: number };
   releasesCountedToday: BedRelease[];
+  dischargesDueToday: number;
   handleConfirmMorningRollup: () => void;
   intakeDecisions: (IntakeDecision & { id: `WF-${string}` })[];
   departureDecisions: (DepartureDecision & { badge: "Ready" | "Blocked" })[];
@@ -95,6 +96,7 @@ export function WardScreenTabSections({
   morningRollupTimeLabel,
   rollupConfirmation,
   releasesCountedToday,
+  dischargesDueToday,
   handleConfirmMorningRollup,
   intakeDecisions,
   departureDecisions,
@@ -159,7 +161,7 @@ export function WardScreenTabSections({
           rollupConfirmedAtLabel={
             rollupConfirmation ? formatInstantWithDay(rollupConfirmation.confirmedAt, now) : undefined
           }
-          plannedDischarges={rollupConfirmation?.expectedDischarges ?? releasesCountedToday.length}
+          plannedDischarges={rollupConfirmation?.expectedDischarges ?? dischargesDueToday}
           onConfirmRollup={handleConfirmMorningRollup}
           staffingFact={`${capacity.available} ready now · last bed count ${formatInstantWithDay(
             unit.allocatable.confirmedAt,
@@ -334,6 +336,7 @@ export function WardScreenTabSections({
           selectedPod={selectedPod}
           setSelectedPod={setSelectedPod}
           isMixed={isMixed}
+          onOpenDecisions={() => setActiveTab("return")}
         />
       </section>
     </>

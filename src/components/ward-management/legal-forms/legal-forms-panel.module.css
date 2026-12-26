@@ -173,13 +173,9 @@
 
 /* Gap list item 1: the optional typed receipt time sits beside its button. */
 .receivedControls {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.receivedTime {
-  width: 76px;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
 }
 
 /* H13: the once-only extension mark. A warning line in words, never a block or a side stripe. */

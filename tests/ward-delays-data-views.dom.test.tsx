@@ -2,7 +2,12 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { DelaysScreen } from "@/components/ward-management/delays/delays-screen";
-import { delayGroups, legalDeadlineMinutes, ownerOf } from "@/components/ward-management/delays/delays-derivations";
+import {
+  delayGroups,
+  legalDeadlineMinutes,
+  ownerOf,
+  SEVERE_CAUSES,
+} from "@/components/ward-management/delays/delays-derivations";
 import {
   OVER_8H,
   boardRows,
@@ -351,9 +356,11 @@ describe("the Delays board's data views", () => {
 
   it("opening a person the filters hide shows everyone first, so their row is there", () => {
     renderDelays();
-    // Longest quiet lists the seven quietest not already in "Waiting on you" (device audit, 11 Oct
+    // Longest quiet lists the seven quietest not already in "Waiting on you" or pinned under "Needs attention" (device audit, 11 Oct
     // 2026); take the first of them a locked-bed filter hides.
-    const topQuiet = ROWS.filter((row) => row.silent && row.cause !== "awaiting_coordinator")
+    const topQuiet = ROWS.filter(
+      (row) => row.silent && row.cause !== "awaiting_coordinator" && !SEVERE_CAUSES.includes(row.cause),
+    )
       .sort((a, b) => b.quiet - a.quiet)
       .slice(0, 7);
     const target = topQuiet.find((row) => !row.locked);

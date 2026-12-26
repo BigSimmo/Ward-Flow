@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { WardBedsMatrix, type BedItem } from "@/components/ward-management/ward/ward-beds-matrix";
 import { WardDischargesMatrix } from "@/components/ward-management/ward/ward-discharges-matrix";
@@ -60,7 +60,10 @@ describe("ward matrices only state recorded clinical facts", () => {
     expect(view.container.textContent).not.toMatch(/Rowan Ross|14 Days Overdue|UM100032/);
     expect(screen.queryByRole("button", { name: "Escalate to State NDIS Lead" })).not.toBeInTheDocument();
   });
-  it("lists a confirmed discharge as due out only once its date has arrived", () => {
+  // Clinical sitting 26 Dec 2026, Q28a: the list is on Decisions only, so this page keeps no second copy.
+  // "Due out only once its date has arrived" is held in ward-time-audit-w1-board-days.test.ts.
+  it("keeps Before handover as one link to Decisions, never a second discharge list", () => {
+    const onOpenDecisions = vi.fn();
     const occupied = (bedNumber: number, extra: Partial<BedItem>): BedItem => ({
       bedNumber,
       bedLabel: String(bedNumber),
@@ -81,11 +84,13 @@ describe("ward matrices only state recorded clinical facts", () => {
         selectedPod="all"
         setSelectedPod={vi.fn()}
         isMixed={true}
+        onOpenDecisions={onOpenDecisions}
       />,
     );
-    const shift = screen.getByRole("region", { name: "Shift actions and alerts" });
-    expect(shift.textContent).toContain("Confirmed out today, still here.");
-    expect(shift.textContent).not.toContain("Confirmed discharge, still here.");
-    expect(within(shift).getAllByRole("button", { name: /Discharge due/ })[0]).toHaveTextContent("1");
+    const shift = screen.getByRole("region", { name: "Before handover" });
+    expect(shift.textContent).not.toMatch(/still here/);
+    expect(within(shift).getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(within(shift).getByRole("button", { name: "Open Decisions" }));
+    expect(onOpenDecisions).toHaveBeenCalledTimes(1);
   });
 });

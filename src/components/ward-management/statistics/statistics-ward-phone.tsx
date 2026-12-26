@@ -13,7 +13,14 @@ import { BED_MAP_LABELS, type BedMap } from "./statistics-bed-map";
 import { PhoneBody, PhoneList, phoneBodyStyles as phone } from "./statistics-phone-parts";
 import { dateOf, isDueWithinDays, isPastDate } from "./statistics-dates";
 import { PeopleNotListed } from "./statistics-small-numbers";
-import { BED_LEGEND, StayKey, bandIndexOf, bedColumns } from "./statistics-ward-compact-bed-map";
+import {
+  BED_LEGEND,
+  LeaveKeyItem,
+  LeaveMark,
+  StayKey,
+  bandIndexOf,
+  bedColumns,
+} from "./statistics-ward-compact-bed-map";
 import compact from "./statistics-ward-compact.module.css";
 import beds from "./statistics-ward-phone-beds.module.css";
 import { HELD_UP_ANY_DATE_LABEL } from "@/components/ward-management/ward-held-up";
@@ -201,7 +208,9 @@ function BedStrip({ unit, map, countsOnly }: { unit: Unit; map: BedMap; countsOn
               data-stay-band={stay === null ? undefined : bandIndexOf(stay)}
               title={label}
               aria-label={label}
-            />
+            >
+              {cell.kind === "leave" ? <LeaveMark small /> : null}
+            </li>
           );
         })}
       </ul>
@@ -213,6 +222,7 @@ function BedStrip({ unit, map, countsOnly }: { unit: Unit; map: BedMap; countsOn
             <b>{entry.kinds.reduce((sum, kind) => sum + map.counts[kind], 0)}</b>
           </li>
         ))}
+        <LeaveKeyItem count={map.counts.leave} />
       </ul>
       {countsOnly ? null : <StayKey />}
     </div>
@@ -238,7 +248,11 @@ function WardDeskBedGrid({ unit, map, countsOnly }: { unit: Unit; map: BedMap; c
             stay === null
               ? BED_MAP_LABELS[cell.kind]
               : `${BED_MAP_LABELS[cell.kind]}, ${stay} ${stay === 1 ? "day" : "days"}`;
-          return <li key={index} className={beds.bed} data-kind={cell.kind} title={label} aria-label={label} />;
+          return (
+            <li key={index} className={beds.bed} data-kind={cell.kind} title={label} aria-label={label}>
+              {cell.kind === "leave" ? <LeaveMark small /> : null}
+            </li>
+          );
         })}
       </ul>
       <ul className={beds.legend} aria-label="Beds by state">
@@ -249,6 +263,7 @@ function WardDeskBedGrid({ unit, map, countsOnly }: { unit: Unit; map: BedMap; c
             <b>{entry.kinds.reduce((sum, kind) => sum + map.counts[kind], 0)}</b>
           </li>
         ))}
+        <LeaveKeyItem count={map.counts.leave} />
       </ul>
     </div>
   );

@@ -4,7 +4,7 @@ import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
-import { Card, CardHead, Count, SrOnly, StatusGlyph, type WfTone } from "@/components/wf";
+import { Badge, Card, CardHead, Count, SrOnly, StatusGlyph, type WfTone } from "@/components/wf";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { edHref } from "@/components/ward-management/shell/ward-facade";
 import { forecastEdName, useForecastModel } from "@/components/ward-management/forecast/use-forecast-model";
@@ -39,12 +39,15 @@ export function PlannedList({
   rows,
   title = "Planned",
   tabbed = false,
+  statewide = false,
 }: {
   now: Instant;
   rows: readonly PlannedRow[];
   title?: string;
   /** On the phone's Later today tab the tab already names the card, so its head is visually hidden. */
   tabbed?: boolean;
+  /** DA-038: a service is chosen on Home and this list still covers every service. */
+  statewide?: boolean;
 }) {
   const until = shiftEndInstant(now);
   const untilText = formatInstantWithDay(until, now);
@@ -70,7 +73,17 @@ export function PlannedList({
       className={tabbed ? `${styles.card} ${styles.tabbed}` : styles.card}
     >
       {/* Audit two #50 (P7): title only; the group asides keep the times. */}
-      <CardHead id="home-planned-title" title={title} />
+      <CardHead
+        id="home-planned-title"
+        title={title}
+        meta={statewide ? <Badge size="sm">Statewide</Badge> : undefined}
+      />
+      {/* The tab hides the head on a phone, so the tag has its own line there. */}
+      {tabbed && statewide ? (
+        <p className={styles.sub}>
+          <Badge size="sm">Statewide</Badge>
+        </p>
+      ) : null}
       {past.length > 0 ? (
         <AgendaGroup id="past" label="Past planned time" tone="warning" aside="not done yet" rows={past} now={now} />
       ) : null}
@@ -212,12 +225,23 @@ function AgendaRun({ run, now }: { run: readonly PlannedRow[]; now: Instant }) {
               <span className={styles.where}>
                 <SpelledCodes text={row.where} />
               </span>
+              <PlannedWarning row={row} />
             </p>
           </li>
         ))}
       </ol>
     </li>
   );
+}
+
+/** REG-62 (clinical sitting 26 Dec 2026): the booked ward has no bed ready and none due out in time. */
+function PlannedWarning({ row }: { row: PlannedRow }) {
+  return row.warning ? (
+    <>
+      {" "}
+      · <StatusGlyph tone="warning" size={10} /> {row.warning}
+    </>
+  ) : null;
 }
 
 function AgendaRow({ row, now }: { row: PlannedRow; now: Instant }) {
@@ -244,6 +268,7 @@ function AgendaRow({ row, now }: { row: PlannedRow; now: Instant }) {
           <span className={styles.where}>
             <SpelledCodes text={row.where} />
           </span>
+          <PlannedWarning row={row} />
         </p>
       </div>
     </li>

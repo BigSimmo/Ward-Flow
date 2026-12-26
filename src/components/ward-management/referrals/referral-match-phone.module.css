@@ -212,6 +212,11 @@
 
 /* Decline keeps its full label; the main button takes the rest and wraps to two lines in a narrow
    pane rather than cutting the ward name. */
+/* REG-110: "Legal status not recorded" takes its own line above the two answers. */
+.foot:has(> [data-foot-note]) {
+  flex-wrap: wrap;
+}
+
 .foot > :first-child {
   flex: none;
 }

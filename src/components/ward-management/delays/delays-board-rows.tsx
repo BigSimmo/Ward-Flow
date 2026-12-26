@@ -252,7 +252,7 @@ export function RowTimeline({ row, units, now }: { row: BoardRow; units: Unit[];
   const total = Math.max(1, due === undefined ? row.waited : capped ? row.waited * 1.32 : row.waited + due);
   const at = (minutes: number) => Math.min(100, (minutes / total) * 100);
   const nowP = at(row.waited);
-  const lastP = at(row.waited - row.quiet);
+  const lastP = at(Math.max(0, row.waited - row.quiet));
   const dueP = due === undefined ? null : capped ? 100 : at(row.waited + due);
   const opened = row.movement.openedAt;
   const labels: { p: number; time: string; text: string; tone?: WfTone }[] = keep.map((event) => ({

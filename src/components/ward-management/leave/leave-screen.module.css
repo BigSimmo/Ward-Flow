@@ -69,6 +69,12 @@
 }
 
 /* R-BEDS-7: the signed 24-hour prompt reads amber, not red; red stays for overdue or absent. */
+.headActions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wf-s-2);
+}
+
 .openWarning {
   display: block;
   font-size: var(--wf-fs-12);

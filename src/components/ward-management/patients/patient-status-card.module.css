@@ -96,7 +96,8 @@
   container-type: inline-size;
 }
 
-.cells[data-count="2"] {
+.cells[data-count="2"],
+.cells[data-count="4"] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -311,11 +312,21 @@
   align-self: end;
 }
 
+/* R2-13-09: four tiles sit two by two, so the second row is ruled off and its first starts flush. */
+.cells[data-count="4"] > .cell:nth-child(3) {
+  border-left: 0;
+}
+
+.cells[data-count="4"] > .cell:nth-child(n + 3) {
+  border-top: 1px solid var(--wf-line);
+}
+
 /* Device sweep R3-02: the same breakpoint as useIsPhone (48rem), so the phone rows never sit three
    abreast at 761-768px with their actions over the labels. */
 @media (max-width: 46.4375rem) {
   .cells,
-  .cells[data-count="2"] {
+  .cells[data-count="2"],
+  .cells[data-count="4"] {
     grid-template-columns: minmax(0, 1fr);
   }
 

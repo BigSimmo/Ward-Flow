@@ -30,6 +30,12 @@ import { isOpen } from "@/components/ward-management/ward-derivations";
 import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
 import { readyBedsNow, totalReadyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { wardBedsInUse } from "@/components/ward-management/ward-occupancy";
+import {
+  acceptedInEdAt,
+  acceptedNotPulled,
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import type { EmergencyDepartment, Unit } from "@/components/ward-management/ward-model";
 import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
 import { allWardStatistics, wardStatistics, type WardStatistics } from "@/components/ward-management/ward-statistics";
@@ -155,7 +161,9 @@ function OperationalCompareScreen({
   const openMovements = movements.filter(isOpen);
   // Audit 6 (Josh, 20 Oct 2026): every open journey, in transit included, so it is "Still open",
   // not "Waiting for a bed"; "Waiting in ED" is the shared `waitingInEds` figure on Statistics.
-  const stillOpenCount = openMovements.length;
+  // Clinical sitting 26 Dec 2026, Q14: with the people accepted and no bed pulled, as Movements counts them.
+  const acceptedPulls = acceptedReferralsAwaitingPull(referrals, liveUnits, movements);
+  const stillOpenCount = openMovements.length + acceptedNotPulled(acceptedPulls).length;
   const urgentCount = openMovements.filter((m) => m.flaggedUrgent).length;
   const unplacedCount = openMovements.filter((m) => m.acceptedUnitId === undefined).length;
 
@@ -176,7 +184,11 @@ function OperationalCompareScreen({
     const figures = edWaitFigures(movements, department.id, now);
     return {
       department: { id: department.id, name: department.name, siteCode: department.siteCode },
-      row: { onTheList: figures.onTheList, urgent: figures.urgent, unplaced: figures.unplaced },
+      row: {
+        onTheList: figures.onTheList + acceptedInEdAt(acceptedNotPulledInEd(acceptedPulls), department.siteCode),
+        urgent: figures.urgent,
+        unplaced: figures.unplaced,
+      },
       longestMinutes: figures.longestWait?.waitMinutes ?? 0,
     };
   });

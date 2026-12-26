@@ -208,14 +208,21 @@ describe("the bed meeting TV view", () => {
     // field the sheet dialog reads), never the by-tomorrow total, so the two screens agree.
     expect(heroFigure("bed-meeting-tv-discharges")).toBe(String(freeingToday));
     expect(screen.getByRole("columnheader", { name: "Due by tomorrow" })).toBeInTheDocument();
-    expect(heroFigure("bed-meeting-tv-delays")).toBe(String(sheet.delays.total));
+    // Clinical sitting 26 Dec 2026, Q14: open movements also count people accepted with no bed pulled.
+    expect(heroFigure("bed-meeting-tv-delays")).toBe(String(sheet.openMovements.total));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Bed meeting · All services");
     // The state screen reads in handover order: waiting, beds, discharges, movements; the longest
     // wait sits on the act row's right.
     const labels = Array.from(
       screen.getByRole("group", { name: "Figures" }).querySelectorAll("[data-wf-hero-figure]"),
     ).map((item) => item.querySelector("span")?.textContent);
-    expect(labels).toEqual(["waiting in ED", "beds ready", "expected to leave today", "open movements"]);
+    expect(labels).toEqual([
+      "waiting in ED",
+      "beds ready",
+      "expected to leave today",
+      // Q14: and says how many of them are accepted with no bed pulled.
+      `open movements Includes ${sheet.openMovements.acceptedNotPulled} accepted, bed not pulled`,
+    ]);
     const longest = sheet.ed.longestWaits.find((person) => person.waitMinutes !== null);
     if (!longest?.waitMinutes) throw new Error("expected someone waiting with an ED arrival recorded");
     expect(screen.getByTestId("bed-meeting-tv-longest")).toHaveTextContent(

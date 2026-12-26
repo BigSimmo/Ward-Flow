@@ -1047,7 +1047,12 @@ const WARD_FLOW_TERMS: readonly GlossaryTerm[] = [
     term: "Access target",
     meaning: "An ED performance target set in Settings, counted from when the patient's wait began.",
   },
-  { term: "Fit to travel", meaning: "The ED doctor's recorded medical clearance. It is needed before transport." },
+  {
+    // RR-07 (sitting, 26 Dec 2026): D-187 item 10 and D-211.
+    term: "Fit to travel",
+    meaning:
+      "The ED doctor's recorded medical clearance. With none recorded, BedChart asks for a reason. Only Not medically cleared stops the move.",
+  },
   {
     // The full road-distance caveat (ward-reference-distances.ts). The shortlist shows a short line
     // and links here (Josh, 3 Nov 2026). A test keeps the two in step.

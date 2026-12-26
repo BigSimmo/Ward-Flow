@@ -3,6 +3,8 @@
 // that file under the line cap; ward-board.tsx re-exports movementForBoardArrival and
 // boardArrivalAllowed.
 import { dischargeDateSlipDays } from "@/components/ward-management/ward-discharge-date-trail";
+import { restrictivePracticeInUse } from "@/components/ward-management/restrictive-practice/seclusion-in-use";
+import { leaveReturnPassed } from "@/components/ward-management/ward-model-leave";
 import {
   admissionsForUnit,
   bedIsOccupied,
@@ -53,6 +55,10 @@ export type Tile =
       awayAtEd: boolean;
       /** D-115 item 4: the person is absent without leave, shown in red on the tile (D-38). */
       absentWithoutLeave?: boolean;
+      /** MR-05 (D-493 item 1): past the typed return or check-by time, with no return or absence recorded. */
+      notBackFromLeave?: boolean;
+      /** Clinical sitting 26 Dec 2026, Q8: "Seclusion" or "Restraint" while recorded as in use. */
+      inUse?: "Seclusion" | "Restraint";
       who?: string;
     }
   | {
@@ -192,6 +198,9 @@ export function buildTiles(
   const absentIds = new Set(
     (extras.leaveBeds ?? []).filter((bed) => bed.absentWithoutLeave).map((bed) => bed.admissionId),
   );
+  const lateIds = new Set(
+    (extras.leaveBeds ?? []).filter((bed) => leaveReturnPassed(bed, now)).map((bed) => bed.admissionId),
+  );
 
   const tiles: Tile[] = occupants.map((admission) => {
     const days = daysInBed(admission, now);
@@ -199,6 +208,7 @@ export function buildTiles(
     // stay has not started. Never an empty tile, and never a zero-day stay.
     if (days === null) return { kind: "waiting", key: admission.id };
     const band = stayBand(admission, now);
+    const inUse = restrictivePracticeInUse(unit.restrictivePractice, admission.id)?.what;
     return {
       kind: "occupied",
       key: admission.id,
@@ -208,6 +218,8 @@ export function buildTiles(
       pastDate: isPastExpectedDischarge(admission, now),
       awayAtEd: admission.awayAtEmergencyDepartmentSince !== null,
       ...(absentIds.has(admission.id) ? { absentWithoutLeave: true } : {}),
+      ...(lateIds.has(admission.id) ? { notBackFromLeave: true } : {}),
+      ...(inUse ? { inUse } : {}),
     };
   });
 

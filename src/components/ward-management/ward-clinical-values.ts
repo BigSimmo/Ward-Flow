@@ -112,6 +112,19 @@ const SIGNED_BY_JOSH_4_DEC = { status: "signed", signedBy: "Josh (product owner)
 /** Josh ruled bed pressure amber from 95% full on 13 Dec 2026 (D-438, MIND-11). */
 const SIGNED_BY_JOSH_13_DEC = { status: "signed", signedBy: "Josh (product owner)", signedOn: "2026-12-13" } as const;
 
+/** Josh signed the two transport timings "as is" at the clinical sitting on 26 Dec 2026 (Q29f). */
+const SIGNED_BY_JOSH_26_DEC_TRANSPORT = {
+  status: "signed",
+  signedBy: "Josh (product owner)",
+  signedOn: "2026-12-26",
+} as const;
+
+/**
+ * Clinical sitting, 26 Dec 2026, Q29a, b, e, g, h and i ("Sign as is"): the last placeholders he signed
+ * for the prototype. The 90 day access grant is prototype only and must be reviewed before real data.
+ */
+const SIGNED_BY_JOSH_26_DEC = { status: "signed", signedBy: "Josh (product owner)", signedOn: "2026-12-26" } as const;
+
 /** Josh ruled the 48 hour no-expected-date prompt on 1 Dec 2026 (D-339 item 4). */
 const SIGNED_BY_JOSH_1_DEC = { status: "signed", signedBy: "Josh (product owner)", signedOn: "2026-12-01" } as const;
 
@@ -359,15 +372,14 @@ export const CLINICAL_VALUES = {
     unit: "minutes",
   },
   quotedEtaReview: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_26_DEC_TRANSPORT,
     name: "Quoted transport ETA prompts a provider check after",
     group: "Alerts and holds",
     value: 90,
     unit: "minutes",
   },
   bookingEstimatePassed: {
-    // Synthetic: Josh approved the 10 minutes in chat on 27 Oct 2026 (P068); nobody has signed it.
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_26_DEC_TRANSPORT,
     name: "Transport booking estimate raised in Alerts once passed by",
     group: "Alerts and holds",
     value: 10,
@@ -389,25 +401,16 @@ export const CLINICAL_VALUES = {
     unit: "minutes",
   },
   redRowSnoozeCap: {
-    // Added to the register 9 Nov 2026 (D-106); no clinical decision yet.
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_26_DEC,
     name: "A red (act now) alert or task can be snoozed for at most",
     group: "Alerts and holds",
     value: 1 * MINUTES_PER_HOUR,
     unit: "minutes",
   },
-  supportNotificationLookback: {
-    // Added to the register 9 Nov 2026 (D-106); no clinical decision yet.
-    status: "synthetic",
-    name: "Carer, PSP and MHAS notification task stays listed, after an involuntary admission, transfer or discharge, for",
-    group: "Alerts and holds",
-    value: 72 * MINUTES_PER_HOUR,
-    unit: "minutes",
-  },
   // D-122 (Josh, 10 Nov 2026): the register lists every value that flags or escalates, so the three
   // forecast alert rules and the rail's handover prompt join it with the figures they already ran on.
   forecastShortAlert: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_26_DEC,
     name: "Alert raised when a bed type is expected to be this many beds short tomorrow",
     group: "Alerts and holds",
     value: 3,
@@ -415,7 +418,7 @@ export const CLINICAL_VALUES = {
     adjustable: true,
   },
   forecastEdRiskLead: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_26_DEC,
     name: "Alert raised when someone in ED is expected to pass the access target within",
     group: "Alerts and holds",
     value: 12 * MINUTES_PER_HOUR,
@@ -423,7 +426,7 @@ export const CLINICAL_VALUES = {
     adjustable: true,
   },
   forecastWorseAlert: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_26_DEC,
     name: "Alert raised when tomorrow's expected free beds dropped since the last look by",
     group: "Alerts and holds",
     value: 2,
@@ -431,7 +434,7 @@ export const CLINICAL_VALUES = {
     adjustable: true,
   },
   handoverDuePrompt: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_26_DEC,
     name: "Rail shows Handover Due once the shift has this long or less to run",
     group: "Alerts and holds",
     value: 15,
@@ -554,7 +557,7 @@ export const CLINICAL_VALUES = {
   },
   oldLeavePaper: {
     // Added to the register 9 Nov 2026 (D-106); no clinical decision yet. Warned, never refused.
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_26_DEC,
     name: "Leave paper warned as possibly not current once written more than",
     group: "Discharge, leave and absence",
     value: 3,
@@ -734,8 +737,7 @@ export const CLINICAL_VALUES = {
     unit: "days",
   },
   accessGrantDefault: {
-    // Added to the register 9 Nov 2026 (D-106); no clinical decision yet.
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_26_DEC,
     name: "A request for access answered with Give grants the role for",
     group: "Access and privacy",
     value: 90,
@@ -805,42 +807,42 @@ export const CLINICAL_VALUES = {
   // They were typed in the triage files; D-186 lists them here
   // unchanged, synthetic until Josh signs them. Nothing flags or escalates from them.
   triageFollowUpSoon: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_26_DEC,
     name: "Triage follow-up choice: contact within",
     group: "Triage urgency",
     value: 24,
     unit: "hours",
   },
   triageFollowUpHint: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_26_DEC,
     name: "Triage follow-up choice, and the window the hint suggests: contact within",
     group: "Triage urgency",
     value: 72,
     unit: "hours",
   },
   triageFollowUpWeek: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_26_DEC,
     name: "Triage follow-up choice: contact within (longest)",
     group: "Triage urgency",
     value: 7,
     unit: "days",
   },
   triageReviewRiskSoon: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_26_DEC,
     name: "Triage review risk by choice",
     group: "Triage urgency",
     value: 24,
     unit: "hours",
   },
   triageReviewRiskMid: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_26_DEC,
     name: "Triage review risk by choice (middle)",
     group: "Triage urgency",
     value: 72,
     unit: "hours",
   },
   triageReviewRiskWeek: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_26_DEC,
     name: "Triage review risk by choice (longest)",
     group: "Triage urgency",
     value: 7,
@@ -912,6 +914,84 @@ export const CLINICAL_VALUES = {
     group: "Age bands",
     value: 24,
     unit: "years",
+  },
+  // RR-27 (clinical sitting, 26 Dec 2026, Q29j): limits screens already ran on, listed unsigned.
+  tierDueSoonLead: {
+    status: "synthetic",
+    name: "Tier wait shown as due soon this long before it is overdue, or at halfway for a shorter window",
+    group: "Referral tiers",
+    value: 1 * MINUTES_PER_HOUR,
+    unit: "minutes",
+  },
+  communityFirstContactTierOne: {
+    status: "synthetic",
+    name: "Community referral recorded as Tier 1 when first contact is wanted within",
+    group: "Referral tiers",
+    value: 24,
+    unit: "hours",
+  },
+  communityFirstContactTierTwo: {
+    status: "synthetic",
+    name: "Community referral recorded as Tier 2 when first contact is wanted within",
+    group: "Referral tiers",
+    value: 72,
+    unit: "hours",
+  },
+  communityFirstContactTierThree: {
+    status: "synthetic",
+    name: "Community referral recorded as Tier 3 when first contact is wanted within",
+    group: "Referral tiers",
+    value: 7,
+    unit: "days",
+  },
+  bedHoldAtRisk: {
+    status: "synthetic",
+    name: "Bed pull marked amber this long before it expires, following the urgent warning in Settings",
+    group: "Alerts and holds",
+    value: 1 * MINUTES_PER_HOUR,
+    unit: "minutes",
+  },
+  dischargeDateMoves: {
+    status: "synthetic",
+    name: "Discharge date marked for consultant review once moved this many times",
+    group: "Discharge, leave and absence",
+    value: 2,
+    unit: "count",
+  },
+  stayBandFirst: {
+    status: "synthetic",
+    name: "Length of stay bands: the first band is under",
+    group: "Discharge, leave and absence",
+    value: 14,
+    unit: "days",
+  },
+  stayBandSecond: {
+    status: "synthetic",
+    name: "Length of stay bands: the second band is up to",
+    group: "Discharge, leave and absence",
+    value: 30,
+    unit: "days",
+  },
+  stayBandThird: {
+    status: "synthetic",
+    name: "Length of stay bands: the third band is up to",
+    group: "Discharge, leave and absence",
+    value: 90,
+    unit: "days",
+  },
+  notSeenPrompt: {
+    status: "synthetic",
+    name: "Community client marked as not seen after",
+    group: "Patient flags",
+    value: 28,
+    unit: "days",
+  },
+  recentDischargeRisk: {
+    status: "synthetic",
+    name: "Triage risk choice: a discharge counts as recent within",
+    group: "Patient flags",
+    value: 28,
+    unit: "days",
   },
 } satisfies Record<string, ClinicalValueEntry>;
 

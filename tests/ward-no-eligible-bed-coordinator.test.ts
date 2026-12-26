@@ -52,14 +52,15 @@ describe("no eligible bed (clinical owner ruling 14 Oct 2026)", () => {
       (item) => item.id === `${INBOX_CATEGORIES.no_eligible_bed.idPrefix}${movement.id}`,
     );
 
-  it("notifies the bed coordinator with an act-now inbox row for each one with no ward left to refer to", () => {
+  // Clinical sitting 26 Dec 2026, Q15: a long wait or no bed is amber and waiting, never act now.
+  it("notifies the bed coordinator with a waiting inbox row for each one with no ward left to refer to", () => {
     const rowed = nowhere.filter((movement) => !stillReferable(movement));
     expect(rowed.length).toBeGreaterThan(0);
     for (const movement of rowed) {
       const row = noBedRowFor(movement);
       expect(row, movement.id).toBeDefined();
       expect(row?.owner).toBe("Bed coordinator");
-      expect(row?.tone).toBe("danger");
+      expect(row?.tone).toBe("warning");
       // Audit 1, Josh 20 Oct (SS-3): nothing is sent, so the row never claims a notification.
       expect(row?.title).toBe("No eligible bed: shown to the bed coordinator");
     }
@@ -120,7 +121,7 @@ describe("no eligible bed (clinical owner ruling 14 Oct 2026)", () => {
 
     it("files the network row under waiting and lets the coordinator acknowledge it (D-333 item 1)", () => {
       expect(inboxItemIsActNow(ALL_WARDS_FULL_INBOX_ID)).toBe(false);
-      expect(inboxItemIsActNow(rowId)).toBe(true);
+      expect(inboxItemIsActNow(rowId)).toBe(false);
       const state = seedWardFlowState();
       const onList = { ...state, movements: [waiting] };
       expect(waiting.acceptedUnitId).toBeUndefined();

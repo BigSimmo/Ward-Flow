@@ -48,6 +48,7 @@ import Link from "next/link";
 import { WardStepDownRequest } from "@/components/ward-management/referrals/step-down-request";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
+import { DischargeDateForecastNote } from "@/components/ward-management/discharge-date-forecast-note";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { usePermitFor } from "@/components/ward-management/shell/use-permit";
 import type { Change } from "@/components/ward-management/ward-permit";
@@ -453,6 +454,7 @@ export function WardBoardDetailPanel({
                         setDateEdit(null);
                       }}
                     >
+                      <DischargeDateForecastNote />
                       <Field label="Discharge day">
                         <Select
                           aria-label="Discharge day"

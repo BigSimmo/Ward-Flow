@@ -176,8 +176,8 @@ export function Fact({ fact, empty = "" }: { fact: ClinicalFact | null; empty?: 
   );
 }
 
-function Risks({ risks }: { risks: string[] }) {
-  if (risks.length === 0) return <span className={styles.quiet}>None recorded</span>;
+function Risks({ risks, none }: { risks: string[]; none: string }) {
+  if (risks.length === 0) return <span className={styles.quiet}>{none}</span>;
   return (
     <span className={styles.risks}>
       {risks.map((risk) => (
@@ -285,7 +285,7 @@ export function WardClinicalTvView({ rows, footer }: { rows: WardClinicalRow[]; 
                     <Fact fact={row.obs} />
                   </td>
                   <td>
-                    <Risks risks={row.risks} />
+                    <Risks risks={row.risks} none={row.noRisks} />
                   </td>
                   <td>
                     <Fact fact={row.legal} empty="Not recorded" />
@@ -457,11 +457,9 @@ export function EdClinicalTvView({
         </td>
         <td>
           <Fact fact={row.obs} />
-          {row.risks.length > 0 ? (
-            <span className={styles.plan}>
-              <Risks risks={row.risks} />
-            </span>
-          ) : null}
+          <span className={styles.plan}>
+            <Risks risks={row.risks} none={row.noRisks} />
+          </span>
         </td>
         <td>
           {row.checks.map((check) => (

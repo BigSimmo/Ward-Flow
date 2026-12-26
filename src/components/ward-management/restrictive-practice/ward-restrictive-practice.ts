@@ -1,5 +1,6 @@
 import { MINUTES_PER_DAY, type Instant } from "../ward-clock";
 import { LATE_ENTRY_BOUNDARY_TOLERANCE_MINUTES } from "../ward-operational-defaults";
+import type { EntryCorrectionReason } from "../ward-clinical-reasons";
 import type { WardFlowRole } from "../ward-flow-roles";
 
 /**
@@ -72,6 +73,22 @@ export type RestrictivePracticeEpisode = {
   endRecordedAt?: Instant;
   /** Gap list item 9: the finished episode's follow-up tasks marked done. Absent means not yet. */
   followUp?: Partial<Record<RestrictivePracticeFollowUpTask, true>>;
+  /** The role label of whoever recorded the end. Absent before 26 Dec 2026. */
+  endRecordedBy?: string;
+  /** Clinical sitting 26 Dec 2026, Q11: each correction, oldest first, with what the entry said before. */
+  corrections?: RestrictivePracticeCorrection<{
+    practice: RestrictivePractice;
+    startedAt: Instant;
+    endedAt?: Instant;
+  }>[];
+};
+
+/** One correction of a seclusion, restraint or incident entry. Listed reason only, never typed text. */
+export type RestrictivePracticeCorrection<Previous> = {
+  at: Instant;
+  by: WardFlowRole;
+  reason: EntryCorrectionReason;
+  previous: Previous;
 };
 
 /**
@@ -97,6 +114,8 @@ export type WardIncident = {
   at: Instant;
   recordedAt: Instant;
   recordedBy: string;
+  /** Clinical sitting 26 Dec 2026, Q11: each correction, oldest first, with what the entry said before. */
+  corrections?: RestrictivePracticeCorrection<{ at: Instant; category: WardIncidentCategory }>[];
 };
 
 type SeclusionRoomRecord = {

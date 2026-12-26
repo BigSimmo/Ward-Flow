@@ -1,5 +1,6 @@
 "use client";
 
+import { RECORDED_END_TIME_PASSED_SHORT } from "@/components/ward-management/ward-legal-end-time";
 import { bedCountMarker, oldestBedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
@@ -178,7 +179,7 @@ export function standingFigures(
   const urgentWindow =
     thresholds.urgentMinutes % 60 === 0 ? `${thresholds.urgentMinutes / 60} h` : durMinutes(thresholds.urgentMinutes);
   const legalFigures: StandingFigure[] = [
-    { key: "passed", label: "End time passed", value: String(legal.passed), flagged: legal.passed > 0 },
+    { key: "passed", label: RECORDED_END_TIME_PASSED_SHORT, value: String(legal.passed), flagged: legal.passed > 0 },
     {
       key: "within-hour",
       // The window the count above uses, so a changed urgent warning in Settings changes both.

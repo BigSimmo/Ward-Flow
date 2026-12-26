@@ -127,6 +127,8 @@ describe("planned admissions panel", () => {
     fireEvent.click(screen.getByTestId("ward-planned-book"));
     chooseRequired();
     fireEvent.change(screen.getByTestId("ward-planned-who"), { target: { value: "initials" } });
+    // RR-25 (clinical sitting 26 Dec 2026): the age group starts blank and must be chosen.
+    fireEvent.change(screen.getByTestId("ward-planned-age"), { target: { value: "Adult" } });
     fireEvent.change(screen.getByTestId("ward-planned-initials"), { target: { value: "cd" } });
     fireEvent.change(screen.getByTestId("ward-planned-unit"), { target: { value: "fsh-adult-secure" } });
     fireEvent.click(screen.getByTestId("ward-planned-submit"));
@@ -152,6 +154,7 @@ describe("planned admissions panel", () => {
     fireEvent.change(patient, { target: { value: patient.options[1]!.value } });
     expect(screen.getByTestId("ward-planned-record-gender")).toHaveTextContent(/patient record/);
     fireEvent.change(screen.getByTestId("ward-planned-who"), { target: { value: "initials" } });
+    fireEvent.change(screen.getByTestId("ward-planned-age"), { target: { value: "Adult" } });
     expect(screen.queryByTestId("ward-planned-record-gender")).toBeNull();
     fireEvent.change(screen.getByTestId("ward-planned-initials"), { target: { value: "cd" } });
     fireEvent.change(screen.getByTestId("ward-planned-sex"), { target: { value: "Male" } });
@@ -183,6 +186,7 @@ describe("planned admissions panel", () => {
     fireEvent.click(screen.getByTestId("ward-planned-book"));
     chooseRequired();
     fireEvent.change(screen.getByTestId("ward-planned-who"), { target: { value: "initials" } });
+    fireEvent.change(screen.getByTestId("ward-planned-age"), { target: { value: "Adult" } });
     fireEvent.change(screen.getByTestId("ward-planned-initials"), { target: { value: "Alice" } });
     // WF-07: Book stays disabled for over-long initials and names the real cause (no submit 422).
     expect(screen.getByTestId("ward-planned-submit")).toHaveAttribute("aria-disabled", "true");
@@ -238,6 +242,7 @@ describe("planned admissions panel", () => {
     fireEvent.click(screen.getByTestId("ward-planned-book"));
     chooseRequired();
     fireEvent.change(screen.getByTestId("ward-planned-who"), { target: { value: "initials" } });
+    fireEvent.change(screen.getByTestId("ward-planned-age"), { target: { value: "Adult" } });
     fireEvent.change(screen.getByTestId("ward-planned-initials"), { target: { value: "gh" } });
     fireEvent.change(screen.getByTestId("ward-planned-stay"), { target: { value: "abc" } });
     fireEvent.click(screen.getByTestId("ward-planned-submit"));
@@ -344,6 +349,7 @@ describe("WF-07 planned initials refusal", () => {
     renderPanel();
     fireEvent.click(screen.getByTestId("ward-planned-book"));
     fireEvent.change(screen.getByTestId("ward-planned-who"), { target: { value: "initials" } });
+    fireEvent.change(screen.getByTestId("ward-planned-age"), { target: { value: "Adult" } });
     fireEvent.change(screen.getByTestId("ward-planned-initials"), { target: { value: "ABCD" } });
     expect(screen.getByTestId("ward-planned-submit")).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText(/at most three/i)).toBeVisible();
@@ -358,6 +364,7 @@ describe("planned admissions: the newest refusal shows (CodeRabbit on PR #1471)"
     fireEvent.click(screen.getByTestId("ward-planned-book"));
     chooseRequired();
     fireEvent.change(screen.getByTestId("ward-planned-who"), { target: { value: "initials" } });
+    fireEvent.change(screen.getByTestId("ward-planned-age"), { target: { value: "Adult" } });
     fireEvent.change(screen.getByTestId("ward-planned-initials"), { target: { value: "gh" } });
     fireEvent.change(screen.getByTestId("ward-planned-day"), { target: { value: "0" } });
     fireEvent.change(screen.getByTestId("ward-planned-time"), { target: { value: "00:01" } });

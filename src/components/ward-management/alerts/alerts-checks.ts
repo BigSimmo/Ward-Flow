@@ -8,7 +8,9 @@ import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 
-import { alertKindOf, type AlertKind } from "./alerts-model";
+import { RECORDED_END_TIME_PASSED_SHORT } from "@/components/ward-management/ward-legal-end-time";
+
+import { alertKindOf, isFormEndingRow, type AlertKind } from "./alerts-model";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 export function alertChecks({
@@ -25,6 +27,8 @@ export function alertChecks({
   now: Instant;
 }) {
   const countKind = (kind: AlertKind) => allInbox.filter((item) => alertKindOf(item.id) === kind).length;
+  // Clinical sitting 26 Dec 2026, Q9: a form ending soon has its own rows, so this counts passed ones only.
+  const endPassed = allInbox.filter((item) => alertKindOf(item.id) === "legal" && !isFormEndingRow(item.id)).length;
   // 1.1 (K1): the typed end still in force, from the one current legal position (none once recorded ended).
   const withDeadline = openMovements.filter((movement: Movement) => currentLegalDueAt(movement) !== undefined);
   const declineCandidates = openMovements.filter((movement: Movement) => refusalDeclines(movement).length > 0).length;
@@ -40,9 +44,9 @@ export function alertChecks({
     {
       key: "legal",
       kind: "legal",
-      label: "Legal form end time passed",
-      n: countKind("legal"),
-      scope: `Watches every movement carrying a recorded form end time. ${countKind("legal")} of ${withDeadline.length} with a written end time passed.`,
+      label: RECORDED_END_TIME_PASSED_SHORT,
+      n: endPassed,
+      scope: `Watches every movement carrying a recorded form end time. ${endPassed} of ${withDeadline.length} with a written end time passed.`,
     },
     {
       key: "declines",

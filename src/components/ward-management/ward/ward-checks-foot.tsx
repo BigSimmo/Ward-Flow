@@ -15,12 +15,17 @@ import {
 import { BED_RELEASE_BLOCKED_FIGURE_LABEL } from "@/components/ward-management/ward-derivations";
 import { SAMPLE_OBSERVATION_MIX_LABEL } from "@/components/ward-management/ward-sample-choices";
 import type { Unit } from "@/components/ward-management/ward-model";
+import { ACCEPTED_CONSTANT_OBS_LABEL } from "./ward-accepted-constant-obs";
 import styles from "./ward-checks-foot.module.css";
 
 type Row = { id: string; label: string; value: string; tone: WfTone };
 
 /** The rows, in order: who may be admitted, any intake limits, constant observation staff. */
-export function wardCheckRows(unit: Pick<Unit, "id" | "intakeConstraints">, staffedSpecialling: number): Row[] {
+export function wardCheckRows(
+  unit: Pick<Unit, "id" | "intakeConstraints">,
+  staffedSpecialling: number,
+  acceptedOnConstant: number,
+): Row[] {
   const limits = (unit.intakeConstraints ?? []).map(
     (constraint: WardIntakeConstraint) => wardIntakeConstraintLabels[constraint] ?? constraint,
   );
@@ -29,7 +34,13 @@ export function wardCheckRows(unit: Pick<Unit, "id" | "intakeConstraints">, staf
     ...(limits.length > 0
       ? [{ id: "intake", label: "Intake limits", value: limits.join(", "), tone: "warning" as const }]
       : []),
-    { id: "obs", label: "Staff on constant observation", value: String(staffedSpecialling), tone: "neutral" },
+    {
+      id: "obs",
+      label: "Staff on constant observation, ward beds",
+      value: String(staffedSpecialling),
+      tone: "neutral",
+    },
+    { id: "obs-accepted", label: ACCEPTED_CONSTANT_OBS_LABEL, value: String(acceptedOnConstant), tone: "neutral" },
     // Item 195: the "Feeds: no feed" row is gone. There is no roster feed, so a row that only says so is noise;
     // add it back here when a feed exists.
   ];
@@ -39,15 +50,17 @@ export function wardCheckRows(unit: Pick<Unit, "id" | "intakeConstraints">, staf
 export function WardChecksFoot({
   unit,
   staffedSpecialling,
+  acceptedOnConstant,
   heldUp,
   obsNotRecorded,
 }: {
   unit: Pick<Unit, "id" | "intakeConstraints">;
   staffedSpecialling: number;
+  acceptedOnConstant: number;
   heldUp: number;
   obsNotRecorded: number;
 }) {
-  const rows = wardCheckRows(unit, staffedSpecialling);
+  const rows = wardCheckRows(unit, staffedSpecialling, acceptedOnConstant);
   return (
     <span className={styles.stack} data-testid="ward-checks-foot">
       <dl className={styles.rows}>

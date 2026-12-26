@@ -2,7 +2,7 @@
 
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { Ambulance, Users, BedSingle } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import {
   arrivalEtaLabel,
   arrivalModeLabel,
@@ -27,11 +27,13 @@ import {
   CLEARANCE_STATUS_LABELS,
 } from "./referral-submission";
 import { Field, SelectBox, Choice, CardHead } from "./ward-referral-drawer-fields";
+import { WardChoiceChecks } from "./ward-choice-checks-panel";
 import type { WardReferralDrawerState } from "./use-ward-referral-drawer-state";
 import {
   HOME_REGIONS,
   TRAVEL_MODES,
-  type Cohort,
+  AGE_NOT_KNOWN,
+  type ReferralAgeBand,
   type Referral,
   type Unit,
   type WardReferralDestination,
@@ -42,6 +44,7 @@ import { isConfirmationFresh } from "@/components/ward-management/capacity/capac
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { wardReferralDestinations } from "./ward-referral-drawer-model";
+import { LOCKED_WARD_LABEL, readsLocked } from "@/components/ward-management/ward-choice-checks";
 import { COORDINATOR_TO_PLACE_LINE } from "@/components/ward-management/ward-referrals";
 
 /**
@@ -54,7 +57,7 @@ import { COORDINATOR_TO_PLACE_LINE } from "@/components/ward-management/ward-ref
 export function wardRefusalWords(
   unit: Unit,
   ward: WardReferralDestination,
-  ageBand: Cohort,
+  ageBand: ReferralAgeBand,
   now: Instant,
   /** H7 (D-210 (Josh, 14 Nov 2026)): the shared Ready, the figure the Ready column prints. */
   ready?: ReadyBedsLookup,
@@ -77,7 +80,8 @@ export function wardRefusalWords(
   const designation = unit.sexDesignation === "Female only" ? "Female-only ward" : "Male-only ward";
   switch (failed?.gate) {
     case "age":
-      return `${unit.cohort} ward`;
+      // Q28b: no guess either way while the age is not known.
+      return ageBand === AGE_NOT_KNOWN ? `${AGE_NOT_KNOWN}, ${unit.cohort.toLowerCase()} ward` : `${unit.cohort} ward`;
     case "legal_status":
       return "Not set up for involuntary admissions";
     case "gender_designation":
@@ -263,7 +267,9 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                   text: community ? "Choose the community team" : "Select at least one referral location",
                 },
               ]
-            : []
+            : attempted.placement && s.choiceError
+              ? [{ id: `${sectionId}-ward-choice-reason`, text: s.choiceError }]
+              : []
         }
         action="before sending"
       />
@@ -343,77 +349,81 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                   ).length +
                   movements.filter((movement) => !movement.closure && waitlistStands(movement, unit.unitId)).length;
                 return (
-                  <label
-                    key={unit.unitId}
-                    role="listitem"
-                    className={styles.wardRow}
-                    data-catchment={inCatchment === null ? "unknown" : inCatchment ? "in" : "out"}
-                    data-selected={selected}
-                  >
-                    <input
-                      id={index === 0 ? `${sectionId}-destination` : undefined}
-                      type="checkbox"
-                      checked={selected}
-                      onChange={() => {
-                        if (!selected && selectedUnitIds.length >= configuration.parallelReferralCap) {
-                          setFlowError(`Choose up to ${configuration.parallelReferralCap} referral locations.`);
-                          return;
-                        }
-                        setSelectedUnitIds((ids) =>
-                          selected ? ids.filter((id) => id !== unit.unitId) : [...ids, unit.unitId],
-                        );
-                        setFlowError(null);
-                      }}
-                    />
-                    <span className={styles.wardIdentity}>
-                      <span className={styles.wardTitle}>
-                        <strong>{unit.name}</strong> <span className={styles.wardHospital}>{unit.hospital}</span>
-                      </span>
-                      <span className={styles.wardMeta}>
-                        {/* Audit 1 (CS-06, Josh 20 Oct): green only when the engine's own check passes;
-                                        a refusal is said in words, and the ward stays listed. */}
-                        <span className={styles.fit} data-fit={unit.readyBeds > 0 && !refusal ? "bed" : "none"}>
-                          <StatusGlyph tone={unit.readyBeds > 0 && !refusal ? "success" : "warning"} size={9} />
-                          {refusal ?? (unit.readyBeds > 0 ? "Bed ready" : "No bed now")}
+                  <Fragment key={unit.unitId}>
+                    <label
+                      role="listitem"
+                      className={styles.wardRow}
+                      data-catchment={inCatchment === null ? "unknown" : inCatchment ? "in" : "out"}
+                      data-selected={selected}
+                    >
+                      <input
+                        id={index === 0 ? `${sectionId}-destination` : undefined}
+                        type="checkbox"
+                        checked={selected}
+                        onChange={() => {
+                          if (!selected && selectedUnitIds.length >= configuration.parallelReferralCap) {
+                            setFlowError(`Choose up to ${configuration.parallelReferralCap} referral locations.`);
+                            return;
+                          }
+                          setSelectedUnitIds((ids) =>
+                            selected ? ids.filter((id) => id !== unit.unitId) : [...ids, unit.unitId],
+                          );
+                          setFlowError(null);
+                        }}
+                      />
+                      <span className={styles.wardIdentity}>
+                        <span className={styles.wardTitle}>
+                          <strong>{unit.name}</strong> <span className={styles.wardHospital}>{unit.hospital}</span>
                         </span>
-                        {/* CS-10: the count's age, by the Capacity screen's freshness rule. */}
-                        {model ? ` · ${confirmedWords(model, now)}` : null}
-                        {/* Audit round 2 (A2-7): once the catchment is confirmed this never
+                        <span className={styles.wardMeta}>
+                          {/* Audit 1 (CS-06, Josh 20 Oct): green only when the engine's own check passes;
+                                        a refusal is said in words, and the ward stays listed. */}
+                          <span className={styles.fit} data-fit={unit.readyBeds > 0 && !refusal ? "bed" : "none"}>
+                            <StatusGlyph tone={unit.readyBeds > 0 && !refusal ? "success" : "warning"} size={9} />
+                            {refusal ?? (unit.readyBeds > 0 ? "Bed ready" : "No bed now")}
+                          </span>
+                          {/* Q27d (clinical sitting 26 Dec 2026): the same "Locked" label as every list of wards. */}
+                          {model && readsLocked({ security, legalStatus }, model) ? ` · ${LOCKED_WARD_LABEL}` : null}
+                          {/* CS-10: the count's age, by the Capacity screen's freshness rule. */}
+                          {model ? ` · ${confirmedWords(model, now)}` : null}
+                          {/* Audit round 2 (A2-7): once the catchment is confirmed this never
                                         says "not confirmed". With no service area given there is no
                                         match to show, so the part is left out. */}
-                        {inCatchment !== null
-                          ? ` · ${inCatchment ? "In catchment" : "Outside catchment"}`
-                          : catchmentConfirmed
-                            ? null
-                            : " · Catchment not confirmed"}
-                        <span className={styles.wardMetaMore}>
-                          {unit.healthService ? ` · ${unit.healthService}` : ""}
-                          {/* Walk-through WT-27: the site code only, never the internal ward id. */}
-                          {unit.siteCode ? (
-                            <>
-                              {" · "}
-                              <span className={styles.mono}>{unit.siteCode}</span>
-                            </>
-                          ) : null}
+                          {inCatchment !== null
+                            ? ` · ${inCatchment ? "In catchment" : "Outside catchment"}`
+                            : catchmentConfirmed
+                              ? null
+                              : " · Catchment not confirmed"}
+                          <span className={styles.wardMetaMore}>
+                            {unit.healthService ? ` · ${unit.healthService}` : ""}
+                            {/* Walk-through WT-27: the site code only, never the internal ward id. */}
+                            {unit.siteCode ? (
+                              <>
+                                {" · "}
+                                <span className={styles.mono}>{unit.siteCode}</span>
+                              </>
+                            ) : null}
+                          </span>
                         </span>
                       </span>
-                    </span>
-                    <span className={styles.wardFigure}>
-                      <strong className={styles.mono}>{unit.readyBeds}</strong>
-                      {/* Audit round 2 (A2-8): the phone card has no column head either. */}
-                      <small className={styles.wardFigureName}>ready</small>
-                      {(unit.pendingPreparation ?? 0) > 0 ? (
-                        <small>{unit.pendingPreparation} prep</small>
-                      ) : unit.pulledBeds > 0 ? (
-                        <small>{unit.pulledBeds} pulled</small>
-                      ) : null}
-                    </span>
-                    <span className={styles.wardFigure}>
-                      <strong className={styles.mono}>{waiting}</strong>
-                      {/* v10 phone: the card has no column head, so the figure names itself. */}
-                      <small className={styles.wardFigureName}>waiting list</small>
-                    </span>
-                  </label>
+                      <span className={styles.wardFigure}>
+                        <strong className={styles.mono}>{unit.readyBeds}</strong>
+                        {/* Audit round 2 (A2-8): the phone card has no column head either. */}
+                        <small className={styles.wardFigureName}>ready</small>
+                        {(unit.pendingPreparation ?? 0) > 0 ? (
+                          <small>{unit.pendingPreparation} prep</small>
+                        ) : unit.pulledBeds > 0 ? (
+                          <small>{unit.pulledBeds} pulled</small>
+                        ) : null}
+                      </span>
+                      <span className={styles.wardFigure}>
+                        <strong className={styles.mono}>{waiting}</strong>
+                        {/* v10 phone: the card has no column head, so the figure names itself. */}
+                        <small className={styles.wardFigureName}>waiting list</small>
+                      </span>
+                    </label>
+                    {selected && model ? <WardChoiceChecks s={s} unit={model} /> : null}
+                  </Fragment>
                 );
               })}
             </div>

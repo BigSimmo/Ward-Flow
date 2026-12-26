@@ -58,6 +58,8 @@ export type ComingAndGoingProps = {
   undoFor?: (movementId: string) => ComingRowUndo | null;
   /** Under a row whose last action the engine refused. */
   refusalFor?: (movementId: string) => ReactNode;
+  /** Arrivals: the record's facts, what changed since the ward accepted, and "Whole referral" (Q4, Q5). */
+  recordFor?: (movementId: string) => ReactNode;
   onPull: (row: ComingRow) => void;
   onConfirmArrival: (row: ComingRow) => void;
   /** R-MOVE-1: release the bed pulled for a diverted person (asks first). */
@@ -191,6 +193,7 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
               {row.arriveReason}
             </p>
           ) : null}
+          {row.movementId ? props.recordFor?.(row.movementId) : null}
           {undo ? (
             <div className={styles.rowSub}>
               <RowUndo

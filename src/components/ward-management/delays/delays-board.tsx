@@ -39,7 +39,7 @@ import { useDueSoonThresholds, useWardFlowSelect } from "@/components/ward-manag
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { patientAgeText } from "@/components/ward-management/ward-patients";
-import { type Movement, type Unit } from "@/components/ward-management/ward-model";
+import { type Movement, type Referral, type Unit } from "@/components/ward-management/ward-model";
 import { referralBelongsToService } from "@/components/ward-management/ward-service-scope";
 import { bandIncludes, originCode, WAIT_BANDS, windowText, type WaitBandId } from "./wait-bands";
 import { ShowMoreRow, InfoTip, StatusGlyph, buttonClass } from "@/components/wf";
@@ -75,7 +75,6 @@ import { Glyph } from "./delays-board-parts";
 import {
   NO_FILTERS,
   OVER_8H,
-  OVER_24H,
   SILENT_MINUTES,
   H8,
   boardCatchments,
@@ -88,8 +87,7 @@ import {
   runwayBins,
   under8hInEd,
   waitingOrderLine,
-  waitBand,
-  waitTone,
+  hasSomethingDue,
   type BoardFilters,
   type BoardRow,
   isOver8hInEd,
@@ -98,7 +96,14 @@ import { replaceSearchParams, useLocationSearch } from "@/components/ward-manage
 import { filtersFromSearch, filtersKey, filtersKeyOf, filtersToParams } from "./delays-url-state";
 import { DelaysBoardGraphs } from "./delays-board-graphs";
 import { acceptedNotPulledNote, acceptedWaitingInEd } from "@/components/ward-management/ward-accepted-awaiting-pull";
-import { notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
+import { recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
+import {
+  edWaitWords,
+  LEFT_ED_WAIT,
+  leftEdLast,
+  notWaitingParts,
+  waitingSplit,
+} from "@/components/ward-management/ward-shared-figures";
 import { WAITING_VIEWS } from "./waiting-href";
 import { inWaitingView, queuedReferralCount } from "./waiting-views";
 import styles from "./delays-board.module.css";
@@ -115,6 +120,10 @@ import { currentLegalDueAt, legalEndMissing } from "@/components/ward-management
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { LegalFormsLegend } from "./legal-forms-legend";
 import { WhoLabel } from "./delays-board-who-label";
+import { WaitingStaysCard } from "./waiting-stays-card";
+import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
+import { SAME_NAME_WORDS, sameNameIds } from "@/components/ward-management/ward-same-name";
+import { stillListedRows } from "@/components/ward-management/ward-still-listed";
 import { filterChips } from "./delays-board-filter-chips";
 import { legalCell, legalTimeAsTypedWords, phonePrefix } from "./delays-board-rows";
 import waitingKeys from "./waiting.module.css";
@@ -128,9 +137,13 @@ import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-l
 /** The pinned "Needs attention" group shows this many, then "Show N more" (the about-eight list rule). */
 const ATTENTION_LIMIT = 8;
 
-const byWait = (a: BoardRow, b: BoardRow) => b.waited - a.waited;
+/** Longest first, with people already on their way after those still in an ED (REG-18). */
+const byWait = (a: BoardRow, b: BoardRow) => leftEdLast(a.movement, b.movement) || b.waited - a.waited;
 /** The hero chips' icons (page tops, 9 Nov 2026). */
 const CHIP_ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
+
+const waitedWords = (row: BoardRow, now: Instant) =>
+  edWaitWords(row.movement, now, splitDuration, (minutes) => `${splitDuration(minutes)} in ED`);
 
 export type DelaysBoardProps = {
   groups: DelayGroup[];
@@ -228,6 +241,18 @@ export function DelaysBoard({
     [allMovements, units, configuration, inboxSnoozes, now],
   );
   const rows = useMemo(() => boardRows(groups, now, actNowIds), [groups, now, actNowIds]);
+  // DA-055: one same-name rule over everybody this page names, the "stays" card included.
+  const sameNames = useMemo(() => {
+    const lookup = { patients, referrals: allReferrals, movements: allMovements };
+    const umrnOf = (subject: Movement | Referral) => resolveSubjectPatient(subject, lookup).umrn;
+    return sameNameIds([
+      ...rows.map(({ movement }) => ({ id: movement.id, ...resolveSubjectPatient(movement, lookup) })),
+      ...stillListedRows(allReferrals, allMovements, now, umrnOf).map((row) => ({
+        id: row.id,
+        ...resolveSubjectPatient(row.kind === "lost" ? row.movement : row.referral, lookup),
+      })),
+    ]);
+  }, [rows, patients, allReferrals, allMovements, now]);
   const quietCount = useMemo(() => rows.filter((row) => row.silent).length, [rows]);
   const bins = useMemo(() => runwayBins(rows), [rows]);
   const catchments = useMemo(() => boardCatchments(rows), [rows]);
@@ -446,20 +471,13 @@ export function DelaysBoard({
   // those repeats here (simplification mock-up, 26 Nov 2026).
   const chips = filterChips({ filters, desk, dueSoonLabel, rows, bins, now, set });
 
-  // Phone: only the first act-now row of yours in reading order carries the red edge, so one row
-  // reads as the next thing to do rather than every urgent row shouting at once.
-  let actRowMarked = false;
   const renderRow = (row: BoardRow) => {
     const { movement } = row;
     const patient = patientOf(movement);
     const isSelected = selectedId === movement.id;
     const expectReview = expectReviewDue(movement, now);
-    const isActRow =
-      isPhone &&
-      !actRowMarked &&
-      row.owner === "yours" &&
-      (row.cause === "legal_expiring" || row.cause === "legal_breached" || row.waited > OVER_24H);
-    if (isActRow) actRowMarked = true;
+    // DA-068: every person with something due or overdue, and nobody else.
+    const isActRow = isPhone && hasSomethingDue(row, now, thresholds);
     // Phone (final look, 26 Nov 2026): a typed form time takes its own full-width line under the row,
     // so it never wraps in bold beside the time column.
     // Audit four item 14: a row with no ward asked gets the Movements row's Ask wards, which opens
@@ -477,6 +495,7 @@ export function DelaysBoard({
         </PatientPeekLink>
       ) : null;
     // WORDS-30: a row with no Ask wards button says why in a few words.
+    const left = recordedEdDeparture(movement) !== undefined;
     const askedNote = wardDesk || edDesk || askWards !== null ? undefined : wardAskedNote(movement);
     const formLine =
       isPhone &&
@@ -522,6 +541,7 @@ export function DelaysBoard({
                 isPhone={isPhone}
                 formLine={formLine}
                 edDesk={edDesk}
+                sameName={sameNames.has(movement.id)}
                 now={now}
                 thresholds={thresholds}
                 dayZero={dayZero}
@@ -545,6 +565,7 @@ export function DelaysBoard({
                 isPhone={isPhone}
                 formLine={formLine}
                 edDesk={edDesk}
+                sameName={sameNames.has(movement.id)}
                 now={now}
                 thresholds={thresholds}
                 dayZero={dayZero}
@@ -562,11 +583,11 @@ export function DelaysBoard({
         <td role="cell" className={styles.cWait}>
           <span className={styles.wcell}>
             <span className={`${styles.wt} ${styles.num}`} data-ward-type-floor="delays-wait">
-              <Glyph tone={waitTone(row.waited)} />
+              {left && !isPhone ? <span className={styles.lg}>{`${LEFT_ED_WAIT} `}</span> : null}
               {splitDuration(row.waited)}
               {/* Item 184 (mock-up): on a phone "in ED", the referral clock and the quiet time are one
                   full-width status line under the name (the cell below), so the figure keeps its column. */}
-              {isPhone ? null : (
+              {isPhone || left ? null : (
                 <span className={styles.lg} data-inline={row.sinceReferral === undefined ? undefined : "true"}>
                   {" in ED"}
                 </span>
@@ -598,7 +619,7 @@ export function DelaysBoard({
         {isPhone ? (
           <td role="cell" className={polish.phStatusCell} data-ward-type-floor="delays-since">
             {/* Item 184 (mock-up): one status line, "in ED · 5 h 07 min since referral · 5 min quiet". */}
-            <span>in ED</span>
+            <span>{left ? LEFT_ED_WAIT : "in ED"}</span>
             {row.sinceReferral !== undefined ? (
               <span>{`${splitDuration(row.sinceReferral)} since referral`}</span>
             ) : null}
@@ -857,7 +878,9 @@ export function DelaysBoard({
       const patient = patientOf(row.movement);
       return {
         id: row.movement.id,
-        name: patient.formalName,
+        name: sameNames.has(row.movement.id)
+          ? `${patient.formalName} (${SAME_NAME_WORDS.toLowerCase()})`
+          : patient.formalName,
         // Audit two B15 (T18): at 820 "In transit since …" leads the line, so the end that a narrow
         // column cuts is the UMRN, which the person's panel repeats, never the transit words.
         sub: [
@@ -874,18 +897,15 @@ export function DelaysBoard({
         figure:
           row.sinceReferral !== undefined ? (
             <>
-              <span className={polish.figLine}>{`${splitDuration(row.waited)} in ED`}</span>
+              <span className={polish.figLine}>{waitedWords(row, now)}</span>
               <span className={polish.figLine}>{`${splitDuration(row.sinceReferral)} since referral`}</span>
             </>
           ) : (
-            `${splitDuration(row.waited)} in ED`
+            waitedWords(row, now)
           ),
         figureNote: phoneUpdate(row),
-        tone: waitTone(row.waited),
         next: desk.causeTitle(row.cause),
-        actNow:
-          row.owner === "yours" &&
-          (row.cause === "legal_expiring" || row.cause === "legal_breached" || row.waited > OVER_24H),
+        actNow: hasSomethingDue(row, now, thresholds),
         selected: selectedId === row.movement.id,
       };
     };
@@ -912,7 +932,7 @@ export function DelaysBoard({
       },
       ...bands,
     ].filter((group) => group.rows.length > 0);
-  }, [portrait, banded, pinned, now, dayZero, selectedId, patientOf, desk, edDesk, wardShort]);
+  }, [portrait, banded, pinned, now, dayZero, selectedId, patientOf, desk, edDesk, wardShort, thresholds, sameNames]);
   // Role view (nurse in charge): the registers are the coordinator's, so a ward desk has no rail.
   const portraitRail =
     portrait && !wardDesk ? (
@@ -1262,14 +1282,11 @@ export function DelaysBoard({
                 testId="delays-whose-move"
                 cells={tiles.map((tile) => {
                   const longest = tile.rows.reduce((most, row) => Math.max(most, row.waited), 0);
-                  const band = waitBand(longest);
                   return {
                     id: tile.owner,
                     label: tile.name,
                     value: tile.rows.length,
                     sub: tile.rows.length > 0 ? splitDuration(longest) : undefined,
-                    // D-194 item 3 (review R5): past 24 hours is neutral, as in the list; 8 to 24 hours stays amber.
-                    subTone: band === 1 || band === 2 ? ("warning" as const) : undefined,
                     pressed: filters.owner === tile.owner,
                     testId: `delays-owner-${tile.owner}`,
                     onClick: () =>
@@ -1289,6 +1306,16 @@ export function DelaysBoard({
           longest wait first; the whose-move tiles below are its groups, and the views moved into
           the list head's Filters menu. */}
       {banner}
+      {wardDesk ? null : (
+        <WaitingStaysCard
+          referrals={allReferrals}
+          movements={allMovements}
+          patients={patients}
+          dayZero={dayZero}
+          now={now}
+          sameNames={sameNames}
+        />
+      )}
       {empty !== undefined ? (
         <div className={styles.split} data-single={wardDesk || undefined}>
           <section className={`${styles.card} ${styles.emptyCard}`} aria-label="Waiting">

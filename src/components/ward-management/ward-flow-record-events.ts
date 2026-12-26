@@ -32,13 +32,19 @@ import type {
   endedBedSearch,
   releaseMovementBed,
 } from "./ward-flow-reducer";
+import { reduceExaminationCorrection } from "./ward-flow-correction-events";
 import { reduceRecordedLegalEvent } from "./ward-flow-record-legal-events";
+import { enteredLateRefusal, happenedAtOr, lateReasonToKeep } from "./ward-entered-late";
+import { examinedRefusal, examinedToKeep, type ExaminationRecord } from "./ward-examination-record";
+import { entryRecorder } from "./ward-record-corrections";
+import { reducePlaceWish } from "./ward-place-wishes";
 import { reduceRecordedStayEvent } from "./ward-flow-record-stay-events";
 import { reduceArrivalModeEvent, reduceCrewTimesEvent, reduceReferredByEvent } from "./ward-crew-handover";
 import { movementPatientIdentityMatchesRecord } from "./ward-patient-resolver";
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
 import {
   DIVERSION_REASONS,
+  FOUND_PLACES,
   TRANSPORT_WHEREABOUTS,
   WARD_INTAKE_CONSTRAINTS,
   WARD_REQUEST_WITHDRAWAL_REASONS,
@@ -60,7 +66,12 @@ import {
   type Referral,
   type Unit,
 } from "@/components/ward-management/ward-model";
-import { referralSenderRole, referralState } from "@/components/ward-management/ward-referrals";
+import {
+  referralAllWardsDeclined,
+  referralSenderRole,
+  referralState,
+} from "@/components/ward-management/ward-referrals";
+import { isLostOnTheWay, stillInEdAfterClosure } from "@/components/ward-management/ward-still-listed";
 
 /**
  * RECORD_* events: facts a clinician or coordinator records against a referral, movement, stay or legal form.
@@ -80,6 +91,8 @@ export type RecordedFactEvent = Extract<
       | "RECORD_MOVEMENT_GENDER"
       | "RECORD_LEFT_DEPARTMENT"
       | "RECORD_EXAMINATION"
+      | "CORRECT_EXAMINATION"
+      | "RECORD_PLACE_WISH"
       | "RECORD_LEAVING"
       | "MARK_TRANSPORT_COLLECTED"
       | "RECORD_MOVEMENT_BLOCKER"
@@ -95,6 +108,7 @@ export type RecordedFactEvent = Extract<
       | "RECORD_LOCAL_BED_SOUGHT"
       | "RECORD_ESCALATION"
       | "RECORD_DIVERSION"
+      | "RECORD_FOUND_AFTER_TRANSPORT"
       | "RECORD_ED_MEDICAL_DETERIORATION"
       | "RECORD_MOVEMENT_MEDICAL_CLEARANCE"
       | "RECORD_LEGAL_FORM_WRITTEN"
@@ -471,12 +485,17 @@ export function reduceRecordedFactEvent(
       if (event.receivedAt !== undefined && (!Number.isFinite(event.receivedAt) || event.receivedAt > event.now)) {
         return reject(state, event, "The time received can't be later than now. Check the time on the form.");
       }
+      // Q12 (clinical sitting 26 Dec 2026): received more than 24 hours ago needs a listed reason.
+      const lateRefusal = enteredLateRefusal(event.receivedAt, event.now, event.lateReason);
+      if (lateRefusal) return reject(state, event, lateRefusal);
       // No statutory deadline is computed here: a clinician's typed expiry
       // (`RECORD_LEGAL_FORM_EXPIRY`) is the only source of a `dueAt`.
       const updated: Movement = {
         ...movement,
         legalFormReceivedAt: event.receivedAt ?? event.now,
         ...(event.receivedAt === undefined ? {} : { legalFormReceivedTyped: true as const }),
+        legalFormReceivedBy: event.role,
+        ...(event.lateReason === undefined ? {} : { legalFormReceivedLateReason: event.lateReason }),
       };
       if (event.receivedAt === undefined) delete updated.legalFormReceivedTyped;
       return replaceMovement(state, movement.id, updated);
@@ -542,7 +561,9 @@ export function reduceRecordedFactEvent(
       if (movement.leftDepartmentAt !== undefined) {
         return reject(state, event, `movement ${movement.id} has already been recorded as left department`);
       }
-      if (movement.edOutcome === undefined) {
+      // Clinical sitting 26 Dec 2026, Q13: a person still in the department after "No order made", or
+      // back in it after transport stopped, is taken off the board only by this step.
+      if (movement.edOutcome === undefined && !stillInEdAfterClosure(movement)) {
         return reject(
           state,
           event,
@@ -574,6 +595,23 @@ export function reduceRecordedFactEvent(
       // outcome." A second examination is refused unless the current outcome is
       // `further_examination_ordered`; superseding appends the current record to
       // `supersededExaminations`, never discards it.
+      // Clinical sitting 26 Dec 2026, Q12 and Q28d: the real time may be typed late at any time, and
+      // who examined and when are kept beside it. Blank time means now.
+      const lateRefusal = enteredLateRefusal(event.happenedAt, event.now, event.lateReason, {
+        at: movement.examination?.at,
+        message: "The time it happened cannot be before the last recorded examination",
+      });
+      if (lateRefusal) return reject(state, event, lateRefusal);
+      const examinedProblem = examinedRefusal(event.examined, event.now);
+      if (examinedProblem) return reject(state, event, examinedProblem);
+      const examination: ExaminationRecord = {
+        at: happenedAtOr(event),
+        outcome: event.outcome,
+        ...(event.happenedAt === undefined ? {} : { recordedAt: event.now }),
+        enteredBy: entryRecorder(event, event.role === "ed" ? movement.originEdId : undefined),
+        ...examinedToKeep(event.examined),
+        ...lateReasonToKeep(event),
+      };
       const previousExamination = movement.examination;
       if (previousExamination && previousExamination.outcome !== "further_examination_ordered") {
         return reject(state, event, `movement ${movement.id} was already examined`);
@@ -587,7 +625,7 @@ export function reduceRecordedFactEvent(
         // close and refund nothing (owner item 7). A form changes only when a clinician changes it.
         const updated: Movement = {
           ...movement,
-          examination: { at: event.now, outcome: event.outcome },
+          examination,
           supersededExaminations,
         };
         return replaceMovement(state, movement.id, updated);
@@ -627,7 +665,7 @@ export function reduceRecordedFactEvent(
       if (transportAlreadyCommitted || revokedWhileBedHeld) {
         const flagged: Movement = {
           ...movement,
-          examination: { at: event.now, outcome: event.outcome },
+          examination,
           supersededExaminations,
           // F-15, D-170 item 3: the hold-up names the outcome, never "revoked".
           blocker:
@@ -667,7 +705,7 @@ export function reduceRecordedFactEvent(
       const hadLiveTransportJob = movement.transport !== undefined && movement.transport.cancelledAt === undefined;
       const updated: Movement = {
         ...movement,
-        examination: { at: event.now, outcome: event.outcome },
+        examination,
         supersededExaminations,
         examRevoked: event.outcome === "revoked" ? true : movement.examRevoked,
         // S1-5 and TASK-L3-06: the shared close step, so the closed movement does not linger as
@@ -966,6 +1004,17 @@ export function reduceRecordedFactEvent(
         (addressing) => addressing.state === "queued" && addressing.withdrawnAt === undefined,
       );
       if (waiting.length === 0) {
+        // Clinical sitting 26 Dec 2026, Q13: every asked ward declined, so the referral stays listed
+        // until a person closes it. Closing keeps every ward's answer and only records who closed it.
+        if (referralAllWardsDeclined(referral)) {
+          const closedAfterDeclines = { at: event.now, by: WARD_FLOW_ROLE_LABELS[event.role] };
+          return {
+            ...state,
+            referrals: state.referrals.map((candidate) =>
+              candidate.id === referral.id ? { ...candidate, closedAfterDeclines } : candidate,
+            ),
+          };
+        }
         return reject(state, event, `every destination on referral ${referral.id} has already answered`);
       }
 
@@ -1105,6 +1154,23 @@ export function reduceRecordedFactEvent(
      * Item 29 (T4a) / R2-7: record a diversion on a collected journey. The bed stays held and the
      * movement open until `RELEASE_DIVERTED_BED`.
      */
+    case "RECORD_FOUND_AFTER_TRANSPORT": {
+      // Clinical sitting 26 Dec 2026, Q13: the journey stays ended and the bed is untouched; this only
+      // says where the person is, so they stop being listed as lost.
+      const movement = findMovement(state, event.movementId);
+      if (!movement) return reject(state, event, `no movement found for id ${event.movementId}`);
+      if (!movement.transport || !isLostOnTheWay(movement)) {
+        return reject(state, event, `movement ${movement.id} is not listed as lost on the way`);
+      }
+      if (!FOUND_PLACES.includes(event.place)) {
+        return reject(state, event, `RECORD_FOUND_AFTER_TRANSPORT place must be chosen from FOUND_PLACES`);
+      }
+      return replaceMovement(state, movement.id, {
+        ...movement,
+        transport: { ...movement.transport, found: { at: event.now, by: event.role, place: event.place } },
+      });
+    }
+
     case "RECORD_DIVERSION": {
       const movement = findMovement(state, event.movementId);
       if (!movement) return reject(state, event, `no movement found for id ${event.movementId}`);
@@ -1372,6 +1438,20 @@ export function reduceRecordedFactEvent(
     case "RECORD_CLINICAL_CONTACT":
     case "RECORD_SUPPORT_NOTIFICATION":
       return reduceRecordedStayEvent(state, event, decision, helpers);
+
+    // Clinical sitting 26 Dec 2026, Q28g: where the person and their family want them to be.
+    case "RECORD_PLACE_WISH":
+      return reducePlaceWish(
+        state,
+        event,
+        state.patients.find((patient) => patient.id === event.patientId),
+        decision,
+        helpers.reject,
+      );
+
+    // Clinical sitting 26 Dec 2026, Q11: correcting a recorded examination outcome.
+    case "CORRECT_EXAMINATION":
+      return reduceExaminationCorrection(state, event, decision, helpers);
 
     // Legal forms and orders: typed expiries, forms written, country extensions, continuations and
     // community treatment orders.

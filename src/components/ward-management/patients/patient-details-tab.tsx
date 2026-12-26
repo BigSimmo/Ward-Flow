@@ -1,5 +1,6 @@
 "use client";
 
+import { PatientPlaceWishes } from "./patient-place-wishes";
 import type { ReferralSafetyFacts } from "./patient-referral-safety";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -479,6 +480,12 @@ export function PatientDetailsTab({
           <Section title="Care links" action={careCopy ? <CopyCareLinks value={careCopy} /> : undefined}>
             <FactGrid facts={care} />
           </Section>
+
+          {patient && flow ? (
+            <Section title="Where they want to be">
+              <PatientPlaceWishes patient={patient} />
+            </Section>
+          ) : null}
 
           <Section title="Diagnosis">
             <FactGrid

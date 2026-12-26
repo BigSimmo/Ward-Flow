@@ -387,13 +387,6 @@ export function CommunityScreenWaitingTab({ view }: { view: CommunityScreenView 
                             <button
                               type="button"
                               className={styles.cardActionButton}
-                              onClick={() => handleActionClick("Contacted", referral)}
-                            >
-                              Record team contact
-                            </button>
-                            <button
-                              type="button"
-                              className={styles.cardActionButton}
                               onClick={() => handleActionClick("Review", referral)}
                             >
                               Review referral

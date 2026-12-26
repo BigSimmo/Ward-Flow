@@ -35,7 +35,11 @@ import { supportNotificationTaskId } from "@/components/ward-management/ward-sup
  */
 
 const seed = seedWardFlowState();
-const items = buildActionInbox(seed.movements.filter(isOpen), NOW_ANCHOR, seed.units);
+// Clinical sitting 26 Dec 2026, Q18: the drawer shows one row for each person, so these are one each.
+// `ward-sitting-alert-owners.test.ts` covers a person with more than one.
+const items = buildActionInbox(seed.movements.filter(isOpen), NOW_ANCHOR, seed.units).filter(
+  (item, index, all) => all.findIndex((other) => other.movementId === item.movementId) === index,
+);
 
 function renderDrawer(overrides: Partial<Parameters<typeof WardTasksDrawer>[0]> = {}) {
   const dispatch = vi.fn();

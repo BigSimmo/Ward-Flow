@@ -1,5 +1,6 @@
 "use client";
 
+import { LateEntryBoxes, type LateBoxes } from "@/components/ward-management/ward-entered-late-field";
 import { DateTimeField } from "@/components/wf";
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
 import { downloadBlob } from "@/components/ward-management/ward-download";
@@ -58,15 +59,17 @@ function Choice({
   label,
   values,
   labelOf = choiceLabel,
+  onChoose,
 }: {
   label: string;
   values: readonly string[];
   labelOf?: (value: string) => string;
+  onChoose?: (value: string) => void;
 }) {
   return (
     <label className={styles.filterField}>
       {label}
-      <select name={label} required defaultValue="">
+      <select name={label} required defaultValue="" onChange={(event) => onChoose?.(event.target.value)}>
         <option value="">Choose {label.toLowerCase()}</option>
         {values.map((v) => (
           <option key={v} value={v}>
@@ -82,6 +85,8 @@ export function DischargeCareJourney({ record, actor }: { record: DischargeRecor
   const now = useWardFlowClock();
   const [submitted, setSubmitted] = useState<number | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [arrived, setArrived] = useState(false);
+  const [transferLate, setTransferLate] = useState<LateBoxes>();
   const [cohort, setCohort] = useState("adult");
   // Search and forms review (31 Oct 2026): leaving with typed but unrecorded care details asks
   // first. Memory only; nothing typed is kept anywhere (D-18).
@@ -106,6 +111,12 @@ export function DischargeCareJourney({ record, actor }: { record: DischargeRecor
     return date ? (date.getTime() - dayZero.getTime()) / 60_000 : NaN;
   };
   function save(value: unknown, sectionTitle: string) {
+    // Q12 (sitting, 26 Dec 2026): the real time belongs to an arrival only.
+    const arrival = (value as { kind?: unknown; step?: unknown } | null)?.kind === "transfer" && arrived;
+    if (arrival && transferLate?.block !== undefined) {
+      setLocalError(transferLate.block);
+      return;
+    }
     const submittedRevision = revisions.current.get(sectionTitle);
     if (careSave.pending) {
       setLocalError("Still saving the last change. Record this section when it has finished.");
@@ -131,6 +142,7 @@ export function DischargeCareJourney({ record, actor }: { record: DischargeRecor
           expectedGeneration: record.generation,
           expectedRevision: record.revision,
           change: value,
+          ...(arrival ? transferLate?.entry : {}),
         }),
       () => {
         // Acceptance owns only this section's submitted content. Other edits remain guarded.
@@ -471,7 +483,9 @@ export function DischargeCareJourney({ record, actor }: { record: DischargeRecor
                     values={
                       actor.role === "coordinator" ? ["accepted", "handover", "arrived", "cancelled"] : ["handover"]
                     }
+                    onChoose={(step) => setArrived(step === "arrived")}
                   />
+                  {arrived ? <LateEntryBoxes testId="ward-transfer-happened" onChange={setTransferLate} /> : null}
                   <p>
                     Acceptance and handover precede arrival. Only the central bed coordinator accepts a transfer and
                     records arrival, checking suitability and moving both wards’ occupancy in one transaction. To change

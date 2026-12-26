@@ -164,7 +164,7 @@ describe("D-188: the engine refuses a pull with no observation level", () => {
       acceptedUnitId: unitId,
       pullBed: true,
       draft: {
-        cohort: referral.ageBand!,
+        cohort: referral.ageBand as Exclude<typeof referral.ageBand, "Age not known">,
         security: destination.secureBedNeeded ? "Secure" : "Open",
         sex: destination.sex,
         gender: destination.gender,

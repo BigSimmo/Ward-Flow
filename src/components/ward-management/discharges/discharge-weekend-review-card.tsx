@@ -9,7 +9,17 @@ import type { WardCommandDispatch } from "@/components/ward-management/ward-shar
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
-import { Button, Card, CardHead, ShowMoreRow, foldHidden, foldLimit, useOptionalToast } from "@/components/wf";
+import {
+  Button,
+  Card,
+  CardHead,
+  ShowMoreRow,
+  StatusGlyph,
+  foldHidden,
+  foldLimit,
+  useOptionalToast,
+} from "@/components/wf";
+import { SIGN_OFF_ALONE, signOffAloneReason } from "@/components/ward-management/ward-sign-off-alone";
 import { recordName } from "./discharge-board-model";
 import { upcomingWeekendWindow, weekendReviewRows } from "./discharge-weekend-review";
 import { useWeekendReviewMarks, type WeekendReviewMark } from "./use-weekend-review-marks";
@@ -90,7 +100,17 @@ export function DischargeWeekendReview({
     const actor = actorFor(unitId);
     return actor.role === "coordinator" || (actor.role === "ward" && actor.actingUnitId === unitId);
   };
-  const rejections = useOptionalWardFlowSelect("rejections")?.rejections ?? NO_REJECTIONS;
+  const flow = useOptionalWardFlowSelect("rejections", "leaveBeds");
+  const rejections = flow?.rejections ?? NO_REJECTIONS;
+  // Clinical sitting 26 Dec 2026, Q27h: these people are marked one at a time.
+  const aloneFor = (stay: DischargeRecord) =>
+    signOffAloneReason({
+      leave: flow?.leaveBeds?.find((leave) => leave.admissionId === stay.admissionId),
+      expectedAt: stay.expectedDischargeAt,
+      criteria: stay.dischargeCriteria,
+      eligibility: stay.criteriaEligibility,
+      now,
+    });
   const toast = useOptionalToast();
   const { markOne, markAll } = useWeekendReviewMarks({
     dispatch,
@@ -114,14 +134,17 @@ export function DischargeWeekendReview({
      One tick for the rows with no open arrangement this desk can mark; any row with something open
      keeps its own check. Item 93 (18 Dec 2026, the D-421 pattern): no question first; the toast
      offers Undo for every tick it recorded. */
-  const clearRows = rows.filter((row) => row.reviewed === null && row.outstanding === 0 && canTickFor(row.stay.unitId));
+  const clearRows = rows.filter(
+    (row) =>
+      row.reviewed === null && row.outstanding === 0 && canTickFor(row.stay.unitId) && aloneFor(row.stay) === null,
+  );
   const list = (
     <>
       {clearRows.length >= 2 ? (
         <div className={styles.bulk} data-testid="ward-discharge-weekend-review-bulk">
-          <span className={styles.meta}>{clearRows.length} with nothing open</span>
+          <span className={styles.meta}>{clearRows.length} can be signed off together</span>
           <Button size="sm" variant="sec" onClick={() => void markAll(clearRows.map((row) => markFor(row.stay)))}>
-            Mark all {clearRows.length} reviewed
+            Mark {clearRows.length} reviewed
           </Button>
         </div>
       ) : null}
@@ -130,6 +153,7 @@ export function DischargeWeekendReview({
           const ward = units.find((unit) => unit.id === stay.unitId)?.name ?? "Ward not recorded";
           const canTick = canTickFor(stay.unitId);
           const name = recordName(stay);
+          const alone = tick ? null : aloneFor(stay);
           return (
             <li key={stay.admissionId} className={styles.row} data-testid="ward-discharge-weekend-review-row">
               <span className={styles.main}>
@@ -138,6 +162,14 @@ export function DischargeWeekendReview({
                   {ward}
                   {arrangementsText(outstanding) ? ` · ${arrangementsText(outstanding)}` : null}
                 </span>
+                {alone ? (
+                  <span className={styles.alone}>
+                    <StatusGlyph tone="warning" />
+                    <span>
+                      {alone}. {SIGN_OFF_ALONE}
+                    </span>
+                  </span>
+                ) : null}
               </span>
               <span className={styles.when}>
                 {perthDayLabel(expectedAt, dayZero)} {clock(expectedAt)}

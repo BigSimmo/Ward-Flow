@@ -45,7 +45,11 @@ export function CountBreakdownPanel({ value, noun, kind, scope, countedAt, rows,
       {facts ? (
         <dl className={styles.facts} data-testid="count-breakdown-facts">
           {facts().map((fact) => (
-            <div key={fact.id} className={styles.fact} data-testid={`count-breakdown-fact-${fact.id}`}>
+            <div
+              key={fact.id}
+              className={fact.partOfAbove ? `${styles.fact} ${styles.factPart}` : styles.fact}
+              data-testid={`count-breakdown-fact-${fact.id}`}
+            >
               <dt>{fact.label}</dt>
               <dd>{fact.value}</dd>
             </div>

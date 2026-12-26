@@ -2,6 +2,7 @@
 
 import { useCallback, type RefObject } from "react";
 
+import { MovementAcceptFactsLazy } from "@/components/ward-management/movement-accept-facts-lazy";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { sexNotRecordedOnly, type Movement } from "@/components/ward-management/ward-model";
 import { Button, Dialog, Radio } from "@/components/wf";
@@ -19,6 +20,7 @@ export function WardAcceptDialog({
   movement,
   patientName,
   patientUmrn,
+  unitId,
   unitName,
   now,
   extended,
@@ -34,6 +36,8 @@ export function WardAcceptDialog({
   patientName: string;
   /** Audit 1 (#1564, Josh approved 9 Nov 2026): a second identifier beside the name. */
   patientUmrn?: string;
+  /** The ward answering, whose own inbox the five facts are read from. */
+  unitId: string;
   unitName: string;
   now: Instant;
   extended: boolean;
@@ -88,6 +92,15 @@ export function WardAcceptDialog({
               </span>
             </dd>
           </div>
+          {/* Clinical sitting 26 Dec 2026, Q4: the last step repeats the five facts the card shows. */}
+          {unitId ? (
+            <div className={styles.fact}>
+              <dt className={styles.factLabel}>From the referral</dt>
+              <dd className={styles.factValue}>
+                <MovementAcceptFactsLazy movement={movement} unitId={unitId} testId="ward-accept-dialog-facts" />
+              </dd>
+            </div>
+          ) : null}
           <div className={styles.fact}>
             <dt className={styles.factLabel}>Target unit</dt>
             <dd className={styles.factValue} id="ward-answer-target-unit">

@@ -32,6 +32,26 @@
   color: var(--wf-warning-ink);
 }
 
+/* DA-159 (26 Dec 2026): a late job is red wherever this desk names it. */
+.lateText,
+.nextCardLine.lateText {
+  color: var(--wf-danger-ink);
+}
+
+/* DA-155: the quiet line beside the hero's buttons. */
+.heroTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-2) var(--wf-s-4);
+  min-width: 0;
+}
+.heroNeeds {
+  margin: 0;
+  color: var(--wf-hero-ink-2);
+  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}
+
 /* The Next action card is the phone's first piece of work; the desktop table already leads. */
 .nextCard {
   display: none;
@@ -2134,6 +2154,14 @@
     display: none;
   }
 
+  /* MR-17 (26 Dec 2026): the escort still shows when the provider line steps aside. */
+  .jobEscort {
+    display: inline-block;
+    margin-top: var(--wf-s-1);
+    color: var(--wf-ink-1);
+    font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  }
+
   /* Audit B1 (5 Nov 2026): the forms label ("Form 4A needed", "3 to upload") stays visible and
      wraps under the dots. Hiding it left bare dots, and a title is no help on a touch iPad. It is
      still a warning, never a block (WLQ-5). */
@@ -3028,4 +3056,9 @@
     white-space: normal;
     overflow: visible;
   }
+}
+
+/* DA-092 (26 Dec 2026): with a job open, the Undo message sits above its foot buttons, never on them. */
+.screen:has(.phStageRow) .toast.toast {
+  bottom: calc(10.5rem + var(--safe-area-bottom, 0px));
 }

@@ -3,9 +3,9 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 
-import { StatusGlyph } from "@/components/wf";
 import { LONG_WAIT_MINUTES, VERY_LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 
+import { acceptedNotPulledLead } from "../ward-accepted-awaiting-pull";
 import { LONG_WAIT_HOURS, VERY_LONG_WAIT_HOURS, type EdWaitingEntry } from "./statistics-ed-waits";
 import styles from "./statistics-ed-swarm.module.css";
 
@@ -22,6 +22,9 @@ const MIN_ROW = 44;
 const MAX_LANES = 11;
 const ROW_PAD = 10;
 const AXIS_H = 24;
+/** The strip above the plot that names the 24 and 48 hour lines. */
+const HEAD_H = 24;
+const NONE_LINE = 16;
 const MIN_WIDTH = 280;
 
 export type EdSwarmRow = {
@@ -30,7 +33,11 @@ export type EdSwarmRow = {
   /** The ED's own statistics page. */
   href?: string;
   entries: readonly EdWaitingEntry[];
+  /** FLOW-1: accepted, bed not pulled: in the row's count, with no recorded wait to mark. */
+  acceptedNotPulled?: number;
 };
+
+const rowCount = (row: EdSwarmRow) => row.entries.length + (row.acceptedNotPulled ?? 0);
 
 type Mark = { x: number; y: number; isolated: boolean; entry: EdWaitingEntry };
 
@@ -87,6 +94,19 @@ function wrapName(name: string, width: number): string[] {
   return [first, fitName(words.join(" "), width)];
 }
 
+/** The names that share the "None waiting" row, on as many lines as they need. */
+function wrapNames(names: readonly string[], width: number): string[] {
+  const most = Math.max(12, Math.floor(width / 7));
+  const lines: string[] = [];
+  names.forEach((name, index) => {
+    const piece = index < names.length - 1 ? `${name},` : name;
+    const last = lines.at(-1);
+    if (last !== undefined && `${last} ${piece}`.length <= most) lines[lines.length - 1] = `${last} ${piece}`;
+    else lines.push(piece);
+  });
+  return lines;
+}
+
 function hoursLabel(minutes: number): string {
   // Rounded first, so a median of 179.5 minutes reads 3h, never 2h 60m.
   const whole = Math.round(minutes);
@@ -110,12 +130,13 @@ export function edSwarmShownRows<T extends { id: string }>(rows: readonly T[], s
 
 /**
  * Open ED movements, one row per department and one mark per person along a 0 to 72 hour line,
- * with the 24 and 48 hour lines drawn. Shape carries the state: a filled dot has a ward, a ring has
- * none yet, an amber dot is past the long wait line and a triangle past the very long one. A row grows to fit its marks, so
+ * with the 24 and 48 hour lines drawn and named at the top. Every mark is plain and shows one thing:
+ * a filled dot has a ward, a ring has none yet (clinical sitting 26 Dec 2026, Q15: a wait is never
+ * coloured). EDs with nobody waiting share one "None waiting" row. A row grows to fit its marks, so
  * they never overlap. Sized to its card, so the marks keep their size at every width.
  */
 export function StatisticsEdSwarm({
-  rows,
+  rows: allRows,
   labelWidth = 168,
   label = "Each person waiting in ED, by time since opening",
   testId = "ward-statistics-ed-swarm",
@@ -128,6 +149,10 @@ export function StatisticsEdSwarm({
   /** V4-21: the page's own ED, drawn with a row tint and an accent name. */
   subjectId?: string;
 }) {
+  // The page's own ED keeps its row even with nobody waiting; every other empty one is named once below.
+  const rows = useMemo(() => allRows.filter((row) => row.id === subjectId || rowCount(row) > 0), [allRows, subjectId]);
+  const none = allRows.filter((row) => row.id !== subjectId && rowCount(row) === 0).map((row) => row.name);
+  const accepted = allRows.reduce((sum, row) => sum + (row.acceptedNotPulled ?? 0), 0);
   const boxRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
   // Measured before paint, so the first frame on a phone is already its own width.
@@ -176,80 +201,98 @@ export function StatisticsEdSwarm({
   }, [rows, plotLeft, plotW]);
 
   const plotH = laid.reduce((sum, item) => sum + item.height, 0);
-  const totalH = plotH + AXIS_H;
+  const noneLines = none.length === 0 ? [] : wrapNames(none, width - plotLeft);
+  const noneH = none.length === 0 ? 0 : noneLines.length * NONE_LINE + ROW_PAD * 2;
+  const axisY = plotH + noneH + 16;
+  const totalH = HEAD_H + plotH + noneH + AXIS_H;
+  const shortHeads = toX(VERY_LONG_WAIT_MINUTES) - toX(LONG_WAIT_MINUTES) < 64;
 
   return (
     <div className={styles.swarm} data-testid={testId}>
       <div ref={boxRef} className={styles.box}>
         <svg width={width} height={totalH} viewBox={`0 0 ${width} ${totalH}`} role="img" aria-label={label}>
-          {TICKS_HOURS.map((hours) => {
-            const x = toX(hours * 60);
-            const line = hours === LONG_WAIT_HOURS || hours === VERY_LONG_WAIT_HOURS;
-            return (
-              <g key={hours}>
-                <line x1={x} x2={x} y1={0} y2={plotH} className={line ? styles.threshold : styles.grid} />
-                <text x={x} y={plotH + 16} className={styles.axis} textAnchor="middle">
-                  {hours * 60 === AXIS_MAX_MINUTES ? `${hours}h+` : `${hours}h`}
+          <g transform={`translate(0 ${HEAD_H})`}>
+            {TICKS_HOURS.map((hours) => {
+              const x = toX(hours * 60);
+              const line = hours === LONG_WAIT_HOURS || hours === VERY_LONG_WAIT_HOURS;
+              return (
+                <g key={hours}>
+                  <line x1={x} x2={x} y1={0} y2={plotH} className={line ? styles.threshold : styles.grid} />
+                  {line ? (
+                    <text x={x} y={-9} className={styles.lineName} textAnchor="middle">
+                      {shortHeads ? `${hours} h` : `${hours} hours`}
+                    </text>
+                  ) : null}
+                  <text x={x} y={axisY} className={styles.axis} textAnchor="middle">
+                    {hours * 60 === AXIS_MAX_MINUTES ? `${hours}h+` : `${hours}h`}
+                  </text>
+                </g>
+              );
+            })}
+            {/* V4-19: the right-hand count column has a header. On a chart too narrow for the plot's own
+              minimum, the plot runs into that column, so the header steps out rather than overlap "72h+". */}
+            {plotRoom >= plotW ? (
+              <text x={width} y={axisY} className={styles.axis} textAnchor="end">
+                Waiting
+              </text>
+            ) : null}
+            {laid.map(({ row, marks, scale, radius: crowded, top, mid, median: middle }, index) => (
+              <g key={row.id} data-subject={row.id === subjectId || undefined}>
+                {row.id === subjectId ? (
+                  <rect x={0} y={top} width={width} height={laid[index]!.height} className={styles.subjectRow} />
+                ) : null}
+                {index > 0 ? <line x1={0} x2={width} y1={top} y2={top} className={styles.rowLine} /> : null}
+                <text
+                  x={0}
+                  y={mid + 4}
+                  className={row.id === subjectId ? `${styles.name} ${styles.subjectName}` : styles.name}
+                >
+                  {wrapName(row.name, nameW).map((line, lineIndex, lines) => (
+                    <tspan key={line} x={0} dy={lineIndex === 0 ? (lines.length - 1) * -8 : 16}>
+                      {line}
+                    </tspan>
+                  ))}
+                  <title>{row.name}</title>
+                </text>
+                {middle !== undefined ? (
+                  <line x1={toX(middle)} x2={toX(middle)} y1={mid - 12} y2={mid + 12} className={styles.median} />
+                ) : null}
+                {marks.map(({ x, y, isolated, entry }) => {
+                  const cy = mid + y * scale;
+                  // A mark with no neighbour keeps its full size, so a lone long wait stays easy to see.
+                  const radius = isolated ? RADIUS : crowded;
+                  const placed = entry.movement.acceptedUnitId !== undefined;
+                  return (
+                    <circle
+                      key={entry.movement.id}
+                      cx={x}
+                      cy={cy}
+                      r={radius}
+                      className={placed ? styles.placed : styles.unplaced}
+                    />
+                  );
+                })}
+                <text x={width} y={mid + 4} className={styles.count} textAnchor="end">
+                  {rowCount(row)}
                 </text>
               </g>
-            );
-          })}
-          {/* V4-19: the right-hand count column has a header. On a chart too narrow for the plot's own
-              minimum, the plot runs into that column, so the header steps out rather than overlap "72h+". */}
-          {plotRoom >= plotW ? (
-            <text x={width} y={plotH + 16} className={styles.axis} textAnchor="end">
-              Waiting
-            </text>
-          ) : null}
-          {laid.map(({ row, marks, scale, radius: crowded, top, mid, median: middle }, index) => (
-            <g key={row.id} data-subject={row.id === subjectId || undefined}>
-              {row.id === subjectId ? (
-                <rect x={0} y={top} width={width} height={laid[index]!.height} className={styles.subjectRow} />
-              ) : null}
-              {index > 0 ? <line x1={0} x2={width} y1={top} y2={top} className={styles.rowLine} /> : null}
-              <text
-                x={0}
-                y={mid + 4}
-                className={row.id === subjectId ? `${styles.name} ${styles.subjectName}` : styles.name}
-              >
-                {wrapName(row.name, nameW).map((line, lineIndex, lines) => (
-                  <tspan key={line} x={0} dy={lineIndex === 0 ? (lines.length - 1) * -8 : 16}>
-                    {line}
-                  </tspan>
-                ))}
-                <title>{row.name}</title>
-              </text>
-              {middle !== undefined ? (
-                <line x1={toX(middle)} x2={toX(middle)} y1={mid - 12} y2={mid + 12} className={styles.median} />
-              ) : null}
-              {marks.map(({ x, y, isolated, entry }) => {
-                const cy = mid + y * scale;
-                // A mark with no neighbour keeps its full size, so a lone long wait stays easy to see.
-                const radius = isolated ? RADIUS : crowded;
-                const over48 = entry.waitMinutes >= VERY_LONG_WAIT_MINUTES;
-                const over24 = entry.waitMinutes >= LONG_WAIT_MINUTES;
-                const placed = entry.movement.acceptedUnitId !== undefined;
-                return over48 ? (
-                  <path
-                    key={entry.movement.id}
-                    d={`M${x} ${cy - radius - 1} L${x + radius + 1} ${cy + radius} L${x - radius - 1} ${cy + radius} Z`}
-                    className={styles.over48}
-                  />
-                ) : (
-                  <circle
-                    key={entry.movement.id}
-                    cx={x}
-                    cy={cy}
-                    r={radius}
-                    className={over24 ? styles.over24 : placed ? styles.placed : styles.unplaced}
-                  />
-                );
-              })}
-              <text x={width} y={mid + 4} className={styles.count} textAnchor="end">
-                {row.entries.length}
-              </text>
-            </g>
-          ))}
+            ))}
+            {none.length > 0 ? (
+              <g data-testid={`${testId}-none`}>
+                {rows.length > 0 ? <line x1={0} x2={width} y1={plotH} y2={plotH} className={styles.rowLine} /> : null}
+                <text x={0} y={plotH + ROW_PAD + 12} className={styles.noneName}>
+                  None waiting
+                </text>
+                <text x={plotLeft} y={plotH + ROW_PAD + 12} className={styles.noneList}>
+                  {noneLines.map((line, index) => (
+                    <tspan key={line} x={plotLeft} dy={index === 0 ? 0 : NONE_LINE}>
+                      {line}
+                    </tspan>
+                  ))}
+                </text>
+              </g>
+            ) : null}
+          </g>
         </svg>
         {/* The figures as text, for a screen reader and for the links. */}
         <ul className={styles.rowLinks}>
@@ -257,11 +300,11 @@ export function StatisticsEdSwarm({
             const noWard = row.entries.filter((e) => e.movement.acceptedUnitId === undefined).length;
             const past24 = row.entries.filter((e) => e.waitMinutes >= LONG_WAIT_MINUTES).length;
             const past48 = row.entries.filter((e) => e.waitMinutes >= VERY_LONG_WAIT_MINUTES).length;
-            const summary = `${row.name}: ${row.entries.length} waiting${
+            const summary = `${row.name}: ${rowCount(row)} waiting${
               middle !== undefined ? `, median ${hoursLabel(middle)}` : ""
             }, ${noWard} with no ward yet, ${past24} over ${LONG_WAIT_HOURS} hours, ${past48} over ${VERY_LONG_WAIT_HOURS} hours`;
             return (
-              <li key={row.id} style={{ top, height }}>
+              <li key={row.id} style={{ top: top + HEAD_H, height }}>
                 {row.href ? (
                   <Link href={row.href} className={styles.rowLink} aria-label={`${summary}. Open ${row.name}`} />
                 ) : (
@@ -270,6 +313,7 @@ export function StatisticsEdSwarm({
               </li>
             );
           })}
+          {none.length > 0 ? <li className={styles.srOnly}>{`None waiting: ${none.join(", ")}`}</li> : null}
         </ul>
       </div>
       <p className={styles.legend}>
@@ -285,15 +329,8 @@ export function StatisticsEdSwarm({
           </svg>
           No ward yet
         </span>
-        <span>
-          <StatusGlyph tone="warning" size={10} />
-          Past {LONG_WAIT_HOURS}h
-        </span>
-        <span>
-          <StatusGlyph tone="danger" size={10} />
-          Past {VERY_LONG_WAIT_HOURS}h
-        </span>
         <span className={styles.medianKey}>Median line</span>
+        {accepted > 0 ? <span>{acceptedNotPulledLead(accepted)}</span> : null}
       </p>
     </div>
   );

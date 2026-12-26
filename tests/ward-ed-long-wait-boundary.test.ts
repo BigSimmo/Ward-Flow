@@ -68,7 +68,8 @@ describe("long-wait boundary", () => {
   it("flags a person on the ED screen and its timeline at exactly 24 hours", () => {
     const at = waitingFor(LONG_WAIT_MINUTES);
     expect(at.flagged).toBe(true);
-    expect(at.timelineTone).toBe("warn");
+    // Q15 (clinical sitting 26 Dec 2026): the timeline says the wait in words and takes no colour.
+    expect(at.timelineTone).toBe("quiet");
     const before = waitingFor(LONG_WAIT_MINUTES - 1);
     expect(before.flagged).toBe(false);
     expect(before.timelineTone).toBe("quiet");

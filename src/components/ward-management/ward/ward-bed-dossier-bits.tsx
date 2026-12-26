@@ -1,6 +1,7 @@
 "use client";
 
 import { whyNotLeavingWord } from "@/components/ward-management/ward-why-not-leaving";
+import { leaveTimeLabel, leaveTimeWords } from "@/components/ward-management/ward-model-leave";
 import Link from "next/link";
 import type { ReactNode, RefObject } from "react";
 import { ChevronDown } from "lucide-react";
@@ -285,15 +286,15 @@ export function stayStatus(bedItem: BedItem | undefined): { tone: WfTone; word: 
   // Item 161: a bed held for leave says so here, as its tile does, with when they are due back.
   if (bedItem.leaveBack)
     return bedItem.leaveBack.absentWithoutLeave
-      ? { tone: "danger", word: "Absent", text: `Absent without leave. Due back ${bedItem.leaveBack.dueBack}.` }
+      ? { tone: "danger", word: "Absent", text: `Absent without leave. ${leaveTimeLabel(bedItem.leaveBack)} ${bedItem.leaveBack.dueBack}.` }
       : bedItem.leaveBack.returnPassed
         ? // Live ward desk review (20 Dec 2026): the Tools > Due back rule, words only (D-93).
           {
             tone: bedItem.leaveBack.onOrder ? "danger" : "warning",
             word: NOT_BACK_FROM_LEAVE,
-            text: `Return time has passed. Due back ${bedItem.leaveBack.dueBack}, as typed by the ward. No return recorded.`,
+            text: `Return time has passed. ${leaveTimeLabel(bedItem.leaveBack)} ${bedItem.leaveBack.dueBack}, as typed by the ward. No return recorded.`,
           }
-        : { tone: "neutral", word: "On leave", text: `On leave, due back ${bedItem.leaveBack.dueBack}.` };
+        : { tone: "neutral", word: "On leave", text: `On leave, ${leaveTimeWords(bedItem.leaveBack, bedItem.leaveBack.dueBack)}.` };
   if (bedItem.blockReason)
     return { tone: "danger", word: "Held up", text: `Held up: ${whyNotLeavingWord(bedItem.blockReason)}.` };
   if (bedItem.awayAtEdHours != null)

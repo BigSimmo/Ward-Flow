@@ -82,7 +82,6 @@ import {
   useIsPhone,
 } from "@/components/wf";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
-import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import pageTop from "../page-top-hero.module.css";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { MovementDrawer } from "./movement-drawer";
@@ -1155,14 +1154,6 @@ export function MovementsScreen() {
                               : stage.movements.length === 0
                                 ? "none waiting"
                                 : ED_ARRIVAL_NOT_RECORDED,
-                          subTone:
-                            wait === undefined
-                              ? undefined
-                              : wait >= accessTarget
-                                ? ("danger" as const)
-                                : wait >= ED_SEVERE_PRESSURE_WAIT_MINUTES
-                                  ? ("warning" as const)
-                                  : undefined,
                         };
                       })}
                   />

@@ -52,7 +52,9 @@ import {
   NO_KNOWN_RISKS_LABEL,
   RISK_ANSWER_NEEDED,
   riskAnswered,
+  riskFlagsOffered,
 } from "@/components/ward-management/referral-risk-flags";
+import { FromTriageCard } from "@/components/ward-management/ward-from-triage-card";
 import { Field, SelectBox, Choice, CardHead } from "./ward-referral-drawer-fields";
 import { CarriedNote } from "./referral-carried-note";
 import { ReferralAlternativesGroup } from "./referral-alternatives-group";
@@ -338,6 +340,8 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
       hidden={previewOpen || confirmationOpen || activeSection !== "referral"}
     >
       <ErrorSummary items={problems} action="before the next step" />
+      {/* F45 (Q3, 26 Dec 2026): the signed triage opens here to read; it fills nothing in. */}
+      <FromTriageCard patientId={s.patientRecord?.id} />
       {community ? <CommunityPurposeAndFollowUp s={s} /> : null}
       <section className={styles.refCard}>
         <CardHead icon={MapPin} title="From">
@@ -588,7 +592,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
               Risk flags <span className={styles.fieldHint}>select all active</span>
             </legend>
             <div className={styles.checkGrid}>
-              {(Object.keys(RISK_FLAG_LABELS) as (keyof typeof RISK_FLAG_LABELS)[]).map((key) => (
+              {riskFlagsOffered(s.effectiveCohort, riskFlags).map((key) => (
                 <label key={key} className={styles.checkChip} data-checked={!!riskFlags[key]}>
                   <input
                     id={key === Object.keys(RISK_FLAG_LABELS)[0] ? `${sectionId}-risk` : undefined}
@@ -795,8 +799,8 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
             {genderReview ? (
               <p className={styles.reviewNote} role="note" data-testid="ward-referral-gender-review">
                 <StatusGlyph tone="warning" size={9} />
-                Gender or recorded sex is not female or male, or not yet recorded. The ward cannot accept until a
-                coordinator records a reason after checking with the ward.
+                Gender or recorded sex is not female or male, or not yet recorded. A single-sex ward cannot accept until
+                a coordinator records a reason after checking with the ward.
               </p>
             ) : null}
           </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Activity, Building2, ChevronRight, Clock, Download, Ellipsis, Layers, Siren } from "lucide-react";
 
@@ -42,6 +42,7 @@ import { PhoneDotKey } from "./statistics-phone-parts";
 import { STATISTICS_SERVICES_HREF } from "./statistics-sections";
 import styles from "./statistics-phone.module.css";
 import topTitle from "../shell/page-top-title.module.css";
+import { HeldUpContextLine, type HeldUpContext } from "./statistics-held-up-context";
 import { SmallNumberNote } from "./statistics-count-list";
 import note from "./statistics-count-list.module.css";
 import { ShortLabel } from "./redesign/statistics-redesign-parts";
@@ -54,6 +55,8 @@ import {
 } from "./statistics-small-numbers";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { occupancyShare } from "./statistics-occupancy";
+import { LONG_WAIT_HOURS } from "./statistics-ed-waits";
+import { SMALL_NUMBER_NOT_SHOWN } from "../ward-access-scope";
 
 /** One ward on the phone Summary, from the same figures the desktop pressure table reads. */
 type PhoneWard = {
@@ -73,6 +76,7 @@ type PhoneEd = {
   site: string;
   waiting: StatisticsCount;
   longest: number | null;
+  over24: StatisticsCount;
   openable?: boolean;
 };
 
@@ -80,7 +84,12 @@ type PhoneTally = { id: string; label: string; count: StatisticsCount };
 
 /** The desktop page's blocked discharges, declines and pull to arrival, for the More figures sheet. */
 export type PhoneMoreFigures = {
-  blocked: { total: StatisticsCount; admissions: StatisticsCount; tallies: readonly PhoneTally[] };
+  blocked: {
+    total: StatisticsCount;
+    admissions: StatisticsCount;
+    tallies: readonly PhoneTally[];
+    context?: HeldUpContext;
+  };
   /** `statement` when the declines cannot be read, in the desktop card's own words. */
   declines: { total: StatisticsCount; tallies: readonly PhoneTally[] } | { statement: string };
   arrivals: { measured: StatisticsCount; average: number | null; shortest: number | null; longest: number | null };
@@ -129,20 +138,72 @@ function TallyList({ label, tallies }: { label: string; tallies: readonly PhoneT
   );
 }
 
-/** The More figures sheet: blocked discharges, declines by reason and pull to arrival. */
-function MoreFigures({ figures }: { figures: PhoneMoreFigures }) {
+/** A group's total beside its title; when a total is withheld, one plain line, never "not shown of not shown". */
+const COUNTS_HELD_BACK = "counts held back";
+const withheldText = (...shown: readonly (number | string)[]) => shown.includes(SMALL_NUMBER_NOT_SHOWN);
+
+/** The first EDs listed before "Show all". */
+const EDS_SHOWN = 6;
+
+/** Clinical sitting 26 Dec 2026 (DA-118): people over 24 hours in each ED, A to Z, plain (a wait is never coloured). */
+function OverLongWaitByEd({ eds }: { eds: readonly PhoneEd[] }) {
+  const [all, setAll] = useState(false);
+  const { small } = useStatisticsCounts();
+  const listId = useId();
+  if (eds.length === 0) return null;
+  const sorted = [...eds].sort((a, b) => a.name.localeCompare(b.name));
+  return (
+    <>
+      <GroupHead
+        title={`Over ${LONG_WAIT_HOURS} hours in ED`}
+        variant="letter"
+        aside={`${eds.length} ${eds.length === 1 ? "ED" : "EDs"}`}
+      />
+      <ul
+        className={styles.list}
+        id={listId}
+        aria-label={`Over ${LONG_WAIT_HOURS} hours in ED, by ED`}
+        data-testid="ward-statistics-phone-over-24"
+      >
+        {(all ? sorted : sorted.slice(0, EDS_SHOWN)).map((ed) => (
+          <PhoneListRow
+            key={ed.id}
+            as="li"
+            name={ed.name}
+            meta={ed.longest === null ? "no wait recorded" : `longest ${durMinutes(Math.round(ed.longest))}`}
+            value={countText(statisticsCountText(ed.over24, small))}
+          />
+        ))}
+      </ul>
+      {eds.length > EDS_SHOWN ? (
+        <ShowMoreRow expanded={all} controls={listId} onClick={() => setAll((value) => !value)}>
+          {all ? "Show fewer" : `Show all ${eds.length} EDs`}
+        </ShowMoreRow>
+      ) : null}
+    </>
+  );
+}
+
+/** The More figures sheet: long ED waits, blocked discharges, declines by reason and pull to arrival. */
+function MoreFigures({ figures, eds }: { figures: PhoneMoreFigures; eds: readonly PhoneEd[] }) {
   const { blocked, declines, arrivals } = figures;
   const { small: operationalSmall } = useStatisticsCounts();
   const small = (count: StatisticsCount) => statisticsCountText(count, operationalSmall);
   const duration = (minutes: number | null) => (minutes === null ? "Not recorded" : durMinutes(minutes));
   return (
     <>
+      <OverLongWaitByEd eds={eds} />
       <GroupHead
         title="Discharges held up"
         variant="letter"
-        aside={`${small(blocked.total)} of ${small(blocked.admissions)} not yet discharged`}
+        aside={
+          withheldText(small(blocked.total), small(blocked.admissions))
+            ? COUNTS_HELD_BACK
+            : `${small(blocked.total)} of ${small(blocked.admissions)} not yet discharged`
+        }
       />
       <TallyList label="Discharges held up, by reason" tallies={blocked.tallies} />
+      {blocked.context ? <HeldUpContextLine context={blocked.context} className={styles.note} /> : null}
       {"statement" in declines ? (
         <>
           <GroupHead title="Declines by reason" variant="letter" />
@@ -153,12 +214,20 @@ function MoreFigures({ figures }: { figures: PhoneMoreFigures }) {
           <GroupHead
             title="Declines by reason"
             variant="letter"
-            aside={`${small(declines.total)} ${small(declines.total) === 1 ? "decline" : "declines"}`}
+            aside={
+              withheldText(small(declines.total))
+                ? COUNTS_HELD_BACK
+                : `${small(declines.total)} ${small(declines.total) === 1 ? "decline" : "declines"}`
+            }
           />
           <TallyList label="Declines by reason" tallies={declines.tallies} />
         </>
       )}
-      <GroupHead title="Pull to arrival" variant="letter" aside={`${small(arrivals.measured)} admissions`} />
+      <GroupHead
+        title="Pull to arrival"
+        variant="letter"
+        aside={withheldText(small(arrivals.measured)) ? COUNTS_HELD_BACK : `${small(arrivals.measured)} admissions`}
+      />
       <ul className={styles.list} aria-label="Pull to arrival">
         <PhoneListRow as="li" name="Average" value={duration(arrivals.average)} />
         <PhoneListRow as="li" name="Shortest" value={duration(arrivals.shortest)} />
@@ -386,7 +455,7 @@ function StatisticsSummaryPhoneView({
       ),
     };
   if (sheet?.kind === "more-figures")
-    currentSheet = { title: "More figures", body: <MoreFigures figures={moreFigures} /> };
+    currentSheet = { title: "More figures", body: <MoreFigures figures={moreFigures} eds={eds} /> };
 
   return (
     <div className={styles.page} data-testid="ward-statistics-screen" data-ward-design="v10">
@@ -668,7 +737,7 @@ function StatisticsSummaryPhoneView({
             <IconTile icon={Layers} />
             <span className={styles.navText}>
               <b>More figures</b>
-              <span>Discharges held up, declines, pull to arrival</span>
+              <span>Long ED waits, discharges held up, declines, pull to arrival</span>
             </span>
             <ChevronRight size={16} aria-hidden="true" className={styles.navGo} />
           </button>

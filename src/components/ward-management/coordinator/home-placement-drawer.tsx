@@ -226,7 +226,9 @@ export function HomePlacementDrawer({
         <div
           className={p.summary}
           data-testid="home-placement-summary"
-          data-tone={entry ? (entry.group === "act" ? "danger" : "warning") : undefined}
+          data-tone={
+            entry ? (entry.group === "act" ? "danger" : entry.group === "accepted" ? "neutral" : "warning") : undefined
+          }
         >
           {entry ? <ChosenAlertCard entry={entry} now={now} /> : null}
           {movement ? <WaitStatus movement={movement} now={now} /> : null}

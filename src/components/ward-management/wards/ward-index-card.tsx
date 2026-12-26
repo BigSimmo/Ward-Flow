@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { wardClosedLine } from "@/components/ward-management/capacity/ward-closure";
 import { ChevronRight, Lock } from "lucide-react";
 
 import { Icon, SrOnly, StatusGlyph, cx, durMinutes } from "@/components/wf";
@@ -233,6 +234,7 @@ export function WardBedSquares({
       notes={
         notes
           ? bedSquaresNotes({
+              closedToAdmissions: wardClosedLine(unit),
               dischargesToday: row.dischargesToday,
               heldUp: row.heldUp,
               pulled: states.pulled,

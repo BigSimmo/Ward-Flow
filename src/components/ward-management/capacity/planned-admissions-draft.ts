@@ -31,7 +31,8 @@ export type PlannedAdmissionDraft = {
   stayDays: string;
   legalStatus: LegalStatus | "";
   /** Recorded for an initials-only booking; derived from the record for a linked patient. */
-  ageBand: Cohort;
+  /** Blank until chosen (RR-25). */
+  ageBand: Cohort | "";
   /**
    * Audit 24-1 CS2-19: the reason chosen from `OVERRIDE_REASONS` when the ward is not authorised
    * for the legal status; absent until one is picked. Sent only while the ward still needs it.

@@ -117,6 +117,23 @@ export const TRANSPORT_WHEREABOUTS = [
 ] as const;
 export type TransportWhereabouts = (typeof TRANSPORT_WHEREABOUTS)[number];
 
+/** The whereabouts that put the person back in the sending department, so its board keeps them. */
+export const BACK_AT_SENDING_ED: TransportWhereabouts = "Back at the sending emergency department";
+
+/**
+ * Clinical sitting 26 Dec 2026, Q13 (R2-3-1): where a person who absconded on the way is now, chosen
+ * by whoever finds out. They stay listed by name until one of these is recorded. Draft words.
+ */
+export const FOUND_PLACES = [
+  BACK_AT_SENDING_ED,
+  "At another emergency department",
+  "At a general hospital",
+  "On a psychiatric ward",
+  "At home or with family",
+  "With police",
+] as const;
+export type FoundPlace = (typeof FOUND_PLACES)[number];
+
 /**
  * Build plan item 29 (T4a, 2026-09-17) / R2-7: why a collected journey was diverted to a place
  * other than the accepting ward. Owner accepted the four listed reasons verbatim — sentences, not

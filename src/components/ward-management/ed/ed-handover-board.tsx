@@ -7,7 +7,7 @@
 // by time in the department; and an Enlarge button that gives the table the whole screen.
 import { ChevronDown, ChevronUp, Minimize2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Button, InfoTip, SearchField, StatusGlyph, FullScreenFrame, FullScreenMarkSlot } from "@/components/wf";
+import { Button, InfoTip, SearchField, FullScreenFrame, FullScreenMarkSlot } from "@/components/wf";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
 import { EdBoardChips } from "./ed-board-chips";
 import type { EdScreenContext } from "./ed-screen-context";
@@ -20,6 +20,7 @@ import { edStageLabel } from "./ed-referral-status";
 import { ListExportButton } from "../ward-list-export-button";
 import { renderEdBoardRow } from "./ed-screen-board-row";
 import { TierBarsKey } from "./ed-handover-cells";
+import { edBoardGroups } from "./ed-standing-groups";
 import handover from "./ed-handover.module.css";
 import { EdCrewsWaitingLine } from "@/components/ward-management/ed-crews-waiting-line";
 import { usePrinting } from "@/components/ward-management/use-printing";
@@ -32,7 +33,6 @@ type Band = {
   id: string;
   title: string;
   note?: string;
-  tone?: "danger" | "warning";
   test: (minutes: number | undefined) => boolean;
 };
 
@@ -43,20 +43,17 @@ export function edHandoverBands(accessTarget: number): readonly Band[] {
       id: "unrecorded",
       title: ED_ARRIVAL_NOT_RECORDED,
       note: "wait unknown",
-      tone: "warning",
       test: (minutes) => minutes === undefined,
     },
     {
       id: "over",
       title: `Over ${Math.round(accessTarget / 60)} hours`,
       note: "over the access target",
-      tone: "danger",
       test: (minutes) => minutes !== undefined && minutes >= accessTarget,
     },
     {
       id: "eight",
       title: `${ED_SEVERE_PRESSURE_WAIT_MINUTES / 60} to ${Math.round(accessTarget / 60)} hours`,
-      tone: "warning",
       test: (m) => m !== undefined && m >= ED_SEVERE_PRESSURE_WAIT_MINUTES && m < accessTarget,
     },
     {
@@ -138,9 +135,11 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
     });
 
   const body: ReactNode[] = [];
+  // Q13 (26 Dec 2026): the bands are waits, so only people waiting here are in them.
+  const { waiting, groups } = edBoardGroups(visiblePatients);
   if (patientSort === "longest") {
     for (const band of bands) {
-      const list = visiblePatients.filter((movement) => band.test(minutesOf(movement)));
+      const list = waiting.filter((movement) => band.test(minutesOf(movement)));
       if (list.length === 0) continue;
       // The first recorded wait in the band's order, as before; an unknown arrival is skipped.
       const bandLongest = list.map(minutesOf).find((minutes) => minutes !== undefined);
@@ -155,13 +154,12 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
               onClick={() => setFolded((current) => ({ ...current, [band.id]: open }))}
             >
               <ChevronDown size={14} aria-hidden="true" className={open ? undefined : handover.bandFolded} />
-              {band.tone ? <StatusGlyph tone={band.tone} size={9} /> : null}
               <span className={handover.bandTitle}>{band.title}</span>
               <span className={handover.bandCount}>{list.length}</span>
               {band.note ? <span className={handover.bandNote}>{band.note}</span> : null}
               {bandLongest === undefined ? null : (
                 <span className={handover.bandLongest}>
-                  Longest <b>{splitDuration(bandLongest)}</b>
+                  Longest in ED <b>{splitDuration(bandLongest)}</b>
                 </span>
               )}
             </button>
@@ -171,7 +169,17 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
       if (open) body.push(...list.map(renderRow));
     }
   } else {
-    body.push(...visiblePatients.map(renderRow));
+    body.push(...waiting.map(renderRow));
+  }
+  for (const group of groups) {
+    body.push(
+      <tr key={`group-${group.id}`} className={handover.bandRow} data-testid={`ward-ed-group-${group.id}`}>
+        <th colSpan={COLUMNS.length} scope="colgroup" className={styles.standingHead}>
+          {group.title} <b>{group.people.length}</b>
+        </th>
+      </tr>,
+      ...group.people.map(renderRow),
+    );
   }
 
   const filtered = boardMatchCount !== patients.length;

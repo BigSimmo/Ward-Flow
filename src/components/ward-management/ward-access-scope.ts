@@ -484,6 +484,8 @@ function collectionMovement(
     blocker: ENGINE_BLOCKERS.has(movement.blocker) ? movement.blocker : "",
   };
   for (const field of COLLECTION_FIELDS) if (movement[field] !== undefined) trimmed[field] = movement[field];
+  // Q28d (26 Dec 2026): who examined, and which desk entered it, is not a collection's business.
+  if (movement.examination) trimmed.examination = countFields(movement.examination, ["at", "outcome"]);
   if (movement.transport !== undefined) {
     const transport = { ...movement.transport };
     delete transport.cancelledDestinationUnitId;
@@ -559,7 +561,7 @@ function countsOnlyMovement(movement: Movement): Movement {
     owner: "",
     blocker: "",
     statusChanges: movement.statusChanges.map((change) => ({
-      ...countFields(change, ["at", "from", "to", "reason"]),
+      ...countFields(change, ["at", "from", "to", "reason", "recordedAt"]),
       by: "",
     })),
     urgencyChanges: movement.urgencyChanges.map((change) => ({
@@ -677,6 +679,9 @@ function countsOnlyReferral(referral: Referral): Referral {
               ]),
     })),
     ...(referral.medicalClearance && { medicalClearance: countFields(referral.medicalClearance, ["cleared", "at"]) }),
+    ...(referral.closedAfterDeclines && {
+      closedAfterDeclines: countFields(referral.closedAfterDeclines, ["at", "by"]),
+    }),
   };
 }
 
@@ -747,7 +752,16 @@ export function countsOnlyBedRelease(release: BedRelease): BedRelease {
 
 export function countsOnlyLeaveBed(leave: LeaveBed): LeaveBed {
   return {
-    ...countFields(leave, ["id", "unitId", "admissionId", "expectedReturn", "confirmedAt", "kind", "openWarningAt"]),
+    ...countFields(leave, [
+      "id",
+      "unitId",
+      "admissionId",
+      "expectedReturn",
+      "returnTimeNotKnown",
+      "confirmedAt",
+      "kind",
+      "openWarningAt",
+    ]),
     confirmedBy: "",
   };
 }

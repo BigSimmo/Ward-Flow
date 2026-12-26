@@ -6,12 +6,9 @@ import styles from "./ward-beds-matrix.module.css";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { shiftEndInstant } from "@/components/ward-management/ward-board-time-features";
-import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { useWardSharedSave } from "../shell/ward-shared-save-context";
-import { StatusGlyph, cx, type WfTone } from "@/components/wf";
-import { leaveOpenWarning } from "@/components/ward-management/ward-leave-open-warning";
-import { bedGlyphTone, eddMovedBadge, NOT_BACK_FROM_LEAVE, type BedItem } from "./ward-bed-tone";
+import { Button, StatusGlyph, cx, type WfTone } from "@/components/wf";
+import { bedGlyphTone, eddMovedBadge, type BedItem } from "./ward-bed-tone";
 import { observationRatio, observationSummary } from "@/components/ward-management/ward-observation";
 import { plural } from "@/components/ward-management/ward-plural";
 import { whyNotLeavingWord } from "@/components/ward-management/ward-why-not-leaving";
@@ -26,7 +23,8 @@ interface WardBedsMatrixProps {
   selectedPod: string;
   setSelectedPod: (pod: string) => void;
   isMixed: boolean;
-  now?: number;
+  /** Opens the Ward page's Decisions view, which holds the Before handover list. */
+  onOpenDecisions?: () => void;
 }
 
 function formatBedAriaLabel(bed: BedItem, eddMoved: string | null = null): string {
@@ -91,8 +89,6 @@ function cardSignal(bed: BedItem, isPastDate: boolean, isAwayAtEd: boolean): str
   if (bed.isHdu) return "HDU";
   return null;
 }
-
-type ShiftGroup = "all" | "due-out" | "off-ward" | "in-transit";
 
 /** The count tiles above the full bed list, each one a filter (WH6). */
 /** Free to offer now, as Ward home's Ready filter counts it: not named for anyone, not being made ready. */
@@ -340,18 +336,13 @@ export function WardBedsMatrix({
   selectedPod,
   setSelectedPod,
   isMixed,
-  now,
+  onOpenDecisions,
 }: WardBedsMatrixProps) {
   const [activeFilter, setActiveFilter] = useState<BedListFilter>("all");
   const [sortBy, setSortBy] = useState<"stay" | "room" | "attention">("stay");
-  const [shiftGroup, setShiftGroup] = useState<ShiftGroup>("all");
 
   // Optional: matrix chrome still renders in isolated tests without a provider.
   const bedReleasesList = useOptionalWardFlowSelect("bedReleases")?.bedReleases ?? [];
-  // The board clock, so the handover named is the current shift's end (Audit 24-6 TC-02).
-  const boardNow = useOptionalWardFlowSelect("now")?.now ?? now;
-  const leaveBedsSelected = useOptionalWardFlowSelect("leaveBeds")?.leaveBeds;
-  const leaveBedsList = useMemo(() => leaveBedsSelected ?? [], [leaveBedsSelected]);
   const pendingPreparation = bedsPendingPreparation(unit.id, bedReleasesList);
   // D-151: the beds a save waiting on this page will change, shown on their tiles.
   const waitingList = useWardSharedSave()?.waitingBeds;
@@ -441,112 +432,6 @@ export function WardBedsMatrix({
     return grouped;
   }, [sortedBeds]);
 
-  // Derive shift items dynamically from the unit's recorded bed items
-  const shiftItems = useMemo(() => {
-    const items: Array<{
-      key: string;
-      group: Exclude<ShiftGroup, "all">;
-      bedNumber: number;
-      person: string | null;
-      title: string;
-      badge: string;
-      badgeTone: "danger" | "warn" | "info" | "purple";
-      tag: string;
-      desc: string;
-      actions: Array<{ label: string; primary: boolean }>;
-      borderTone: "danger" | "warn" | "info" | "purple";
-    }> = [];
-
-    for (const bed of bedsList) {
-      const bedNumber = typeof bed.bedNumber === "number" ? bed.bedNumber : Number(bed.bedNumber);
-      if (!Number.isFinite(bedNumber) || bedNumber <= 0) continue;
-      // Due out means the discharge date has arrived or passed. A discharge confirmed for a later day is
-      // not "needs you this shift" yet, matching the ward board's own due-out list.
-      const isDueOut = bed.pastDate === true || (typeof bed.expectedDays === "number" && bed.expectedDays <= 0);
-
-      if (bed.awayAtEdHours != null || bed.status === "leave") {
-        const atEd = bed.awayAtEdHours != null;
-        const isAwol = !atEd && bed.statusText === "Absent without leave";
-        // Live ward desk review (20 Dec 2026): past the typed return time, the Tools > Due back rule.
-        const notBack = !atEd && !isAwol && bed.leaveBack?.returnPassed === true;
-        const tone = isAwol ? "danger" : "info";
-        const shownTone = notBack ? (bed.leaveBack?.onOrder ? "danger" : "warn") : tone;
-        items.push({
-          key: `shift-off-${bed.bedLabel}-${bedNumber}`,
-          group: "off-ward",
-          bedNumber,
-          person: bed.patientAlias ?? null,
-          title: atEd ? "Away at an ED" : isAwol ? "Absent without leave" : notBack ? NOT_BACK_FROM_LEAVE : "On leave",
-          badge: atEd
-            ? bed.awayAtEdHours! >= 4
-              ? "Still away at an ED"
-              : "Away at an ED"
-            : notBack
-              ? NOT_BACK_FROM_LEAVE
-              : bed.statusText || "On leave",
-          badgeTone: shownTone,
-          tag: atEd && bed.awayAtEdHours! >= 4 ? "Left earlier" : "Just left",
-          desc: atEd
-            ? "Patient at ED. Bed still held for them."
-            : [
-                `${bed.patientAlias ?? "Patient"} away from ${unit.name}. Bed still held for them.`,
-                // The signed 24-hour rule, the same words as the Leave page.
-                (() => {
-                  const leave = leaveBedsList.find((entry) => entry.admissionId === bed.admissionId);
-                  return leave && boardNow !== undefined ? leaveOpenWarning(leave, boardNow) : undefined;
-                })(),
-              ]
-                .filter(Boolean)
-                .join(" "),
-          actions: [{ label: "Mark them back", primary: false }],
-          borderTone: tone,
-        });
-      } else if (bed.status === "incoming" || bed.isPulled === true) {
-        const person = bed.patientAlias ?? "incoming transfer";
-        items.push({
-          key: `shift-transit-${bed.bedLabel}-${bedNumber}`,
-          group: "in-transit",
-          bedNumber,
-          person: bed.patientAlias ?? null,
-          title: "Pulled bed",
-          badge: "In transit",
-          badgeTone: "purple",
-          tag: "Pulled earlier",
-          desc: `Pulled for ${person}. Taken, not yet arrived.`,
-          actions: [{ label: "See the move", primary: false }],
-          borderTone: "purple",
-        });
-      } else if (isDueOut && bed.status !== "ready" && bed.status !== "closed") {
-        const overdueDays =
-          typeof bed.expectedDays === "number" && bed.expectedDays < 0 ? Math.abs(bed.expectedDays) : null;
-        const confirmed = bed.dischargeConfirmed === true;
-        const isOverdue = Boolean(overdueDays) || bed.pastDate === true;
-        const badge = overdueDays ? `${overdueDays}d overdue` : bed.pastDate ? "Past date" : "Due today";
-        const statusPhrase = isOverdue
-          ? `${confirmed ? "Confirmed" : "Expected"} discharge overdue`
-          : `${confirmed ? "Confirmed" : "Expected"} out today`;
-        items.push({
-          key: `shift-due-${bed.bedLabel}-${bedNumber}`,
-          group: "due-out",
-          bedNumber,
-          person: bed.patientAlias ?? null,
-          title: confirmed ? "Confirmed discharge" : "Expected discharge",
-          badge,
-          badgeTone: confirmed ? "warn" : "danger",
-          tag: "Discharge",
-          desc: `${statusPhrase}, still here.${bed.blockReason ? ` ${bed.blockReason}.` : ""}`,
-          actions: [
-            { label: "Record discharge", primary: false },
-            { label: bed.blockReason ? "Update held-up reason" : "Record held-up reason", primary: false },
-          ],
-          borderTone: confirmed ? "warn" : "danger",
-        });
-      }
-    }
-
-    return items;
-  }, [bedsList, unit.name, leaveBedsList, boardNow]);
-
   // The count tiles (WH6): what a coordinator asks first, each count the beds its press shows.
   const countTiles = useMemo(() => {
     const beds = podFilteredBeds;
@@ -607,92 +492,23 @@ export function WardBedsMatrix({
     return tiles;
   }, [podFilteredBeds, needsLookBeds, nobodyDueOutBeds]);
 
-  const dueOutCount = shiftItems.filter((item) => item.group === "due-out").length;
-  const offWardCount = shiftItems.filter((item) => item.group === "off-ward").length;
-  const inTransitCount = shiftItems.filter((item) => item.group === "in-transit").length;
-  const visibleShiftItems = shiftGroup === "all" ? shiftItems : shiftItems.filter((item) => item.group === shiftGroup);
-
-  const shiftTone = (tone: "danger" | "warn" | "info" | "purple"): WfTone =>
-    tone === "danger" ? "danger" : tone === "warn" ? "warning" : "info";
-
   return (
     <div className={styles.matrixWrap}>
-      <section className={styles.card} aria-label="Shift actions and alerts">
-        <div className={styles.cardHead}>
-          <div className={styles.headText}>
-            <h2 className={styles.title}>
-              <Clock size={15} strokeWidth={1.75} aria-hidden="true" />
-              Before handover
-            </h2>
-            <span className={styles.subtitle}>
-              {visibleShiftItems.length} of {shiftItems.length} before handover
-              {/* Audit TC2-13: with no clock there is no shift to name, so no fixed 15:00 is invented. */}
-              {boardNow === undefined ? null : ` at ${formatInstantWithDay(shiftEndInstant(boardNow), boardNow)}`}
-            </span>
+      {/* Clinical sitting 26 Dec 2026, Q28a: the list is in Decisions, so this is one line and its link. */}
+      {onOpenDecisions ? (
+        <section className={styles.card} aria-label="Before handover" data-testid="ward-beds-before-handover">
+          <div className={styles.cardHead}>
+            <div className={styles.headText}>
+              <h2 className={styles.title}>
+                <Clock size={15} strokeWidth={1.75} aria-hidden="true" />
+                Before handover
+              </h2>
+              <span className={styles.subtitle}>Discharges due, and people on leave, not back, absent or at an ED</span>
+            </div>
+            <Button onClick={onOpenDecisions}>Open Decisions</Button>
           </div>
-
-          <div className={styles.segment} role="group" aria-label="Shift actions">
-            {(
-              [
-                ["all", "All", shiftItems.length],
-                ["due-out", "Discharge due", dueOutCount],
-                ["off-ward", "Off the ward", offWardCount],
-                ["in-transit", "In transit", inTransitCount],
-              ] as const
-            ).map(([id, label, count]) => (
-              <button
-                key={id}
-                type="button"
-                className={styles.segmentBtn}
-                aria-pressed={shiftGroup === id}
-                onClick={() => {
-                  setShiftGroup(id);
-                }}
-              >
-                <span>{label}</span> <span className={styles.segmentCount}>{count}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {visibleShiftItems.length === 0 ? (
-          <p className={styles.emptyNotice}>Nothing in this group right now.</p>
-        ) : (
-          <ul className={styles.handoverList}>
-            {visibleShiftItems.map((item) => (
-              <li key={item.key} className={styles.handoverRow} data-tone={item.borderTone}>
-                <StatusGlyph tone={shiftTone(item.badgeTone)} size={9} />
-                <span className={styles.hBed}>{String(item.bedNumber).padStart(2, "0")}</span>
-                <span className={styles.hMain}>
-                  <span className={styles.hTitle}>
-                    <b>{item.person ?? item.title}</b>
-                    <span className={styles.hKind}>{item.person ? item.title : null}</span>
-                  </span>
-                  <span className={styles.hDesc}>{item.desc}</span>
-                </span>
-                <span className={styles.hBadge} data-tone={item.badgeTone}>
-                  {item.badge}
-                </span>
-                <span className={styles.hTag}>{item.tag}</span>
-                <span className={styles.hActions}>
-                  {item.actions.map((act) => (
-                    <button
-                      key={act.label}
-                      type="button"
-                      className={styles.btnShiftAction}
-                      onClick={() => {
-                        setSelectedBed(item.bedNumber);
-                      }}
-                    >
-                      {act.label}
-                    </button>
-                  ))}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        </section>
+      ) : null}
 
       <section className={styles.card} aria-label="Ward Bed Grid and Capacity">
         <div className={styles.cardHead}>

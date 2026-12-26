@@ -275,7 +275,7 @@ function referralDeclined(state: WardFlowState): WardFlowState {
     referral,
     "no seeded referral is queued with a single destination, so no decline can settle one",
   ).toBeDefined();
-  return mutate(
+  const declined = mutate(
     state,
     {
       type: "DECLINE_REFERRAL",
@@ -286,6 +286,17 @@ function referralDeclined(state: WardFlowState): WardFlowState {
       reason: "no_suitable_bed",
     },
     "decline a referral",
+  );
+  // Clinical sitting 26 Dec 2026, Q13: a referral every ward declined stays listed until it is closed.
+  return mutate(
+    declined,
+    {
+      type: "RECORD_REFERRER_WITHDRAWAL",
+      role: "coordinator",
+      now: NOW,
+      referralId: referral!.id,
+    },
+    "close the declined referral",
   );
 }
 

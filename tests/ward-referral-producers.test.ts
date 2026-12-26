@@ -62,6 +62,7 @@ const WRITTEN_ELSEWHERE: Record<string, string> = {
   // whole point of `corrections` is that it is append-only and separate from the original
   // `history`, so it cannot be part of what RECEIVE_REFERRAL creates.
   corrections: "ADD_REFERRAL_CORRECTION, after the referral exists",
+  urgencyRaises: "RAISE_REFERRAL_URGENCY, while the referral waits (FE-19, clinical sitting 26 Dec 2026)",
   // T12 (item 9): the front door's own accountability record for a Non-binary placement decided
   // at acceptance time, not at intake — RECEIVE_REFERRAL has no unit to place anyone at yet.
   genderPlacements: "ACCEPT_REFERRAL, when a coordinator accepts a Non-binary ward referral",

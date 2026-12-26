@@ -1,5 +1,5 @@
 // Item 93 (18 Dec 2026, the D-421 pattern): the weekend discharge "Reviewed" tick asks nothing first
-// and offers the standard Undo toast; "Mark all N reviewed" offers one Undo for every tick it
+// and offers the standard Undo toast; "Mark N reviewed" (sitting 26 Dec 2026, Q27h) offers one Undo for every tick it
 // recorded, each sent with its own record number. Synthetic names only.
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -71,7 +71,7 @@ describe("weekend review tick Undo (item 93)", () => {
   it("marks all with nothing open at once, then one Undo takes back each tick with its record number", async () => {
     const sent = setup();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Mark all 2 reviewed" }));
+      fireEvent.click(screen.getByRole("button", { name: "Mark 2 reviewed" }));
     });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByText(/cannot be undone/)).toBeNull();

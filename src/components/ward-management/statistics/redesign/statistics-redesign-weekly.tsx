@@ -42,8 +42,6 @@ type WeeklyWaitRow = {
   ed: string;
   opened: string;
   waited: string;
-  /** Two days or more: red, as the ED page marks it (stats-9). */
-  veryLong: boolean;
   stillWaiting: boolean;
 };
 
@@ -468,7 +466,7 @@ export function WeeklyBody(props: WeeklyBodyProps) {
           <Strip label="Pressure this week" cols={4}>
             <Tile
               title={`ED waits first passing ${targetText}`}
-              now={stillWaiting > 0 ? <Now tone="danger">{stillWaiting} waiting</Now> : null}
+              now={stillWaiting > 0 ? <Now>{stillWaiting} waiting</Now> : null}
               fig={<span data-testid="ward-weekly-ed-count">{edWaits.count}</span>}
               unit={edWaits.count === 1 ? "movement" : "movements"}
               sub={
@@ -606,12 +604,10 @@ export function WeeklyBody(props: WeeklyBodyProps) {
                   cells: [
                     row.admission ?? "Not yet admitted",
                     <Name key="n" name={row.ed} sub={`Opened ${row.opened}`} />,
-                    <span key="w" className={s.gv}>
-                      <Glyph tone={row.veryLong ? "danger" : "warning"} />
-                      {row.waited}
-                    </span>,
+                    // A wait is never coloured (clinical sitting 26 Dec 2026, Q15).
+                    <b key="w">{row.waited}</b>,
                     row.stillWaiting ? (
-                      <Badge key="b" size="sm" tone="warning">
+                      <Badge key="b" size="sm">
                         Still waiting
                       </Badge>
                     ) : (

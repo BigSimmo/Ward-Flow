@@ -2,6 +2,7 @@
 
 // "Lists": the department's tabbed lists, Review, Medical clearance, Expects, Forms and Referred.
 // Split out of `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
+import { formWrittenWords, RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
 import { Inbox } from "lucide-react";
 import { EmptyState } from "@/components/wf";
 import { formatElapsed, formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
@@ -240,6 +241,7 @@ export function EdFormsPhoneList({ ctx }: { ctx: EdScreenContext }) {
             // typed end in force and reads "Form 3B ended".
             const legal = currentLegalPosition(m);
             const due = legal.dueAt;
+            const written = legal.ended ? undefined : formWrittenWords(m, now, ctx.dayZero);
             const tone = due === null || due === undefined ? "quiet" : due < now ? "danger" : "good";
             const stamp = !legal.form
               ? "form not recorded"
@@ -248,7 +250,7 @@ export function EdFormsPhoneList({ ctx }: { ctx: EdScreenContext }) {
                 : due === null || due === undefined
                   ? "no end time recorded"
                   : due < now
-                    ? `passed ${formatInstantWithDay(due, now)}`
+                    ? `ended ${formatInstantWithDay(due, now)}`
                     : `ends ${formatInstantWithDay(due, now)}`;
             const patientInfo = resolveSubjectPatient(m, {
               patients: registryPatients,
@@ -276,7 +278,7 @@ export function EdFormsPhoneList({ ctx }: { ctx: EdScreenContext }) {
                   <span className={styles.lstWhy}>
                     {/* Legal times only as typed (31 Oct 2026): never "passed … ago" or "… away". */}
                     {legal.form
-                      ? `${legalFormNowWords(m)}. ${legal.ended ? `${FORM_RECORDED_ENDED}.` : due === null || due === undefined ? "No end time is recorded against it." : `${typedTimeLine(due, now, ctx.dayZero)}.`}`
+                      ? `${legalFormNowWords(m)}. ${legal.ended ? `${FORM_RECORDED_ENDED}.` : due === null || due === undefined ? "No end time is recorded against it." : `${typedTimeLine(due, now, ctx.dayZero)}.${due < now ? ` ${RECORDED_END_TIME_PASSED}` : ""}`}${written ? ` ${written}.` : ""}`
                       : `${m.legalStatus}. Form not recorded.`}
                   </span>
                 </span>

@@ -9,12 +9,17 @@
 //    "Not shared with this desk" rather than the flags.
 // 3. The referral's date always shows, so an old flag reads as old.
 //
+// Clinical sitting 26 Dec 2026, Q3 (widens condition 1): with no placement started, the person's open
+// referral is read instead, so the page never denies what that referral records. Conditions 2 and 3
+// hold: it comes from the desk's scoped workspace, and its date always shows.
+//
 // Nothing is stored on the patient, so the 4 Sep ruling (R-2026-09-04-A) still holds: the record
 // itself carries no risk flag and no diagnosis.
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { tentativeDiagnosisPhrase } from "@/components/ward-management/ward-diagnosis";
 import { seededReferralDossier } from "@/components/ward-management/ward-referral-dossier-seed";
 import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
+import { referralLegalFact, type RecordedFact } from "@/components/ward-management/ward-recorded-facts";
 
 /** The referral fields this file reads: a full referral or a ward's scoped inbox entry (FD-23). */
 export type CardReferral = Pick<Referral, "id" | "raisedAt" | "intake">;
@@ -27,7 +32,13 @@ export type ReferralSafetyFacts =
   | {
       kind: "shown";
       /** As the referral recorded them. Empty means it flagged none; undefined means no referral. */
-      riskFlags?: readonly string[];
+      riskFlags?: NonNullable<Referral["intake"]>["riskFlags"];
+      /** The sender's own "No known risks" answer, apart from nothing ticked (D-332 item 4). */
+      noKnownRisks?: boolean;
+      /** The legal status the referral recorded, in its own words. */
+      legal?: RecordedFact;
+      /** The open referral itself, read because no placement has started. */
+      openReferral?: true;
       /** When the referral was raised; always shown beside the flags. */
       raisedAt: number;
       /** The referrer's working diagnosis, as written. */
@@ -41,6 +52,35 @@ export type ReferralSafetyFacts =
 export function referralSafetyFacts(
   movement: Movement | undefined,
   visibleReferral: CardReferral | undefined,
+  /** The person's open referral, when no movement names one (Q3, 26 Dec 2026). */
+  openReferral?: CardReferral,
+): ReferralSafetyFacts {
+  const facts = movementReferralFacts(movement, visibleReferral);
+  if (facts.kind !== "none" || !openReferral?.intake) return facts;
+  return {
+    kind: "shown",
+    openReferral: true,
+    riskFlags: openReferral.intake.riskFlags,
+    noKnownRisks: openReferral.intake.noKnownRisks,
+    legal: referralLegalFact(openReferral.intake.legalStatus, openReferral.raisedAt),
+    raisedAt: openReferral.raisedAt,
+  };
+}
+
+/** The patient page's read: the movement's own referral or, before a placement starts, the open one. */
+export function pageReferralSafety(
+  movement: Movement | undefined,
+  referrals: readonly CardReferral[],
+  open: { referralId: string } | undefined,
+  accepted: CardReferral | undefined,
+): ReferralSafetyFacts {
+  const openReferral = open ? referrals.find((referral) => referral.id === open.referralId) : accepted;
+  return referralSafetyFacts(movement, movement ? namedReferral(movement, referrals) : undefined, openReferral);
+}
+
+function movementReferralFacts(
+  movement: Movement | undefined,
+  visibleReferral: CardReferral | undefined,
 ): ReferralSafetyFacts {
   if (!movement) return { kind: "none" };
   const diagnosisOnMovement = tentativeDiagnosisPhrase(movement.tentativeDiagnosis ?? null) ?? undefined;
@@ -51,7 +91,10 @@ export function referralSafetyFacts(
     const dossier = seededReferralDossier(movement.id, movement);
     return {
       kind: "shown",
-      riskFlags: visibleReferral.intake?.riskFlags ?? dossier?.riskFlags ?? [],
+      // Q2 (26 Dec 2026): a referral with no form behind it has nothing to read, so it is not recorded.
+      riskFlags: visibleReferral.intake?.riskFlags ?? dossier?.riskFlags,
+      noKnownRisks: visibleReferral.intake?.noKnownRisks,
+      legal: referralLegalFact(visibleReferral.intake?.legalStatus, visibleReferral.raisedAt),
       raisedAt: visibleReferral.raisedAt,
       diagnosisAsWritten: diagnosisOnMovement ?? dossier?.workingDiagnosis,
     };
@@ -67,6 +110,37 @@ export function referralSafetyFacts(
     riskFlags: flags,
     raisedAt: movement.openedAt,
     diagnosisAsWritten: diagnosisOnMovement ?? dossier?.workingDiagnosis,
+  };
+}
+
+/** The referral's own answers the ED to ward handover pack prints (R2-13-10, 26 Dec 2026). */
+export type HandoverReferralFacts = {
+  noKnownRisks?: boolean;
+  reason?: string;
+  story?: string;
+  diagnosis?: string;
+  medicationChart?: "attached" | "to_follow";
+};
+
+/**
+ * What the pack may print from the one referral the movement names, under the same three conditions.
+ * Empty when this desk cannot see that referral; the pack then says it is not shared.
+ */
+export function handoverReferralFacts(movement: Movement, referrals: readonly Referral[]): HandoverReferralFacts {
+  const named = referrals.find((referral) => movement.referralId !== undefined && referral.id === movement.referralId);
+  const facts = movementReferralFacts(movement, named);
+  if (facts.kind !== "shown") return {};
+  const intake = named?.intake;
+  return {
+    noKnownRisks: facts.noKnownRisks,
+    reason: intake?.reasonForReferral ?? seededReferralDossier(movement.id, movement)?.reasonForReferral,
+    story: named?.history,
+    diagnosis: facts.diagnosisAsWritten,
+    medicationChart: intake?.charts.some((chart) => chart.kind === "medication")
+      ? "attached"
+      : intake?.chartsToFollow?.includes("medication")
+        ? "to_follow"
+        : undefined,
   };
 }
 

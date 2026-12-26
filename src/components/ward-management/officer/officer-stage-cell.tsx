@@ -19,6 +19,7 @@ export function OfficerStageCell({
   bookedAt,
   now,
   delay,
+  diverted,
   children,
 }: {
   movementId: string;
@@ -29,13 +30,15 @@ export function OfficerStageCell({
   bookedAt: Instant | undefined;
   now: Instant;
   delay: TransportDelay | null;
+  /** MR-17: a diverted person is no longer on the way to the ward, so the row never reads Collected. */
+  diverted?: boolean;
   /** Anything that folds in under the stage, such as the Forms note while the job panel is open. */
   children?: ReactNode;
 }) {
   const legIndex = OFFICER_LEG_STEPS.indexOf(leg);
   const delayTag = delay ? (
     <span className={styles.stageDelayed} data-testid={`ward-officer-delayed-${movementId}`}>
-      <Badge tone="warning" size="sm" title={TRANSPORT_DELAY_LABEL[delay]}>
+      <Badge tone="danger" size="sm" title={TRANSPORT_DELAY_LABEL[delay]}>
         Delayed
       </Badge>
       <SrOnly>: {TRANSPORT_DELAY_LABEL[delay]}</SrOnly>
@@ -46,7 +49,7 @@ export function OfficerStageCell({
       <span
         className={styles.stepper}
         role="img"
-        aria-label={`Transport stage: ${leg}, ${stepStatusText}`}
+        aria-label={`Transport stage: ${diverted ? "Diverted" : leg}, ${stepStatusText}`}
         data-testid={`ward-officer-stepper-${movementId}`}
       >
         {OFFICER_LEG_STEPS.map((stepName, index) => (
@@ -58,7 +61,7 @@ export function OfficerStageCell({
         ))}
       </span>
       <p className={styles.stageLine}>
-        <strong>{leg}</strong>
+        <strong>{diverted ? "Diverted" : leg}</strong>
         <SrOnly>, {stepStatusText}</SrOnly>
       </p>
       {/* V5-36 (13 Dec 2026 audit): the stage time, Booked and Delayed share one line. */}

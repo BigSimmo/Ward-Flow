@@ -1,3 +1,4 @@
+import type { Admission } from "@/components/ward-management/ward-admissions";
 import { bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import type { LeaveBed, Unit } from "@/components/ward-management/ward-model";
@@ -9,6 +10,8 @@ import { wardBedRoster } from "./ward/ward-screen-derivations";
 type WardBedListInputs = Omit<Parameters<typeof wardBedRoster>[0], "unit" | "unitLeaveBeds" | "states" | "accepted"> & {
   unit: Unit;
   leaveBeds: readonly LeaveBed[];
+  /** R2-50-08 (26 Dec 2026): the referral's risks for a stay, in words. */
+  risksOf?: (stay: Admission) => string | undefined;
 };
 
 /**
@@ -28,5 +31,10 @@ export function wardBedListRows(inputs: WardBedListInputs): BedListRow[] {
     networkNamedHolds(movements, wardReferralInbox?.(unit.id) ?? []),
   );
   const { bedsList } = wardBedRoster({ ...inputs, unitLeaveBeds, states, accepted });
-  return bedsList.map((bed) => bedListRow(bed, now, dayZero));
+  return bedsList.map((bed) => {
+    const stayId = bed.stayAdmissionId ?? bed.admissionId;
+    const stay = stayId === undefined ? undefined : admissions.find((admission) => admission.id === stayId);
+    const risks = stay && inputs.risksOf?.(stay);
+    return { ...bedListRow(bed, now, dayZero), ...(risks ? { risks } : {}) };
+  });
 }

@@ -63,9 +63,11 @@ describe("consolidated meeting and Checking contracts", () => {
   });
   it("counts only Alerts destinations while retaining meeting tasks independently", () => {
     const id = meetingActionInboxId({ kind: "admission", id: "synthetic-stay" }, "book_transport");
+    // Clinical sitting 26 Dec 2026, Q15: a wait is never act now, so the declines row counts as waiting.
     expect(alertsNowFigures([{ id }, { id: "declines-WF-1" }], 0)).toEqual({
-      actNow: 1,
-      waiting: 0,
+      actNow: 0,
+      waiting: 1,
+      accepted: 0,
       running: 0,
       outstanding: 1,
     });

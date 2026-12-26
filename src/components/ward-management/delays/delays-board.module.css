@@ -298,7 +298,7 @@
 }
 
 .band2 {
-  background: var(--wf-warning);
+  background: var(--wf-data-1);
 }
 
 /* D-24, restored by D-194: past 24 hours is neutral, never act-now red. */
@@ -525,7 +525,8 @@ button.stat:hover .statV {
 
 .lgQuietLong,
 .quietLong {
-  background: repeating-linear-gradient(135deg, var(--wf-warning) 0 2px, transparent 2px 4px);
+  /* Q15 (26 Dec 2026): Waiting's striped bars stay, in grey. */
+  background: repeating-linear-gradient(135deg, var(--wf-ink-3) 0 2px, transparent 2px 4px);
 }
 
 .tableWrap {

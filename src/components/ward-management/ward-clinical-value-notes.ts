@@ -31,16 +31,20 @@ const OBSERVATION_LEVEL_SOURCE = "Fix plan item 10 (21 Oct 2026)";
 /** Values a screen typed in, moved into the register unsigned (D-106, Josh, 9 Nov 2026). */
 /** M16 (master audit, 10 Nov 2026): a number a screen typed inline, signed by Josh as it was (D-130). */
 const SIGNED_AS_TYPED_10_NOV_SOURCE = "Typed inline before 10 Nov 2026; signed as it was by Josh (D-130, M16)";
-const ADDED_9_NOV_SOURCE = "Added to the register 9 Nov 2026 (D-106); no clinical decision yet";
+const ADDED_9_NOV_SOURCE =
+  "Added to the register 9 Nov 2026 (D-106); signed as is by Josh at the clinical sitting, 26 Dec 2026 (Q29)";
+/** RR-27: limits already in use, listed unsigned at the clinical sitting (26 Dec 2026, Q29j). */
+const ADDED_26_DEC_SOURCE =
+  "Already in use; added to the register at the clinical sitting, 26 Dec 2026 (Q29j), unsigned";
 /** The forecast alert rules in Settings, moved into the register unsigned (D-122, Josh, 10 Nov 2026). */
 const FORECAST_ALERT_SOURCE =
-  "Forecasting build (Josh, 23 Oct 2026, per the forecast source comments; no decision entry), labelled default; added to the register 10 Nov 2026 (D-122)";
+  "Forecasting build (Josh, 23 Oct 2026, per the forecast source comments; no decision entry), labelled default; added to the register 10 Nov 2026 (D-122); signed as is by Josh, 26 Dec 2026 (Q29h)";
 /** The triage form's urgency windows (Josh, 7 Nov 2026: list them here, synthetic until signed). */
 const TRIAGE_URGENCY_SOURCE =
   'D-209 item 7 (Josh, 14 Nov 2026): matches WA Health\'s "Triage to Discharge" Mental Health Framework for Statewide Standardised Clinical Documentation, Version 11.0 (9 Aug 2021), Appendix 1, Crisis Triage Rating Scale, word for word; the triage form itself (SMHMR900) is not public';
 
 const TRIAGE_FOLLOW_UP_SOURCE =
-  'Typed in the triage files before 13 Nov 2026 ("JOSH SETS THESE before clinical use"); listed unchanged by D-186 item 16, awaiting Josh\'s sign-off';
+  'Typed in the triage files before 13 Nov 2026 ("JOSH SETS THESE before clinical use"); listed unchanged by D-186 item 16; signed as is by Josh, 26 Dec 2026 (Q29a and Q29b), not checked against a guideline';
 
 const CLINICAL_VALUE_NOTES = {
   tierOneOverdue: {
@@ -154,13 +158,12 @@ const CLINICAL_VALUE_NOTES = {
       "D-120 (Josh, 9 Nov 2026, decision card on the discharge and capacity review page): signed 30 minutes (feature 25)",
   },
   redRowSnoozeCap: { source: ADDED_9_NOV_SOURCE },
-  supportNotificationLookback: { source: ADDED_9_NOV_SOURCE },
   forecastShortAlert: { source: FORECAST_ALERT_SOURCE },
   forecastEdRiskLead: { source: FORECAST_ALERT_SOURCE },
   forecastWorseAlert: { source: FORECAST_ALERT_SOURCE },
   handoverDuePrompt: {
     source:
-      "Shift ring on the rail, in the 27 Sep 2026 source snapshot with no decision recorded; added to the register 10 Nov 2026 (D-122)",
+      "Shift ring on the rail, in the 27 Sep 2026 source snapshot with no decision recorded; added to the register 10 Nov 2026 (D-122); signed as is by Josh, 26 Dec 2026 (Q29i)",
   },
   tvChangeMark: {
     source: 'D-137 (Josh, 10 Nov 2026), plan item 43: TV "Changed HH:MM" mark on the ward and bed meeting TVs',
@@ -294,7 +297,10 @@ const CLINICAL_VALUE_NOTES = {
   accessMaxTerm: {
     source: "D-80 (23 Oct 2026), a 12 month ceiling that fits the quarterly access review",
   },
-  accessGrantDefault: { source: ADDED_9_NOV_SOURCE },
+  accessGrantDefault: {
+    source:
+      "Added to the register 9 Nov 2026 (D-106); signed as is by Josh, 26 Dec 2026 (Q29i), for the prototype only: review before any real data",
+  },
   observationGeneral: {
     source: "D-72 item 5 and D-106 (Josh, 9 Nov 2026): General observation interval: hourly (audit F3, Option A)",
   },
@@ -326,6 +332,17 @@ const CLINICAL_VALUE_NOTES = {
   youthAgeBandUnder: { source: "Finding 36 (Josh, 27 Oct 2026), signed as typed 10 Nov 2026 (D-130, M16)" },
   olderAdultAgeBandFrom: { source: "Finding 36 (Josh, 27 Oct 2026), signed as typed 10 Nov 2026 (D-130, M16)" },
   youthServiceNoteUpTo: { source: "Finding 36 (Josh, 27 Oct 2026), signed as typed 10 Nov 2026 (D-130, M16)" },
+  tierDueSoonLead: { source: ADDED_26_DEC_SOURCE },
+  communityFirstContactTierOne: { source: ADDED_26_DEC_SOURCE },
+  communityFirstContactTierTwo: { source: ADDED_26_DEC_SOURCE },
+  communityFirstContactTierThree: { source: ADDED_26_DEC_SOURCE },
+  bedHoldAtRisk: { source: ADDED_26_DEC_SOURCE },
+  dischargeDateMoves: { source: ADDED_26_DEC_SOURCE },
+  stayBandFirst: { source: ADDED_26_DEC_SOURCE },
+  stayBandSecond: { source: ADDED_26_DEC_SOURCE },
+  stayBandThird: { source: ADDED_26_DEC_SOURCE },
+  notSeenPrompt: { source: ADDED_26_DEC_SOURCE },
+  recentDischargeRisk: { source: ADDED_26_DEC_SOURCE },
 } satisfies Record<ClinicalValueId, ClinicalValueNote>;
 
 /** Every value as a list, with its id, in the order Settings and the doc show them. */

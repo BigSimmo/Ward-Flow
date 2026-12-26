@@ -109,6 +109,7 @@ import styles from "@/components/ward-management/settings/settings.module.css";
 import rx from "./settings-layout.module.css";
 import { SettingsDraftsCard } from "./settings-drafts-card";
 import { WardDeskQrCard } from "./ward-desk-qr-card";
+import { SettingsCommunityHours } from "@/components/ward-management/settings/settings-community-hours-lazy";
 import { SettingsFold } from "./settings-fold";
 import { SettingsProfileCard } from "./settings-profile-card";
 import { SettingsSaveBar } from "./settings-save-bar";
@@ -903,6 +904,20 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
         statusInHero={!isPhone}
         onRestore={restoresRules ? () => openRestore(false) : undefined}
       />
+      {operational ? (
+        // Q26 (clinical sitting 26 Dec 2026): the place to enter each community team's hours.
+        <SettingsFold
+          title="Community team hours"
+          sub="Opening hours and closed days, for the reply clock"
+          testId="ward-settings-community-hours-fold"
+        >
+          <SettingsCommunityHours
+            configuration={configuration}
+            raise={operational.raise}
+            blockReason={configurationBlockReason}
+          />
+        </SettingsFold>
+      ) : null}
       <SettingsFold
         title="Rules file and reference tables"
         sub="Save or load the rules as a file, and the fixed figures behind them"

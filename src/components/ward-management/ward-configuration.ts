@@ -24,6 +24,11 @@ import {
   FORECAST_WORSE_ALERT_BEDS,
   FORECAST_WORSE_ALERT_RANGE_BEDS,
 } from "@/components/ward-management/ward-operational-defaults";
+import {
+  isCommunityTeamHoursByTeam,
+  mergeCommunityTeamHours,
+  type CommunityTeamHoursByTeam,
+} from "@/components/ward-management/community-team-hours";
 
 /**
  * The four coordinator-tunable figures wired to an engine read site (Task 2 of the
@@ -62,7 +67,13 @@ export type WardConfiguration = {
   forecastEdLeadMinutes: number;
   /** Beds; alert when tomorrow's likely figure has dropped this much since the last look. */
   forecastWorseBeds: number;
+  /** Q26 (clinical sitting 26 Dec 2026): each community team's opening hours, once entered. Absent
+   *  until a coordinator enters some; it has no default and is not one of the numbered rules. */
+  communityTeamHours?: CommunityTeamHoursByTeam;
 };
+
+/** The numbered rules: everything but the community teams' opening hours. */
+export type WardRuleKey = Exclude<keyof WardConfiguration, "communityTeamHours">;
 
 /** The keys `WardConfiguration` carries, and no others — the same list `validateConfiguration`
  *  checks a payload against. */
@@ -105,7 +116,7 @@ const OPTIONAL_DEFAULTS: Pick<
 };
 
 /** Keys a stored or older payload may leave out; each takes its default when missing. */
-const OPTIONAL_KEYS = Object.keys(OPTIONAL_DEFAULTS) as readonly (keyof WardConfiguration)[];
+const OPTIONAL_KEYS = Object.keys(OPTIONAL_DEFAULTS) as readonly WardRuleKey[];
 
 /** Seeds `WardFlowState.configuration` and is what `RESET_SCENARIO`/`SET_SCENARIO` reseed to. */
 export function defaultWardConfiguration(): WardConfiguration {
@@ -119,7 +130,7 @@ export function defaultWardConfiguration(): WardConfiguration {
 
 type Bounds = { min: number; max: number; step: number };
 
-const BOUNDS: Record<keyof WardConfiguration, Bounds> = {
+const BOUNDS: Record<WardRuleKey, Bounds> = {
   edAccessTargetMinutes: ED_ACCESS_TARGET_RANGE_MINUTES,
   parallelReferralCap: PARALLEL_REFERRAL_CAP_RANGE,
   pullHoldMinutes: PULL_HOLD_RANGE_MINUTES,
@@ -140,7 +151,7 @@ function isOnStep(value: number, bounds: Bounds): boolean {
   return Math.abs(steps - Math.round(steps)) < 1e-9;
 }
 
-function isValidField(key: keyof WardConfiguration, value: unknown): value is number {
+function isValidField(key: WardRuleKey, value: unknown): value is number {
   if (typeof value !== "number" || !Number.isInteger(value)) return false;
   const bounds = BOUNDS[key];
   return value >= bounds.min && value <= bounds.max && isOnStep(value, bounds);
@@ -160,7 +171,8 @@ function expectedKeysOf(keys: string[]) {
  */
 export function validateConfiguration(payload: unknown): WardConfiguration | null {
   if (typeof payload !== "object" || payload === null || Array.isArray(payload)) return null;
-  const record = payload as Record<string, unknown>;
+  const { communityTeamHours, ...record } = payload as Record<string, unknown>;
+  if (communityTeamHours !== undefined && !isCommunityTeamHoursByTeam(communityTeamHours)) return null;
   const keys = Object.keys(record);
 
   const expectedKeys = expectedKeysOf(keys);
@@ -181,7 +193,7 @@ export function validateConfiguration(payload: unknown): WardConfiguration | nul
   ) as WardConfiguration;
   // The first warning must come before the second, or "due within the hour" would never show.
   if (configuration.dueSoonUrgentMinutes >= configuration.dueSoonMinutes) return null;
-  return configuration;
+  return communityTeamHours === undefined ? configuration : { ...configuration, communityTeamHours };
 }
 
 /**
@@ -194,7 +206,10 @@ export function describeInvalidConfiguration(payload: unknown): string {
   if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
     return `configuration payload must be an object with exactly ${CONFIGURATION_KEYS.join(", ")}`;
   }
-  const record = payload as Record<string, unknown>;
+  const { communityTeamHours, ...record } = payload as Record<string, unknown>;
+  if (communityTeamHours !== undefined && !isCommunityTeamHoursByTeam(communityTeamHours)) {
+    return "community team hours must name a listed team and give an opening and closing time";
+  }
   const keys = Object.keys(record);
 
   const expectedKeys = expectedKeysOf(keys);
@@ -239,6 +254,13 @@ export function mergeConfiguration(
     if (current[key] !== original[key] && current[key] !== draft[key]) fields.push(key);
     configuration[key] = draft[key];
   }
+  const hours = mergeCommunityTeamHours(
+    current.communityTeamHours,
+    draft.communityTeamHours,
+    original.communityTeamHours,
+  );
+  if (hours === "conflict") fields.push("communityTeamHours");
+  else if (hours !== undefined) configuration.communityTeamHours = hours;
   if (fields.length) return { status: "conflict", fields };
   return validateConfiguration(configuration) ? { status: "merged", configuration } : { status: "invalid" };
 }

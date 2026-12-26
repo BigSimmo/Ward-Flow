@@ -99,13 +99,14 @@ export function edDepartmentTimelineEvents({
       timelineEvents.push({
         id: `arrival-${m.id}-${arrivedAt}`,
         min: arrivedAt,
-        tone: longWait ? "warn" : "quiet",
+        // Q15 (26 Dec 2026): a wait has no colour; the words say how long.
+        tone: "quiet",
         category: "arrivals",
         categoryLabel: "Arrivals & Departures",
         patientName: patientInfo.displayName,
         movementId: m.id,
         badgeText: "Arrived",
-        badgeTone: longWait ? "warn" : "quiet",
+        badgeTone: "quiet",
         primaryText: "Arrived at Emergency Department",
         detailText: longWait ? `Waiting ${splitDuration(inEdMinutes)} (${LONG_WAIT_TEXT})` : undefined,
         by: null,
@@ -250,10 +251,10 @@ export function edDepartmentTimelineEvents({
     }
     if (
       m.transport &&
-      (m.transport.acceptedAt ?? m.openedAt) &&
-      now - (m.transport.acceptedAt ?? m.openedAt) <= 24 * 60
+      (m.transport.bookedAt ?? m.transport.acceptedAt ?? m.openedAt) &&
+      now - (m.transport.bookedAt ?? m.transport.acceptedAt ?? m.openedAt) <= 24 * 60
     ) {
-      const bookedTime = m.transport.acceptedAt ?? m.openedAt;
+      const bookedTime = m.transport.bookedAt ?? m.transport.acceptedAt ?? m.openedAt;
       const bookedByRole = m.transport.bookedBy?.role ? WARD_FLOW_ROLE_LABELS[m.transport.bookedBy.role] : null;
       timelineEvents.push({
         id: `transport-${m.id}-${bookedTime}`,

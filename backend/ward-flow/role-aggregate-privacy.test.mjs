@@ -739,154 +739,116 @@ function senderAlertFixture() {
   return { world, id, access, targets };
 }
 
-test("a sender still hears the existing multiple-decline alert after its wire copy hides foreign answers", () => {
+// Clinical sitting 26 Dec 2026, Q17 and Q18: a phone hears only the alerts its desk owns, and only the ones
+// its own Alerts page lists. Before that a sender was told of a request its page did not show.
+const ED = { role: "ed", scope: { kind: "ed", edId: "jhc-ed" } };
+const COORDINATOR = { role: "coordinator", scope: { kind: "statewide" } };
+const RPH = { role: "ward", scope: { kind: "ward", unitIds: ["rph-adult-secure"] } };
+const heardIds = (world, access, when) => engine.scopedActNowAlerts(world, access, when).map((row) => row.id);
+const minutesAfter = (minutes) => new Date(at.getTime() + minutes * 60_000);
+
+test("nobody's phone hears that several wards declined, and no declining ward is named (Q15, Q19)", () => {
   const { world, id, access, targets } = senderAlertFixture();
   const before = JSON.stringify(world);
-  const wire = engine.scopeWorld(world, access, at);
-  assert.deepEqual(wire.state.movements.find((row) => row.id === id).declines, []);
-  const expected = engine.actNowAlerts(world, at).find((row) => row.id === `declines-${id}`);
-  assert.ok(expected, "The actual command-produced full world has the existing alert");
-  assert.deepEqual(
-    engine.scopedActNowAlerts(world, access, at).find((row) => row.id === expected.id),
-    expected,
-  );
-  assert.deepEqual(Object.keys(expected).sort(), ["id", "kind", "site"]);
-  for (const unitId of targets)
-    assert.equal(JSON.stringify(engine.scopedActNowAlerts(world, access, at)).includes(unitId), false);
+  assert.deepEqual(engine.scopeWorld(world, access, at).state.movements.find((row) => row.id === id).declines, []);
+  for (const desk of [access, ED, COORDINATOR, RPH]) {
+    assert.equal(heardIds(world, desk, at).includes(`declines-${id}`), false);
+    for (const unitId of targets)
+      assert.equal(JSON.stringify(engine.scopedActNowAlerts(world, desk, at)).includes(unitId), false);
+  }
   assert.equal(JSON.stringify(world), before);
 });
 
-test("a sender still hears an overdue referral-decision alert while foreign pending units remain masked", () => {
+test("an unanswered request reaches the ward asked, then the coordinator at 4 hours, never the sender (Q18)", () => {
   const { world, id, access } = fixture("queued");
-  const later = new Date(at.getTime() + (world.state.configuration.referralDecisionTargetMinutes + 1) * 60_000);
+  const target = world.state.configuration.referralDecisionTargetMinutes;
   const before = JSON.stringify(world);
-  const wire = engine.scopeWorld(world, access, later);
-  assert.deepEqual(wire.state.movements.find((row) => row.id === id).referredUnitIds, []);
-  const expected = engine.actNowAlerts(world, later).find((row) => row.id === `target-referral-decision-${id}`);
-  assert.ok(expected, "The real pending request reaches its configured target");
+  const alertId = `target-referral-decision-${id}`;
+  const late = minutesAfter(target + 1);
   assert.deepEqual(
-    engine.scopedActNowAlerts(world, access, later).find((row) => row.id === expected.id),
-    expected,
+    engine.scopeWorld(world, access, late).state.movements.find((row) => row.id === id).referredUnitIds,
+    [],
   );
+  assert.equal(heardIds(world, RPH, minutesAfter(target)).includes(alertId), false);
+  assert.ok(heardIds(world, RPH, late).includes(alertId));
+  for (const desk of [access, ED, COORDINATOR])
+    assert.equal(
+      heardIds(world, desk, late).some((row) => row.startsWith(alertId)),
+      false,
+    );
+  const handedOver = minutesAfter(4 * 60);
+  assert.ok(heardIds(world, COORDINATOR, handedOver).includes(`${alertId}@coordinator`));
+  for (const desk of [access, ED, RPH])
+    assert.equal(
+      heardIds(world, desk, handedOver).some((row) => row.startsWith(alertId)),
+      false,
+    );
   assert.equal(JSON.stringify(world), before);
 });
 
-test("receiving desks and other roles keep their ordinary scoped alert population", () => {
-  let { world, id } = senderAlertFixture();
-  world = step(world, {
-    type: "REFER_TO_UNITS",
-    role: "coordinator",
-    movementId: id,
-    unitIds: ["bty-adult-secure"],
-  });
-  const receiver = { role: "ward", scope: { kind: "ward", unitIds: ["bty-adult-secure"] } };
-  assert.equal(
-    engine.partialViewForWorld(world, receiver, at).movements.find((row) => row.id === id)?.kind,
-    "restricted",
-  );
-  const places = engine.accessPlaces(world);
-  const site = places.unitSiteCode("bty-adult-secure");
+test("no desk's phone hears an act-now row its own copy does not hold, or an accepted bed", () => {
+  const { world } = senderAlertFixture();
+  const site = engine.accessPlaces(world).unitSiteCode("bty-adult-secure");
   for (const access of [
-    receiver,
+    RPH,
+    { role: "ward", scope: { kind: "ward", unitIds: ["bty-adult-secure"] } },
     { role: "bed_manager", scope: { kind: "site", siteCode: site } },
-    { role: "ward", scope: { kind: "ward", unitIds: ["rph-adult-secure"] } },
-    { role: "ed", scope: { kind: "ed", edId: "jhc-ed" } },
+    ED,
     { role: "officer", scope: { kind: "jobs", service: "North Metro" } },
   ]) {
-    const expected = engine
-      .actNowAlerts(engine.scopeWorld(world, access, at), at)
-      .filter((alert) => alert.kind === (access.role === "officer" ? "job" : "act-now"))
-      // L17-1: an accepted bed to pull is heard only by the coordinator and the accepting ward.
-      .filter((alert) => !alert.id.startsWith("accepted-pull-") || access.role === "ward");
+    const listed = engine.actNowAlerts(engine.scopeWorld(world, access, at), at);
     const heard = engine.scopedActNowAlerts(world, access, at);
-    assert.deepEqual(
-      heard,
-      expected.filter((alert) => !alert.id.startsWith("accepted-pull-") || heard.some((row) => row.id === alert.id)),
+    for (const alert of heard.filter((row) => row.kind === "act-now"))
+      assert.ok(
+        listed.some((row) => row.id === alert.id),
+        `${access.role} hears ${alert.id}`,
+      );
+    assert.equal(
+      heard.some((row) => /^(accepted-pull|bed-agreed-pull)-/.test(row.id)),
+      false,
     );
-    assert.equal(heard.length >= expected.filter((alert) => !alert.id.startsWith("accepted-pull-")).length, true);
+    // Jobs are unchanged: the officer hears every live one in its own copy.
+    if (access.role === "officer")
+      assert.deepEqual(
+        heard.filter((row) => row.kind === "job" && !row.ended),
+        listed.filter((row) => row.kind === "job" && !row.ended),
+      );
+    // The site bed manager owns no alert in the table, so its phone is quiet.
+    if (access.role === "bed_manager") assert.deepEqual(heard, []);
   }
-  assert.equal(
-    engine.scopedActNowAlerts(world, receiver, at).some((row) => row.id === `declines-${id}`),
-    false,
-  );
   assert.deepEqual(engine.scopedActNowAlerts(world, { role: "executive", scope: { kind: "statewide" } }, at), []);
 });
 
-test("sender alert restoration ends with its actual source-stay entitlement while a receiving row survives", () => {
-  const fixture = senderAlertFixture();
-  const world = structuredClone(fixture.world);
-  const template = world.state.admissions.find((row) => row.patientId && !fixture.targets.includes(row.unitId));
-  assert.ok(template, "The synthetic world supplies a joined own stay outside the foreign targets");
-  const now = engine.worldNow(world, at);
-  const leftAt = now - 1;
-  const stay = {
-    ...template,
-    id: "AD-SYNTHETIC-ALERT-SOURCE",
-    state: "departed",
-    pulledAt: leftAt - 30,
-    arrivedAt: leftAt - 20,
-    leftAt,
-    movementId: null,
-    referralId: null,
-  };
-  delete stay.bedNumber;
-  world.state.admissions.push(stay);
-  const movement = world.state.movements.find((row) => row.id === fixture.id);
-  Object.assign(movement, { patientId: stay.patientId, sourceAdmissionId: stay.id, referredUnitIds: [stay.unitId] });
-  const access = { role: "ward", scope: { kind: "ward", unitIds: [stay.unitId] } };
-  assert.equal(engine.validWorld(world), true);
-  const before = JSON.stringify(world);
-  const alertId = `declines-${fixture.id}`;
-  const summary = engine.partialViewForWorld(world, access, at).movements.find((row) => row.id === fixture.id);
-  assert.equal(summary?.kind, "sender");
-  assert.equal(typeof summary.visibleUntil, "number");
-  const boundary = new Date(at.getTime() + (summary.visibleUntil - now) * 60_000);
-  assert.ok(engine.scopedActNowAlerts(world, access, boundary).some((row) => row.id === alertId));
-  const after = new Date(boundary.getTime() + 60_000);
-  assert.equal(
-    engine.scopeWorld(world, access, after).state.movements.some((row) => row.id === fixture.id),
-    true,
+test("every act-now row reaches exactly one desk's phone or the coordinator's (Q18)", () => {
+  const world = engine.seedWorld(at);
+  const units = world.state.units.map((unit) => ({ role: "ward", scope: { kind: "ward", unitIds: [unit.id] } }));
+  const eds = [...new Set(world.state.movements.map((row) => row.originEdId).filter(Boolean))].map((edId) => ({
+    role: "ed",
+    scope: { kind: "ed", edId },
+  }));
+  const teams = world.state.movements.flatMap((row) => row.originCommunity?.teamName ?? []);
+  const community = [...new Set(teams)].map((teamName) => ({ role: "community", scope: { kind: "team", teamName } }));
+  const heard = [COORDINATOR, { role: "officer", scope: { kind: "jobs" } }, ...units, ...eds, ...community].flatMap(
+    (desk) => heardIds(world, desk, at),
   );
-  assert.equal(
-    engine.partialViewForWorld(world, access, after).movements.find((row) => row.id === fixture.id)?.kind,
-    "restricted",
-  );
-  assert.equal(
-    engine.scopedActNowAlerts(world, access, after).some((row) => row.id === alertId),
-    false,
-  );
-  assert.equal(JSON.stringify(world), before);
+  const actNow = engine.actNowAlerts(world, at).filter((row) => row.kind === "act-now");
+  assert.ok(actNow.length > 0);
+  for (const alert of actNow) assert.equal(heard.filter((row) => row === alert.id).length, 1, alert.id);
 });
 
-test("sender alert parity retains existing snooze and target boundary rules", () => {
-  const { world, id, access } = senderAlertFixture();
-  const now = engine.worldNow(world, at);
-  const alertId = `declines-${id}`;
+test("an alert its owner has snoozed is quiet until the snooze ends", () => {
+  const { world, id } = fixture("queued");
+  const alertId = `target-referral-decision-${id}`;
+  const late = world.state.configuration.referralDecisionTargetMinutes + 5;
+  const now = engine.worldNow(world, minutesAfter(late));
   world.state.inboxSnoozes[alertId] = [
-    { at: now, by: "coordinator", kind: "snoozed", until: now + 10, reason: "awaiting_call_back" },
+    { at: now, by: "ward", kind: "snoozed", until: now + 10, reason: "awaiting_call_back" },
   ];
   assert.equal(engine.validWorld(world), true);
-  assert.equal(
-    engine.scopedActNowAlerts(world, access, at).some((row) => row.id === alertId),
-    false,
-  );
-  const returns = new Date(at.getTime() + 10 * 60_000);
-  assert.ok(engine.scopedActNowAlerts(world, access, returns).some((row) => row.id === alertId));
-  const pending = fixture("queued");
-  const due = new Date(at.getTime() + pending.world.state.configuration.referralDecisionTargetMinutes * 60_000);
-  const decisionId = `target-referral-decision-${pending.id}`;
-  assert.equal(
-    engine.scopedActNowAlerts(pending.world, pending.access, due).some((row) => row.id === decisionId),
-    false,
-  );
-  assert.ok(
-    engine
-      .scopedActNowAlerts(pending.world, pending.access, new Date(due.getTime() + 60_000))
-      .some((row) => row.id === decisionId),
-  );
+  assert.equal(heardIds(world, RPH, minutesAfter(late)).includes(alertId), false);
+  assert.ok(heardIds(world, RPH, minutesAfter(late + 10)).includes(alertId));
 });
 
-// MECH-13: the report cache is per committed row, minute and scope, not per asking desk.
 test("the executive report key ignores who asks and changes with revision, minute or scope", async () => {
   const { executiveReportKey } = await import("./executive-report-key.mjs");
   const access = { role: "executive", scope: { kind: "service", service: "North Metro" } };

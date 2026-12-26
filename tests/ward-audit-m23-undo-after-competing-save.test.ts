@@ -42,6 +42,8 @@ const PREREQUISITES: Partial<Record<WardFlowEvent["type"], readonly WardFlowEven
   RELEASE_DIVERTED_BED: ["TRANSPORT_EN_ROUTE", "PATIENT_COLLECTED", "RECORD_DIVERSION"],
   COMPLETE_BED_MEETING_ACTION: ["RECORD_BED_MEETING_ACTION"],
   END_COMMUNITY_TREATMENT_ORDER: ["RECORD_COMMUNITY_TREATMENT_ORDER"],
+  // Clinical sitting 26 Dec 2026, Q8: an end needs a seclusion in use, and its Undo names that record.
+  RECORD_RESTRICTIVE_PRACTICE_END: ["RECORD_RESTRICTIVE_PRACTICE_START"],
 };
 
 function undoEventFor(event: WardFlowEvent, undoType: UndoStepType, role: WardFlowRole, recordSeq?: number) {
@@ -69,7 +71,9 @@ function undoEventFor(event: WardFlowEvent, undoType: UndoStepType, role: WardFl
         ? { leaveBedId: fields.leaveBedId }
         : STAY_STEP_KIND[event.type]
           ? { stayStep: STAY_STEP_KIND[event.type] }
-          : { unitId: fields.unitId, bedNumber: fields.bedNumber }
+          : event.type === "RECORD_RESTRICTIVE_PRACTICE_END"
+            ? { stayStep: "seclusion-end", episodeId: event.episodeId, unitId: event.unitId }
+            : { unitId: fields.unitId, bedNumber: fields.bedNumber }
       : {}),
     ...(undoType === "UNDO_RELEASE_STEP" && fields.plannedAdmissionId
       ? { plannedAdmissionId: fields.plannedAdmissionId }

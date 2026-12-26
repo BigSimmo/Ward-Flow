@@ -18,6 +18,7 @@ import { ED_PRESENTATION_CHOICES, type EdPresentation } from "./ed-presentation"
 import type { Movement } from "@/components/ward-management/ward-model";
 import type { RecordFormSheet as RecordFormSheetType } from "@/components/ward-management/legal-forms/legal-forms-sheets";
 import type { EdStepEvent } from "./ed-screen-model";
+import { EdEndFormDialog, endableFormCode, type EndLegalForm } from "./ed-end-form";
 import handover from "./ed-handover.module.css";
 
 /** Q120: shown under a recorded form until the time written on it is typed on the Forms page. */
@@ -113,6 +114,7 @@ export function FormCell({
   now,
   movement,
   onSaveWritten,
+  onEndForm,
   expiryWords,
   children,
 }: {
@@ -131,6 +133,8 @@ export function FormCell({
   now: Instant;
   /** Saves the form and its written time (the Forms page's sheet, audit two #94). */
   onSaveWritten: ComponentProps<typeof RecordFormSheetType>["onSaveForm"];
+  /** Records how the current form ended. */
+  onEndForm?: EndLegalForm;
   /**
    * H11 (Josh, 3 Nov 2026): the typed expiry's full wording, word for word. The row shows the short
    * line (`children`); these words are the button's description and head the menu it opens.
@@ -142,6 +146,7 @@ export function FormCell({
   // Audit two #94: choosing a form opens the Forms page's "Record a form" sheet, with the code chosen,
   // so the form and the time written on it are recorded together.
   const [pending, setPending] = useState<string | null>(null);
+  const [ending, setEnding] = useState(false);
   const expiryId = useId();
   const timeMissing = recordCode !== undefined && !writtenTimeEntered;
   const items: MenuItem[] = [
@@ -166,6 +171,13 @@ export function FormCell({
         if (recordCode !== form.code) setPending(form.code);
       },
     })),
+    // REG-139 (sitting, 26 Dec 2026): a form can be ended here as well as on the Legal forms page.
+    ...(onEndForm && endableFormCode(movement)
+      ? ([
+          { kind: "separator", id: "end-sep" },
+          { id: "end", label: "End this form", onSelect: () => setEnding(true) },
+        ] satisfies MenuItem[])
+      : []),
   ];
   return (
     <>
@@ -202,6 +214,16 @@ export function FormCell({
         </span>
       ) : null}
       {children}
+      {onEndForm ? (
+        <EdEndFormDialog
+          movement={movement}
+          who={patientName}
+          umrn={umrn}
+          open={ending}
+          onClose={() => setEnding(false)}
+          onSave={onEndForm}
+        />
+      ) : null}
       {pending !== null ? (
         <RecordFormSheet
           open
@@ -279,15 +301,13 @@ export function ChecksCell({
       : { id: "review", tone: reviewed ? "success" : "neutral", words: reviewed ? "Reviewed" : "Not reviewed" },
   ];
   const open = lines.filter((line) => line.tone !== "success").length;
-  const summaryTone: WfTone = revokedNotice
+  const summaryTone: WfTone | undefined = revokedNotice
     ? "warning"
     : clearance?.cleared === false
       ? "danger"
-      : clearanceTime.flagged
-        ? "warning"
-        : open === 0
-          ? "success"
-          : "neutral";
+      : open === 0
+        ? "success"
+        : undefined;
   // 16 Nov walk: recorded not medically cleared stops the transfer (D-211), so the row's mark says so.
   const summary = revokedNotice
     ? (revokedChip ?? "No order made")
@@ -313,7 +333,8 @@ export function ChecksCell({
             aria-label={`Checks for ${patientName}: ${summary}`}
             aria-describedby={describedById}
           >
-            <StatusGlyph tone={summaryTone} size={8} />
+            {/* DA-067 (26 Dec 2026): open checks are not a time that is due, so they carry no dot. */}
+            {summaryTone ? <StatusGlyph tone={summaryTone} size={8} /> : null}
             <span className={handover.cellNowrap}>{summary}</span>
           </Button>
         )}

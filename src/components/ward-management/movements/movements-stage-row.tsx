@@ -65,6 +65,7 @@ import {
 } from "./movements-screen-helpers";
 import { isConstantObservation, observationSummary } from "@/components/ward-management/ward-observation";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
+import { Tooltip } from "@/components/wf/tooltip";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import { ED_ARRIVAL_NOT_RECORDED, minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
@@ -323,7 +324,7 @@ export function StageRow({
   const waitThresholds = { dueSoon: ED_SEVERE_PRESSURE_WAIT_MINUTES, overdue: accessTargetMinutes };
   // Items 21, 25 and 48 (30 Nov 2026 rulings): a wait past the ED target is drawn in strong neutral,
   // as the Wait legend's Over 24h swatch is; red stays for legal-time alerts and expired pulls.
-  const waitTone: "over" | "warning" | undefined =
+  const waitLength: "over" | "warning" | undefined =
     closure || waitedMinutes === undefined
       ? undefined
       : waitedMinutes >= waitThresholds.overdue
@@ -336,9 +337,9 @@ export function StageRow({
       ? ""
       : closure
         ? "in journey before it ended"
-        : waitTone === "over"
+        : waitLength === "over"
           ? WAIT_FLAG_WORDS.over
-          : waitTone === "warning"
+          : waitLength === "warning"
             ? WAIT_FLAG_WORDS.soon
             : "waited";
   const barrierText = closure ? closure.reason : (blocker ?? stageCopy[movement.stage].label);
@@ -433,7 +434,18 @@ export function StageRow({
             <FormalName name={patientInfo.formalName} />
           </button>
           {movement.security === "Secure" ? (
-            <Lock size={13} className={flow.lock} aria-label="Needs a locked bed" />
+            // FE-71 (26 Dec 2026): pointing at or tapping the padlock says what it means.
+            <Tooltip content="Needs a locked bed" placement="top" presentationOnly>
+              <button
+                type="button"
+                className={flow.lockTip}
+                aria-label="Needs a locked bed"
+                // The tap only opens the tip, never the row behind it.
+                onClick={(event) => event.stopPropagation()}
+              >
+                <Lock size={13} className={flow.lock} aria-hidden="true" />
+              </button>
+            </Tooltip>
           ) : null}
         </span>
         <span className={flow.sub}>
@@ -558,7 +570,6 @@ export function StageRow({
         {/* Task 6 (2026-09-16): the meter reads the configured ED access target, never 24h. */}
         <span
           className={flow.meter}
-          data-tone={waitTone}
           aria-hidden="true"
           title={
             waitedMinutes === undefined

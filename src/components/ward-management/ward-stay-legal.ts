@@ -107,7 +107,8 @@ export const LEGAL_STATUS_CHANGED_BED =
   "Legal status changed after this bed was pulled. Check the bed and the paperwork.";
 
 function legalChangedAfter(movement: Pick<Movement, "statusChanges">, at: number | undefined): boolean {
-  return at !== undefined && (movement.statusChanges ?? []).some((change) => change.at > at);
+  // Q12: a change entered later was not known at the booking, whatever real time was typed for it.
+  return at !== undefined && (movement.statusChanges ?? []).some((change) => (change.recordedAt ?? change.at) > at);
 }
 
 /** An open transport booking made before the latest legal status change. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { FileUp, Upload } from "lucide-react";
 
@@ -123,6 +124,8 @@ export function FormsPack({ movement, now, who }: { movement: Movement; now: Ins
   const [sighting, setSighting] = useState<MovementUploadedForm | null>(null);
   // One desk stamp for the pack's two saves (upload and sighted).
   const raise = useWardRaise("officer");
+  // RR-21 (26 Dec 2026): the officer sights the order here; a coordinator following along does not.
+  const canSight = useRoleGate()("RECORD_ORDER_SIGHTED").allowed;
   const done = packCount(movement);
   const booked = bookedLegalCode(movement);
   return (
@@ -171,7 +174,7 @@ export function FormsPack({ movement, now, who }: { movement: Movement; now: Ins
               </span>
               <OfficerOnly>
                 <span className={styles.slotActions}>
-                  {slot.key === "order" && form && !sighted ? (
+                  {slot.key === "order" && form && !sighted && canSight ? (
                     <Button
                       variant="sec"
                       size="sm"

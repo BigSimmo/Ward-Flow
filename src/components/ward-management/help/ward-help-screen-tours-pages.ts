@@ -889,7 +889,7 @@ export const MORE_PAGES: readonly Around[] = [
       {
         target: [id("ward-leave-top"), id("ward-leave-hero"), HERO],
         title: "Who is on leave",
-        body: "On leave, due back today, overdue or absent, and away over the hours shown. Press a figure to show only those people; press it again for everyone.",
+        body: "On leave, due back today, not back or absent, and away over the hours shown. Press a figure to show only those people; press it again for everyone.",
       },
       {
         target: [{ sel: "#ward-leave-table" }, starts("ward-leave-row-")],

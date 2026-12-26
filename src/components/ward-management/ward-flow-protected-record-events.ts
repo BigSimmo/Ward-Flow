@@ -18,8 +18,10 @@ import { undoWindowRefusal } from "./ward-undo";
 import { openRestrictivePracticeRefusal } from "./restrictive-practice/ward-restrictive-practice";
 import { openReturnMovementRefusal } from "./ward-flow-record-stay-events";
 import {
+  INVOLUNTARY_DEPARTURE_NEXT_STEP,
   INVOLUNTARY_DEPARTURE_REFUSAL,
   departureNeedsPaperAuthority,
+  readAlreadyLeftReason,
   stayLegalStatusIsInvoluntary,
   dischargeIdentity,
   dischargeMovement,
@@ -291,6 +293,16 @@ export function reduceProtectedRecordEvent(
           "A Form 5B continuation needs a recorded Form 5A or earlier Form 5B for this stay.",
         );
     }
+    // Q12 (clinical sitting 26 Dec 2026): a transfer's arrival may carry its real time, typed later.
+    const transferArrived = event.change.kind === "transfer" && event.change.step === "arrived";
+    if (!transferArrived && (event.happenedAt !== undefined || event.lateReason !== undefined))
+      return deny("invalid-payload");
+    const lateRefusal = enteredLateRefusal(event.happenedAt, event.now, event.lateReason, {
+      at: Math.max(admission.arrivedAt ?? 0, admission.careJourney?.transfer?.recordedAt ?? 0) || undefined,
+      message: "The time they arrived cannot be before the last recorded step of this transfer",
+    });
+    if (lateRefusal) return deny("invalid-payload", "denied", lateRefusal);
+    const transferredAt = happenedAtOr(event);
     const careJourney = applyCareChange(
       admission.careJourney ?? emptyCareJourney(),
       event.change,
@@ -375,7 +387,7 @@ export function reduceProtectedRecordEvent(
         next,
         { ...admission, careJourney },
         unit,
-        event.now,
+        transferredAt,
         "transferred-to-another-psychiatric-ward",
         event.role,
       );
@@ -412,8 +424,8 @@ export function reduceProtectedRecordEvent(
             state: "occupied",
             bedKind,
             ...(receivingBed === undefined ? {} : { bedNumber: receivingBed }),
-            pulledAt: event.now,
-            arrivedAt: event.now,
+            pulledAt: transferredAt,
+            arrivedAt: transferredAt,
             leftAt: null,
             leavingDestination: null,
             expectedDischargeAt: null,
@@ -440,16 +452,18 @@ export function reduceProtectedRecordEvent(
             admissionId: id,
             acceptedUnitId: receiving.id,
             stage: "arrived",
-            openedAt: event.now,
+            openedAt: transferredAt,
             referredAt: undefined,
             acceptedAt: undefined,
             referredUnitIds: [receiving.id],
             arrivalDetails: undefined,
             arrivalLateNotifiedAt: undefined,
             expectFlag: undefined,
-            stageChanges: [{ at: event.now, to: "arrived", by: event.role, reason: "Recorded ward transfer arrival" }],
+            stageChanges: [
+              { at: transferredAt, to: "arrived", by: event.role, reason: "Recorded ward transfer arrival" },
+            ],
             transport: undefined,
-            closure: { at: event.now, outcome: "arrived", reason: "Recorded ward transfer arrival" },
+            closure: { at: transferredAt, outcome: "arrived", reason: "Recorded ward transfer arrival" },
           },
         ],
         dischargeRevisions: { ...next.dischargeRevisions, [id]: 0 },
@@ -488,16 +502,20 @@ export function reduceProtectedRecordEvent(
   if (!isLeavingDestination(event.leavingDestination)) return deny("invalid-payload");
   if (admission.state !== "occupied") return deny("transition");
   if (admission.arrivedAt !== null && event.now < admission.arrivedAt) return deny("invalid-payload");
-  // D-339 item 3: a discharge done on paper during a recorded outage may carry its real time.
-  const lateRefusal = enteredLateRefusal(state, event.happenedAt, event.now, {
+  // D-339 item 3, Q12: a discharge may carry its real time, typed later.
+  const lateRefusal = enteredLateRefusal(event.happenedAt, event.now, event.lateReason, {
     at: admission.arrivedAt,
     message: "The time they left cannot be before they arrived",
   });
   if (lateRefusal) return deny("invalid-payload", "denied", lateRefusal);
 
   // Involuntary patient discharge boundary (WA Mental Health Act 2014), one rule with the bed drawer.
-  if (departureNeedsPaperAuthority(state, admission, event.leavingDestination))
-    return deny("transition", "denied", INVOLUNTARY_DEPARTURE_REFUSAL);
+  // Q27e (26 Dec 2026): it stops the step, except for someone who has already left, with a reason.
+  const needsPaper = departureNeedsPaperAuthority(state, admission, event.leavingDestination);
+  const alreadyLeftReason = readAlreadyLeftReason(event.alreadyLeftReason);
+  if (event.alreadyLeftReason !== undefined && alreadyLeftReason === undefined) return deny("invalid-payload");
+  if (needsPaper && alreadyLeftReason === undefined)
+    return deny("transition", "denied", `${INVOLUNTARY_DEPARTURE_REFUSAL} ${INVOLUNTARY_DEPARTURE_NEXT_STEP}`);
 
   // Discharge blocked while in transit, inbound or outbound
   if (dischargeBlockingTransit(state, admission)) {
@@ -528,6 +546,7 @@ export function reduceProtectedRecordEvent(
         event.role,
         awaitingTransport,
         event.bedReadyNow === true,
+        needsPaper ? alreadyLeftReason : undefined,
       ),
       admission,
       event.now,

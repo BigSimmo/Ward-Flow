@@ -33,6 +33,7 @@ function dialog(props: Partial<Parameters<typeof WardAcceptDialog>[0]>) {
     <WardAcceptDialog
       movement={movement}
       patientName="SYNTHETIC, Test"
+      unitId="rph-adult-secure"
       unitName={WARD.name}
       now={NOW_ANCHOR}
       extended={false}

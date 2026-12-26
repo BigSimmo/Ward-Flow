@@ -24,7 +24,6 @@ import { EdActionsMenu } from "@/components/ward-management/ed/ed-board-controls
 import type { EdBoardRowModel } from "@/components/ward-management/ed/ed-screen-board-row";
 import type { EdScreenContext } from "@/components/ward-management/ed/ed-screen-context";
 import { edRowReferralStatus } from "@/components/ward-management/ed/ed-referral-status";
-import { edWaitTone } from "@/components/ward-management/ed/ed-screen-model";
 import type { EdRowFacts } from "@/components/ward-management/ed/ed-screen-row-facts";
 import styles from "@/components/ward-management/ed/ed.module.css";
 import redesign from "./ed-board-redesign.module.css";
@@ -51,6 +50,7 @@ export function renderEdBoardTableRow(
     acceptedUnit,
     bedSearch,
     nextAction,
+    readyAction,
   } = row;
   const {
     readmissionFact,
@@ -69,14 +69,13 @@ export function renderEdBoardTableRow(
   // At or over, never strictly over: the one ED long-wait rule (ward-pressure.ts, ops-16, 13 Oct
   // 2026) is red "once the longest wait reaches the ED access target".
   const overTarget = minutesInDepartment !== undefined && minutesInDepartment >= accessTarget;
-  const waitTone = edWaitTone(movement.urgency, minutesInDepartment, accessTarget);
   const openSheet = () => {
     setPhoneSheetReason(undefined);
     setPhoneSheetFor(movement.id);
   };
   // CS-14 (Audit 1, Josh 20 Oct 2026): no form is "None" only for a voluntary patient; for anyone
   // else nothing is recorded, which is not the same as no form.
-  const noFormWords = movement.legalStatus === "Voluntary" ? "None" : "Not recorded";
+  const noFormWords = movement.legalStatus === "Voluntary" ? "Legal form: none" : "Not recorded";
   const formWords = movement.legalForm ? `Form ${movement.legalForm.code}` : formNotHeldWords(movement.legalStatus);
   // CS-11 (Audit 1, Josh 20 Oct 2026): past the expiry typed on the form shows in words with the
   // danger mark, never the same amber dot as "close". The typed time only: nothing is computed.
@@ -149,17 +148,31 @@ export function renderEdBoardTableRow(
     ) : (
       <span className={styles.a2Next}>
         {nextAction && !movement.closure ? (
-          <button
-            type="button"
-            data-testid={`ward-ed-next-${movement.id}`}
-            className={buttonClass({ variant: "sec", size: "sm" })}
-            aria-disabled={nextAction.blocked ? "true" : undefined}
-            title={nextAction.blocked ?? undefined}
-            aria-expanded={nextAction.expanded}
-            onClick={nextAction.blocked ? ignoreUnavailableActivation : nextAction.run}
-          >
-            {nextAction.label}
-          </button>
+          <>
+            <button
+              type="button"
+              data-testid={`ward-ed-next-${movement.id}`}
+              className={buttonClass({ variant: "sec", size: "sm" })}
+              aria-disabled={nextAction.blocked ? "true" : undefined}
+              title={nextAction.blocked ?? undefined}
+              aria-expanded={nextAction.expanded}
+              onClick={nextAction.blocked ? ignoreUnavailableActivation : nextAction.run}
+            >
+              {nextAction.label}
+            </button>
+            {readyAction ? (
+              <button
+                type="button"
+                data-testid={`ward-ed-next-ready-${movement.id}`}
+                className={buttonClass({ variant: "sec", size: "sm" })}
+                aria-disabled={readyAction.blocked ? "true" : undefined}
+                title={readyAction.blocked ?? undefined}
+                onClick={readyAction.blocked ? ignoreUnavailableActivation : readyAction.run}
+              >
+                {readyAction.label}
+              </button>
+            ) : null}
+          </>
         ) : (
           <span className={styles.a2Quiet}>
             {movement.edOutcome !== undefined && !movement.leftDepartmentAt
@@ -195,7 +208,6 @@ export function renderEdBoardTableRow(
       data-testid={`ward-ed-patient-${movement.id}`}
       data-origin-ed={movement.originEdId}
       data-minutes-in-department={minutesInDepartment}
-      data-act-now={overTarget ? "true" : undefined}
       data-dim={isBoardRowDim(movement) ? "true" : undefined}
       data-selected={sheetOpen ? "true" : undefined}
     >
@@ -254,7 +266,6 @@ export function renderEdBoardTableRow(
       </td>
       <td className={styles.a2Wait}>
         <span className={styles.a2Value}>
-          {waitTone ? <StatusGlyph tone={waitTone} size={8} /> : null}
           <b className={styles.a2Mono}>
             {minutesInDepartment === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutesInDepartment)}
           </b>

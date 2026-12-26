@@ -77,10 +77,11 @@ function chooseLastFullWeek() {
 // A16-14 (D-175 item 1): the last full week's shorter waits are the Armadale worked examples, which
 // are now opt-in, so these two cases turn them on (without them the week holds at most one wait).
 describe("Weekly ED waits (stats-9)", () => {
-  it("tones a wait of two days or more red, as the ED page does, and says when the figure stops", () => {
+  // Clinical sitting 26 Dec 2026, Q15: a wait is never coloured, however long.
+  it("never colours a wait of two days or more, and says when the figure stops", () => {
     asPhone();
     // Wednesday keeps the seeded two-day wait inside the previous week, so the
-    // red-tone branch is exercised as well as the ordinary shorter waits.
+    // long wait is exercised as well as the ordinary shorter waits.
     render(
       <ToastProvider>
         <WardFlowProvider
@@ -108,14 +109,11 @@ describe("Weekly ED waits (stats-9)", () => {
     // the card foot says when the figure stops ("Waited to Sun 25 Oct").
     expect(screen.getByText(/^Waited to \w{3} \d{1,2} \w{3}$/u)).toBeInTheDocument();
     for (const row of rows) {
-      const days = /(\d+) d \d+ h/u.exec(row.querySelectorAll("td")[1]?.textContent ?? "");
-      const red = row.querySelector('svg[class*="danger"]');
-      if (days && Number(days[1]) >= 2) expect(red, row.textContent ?? "").not.toBeNull();
-      else expect(red, row.textContent ?? "").toBeNull();
+      expect(row.querySelector('svg[class*="danger"], svg[class*="warning"]'), row.textContent ?? "").toBeNull();
     }
   });
 
-  it("exercises both red and nonred waits in a deliberate Monday reporting calendar", () => {
+  it("shows both long and shorter waits, neither coloured, in a deliberate Monday reporting calendar", () => {
     asPhone();
     const monday = demoDayZero(new Date("2026-10-12T12:00:00+08:00")).getTime();
     renderInProvider(
@@ -129,21 +127,16 @@ describe("Weekly ED waits (stats-9)", () => {
     const rows = within(screen.getByRole("table", { name: /^ED waits first passing/u }))
       .getAllByRole("row")
       .slice(1);
-    let redCount = 0;
-    let nonredCount = 0;
+    let longCount = 0;
+    let shorterCount = 0;
     for (const row of rows) {
       const days = /(\d+) d \d+ h/u.exec(row.querySelectorAll("td")[1]?.textContent ?? "");
-      const red = row.querySelector('svg[class*="danger"]');
-      if (days && Number(days[1]) >= 2) {
-        expect(red, row.textContent ?? "").not.toBeNull();
-        redCount += 1;
-      } else {
-        expect(red).toBeNull();
-        nonredCount += 1;
-      }
+      expect(row.querySelector('svg[class*="danger"], svg[class*="warning"]'), row.textContent ?? "").toBeNull();
+      if (days && Number(days[1]) >= 2) longCount += 1;
+      else shorterCount += 1;
     }
-    expect(redCount).toBeGreaterThan(0);
-    expect(nonredCount).toBeGreaterThan(0);
+    expect(longCount).toBeGreaterThan(0);
+    expect(shorterCount).toBeGreaterThan(0);
   });
 
   it("shows an honest empty previous week when the Sunday calendar predates the seeded waits", () => {

@@ -265,6 +265,16 @@ function movementNextSteps(
     ];
   }
 
+  // MR-12 (26 Dec 2026): no order was made, so nothing here asks for the move to go ahead.
+  if (movement.examination?.outcome === "revoked")
+    return [
+      {
+        w: "No order made at the examination",
+        d: "Decide whether this placement still goes ahead.",
+        tone: "warn" as const,
+      },
+    ];
+
   if (movement.stage === "handover_ready") {
     return [
       {

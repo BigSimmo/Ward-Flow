@@ -60,7 +60,7 @@ import {
 import type { CommunityDeclineReason } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import styles from "./community.module.css";
-import { useCommunityContactSave } from "./use-community-contact-save";
+import { contactSavedLine, useCommunityContactSave } from "./use-community-contact-save";
 import { CommunityAboutThisData, CommunityWorthAttention, type CommunityPhoneListId } from "./community-team-phone";
 import v6 from "./community-team-v6.module.css";
 import { DEMO_COMMUNITY_CASELOAD, DEMO_COMMUNITY_UMRNS, resolveCommunityTeamConfig } from "./community-demo-cohort";
@@ -442,19 +442,19 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   // The dossier reads the patient record itself. Until 25 Sept 2026 it read a typed table, with a
   // clinician, care tier and review date that belonged to nobody's record.
   const selectedPatient: Patient | undefined = patients.find((patient) => patient.id === selectedPatientId);
+  const contactPersonRef = useRef<string | undefined>(undefined);
   const contactSave = useCommunityContactSave({
     dispatch,
     now,
     teamId,
     generation: worldGeneration,
     shared,
-    onAccepted: (source) => {
+    onAccepted: (followUp) => {
       if (!sharedWorkspace && MIDLAND_DEMO_TEAM.test(teamId)) recordMidlandContact("team", midlandBoardMoment);
-      if (source === "modal") setActiveModalType((current) => (current === "contact" ? null : current));
-      else setToastMessage("Team contact logged. This does not record patient or referral contact.");
+      setActiveModalType((current) => (current === "contact" ? null : current));
+      // FE-17 (clinical sitting 26 Dec 2026, Q25): say what was saved, and for whom.
+      setToastMessage(contactSavedLine(followUp, contactPersonRef.current));
     },
-    // CT-09: a save that did not go through stays until it is closed, as a warning.
-    onQuickMessage: (message, warning) => setToastMessage(warning ? { warning: message } : message),
   });
   const { contactRecord, contactSaveMessage, contactSaveDisabled } = contactSave;
   const [dismissedTaskIds, setDismissedTaskIds] = useState<Set<string>>(new Set());
@@ -525,10 +525,8 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     }
   }, []);
 
-  function handleActionClick(action: "Contacted" | "Review" | "Assign", referral: CommunityScopedReferral) {
-    if (action === "Contacted") {
-      contactSave.saveContact("quick");
-    } else if (action === "Review") {
+  function handleActionClick(action: "Review" | "Assign", referral: CommunityScopedReferral) {
+    if (action === "Review") {
       setSelectedReferralId(referral.id);
       setPendingAcceptance(null);
       setAcceptanceError(null);
@@ -665,8 +663,9 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     openPatientDrawer: openPatientDrawerForTest,
   });
 
-  function handleSaveClinicalContact(followUp?: ClinicalFollowUp) {
-    contactSave.saveContact("modal", followUp);
+  function handleSaveClinicalContact(followUp?: ClinicalFollowUp, person?: string) {
+    contactPersonRef.current = person;
+    contactSave.saveContact(followUp);
   }
 
   // The shared modal contract for the drawer and dialogs, then the two transport dialogs. Hook order

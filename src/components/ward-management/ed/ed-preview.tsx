@@ -11,7 +11,7 @@ import { splitDuration } from "@/components/ward-management/ward-clock";
 import { edHref, edStatisticsHref, raiseReferralHref } from "@/components/ward-management/shell/ward-facade";
 
 import {
-  CLOCK_TONE,
+  PERSON_MARK_TONE,
   personDim,
   trendSpanHours,
   trendStepHours,
@@ -48,7 +48,7 @@ export function EdPreview({
           {[
             {
               id: "past",
-              tone: "danger",
+              tone: "none",
               icon: Hourglass,
               label: `Over ${waitLine(accessTarget)}`,
               value: row.pastTarget,
@@ -87,12 +87,10 @@ export function EdPreview({
               <li
                 key={person.movement.id}
                 className={styles.previewPerson}
-                data-act-now={person.clock === "past" ? "true" : undefined}
                 data-dim={personDim(person, highlight) ? "true" : undefined}
-                data-clock={person.clock}
               >
                 <span className={styles.previewBadge}>
-                  <StatusGlyph tone={CLOCK_TONE[person.clock]} size={12} />
+                  <StatusGlyph tone={PERSON_MARK_TONE} size={12} />
                 </span>
                 <span className={styles.previewText}>
                   <Link href={person.href} className={styles.previewName}>
@@ -136,7 +134,6 @@ export function EdLaneFacts({ person }: { person: EdPerson }) {
             label: "In ED",
             value: (
               <span className={styles.longest}>
-                {person.clock !== "in" ? <StatusGlyph tone={CLOCK_TONE[person.clock]} size={9} /> : null}
                 <b className={styles.num}>
                   {person.arrivalNotRecorded ? ED_ARRIVAL_NOT_RECORDED : splitDuration(person.wait)}
                 </b>
@@ -155,7 +152,8 @@ export function EdLaneFacts({ person }: { person: EdPerson }) {
           { id: "stage", label: "Stage", value: person.stage },
           {
             id: "form",
-            label: "Form",
+            // REG-24 (26 Dec 2026): named in full, so "None" is never read as no legal status.
+            label: "Legal form",
             // Audit 1 (CS-14, Josh 20 Oct): "None" only for a voluntary person.
             value: person.movement.legalForm
               ? legalStatusShort(person.movement)
@@ -200,7 +198,6 @@ export function EdLanePicked({ person, row }: { person: EdPerson; row: EdRow }) 
         {person.destination ? ` · ${person.destination}` : ""}
       </span>
       <span className={styles.longest}>
-        {person.clock !== "in" ? <StatusGlyph tone={CLOCK_TONE[person.clock]} size={9} /> : null}
         <EdWaitFigures person={person} />
       </span>
       <span className={styles.pickedActions}>

@@ -2,6 +2,11 @@
 
 // The patient page's Now tab: the status card and the one next step for the patient's mode. Split
 // out of `patient-now-screen.tsx`, which renders it with the values and handlers it has derived.
+import {
+  leaveStoppedByRestrictivePractice,
+  type RestrictivePracticeInUse,
+} from "../restrictive-practice/seclusion-in-use";
+import { SeclusionInUseLine } from "../restrictive-practice/seclusion-in-use-line";
 import { cadNumberLine } from "@/components/ward-management/ward-cad-number";
 import { scrollWardPageToTop } from "@/components/ward-management/ward-scroll";
 import Link from "next/link";
@@ -75,6 +80,8 @@ export type PatientNowPanelProps = {
   isPhone: boolean;
   isTransportBooked: boolean;
   leaveLegal: { form: string; onOrder: boolean };
+  /** Clinical sitting 26 Dec 2026, Q8: seclusion or restraint in use for this stay. */
+  seclusionInUse?: RestrictivePracticeInUse;
   liveMovement: Movement | undefined;
   livePatient: Patient | undefined;
   markAbsent: () => void;
@@ -90,8 +97,10 @@ export type PatientNowPanelProps = {
   record: PatientNowRecord;
   recordLeave: RecordLeave;
   /** D-332 item 12: "Change return time" while on leave (`CHANGE_LEAVE_RETURN_TIME`). */
-  changeReturn: (expectedReturn: number) => void;
+  changeReturn: (expectedReturn: number, returnTimeNotKnown?: true) => void;
   recordReturn: () => void;
+  /** Q12 (26 Dec 2026): opens the return with its real time to type. */
+  returnedEarlier: () => void;
   resolved: ResolvedPatientNow;
   saveDischarge: (expectedDischargeAt: number) => void;
   setActiveTab: Dispatch<SetStateAction<TabKey>>;
@@ -141,6 +150,7 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
     isPhone,
     isTransportBooked,
     leaveLegal,
+    seclusionInUse,
     liveMovement,
     livePatient,
     markAbsent,
@@ -156,6 +166,7 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
     recordLeave,
     changeReturn,
     recordReturn,
+    returnedEarlier,
     resolved,
     saveDischarge,
     setActiveTab,
@@ -272,7 +283,9 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
         saveError={wardSaveError}
         roleLimit={stepLimit}
         leaveLegal={leaveLegal}
+        leaveStop={leaveStoppedByRestrictivePractice(seclusionInUse)}
         onChangeReturn={onLeaveNow ? changeReturn : undefined}
+        onReturnedEarlier={onLeaveNow ? returnedEarlier : undefined}
       />
     ) : null;
   return (
@@ -303,7 +316,12 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
       }
       statusCardProps={{
         quietActions: nextStep !== null,
-        children: wardChangeRow,
+        children: (
+          <>
+            {stayMode ? <SeclusionInUseLine inUse={seclusionInUse} now={now} /> : null}
+            {wardChangeRow}
+          </>
+        ),
         barLead:
           isPhone && !phoneMovement && !copyAsMain ? (
             <Button iconOnly icon={Copy} aria-label={copyLabel} onClick={handleCopySummary} />

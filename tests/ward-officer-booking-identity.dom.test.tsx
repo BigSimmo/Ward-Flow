@@ -89,9 +89,12 @@ describe("transport confirmations belong to a booking, not only a journey", () =
     );
     fireEvent.click(screen.getByTestId(`ward-officer-select-${job.id}`));
     fireEvent.click(screen.getByTestId(`ward-officer-identity-check-${job.id}`));
-    expect(screen.getByTestId(`ward-officer-identity-check-${job.id}`)).toHaveAttribute("aria-pressed", "true");
+    // DA-092 (26 Dec 2026): the check is the foot's one big button, so ticked reads as done with Undo.
+    expect(screen.getByTestId(`ward-officer-identity-done-${job.id}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`ward-officer-identity-check-${job.id}`)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Replace synthetic booking" }));
-    expect(screen.getByTestId(`ward-officer-identity-check-${job.id}`)).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId(`ward-officer-identity-check-${job.id}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`ward-officer-identity-done-${job.id}`)).toBeNull();
   });
 
   it("leaves the selected job open when Escape closes a shared non-modal guide", () => {
@@ -159,9 +162,12 @@ describe("transport confirmations belong to a booking, not only a journey", () =
     );
     fireEvent.click(screen.getByTestId(`ward-officer-select-${job.id}`));
     fireEvent.click(screen.getByTestId(`ward-officer-identity-check-${job.id}`));
-    expect(screen.getByTestId(`ward-officer-identity-check-${job.id}`)).toHaveAttribute("aria-pressed", "true");
+    // DA-092 (26 Dec 2026): the check is the foot's one big button, so ticked reads as done with Undo.
+    expect(screen.getByTestId(`ward-officer-identity-done-${job.id}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`ward-officer-identity-check-${job.id}`)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Replace synthetic world" }));
-    expect(screen.getByTestId(`ward-officer-identity-check-${job.id}`)).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId(`ward-officer-identity-check-${job.id}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`ward-officer-identity-done-${job.id}`)).toBeNull();
   });
 
   it("does not expose or clear the new world's draft when an old-world command confirms", async () => {

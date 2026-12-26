@@ -123,7 +123,7 @@ describe("list order lines", () => {
   it("Alerts says the desktop Now order for each arrangement (Urgency, Owner)", () => {
     inProvider(<AlertsScreen />);
     expect(screen.getByTestId("ward-alerts-order-note")).toHaveTextContent(
-      "Act now first, then waiting. Oldest first in each.",
+      "Act now first, then waiting, then accepted. Oldest first in each.",
     );
     // The Lanes arrangement went (Urgency and Owner remain).
     // V1-23: Group by sits in the More menu.

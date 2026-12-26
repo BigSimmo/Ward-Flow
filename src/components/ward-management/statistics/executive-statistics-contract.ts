@@ -405,6 +405,8 @@ const siteSummary = z.strictObject({
   dueToday: foundationCount,
   blocked: foundationCount,
   longStays: foundationCount,
+  /** Q28k (26 Dec 2026): ended absences without leave; absent on an older report. */
+  pastAbsences: foundationCount.optional(),
   meanStay: duration,
 });
 

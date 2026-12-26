@@ -5,6 +5,7 @@
  * from the synthetic world, never from here. Nothing here is validated clinical decision support,
  * and there is no low, medium or high rating and no computed score.
  */
+import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import type { Tier } from "./triage-record";
 
 // The closed lists a signed triage records are kept with the record (`triage-record.ts`), so the
@@ -158,7 +159,7 @@ export const AREAS: readonly RiskArea[] = [
       ["homen", "Risk of homelessness"],
       ["nfan", "No fixed address"],
       ["drive", "Driving"],
-      ["recdis", "Recent discharge (28 days)"],
+      ["recdis", `Recent discharge (${CLINICAL_VALUES.recentDischargeRisk.value} days)`],
       ["sexsafe", "Sexual safety concern"],
     ],
   },

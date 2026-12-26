@@ -32,7 +32,7 @@ import type { Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { edById } from "@/components/ward-management/ward-sites";
 import { STAGE_SHORT, transportRouteLabels } from "./movements-screen-helpers";
-import { OVER_24H, WAIT_BANDS, waitBand } from "@/components/ward-management/delays/delays-board-model";
+import { OVER_24H, WAIT_BANDS } from "@/components/ward-management/delays/delays-board-model";
 import {
   ED_ARRIVAL_NOT_RECORDED,
   edWaitPast,
@@ -62,8 +62,7 @@ export type MovementPeopleList = {
 };
 
 const STAGE_ORDER = Object.keys(STAGE_SHORT) as Movement["stage"][];
-/** Wait bands as the rest of the page draws them: 12 to 24 hours amber, past 24 hours neutral (D-24, D-194). */
-const waitTone = (minutes: number): WfTone | undefined => (waitBand(minutes) === 2 ? "warning" : undefined);
+/** Wait bands as the rest of the page draws them, with no colour (Q15, 26 Dec 2026). */
 const OVER_DAY_LABEL = WAIT_BANDS[3];
 /** Item 2c: where a row sorts by wait; an unknown ED arrival sorts from the request time. */
 const waitSortKey = (movement: Movement): Instant => edWaitStart(movement) ?? requestMadeAt(movement);
@@ -122,7 +121,6 @@ export function MovementPeopleSheet({
     const from = originEd ? `${originEd.siteCode} ED` : originLabel;
     // Item 2c: undefined when no ED arrival is recorded; the row shows the words, no tone or bar.
     const waited = minutesInEd(movement, now);
-    const tone = waited === undefined ? undefined : waitTone(waited);
     const note = list.rowNote?.(movement);
     // Every list is actionable: the coordinator's own next step is a button on the row, and
     // anyone else's next step is named, so the reader knows who the patient is waiting on.
@@ -199,11 +197,8 @@ export function MovementPeopleSheet({
           </span>
         </div>
         <div className={ps.side}>
-          <span className={ps.wait} data-tone={tone}>
-            {tone ? <StatusGlyph tone={tone} size={8} /> : null}
-            {waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}
-          </span>
-          <span className={ps.meter} data-tone={tone} aria-hidden="true">
+          <span className={ps.wait}>{waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}</span>
+          <span className={ps.meter} aria-hidden="true">
             <i style={{ width: `${Math.min(100, ((waited ?? 0) / OVER_24H) * 100).toFixed(0)}%` }} />
           </span>
           {action ? <span className={ps.action}>{action}</span> : null}
@@ -219,9 +214,7 @@ export function MovementPeopleSheet({
     <div className={ps.summary} role="group" aria-label="Summary and filters">
       <div className={ps.stat} data-static="true">
         <span className={ps.statLabel}>Longest</span>
-        <span className={ps.statValue} data-tone={longest !== undefined ? waitTone(longest) : undefined}>
-          {longest !== undefined ? splitDuration(longest) : "None"}
-        </span>
+        <span className={ps.statValue}>{longest !== undefined ? splitDuration(longest) : "None"}</span>
       </div>
       <button
         type="button"

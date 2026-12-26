@@ -10,14 +10,16 @@ vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
   usePathname: () => navigation.pathname,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/components/ward-management/shell/ward-access-store", async (original) => ({
   ...(await original<typeof import("@/components/ward-management/shell/ward-access-store")>()),
   useEffectiveWardAccess: () => ({ role: desk.role, scope: { kind: "statewide" } }),
 }));
 
+import { LeaveScreen } from "@/components/ward-management/leave/leave-screen";
 import { MovementWorkflowActions } from "@/components/ward-management/movements/movement-workflow-actions";
-import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { setDeskRole } from "@/components/ward-management/ward-role-gate";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -27,6 +29,26 @@ afterEach(() => {
   navigation.pathname = "/bedchart";
 });
 
+/** Clinical sitting 26 Dec 2026, Q21: Review leave bed warnings now sits on the Leave page only. */
+function LeaveOpenTooLong() {
+  const flow = useWardFlow();
+  const leaveBeds = [
+    {
+      id: "l-open",
+      unitId: flow.units[0]!.id,
+      admissionId: "adm-l-open",
+      expectedReturn: flow.now + 1440,
+      confirmedAt: flow.now - 3 * 1440,
+      confirmedBy: "Ward nurse",
+    },
+  ];
+  return (
+    <WardFlowOverride value={{ ...flow, leaveBeds }}>
+      <LeaveScreen />
+    </WardFlowOverride>
+  );
+}
+
 function renderAs(role: "ward" | "ed" | "bed_manager" | "coordinator") {
   desk.role = role;
   setDeskRole(role, navigation.pathname);
@@ -34,6 +56,7 @@ function renderAs(role: "ward" | "ed" | "bed_manager" | "coordinator") {
   render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
       <MovementWorkflowActions movement={{ ...state.movements[0], acceptedUnitId: state.units[0].id }} />
+      <LeaveOpenTooLong />
     </WardFlowProvider>,
   );
 }

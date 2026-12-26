@@ -73,7 +73,8 @@ describe("next step, stay progress and readiness from the recorded stay", () => 
 
     const confirmed = patientNextStep(
       "ward",
-      ctxFor(stay({ expectedDischargeAt: expected, dischargeConfirmedAt: NOW_ANCHOR - 60 })),
+      // The seed stay is held up, and a recorded hold-up now leads (MR-24, sitting Q1, 26 Dec 2026).
+      ctxFor(stay({ expectedDischargeAt: expected, dischargeConfirmedAt: NOW_ANCHOR - 60, blockReason: null })),
       { voluntary: false },
     );
     expect(confirmed?.title).toBe("Nothing due now");

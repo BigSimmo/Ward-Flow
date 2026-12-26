@@ -32,7 +32,8 @@ import { WardPhoneMenu } from "@/components/ward-management/shell/ward-phone-men
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { WardTasksDrawer } from "@/components/ward-management/ward-tasks-drawer";
-import { buildActionInbox, isOpen } from "@/components/ward-management/ward-derivations";
+import { taskItems } from "@/components/ward-management/ward-act-now-items";
+import { alertPersonKey } from "@/components/ward-management/ward-alerts-figures";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-nav";
@@ -43,7 +44,12 @@ import { ToastProvider } from "@/components/wf/toast-provider";
 import { installMatchMediaStub } from "./setup/jsdom.setup";
 
 const seed = seedWardFlowState();
-const items = buildActionInbox(seed.movements.filter(isOpen), NOW_ANCHOR, seed.units);
+// Clinical sitting 26 Dec 2026, Q18 and Q19: the whole task list, one row per person in the drawer.
+const items = taskItems(seed, NOW_ANCHOR);
+const people = new Map<string, number>();
+for (const item of items) people.set(alertPersonKey(item), (people.get(alertPersonKey(item)) ?? 0) + 1);
+/** Alerts for people with no second alert, so no row is folded under another. */
+const single = items.filter((item) => people.get(alertPersonKey(item)) === 1);
 
 beforeEach(() => {
   route.pathname = "/bedchart";
@@ -120,7 +126,7 @@ describe("the drawer with one Alerts queue", () => {
     expect(within(drawer).queryByText("Seen is not resolved")).toBeNull();
     expect(within(drawer).getByTestId("ward-tasks-open-alerts")).toHaveTextContent("Open Alerts");
 
-    const transport = items.find((item) => /transport/iu.test(item.title));
+    const transport = single.find((item) => /transport/iu.test(item.title) || item.id.startsWith("no-arrival-time"));
     if (!transport) throw new Error("fixture drifted: the seeded inbox has no transport alert");
     const action = within(drawer).getByTestId(`ward-task-action-${transport.id}`);
     expect(action).toHaveTextContent("Chase transport");
@@ -205,7 +211,11 @@ describe("the Alerts drawer redesign (pop-alerts, approved 31 Oct 2026)", () => 
   it("shows a long group's first 6, then Show more", () => {
     const transport = items.find((item) => /transport/iu.test(item.title));
     if (!transport) throw new Error("fixture drifted: the seeded inbox has no transport alert");
-    const many = Array.from({ length: 9 }, (_, index) => ({ ...transport, id: `${transport.id}-copy-${index}` }));
+    const many = Array.from({ length: 9 }, (_, index) => ({
+      ...transport,
+      id: `${transport.id}-copy-${index}`,
+      personKey: `person-${index}`,
+    }));
     const drawer = renderDrawer(many);
     const list = within(drawer).getByRole("list", { name: `${transport.title}, 9 people` });
     expect(within(list).getAllByRole("listitem")).toHaveLength(6);

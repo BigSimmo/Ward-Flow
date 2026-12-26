@@ -40,6 +40,7 @@
 /* V4-23: occupied tiles shaded by stay band, tints of the same navy (lightest is a short stay). In
    dark the tiles stay soft mixes with light ink, as the plain occupied tile does. */
 .bedTile[data-bed-kind="occupied"][data-stay-band="0"],
+.bedTile[data-bed-kind="leave"][data-stay-band="0"],
 .stayKey[data-strong] .staySwatch[data-stay-band="0"] {
   background: light-dark(
     color-mix(in srgb, var(--wf-data-1) 24%, var(--wf-surface)),
@@ -48,6 +49,7 @@
   color: var(--wf-ink-1);
 }
 .bedTile[data-bed-kind="occupied"][data-stay-band="1"],
+.bedTile[data-bed-kind="leave"][data-stay-band="1"],
 .stayKey[data-strong] .staySwatch[data-stay-band="1"] {
   background: light-dark(
     color-mix(in srgb, var(--wf-data-1) 48%, var(--wf-surface)),
@@ -56,6 +58,7 @@
   color: var(--wf-ink-1);
 }
 .bedTile[data-bed-kind="occupied"][data-stay-band="2"],
+.bedTile[data-bed-kind="leave"][data-stay-band="2"],
 .stayKey[data-strong] .staySwatch[data-stay-band="2"] {
   background: light-dark(
     color-mix(in srgb, var(--wf-data-1) 76%, var(--wf-surface)),
@@ -64,6 +67,7 @@
   color: light-dark(var(--wf-surface), var(--wf-ink-1));
 }
 .bedTile[data-bed-kind="occupied"][data-stay-band="3"],
+.bedTile[data-bed-kind="leave"][data-stay-band="3"],
 .stayKey[data-strong] .staySwatch[data-stay-band="3"] {
   /* Full navy in both themes; dark's data-1 is light, so it takes the surface as ink (7.5:1). */
   background: var(--wf-data-1);
@@ -102,6 +106,22 @@
   font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* On leave: a small leaving mark in the corner, in the tile's own ink (left of a blocker's dot). */
+.leaveCorner {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: flex;
+}
+
+.leaveCorner[data-blocked] {
+  right: 22px;
+}
+
+.leaveMark {
+  flex: none;
 }
 
 /* A discharge blocker: the warning dot in a small card-coloured disc, readable on every fill. */

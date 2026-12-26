@@ -40,7 +40,8 @@ export const WAIT_BANDS: readonly {
     id: "over8",
     title: `${ED_SEVERE_PRESSURE_WAIT_MINUTES / 60} to ${LONG_WAIT_MINUTES / 60} hours`,
     note: "",
-    tone: "warning",
+    // Q15 (26 Dec 2026): waits have no colour, this band's included.
+    tone: undefined,
     limit: 4,
     test: (row) =>
       !isEdInTransit(row.movement) && row.waited >= ED_SEVERE_PRESSURE_WAIT_MINUTES && row.waited < LONG_WAIT_MINUTES,

@@ -57,10 +57,13 @@ import {
 import styles from "./handover-print-sheet.module.css";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { DEFAULT_PRINT_OPTIONS, type PrintOptions } from "./handover-print-options";
+import type { WatchRow } from "./needs-watching";
 
 export { DEFAULT_PRINT_OPTIONS, type PrintOptions };
 
 /* ------------------------------------------------------------------ options */
+
+const NOBODY: readonly WatchRow[] = [];
 
 /** A4 in CSS pixels at 96 dpi. */
 const PAPER = {
@@ -71,12 +74,17 @@ const PAPER = {
 /* ------------------------------------------------------------------ pagination */
 
 function paperItems(
+  watching: readonly WatchRow[],
   groups: RowGroup[],
   options: PrintOptions,
   isHighlighted: (row: HandoverRow) => boolean,
   anyHighlight: boolean,
 ) {
   const out: PaperItem[] = [];
+  if (watching.length > 0) {
+    out.push({ kind: "watchHead", count: watching.length, continued: false });
+    for (const watch of watching) out.push({ kind: "watch", watch });
+  }
   for (const group of groups) {
     if (group.rows.length === 0) continue;
     out.push({ kind: "group", group, continued: false });
@@ -126,6 +134,8 @@ function paperWidth(column: HandoverColumn, columns: HandoverColumn[]): string {
 /* ------------------------------------------------------------------ component */
 
 export type HandoverPrintSheetProps = {
+  /** Q7 (26 Dec 2026): the people under Needs watching, in the order the page lists them. */
+  watching?: readonly WatchRow[];
   groups: RowGroup[];
   columns: HandoverColumn[];
   ctx: ColumnContext;
@@ -162,6 +172,7 @@ const INCLUDE: { key: "isbar" | "beds" | "holds" | "signatures" | "highlightFirs
 ];
 
 export function HandoverPrintSheet({
+  watching = NOBODY,
   groups,
   columns,
   ctx,
@@ -216,12 +227,12 @@ export function HandoverPrintSheet({
   const pages = useMemo(
     () =>
       paginateHandoverItems(
-        paperItems(groups, options, isHighlighted, anyHighlight),
+        paperItems(watching, groups, options, isHighlighted, anyHighlight),
         paper.height - 30 - 24 - PAGE_HEADER_HEIGHT - 34 - 22,
         34 + outsideHeight,
         measurements,
       ),
-    [groups, options, isHighlighted, anyHighlight, outsideHeight, paper.height, measurements],
+    [watching, groups, options, isHighlighted, anyHighlight, outsideHeight, paper.height, measurements],
   );
   const extraPages = useMemo(() => {
     if (!options.beds && !options.holds && !options.signatures) return [];
@@ -258,6 +269,7 @@ export function HandoverPrintSheet({
     // not an open journey, so "Open" leaves it out as the menu's Movements count and the screen do.
     ["Open", rows.filter((row) => isOpen(row.movement)).length],
     ["Act now", rows.filter((row) => isActNow(row, ctx.now)).length],
+    ["Needs watching", watching.length],
     ["Flagged urgent", rows.filter((row) => groupOf(row, ctx.now, ctx.cutoff) === "urg").length],
     [dueTitle, rows.filter((row) => groupOf(row, ctx.now, ctx.cutoff) === "due").length],
     ["Finding a ward", rows.filter((row) => groupOf(row, ctx.now, ctx.cutoff) === "bed").length],
@@ -360,6 +372,32 @@ export function HandoverPrintSheet({
             {item.group.tone ? <StatusGlyph tone={GROUP_TONE[item.group.tone]} size={9} className={styles.gl} /> : null}
             {item.group.title} · {item.group.rows.length}
             {item.continued ? " continued" : ""}
+          </td>
+        </tr>
+      );
+    }
+    if (item.kind === "watchHead") {
+      return (
+        <tr key={`w-${index}`} data-paper-item={paperItemKey(item)} className={styles.pg}>
+          <td colSpan={columns.length}>
+            Needs watching · {item.count}
+            {item.continued ? " continued" : ""}
+          </td>
+        </tr>
+      );
+    }
+    if (item.kind === "watch") {
+      const { watch } = item;
+      return (
+        <tr key={`w-${watch.key}`} data-paper-item={paperItemKey(item)}>
+          <td colSpan={columns.length}>
+            <b>{watch.name}</b> {[watch.umrn, watch.place].filter(Boolean).join(" · ")}
+            {watch.reasons.map((reason) => (
+              <span key={reason.words}>
+                {" · "}
+                <b>{reason.words}</b> {reason.detail("sheet")}
+              </span>
+            ))}
           </td>
         </tr>
       );
@@ -679,7 +717,12 @@ export function HandoverPrintSheet({
     const next = readMeasurements();
     if (!next) return true;
     flushSync(() => setMeasurements(next));
-    const nextPages = paginateHandoverItems(paperItems(groups, options, isHighlighted, anyHighlight), 0, 0, next);
+    const nextPages = paginateHandoverItems(
+      paperItems(watching, groups, options, isHighlighted, anyHighlight),
+      0,
+      0,
+      next,
+    );
     return handoverPaperFits(nextPages, extraPages, next);
   };
   const latestPrepare = useRef(preparePrint);

@@ -33,7 +33,7 @@ import {
   pullFactSourceText,
 } from "@/components/ward-management/pull-bed-facts";
 import { speciallingGate } from "@/components/ward-management/ward-eligibility";
-import { boardBedFits, fitReason, type BoardBed, type BoardPick } from "./ward-bed-board-logic";
+import { boardBedFits, fitReason, whyBedDoesNotFit, type BoardBed, type BoardPick } from "./ward-bed-board-logic";
 import styles from "./ward-pull-then-arrive.module.css";
 
 /** The lock line under a "not yet" Pull the bed. */
@@ -53,6 +53,11 @@ const FORM_CHOICES: readonly { value: string; label: string }[] = [
 /** A level a person can choose ("not recorded" is not a level). */
 type ChosenLevel = (typeof OBSERVATION_LEVELS)[number];
 
+/** MR-21: this ward's beds a person at the door could go into now. */
+export function arrivalReadyBeds(beds: readonly BoardBed[]): BoardBed[] {
+  return beds.filter((bed) => bed.status === "ready" && bed.heldFor === undefined && bed.preparing !== true);
+}
+
 /** The step's answer: the bed (when asked) and the observation level (when the record had none). */
 export type PullStepChoice = { bedNumber?: number; observation?: Observation };
 
@@ -64,6 +69,7 @@ export function PullBedChoiceSheet({
   beds,
   isMixed,
   askBed,
+  arriving = false,
   heldBed,
   riskLine,
   speciallingPlaces,
@@ -77,6 +83,8 @@ export function PullBedChoiceSheet({
   isMixed: boolean;
   /** False for a row's Pull the bed: only the observation level is asked. */
   askBed: boolean;
+  /** MR-21: they are here with no bed pulled, so only the bed is asked, and check-in follows. */
+  arriving?: boolean;
   /** The bed this ward already holds for this person, if any. */
   heldBed?: number;
   /** D-332 item 5: the referral's ticked risks in words, shown above the observation choice. */
@@ -86,8 +94,8 @@ export function PullBedChoiceSheet({
   onChoose: (choice: PullStepChoice) => void;
   onCancel: () => void;
 }) {
-  const askLevel = !observationIsRecorded(movement.observation);
-  const askForm = pullAsksLegalForm(movement);
+  const askLevel = !arriving && !observationIsRecorded(movement.observation);
+  const askForm = !arriving && pullAsksLegalForm(movement);
   const [form, setForm] = useState("");
   const formChoices = legalFormChoicesByFit(movement.legalStatus, FORM_CHOICES);
   const formGroups = [
@@ -114,9 +122,11 @@ export function PullBedChoiceSheet({
             (candidate.status === "ready" || candidate.status === "incoming"),
         );
   // The Bed board's own rule: ready, not held for anyone, not being made ready, the right kind.
+  const fitting = beds.filter((candidate) => candidate !== held && boardBedFits(beds, candidate, pick, isMixed));
   const offered = [
     ...(held ? [held] : []),
-    ...beds.filter((candidate) => candidate !== held && boardBedFits(beds, candidate, pick, isMixed)),
+    // Someone already at the door goes into a ready bed even when none is the kind asked for (MR-21).
+    ...(arriving && !held && fitting.length === 0 ? arrivalReadyBeds(beds) : fitting),
   ];
   const [bed, setBed] = useState<number | undefined>(held ? Number(held.bedNumber) : undefined);
   const [level, setLevel] = useState<ChosenLevel | "">("");
@@ -163,12 +173,20 @@ export function PullBedChoiceSheet({
   }
 
   const missingWords = [...(askForm ? ["legal form"] : []), ...(askLevel ? ["observation level"] : [])];
-  const description = askBed
-    ? `No bed is pulled for ${name} at ${unitName}. Choose ${missingWords.map((words) => `their ${words} and `).join("")}the bed they are going into, then confirm the arrival.`
-    : `No ${missingWords.join(" or ")} is recorded for ${name}. Choose ${missingWords.length > 1 ? "them" : "one"} before the bed is pulled at ${unitName}.`;
+  const description = arriving
+    ? `No bed is pulled for ${name} at ${unitName}. Choose the bed they are going into, then check them in.`
+    : askBed
+      ? `No bed is pulled for ${name} at ${unitName}. Choose ${missingWords.map((words) => `their ${words} and `).join("")}the bed they are going into, then confirm the arrival.`
+      : `No ${missingWords.join(" or ")} is recorded for ${name}. Choose ${missingWords.length > 1 ? "them" : "one"} before the bed is pulled at ${unitName}.`;
 
   return (
-    <Sheet open onClose={onCancel} title="Pull the bed" description={description} testId="ward-pull-then-arrive">
+    <Sheet
+      open
+      onClose={onCancel}
+      title={arriving ? "Choose the bed" : "Pull the bed"}
+      description={description}
+      testId="ward-pull-then-arrive"
+    >
       <form onSubmit={submit} className={styles.form}>
         {askForm ? (
           <fieldset className={styles.fieldset} data-testid="ward-pull-then-arrive-legal-form">
@@ -272,7 +290,12 @@ export function PullBedChoiceSheet({
                         <span>
                           Bed {pad(number)}{" "}
                           <span className={styles.why}>
-                            · {candidate === held ? HELD_FOR_THEM : fitReason(candidate, pick, isMixed)}
+                            ·{" "}
+                            {candidate === held
+                              ? HELD_FOR_THEM
+                              : boardBedFits(beds, candidate, pick, isMixed)
+                                ? fitReason(candidate, pick, isMixed)
+                                : whyBedDoesNotFit(candidate, pick, isMixed, beds)}
                           </span>
                         </span>
                       }
@@ -299,7 +322,7 @@ export function PullBedChoiceSheet({
                 if (!ready) event.preventDefault();
               }}
             >
-              Pull the bed
+              {arriving ? "Use this bed" : "Pull the bed"}
             </Button>
             {ready ? null : (
               <span className={styles.lock} aria-hidden="true">

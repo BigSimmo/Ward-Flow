@@ -55,6 +55,17 @@
   color: var(--wf-ink-1);
 }
 
+/* Clinical sitting 26 Dec 2026, Q14: a share of the line above, set in and quiet, so it is never added again. */
+.factPart {
+  padding-left: var(--wf-s-3);
+}
+
+.factPart dt,
+.factPart dd {
+  font-weight: 400;
+  color: var(--wf-ink-3);
+}
+
 .list {
   display: flex;
   flex-direction: column;

@@ -18,6 +18,9 @@ import { useId } from "react";
 import { ACCEPTED_PULL_TONE } from "@/components/ward-management/accepted-pull-tone";
 import homeStyles from "@/components/ward-management/coordinator/home-list.module.css";
 
+import { mergedAccepted, type AcceptedExtraRow } from "@/components/ward-management/coordinator/accepted-pull-rows";
+import { noBedReadyNote } from "@/components/ward-management/ward-act-now-items";
+import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { minutesText } from "./alerts-model";
 import { AlertPhoneRowLayout } from "./alerts-queue";
 import styles from "./alerts.module.css";
@@ -34,12 +37,15 @@ function acceptedAt({ referral, unitId }: AcceptedAwaitingPull): Instant | undef
 
 export function AlertPullPhoneRows({
   toPull,
+  extra = [],
   now,
   testId,
   pulling,
   setPulling,
 }: {
   toPull: readonly AcceptedAwaitingPull[];
+  /** Clinical sitting 26 Dec 2026, Q16: people a ward accepted on Ask wards, in the same list. */
+  extra?: readonly AcceptedExtraRow[];
   now: Instant;
   testId: string;
   pulling: AcceptedAwaitingPull | undefined;
@@ -48,6 +54,7 @@ export function AlertPullPhoneRows({
   const patientOf = usePatientOf();
   const nameFor = usePatientNameDisplay();
   const headId = useId();
+  const units = useOptionalWardFlowSelect("units")?.units ?? [];
   // Second visual review (13 Dec 2026): one "Accepted, bed not pulled" header carries the tag and the
   // count once, as on the desk and on Home; the rows below leave the tag out.
   return (
@@ -57,11 +64,13 @@ export function AlertPullPhoneRows({
           <StatusGlyph tone={ACCEPTED_PULL_TONE} />
         </span>
         <Badge size="sm">Accepted, bed not pulled</Badge>
-        <Count n={toPull.length} />
-        <span className={homeStyles.pullHeadAside}>oldest first</span>
+        <Count n={toPull.length + extra.length} />
+        <span className={homeStyles.pullHeadAside}>longest first</span>
       </h3>
       <ul className={styles.phoneRows} data-testid={testId}>
-        {toPull.map((entry) => {
+        {mergedAccepted(toPull, extra).map((row) => {
+          if ("node" in row) return row.node;
+          const { entry } = row;
           const { referral } = entry;
           const who = patientOf(referral);
           const name = nameFor(who.formalName, who.umrn);
@@ -104,7 +113,9 @@ export function AlertPullPhoneRows({
               }
               // Gate r10 F8: name first, as every other alert row; the tag is in the group header above.
               who={who.umrn ? <span className={styles.umrn}>{who.umrn}</span> : undefined}
-              line={`${entry.unitName} accepted · ${from}`}
+              line={[`${entry.unitName} accepted`, from, noBedReadyNote(units, entry.unitId)?.note]
+                .filter(Boolean)
+                .join(" · ")}
               action={
                 holdHref ? (
                   <Link
@@ -131,7 +142,7 @@ export function AlertPullPhoneRows({
                   </Button>
                 )
               }
-              age={decidedAt === undefined ? "" : minutesText(Math.max(0, now - decidedAt))}
+              age={decidedAt === undefined ? "" : `${minutesText(Math.max(0, now - decidedAt))} since accepted`}
             />
           );
         })}

@@ -1,3 +1,4 @@
+import { RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
 import { type DueSoonThresholds, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { transportNeedState, transportStatusLabel } from "@/components/ward-management/ward-derivations";
 import { currentLegalPosition, currentLegalStanding } from "@/components/ward-management/ward-legal-form-progression";
@@ -19,7 +20,7 @@ export function formReadinessState(
   if (currentLegalPosition({ legalForm }).ended) return "Recorded as ended.";
   const standing = currentLegalStanding({ legalForm }, now, thresholds);
   if (standing === "none") return "Recorded. No end time.";
-  if (standing === "passed") return "Recorded. End time passed.";
+  if (standing === "passed") return RECORDED_END_TIME_PASSED;
   if (standing === "urgent" || standing === "soon") return "Recorded. End time close.";
   return "Recorded. End time ahead.";
 }

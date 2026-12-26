@@ -23,6 +23,7 @@ import {
 } from "@/components/ward-management/ward-legal-clock";
 import { LEGACY_DECLINE_REASONS } from "@/components/ward-management/ward-decline-legacy";
 import {
+  AGE_NOT_KNOWN,
   COHORTS,
   COMMUNITY_DECLINE_REASONS,
   DECLINE_REASONS,
@@ -50,6 +51,12 @@ import {
   type ReferralHistoryField,
   type WardReferralDestination,
 } from "@/components/ward-management/ward-model";
+import {
+  isWardChoiceReasons,
+  wardChoiceAnswered,
+  wardChoiceChecks,
+  wardChoiceReasonNeeded,
+} from "@/components/ward-management/ward-choice-checks";
 import {
   awaitsCoordinatorPlacement,
   bedPlacementAccepted,
@@ -413,7 +420,11 @@ export function reduceReferralAnswerEvent(
       // … → refused with a visible `Rejection`. Never silently queued, never defaulted." Every
       // check below is a membership check or a resolution against the real site list, and each
       // names what was wrong.
-      if (!COHORTS.includes(event.ageBand)) {
+      if (event.ageBand === AGE_NOT_KNOWN) {
+        // Q28b (clinical sitting 26 Dec 2026): only for somebody not yet identified.
+        if (event.patientId !== undefined)
+          return reject(state, event, "Age not known is only for a person not yet identified. Choose the age band.");
+      } else if (!COHORTS.includes(event.ageBand)) {
         return reject(state, event, `RECEIVE_REFERRAL ageBand must be chosen from COHORTS`);
       }
       // `sex` is membership-checked on the ward arm (review finding M1): an off-list value would
@@ -499,6 +510,14 @@ export function reduceReferralAnswerEvent(
           ].some((value) => typeof value !== "boolean")
         )
           return reject(state, event, "RECEIVE_REFERRAL bed criteria must be answered");
+        // Q27b and P6 (clinical sitting 26 Dec 2026): a ward that warned carries a listed reason.
+        if (wardDestination.choiceReasons !== undefined && !isWardChoiceReasons(wardDestination.choiceReasons))
+          return reject(state, event, "RECEIVE_REFERRAL ward reasons must be chosen from the list");
+        if (
+          namedWard &&
+          !wardChoiceAnswered(wardChoiceChecks(namedWard, wardDestination), wardDestination.choiceReasons)
+        )
+          return reject(state, event, wardChoiceReasonNeeded(namedWard.name));
         const coordinatorRefusal = coordinatorToPlaceRefusal(state, event, wardDestination);
         if (coordinatorRefusal) return reject(state, event, coordinatorRefusal);
       }

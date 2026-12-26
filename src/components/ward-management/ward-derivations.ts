@@ -6,8 +6,12 @@
  * consumer at once rather than needing three coordinated edits.
  */
 import { isPastLimit } from "@/components/ward-management/ward-timed-rule";
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import {
+  currentLegalDueAt,
+  currentLegalPosition,
+} from "@/components/ward-management/legal-forms/legal-form-progression";
 import { formTimeAsTyped, typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
 import {
   INBOX_CATEGORIES,
   type InboxItemKind,
@@ -106,6 +110,8 @@ export {
 import { plannedInitialsLabel } from "./ward-flow-demo-storage-constants";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { declinedByManySince, refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import { awaitsArrivalTime, searchWait } from "@/components/ward-management/ward-stuck-facts";
+import type { AlertDesk } from "@/components/ward-management/ward-alert-owners";
 export type { ShortlistCandidate } from "./ward-derivations-shortlist";
 export { changeAudit, MINIMUM_EFFECTIVENESS_SAMPLE, effectivenessNumbers } from "./ward-derivations-records";
 export type { ChangeAuditEntry } from "./ward-derivations-records";
@@ -520,7 +526,8 @@ export function movementReferralLink(movement: Movement, referrals: Referral[]):
  */
 export { candidateReason } from "@/components/ward-management/ward-eligibility";
 
-type InboxTone = "danger" | "warning";
+/** Neutral is for a person already accepted (clinical sitting 26 Dec 2026, Q16). */
+type InboxTone = "danger" | "warning" | "neutral";
 export type InboxItem = {
   id: string;
   tone: InboxTone;
@@ -543,6 +550,8 @@ export type InboxItem = {
    * that stay's checklist on the discharges board instead of the movement page.
    */
   admissionId?: string;
+  /** Where the row is about when it has no movement: "Dabakarn, Bed 03" (REG-304, 26 Dec 2026). */
+  place?: string;
   /**
    * 🔴 **WHETHER THIS ROW CAN BE TICKED OFF AT ALL** — ward-lead task, 2026-09-06. A `"fact"` is a
    * live clinical or legal truth that leaves this list when it stops being true; a `"commitment"`
@@ -574,6 +583,17 @@ export type InboxItem = {
    * (`movementId` is empty). Alerts names the person from it. Coordinator only (FD-23).
    */
   personId?: string;
+  /** Clinical sitting 26 Dec 2026, Q9: the form an end time row is about, "Form 4A", said on the row. */
+  formWords?: string;
+  /** Clinical sitting 26 Dec 2026, Q18: the desk that owns the row (`ward-alert-owners.ts`). */
+  ownerDesk?: AlertDesk;
+  /** Q19: the wait the row shows. `waitClock` names it ("in ED"); a clock with no start is unknown. */
+  waitFrom?: Instant;
+  waitClock?: string;
+  /** One extra plain fact for the row, such as "No bed ready on this ward". */
+  note?: string;
+  /** Who the row is about, so one person is counted once whatever their rows name (Q18). */
+  personKey?: string;
 };
 
 /**
@@ -617,6 +637,27 @@ export type ActionInboxRecords = Partial<Omit<Parameters<typeof supportNotificat
   /** The board's day 0, so a typed legal time on another day prints its date (D1, D-93). */
   dayZero?: Date;
 };
+
+/** An open, unplaced person for whom no ward in the network that suits them has a ready bed. */
+export function noReadyBedFor(movement: Movement, units: Unit[], now: Instant): boolean {
+  return (
+    isOpen(movement) &&
+    // Only people still waiting for a placement (the waitlist), never a journey already past it.
+    (REFERRABLE_MOVEMENT_STAGES as readonly string[]).includes(movement.stage) &&
+    movement.acceptedUnitId === undefined &&
+    units.length > 0 &&
+    // A ward refused ONLY because its capacity figure is stale is not "no eligible bed": the bed may
+    // well be there. Such a ward keeps the movement off this row, so a stale feed cannot flood the
+    // coordinator with false "nowhere" notices. The same goes for a ward that failed only an
+    // informational gate (an earlier decline): the coordinator may still refer there with nothing
+    // recorded, so the network is not out of beds.
+    eligibleCandidatesAmong(movement, units, now, units.length).every((candidate) =>
+      candidate.verdict.gates.some(
+        (gate) => !gate.pass && gate.gate !== "capacity_freshness" && !INFORMATIONAL_GATES.includes(gate.gate),
+      ),
+    )
+  );
+}
 
 export function buildActionInbox(
   movements: Movement[],
@@ -693,19 +734,24 @@ export function buildActionInbox(
       kind: INBOX_CATEGORIES.legal_timing_breached.kind,
       tone: "danger",
       icon: CircleAlert,
-      title: "Legal form end time passed",
+      title: RECORDED_END_TIME_PASSED,
       // Legal times only as typed (31 Oct 2026): "WF-001 · Form 4C (Transfer order) · ended 10:02 as
       // typed", never "1h 15m overdue".
       detail: `${movement.id} · ${movement.legalForm ? formTimeAsTyped(movement.legalForm, now, records?.dayZero) : `Legal form · ${typedTimePhrase(dueAt, now, records?.dayZero)}`}`,
       owner: movement.owner,
       movementId: movement.id,
+      ...(currentLegalPosition(movement).formWords ? { formWords: currentLegalPosition(movement).formWords } : {}),
       dueAt,
       since: dueAt,
     });
   }
 
   const expiredBedPulls = movements.filter(
-    (movement) => movement.stage === "pulled" && bedHoldLapsed(movement.pullExpiresAt, now),
+    // Clinical sitting 26 Dec 2026, Q18 (R2-7-15): the pull still runs out once the person is ready to move.
+    (movement) =>
+      (movement.stage === "pulled" ||
+        (movement.stage === "handover_ready" && movement.transport?.enRouteAt === undefined)) &&
+      bedHoldLapsed(movement.pullExpiresAt, now),
   );
   for (const movement of expiredBedPulls) {
     const pullExpiresAt = movement.pullExpiresAt;
@@ -721,6 +767,8 @@ export function buildActionInbox(
       movementId: movement.id,
       dueAt: pullExpiresAt,
       since: pullExpiresAt,
+      // A booked job must be cancelled before the bed can be released, so the row opens the movement.
+      ...(movement.stage === "handover_ready" ? { href: `/bedchart/movements/${movement.id}` } : {}),
     });
   }
 
@@ -746,12 +794,13 @@ export function buildActionInbox(
     items.push({
       id: `${INBOX_CATEGORIES.destinations_declined.idPrefix}${movement.id}`,
       kind: INBOX_CATEGORIES.destinations_declined.kind,
-      tone: "danger",
+      tone: "warning",
       icon: CircleAlert,
       title: "Multiple destinations declined",
       detail: `${movement.id} · ${refusalDeclines(movement).length} destinations have declined`,
       owner: movement.owner,
       movementId: movement.id,
+      ...searchWait(movement),
       // L17-7: a snooze written before the cap was reached again belongs to an earlier occurrence.
       ...(since === undefined ? {} : { since }),
     });
@@ -761,7 +810,9 @@ export function buildActionInbox(
     (movement) =>
       movement.transport?.acceptedAt !== undefined &&
       movement.transport.enRouteAt === undefined &&
-      movement.transport.cancelledAt === undefined,
+      movement.transport.cancelledAt === undefined &&
+      // Clinical sitting 26 Dec 2026, Q19: with no arrival time it is the "No arrival time" row instead.
+      !awaitsArrivalTime(movement),
   );
   for (const movement of stalledTransport) {
     if (!movement.transport) continue;
@@ -867,24 +918,7 @@ export function buildActionInbox(
   // Clinical owner ruling (14 Oct 2026): no eligible bed keeps the patient on the waitlist with a
   // visible flag and notifies the bed coordinator. It never drops, closes or releases the movement;
   // this row only surfaces the fact for the coordinator, like every other category here.
-  const noEligibleBed = movements.filter(
-    (movement) =>
-      isOpen(movement) &&
-      // Only people still waiting for a placement (the waitlist), never a journey already past it.
-      (REFERRABLE_MOVEMENT_STAGES as readonly string[]).includes(movement.stage) &&
-      movement.acceptedUnitId === undefined &&
-      units.length > 0 &&
-      // A ward refused ONLY because its capacity figure is stale is not "no eligible bed": the bed may
-      // well be there. Such a ward keeps the movement off this row, so a stale feed cannot flood the
-      // coordinator with false "nowhere" notices. The same goes for a ward that failed only an
-      // informational gate (an earlier decline): the coordinator may still refer there with nothing
-      // recorded, so the network is not out of beds.
-      eligibleCandidatesAmong(movement, units, now, units.length).every((candidate) =>
-        candidate.verdict.gates.some(
-          (gate) => !gate.pass && gate.gate !== "capacity_freshness" && !INFORMATIONAL_GATES.includes(gate.gate),
-        ),
-      ),
-  );
+  const noEligibleBed = movements.filter((movement) => noReadyBedFor(movement, units, now));
   // D-333 item 1 (Josh, 2 Dec 2026): wards run near 100% full, so "no bed anywhere" is the normal
   // state, not an emergency for each person. A person who fits a ward that only lacks a free bed
   // (D-328: the ward can be asked and can accept, waiting for a bed) is counted in ONE network row.
@@ -916,12 +950,14 @@ export function buildActionInbox(
     items.push({
       id: `${INBOX_CATEGORIES.no_eligible_bed.idPrefix}${movement.id}`,
       kind: INBOX_CATEGORIES.no_eligible_bed.kind,
-      tone: "danger",
+      tone: "warning",
       icon: CircleAlert,
       title: "No eligible bed: shown to the bed coordinator",
       detail: "No ward in the network suits this person; the patient stays on the waiting list",
       owner: "Bed coordinator",
       movementId: movement.id,
+      // Clinical sitting 26 Dec 2026, Q19 (R2-7-10): how long they have been in ED, never "Time not recorded".
+      ...searchWait(movement),
     });
   }
 

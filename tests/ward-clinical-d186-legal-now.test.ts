@@ -127,7 +127,7 @@ describe("D-186 Q7: the band and Legal now read one legal reading", () => {
     expect(band).toContain(legalNow.status!);
     expect(band).toContain(`Form ${legalNow.form!.code}`);
     expect(card).toContain(`Form ${legalNow.form!.code}`);
-    expect(card).not.toContain("No form in force");
+    expect(card).not.toContain("No current order recorded");
     expect(card).not.toContain("No form recorded");
   });
 
@@ -139,7 +139,7 @@ describe("D-186 Q7: the band and Legal now read one legal reading", () => {
     expect(band).toContain(legalNow.status!);
     expect(legalNow.status).toBe("Involuntary inpatient");
     expect(card).toContain("No form recorded");
-    expect(card).not.toContain("No form in force");
+    expect(card).not.toContain("No current order recorded");
   });
 
   it("a missing person on an order: both name the status, and the card shows only what is recorded (D-187 item 8)", () => {
@@ -162,7 +162,7 @@ describe("D-186 Q7: the band and Legal now read one legal reading", () => {
     expect(band).toContain("Involuntary inpatient");
     expect(card).toContain("Involuntary inpatient");
     expect(card).not.toContain("Order stays in force");
-    expect(card).not.toContain("No form in force");
+    expect(card).not.toContain("No current order recorded");
     expect(legalNow.statusSource).toBe("patient");
   });
 
@@ -173,7 +173,7 @@ describe("D-186 Q7: the band and Legal now read one legal reading", () => {
     expect(band).toContain("Voluntary");
     expect(card).toContain("No form recorded");
     expect(card).not.toContain("Order stays in force");
-    expect(card).not.toContain("No form in force");
+    expect(card).not.toContain("No current order recorded");
   });
 
   it("nothing recorded on a current stay: the band says Not recorded and the card invents no form or status", () => {
@@ -186,7 +186,7 @@ describe("D-186 Q7: the band and Legal now read one legal reading", () => {
     expect(card).not.toMatch(/Involuntary|Voluntary|in force/u);
   });
 
-  it("nothing current and nothing recorded: the band says no order is in force and the card agrees", () => {
+  it("nothing current and nothing recorded: the band says no current order is recorded and the card agrees (Q2, 26 Dec 2026)", () => {
     const idle = seed.patients.find((patient) => {
       if (patient.legalStatus !== undefined || patient.communityTreatmentOrder !== undefined) return false;
       const { mode, glanceMovement } = page(seed, patient.id);
@@ -195,8 +195,8 @@ describe("D-186 Q7: the band and Legal now read one legal reading", () => {
     expect(idle, "the seed has a patient with nothing current or recorded").toBeDefined();
     const { band, card, legalNow } = render(seed, idle!.id);
     expect(legalNow).toMatchObject({ current: false, statusSource: "none", formSource: "none" });
-    expect(band).toContain("No order in force");
-    expect(card).toContain("No form in force");
+    expect(band).toContain("No current order recorded");
+    expect(card).toContain("No current order recorded");
   });
 
   it("the band's legal words come from legalNow, not from its own movement or patient", () => {

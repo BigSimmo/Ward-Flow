@@ -1,3 +1,4 @@
+import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import { bedIsOccupied, type Admission } from "@/components/ward-management/ward-admissions";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease } from "@/components/ward-management/ward-model";
@@ -236,7 +237,7 @@ export function deriveEddDriftBadge(input: {
   const driftPrefix = driftDays !== null && driftDays > 0 ? `EDD +${driftDays}d · ` : "";
   const rememberedReason = input.dischargeDelayReason;
 
-  if (revisionCount >= 2) {
+  if (revisionCount >= CLINICAL_VALUES.dischargeDateMoves.value) {
     return {
       revisionCount,
       driftDays: driftDays ?? 0,

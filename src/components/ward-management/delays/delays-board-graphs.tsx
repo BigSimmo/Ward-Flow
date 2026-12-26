@@ -99,7 +99,6 @@ function LaneLabel({ label, count, over8 }: { label: string; count: number; over
         {over8 > 0 ? (
           <>
             {" · "}
-            <StatusGlyph tone="warning" size={9} />
             <span className={styles.num}>{over8}</span> {`over ${H8}`}
           </>
         ) : null}
@@ -393,7 +392,7 @@ function Matrix({
                   }}
                 >
                   {/* Note 8, issue 6 (Josh, 8 Nov 2026): plain boxes, no shading. Each says its count,
-                      an amber tag for how many are over 8h and its wait bands. Items 21, 25 and 48 (30 Nov
+                      a plain tag for how many are over 8h and its wait bands. Items 21, 25 and 48 (30 Nov
                       2026 rulings): the tag never turns red for a wait over 24h (D-24, D-194 item 3). */}
                   {n === 0 ? (
                     <span className={polish.mxNone}>None</span>
@@ -402,7 +401,7 @@ function Matrix({
                       <span className={polish.mxTop}>
                         <span className={`${styles.mxN} ${styles.num} ${polish.mxN}`}>{n}</span>
                         {over8 > 0 ? (
-                          <span className={polish.mxO} data-tone="warning">
+                          <span className={polish.mxO}>
                             <span className={styles.num}>{over8}</span>
                             {` over ${H8}`}
                           </span>
@@ -496,11 +495,11 @@ export function DelaysBoardGraphs(props: Props) {
         </span>
         <span className={styles.lg}>
           <StatusGlyph tone="warning" size={9} />
-          {`${H8} to ${H24}, or recorded legal time within ${hoursOrDuration(soonMinutes)}`}
+          {`Recorded legal time within ${hoursOrDuration(soonMinutes)}`}
         </span>
         <span className={styles.lg}>
           <StatusGlyph tone="neutral" size={9} />
-          {`Waiting, including over ${H24}`}
+          Waiting
         </span>
         <span className={styles.lg}>
           <span className={styles.lg8} />
@@ -514,7 +513,7 @@ export function DelaysBoardGraphs(props: Props) {
     ) : graph === "runway" ? (
       <>
         <span className={styles.lg}>
-          <StatusGlyph tone="warning" size={9} />
+          <StatusGlyph tone="neutral" size={9} />
           {`Passes ${H8}`}
         </span>
         <span className={styles.lg}>

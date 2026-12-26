@@ -12,6 +12,10 @@ vi.mock("next/link", () => ({
 }));
 
 import { journeyStages, StatisticsJourneyView } from "@/components/ward-management/statistics/statistics-journey-view";
+import {
+  acceptedNotPulled,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { seedWardFlowStateAt } from "@/components/ward-management/ward-flow-reducer";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -50,7 +54,12 @@ describe("Summary, Journey view", () => {
       "discharged",
     ]);
     const edSide = stages.slice(0, 4).reduce((sum, stage) => sum + stage.count, 0);
-    expect(edSide).toBe(state.movements.filter(isOpen).length);
+    // Clinical sitting 26 Dec 2026, Q14: people accepted with no bed pulled are counted too.
+    const accepted = acceptedNotPulled(
+      acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements),
+    ).length;
+    expect(accepted).toBeGreaterThan(0);
+    expect(edSide).toBe(state.movements.filter(isOpen).length + accepted);
     const moving = stages.find((stage) => stage.id === "moving")!;
     expect(moving.breakdown.reduce((sum, item) => sum + Number(item.value), 0)).toBe(moving.count);
   });

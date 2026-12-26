@@ -13,7 +13,41 @@ export const RISK_FLAG_LABELS: Record<ReferralIntakeDetails["riskFlags"][number]
   suicide: "Suicide or self-harm",
   // Josh, 9 Nov 2026, care plans and safety flags thread: defaults approved.
   securityEscort: "Needs security escort",
+  // Q28f (clinical sitting 26 Dec 2026): older adult markers, Josh's labels.
+  fallsRisk: "Falls risk",
+  cognitiveImpairment: "Cognitive impairment",
+  needsHelpToMove: "Needs help to move",
+  guardianAppointed: "Guardian appointed",
 };
+
+type RiskFlag = ReferralIntakeDetails["riskFlags"][number];
+
+/** Q28f: asked for an older adult only, so no other referral gains a question. */
+export const OLDER_ADULT_MARKERS = [
+  "fallsRisk",
+  "cognitiveImpairment",
+  "needsHelpToMove",
+  "guardianAppointed",
+] as const satisfies readonly RiskFlag[];
+
+/** The chips a referral form offers: the older adult markers only for an older adult, or once ticked. */
+export function riskFlagsOffered(ageBand: string, ticked: Readonly<Record<string, boolean>>): RiskFlag[] {
+  return (Object.keys(RISK_FLAG_LABELS) as RiskFlag[]).filter(
+    (flag) =>
+      ageBand === "Older adult" || ticked[flag] === true || !(OLDER_ADULT_MARKERS as readonly string[]).includes(flag),
+  );
+}
+
+/** Q28f: a guardian already on the patient record shows as a marker beside the referral's flags. */
+export function withRecordedGuardian(
+  flags: readonly RiskFlag[] | undefined,
+  patient: { enduringGuardian?: string } | undefined,
+): RiskFlag[] | undefined {
+  if (flags === undefined) return undefined;
+  const held = patient?.enduringGuardian?.trim() ?? "";
+  const recorded = held !== "" && !/^(no|none|nil|not |n\/a|unknown)/i.test(held);
+  return recorded && !flags.includes("guardianAppointed") ? [...flags, "guardianAppointed"] : [...flags];
+}
 
 /** A recorded flag in words; a flag not on the list reads as recorded. */
 export function riskFlagLabel(flag: string): string {

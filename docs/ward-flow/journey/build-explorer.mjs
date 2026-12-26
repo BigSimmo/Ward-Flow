@@ -110,6 +110,7 @@ const WRITES = {
   RECORD_MEDICAL_CLEARANCE:
     "Replaces the referral answer and the matching movements’ clearance. Positive re-clearance stamps resumedAt and restates their blocker; it does not restore a released bed or booking.",
   RECORD_ARRIVED_IN_DEPARTMENT: "The arrival time, on a referral. Stamped once; a repeat is harmless.",
+  RAISE_REFERRAL_URGENCY: "The sending team raises the urgency of a request still waiting for an answer.",
   ADD_REFERRAL_CORRECTION: "Appends a correction note to a referral. Never overwrites.",
   RECORD_LOCAL_BED_SOUGHT: "That a closer-to-home bed was looked for, on a referral.",
   RECORD_TRANSPORT_NEED: "Whether transport is needed, on a movement. This is what allows arrival with no journey.",

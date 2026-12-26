@@ -1,9 +1,9 @@
 "use client";
 
+import type { LateEntry } from "@/components/ward-management/ward-entered-late";
 import { useState } from "react";
 
 import { Dialog, Field, Select, StatusGlyph } from "@/components/wf";
-import type { Instant } from "@/components/ward-management/ward-clock";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import {
   TRANSPORT_EXCEPTION_REASONS,
@@ -53,7 +53,7 @@ export function TransportExceptionDialog({
   gaps: TransportExceptionGap[];
   /** D-339 item 3: the arrival may have happened on paper during a recorded outage. */
   enteredLate?: boolean;
-  onConfirm: (reason: TransportExceptionReason, happenedAt?: Instant) => void | boolean | Promise<boolean>;
+  onConfirm: (reason: TransportExceptionReason, late?: LateEntry) => void | boolean | Promise<boolean>;
   /** Only where a ruling lets the step go on with no reason (fit to travel, D-189 item 9(e)). */
   onContinueWithoutReason?: () => void | boolean | Promise<boolean>;
   onClose: () => void;
@@ -120,8 +120,8 @@ export function TransportExceptionDialog({
         disabledReason: waiting ?? (reason === "" ? "Choose a reason first" : lateBlock),
         onAction: async () => {
           if (reason === "" || pending || lateBlock) return;
-          const happenedAt = enteredLate ? late.happenedAt : undefined;
-          await run(() => (happenedAt === undefined ? onConfirm(reason) : onConfirm(reason, happenedAt)));
+          const typed = enteredLate ? late.entry : {};
+          await run(() => (typed.happenedAt === undefined ? onConfirm(reason) : onConfirm(reason, typed)));
         },
       }}
       secondary={[

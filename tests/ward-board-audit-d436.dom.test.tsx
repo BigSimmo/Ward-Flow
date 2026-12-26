@@ -47,10 +47,16 @@ describe("bed tile state line (audit V5-3)", () => {
 
 describe("checks card rows (audit V5-7)", () => {
   it("names the legal authority and constant observation staff as rows, intake limits only when set", () => {
-    const rows = wardCheckRows({ id: "rph-adult-secure", intakeConstraints: [] }, 2);
-    expect(rows.map((row) => row.label)).toEqual(["Involuntary admissions", "Staff on constant observation"]);
+    const rows = wardCheckRows({ id: "rph-adult-secure", intakeConstraints: [] }, 2, 1);
+    // Clinical sitting 26 Dec 2026, DA-078: the staff row says ward beds, and accepted people get their own row.
+    expect(rows.map((row) => row.label)).toEqual([
+      "Involuntary admissions",
+      "Staff on constant observation, ward beds",
+      "People accepted, on constant observation",
+    ]);
     expect(rows[1]!.value).toBe("2");
-    const limited = wardCheckRows({ id: "rph-adult-secure", intakeConstraints: ["infection_control"] }, 0);
+    expect(rows[2]!.value).toBe("1");
+    const limited = wardCheckRows({ id: "rph-adult-secure", intakeConstraints: ["infection_control"] }, 0, 0);
     expect(limited.find((row) => row.id === "intake")?.value).toBe("Infection control");
   });
 });

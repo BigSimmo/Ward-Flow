@@ -65,7 +65,7 @@ function renderAnswer(withProbe = false) {
 beforeEach(() => afterRowTapGuard());
 
 describe("Ward answer current facts", () => {
-  it("renders eight movement facts and real gates without joining identity or making failed capacity a UI gate", () => {
+  it("renders the movement facts and real gates without joining identity or making failed capacity a UI gate", () => {
     const verdict = eligibility(MOVEMENT, UNIT, NOW_ANCHOR);
     const capacityGate = verdict.gates.find((gate) => gate.gate === "allocatable_bed");
     expect(MOVEMENT.referredUnitIds).toContain(UNIT.id);
@@ -82,9 +82,7 @@ describe("Ward answer current facts", () => {
       "Sex",
       // Owner answer 2026-09-25 (R7, Q2): gender identity beside sex, as its own fact.
       "Gender",
-      "Observation level",
       "High-acuity nursing",
-      "Legal status",
       "From",
       "Referred",
     ]);
@@ -94,7 +92,8 @@ describe("Ward answer current facts", () => {
         ?.querySelector("dd")?.textContent;
     expect(factValue("Cohort")).toBe(MOVEMENT.cohort);
     expect(factValue("Bed needed")).toBe(MOVEMENT.security);
-    expect(factValue("Legal status")).toBe(MOVEMENT.legalStatus);
+    // SA-26 (clinical sitting 26 Dec 2026, Q4): said once, beside the name, no longer repeated in this list.
+    expect(document.body).toHaveTextContent(MOVEMENT.legalStatus);
 
     // The linked referral contains these person/context facts. Ward Answer deliberately reads the
     // movement only, so this proves the new panel did not become a referral/person join surface.

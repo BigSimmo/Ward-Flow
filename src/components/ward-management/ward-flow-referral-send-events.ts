@@ -4,8 +4,11 @@ import { EVENT_ROLE } from "@/components/ward-management/ward-flow-event-roles";
 import { movementWaitsForBed } from "@/components/ward-management/ward-eligibility";
 import { sharedReadyLookup } from "@/components/ward-management/ward-shared-ready";
 import { closedToAdmissionsRefusal } from "./capacity/ward-closure";
+import { raisedReferral } from "@/components/ward-management/ward-referral-urgency-raise";
 import { journeySentByKind } from "@/components/ward-management/ward-journey-sender";
 import { type AuditDecision } from "./ward-audit";
+import { enteredLateRefusal, happenedAtOr, lateReasonToKeep } from "./ward-entered-late";
+import { correctionDeskRefusal } from "./ward-record-corrections";
 import { uniqueRecord } from "./ward-discharge-records";
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
 import { communityTeamOptions } from "@/components/ward-management/referrals/referral-destination-options";
@@ -46,7 +49,7 @@ import { stageCopy } from "@/components/ward-management/ward-stage-copy";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import type { ReferralSendEventHelpers, WardFlowState } from "./ward-flow-reducer";
 import { isCommunityReferralPurpose } from "@/components/ward-management/ward-model-referral-parts";
-import { communityPurposeOf } from "@/components/ward-management/ward-referrals";
+import { communityPurposeOf, journeyCohort } from "@/components/ward-management/ward-referrals";
 import { OPEN_BED_REQUEST_REFUSAL } from "@/components/ward-management/ward-refusal-words";
 import {
   ED_ARRIVAL_AFTER_REQUEST_REFUSAL,
@@ -75,6 +78,7 @@ export type ReferralSendEvent = Extract<
       | "WITHDRAW_REFERRAL"
       | "WITHDRAW_WARD_REQUEST"
       | "ADD_REFERRAL_CORRECTION"
+      | "RAISE_REFERRAL_URGENCY"
       | "CHANGE_URGENCY"
       | "CHANGE_LEGAL_STATUS"
       | "RECORD_ED_ARRIVAL_TIME";
@@ -113,6 +117,8 @@ export function reduceReferralSendEvent(
       // (`raiseAndPullBed` takes it off the journey half before this case runs).
       if (event.pullBedNumber !== undefined)
         return reject(state, event, "A numbered bed is only taken when the bed is pulled in the same step");
+      if (event.notClearedReason !== undefined)
+        return reject(state, event, "A reason for pulling the bed is recorded only when the bed is pulled");
       if (event.changedOnPull !== undefined)
         return reject(state, event, "A change on the pull form is recorded only when the bed is pulled");
       if (!isObservation(event.draft.observation))
@@ -221,7 +227,8 @@ export function reduceReferralSendEvent(
           const destination = continuedAcceptance.destination;
           if (
             destination.kind !== "psychiatric_ward" ||
-            event.draft.cohort !== referral.ageBand ||
+            // Q28b: with the age not known, the journey takes the age group of the ward that accepted.
+            event.draft.cohort !== journeyCohort(referral.ageBand, findUnit(state, event.acceptedUnitId!)!) ||
             event.draft.sex !== destination.sex ||
             event.draft.gender !== destination.gender ||
             event.draft.security !== (destination.secureBedNeeded ? "Secure" : "Open") ||
@@ -523,6 +530,12 @@ export function reduceReferralSendEvent(
       if (movement.legalFormReceivedAt === undefined) {
         return reject(state, event, `movement ${movement.id} has no recorded legal form receipt to correct`);
       }
+      // Q11 (clinical sitting 26 Dec 2026): only the desk that recorded the receipt, or the coordinator.
+      const deskRefusal =
+        movement.legalFormReceivedBy === undefined
+          ? null
+          : correctionDeskRefusal({ role: event.role }, { by: movement.legalFormReceivedBy, placeId: "journey" });
+      if (deskRefusal) return reject(state, event, deskRefusal);
       if (!LEGAL_FORM_RECEIPT_CORRECTION_REASONS.includes(event.reason)) {
         return reject(
           state,
@@ -540,6 +553,8 @@ export function reduceReferralSendEvent(
         ...movement,
         legalFormReceivedAt: undefined,
         legalFormReceivedTyped: undefined,
+        legalFormReceivedBy: undefined,
+        legalFormReceivedLateReason: undefined,
         legalFormReceiptCorrections: [...(movement.legalFormReceiptCorrections ?? []), correction],
       };
       // Audited as "legal-form" (`classifyAuditEvent`); without this the stored change was
@@ -1262,6 +1277,15 @@ export function reduceReferralSendEvent(
       return replaceReferral(state, referral.id, corrected);
     }
 
+    case "RAISE_REFERRAL_URGENCY": {
+      const referral = findReferral(state, event.referralId);
+      if (!referral) return reject(state, event, `no referral found for id ${event.referralId}`);
+      const raised = raisedReferral(referral, event);
+      return "refusal" in raised
+        ? reject(state, event, raised.refusal)
+        : replaceReferral(state, referral.id, raised.referral);
+    }
+
     case "CHANGE_URGENCY": {
       const movement = findMovement(state, event.movementId);
       if (!movement) return reject(state, event, `no movement found for id ${event.movementId}`);
@@ -1331,6 +1355,12 @@ export function reduceReferralSendEvent(
          */
         return reject(state, event, `CHANGE_LEGAL_STATUS reason must be chosen from LEGAL_STATUS_CHANGE_REASONS`);
       }
+      // Q12 (clinical sitting 26 Dec 2026): the real time of the change may be typed later.
+      const lateRefusal = enteredLateRefusal(event.happenedAt, event.now, event.lateReason, {
+        at: movement.statusChanges.at(-1)?.at,
+        message: "The time cannot be before the last recorded legal status change",
+      });
+      if (lateRefusal) return reject(state, event, lateRefusal);
       // A legal status change can make an accepted destination unlawful;
       // `destinationNoLongerLawful` surfaces that for a human. This handler only records the
       // change.
@@ -1339,7 +1369,14 @@ export function reduceReferralSendEvent(
         legalStatus: event.legalStatus,
         statusChanges: [
           ...movement.statusChanges,
-          { at: event.now, from: movement.legalStatus, to: event.legalStatus, by: event.role, reason: event.reason },
+          {
+            at: happenedAtOr(event),
+            from: movement.legalStatus,
+            to: event.legalStatus,
+            by: event.role,
+            reason: event.reason,
+            ...(event.happenedAt === undefined ? {} : { recordedAt: event.now, ...lateReasonToKeep(event) }),
+          },
         ],
       };
       decision.outcome = "accepted";

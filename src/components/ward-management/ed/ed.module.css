@@ -5019,6 +5019,7 @@
 .a2Name {
   /* Names in full, wrapping, never cut (DS §4 Names). */
   display: block;
+  white-space: normal;
   max-width: 100%;
   padding: 0;
   border: 0;
@@ -5579,6 +5580,35 @@
   white-space: nowrap;
 }
 
+/* DA-055 (26 Dec 2026): a phone row's name is never cut, and the hospital number has its own line. */
+.phoneBoardRow [class*="rowName"] {
+  display: block;
+  overflow: visible;
+}
+.phoneUmrnLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-1) var(--wf-s-2);
+}
+
+/* Q13 (26 Dec 2026): the head over each group after the people waiting, "Left, on the way" last. */
+.standingHead.standingHead {
+  padding: var(--wf-s-3) var(--wf-s-4);
+  border-top: 1px solid var(--wf-line);
+  background: var(--wf-surface-2);
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+}
+.standingHead b {
+  margin-left: var(--wf-s-2);
+  color: var(--wf-ink-2);
+  font-family: var(--wf-mono);
+}
+
 /* WT-04 (walk-through, 26 Oct 2026): bed requests sent from this department with no journey yet. */
 .sentForBed {
   padding: 10px 16px;
@@ -5882,4 +5912,34 @@
   align-items: flex-start;
   gap: var(--wf-s-1);
   margin-block: var(--wf-s-2);
+}
+
+/* FE-34 (26 Dec 2026): the clearance question in its own box. */
+.placementQuestion {
+  min-width: 0;
+  margin: var(--wf-s-3) 0 0;
+  padding: var(--wf-s-3) var(--wf-s-4) var(--wf-s-4);
+  border: 1px solid var(--wf-line-3);
+  border-radius: var(--wf-r-md);
+  background: var(--wf-surface);
+}
+.placementQuestion:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+}
+.placementQuestion legend {
+  padding: 0 var(--wf-s-1);
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-14) / var(--wf-lh-14) var(--wf-font);
+}
+.placementQuestion p {
+  margin: 0 0 var(--wf-s-3);
+}
+.placementQuestion button + button {
+  margin-left: var(--wf-s-2);
+}
+.placementQuestion .placementConfirm {
+  border-color: var(--wf-accent);
+  background: var(--wf-accent);
+  color: var(--wf-on-accent);
 }

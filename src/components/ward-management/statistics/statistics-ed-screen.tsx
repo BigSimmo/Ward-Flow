@@ -39,6 +39,10 @@ import {
   edWaitBands,
   edStatisticsFigures,
 } from "@/components/ward-management/statistics/statistics-ed-waits";
+import {
+  acceptedNotPulledLead,
+  acceptedReferralsAwaitingPull,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { ED_ARRIVAL_NOT_RECORDED, requestMadeAt } from "@/components/ward-management/ward-shared-figures";
 import {
   statisticsSectionById,
@@ -147,6 +151,9 @@ function OperationalStatisticsEdScreen({
     );
   }
 
+  // FLOW-1 (clinical sitting 26 Dec 2026, Q14): accepted, bed not pulled, still in this ED.
+  // A list handed in is the whole list, so nothing from the live records is added to it.
+  const acceptedPulls = movementsOverride ? [] : acceptedReferralsAwaitingPull(referrals, units, movements);
   const {
     onTheList,
     urgent,
@@ -157,7 +164,8 @@ function OperationalStatisticsEdScreen({
     over48h,
     longestWait,
     allDepartmentMovements,
-  } = edStatisticsFigures(movements, department.id, now);
+    acceptedNotPulled,
+  } = edStatisticsFigures(movements, department.id, now, acceptedPulls);
   // Item 2c (D-296): the person list keeps everyone waiting. Someone with no ED arrival recorded has
   // no wait (they stay out of the bands, median, longest and swarm), says so in place of one, and
   // sorts by when the request was made, never last.
@@ -196,7 +204,7 @@ function OperationalStatisticsEdScreen({
     (each) => each.id === department.id || canOpen(edStatisticsHref(each.id)),
   );
   const comparison = departments.map((each) => {
-    const figures = edStatisticsFigures(movements, each.id, now);
+    const figures = edStatisticsFigures(movements, each.id, now, acceptedPulls);
     return {
       department: each,
       figures,
@@ -218,6 +226,7 @@ function OperationalStatisticsEdScreen({
     name: shortName(each.name),
     href: each.id === department.id ? undefined : edStatisticsHref(each.id),
     entries: figures.waitingMovements,
+    acceptedNotPulled: figures.acceptedNotPulled,
   }));
 
   // Reported in place, never thrown: the wait figures do not read the decline vocabulary.
@@ -263,7 +272,7 @@ function OperationalStatisticsEdScreen({
         longestWaitMinutes: longestWait?.waitMinutes ?? null,
         median,
         clearance,
-        stillInEd: edJourneys.stillInEd,
+        stillInEd: edJourneys.stillInEd + acceptedNotPulled,
         inTransit: edJourneys.inTransit,
         bands,
         noFreeBedDeclineCount,
@@ -280,6 +289,7 @@ function OperationalStatisticsEdScreen({
           nameOf={nameOf}
           wardName={(unitId) => units.find((unit) => unit.id === unitId)?.name ?? "Ward accepted"}
           next={nextToCross[0] ?? null}
+          acceptedNotPulled={acceptedNotPulled}
         />
       }
       personWaiting={
@@ -288,8 +298,9 @@ function OperationalStatisticsEdScreen({
           nameOf={nameOf}
           over24h={over24h}
           over48h={over48h}
-          onTheList={listedWaits.length}
-          waitingText={small(listedWaits.length)}
+          onTheList={listedWaits.length + acceptedNotPulled}
+          acceptedNotPulled={acceptedNotPulled}
+          waitingText={small(listedWaits.length + acceptedNotPulled)}
           countsOnly={countsOnly}
           longestName={longestWait ? nameOf(longestWait.movement) : ""}
           longestText={longestWait ? splitDuration(longestWait.waitMinutes) : ""}
@@ -582,13 +593,7 @@ function EdPresentation({
       </CardBody>
     </StatCard>
   );
-  // Audit two (#109): the kit hero figures. The longest wait's tone follows the same wait lines.
-  const longestTone: HeroFigureItem["tone"] =
-    longestWaitMinutes !== null && longestWaitMinutes >= VERY_LONG_WAIT_MINUTES
-      ? "danger"
-      : longestWaitMinutes !== null && longestWaitMinutes >= LONG_WAIT_MINUTES
-        ? "warning"
-        : undefined;
+  // Audit two (#109): the kit hero figures. A wait is never coloured (clinical sitting 26 Dec 2026, Q15).
   const onTheListFigure: HeroFigureItem = {
     id: "on-the-list",
     value: <span data-testid="ward-stat-ed-on-the-list">{small(onTheList)}</span>,
@@ -598,7 +603,6 @@ function EdPresentation({
     id: "longest",
     value: longestWaitMinutes !== null ? splitDuration(longestWaitMinutes) : "none",
     label: "longest",
-    tone: longestTone,
   };
   const edFigures = {
     phone: [onTheListFigure, longestFigure, { id: "unplaced", value: small(unplaced), label: "no ward yet" }],
@@ -607,13 +611,7 @@ function EdPresentation({
       longestFigure,
       { id: "median", value: median === null ? "none" : splitDuration(Math.round(median)), label: "median" },
       { id: "urgent", value: small(urgent), label: "flagged urgent" },
-      // Role view (as ED clinician): marked as Longest is, since it counts the same long waits.
-      {
-        id: "over-24",
-        value: small(over24h),
-        label: `over ${longHours}h`,
-        tone: edCountsDesk && exactStatisticsCount(over24h) !== 0 ? "warning" : undefined,
-      },
+      { id: "over-24", value: small(over24h), label: `over ${longHours}h` },
     ],
   } satisfies Record<"phone" | "desk", HeroFigureItem[]>;
   return (
@@ -883,18 +881,20 @@ type EdPhoneFilter = "all" | "unplaced" | "long";
 
 /**
  * One ED on a phone (v10 phone): the next person to cross the long-wait line, then everyone
- * waiting, longest first, behind All, No ward and Past 24h. A wait past the very long line is act
- * now: a thin red edge, never a fill.
+ * waiting, longest first, behind All, No ward and Past 24h. A wait is never coloured (clinical
+ * sitting 26 Dec 2026, Q15): the time is bold and the order carries it.
  */
 function EdPhone({
   waiting,
   nameOf,
   wardName,
   next,
+  acceptedNotPulled,
 }: {
   waiting: readonly ListedWait[];
   nameOf: (movement: Movement) => string;
   wardName: (unitId: string) => string;
+  acceptedNotPulled: number;
   next: { movement: Movement; waitMinutes: number } | null;
 }) {
   const [filter, setFilter] = useState<EdPhoneFilter>("all");
@@ -928,8 +928,11 @@ function EdPhone({
           </span>
         </div>
       ) : null}
+      {acceptedNotPulled > 0 ? <p className={phone.note}>{acceptedNotPulledLead(acceptedNotPulled)}</p> : null}
       {waiting.length === 0 ? (
-        <p className={phone.note}>Nobody from this department has an open placement</p>
+        acceptedNotPulled > 0 ? null : (
+          <p className={phone.note}>Nobody from this department has an open placement</p>
+        )
       ) : (
         <>
           <Segmented<EdPhoneFilter>
@@ -949,19 +952,10 @@ function EdPhone({
           ) : (
             <PhoneList label="Waiting in ED, longest first">
               {shown.map(({ movement, waitMinutes }) => {
-                const tone =
-                  waitMinutes === undefined
-                    ? undefined
-                    : waitMinutes >= VERY_LONG_WAIT_MINUTES
-                      ? "danger"
-                      : waitMinutes >= LONG_WAIT_MINUTES
-                        ? "warning"
-                        : undefined;
                 return (
                   <PhoneListRow
                     key={movement.id}
                     as="li"
-                    // No stripe or tinted fill (audit stats-8): the red triangle on the wait carries the tone.
                     leading={
                       movement.atsCategory === undefined ? undefined : (
                         // B2 (audit two): the triage scale prints "ATS 3" as plain text, as Home and
@@ -976,12 +970,7 @@ function EdPhone({
                         {movement.acceptedUnitId === undefined ? "No ward yet" : wardName(movement.acceptedUnitId)}
                       </span>
                     }
-                    value={
-                      <span className={phone.flagged}>
-                        {tone ? <StatusGlyph tone={tone} size={9} /> : null}
-                        {waitMinutes === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waitMinutes)}
-                      </span>
-                    }
+                    value={waitMinutes === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waitMinutes)}
                     time={waitMinutes === undefined ? undefined : "waited"}
                     href={movementHref(movement.id)}
                     data-testid={`ward-stat-ed-phone-row-${movement.id}`}
@@ -1026,6 +1015,7 @@ function Waits({
   over24h,
   over48h,
   onTheList,
+  acceptedNotPulled,
   waitingText,
   countsOnly,
   longestName,
@@ -1037,6 +1027,8 @@ function Waits({
   over24h: number;
   over48h: number;
   onTheList: number;
+  /** Of `onTheList`, those accepted with no bed pulled: counted, with no row here. */
+  acceptedNotPulled: number;
   /** The card's waiting count as the desk shows it ("fewer than 5" on the executive desk). */
   waitingText: number | string;
   /** The executive desk: keep the card and its title, leave the people out. */
@@ -1155,22 +1147,6 @@ function Waits({
                     </tr>
                   ) : null}
                   {shown.map(({ movement, waitMinutes }) => {
-                    const level =
-                      waitMinutes === undefined
-                        ? undefined
-                        : waitMinutes >= VERY_LONG_WAIT_MINUTES
-                          ? "urgent"
-                          : waitMinutes >= LONG_WAIT_MINUTES
-                            ? "stalled"
-                            : undefined;
-                    const tone =
-                      waitMinutes === undefined
-                        ? undefined
-                        : waitMinutes >= VERY_LONG_WAIT_MINUTES
-                          ? "danger"
-                          : waitMinutes >= LONG_WAIT_MINUTES
-                            ? "warning"
-                            : undefined;
                     // The bar draws the wait but prints no text (`valueText={null}`). Its own name
                     // keeps `tests/ward-row-severity-not-colour-alone.test.ts` reading the printed
                     // wait from the last column, the one cell that states the wait in words.
@@ -1179,7 +1155,7 @@ function Waits({
                     // is the printed one that the colour-alone guard reads.
                     const notRecorded = waitMinutes === undefined;
                     return (
-                      <tr key={movement.id} data-level={level} data-testid={`ward-stat-ed-wait-row-${movement.id}`}>
+                      <tr key={movement.id} className={ed.waitRow} data-testid={`ward-stat-ed-wait-row-${movement.id}`}>
                         <th scope="row">
                           <span className={ed.who}>
                             <Link href={movementHref(movement.id)} className={styles.rowLink}>
@@ -1197,15 +1173,23 @@ function Waits({
                               )}
                               {movement.acceptedUnitId !== undefined ? "Ward accepted" : "No ward yet"}
                             </span>
-                            {movement.flaggedUrgent ? (
-                              <span className={cx(styles.code, ed.nextCountdown)}>urgent</span>
-                            ) : null}
-                            {nextIds.has(movement.id) && !notRecorded ? (
-                              <span
-                                className={cx(styles.code, ed.nextCountdown)}
-                                data-testid={`ward-stat-ed-next-${movement.id}`}
-                              >
-                                {`${longHours}h in ${durMinutes(LONG_WAIT_MINUTES - waitMinutes)}`}
+                            {/* Clinical sitting 26 Dec 2026 (DA-115): the flag in bold with the amber mark. */}
+                            {movement.flaggedUrgent || (nextIds.has(movement.id) && !notRecorded) ? (
+                              <span className={ed.wardStatusNote}>
+                                {movement.flaggedUrgent ? (
+                                  <b className={ed.wardStatusLead}>
+                                    <StatusGlyph tone="warning" size={9} />
+                                    Flagged urgent
+                                  </b>
+                                ) : null}
+                                {nextIds.has(movement.id) && !notRecorded ? (
+                                  <span
+                                    className={cx(ed.nextCountdown, !movement.flaggedUrgent && ed.nextAlone)}
+                                    data-testid={`ward-stat-ed-next-${movement.id}`}
+                                  >
+                                    {`${longHours}h in ${durMinutes(LONG_WAIT_MINUTES - waitMinutes)}`}
+                                  </span>
+                                ) : null}
                               </span>
                             ) : null}
                           </span>
@@ -1213,7 +1197,7 @@ function Waits({
                         <td className={detail.meterCell}>
                           {/* Item 2c: no recorded ED arrival draws no wait. */}
                           {barMinutes === undefined ? null : (
-                            <span data-testid={`ward-stat-ed-wait-dot-${movement.id}`} data-tone={tone}>
+                            <span data-testid={`ward-stat-ed-wait-dot-${movement.id}`}>
                               <Meter
                                 value={barMinutes}
                                 max={max}
@@ -1226,10 +1210,7 @@ function Waits({
                           )}
                         </td>
                         <td className={styles.num}>
-                          <span className={styles.flagged}>
-                            {tone ? <StatusGlyph tone={tone} size={9} /> : null}
-                            {notRecorded ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waitMinutes)}
-                          </span>
+                          {notRecorded ? ED_ARRIVAL_NOT_RECORDED : <b>{splitDuration(waitMinutes)}</b>}
                         </td>
                       </tr>
                     );
@@ -1240,15 +1221,8 @@ function Waits({
             <CardFoot
               meta={
                 <span className={detail.legendLine}>
-                  <span>Tick at {longHours}h, your default</span>
-                  <span data-testid="ward-stat-ed-wait-threshold-24h" className={styles.flagged}>
-                    <StatusGlyph tone="warning" size={9} />
-                    {`${longHours}h`}
-                  </span>
-                  <span data-testid="ward-stat-ed-wait-threshold-48h" className={styles.flagged}>
-                    <StatusGlyph tone="danger" size={9} />
-                    {`${veryLongHours}h`}
-                  </span>
+                  <span data-testid="ward-stat-ed-wait-threshold-24h">Tick at {longHours}h, your default</span>
+                  {acceptedNotPulled > 0 ? <span>{acceptedNotPulledLead(acceptedNotPulled)}</span> : null}
                 </span>
               }
             />

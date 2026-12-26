@@ -1,5 +1,6 @@
 "use client";
 
+import { wardClosedLine } from "@/components/ward-management/capacity/ward-closure";
 import { useId, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
@@ -479,6 +480,7 @@ export function wardNotes(
   // Josh's fifth notes (8 Nov 2026): a count confirmed unchanged shift after shift is flagged here.
   const sameShifts = (ward.unit.allocatable as CountedFigure).unchangedShifts ?? 0;
   return bedSquaresNotes({
+    closedToAdmissions: wardClosedLine(ward.unit),
     staleFor: stale ? durMinutes(Math.max(0, now - row.confirmedAt)) : undefined,
     dischargesToday: extra?.dischargesToday ?? 0,
     heldUp: extra?.heldUp ?? 0,

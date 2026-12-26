@@ -5075,6 +5075,47 @@
     }
   },
   {
+    "event": "RECORD_LEAVE_AUTHORITY",
+    "status": "modelled",
+    "reason": "Source-reviewed command model: Leave bed records that the psychiatrist's authority was added after the leave was recorded (clinical sitting 26 Dec 2026, Q23).",
+    "source": "src/components/ward-management/ward-flow-bed-events.ts",
+    "model": {
+      "subject": "A held leave-bed record for a patient on leave",
+      "before": "Leave bed with no psychiatrist's authority recorded",
+      "after": "Leave bed has psychiatristAuthorised true, with when and by whom it was added kept in authorityAdded",
+      "payload": ["leaveBedId; actingUnitId must match the leave bed's ward; role and now"],
+      "scope": "Ward or coordinator in EVENT_ROLE; the acting unit must own the leave bed. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
+      "guards": ["Leave bed must exist and belong to the acting ward", "Reject when the authority is already recorded"],
+      "effects": [
+        "Marks the authority as recorded and stamps who added it and when",
+        "Never a gate: the leave stands with or without it, and no bed occupancy changes"
+      ],
+      "sources": [
+        {
+          "path": "src/components/ward-management/ward-flow-bed-events.ts",
+          "line": 804,
+          "sha256": "9ce761292092b119878179d0cb4dbc6ef79e8c51ced1eef07a0a2923c790bfae"
+        },
+        {
+          "path": "src/components/ward-management/ward-flow-event-roles.ts",
+          "line": 232,
+          "sha256": "79e695c1d45f499889efe80eb2d37bc042c1e5ac4069890babc13a4701a82c4f"
+        },
+        {
+          "path": "src/components/ward-management/ward-flow-events.ts",
+          "line": 1553,
+          "sha256": "fb488551f03f0e6583231933734d91ac6afcbf2f8474ccfda99608ef3bb0b7d3"
+        },
+        {
+          "path": "src/components/ward-management/patients/patient-now-screen.tsx",
+          "line": 869,
+          "sha256": "ce7eda66c3fcdae123e5d0b66098b4de3b2666828fef50adda95b6333c4d8e03"
+        }
+      ],
+      "tests": ["tests/ward-leave-seclusion-stop.test.ts"]
+    }
+  },
+  {
     "event": "CHANGE_LEAVE_RETURN_TIME",
     "status": "modelled",
     "reason": "Source-reviewed command model: Leave bed carries the newly typed return time, with the time it replaces kept in earlierReturns.",
@@ -5378,6 +5419,153 @@
         }
       ],
       "tests": ["tests/ward-new-records-18-dec.dom.test.tsx", "tests/ward-event-permissions.test.ts"]
+    }
+  },
+  {
+    "event": "CORRECT_EXAMINATION",
+    "status": "modelled",
+    "reason": "Source-reviewed command model: Corrected outcome or time saved, the old entry kept in examinationCorrections.",
+    "source": "src/components/ward-management/ward-flow-record-events.ts",
+    "model": {
+      "subject": "One recorded psychiatric examination",
+      "before": "A journey with a recorded examination matching what the screen showed",
+      "after": "Corrected outcome or time saved, the old entry kept in examinationCorrections",
+      "payload": [
+        "movementId; expectedAt and expectedOutcome; outcome; at; optional examined; reason from ENTRY_CORRECTION_REASONS",
+        "role and now"
+      ],
+      "scope": "Only the desk that recorded the entry, or the coordinator; an entry whose desk was never kept is the coordinator's only. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
+      "guards": ["Refuse an unlisted reason, no change, a future time, or an entry that has since changed"],
+      "effects": [
+        "An open search ends when the corrected outcome ends it",
+        "A closed journey, a released bed and a cancelled job stay as they are; nothing is reopened"
+      ],
+      "sources": [
+        {
+          "path": "src/components/ward-management/ward-flow-correction-events.ts",
+          "line": 42,
+          "sha256": "6a0786f28261d77f212a375e7347154488f99b68a0f8e09961130e9033db3412"
+        },
+        {
+          "path": "src/components/ward-management/ward-flow-record-events.ts",
+          "line": 94,
+          "sha256": "dbe3fcb512ba032f3a7289264080f56cc758c3aa7bc7045c06bc7ecfeceebf31"
+        },
+        {
+          "path": "src/components/ward-management/ward-flow-event-roles.ts",
+          "line": 41,
+          "sha256": "79e695c1d45f499889efe80eb2d37bc042c1e5ac4069890babc13a4701a82c4f"
+        }
+      ],
+      "tests": ["tests/ward-record-corrections.test.ts"]
+    }
+  },
+  {
+    "event": "CORRECT_RESTRICTIVE_PRACTICE",
+    "status": "modelled",
+    "reason": "Source-reviewed command model: Corrected practice or times saved, the old ones kept in corrections.",
+    "source": "src/components/ward-management/ward-flow-restrictive-practice-events.ts",
+    "model": {
+      "subject": "One seclusion or restraint entry",
+      "before": "An entry on the ward's record matching what the screen showed",
+      "after": "Corrected practice or times saved, the old ones kept in corrections",
+      "payload": [
+        "unitId; episodeId; expectedStartedAt and expectedEndedAt; practice; startedAt; endedAt only for a finished entry; reason",
+        "actingUnitId for ward; role and now"
+      ],
+      "scope": "Only the desk that recorded the entry, or the coordinator; an entry whose desk was never kept is the coordinator's only. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
+      "guards": [
+        "Refuse an unlisted reason, no change, a future time, or an end before the start",
+        "A recorded end is never removed and an entry in use is never ended here"
+      ],
+      "effects": ["Changes that entry only; no stay, bed or legal record moves"],
+      "sources": [
+        {
+          "path": "src/components/ward-management/ward-flow-correction-events.ts",
+          "line": 57,
+          "sha256": "6a0786f28261d77f212a375e7347154488f99b68a0f8e09961130e9033db3412"
+        },
+        {
+          "path": "src/components/ward-management/ward-flow-restrictive-practice-events.ts",
+          "line": 33,
+          "sha256": "3a6ad6e29b453109adb5a3c9f416f9aa2b6762b0ad06e4571d3d8f121a57fcb8"
+        },
+        {
+          "path": "src/components/ward-management/ward-flow-event-roles.ts",
+          "line": 42,
+          "sha256": "79e695c1d45f499889efe80eb2d37bc042c1e5ac4069890babc13a4701a82c4f"
+        }
+      ],
+      "tests": ["tests/ward-record-corrections.test.ts"]
+    }
+  },
+  {
+    "event": "CORRECT_WARD_INCIDENT",
+    "status": "modelled",
+    "reason": "Source-reviewed command model: Corrected category or time saved, the old ones kept in corrections.",
+    "source": "src/components/ward-management/ward-flow-restrictive-practice-events.ts",
+    "model": {
+      "subject": "One operational ward incident",
+      "before": "An incident on the ward's record matching what the screen showed",
+      "after": "Corrected category or time saved, the old ones kept in corrections",
+      "payload": [
+        "unitId; incidentId; expectedAt; category from WARD_INCIDENT_CATEGORY_IDS; at; reason",
+        "actingUnitId for ward; role and now"
+      ],
+      "scope": "Only the desk that recorded the entry, or the coordinator; an entry whose desk was never kept is the coordinator's only. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
+      "guards": ["Refuse an unlisted reason, no change or a future time"],
+      "effects": ["Changes that incident only"],
+      "sources": [
+        {
+          "path": "src/components/ward-management/ward-flow-correction-events.ts",
+          "line": 73,
+          "sha256": "6a0786f28261d77f212a375e7347154488f99b68a0f8e09961130e9033db3412"
+        },
+        {
+          "path": "src/components/ward-management/ward-flow-restrictive-practice-events.ts",
+          "line": 34,
+          "sha256": "3a6ad6e29b453109adb5a3c9f416f9aa2b6762b0ad06e4571d3d8f121a57fcb8"
+        },
+        {
+          "path": "src/components/ward-management/ward-flow-event-roles.ts",
+          "line": 43,
+          "sha256": "79e695c1d45f499889efe80eb2d37bc042c1e5ac4069890babc13a4701a82c4f"
+        }
+      ],
+      "tests": ["tests/ward-record-corrections.test.ts"]
+    }
+  },
+  {
+    "event": "RECORD_PLACE_WISH",
+    "status": "modelled",
+    "reason": "Source-reviewed command model: The chosen wish saved, every earlier answer kept.",
+    "source": "src/components/ward-management/ward-flow-record-events.ts",
+    "model": {
+      "subject": "Where the person, or their family, want them to be",
+      "before": "A patient record, with or without an earlier answer",
+      "after": "The chosen wish saved, every earlier answer kept",
+      "payload": ["patientId; side from PLACE_WISH_SIDES; choice from PLACE_WISHES", "role and now; no typed text"],
+      "scope": "ED, community, ward or coordinator. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
+      "guards": ["Refuse an unlisted side or choice, or the answer already recorded"],
+      "effects": ["Guides staff only; nothing sorts, blocks or matches a bed on it"],
+      "sources": [
+        {
+          "path": "src/components/ward-management/ward-place-wishes.ts",
+          "line": 40,
+          "sha256": "057f734266e2eada1ad0cf60b6d8046243d839864c902bb6c2c68856af1335ef"
+        },
+        {
+          "path": "src/components/ward-management/ward-flow-record-events.ts",
+          "line": 95,
+          "sha256": "dbe3fcb512ba032f3a7289264080f56cc758c3aa7bc7045c06bc7ecfeceebf31"
+        },
+        {
+          "path": "src/components/ward-management/ward-flow-event-roles.ts",
+          "line": 45,
+          "sha256": "79e695c1d45f499889efe80eb2d37bc042c1e5ac4069890babc13a4701a82c4f"
+        }
+      ],
+      "tests": ["tests/ward-record-corrections.test.ts"]
     }
   }
 ]

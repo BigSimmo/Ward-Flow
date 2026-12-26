@@ -15,7 +15,8 @@
  * page's own cause ranking (`delayGroups` and `ownerOf`), so the two pages never disagree about why
  * somebody is waiting. Nothing here ranks people by need; the sort is wait, tier or name only.
  */
-import { ORIGIN_NOT_RECORDED, heldBedLabel } from "@/components/ward-management/ward-model";
+import { RECORDED_END_TIME_PASSED_SHORT } from "@/components/ward-management/ward-legal-end-time";
+import { ORIGIN_NOT_RECORDED, leaveStateWords } from "@/components/ward-management/ward-model";
 import {
   delayGroups,
   ownerOf,
@@ -36,6 +37,7 @@ import {
   type Instant,
   MINUTES_PER_DAY,
 } from "@/components/ward-management/ward-clock";
+import { noFormWords } from "@/components/ward-management/ward-legal-status";
 import { typedClock, type LegalClockFace } from "@/components/ward-management/ward-legal-time-as-typed";
 import { acceptedReferralAwaitingMovement, isOpen } from "@/components/ward-management/ward-derivations";
 import type { LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
@@ -193,7 +195,7 @@ const OWNER_WORDS: Record<DelayOwnerId, string> = {
 function nextStepFor(cause: DelayCause | undefined, movement: Movement, moving: boolean): [string, CensusGlyph] {
   switch (cause) {
     case "legal_breached":
-      return ["Form end time passed", "act"];
+      return [RECORDED_END_TIME_PASSED_SHORT, "act"];
     case "legal_expiring":
       return ["Form ends within the hour", "risk"];
     case "no_eligible_bed":
@@ -360,8 +362,8 @@ export function buildCensus(state: {
             ? "At ED"
             : sourceAbsent
               ? "Absent without leave"
-              : sourceOnLeave
-                ? "On leave"
+              : sourceOnLeave && sourceLeave
+                ? leaveStateWords(sourceLeave, now)
                 : source
                   ? source.name
                   : edText,
@@ -400,7 +402,8 @@ export function buildCensus(state: {
           ? `Due ${typedClock(legalPosition.dueAt, now, dayZero, face)}`
           : form
             ? NO_END_TIME_RECORDED
-            : "No form",
+            : // Clinical sitting 26 Dec 2026, Q2 (D-100): "No form" is a recorded Voluntary person only.
+              noFormWords(movement.legalStatus ?? resolve(movement).patient?.legalStatus),
       formCode: form?.code ?? null,
       formDueAt: legalPosition.dueAt ?? null,
       formEndMissing: legalEndMissing(movement),
@@ -466,8 +469,8 @@ export function buildCensus(state: {
       ? "At ED"
       : absent
         ? "Absent without leave"
-        : onLeave
-          ? "On leave"
+        : onLeave && leave
+          ? leaveStateWords(leave, now)
           : occupied
             ? (occupiedUnit?.name ?? "Ward not recorded")
             : referralOrigin;
@@ -601,7 +604,7 @@ export function buildCensus(state: {
       transport: null,
       escort: false,
       // At ED for review the person is in ED while the ward keeps their bed.
-      where: away ? "At ED" : leave ? heldBedLabel(leave) : (unit?.name ?? "Ward not recorded"),
+      where: away ? "At ED" : leave ? leaveStateWords(leave, now) : (unit?.name ?? "Ward not recorded"),
       whereSub: away || leave ? `${unit?.name ?? "Ward"} bed kept` : siteName(unit?.siteCode),
       to:
         edd === null
@@ -741,7 +744,7 @@ export function censusRowHasGaps(row: CensusRow): boolean {
 
 export const CENSUS_HIGHLIGHTS = [
   { id: "t1", label: "Tier 1", glyph: null, test: (row: CensusRow) => row.tier === 1 },
-  { id: "long", label: `Over ${LONG_WAIT_MINUTES / 60} h`, glyph: "risk", test: (row: CensusRow) => row.longWait },
+  { id: "long", label: `Over ${LONG_WAIT_MINUTES / 60} h`, glyph: null, test: (row: CensusRow) => row.longWait },
   { id: "form", label: "Form recorded", glyph: null, test: (row: CensusRow) => row.formCode !== null },
   { id: "edd", label: "Past expected date", glyph: "risk", test: (row: CensusRow) => row.pastExpected },
   { id: "aed", label: "Away at an ED", glyph: null, test: (row: CensusRow) => row.awayAtEd },

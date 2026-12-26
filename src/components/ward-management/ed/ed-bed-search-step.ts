@@ -114,6 +114,7 @@ export function edJourneyWords(journey: EdJourneyState): string | undefined {
     case "asked":
       return "Waiting on a ward";
     case "not_asked":
-      return undefined;
+      // R2-7-01 (clinical sitting 26 Dec 2026, Q19): the same words as the coordinator's amber row.
+      return "No ward asked yet";
   }
 }

@@ -11,6 +11,7 @@ import type { Movement } from "@/components/ward-management/ward-model";
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
 
 import {
+  asksRegion,
   writtenDraftFor,
   writtenSaveOf,
   writtenTimeCheck,
@@ -28,8 +29,8 @@ const DISCARD_TYPED_TIME = "You have a typed time that is not saved. Discard it?
  * "Record the time written" form as its own pop-up over the list. The fields, checks, wording and
  * save (`RECORD_LEGAL_FORM_WRITTEN`, with Undo on the toast) are the panel's own. The date is the
  * kit's DD/MM/YYYY box and the time a typed 24-hour HH:MM (bug list rows 24 and 25). Only the typed
- * time is recorded: nothing is worked out from it (D5, D-70, D-93). Region and age band open on
- * "Not recorded" unless the form already holds one, so nothing is saved that nobody chose.
+ * time is recorded: nothing is worked out from it (D5, D-70, D-93). Region is asked only for a Form
+ * 1A and opens on "Not recorded" unless the form already holds one (Q28m, 26 Dec 2026).
  */
 export function AddTimeDialog({
   movement,
@@ -126,40 +127,26 @@ export function AddTimeDialog({
             />
           </Field>
         </div>
-        <div className={own.choices}>
-          <div className={own.choice}>
-            <span className={own.choiceLabel} aria-hidden="true">
-              Region
-            </span>
-            <Segmented
-              label="Region"
-              size="sm"
-              value={draft.region}
-              onChange={(region) => setDraft((current) => ({ ...current, region }))}
-              items={[
-                { id: "not_recorded", label: "Not recorded" },
-                { id: "metro", label: "Metro" },
-                { id: "country", label: "Country" },
-              ]}
-            />
+        {asksRegion(legalForm?.code) ? (
+          <div className={own.choices}>
+            <div className={own.choice}>
+              <span className={own.choiceLabel} aria-hidden="true">
+                Region
+              </span>
+              <Segmented
+                label="Region"
+                size="sm"
+                value={draft.region}
+                onChange={(region) => setDraft((current) => ({ ...current, region }))}
+                items={[
+                  { id: "not_recorded", label: "Not recorded" },
+                  { id: "metro", label: "Metro" },
+                  { id: "country", label: "Country" },
+                ]}
+              />
+            </div>
           </div>
-          <div className={own.choice}>
-            <span className={own.choiceLabel} aria-hidden="true">
-              Age band
-            </span>
-            <Segmented
-              label="Age band"
-              size="sm"
-              value={draft.ageBand}
-              onChange={(ageBand) => setDraft((current) => ({ ...current, ageBand }))}
-              items={[
-                { id: "not_recorded", label: "Not recorded" },
-                { id: "adult", label: "Adult" },
-                { id: "under_18", label: "Under 18" },
-              ]}
-            />
-          </div>
-        </div>
+        ) : null}
         {/* One line, so nobody reads a deadline into the time typed here (D5, D-70). */}
         <p
           id={`ward-legal-forms-add-time-note-${id}`}

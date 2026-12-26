@@ -62,7 +62,7 @@ export function EdInboxReferrals({ ctx }: { ctx: EdScreenContext }) {
         <ul className={styles.inboxList}>
           {inbox.map(({ referral, destination, addressing }) => {
             const clocks = referralClocks(referral, now);
-            const lines = edReferralClockLines(clocks);
+            const lines = edReferralClockLines(clocks, now);
             const hasLinkedMovement = movements.some((movement) => movement.referralId === referral.id);
             const referralPatient = resolveSubjectPatient(referral, {
               patients: registryPatients,
@@ -94,6 +94,7 @@ export function EdInboxReferrals({ ctx }: { ctx: EdScreenContext }) {
                   <div className={styles.inboxClockRow} data-testid={`ward-ed-inbox-department-clock-${referral.id}`}>
                     <dt>{lines.department.term}</dt>
                     <dd>{lines.department.value}</dd>
+                    {lines.department.note ? <dd>{lines.department.note}</dd> : null}
                   </div>
                   <div className={styles.inboxClockRow} data-testid={`ward-ed-inbox-referral-clock-${referral.id}`}>
                     <dt>{lines.referral.term}</dt>

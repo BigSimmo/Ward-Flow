@@ -3,6 +3,7 @@
 // The ED screen's own state, grouped by what it serves. Split out of `ed-screen.tsx` unchanged
 // (fix list 2.5 and 9.6, 15 Oct 2026). `EdScreen` calls these hooks in the order their state was
 // declared there, so every effect still runs in the same order.
+import type { LateBoxes } from "@/components/ward-management/ward-entered-late-field";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { hasOpenSheet, holdOpenForm } from "@/components/wf/sheet-focus";
 import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
@@ -87,6 +88,8 @@ export function useEdRowPanels() {
   const [legalStatusDraft, setLegalStatusDraft] = useState<{
     legalStatus: LegalStatus | undefined;
     reason: LegalStatusChangeReason | undefined;
+    /** Q12 (26 Dec 2026): the typed real time of the change, when it was entered late. */
+    late?: LateBoxes;
   }>({ legalStatus: undefined, reason: undefined });
   // Audit 4 A4-01: an open urgency or legal status form is checked against the board it opened on,
   // as a popup is, so another desk's change meanwhile is reported, not overwritten.

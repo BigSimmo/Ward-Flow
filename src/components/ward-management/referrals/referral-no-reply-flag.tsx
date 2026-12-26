@@ -5,6 +5,7 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { formatInstantWithDay, keepTimesWhole, type Instant } from "@/components/ward-management/ward-clock";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { teamClosedLine } from "@/components/ward-management/community-team-hours";
 import type { Referral } from "@/components/ward-management/ward-model";
 
 import { noReplyLine, referralNoReplyWaits } from "./referral-no-reply";
@@ -32,14 +33,28 @@ export function ReferralNoReplyFlag({
   className?: string;
   testId: string;
 }) {
-  const flow = useOptionalWardFlowSelect("configuration", "units");
+  const flow = useOptionalWardFlowSelect("configuration", "units", "dayZero");
   if (!flow) return null;
-  const line = noReplyLine(referralNoReplyWaits(referral, now, flow.configuration, flow.units));
-  if (!line) return null;
+  const waits = referralNoReplyWaits(referral, now, flow.configuration, flow.units, flow.dayZero);
+  const line = noReplyLine(waits);
+  // Q26 (clinical sitting 26 Dec 2026): an urgent referral to a closed team is never hidden by the
+  // paused clock, so its row says when the team opens.
+  const urgent = referral.urgency === 1 || referral.urgency === 2;
+  const closed = urgent ? waits.filter((wait) => wait.closedUntil !== undefined) : [];
+  if (!line && closed.length === 0) return null;
   return (
-    <span className={className} data-testid={testId}>
-      <StatusGlyph tone="danger" size={8} /> {line}
-    </span>
+    <>
+      {line ? (
+        <span className={className} data-testid={testId}>
+          <StatusGlyph tone="danger" size={8} /> {line}
+        </span>
+      ) : null}
+      {closed.map((wait) => (
+        <span key={wait.place} className={className} data-testid={`${testId}-closed`}>
+          <StatusGlyph tone="warning" size={8} /> {teamClosedLine(wait.closedUntil!, now, flow.dayZero)}
+        </span>
+      ))}
+    </>
   );
 }
 

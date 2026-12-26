@@ -1,4 +1,8 @@
 import {
+  RECORDED_END_TIME_PASSED,
+  RECORDED_END_TIME_PASSED_SHORT,
+} from "@/components/ward-management/ward-legal-end-time";
+import {
   type DueSoonThresholds,
   formatInstantWithDay,
   type Instant,
@@ -384,11 +388,11 @@ export function attentionItems({
     items.push({
       key: "deadline",
       who: legalFormNameLabelFirst(movement.legalForm),
-      chip: standing === "passed" ? "Form end time passed" : standing === "urgent" ? "Act now" : "Ending soon",
+      chip: standing === "passed" ? RECORDED_END_TIME_PASSED_SHORT : standing === "urgent" ? "Act now" : "Ending soon",
       level: standing === "soon" ? "stalled" : "urgent",
       say:
         standing === "passed"
-          ? `The form ${typedTimePhrase(deadline, now, dayZero)}. Not recorded as dealt with.`
+          ? `The form ${typedTimePhrase(deadline, now, dayZero)}. ${RECORDED_END_TIME_PASSED}`
           : `The form ${typedTimePhrase(deadline, now, dayZero)}.`,
     });
   }

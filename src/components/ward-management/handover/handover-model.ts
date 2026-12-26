@@ -23,6 +23,7 @@ import {
   minuteOfDay,
   MINUTES_PER_DAY,
 } from "@/components/ward-management/ward-clock";
+import { riskFlagLabel, riskFlagsWords, withRecordedGuardian } from "@/components/ward-management/referral-risk-flags";
 import { typedClock, type LegalClockFace } from "@/components/ward-management/ward-legal-time-as-typed";
 import { isStoppedTransportAwaitingRelease, transportLeg } from "@/components/ward-management/ward-derivations";
 import type { Patient } from "@/components/ward-management/ward-patients";
@@ -46,6 +47,7 @@ import { bedStates, readyBedsNow, type ReservationReferral } from "@/components/
 import { isConstantObservation, observationSummary } from "@/components/ward-management/ward-observation";
 import { communityOriginLabel, sourceWardName } from "@/components/ward-management/ward-movement-origin";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
+import { RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
 import { hasCurrentLegalMismatch, LEGAL_MISMATCH_WARNING } from "@/components/ward-management/ward-stay-legal";
 import type { SenderMovementPartialView } from "@/components/ward-management/ward-partial-view-contract";
 import { SHIFT_PATTERN } from "@/components/ward-management/ward-operational-defaults";
@@ -54,7 +56,8 @@ import {
   ED_ARRIVAL_NOT_RECORDED,
   edWaitPast,
   edWaitStart,
-  inEdWaitText,
+  edWaitWords,
+  leftEdLast,
 } from "@/components/ward-management/ward-shared-figures";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
@@ -250,6 +253,8 @@ export type HandoverRow = {
    * `undefined` when no referral intake is linked, so the Assessment says "not recorded".
    */
   riskFlags?: readonly string[];
+  /** The sender's own "No known risks" answer, kept apart from nothing ticked (Q2, 26 Dec 2026). */
+  noKnownRisks?: boolean;
   /** The referring clinician's high-acuity nursing mark, carried on the movement. */
   highAcuity?: boolean;
   to?: { unitId: string; name: string };
@@ -350,7 +355,14 @@ export function toHandoverRow(
     riskFlags:
       movement.referralId === undefined
         ? undefined
-        : referrals.find((referral) => referral.id === movement.referralId)?.intake?.riskFlags,
+        : withRecordedGuardian(
+            referrals.find((referral) => referral.id === movement.referralId)?.intake?.riskFlags,
+            identity.patient,
+          ),
+    noKnownRisks:
+      movement.referralId === undefined
+        ? undefined
+        : referrals.find((referral) => referral.id === movement.referralId)?.intake?.noKnownRisks,
     highAcuity: movement.highAcuity,
     to: accepted === undefined ? undefined : { unitId: accepted, name: unitName(units, accepted) },
     asked:
@@ -520,6 +532,9 @@ function holdClock(at: Instant, now: Instant, face: LegalClockFace): string {
   return face === "sheet" ? formatClock24WithDay(at, now) : formatInstantWithDay(at, now);
 }
 
+/** Clinical sitting 26 Dec 2026, Q10: a typed form time "ends", then "ended", never "due". */
+const endWord = (dueAt: Instant, now: Instant) => (isTimePassed(dueAt, now) ? "ended" : "ends");
+
 /** Short due text for the table: whichever comes first of a bed hold and a typed form time. */
 export function dueShort(
   row: HandoverRow,
@@ -533,7 +548,7 @@ export function dueShort(
     return hold.state === "lapsed" ? hold.label : `Pull ends ${holdClock(hold.expiresAt, now, face)}`;
   }
   if (row.formDueAt !== undefined)
-    return `${row.formCode ?? "Form"} due ${typedClock(row.formDueAt, now, dayZero, face)}`;
+    return `${row.formCode ?? "Form"} ${endWord(row.formDueAt, now)} ${typedClock(row.formDueAt, now, dayZero, face)}`;
   // AR-1: a delivered journey is still `moving` until the ward confirms, but is no longer in transit.
   if (collected && deliveredAwaitingWard(row.movement)) return movementStatusLabel(row.movement);
   return collected ? "In transit" : null;
@@ -541,7 +556,7 @@ export function dueShort(
 
 /**
  * The Due cell in two parts: the time or length on its own line, which is never cut, and what it is
- * ("Pull over by", "Pull ends", "1A due"), which may truncate (device audit 11 Oct 2026).
+ * ("Pull over by", "Pull ends", "1A ends", "1A ended"), which may truncate (device audit 11 Oct 2026).
  */
 export function dueParts(
   row: HandoverRow,
@@ -572,7 +587,10 @@ export function dueParts(
     }
   }
   if (row.formDueAt !== undefined)
-    return { when: typedClock(row.formDueAt, now, dayZero, face), what: `${row.formCode ?? "Form"} due` };
+    return {
+      when: typedClock(row.formDueAt, now, dayZero, face),
+      what: `${row.formCode ?? "Form"} ${endWord(row.formDueAt, now)}`,
+    };
   // AR-1: the delivered wording, split as movementStatusLabel reads it.
   if (collected && deliveredAwaitingWard(row.movement))
     return { when: "Arrived at ward", what: "Awaiting ward confirmation" };
@@ -596,8 +614,8 @@ export function dueLong(
   if (row.formDueAt !== undefined) {
     parts.push(
       isTimePassed(row.formDueAt, now)
-        ? `Form ${row.formCode} time passed`
-        : `Form ${row.formCode} due ${typedClock(row.formDueAt, now, dayZero, face)}`,
+        ? `Form ${row.formCode} ended ${typedClock(row.formDueAt, now, dayZero, face)}. ${RECORDED_END_TIME_PASSED.replace(/\.$/u, "")}`
+        : `Form ${row.formCode} ends ${typedClock(row.formDueAt, now, dayZero, face)}`,
     );
   }
   return parts.length ? parts.join(". ") : null;
@@ -657,7 +675,7 @@ export function nextStep(
   // Master stress test D1a-E-2 (14 Nov 2026): a recorded legal mismatch leads the step, so "Pull the
   // bed" is never read without it. Words only; the step itself is unchanged (D-16).
   if (hasCurrentLegalMismatch(row.movement)) text = `${LEGAL_MISMATCH_WARNING} ${text}`;
-  if (isTimePassed(row.formDueAt, now)) text = `Form ${row.formCode} time passed. ${text}`;
+  if (isTimePassed(row.formDueAt, now)) text = `${RECORDED_END_TIME_PASSED} ${text}`;
   return { text, tone };
 }
 
@@ -709,8 +727,9 @@ export function situationState(row: HandoverRow, now: Instant): string {
 export function riskWords(row: HandoverRow): string {
   const acuity = row.highAcuity ? ", high acuity nursing" : "";
   if (row.riskFlags === undefined) return `${acuity}, risk flags not recorded`;
-  if (row.riskFlags.length === 0) return `${acuity}, no risk flags recorded`;
-  return `${acuity}, risk flags ${row.riskFlags.join(", ")}`;
+  // Clinical sitting 26 Dec 2026, Q2: the same words as the patient page and the TV.
+  if (row.riskFlags.length === 0) return `${acuity}, risks: ${riskFlagsWords([], row.noKnownRisks)}`;
+  return `${acuity}, risk flags ${row.riskFlags.map(riskFlagLabel).join(", ")}`;
 }
 
 /** Audit A4-26: the Recommendation is the owner and the one next step, from the same rule as the sheet. */
@@ -730,7 +749,7 @@ export function isbarLines(
     row.formCode && row.formEnded
       ? `, Form ${row.formCode} ended`
       : row.formCode && row.formDueAt !== undefined
-        ? `, Form ${row.formCode} due ${typedClock(row.formDueAt, now, dayZero)}`
+        ? `, Form ${row.formCode} ${endWord(row.formDueAt, now)} ${typedClock(row.formDueAt, now, dayZero)}`
         : row.formCode
           ? `, Form ${row.formCode}, no end time recorded`
           : "";
@@ -810,7 +829,8 @@ export function sortRows(rows: HandoverRow[], sort: HandoverSort): HandoverRow[]
     Math.min(row.pullExpiresAt ?? Number.MAX_SAFE_INTEGER, row.formDueAt ?? Number.MAX_SAFE_INTEGER);
   const compare: Record<HandoverSort, (a: HandoverRow, b: HandoverRow) => number> = {
     // Item 2c: an unknown ED arrival sorts from when the request was made, never last.
-    wait: (a, b) => waitSortKey(a) - waitSortKey(b),
+    // REG-18: people already on their way sort after those still in an ED.
+    wait: (a, b) => leftEdLast(a.movement, b.movement) || waitSortKey(a) - waitSortKey(b),
     tier: (a, b) => a.tier - b.tier || a.openedAt - b.openedAt,
     due: (a, b) => dueKey(a) - dueKey(b) || a.openedAt - b.openedAt,
   };
@@ -972,11 +992,16 @@ export function summaryText(
   now: Instant,
   zone: ClockZoneLabel,
   dayZero?: Date,
+  /** Q7 (26 Dec 2026): one line for each person under "Needs watching", which opens the sheet. */
+  watching: readonly string[] = [],
 ): string {
   const lines = [
     `Handover sheet, ${scopeLabel}, ${shiftLabel}`,
     `Taken ${formatInstantWithDay(takenAt, now)} ${zone}. Synthetic data.`,
   ];
+  if (watching.length > 0) {
+    lines.push("", `Needs watching (${watching.length})`, ...watching.map((line) => `- ${line}`));
+  }
   for (const group of groups) {
     if (group.rows.length === 0) continue;
     lines.push("", `${group.title} (${group.rows.length})`);
@@ -984,7 +1009,7 @@ export function summaryText(
       // D-254: the handover sheet text is a printed or exported copy, so its legal times are 24-hour.
       const due = dueLong(row, now, dayZero, "sheet");
       lines.push(
-        `- ${row.name} ${row.umrn}, T${row.tier}, ${row.edShort}, waiting ${inEdWaitText(row, now, durMinutes)}, ${handoverStatusLabel(
+        `- ${row.name} ${row.umrn}, T${row.tier}, ${row.edShort}, ${edWaitWords(row.movement, now, durMinutes, (minutes) => `waiting ${durMinutes(minutes)}`)}, ${handoverStatusLabel(
           row,
         )}, ${row.ownerShort}${due ? `, ${due}` : ""}`,
       );

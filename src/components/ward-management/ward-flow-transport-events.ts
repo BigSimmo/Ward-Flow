@@ -441,7 +441,7 @@ export function reduceTransportEvent(
           movementSourceAdmission(state, movement)?.arrivedAt,
         ].filter((value): value is number => typeof value === "number" && Number.isFinite(value)),
       );
-      const lateRefusal = enteredLateRefusal(state, event.happenedAt, event.now, {
+      const lateRefusal = enteredLateRefusal(event.happenedAt, event.now, event.lateReason, {
         at: Number.isFinite(lastStepAt) ? lastStepAt : undefined,
         message: "The time they arrived cannot be before the last recorded step of this journey",
       });
@@ -589,6 +589,19 @@ export function reduceTransportEvent(
       else
         unpulledBedKind =
           unpulled && !hasFreeNumber(securityBedKind) && hasFreeNumber(otherBedKind) ? otherBedKind : securityBedKind;
+      // MR-21: the bed the ward chose at check-in for someone who travelled with none pulled.
+      if (event.bedNumber !== undefined) {
+        const chosenKind = numberedBedKind(unit, event.bedNumber);
+        const chosenRefusal = !unpulled
+          ? "A bed is already pulled for this person"
+          : (bedNumberRefusal(state, unit, event.bedNumber, undefined) ??
+            heldBedRefusal(state, unit, event.bedNumber, movement.id, movement.referralId) ??
+            (readyBedForUnpulled && (chosenKind === "locked" ? freeLocked : freeOpen) > 0
+              ? null
+              : `Bed ${event.bedNumber} on ${unit.name} is not ready. Choose another bed`));
+        if (chosenRefusal) return reject(state, event, chosenRefusal);
+        if (chosenKind) unpulledBedKind = chosenKind;
+      }
       const isBedTurnaround = !bedAlreadyCounted && (unit.empty.value <= 0 || (unpulled && !readyBedForUnpulled));
 
       // Owner ruling 2026-09-25: occupant counts follow gender (recorded sex for a non-binary person).
@@ -759,12 +772,13 @@ export function reduceTransportEvent(
         // H10, D-210 (Josh, 14 Nov 2026): the stay takes a real bed of the kind it takes, the reserved
         // bed when that is still free and of that kind, recorded with the kind as a pull's is.
         const unpulledBedNumber =
-          reservedBedFree !== undefined && numberedBedKind(unit, reservedBedFree) === unpulledBedKind
+          event.bedNumber ??
+          (reservedBedFree !== undefined && numberedBedKind(unit, reservedBedFree) === unpulledBedKind
             ? reservedBedFree
             : chooseBedNumber(unit, state, unpulledBedKind, {
                 movementId: movement.id,
                 referralId: movement.referralId,
-              });
+              }));
         const referral = movement.referralId ? findReferral(withUnit, movement.referralId) : undefined;
         const arrivedStay: Admission = {
           id: unpulledStayId ?? `AD-ARR-${String(withUnit.admissionSequence + 1).padStart(2, "0")}`,

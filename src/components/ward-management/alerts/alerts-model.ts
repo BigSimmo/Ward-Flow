@@ -8,7 +8,9 @@ import {
 import { eligibleCandidatesAmong, isOpen, type InboxItem } from "@/components/ward-management/ward-derivations";
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { RECORDED_END_TIME_PASSED_SHORT } from "@/components/ward-management/ward-legal-end-time";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
+import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import type { Admission, PlannedAdmission } from "@/components/ward-management/ward-admissions";
 import { currentInboxOwner, type InboxOwnershipEntry } from "@/components/ward-management/ward-inbox-snooze";
@@ -43,7 +45,9 @@ export type AlertKind =
   | "duplicate"
   | "pullnow"
   | "agreed"
-  | "reminder";
+  | "reminder"
+  | "unasked"
+  | "nocrew";
 
 /** The queue's three groups: act now (red), waiting (amber, counted) and running targets (listed, never counted). */
 export type { AlertGroup };
@@ -57,6 +61,12 @@ const KIND_PREFIXES: [AlertKind, string][] = [
   // remainder is a stay, and it opens the Patient page as an absence row does.
   ["awol", INBOX_CATEGORIES.leave_return_passed.idPrefix],
   ["legal", INBOX_CATEGORIES.legal_timing_breached.idPrefix],
+  // Clinical sitting 26 Dec 2026, Q9 and Q10: a typed end time near, and a replaced form's own rows.
+  ["legal", INBOX_CATEGORIES.form_ending_soon.idPrefix],
+  ["legal", INBOX_CATEGORIES.form_ending_now.idPrefix],
+  ["legal", INBOX_CATEGORIES.earlier_form_ending_soon.idPrefix],
+  ["legal", INBOX_CATEGORIES.earlier_form_ending_now.idPrefix],
+  ["legal", INBOX_CATEGORIES.earlier_form_end_passed.idPrefix],
   ["declines", INBOX_CATEGORIES.destinations_declined.idPrefix],
   ["unsuitable", INBOX_CATEGORIES.destination_unlawful.idPrefix],
   // Mechanism review (1 Dec 2026), item 6: the accepting ward has closed. Same tone, icon and Review link.
@@ -91,7 +101,70 @@ const KIND_PREFIXES: [AlertKind, string][] = [
   // that reach Alerts and Home as the bell counts them. Their remainder is a referral or a leave bed.
   ["reminder", INBOX_CATEGORIES.silent_ward_reminder.idPrefix],
   ["reminder", INBOX_CATEGORIES.leave_bed_reminder.idPrefix],
+  // Clinical sitting 26 Dec 2026, Q19: the stuck rows. Each remainder is a movement id.
+  ["unasked", INBOX_CATEGORIES.no_ward_asked.idPrefix],
+  ["nocrew", INBOX_CATEGORIES.no_crew_accepted.idPrefix],
+  ["transport", INBOX_CATEGORIES.no_arrival_time.idPrefix],
 ];
+
+/** A row for a typed end time that is near, not yet passed (Q9). */
+export function isFormEndingRow(id: string): boolean {
+  return FORM_ENDING_KEYS.some((key) => id.startsWith(INBOX_CATEGORIES[key].idPrefix));
+}
+const FORM_ENDING_KEYS = [
+  "form_ending_soon",
+  "form_ending_now",
+  "earlier_form_ending_soon",
+  "earlier_form_ending_now",
+] as const satisfies readonly (keyof typeof INBOX_CATEGORIES)[];
+
+/** "Form 4A · FSH ED to Dabakarn": an end time row names its form before the place (Q9). */
+export function withFormWords(item: Pick<InboxItem, "formWords">, place: string): string {
+  return item.formWords === undefined ? place : `${item.formWords} · ${place}`;
+}
+
+/** Waiting lists form times first, the earliest typed end first, then the rest as they were (Q9). */
+export function formTimesFirst<T extends { item: InboxItem }>(entries: readonly T[]): T[] {
+  const end = (entry: T) => (isFormEndingRow(entry.item.id) ? (entry.item.dueAt ?? 0) : Number.POSITIVE_INFINITY);
+  // Two rows that are not about a form compare equal, so the stable sort keeps their order.
+  return [...entries].sort((a, b) => (end(a) === end(b) ? 0 : end(a) - end(b)));
+}
+
+/**
+ * Clinical sitting 26 Dec 2026, Q19: Waiting lists form times first, then the longest wait first. The
+ * people with no ward asked sit together, where the longest of them falls, so their list can fold.
+ */
+export function waitingOrder<T extends { item: InboxItem; raised: Instant | undefined }>(entries: readonly T[]): T[] {
+  const byWait = formTimesFirst(
+    [...entries].sort((a, b) => byOldest({ at: waitStart(a.item, a.raised) }, { at: waitStart(b.item, b.raised) })),
+  );
+  const unasked = byWait.filter((entry) => alertKindOf(entry.item.id) === "unasked");
+  if (unasked.length === 0) return byWait;
+  const rest = byWait.filter((entry) => !unasked.includes(entry));
+  const before = byWait.indexOf(unasked[0]!);
+  return [...rest.slice(0, before), ...unasked, ...rest.slice(before)];
+}
+
+/** The Waiting heading's words for that order, naming form times only when there are some. */
+export function waitingAside(entries: readonly { item: InboxItem }[]): string | undefined {
+  if (entries.length === 0) return undefined;
+  return entries.some((entry) => isFormEndingRow(entry.item.id))
+    ? "form times first, then longest wait first"
+    : "longest wait first";
+}
+
+/** When the wait a row shows began: its named clock, else when the alert was raised. */
+export function waitStart(item: InboxItem, raised: Instant | undefined): Instant | undefined {
+  return item.waitClock === undefined ? raised : item.waitFrom;
+}
+
+/** A row's named wait, "10 h 56 min" and "in ED". Undefined for a row that shows the alert's own age. */
+export function namedWait(item: InboxItem, now: Instant): { age: string | undefined; note: string } | undefined {
+  if (item.waitClock === undefined) return undefined;
+  if (item.waitFrom === undefined)
+    return { age: undefined, note: item.waitClock === "in ED" ? ED_ARRIVAL_NOT_RECORDED : "Time not recorded" };
+  return { age: minutesText(Math.max(0, now - item.waitFrom)), note: item.waitClock };
+}
 
 export function alertKindOf(id: string): AlertKind | undefined {
   return KIND_PREFIXES.find(([, prefix]) => id.startsWith(prefix))?.[0];
@@ -200,7 +273,7 @@ export function bookingOfInboxId(
 /** Short name for a condition, used in History and the Today chart. */
 const ALERT_KIND_LABELS: Record<AlertKind, string> = {
   awol: "Absent without leave on an order",
-  legal: "Form end time passed",
+  legal: RECORDED_END_TIME_PASSED_SHORT,
   declines: "Every ward asked declined",
   unsuitable: "Destination unsuitable",
   nobed: "No eligible bed",
@@ -214,6 +287,8 @@ const ALERT_KIND_LABELS: Record<AlertKind, string> = {
   pullnow: "Pull now not answered",
   agreed: "Accepted, bed not pulled",
   reminder: "No reply from a ward",
+  unasked: "No ward asked yet",
+  nocrew: "No crew accepted",
 };
 
 /**
@@ -227,6 +302,8 @@ export function alertKindLabel(id: string): string | undefined {
   // D-221: the P068 row now reads the expected time (ward ETA, else booking) up to the late minute.
   if (id.startsWith(INBOX_CATEGORIES.transport_booking_estimate_passed.idPrefix)) return "Past ETA";
   if (id.startsWith(INBOX_CATEGORIES.arrival_late.idPrefix)) return "Late arrival";
+  if (isFormEndingRow(id)) return "Form ending soon";
+  if (id.startsWith(INBOX_CATEGORIES.no_arrival_time.idPrefix)) return "No arrival time";
   if (id.startsWith(INBOX_CATEGORIES.transport_diverted.idPrefix)) return "Transport diverted";
   if (id.startsWith(INBOX_CATEGORIES.leave_bed_reminder.idPrefix)) return "Leave bed still held";
   if (id.startsWith(INBOX_CATEGORIES.leave_return_passed.idPrefix)) return "Return time has passed";
@@ -285,6 +362,8 @@ export function resolveAlertSubject(
   admission?: Admission,
   /** Audit F-19: the person a row with no movement is about (`InboxItem.personId`). */
   personId?: string,
+  /** REG-304 (26 Dec 2026): where a row with no movement is about (`InboxItem.place`). */
+  place?: string,
 ): AlertSubject {
   const unitName = (id: string | undefined) => (id ? (units.find((unit) => unit.id === id)?.name ?? id) : undefined);
   if (admission) {
@@ -312,11 +391,16 @@ export function resolveAlertSubject(
   return {
     displayName: info.formalName,
     umrn: info.umrn,
-    from: origin ?? to ?? "Location not recorded",
+    from: origin ?? to ?? place ?? "Location not recorded",
     to: origin ? to : undefined,
     legalStatus: movement?.legalStatus,
     patientHref: info.patient ? personHref(info.patient.id) : undefined,
   };
+}
+
+/** Legal forms with this person's form open (clinical sitting 26 Dec 2026, Q9). */
+function legalFormHref(movementId: string): string {
+  return movementId ? `/bedchart/legal-forms?movement=${encodeURIComponent(movementId)}` : "/bedchart/legal-forms";
 }
 
 /** The row's one forward action: where the coordinator goes to resolve it. */
@@ -334,7 +418,7 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
     case "awol":
       return { kind: "link", label: "Patient page", href: item.href ?? patientHref };
     case "legal":
-      return { kind: "link", label: "Open forms", href: "/bedchart/legal-forms" };
+      return { kind: "link", label: "Open form", href: legalFormHref(item.movementId) };
     case "declines":
       // A14-13 (Audit 14): this used to link to Home, so pressed on Home the panel closed and nothing
       // else happened. It opens that person's Patient page with its Ask wards list open instead.
@@ -345,8 +429,21 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
       };
     case "unsuitable":
       return { kind: "link", label: "Review", href: patientHref };
+    case "nobed":
+      // Clinical sitting 26 Dec 2026, Q19: as for a person every ward declined.
+      return {
+        kind: "link",
+        label: "Find a bed",
+        href: item.movementId ? askWardsHref(item.movementId) : (item.href ?? "/bedchart/movements"),
+      };
+    case "unasked":
+      return { kind: "link", label: "Ask wards", href: askWardsHref(item.movementId) };
     case "hold":
-      return { kind: "release", label: "Release pulled bed" };
+      // R2-7-15: with a transport job booked the bed cannot be released first, so the row opens the movement.
+      return item.href
+        ? { kind: "link", label: "Open movement", href: ownMovementHref }
+        : { kind: "release", label: "Release pulled bed" };
+    case "nocrew":
     case "transport":
       // D-221: a diverted journey has nothing to chase; its pulled bed is released on the journey.
       if (item.id.startsWith(INBOX_CATEGORIES.transport_diverted.idPrefix))
@@ -419,5 +516,5 @@ export function byOldest(a: { at?: Instant }, b: { at?: Instant }): number {
  */
 export function alertsOrderLine(view: "urgency" | "owner"): string {
   if (view === "owner") return "You first, then A to Z by owner. Oldest first in each, snoozed last.";
-  return "Act now first, then waiting. Oldest first in each.";
+  return "Act now first, then waiting, then accepted. Oldest first in each.";
 }

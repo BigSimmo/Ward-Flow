@@ -1,5 +1,6 @@
 "use client";
 
+import type { LateEntry } from "@/components/ward-management/ward-entered-late";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 
 import { arrivalTimingPhrase } from "@/components/ward-management/ward-arrival-timing";
@@ -49,6 +50,7 @@ import {
 } from "@/components/ward-management/ward-patient-resolver";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
+import { WardArrivalRecordLazy } from "./ward-arrival-record-lazy";
 import { pullBlockedReason } from "./ward-pull-blocked";
 import { arrivalRecordedWords } from "./ward-coming-and-going-rows";
 import type { BedItem } from "./ward-bed-tone";
@@ -58,7 +60,7 @@ import { observationSummary } from "@/components/ward-management/ward-observatio
 import { originPlaceLabel } from "@/components/ward-management/ward-movement-origin";
 import { ReadmissionFlag } from "@/components/ward-management/ward-readmission-flag";
 import { wardCopyReadmission } from "@/components/ward-management/ward-readmission-copy";
-import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-identity-dialog";
+import { WardArrivalCheck } from "./ward-arrival-check";
 
 export { pullBlockedReason };
 
@@ -168,8 +170,10 @@ export function WardArrivalsCorridor({
   const confirmArrival = (
     movement: Movement,
     exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason },
-    /** D-339 item 3: the typed real time of an arrival done on paper during a recorded outage. */
-    happenedAt?: number,
+    /** D-339 item 3: the typed real time of an arrival, when one was typed. */
+    late: LateEntry = {},
+    /** MR-21: the bed chosen for someone with none pulled. */
+    bedNumber?: number,
   ) => {
     priorRejectionCountRef.current = rejections.length;
     const unitId = unit.id;
@@ -181,10 +185,11 @@ export function WardArrivalsCorridor({
         movementId: movement.id,
         actingUnitId: unitId,
         ...(exception ? { exception } : {}),
-        ...(happenedAt === undefined ? {} : { happenedAt }),
+        ...late,
+        ...(bedNumber === undefined ? {} : { bedNumber }),
       },
       {
-        success: arrivalRecordedWords(resolvePatientIdentity(movement).displayName, movement, beds),
+        success: arrivalRecordedWords(resolvePatientIdentity(movement).displayName, movement, beds, bedNumber),
         who: resolvePatientIdentity(movement).displayName,
         undo: (at) => ({
           type: "UNDO_TRANSPORT_STEP",
@@ -313,6 +318,7 @@ export function WardArrivalsCorridor({
                       />
                     ) : null}
                   </div>
+                  <WardArrivalRecordLazy movement={movement} unit={unit} />
                   {notice ? (
                     <span
                       className={notice.level === "voluntary_on_locked" ? styles.noticeProminent : styles.notice}
@@ -666,26 +672,26 @@ export function WardArrivalsCorridor({
         gaps={arriveCheckMovement ? arrivalGaps(arriveCheckMovement) : []}
         onClose={() => setArriveCheckId(null)}
         enteredLate
-        onConfirm={(reason, happenedAt) => {
+        onConfirm={(reason, late) => {
           setArriveCheckId(null);
           if (arriveCheckMovement)
-            confirmArrival(arriveCheckMovement, { gaps: arrivalGaps(arriveCheckMovement), reason }, happenedAt);
+            confirmArrival(arriveCheckMovement, { gaps: arrivalGaps(arriveCheckMovement), reason }, late);
         }}
         testId="ward-arrive-check"
       />
-      <ArrivalIdentityDialog
-        open={arriveConfirmMovement !== undefined}
-        person={arriveConfirmMovement ? resolvePatientIdentity(arriveConfirmMovement).patient : undefined}
-        identity={arriveConfirmMovement ? patientIdentityLine(resolvePatientIdentity(arriveConfirmMovement)) : ""}
-        wardName={unit.name}
-        comingFrom={arriveConfirmMovement ? originPlaceLabel(arriveConfirmMovement) : undefined}
-        onClose={() => setArriveConfirmId(null)}
-        enteredLate
-        onConfirm={(late) => {
-          setArriveConfirmId(null);
-          if (arriveConfirmMovement) confirmArrival(arriveConfirmMovement, undefined, late.happenedAt);
-        }}
-      />
+      {arriveConfirmMovement ? (
+        <WardArrivalCheck
+          key={arriveConfirmMovement.id}
+          movement={arriveConfirmMovement}
+          unit={unit}
+          beds={beds}
+          onClose={() => setArriveConfirmId(null)}
+          onConfirm={(late, bedNumber) => {
+            setArriveConfirmId(null);
+            confirmArrival(arriveConfirmMovement, undefined, late, bedNumber);
+          }}
+        />
+      ) : null}
     </section>
   );
 }

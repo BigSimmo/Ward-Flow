@@ -152,18 +152,29 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
   // Site bed manager: another site's ward has no drawer here (its ward page and Discharge board are
   // not this desk's to open), so choosing one shows its row in Other sites instead.
   const [focusUnitId, setFocusUnitId] = useState<string | undefined>(undefined);
-  const { dispatch, units, movements, bedReleases, admissions, leaveBeds, referrals, configuration, worldGeneration } =
-    useWardFlowSelect(
-      "dispatch",
-      "units",
-      "movements",
-      "bedReleases",
-      "admissions",
-      "leaveBeds",
-      "referrals",
-      "configuration",
-      "worldGeneration",
-    );
+  const {
+    dispatch,
+    units,
+    movements,
+    bedReleases,
+    admissions,
+    leaveBeds,
+    referrals,
+    configuration,
+    worldGeneration,
+    dayZero,
+  } = useWardFlowSelect(
+    "dispatch",
+    "units",
+    "movements",
+    "bedReleases",
+    "admissions",
+    "leaveBeds",
+    "referrals",
+    "configuration",
+    "worldGeneration",
+    "dayZero",
+  );
   // A demo reset closes whatever was open (the old side panel did the same), so no drawer shows a
   // ward from the world before; the drawer then hands focus back to its opener.
   const [firstGeneration] = useState(worldGeneration);
@@ -221,6 +232,8 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
             nameOf: (movement) => sheetPatientLabel(patientOf(movement)),
             referrals,
             referralLimitMinutes: configuration.referralDecisionTargetMinutes,
+            communityTeamHours: configuration.communityTeamHours,
+            dayZero,
           })
         : null,
     [
@@ -237,6 +250,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
       patientOf,
       referrals,
       configuration,
+      dayZero,
     ],
   );
   const selectedRow =

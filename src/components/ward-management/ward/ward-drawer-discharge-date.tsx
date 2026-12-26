@@ -11,6 +11,7 @@ import { useStayStepUndo } from "../use-stay-step-undo";
 import { useWardFormSave } from "../use-ward-form-save";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";
 import { DISCHARGE_DAYS, dayOptionLabel, typedTimeToInstant } from "../patients/patient-ward-change-card";
+import { DischargeDateForecastNote } from "@/components/ward-management/discharge-date-forecast-note";
 import { DischargeDateMoveReason } from "@/components/ward-management/discharge-date-move-reason";
 import type { DelayedDischargeReason } from "../ward-admissions";
 import styles from "./ward-drawer-discharge-date.module.css";
@@ -115,6 +116,7 @@ export function WardDrawerDischargeDate({
       aria-label="Set discharge date"
       data-testid="ward-drawer-discharge-date"
     >
+      <DischargeDateForecastNote />
       {/* Item 7 (18 Dec 2026): Today, Tomorrow and +2 days, in place of the day stepper (WH1). A date
           further out shows in the stepper below, so the presets carry no extra picked button. */}
       <div className={styles.day} data-testid="ward-drawer-discharge-day" data-day-label={dayLabel}>

@@ -5,6 +5,7 @@ import { dayOf, MINUTES_PER_DAY, isClockBreached } from "../ward-clock";
 import { currentLegalDueAt } from "../ward-legal-form-progression";
 import { openBedsNow, bedsPendingPreparation } from "../ward-bed-availability";
 import { dischargeDateCoverage } from "./statistics-ward-discharge-dates";
+import { pastAbsences } from "./past-absences";
 import { readyNotYetGone } from "./statistics-ward-ready";
 import {
   acceptedInEdAt,
@@ -810,6 +811,7 @@ export function executiveSites(
       dueToday,
       blocked,
       longStays: c("longStays", stats.longStays),
+      pastAbsences: c("pastAbsences", pastAbsences(onSite, input.now)),
       meanStay: stats.averageCompletedStayDays,
     };
   });

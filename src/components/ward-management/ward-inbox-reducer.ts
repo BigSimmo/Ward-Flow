@@ -6,7 +6,7 @@ import type { WardFlowState } from "./ward-flow-reducer";
 import type { Movement, Notice } from "./ward-model";
 import { currentLegalDueAt } from "./ward-legal-form-progression";
 import { awayStayCountsAsOnOrder, leaveReturnPassedApplies } from "./ward-stay-legal";
-import { SILENT_WARD_SECOND_REMINDER_MINUTES, SNOOZE_MAX_MINUTES } from "./ward-operational-defaults";
+import { SNOOZE_MAX_MINUTES } from "./ward-operational-defaults";
 import { ARRIVAL_LATE_GRACE_MINUTES, expectedArrival } from "./ward-arrival-timing";
 import { declinedByManySince } from "./ward-waitlist";
 import { duplicateBedRequestSince } from "./ward-duplicate-bed-requests";
@@ -71,6 +71,16 @@ export const INBOX_CATEGORIES = {
   accepted_ward_closed: { idPrefix: "accepted-ward-closed-", kind: "fact" },
   /** A statutory form past its recorded deadline. */
   legal_timing_breached: { idPrefix: "legal-", kind: "fact" },
+  /** Clinical sitting 26 Dec 2026, Q9: the typed end time is within the soon warning (amber), then
+   *  the urgent one (act now), from `ward-legal-end-alerts.ts`. Each leaves when the time passes, a
+   *  later one is typed or the form is recorded as ended. Remainder is the movement id. */
+  form_ending_soon: { idPrefix: "form-ending-soon-", kind: "fact" },
+  form_ending_now: { idPrefix: "form-ending-now-", kind: "fact" },
+  /** Q10 (REG-8): the same three stages for a form a later one replaced, until a person records how
+   *  it ended. Remainder is the movement id. */
+  earlier_form_ending_soon: { idPrefix: "earlier-form-ending-soon-", kind: "fact" },
+  earlier_form_ending_now: { idPrefix: "earlier-form-ending-now-", kind: "fact" },
+  earlier_form_end_passed: { idPrefix: "earlier-form-passed-", kind: "fact" },
   /** A bed hold that has lapsed. */
   bed_pull_expired: { idPrefix: "bed-pull-", kind: "fact" },
   /** Destinations declined by units. */
@@ -148,12 +158,18 @@ export const INBOX_CATEGORIES = {
    *  `bedAgreedPullInboxItems` (`ward-act-now-items.ts`). Never a second row for a referral already
    *  listed as "Accepted, bed not pulled". Remainder is the movement id. */
   bed_agreed_pull: { idPrefix: "bed-agreed-pull-", kind: "fact" },
-  /** R-HOME-10: the 4 hour no-reply reminder, from `silentWardReminderInboxItems`. Amber. Remainder is
+  /** R-HOME-10, clinical sitting 26 Dec 2026 Q18: a direct request not answered by the answer target, act
+   *  now, from `silentWardReminderInboxItems`. The ward's to answer, then the coordinator's at 4 h. Remainder is
    *  the referral id. Leaves when the silent place answers or the referral is withdrawn. */
   silent_ward_reminder: { idPrefix: "silent-ward-reminder-", kind: "fact" },
   /** R-HOME-10: the 24 hour leave bed prompt, from `leaveBedReminderInboxItems`. Amber. Remainder is
    *  the leave bed id. Leaves when the bed is opened (the leave ends). */
   leave_bed_reminder: { idPrefix: "leave-bed-reminder-", kind: "fact" },
+  /** Clinical sitting 26 Dec 2026, Q19: the three gaps nobody was told about, from `stuckRowItems`
+   *  (`ward-stuck-rows.ts`). Amber, never a phone alert. Each remainder is a movement id. */
+  no_ward_asked: { idPrefix: "no-ward-asked-", kind: "fact" },
+  no_crew_accepted: { idPrefix: "no-crew-accepted-", kind: "fact" },
+  no_arrival_time: { idPrefix: "no-arrival-time-", kind: "fact" },
 } as const satisfies Record<string, { readonly idPrefix: string; readonly kind: InboxItemKind }>;
 
 /** D-333 item 1: the one network row counting people who fit a ward that only lacks a free bed. */
@@ -174,6 +190,9 @@ export function inboxItemKindOf(inboxItemId: string): InboxItemKind | undefined 
  * `tests/ward-inbox-snooze.test.ts`).
  */
 const INBOX_REVIEW_CATEGORIES: readonly (keyof typeof INBOX_CATEGORIES)[] = [
+  // Clinical sitting 26 Dec 2026, Q9: amber at the soon warning, act now at the urgent one.
+  "form_ending_soon",
+  "earlier_form_ending_soon",
   "transport_awaiting_departure",
   "transport_booking_estimate_passed",
   "target_pending_referral_decision",
@@ -191,18 +210,38 @@ const INBOX_REVIEW_CATEGORIES: readonly (keyof typeof INBOX_CATEGORIES)[] = [
   // Overall review (20 Oct 2026): a bed meeting action is a task; overdue is shown, not escalated.
   "bed_meeting_action",
   // R-HOME-10: timed reminders are to chase or consider, not act-now rows; the signed times are unchanged.
-  "silent_ward_reminder",
+  // Clinical sitting 26 Dec 2026, Q18: a direct request a ward has not answered is act now at the same
+  // time as a coordinator's, so `silent_ward_reminder` is no longer listed here.
   "leave_bed_reminder",
+  // Clinical sitting 26 Dec 2026, Q15 and Q16: a wait alone is never red. A person no ward suits, or
+  // every ward declined, is amber. An accepted person whose bed is not pulled is neutral.
+  "no_eligible_bed",
+  "destinations_declined",
+  "bed_agreed_pull",
+  // Clinical sitting 26 Dec 2026, Q19.
+  "no_ward_asked",
+  "no_crew_accepted",
+  "no_arrival_time",
 ];
 
 /**
  * H-36 (5 Dec 2026): the two timed reminders that chase a ward that has not answered, or a bed left
- * open. They are review level, so they get a shorter snooze cap: at most the end of the shift.
+ * open. They are review level, so they get a shorter snooze cap: at most the end of the shift. The
+ * rows that stopped being red on 26 Dec 2026 (Q15, Q16) and the new stuck rows (Q19) keep that cap.
  */
 export function inboxItemSnoozeCapsAtShiftEnd(inboxItemId: string): boolean {
-  return (["silent_ward_reminder", "leave_bed_reminder"] as const).some((key) =>
-    inboxItemId.startsWith(INBOX_CATEGORIES[key].idPrefix),
-  );
+  return (
+    [
+      "silent_ward_reminder",
+      "leave_bed_reminder",
+      "no_eligible_bed",
+      "destinations_declined",
+      "bed_agreed_pull",
+      "no_ward_asked",
+      "no_crew_accepted",
+      "no_arrival_time",
+    ] as const
+  ).some((key) => inboxItemId.startsWith(INBOX_CATEGORIES[key].idPrefix));
 }
 
 /** Whether a row is act-now (red), read from its id alone so the reducer can enforce the snooze cap. */
@@ -355,7 +394,9 @@ export function inboxOccurrenceSince(movement: Movement, inboxItemId: string): I
   const startsWith = (key: keyof typeof INBOX_CATEGORIES) => inboxItemId.startsWith(INBOX_CATEGORIES[key].idPrefix);
   if (startsWith("legal_timing_breached")) return currentLegalDueAt(movement);
   if (startsWith("bed_pull_expired")) return movement.pullExpiresAt;
-  if (startsWith("transport_awaiting_departure")) return movement.transport?.acceptedAt;
+  if (startsWith("transport_awaiting_departure") || startsWith("no_arrival_time"))
+    return movement.transport?.acceptedAt;
+  if (startsWith("no_crew_accepted")) return movement.transport?.bookedAt;
   // D-221: the Past ETA and Late arrival rows start from the expected time (ward ETA, else booking).
   if (startsWith("transport_booking_estimate_passed")) return expectedArrival(movement)?.at;
   if (startsWith("arrival_late")) {
@@ -409,7 +450,7 @@ function inboxRowSince(state: WardFlowState, inboxItemId: string): Instant | und
   // R-HOME-10: a reminder's occurrence starts when it reached its signed time.
   if (inboxItemId.startsWith(INBOX_CATEGORIES.silent_ward_reminder.idPrefix)) {
     const askedAt = silentReminderAskedAt(state, inboxItemId);
-    return askedAt === undefined ? undefined : askedAt + SILENT_WARD_SECOND_REMINDER_MINUTES;
+    return askedAt === undefined ? undefined : askedAt + state.configuration.referralDecisionTargetMinutes;
   }
   if (inboxItemId.startsWith(INBOX_CATEGORIES.leave_bed_reminder.idPrefix)) {
     const leaveBed = leaveBedOfReminderRow(state, inboxItemId);

@@ -88,7 +88,7 @@ export function AwaitingIdentity({
         <span className={styles.awaitingNameHint}>Open referral</span>
       </button>
       <span className={styles.awaitingMeta}>
-        {[person.umrn, movement.sex, movement.legalStatus, `Tier ${movement.urgency}`].filter(Boolean).join(" · ")}
+        {[person.umrn, movement.sex, `Tier ${movement.urgency}`].filter(Boolean).join(" · ")}
       </span>
       <span
         className={`${styles.awaitingMeta} ${styles.awaitingSummary}`}
@@ -115,17 +115,18 @@ export function AwaitingIdentity({
  * the patient failing a placement check (Josh's screenshot, 22 Oct 2026).
  */
 export function AwaitingFitLines({
-  movementId,
+  movement,
   fit,
   wardLine,
   onUpdateBeds,
 }: {
-  movementId: string;
+  movement: Pick<Movement, "id" | "transport">;
   fit: ReferralFit;
   wardLine: string | undefined;
   onUpdateBeds?: () => void;
 }) {
   "use no memo";
+  const movementId = movement.id;
   const issue = fit.patientIssues.length > 0 || wardLine !== undefined;
   return (
     <div
@@ -138,7 +139,7 @@ export function AwaitingFitLines({
           className={`${styles.fitDot} ${fit.patientIssues.length === 0 ? styles.fitDotOk : styles.fitDotWarn}`}
           aria-hidden="true"
         />
-        <span>{patientFitLine(fit)}</span>
+        <span>{patientFitLine(fit, movement)}</span>
       </span>
       {wardLine ? (
         <span className={styles.fitLine}>

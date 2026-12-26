@@ -1,4 +1,5 @@
 import * as z from "zod/mini";
+import { ALREADY_LEFT_REASONS } from "./ward-clinical-reasons";
 import { isDischargeDateTrail } from "./ward-discharge-date-trail";
 import { isDischargeChecks, isFollowUpReply } from "./ward-discharge-checklist";
 import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
@@ -35,6 +36,8 @@ export const dischargeFollowThroughFields = {
       }),
     ),
   ),
+  // Q27e (26 Dec 2026): absent in older saves.
+  alreadyLeftReason: z.optional(z.enum(ALREADY_LEFT_REASONS)),
   // Item 18: left the ward, waiting for transport. Absent in older saves; a time and a known role only.
   waitingForTransport: z.optional(
     z.strictObject({ since: z.number(), by: z.enum(Object.keys(WARD_FLOW_ROLE_LABELS) as [string, ...string[]]) }),

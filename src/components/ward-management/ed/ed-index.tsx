@@ -31,7 +31,6 @@ import {
   PillTabs,
   Segmented,
   SrOnly,
-  StatusGlyph,
   folderTabClasses,
   useIsPhone,
 } from "@/components/wf";
@@ -61,15 +60,7 @@ import { edHref, patientHref } from "@/components/ward-management/shell/ward-fac
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 
-import {
-  CLOCK_TONE,
-  rowClock,
-  rowHighlighted,
-  waitLine,
-  type EdPerson,
-  type EdRow,
-  type Highlight,
-} from "./ed-index-parts";
+import { rowHighlighted, waitLine, type EdPerson, type EdRow, type Highlight } from "./ed-index-parts";
 import { PeoplePips } from "./ed-index-pips";
 import { EdPreview, EdPreviewFoot } from "./ed-index-preview-load";
 import styles from "./ed-index.module.css";
@@ -251,19 +242,17 @@ export function EdIndex({
     })),
   ];
 
-  const chips: { id: Highlight; value: number; label: string; tone?: "danger" | "warning"; word: string }[] = [
+  const chips: { id: Highlight; value: number; label: string; word: string }[] = [
     {
       id: "past",
       value: total((row) => row.pastTarget),
       label: `Over ${waitLine(accessTarget)}`,
-      tone: "danger",
       word: `over ${waitLine(accessTarget)}`,
     },
     {
       id: "severe",
       value: total((row) => row.severe),
       label: `Over ${waitLine(ED_SEVERE_PRESSURE_WAIT_MINUTES)}`,
-      tone: "warning",
       word: `over ${waitLine(ED_SEVERE_PRESSURE_WAIT_MINUTES)}`,
     },
     { id: "no-bed", value: total((row) => row.noBed), label: "No bed yet", word: "with no bed yet" },
@@ -338,7 +327,7 @@ export function EdIndex({
       </span>
     </span>
   );
-  const servicePicker = <WaitingSnapshot shown={shown} onPreview={setPreviewId} accessTarget={accessTarget} />;
+  const servicePicker = <WaitingSnapshot shown={shown} onPreview={setPreviewId} />;
 
   const chipRow = (
     <HeroQuickChips
@@ -427,9 +416,8 @@ export function EdIndex({
             act={
               waiting > 0 && longestRow ? (
                 <HeroAct
-                  tone={
-                    longest >= accessTarget ? "danger" : longest >= ED_SEVERE_PRESSURE_WAIT_MINUTES ? "warning" : "calm"
-                  }
+                  // Q15 (26 Dec 2026): the longest wait leads, in plain words and no colour.
+                  tone="calm"
                   title={`${longestRow.short} · ${splitDuration(longest)}${isPhone ? "" : ` · ${longestRow.summary.waiting} waiting`}`}
                   action={{
                     label: "Open next: longest wait",
@@ -610,13 +598,7 @@ export function EdIndex({
         ) : view === "lanes" ? (
           <EdLanes rows={shown} services={services} accessTarget={accessTarget} isDim={isDim} highlight={highlight} />
         ) : (
-          <EdCardsView
-            shown={shown}
-            isDim={isDim}
-            highlight={highlight}
-            onPreview={setPreviewId}
-            accessTarget={accessTarget}
-          />
+          <EdCardsView shown={shown} isDim={isDim} highlight={highlight} onPreview={setPreviewId} />
         )}
 
         {/* Audit four #98: the ED preview is a record of a department, so it opens in the kit PanelDrawer
@@ -687,7 +669,6 @@ function PhoneEdList({
   const waitingRows = rows.filter((row) => row.summary.waiting > 0);
   const clearRows = rows.filter((row) => row.summary.waiting === 0);
   const row = (item: EdRow) => {
-    const clock = rowClock(item);
     return (
       <div key={item.summary.ed.id} data-dim={isDim(item) ? "true" : undefined}>
         <PhoneListRow
@@ -712,7 +693,6 @@ function PhoneEdList({
           value={
             item.summary.waiting > 0 ? (
               <span className={styles.longest}>
-                {clock !== "in" ? <StatusGlyph tone={CLOCK_TONE[clock]} size={9} /> : null}
                 <span className="sr-only">Longest wait </span>
                 {splitDuration(item.summary.longestWaitMinutes)}
               </span>

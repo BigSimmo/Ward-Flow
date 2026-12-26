@@ -314,22 +314,23 @@ export function MovementDrawer({
   // Item 2c (D-296): undefined when no ED arrival is recorded; the drawer then shows the words and
   // never draws or tones the wait past a limit.
   const waited = minutesInEdUntil(movement, closure ? closure.at : now);
-  const waitTone: "danger" | "warning" | undefined =
+  // Q15 (26 Dec 2026): the words say it is long; the wait has no colour or mark.
+  const waitLength: "over" | "long" | undefined =
     closure || waited === undefined
       ? undefined
       : waited >= edAccessTargetMinutes
-        ? "danger"
+        ? "over"
         : waited >= ED_SEVERE_PRESSURE_WAIT_MINUTES
-          ? "warning"
+          ? "long"
           : undefined;
   const waitWord =
     waited === undefined
       ? null
       : closure
         ? "in journey before it ended"
-        : waitTone === "danger"
+        : waitLength === "over"
           ? `waited · over the ${splitDuration(edAccessTargetMinutes)} target`
-          : waitTone === "warning"
+          : waitLength === "long"
             ? `over ${splitDuration(ED_SEVERE_PRESSURE_WAIT_MINUTES)}`
             : "waited";
   const severeMark = Math.min(100, (ED_SEVERE_PRESSURE_WAIT_MINUTES / edAccessTargetMinutes) * 100);
@@ -595,7 +596,6 @@ export function MovementDrawer({
         to={accepted ? accepted.name : "Destination pending"}
         accepted={accepted}
         waited={waited}
-        waitTone={waitTone}
         legalTitle={legalTitle}
         legalWhen={legalWhen}
         legalTone={legalTone}
@@ -684,15 +684,12 @@ export function MovementDrawer({
               </span>
             ) : null}
             <span className={d.spacer} />
-            {waitTone ? <StatusGlyph tone={waitTone} size={9} /> : null}
             <span className={d.waitValue}>
               {waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}
             </span>
-            <span className={d.waitWord} data-tone={waitTone}>
-              {waitWord}
-            </span>
+            <span className={d.waitWord}>{waitWord}</span>
           </p>
-          <span className={d.meter} data-tone={waitTone} aria-hidden="true">
+          <span className={d.meter} aria-hidden="true">
             <i style={{ width: `${Math.min(100, ((waited ?? 0) / edAccessTargetMinutes) * 100).toFixed(0)}%` }} />
             <b style={{ left: `${severeMark.toFixed(1)}%` }} />
           </span>
@@ -792,7 +789,7 @@ export function MovementDrawer({
         </dl>
         {hasBlocker && !closure ? (
           <p className={d.blocker}>
-            <StatusGlyph tone={waitTone === "danger" ? "danger" : "warning"} size={9} />
+            <StatusGlyph tone="warning" size={9} />
             <span className={d.trunc} title={movement.blocker}>
               {movement.blocker}
             </span>
@@ -911,7 +908,6 @@ function MovementPhoneSheet({
   to,
   accepted,
   waited,
-  waitTone,
   legalTitle,
   legalWhen,
   legalTone,
@@ -935,7 +931,6 @@ function MovementPhoneSheet({
   accepted: Unit | undefined;
   /** Undefined when no ED arrival time is recorded (item 2c). */
   waited: number | undefined;
-  waitTone: "danger" | "warning" | undefined;
   legalTitle: string;
   legalWhen: string;
   /** Set when the RECORDED expiry has passed or is near (D5: a typed time, never a computed one). */
@@ -1019,10 +1014,7 @@ function MovementPhoneSheet({
           </div>
           <div>
             <dt>Waited</dt>
-            <dd className={d.mono}>
-              {waitTone ? <StatusGlyph tone={waitTone} size={9} /> : null}
-              {waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}
-            </dd>
+            <dd className={d.mono}>{waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}</dd>
           </div>
           <div>
             <dt>Legal</dt>
@@ -1050,7 +1042,7 @@ function MovementPhoneSheet({
           <div className={d.phBox}>
             <h3 className={d.phLabel}>Held up</h3>
             <p className={d.phLine}>
-              <StatusGlyph tone={waitTone === "danger" ? "danger" : "warning"} size={9} />
+              <StatusGlyph tone="warning" size={9} />
               <strong>{movement.blocker}</strong>
             </p>
             <p className={d.phMeta}>{stageCopy[movement.stage].label}</p>

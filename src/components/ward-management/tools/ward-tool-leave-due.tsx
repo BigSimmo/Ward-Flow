@@ -13,7 +13,7 @@ import { EmptyState, StatusGlyph } from "@/components/wf";
 import { wardNames } from "./ward-tool-remind-store";
 import styles from "./ward-tool-leave-due.module.css";
 
-type DueRow = { id: string; bedLabel: string; dueAt: Instant; overdue: boolean };
+type DueRow = { id: string; bedLabel: string; dueAt: Instant; overdue: boolean; checkBy: boolean };
 type DueWard = { unitId: string; name: string; rows: DueRow[] };
 
 function useLeaveDue(): { wards: DueWard[]; absent: number } {
@@ -37,6 +37,7 @@ function useLeaveDue(): { wards: DueWard[]; absent: number } {
             id: leave.id,
             bedLabel: labels.get(leave.id) ?? "Bed on leave",
             dueAt: leave.expectedReturn,
+            checkBy: leave.returnTimeNotKnown === true,
             overdue: leave.expectedReturn < now,
           }))
           .sort((left, right) => left.dueAt - right.dueAt),
@@ -107,7 +108,7 @@ export function ToolLeaveDue({ onNavigate }: { onNavigate: () => void }) {
                   ) : (
                     <span className={styles.back}>Back</span>
                   )}
-                  <span className={styles.time}>{formatInstantWithDay(row.dueAt, now)}</span>
+                  <span className={styles.time}>{row.checkBy ? "check by " : ""}{formatInstantWithDay(row.dueAt, now)}</span>
                 </span>
               </li>
             ))}

@@ -65,6 +65,8 @@ describe("who may raise which event", () => {
     // RB7, build plan item 27 (2026-09-17): the referrer's own team and the coordinator, never a
     // ward — see EVENT_ROLE's own comment on this entry.
     ADD_REFERRAL_CORRECTION: ["community", "ed", "ward", "coordinator"],
+    // FE-19 (clinical sitting 26 Dec 2026).
+    RAISE_REFERRAL_URGENCY: ["community", "coordinator"],
     ADVANCE_CLOCK: ["demo"],
     BLOCK_BED_RELEASE: ["ward", "bed_manager", "coordinator"],
     // CHANGED 2026-08-30 under TR-D6 (owner), and this row is a NARROWING plus a widening, not
@@ -167,6 +169,8 @@ describe("who may raise which event", () => {
     DECLINE_REFERRAL: ["ward", "coordinator", "ed", "community"],
     END_LEAVE_BED: ["ward", "coordinator"],
     CHANGE_LEAVE_RETURN_TIME: ["ward", "coordinator"],
+    // Clinical sitting 26 Dec 2026, Q23: authority added to a leave that started without it.
+    RECORD_LEAVE_AUTHORITY: ["ward", "coordinator"],
     FLAG_BED_RELEASE: ["ward", "bed_manager", "coordinator"],
     HANDOVER_READY: ["ed", "community", "coordinator"],
     /* Widened from ["ward"] on 2026-09-01 by owner ruling: a pull is a person's act, from the ward
@@ -310,6 +314,11 @@ describe("who may raise which event", () => {
     RECORD_RESTRICTIVE_PRACTICE_START: ["ward", "coordinator"],
     RECORD_RESTRICTIVE_PRACTICE_END: ["ward", "coordinator"],
     RECORD_WARD_INCIDENT: ["ward", "coordinator"],
+    // Clinical sitting 26 Dec 2026, Q11 and Q28g.
+    CORRECT_EXAMINATION: ["ed", "coordinator"],
+    CORRECT_RESTRICTIVE_PRACTICE: ["ward", "coordinator"],
+    CORRECT_WARD_INCIDENT: ["ward", "coordinator"],
+    RECORD_PLACE_WISH: ["ed", "community", "ward", "coordinator"],
     SET_SECLUSION_ROOM_STATUS: ["ward", "bed_manager", "coordinator"],
     // Closing the loop, package D (24 Oct 2026).
     MARK_CANCELLED_MOVE_CHECK: ["coordinator", "ward"],
@@ -379,6 +388,8 @@ describe("who may raise which event", () => {
     AMEND_TRANSPORT_BOOKING: ["ed", "ward", "community", "coordinator", "officer"],
     // Build plan item 29 (T4a) / R2-7: the transport officer or the coordinator.
     RECORD_DIVERSION: ["officer", "coordinator"],
+    // Clinical sitting 26 Dec 2026, Q13: the desks that can learn where the person is.
+    RECORD_FOUND_AFTER_TRANSPORT: ["ed", "coordinator", "officer"],
     /* ADDED 2026-09-04, Task 5 (ward-flow movement step-track plan), owner ruling F1: only the
      * coordinator may raise either event. F1's ENTIRE enforcement is this one-role table entry —
      * the reducer's generic role check rejects any other role before either event's payload is
@@ -503,7 +514,8 @@ describe("who may raise which event", () => {
     UPLOAD_PATIENT_FORM: ["coordinator", "ed", "ward", "community", "officer"],
     // H-31 (Josh, 5 Dec 2026, mock-up): the same desks that upload the order.
     // D-392 (Josh, 6 Dec 2026): the sending ED or ward and the transport officer.
-    RECORD_ORDER_SIGHTED: ["ed", "ward", "officer", "coordinator"],
+    // RR-21 (clinical sitting 26 Dec 2026): no longer the coordinator, as D-392 named only these three.
+    RECORD_ORDER_SIGHTED: ["ed", "ward", "officer"],
     // A1-5 (13 Oct 2026): ED and coordinator. WT-03 (Josh, 26 Oct 2026): also the ward, only for a
     // person admitted to its own bed (engine and scope checks).
     RECORD_LEGAL_FORM_WRITTEN: ["ed", "coordinator", "ward"],

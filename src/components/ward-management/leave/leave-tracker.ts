@@ -3,7 +3,7 @@ import { wardStaySeats } from "@/components/ward-management/ward/ward-bed-layout
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 
-import { leaveReturnPassed, leaveSpanOf } from "@/components/ward-management/ward-model-leave";
+import { leaveReturnPassed, leaveSpanOf, NOT_BACK_FROM_LEAVE } from "@/components/ward-management/ward-model-leave";
 import { leaveOpenWarning } from "@/components/ward-management/ward-leave-open-warning";
 
 import { LEAVE_BED_OPEN_WARNING_MINUTES } from "@/components/ward-management/ward-operational-defaults";
@@ -53,7 +53,8 @@ export type LeaveStatus = "absent" | "overdue" | "due_today" | "on_leave";
 
 export const LEAVE_STATUS_LABEL: Record<LeaveStatus, string> = {
   absent: "Absent without leave",
-  overdue: "Overdue",
+  // MR-05 (26 Dec 2026): one name everywhere.
+  overdue: NOT_BACK_FROM_LEAVE,
   due_today: "Due back today",
   on_leave: "On leave",
 };
@@ -82,6 +83,8 @@ export type LeaveTrackerRow = {
   kind: string;
   leftAt: Instant;
   expectedReturn: Instant;
+  /** Q22 (26 Dec 2026): `expectedReturn` is a "Check by" time; nobody knew the return time. */
+  returnTimeNotKnown: boolean;
   status: LeaveStatus;
   /** The 24-hour "consider opening the bed" words, once that long on leave. */
   openWarning: string | undefined;
@@ -120,6 +123,7 @@ export function leaveTrackerRows(
         kind: LEAVE_KIND_LABEL[leave.kind ?? "off_ward"] + (leaveSpanOf(leave) === "overnight" ? " · Overnight" : ""),
         leftAt: leave.confirmedAt,
         expectedReturn: leave.expectedReturn,
+        returnTimeNotKnown: leave.returnTimeNotKnown === true,
         status: leaveStatus(leave, now),
         openWarning: leaveOpenWarning(leave, now),
         over24h: now - leave.confirmedAt >= LEAVE_BED_OPEN_WARNING_MINUTES,

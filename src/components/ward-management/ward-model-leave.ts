@@ -1,5 +1,6 @@
 // Leave beds and the absence-without-leave steps. Moved out of `ward-model.ts` unchanged; that file
 // re-exports all of it.
+import type { AlreadyLeftReason, LateEntryReason } from "@/components/ward-management/ward-clinical-reasons";
 import type { Instant } from "@/components/ward-management/ward-clock";
 
 // Local, not imported from ward-clock: a value import here makes a cycle through ward-model.
@@ -40,7 +41,22 @@ export type LeaveBed = {
    * changes no bed figure.
    */
   admissionId: string;
+  /** The typed return time, or the typed "Check by" time while `returnTimeNotKnown` is set. */
   expectedReturn: Instant;
+  /**
+   * Clinical sitting 26 Dec 2026, Q22: nobody knew the return time, so `expectedReturn` holds the
+   * "Check by" time the ward typed and every late warning runs from it. Absent when the return is known.
+   */
+  returnTimeNotKnown?: true;
+  /**
+   * Clinical sitting 26 Dec 2026, Q27g: seclusion or restraint was still recorded as in use, but the
+   * person had already left. The listed reason the ward chose. Absent for every other leave.
+   */
+  alreadyLeftReason?: AlreadyLeftReason;
+  /** Q12 (26 Dec 2026): when it was entered, kept when `confirmedAt` is a real time typed later. */
+  recordedAt?: Instant;
+  /** Why it was entered more than 24 hours late. */
+  lateReason?: LateEntryReason;
   confirmedAt: Instant;
   /** A role. Never a personal name. */
   confirmedBy: string;
@@ -54,6 +70,8 @@ export type LeaveBed = {
    * asked only for a patient on an order. Absent when it was not asked. A record, never a gate.
    */
   psychiatristAuthorised?: boolean;
+  /** Clinical sitting 26 Dec 2026, Q23: when the authority was added after the leave started, and by which role. */
+  authorityAdded?: { at: Instant; by: string };
   /**
    * Item 15 (27a, Josh approved 4 Dec 2026): the ward's tick that the carer or nominated person was
    * told about this leave, as admission, transfer and discharge already ask. Advisory: absent when
@@ -66,7 +84,7 @@ export type LeaveBed = {
    * time it replaced. Field names the demo clock re-anchors (`at`, `expectedReturn`). Absent until
    * the first change.
    */
-  earlierReturns?: { at: Instant; by: string; expectedReturn: Instant }[];
+  earlierReturns?: { at: Instant; by: string; expectedReturn: Instant; returnTimeNotKnown?: true }[];
   /**
    * Josh, 5 Dec 2026 (Mental Health audit question 4): Day or Overnight, chosen when the leave
    * starts. Absent on older records: read it through `leaveSpanOf`, which works it out from the
@@ -83,30 +101,46 @@ export type LeaveBed = {
    * a map keyed by step, so `at` moves with every other time when the demo clock re-anchors
    * (`ward-reanchor.ts` shifts by field name). Ended by `END_LEAVE_BED` on return.
    */
-  absentWithoutLeave?: { since: Instant; steps: { step: AbsenceStep; at: Instant }[] };
+  absentWithoutLeave?: {
+    since: Instant;
+    steps: { step: AbsenceStep; at: Instant }[];
+    /** Q12: when it was entered, and why late, when `since` was typed later. */
+    recordedAt?: Instant;
+    lateReason?: LateEntryReason;
+  };
 };
 
 /**
  * P-296: a leave or absence that has ended, kept on the stay it belonged to (`Admission.endedLeaves`)
  * so its history can still be read. The leave as it was recorded plus `endedAt`, when the return was
- * recorded. History only: it holds no bed, is never counted and never reported (R2-40-03 is held).
+ * recorded. It holds no bed. Clinical sitting 26 Dec 2026, Q28k: a past absence without leave is counted
+ * from here (`past-absences.ts`), never by name.
  */
 export type EndedLeave = Pick<
   LeaveBed,
   | "id"
   | "expectedReturn"
+  | "returnTimeNotKnown"
+  | "alreadyLeftReason"
+  | "recordedAt"
+  | "lateReason"
   | "confirmedAt"
   | "confirmedBy"
   | "kind"
   | "psychiatristAuthorised"
+  | "authorityAdded"
   | "carerTold"
   | "earlierReturns"
   | "span"
   | "absentWithoutLeave"
-> & { endedAt: Instant };
+> & {
+  endedAt: Instant;
+  /** Q12 (26 Dec 2026): when the return was entered, and why late, when `endedAt` was typed later. */
+  endEntered?: { at: Instant; lateReason?: LateEntryReason };
+};
 
 /** Built field by field, never spread, so the stored copy holds only the fields `EndedLeave` names. */
-export function endedLeaveOf(leave: LeaveBed, endedAt: Instant): EndedLeave {
+export function endedLeaveOf(leave: LeaveBed, endedAt: Instant, endEntered?: EndedLeave["endEntered"]): EndedLeave {
   return {
     id: leave.id,
     expectedReturn: leave.expectedReturn,
@@ -114,24 +148,32 @@ export function endedLeaveOf(leave: LeaveBed, endedAt: Instant): EndedLeave {
     confirmedBy: leave.confirmedBy,
     ...(leave.kind === undefined ? {} : { kind: leave.kind }),
     ...(leave.psychiatristAuthorised === undefined ? {} : { psychiatristAuthorised: leave.psychiatristAuthorised }),
+    ...(leave.returnTimeNotKnown ? { returnTimeNotKnown: true as const } : {}),
+    ...(leave.alreadyLeftReason === undefined ? {} : { alreadyLeftReason: leave.alreadyLeftReason }),
+    ...(leave.recordedAt === undefined ? {} : { recordedAt: leave.recordedAt }),
+    ...(leave.lateReason === undefined ? {} : { lateReason: leave.lateReason }),
+    ...(leave.authorityAdded === undefined ? {} : { authorityAdded: leave.authorityAdded }),
     ...(leave.carerTold === undefined ? {} : { carerTold: leave.carerTold }),
     ...(leave.earlierReturns === undefined ? {} : { earlierReturns: leave.earlierReturns }),
     ...(leave.span === undefined ? {} : { span: leave.span }),
     ...(leave.absentWithoutLeave === undefined ? {} : { absentWithoutLeave: leave.absentWithoutLeave }),
     endedAt,
+    ...(endEntered === undefined ? {} : { endEntered }),
   };
 }
 
 /** R2-37-4: each "Change return time" on a leave, oldest first, with the time it replaced and the new one. */
 export function returnTimeChanges(
-  leave: Pick<LeaveBed, "earlierReturns" | "expectedReturn">,
-): { at: Instant; by: string; from: Instant; to: Instant }[] {
+  leave: Pick<LeaveBed, "earlierReturns" | "expectedReturn" | "returnTimeNotKnown">,
+): { at: Instant; by: string; from: Instant; to: Instant; fromCheckBy: boolean; toCheckBy: boolean }[] {
   const earlier = leave.earlierReturns ?? [];
   return earlier.map((change, index) => ({
     at: change.at,
     by: change.by,
     from: change.expectedReturn,
     to: earlier[index + 1]?.expectedReturn ?? leave.expectedReturn,
+    fromCheckBy: change.returnTimeNotKnown === true,
+    toCheckBy: (earlier[index + 1] ?? leave).returnTimeNotKnown === true,
   }));
 }
 
@@ -157,6 +199,48 @@ export function leaveReturnPassed(
   now: Instant,
 ): boolean {
   return !leave.absentWithoutLeave && leave.expectedReturn < now;
+}
+
+/**
+ * Clinical sitting 26 Dec 2026, Q21 (narrows D-23): the app never suggests opening the bed of a person
+ * who is absent or late back. The signed 4-hour bed review for an absence is separate and stays.
+ */
+export function leaveOpenAdviceApplies(
+  leave: Pick<LeaveBed, "absentWithoutLeave"> & Partial<Pick<LeaveBed, "expectedReturn">>,
+  now: Instant,
+): boolean {
+  if (leave.absentWithoutLeave) return false;
+  return leave.expectedReturn === undefined || leave.expectedReturn >= now;
+}
+
+/**
+ * Clinical sitting 26 Dec 2026, Q22: the words before a leave's time. "Check by" when nobody knew the
+ * return time, "Due back" when it was typed. Every list reads this, so a check-by time is never shown
+ * as a time the person said they would be back.
+ */
+export function leaveTimeLabel(leave: Pick<LeaveBed, "returnTimeNotKnown">): "Check by" | "Due back" {
+  return leave.returnTimeNotKnown ? "Check by" : "Due back";
+}
+
+/** The same words inside a sentence: "due back 3:42 pm" or "check by 3:42 pm". */
+export function leaveTimeWords(leave: Pick<LeaveBed, "returnTimeNotKnown">, time: string, passed = false): string {
+  if (leave.returnTimeNotKnown) return `check by ${time}`;
+  return `${passed ? "was due back" : "due back"} ${time}`;
+}
+
+/** The bed tile, lists and prints' word once the typed return or check-by time has passed. */
+export const NOT_BACK_FROM_LEAVE = "Not back from leave";
+
+/**
+ * The words for where a person on leave is, once: absent, past the typed return or check-by time, or
+ * on leave (MR-05, D-493 item 1).
+ */
+export function leaveStateWords(
+  leave: Pick<LeaveBed, "expectedReturn" | "absentWithoutLeave">,
+  now: Instant,
+): "Absent without leave" | typeof NOT_BACK_FROM_LEAVE | "On leave" {
+  if (leave.absentWithoutLeave) return "Absent without leave";
+  return leaveReturnPassed(leave, now) ? NOT_BACK_FROM_LEAVE : "On leave";
 }
 
 /**

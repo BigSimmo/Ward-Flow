@@ -9,6 +9,7 @@ import { SearchField, Segmented, FullScreenFrame, FullScreenMarkSlot } from "@/c
 import { EdBoardChips } from "./ed-board-chips";
 import { renderEdBoardRow } from "./ed-screen-board-row";
 import type { EdScreenContext } from "./ed-screen-context";
+import { edBoardRowsInGroups, SameNameTag } from "./ed-standing-groups";
 import styles from "./ed.module.css";
 import { TierKey } from "../tier-key";
 import { EdHandoverBoard } from "./ed-handover-board";
@@ -144,7 +145,10 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
           <ul aria-label="Asked for a ward bed, no movement yet">
             {sentForBed.map((sent) => (
               <li key={sent.id}>
-                <span className={styles.sentForBedName}>{patientIdentityLine(sent.person)}</span>
+                <span className={styles.sentForBedName}>
+                  {patientIdentityLine(sent.person)}{" "}
+                  <SameNameTag show={ctx.sameNames.has(sent.id)} testId={`ward-ed-same-name-${sent.id}`} />
+                </span>
                 <span>{sent.wards.map((ward) => `${ward.name}, ${ward.state}`).join(" · ")}</span>
                 <span className={styles.sentForBedClock}>
                   Sent {formatInstantWithDay(sent.sentAt, now)} · {splitDuration(sent.waitedMinutes)} since sent
@@ -165,7 +169,6 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
               a2Sheet = sheet;
             });
           if (boardTable) {
-            const a2Rows = visiblePatients.map(renderBoardRow);
             const columns = isTabletPortrait
               ? ["T", "Patient", "In ED", "Referral", "Next"]
               : ["T", "Patient", "In ED", "Form", "Cleared", "Review", "Referral", "Next"];
@@ -201,7 +204,15 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
                       ))}
                     </tr>
                   </thead>
-                  <tbody>{a2Rows}</tbody>
+                  <tbody>
+                    {edBoardRowsInGroups(visiblePatients, renderBoardRow, ({ id, title, count }) => (
+                      <tr key={`group-${id}`} data-testid={`ward-ed-group-${id}`}>
+                        <th colSpan={columns.length} scope="colgroup" className={styles.standingHead}>
+                          {title} <b>{count}</b>
+                        </th>
+                      </tr>
+                    ))}
+                  </tbody>
                 </table>
                 {a2Sheet}
               </>
@@ -214,7 +225,11 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
               ) : null}
               <TierKey />
               <ul className={styles.phoneBoardList} aria-label="Emergency department board">
-                {visiblePatients.map(renderBoardRow)}
+                {edBoardRowsInGroups(visiblePatients, renderBoardRow, ({ id, title, count }) => (
+                  <li key={`group-${id}`} className={styles.standingHead} data-testid={`ward-ed-group-${id}`}>
+                    {title} <b>{count}</b>
+                  </li>
+                ))}
               </ul>
             </>
           );

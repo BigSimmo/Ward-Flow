@@ -19,6 +19,7 @@ import { siteByCode } from "@/components/ward-management/ward-sites";
 
 import { StatCard } from "./statistics-hero";
 import { axisMax } from "./statistics-axis";
+import type { HeldUpContext } from "./statistics-held-up-context";
 import {
   withheldBar,
   statisticsCountText,
@@ -723,6 +724,8 @@ export type SummaryModel = {
     admissionCount: StatisticsCount;
     tallies: { reason: string; count: StatisticsCount }[];
   };
+  /** Beside "held up"; left out for the executive view, whose small counts are held back. */
+  heldUpContext?: HeldUpContext;
   emergencyDepts: SummaryEd[];
   totalEdWaiting: StatisticsCount;
   networkMedianWait: number | null;

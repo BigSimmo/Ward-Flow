@@ -155,6 +155,7 @@ describe("the site bed manager's bed flow actions (D-80)", () => {
       "MARK_REFERRAL_INFORMATION_MET",
       "FLAG_REFERRAL_TURNAROUND_PRIORITY",
       "ADD_REFERRAL_CORRECTION",
+      "RAISE_REFERRAL_URGENCY",
       "RECORD_LOCAL_BED_SOUGHT",
       "WITHDRAW_REFERRAL",
       "WITHDRAW_ACCEPTANCE",

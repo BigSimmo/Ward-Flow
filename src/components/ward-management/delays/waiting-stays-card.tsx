@@ -1,0 +1,133 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Button, Select } from "@/components/wf";
+import { SameNameTag } from "@/components/ward-management/ed/ed-standing-groups";
+import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
+import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
+import { FOUND_PLACES, type FoundPlace } from "@/components/ward-management/ward-change-reasons";
+import type { WardFlowContextValue } from "@/components/ward-management/ward-flow-provider";
+import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
+import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
+import { patientAgeText } from "@/components/ward-management/ward-patients";
+import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
+import { allEmergencyDepartments, edShortName } from "@/components/ward-management/ward-sites";
+import { type StillListedRow, stillListedRows } from "@/components/ward-management/ward-still-listed";
+import { originCode } from "./wait-bands";
+import styles from "./waiting-stays-card.module.css";
+
+/**
+ * "Stays until someone closes it" (clinical sitting 26 Dec 2026, Q13): people every asked ward
+ * declined and people lost on the way. They are not in the waiting count, and only a person takes a
+ * row away: the referral's own Close, or a record of where the person is now.
+ */
+export function WaitingStaysCard({
+  referrals,
+  movements,
+  patients,
+  dayZero,
+  now,
+  sameNames,
+}: Pick<WardFlowContextValue, "referrals" | "movements" | "patients" | "dayZero"> & {
+  now: Instant;
+  sameNames: ReadonlySet<string>;
+}) {
+  const lookup = { patients, referrals, movements };
+  const rows = stillListedRows(referrals, movements, now, (subject) => resolveSubjectPatient(subject, lookup).umrn);
+  if (rows.length === 0) return null;
+  return (
+    <section className={styles.card} aria-labelledby="waiting-stays-title" data-testid="waiting-stays-card">
+      <h2 id="waiting-stays-title" className={styles.title}>
+        Stays until someone closes it <span className={styles.count}>{rows.length}</span>
+      </h2>
+      <ul className={styles.list}>
+        {rows.map((row) => {
+          const person = resolveSubjectPatient(row.kind === "lost" ? row.movement : row.referral, lookup);
+          const place = placeOf(row);
+          return (
+            <li key={row.id} className={styles.row} data-testid={`waiting-stays-${row.id}`}>
+              <div className={styles.who}>
+                <span className={styles.name}>
+                  {person.formalName} <SameNameTag show={sameNames.has(row.id)} />
+                </span>
+                <span className={styles.sub}>
+                  {[place, `${person.umrn}${patientAgeText(person.patient, dayZero, now)}`].filter(Boolean).join(" · ")}
+                </span>
+              </div>
+              <div className={styles.why}>
+                <span className={styles.reason}>{row.kind === "lost" ? "Lost on the way" : "Every ward declined"}</span>
+                <span className={styles.sub}>
+                  {row.kind === "lost"
+                    ? `left ${place ?? "the ED"}`
+                    : row.minutesInEd === undefined
+                      ? `${splitDuration(Math.max(0, now - row.referral.raisedAt))} since referral`
+                      : `${splitDuration(row.minutesInEd)} in ED`}
+                </span>
+              </div>
+              {row.kind === "lost" ? (
+                <FoundStep movementId={row.id} who={person.formalName} />
+              ) : (
+                <Link className={styles.link} href={referralBoardHref(row.id)}>
+                  Open referral<span className="sr-only"> for {person.formalName}</span>
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function placeOf(row: StillListedRow): string | undefined {
+  if (row.kind === "lost") return originCode(row.movement);
+  const ed = allEmergencyDepartments().find((candidate) => candidate.siteCode === row.referral.originSiteCode);
+  return ed ? edShortName(ed) : undefined;
+}
+
+/** The one way a lost person leaves the card: where they are now, chosen from a list. */
+function FoundStep({ movementId, who }: { movementId: string; who: string }) {
+  const raise = useWardRaise(useRouteRole());
+  const gate = useRoleGate()("RECORD_FOUND_AFTER_TRANSPORT", movementId);
+  const [place, setPlace] = useState<FoundPlace | "">("");
+  const [failed, setFailed] = useState(false);
+  if (!gate.allowed) return null;
+  const save = async () => {
+    if (place === "") return;
+    setFailed(false);
+    try {
+      const outcome = await raise("RECORD_FOUND_AFTER_TRANSPORT", { movementId, place });
+      setFailed(outcome !== undefined && outcome.status !== "accepted");
+    } catch {
+      setFailed(true);
+    }
+  };
+  return (
+    <div className={styles.found}>
+      <Select
+        aria-label={`Where ${who} is now`}
+        value={place}
+        onChange={(event) => setPlace(event.target.value as FoundPlace | "")}
+        data-testid={`waiting-found-place-${movementId}`}
+      >
+        <option value="">Where are they now?</option>
+        {FOUND_PLACES.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </Select>
+      <Button
+        variant="sec"
+        size="sm"
+        disabledReason={place === "" ? "Choose where they are first" : undefined}
+        onClick={() => void save()}
+        data-testid={`waiting-found-save-${movementId}`}
+      >
+        Record as found
+      </Button>
+      {failed ? <p role="alert">Not recorded. Check the list and try again.</p> : null}
+    </div>
+  );
+}

@@ -39,6 +39,7 @@ import {
   alertGroupOf,
   alertKindOf,
   escalationAppliesTo,
+  isFormEndingRow,
   legalTypedEnd,
   minutesText,
   raisedAt,
@@ -234,7 +235,8 @@ export function AlertDetail({
     }
     track.push({ at: booking.expectedArrivalAt, label: "Expected", shape: "act" });
   } else if (kind === "legal") {
-    if (item.dueAt !== undefined) track.push({ at: item.dueAt, label: "Form due", shape: "act" });
+    if (item.dueAt !== undefined)
+      track.push({ at: item.dueAt, label: "Typed end time", shape: isFormEndingRow(item.id) ? "wait" : "act" });
   } else if (kind === "target" || kind === "running") {
     const reading = movement ? decisionTargetReading(movement, now, configuration) : undefined;
     if (reading) {

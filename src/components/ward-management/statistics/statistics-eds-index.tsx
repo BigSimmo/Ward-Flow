@@ -2,11 +2,7 @@
 
 import { BROWSE_ROWS, LeadsBrowse, useBrowseEmbedded } from "./statistics-browse-slot";
 import { openEdJourneys } from "@/components/ward-management/ward-shared-figures";
-import {
-  acceptedInEdAt,
-  acceptedNotPulledInEd,
-  acceptedReferralsAwaitingPull,
-} from "@/components/ward-management/ward-accepted-awaiting-pull";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
 
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -41,7 +37,6 @@ import { useExecutiveStatistics, useExecutiveStatisticsControl } from "./executi
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import {
   Foot,
-  Glyph,
   Grid,
   redesignStyles as redesign,
   Z,
@@ -201,8 +196,7 @@ function OperationalEdsIndex() {
   const departments = useMemo(
     () =>
       allEmergencyDepartments().map((department) => {
-        const figures = edStatisticsFigures(movements, department.id, now);
-        const accepted = acceptedInEdAt(acceptedNotPulledInEd(acceptedPulls), department.siteCode);
+        const figures = edStatisticsFigures(movements, department.id, now, acceptedPulls);
         const waits = figures.waitingMovements.map((entry) => entry.waitMinutes);
         return {
           id: department.id,
@@ -210,7 +204,8 @@ function OperationalEdsIndex() {
           code: department.siteCode,
           service: siteByCode(department.siteCode)?.service,
           entries: figures.waitingMovements,
-          waiting: figures.onTheList + accepted,
+          waiting: figures.onTheList,
+          acceptedNotPulled: figures.acceptedNotPulled,
           unplaced: figures.unplaced,
           over24: figures.over24h,
           over48: figures.over48h,
@@ -225,7 +220,13 @@ function OperationalEdsIndex() {
   type Row = (typeof departments)[number];
   const swarmRows = [...departments]
     .sort((a, b) => b.waiting - a.waiting || (b.longest ?? 0) - (a.longest ?? 0) || a.name.localeCompare(b.name))
-    .map((row) => ({ id: row.id, name: row.name, href: edStatisticsHref(row.id), entries: row.entries }));
+    .map((row) => ({
+      id: row.id,
+      name: row.name,
+      href: edStatisticsHref(row.id),
+      entries: row.entries,
+      acceptedNotPulled: row.acceptedNotPulled,
+    }));
 
   const total = (pick: (row: Row) => number) => departments.reduce((sum, row) => sum + pick(row), 0);
   const waiting = total((row) => row.waiting);
@@ -287,6 +288,8 @@ function OperationalEdsIndex() {
               ? swarmRows
               : swarmRows.map((row) => ({
                   ...row,
+                  // Accepted with no bed pulled: neither "No ward yet" nor a recorded long wait.
+                  acceptedNotPulled: 0,
                   // The same tests `edStatisticsFigures` counts with: no ward accepted, or waiting past the long-wait line.
                   entries: row.entries.filter((entry) =>
                     show === "unplaced"
@@ -330,10 +333,6 @@ function EdsIndexView({
   const section = statisticsSectionById("units");
   if (!section) throw new Error("Statistics units section is missing.");
   const shown = (count: StatisticsCount) => statisticsCountText(count);
-  const positive = (count: StatisticsCount) => {
-    const exact = exactStatisticsCount(count);
-    return exact === null || exact > 0;
-  };
   const { waiting, over24, over48, unplaced, urgent } = totals;
   const stillInEdShown = shown(totals.stillInEd),
     inTransitShown = shown(totals.inTransit);
@@ -411,7 +410,6 @@ function EdsIndexView({
                 id: "over-24",
                 value: shown(over24),
                 label: `over ${LONG_HOURS}h`,
-                tone: positive(over24) ? "warning" : undefined,
               },
               { id: "unplaced", value: shown(unplaced), label: "no ward yet" },
               { id: "urgent", value: shown(urgent), label: "flagged urgent" },
@@ -428,21 +426,12 @@ function EdsIndexView({
               id: "longest",
               value: waitText(longestRow?.longest ?? null),
               label: longestRow ? `longest, ${longestRow.code}` : "longest",
-              tone:
-                longestRow?.longest == null
-                  ? undefined
-                  : longestRow.longest >= VERY_LONG_WAIT_MINUTES
-                    ? "danger"
-                    : longestRow.longest >= LONG_WAIT_MINUTES
-                      ? "warning"
-                      : undefined,
             },
             { id: "median", value: waitText(networkMedian), label: "median" },
             {
               id: "over-24",
               value: shown(over24),
               label: `over ${LONG_HOURS}h`,
-              tone: positive(over24) ? "warning" : undefined,
             },
             { id: "unplaced", value: shown(unplaced), label: "no ward yet" },
           ]}
@@ -607,18 +596,8 @@ function EdsIndexView({
                           </th>
                           <td className={num(exactStatisticsCount(row.waiting) === 0)}>{shown(row.waiting)}</td>
                           <td className={num(exactStatisticsCount(row.unplaced) === 0)}>{shown(row.unplaced)}</td>
-                          <td className={num(exactStatisticsCount(row.over24) === 0)}>
-                            <span className={redesign.gv}>
-                              {positive(row.over24) ? <Glyph tone="warning" /> : null}
-                              {shown(row.over24)}
-                            </span>
-                          </td>
-                          <td className={num(exactStatisticsCount(row.over48) === 0)}>
-                            <span className={redesign.gv}>
-                              {positive(row.over48) ? <Glyph tone="danger" /> : null}
-                              {shown(row.over48)}
-                            </span>
-                          </td>
+                          <td className={num(exactStatisticsCount(row.over24) === 0)}>{shown(row.over24)}</td>
+                          <td className={num(exactStatisticsCount(row.over48) === 0)}>{shown(row.over48)}</td>
                           <td className={num(row.longest === null)}>
                             <Z v={waitCell(row.longest)} />
                           </td>
@@ -669,7 +648,6 @@ function EdsIndexView({
                     id: band.id,
                     label: bandName(position),
                     ...withheldBar(exactStatisticsCount(band.value) ?? 0, shown(band.value)),
-                    flag: position === bands.length - 1 && positive(band.value) ? "warning" : undefined,
                   }))}
                 />
               </div>

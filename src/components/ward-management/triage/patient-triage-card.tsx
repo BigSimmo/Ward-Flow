@@ -7,31 +7,31 @@
  * triage keeps codes only, so this never shows typed text. Synthetic data only.
  */
 import { ClipboardList } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useState } from "react";
 
 import { Icon, InfoTip, buttonClass } from "@/components/wf";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
-import { calendarDateOf, perthCalendarDay, perthClockTime } from "@/components/ward-management/ward-clock";
-import { MONTH_SHORT } from "@/components/ward-management/ward-month-names";
+import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { WARD_TRIAGE_NEW_HREF } from "@/components/ward-management/ward-nav";
+import { triageLegalWords } from "@/components/ward-management/ward-recorded-facts";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 
 import { triageHrefFor } from "@/components/ward-management/triage-href";
-import { LEGAL, REVIEW, TIER_LONG, triagesFor, type TriageSignedRecord } from "./triage-record";
-import { signerName } from "./triage-signer";
+import { REVIEW, TIER_LONG, triagesFor, type TriageSignedRecord } from "./triage-record";
+import { triageSignedLine } from "./triage-signed-line";
 import styles from "./patient-triage-card.module.css";
 
-const MONTHS = MONTH_SHORT;
-const LEGAL_NAME: Readonly<Record<string, string>> = Object.fromEntries(LEGAL);
 const REVIEW_NAME: Readonly<Record<string, string>> = Object.fromEntries(REVIEW);
 
-/** The card's "Signed 07 Nov 10:42 by …" line. A9-29: it names the desk that signed, from the record. */
-export function triageSignedLine(record: TriageSignedRecord, dayZero: Date): string {
-  const moment = calendarDateOf(record.at, dayZero);
-  const day = perthCalendarDay(moment);
-  return `Signed ${String(day.day).padStart(2, "0")} ${MONTHS[day.monthIndex]} ${perthClockTime(moment)} by ${signerName(record.by)}`;
-}
+export { triageSignedLine };
+
+// Q3 (clinical sitting 26 Dec 2026): the signed triage opens to read only. Loaded when opened.
+const SignedTriageSheet = dynamic(
+  withLoadRetry(() => import("./signed-triage-sheet").then((m) => m.SignedTriageSheet)),
+);
 
 /** One signed triage in words: urgency, outcome, legal status as chosen, the review and the flag count. */
 export function triageRecordWords(record: TriageSignedRecord): string[] {
@@ -39,13 +39,25 @@ export function triageRecordWords(record: TriageSignedRecord): string[] {
   return [
     `Urgency ${record.urgency}, ${TIER_LONG[record.urgency].toLowerCase()}`,
     record.outcome,
-    LEGAL_NAME[record.legal] ?? "Legal status not recorded",
+    record.legal === "nyr" ? "Legal status not recorded" : triageLegalWords(record),
     `Review risk by ${(REVIEW_NAME[record.review] ?? "not set").toLowerCase()}`,
     flags ? `${flags} risk ${flags === 1 ? "flag" : "flags"} present` : "No risk flags marked present",
   ];
 }
 
-export function PatientTriageCard({ patientId }: { patientId: string | undefined }) {
+export function PatientTriageCard({
+  patientId,
+  reading,
+  onReadingChange,
+}: {
+  patientId: string | undefined;
+  /** The page opens the signed triage from its Risk line too; without these the card keeps its own state. */
+  reading?: boolean;
+  onReadingChange?: (open: boolean) => void;
+}) {
+  const [ownReading, setOwnReading] = useState(false);
+  const readOpen = reading ?? ownReading;
+  const setReadOpen = onReadingChange ?? setOwnReading;
   const { triages, dayZero } = useWardFlowSelect("triages", "dayZero");
   const canOpen = useCanOpenHref();
   const gate = useRoleGate({ patientId })("RECORD_TRIAGE_SIGNED");
@@ -84,11 +96,20 @@ export function PatientTriageCard({ patientId }: { patientId: string | undefined
                 <li key={line}>{line}</li>
               ))}
             </ul>
+            <button
+              type="button"
+              className={styles.read}
+              onClick={() => setReadOpen(true)}
+              data-testid="patient-triage-read"
+            >
+              Open triage
+            </button>
           </>
         ) : (
           // V3-22 (13 Dec 2026 audit): the short fact on the card; how the form opens is in the ⓘ.
           <p className={styles.quiet}>
-            No triage yet{" "}
+            {/* R2-13-13 (Q2, 26 Dec 2026): the referral's tick is the sender's word; this is about this app. */}
+            No triage form saved here{" "}
             <InfoTip about="the triage form">Triage opens a blank form, with nothing pre-selected.</InfoTip>
           </p>
         )}
@@ -102,6 +123,9 @@ export function PatientTriageCard({ patientId }: { patientId: string | undefined
           {/* A9-20(b): once a triage is signed, the action says it starts another one. */}
           {latest ? "Start another triage" : "Triage"}
         </Link>
+      ) : null}
+      {latest && readOpen ? (
+        <SignedTriageSheet record={latest} dayZero={dayZero} onClose={() => setReadOpen(false)} />
       ) : null}
     </section>
   );

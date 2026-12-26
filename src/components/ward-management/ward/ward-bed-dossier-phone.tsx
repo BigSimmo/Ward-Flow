@@ -1,5 +1,6 @@
 "use client";
 
+import { SeclusionInUseLine } from "../restrictive-practice/seclusion-in-use-line";
 import type { WardCommandDispatch } from "../ward-shared-client";
 
 import React, { type ReactNode, useEffect, useRef } from "react";
@@ -216,6 +217,7 @@ export function PhoneBedSheet({
         <FactTile label="Going out" value={goingOut} tone={bedItem?.pastDate ? "warning" : null} />
         <FactTile label="Observation" value={observationShort} />
       </div>
+      <SeclusionInUseLine card inUse={bedItem?.inUse} now={now} />
       {observationControl}
       <NotLeftNotice bedItem={bedItem} isOccupied={isOccupied} />
       {safetyNote}

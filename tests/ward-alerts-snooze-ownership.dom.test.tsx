@@ -59,7 +59,7 @@ describe("alerts: ownership and snooze", () => {
     openAlertKindGroups(container);
     // A row the engine addressed to someone else, so taking it changes who holds it.
     const row = [...container.querySelectorAll<HTMLElement>("li[data-alert-id]")].find((li) =>
-      li.textContent?.includes("ED mental health team"),
+      li.textContent?.includes("FSH ED"),
     )!;
     expect(row).toBeDefined();
     fireEvent.click(within(row).getByTestId("ward-alerts-open"));

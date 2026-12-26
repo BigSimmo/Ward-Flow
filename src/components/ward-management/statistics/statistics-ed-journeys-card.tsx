@@ -3,11 +3,10 @@
 // The summary's Emergency departments card (D-220: open ED movements, and the waits of people still in ED): every ED as a sortable table, or, for a site bed manager with
 // one ED, that ED's five figures as one row of tiles.
 
-import { Badge, CardBody, StatusGlyph, cx, durMinutes, tableClasses } from "@/components/wf";
+import { Badge, CardBody, cx, durMinutes, tableClasses } from "@/components/wf";
 import { useCanOpenHref } from "../shell/ward-access";
 import {
   Foot,
-  Glyph,
   MoreLink,
   Name,
   StatCardR,
@@ -15,10 +14,8 @@ import {
   redesignStyles as redesign,
 } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
 import { STATISTICS_EDS_HREF } from "./statistics-sections";
-import { ED_ELEVATED_PRESSURE_WAIT_MINUTES, ED_SEVERE_PRESSURE_WAIT_MINUTES } from "../ward-operational-defaults";
 import type { SummaryEd } from "./statistics-network-cards";
 import { exactStatisticsCount, statisticsCountText, type StatisticsCount } from "./statistics-small-numbers";
-import { hoursLabel } from "./statistics-bands";
 import { SortTh, waitText, type EdSortKey } from "./statistics-screen-parts";
 import styles from "./statistics-v6.module.css";
 
@@ -57,20 +54,15 @@ export function StatisticsEdJourneysCard({
   // Bed manager: one ED, its own site's. Its five figures read as one row of tiles (the family's
   // card figures), not a one-row table with a chip repeating the row and a sentence about a rail
   // this desk does not have.
+  // A wait is never coloured (clinical sitting 26 Dec 2026, Q15): the figures are plain, longest first.
   const only = siteName !== undefined && filteredAndSortedEds.length === 1 ? filteredAndSortedEds[0]! : null;
   if (only) {
-    const mark =
-      only.longest !== null && only.longest >= ED_SEVERE_PRESSURE_WAIT_MINUTES ? (
-        <StatusGlyph tone="danger" size={9} />
-      ) : only.longest !== null && only.longest >= ED_ELEVATED_PRESSURE_WAIT_MINUTES ? (
-        <StatusGlyph tone="warning" size={9} />
-      ) : null;
     const figures = [
-      { id: "waiting", label: "Open ED movements", value: small(only.waiting), mark: null },
-      { id: "longest", label: "Longest", value: waitText(only.longest), mark },
-      { id: "median", label: "Median", value: waitText(only.median), mark: null },
-      { id: "over8", label: "8h+", value: small(only.over8), mark: null },
-      { id: "over24", label: "24h+", value: small(only.over24), mark: null },
+      { id: "waiting", label: "Open ED movements", value: small(only.waiting) },
+      { id: "longest", label: "Longest", value: waitText(only.longest) },
+      { id: "median", label: "Median", value: waitText(only.median) },
+      { id: "over8", label: "8h+", value: small(only.over8) },
+      { id: "over24", label: "24h+", value: small(only.over24) },
     ];
     return (
       <StatCardR id="eds" title="Emergency departments" data-testid="ward-statistics-emergency-departments">
@@ -79,12 +71,7 @@ export function StatisticsEdJourneysCard({
             {figures.map((figure) => (
               <div key={figure.id} className={styles.tile}>
                 <dt className={styles.tileLabel}>{figure.label}</dt>
-                <dd className={styles.tileValue}>
-                  <span className={styles.flagged}>
-                    {figure.mark}
-                    {figure.value}
-                  </span>
-                </dd>
+                <dd className={styles.tileValue}>{figure.value}</dd>
               </div>
             ))}
           </dl>
@@ -92,12 +79,6 @@ export function StatisticsEdJourneysCard({
       </StatCardR>
     );
   }
-  const mark = (minutes: number | null) =>
-    minutes !== null && minutes >= ED_SEVERE_PRESSURE_WAIT_MINUTES ? (
-      <Glyph tone="danger" />
-    ) : minutes !== null && minutes >= ED_ELEVATED_PRESSURE_WAIT_MINUTES ? (
-      <Glyph tone="warning" />
-    ) : null;
   const zero = (count: StatisticsCount) => (exactStatisticsCount(count) === 0 ? 0 : small(count));
   return (
     <StatCardR
@@ -107,18 +88,7 @@ export function StatisticsEdJourneysCard({
       data-testid="ward-statistics-emergency-departments"
       aside={
         longestEd && longestEd.longest !== null ? (
-          <Badge
-            size="sm"
-            tone={
-              longestEd.longest >= ED_SEVERE_PRESSURE_WAIT_MINUTES
-                ? "danger"
-                : longestEd.longest >= ED_ELEVATED_PRESSURE_WAIT_MINUTES
-                  ? "warning"
-                  : undefined
-            }
-          >
-            {`${durMinutes(Math.round(longestEd.longest))} longest, ${longestEd.site}`}
-          </Badge>
+          <Badge size="sm">{`${durMinutes(Math.round(longestEd.longest))} longest, ${longestEd.site}`}</Badge>
         ) : undefined
       }
       foot={
@@ -127,7 +97,7 @@ export function StatisticsEdJourneysCard({
         <Foot
           link={canOpen(STATISTICS_EDS_HREF) ? <MoreLink href={STATISTICS_EDS_HREF}>Open EDs</MoreLink> : undefined}
         >
-          <span id="edFilterCount">{`Marked from ${hoursLabel(ED_ELEVATED_PRESSURE_WAIT_MINUTES)} and ${hoursLabel(ED_SEVERE_PRESSURE_WAIT_MINUTES)}. Counts every open movement, including people whose bed is already given, so it can be higher than Waiting.`}</span>
+          <span id="edFilterCount">{`Counts every open movement, including people whose bed is already given, so it can be higher than Waiting.`}</span>
         </Foot>
       }
     >
@@ -166,10 +136,7 @@ export function StatisticsEdJourneysCard({
                   <Z v={zero(d.waiting)} />
                 </td>
                 <td className={cx(redesign.r, tableClasses.num)}>
-                  <span className={redesign.gv}>
-                    {mark(d.longest)}
-                    <Z v={waitCell(d.longest)} />
-                  </span>
+                  <Z v={waitCell(d.longest)} />
                 </td>
                 <td className={cx(redesign.r, tableClasses.num)}>
                   <Z v={zero(d.over8)} />

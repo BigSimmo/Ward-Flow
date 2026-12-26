@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
+import { chooseFirstArrivalBed } from "./helpers/ward-arrival-bed";
 
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: { children: ReactNode; href: string }) => (
@@ -27,10 +28,11 @@ function renderWard() {
 }
 
 describe("Confirm arrival checks who has arrived first (walk-through WT-11)", () => {
-  it("asks with the person's name and UMRN before recording the arrival", () => {
+  it("asks with the person's name and UMRN before recording the arrival", async () => {
     renderWard();
     fireEvent.click(screen.getByTestId("ward-confirm-arrival-WF-014"));
-    const check = screen.getByTestId("ward-arrival-identity");
+    const bed = await chooseFirstArrivalBed();
+    const check = await screen.findByTestId("ward-arrival-identity");
     // Audit four #45: one question, "Check in at the ward?", with the ward named under it.
     expect(check).toHaveTextContent(/Check the wristband matches before you record the arrival at \S/u);
     // R-MOVE-10 (Josh, 14 Nov 2026): three identifiers in one name order, and
@@ -44,6 +46,7 @@ describe("Confirm arrival checks who has arrived first (walk-through WT-11)", ()
     expect(value("UMRN")).toMatch(/^UM\d+$/u);
     expect(value("Date of birth")).toMatch(/^\d{2}\/\d{2}\/\d{4} · \d+ y$/u);
     expect(value("Coming from")).not.toBe("");
+    expect(value("Bed")).toBe(`Bed ${bed}`);
     expect(facts.textContent).not.toMatch(/not recorded/iu);
     // Nothing is recorded until the check is confirmed.
     expect(screen.getByTestId("ward-confirm-arrival-WF-014")).toBeInTheDocument();
@@ -51,10 +54,13 @@ describe("Confirm arrival checks who has arrived first (walk-through WT-11)", ()
     expect(screen.queryByTestId("ward-confirm-arrival-WF-014")).not.toBeInTheDocument();
   });
 
-  it("records nothing when the check is cancelled", () => {
+  it("records nothing when the check is cancelled", async () => {
     renderWard();
     fireEvent.click(screen.getByTestId("ward-confirm-arrival-WF-014"));
-    fireEvent.click(within(screen.getByTestId("ward-arrival-identity")).getByRole("button", { name: "Not yet" }));
+    await chooseFirstArrivalBed();
+    fireEvent.click(
+      within(await screen.findByTestId("ward-arrival-identity")).getByRole("button", { name: "Not yet" }),
+    );
     expect(screen.queryByTestId("ward-arrival-identity")).not.toBeInTheDocument();
     expect(screen.getByTestId("ward-confirm-arrival-WF-014")).toBeInTheDocument();
   });

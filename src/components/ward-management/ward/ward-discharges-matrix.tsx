@@ -4,15 +4,12 @@ import React, { useState, useTransition } from "react";
 import Link from "next/link";
 import styles from "./ward-discharges-matrix.module.css";
 import type { Unit, BedRelease, LeaveBed } from "@/components/ward-management/ward-model";
+import { leaveStateWords } from "@/components/ward-management/ward-model-leave";
 import { bedReleaseStateLabels, BED_RELEASE_BLOCKED_LABEL } from "@/components/ward-management/ward-derivations";
 import { HELD_UP_BY_TOMORROW_LABEL } from "@/components/ward-management/ward-held-up";
 import { handoverScopeValue } from "@/components/ward-management/handover/handover-page";
-import {
-  formatInstant,
-  formatInstantWithDay,
-  splitDuration,
-  type Instant,
-} from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
+import { morningDischargeCounts } from "./ward-morning-discharges";
 import { SuburbTeamPanel } from "./suburb-team-panel";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { onRowTap } from "@/components/ward-management/row-tap-guard";
@@ -44,14 +41,16 @@ export function WardDischargesMatrix({
   // offered Ended, which saved nothing (DESIGN-SYSTEM.md, Actions; F-54).
   const mayEndLeave = useRoleGate()("END_LEAVE_BED").allowed;
 
+  const morning = morningDischargeCounts(releasesCountedToday, now);
+
   return (
     <div className={styles.dischargesWrap}>
       {/* Header */}
       <div className={styles.panelHead}>
         <div className={styles.headingGroup}>
-          {/* A9-30 (F-27, 13 Nov 2026): a plain title, and the counts below say "today", because they
-              count today's discharges (`releasesCountedToday`) while Ward flow counts every date. */}
-          <h2 className={styles.title}>Discharges today</h2>
+          {/* A9-30 (F-27, 13 Nov 2026): a plain title, and the counts below say "by tomorrow", because
+              they stop there (`releasesCountedToday`) while Ward flow counts every date. */}
+          <h2 className={styles.title}>Discharges by tomorrow</h2>
         </div>
       </div>
 
@@ -63,7 +62,7 @@ export function WardDischargesMatrix({
           data-active={subTab === "all"}
           onClick={() => startTransition(() => setSubTab("all"))}
         >
-          All today ({releasesCountedToday.length + unitLeaveBeds.length})
+          All ({releasesCountedToday.length + unitLeaveBeds.length})
         </button>
         <button
           type="button"
@@ -71,7 +70,7 @@ export function WardDischargesMatrix({
           data-active={subTab === "scheduled"}
           onClick={() => startTransition(() => setSubTab("scheduled"))}
         >
-          Planned today ({releasesCountedToday.length})
+          Due by tomorrow ({releasesCountedToday.length})
         </button>
         <button
           type="button"
@@ -102,9 +101,12 @@ export function WardDischargesMatrix({
       {/* Scheduled Departures Stream */}
       {(subTab === "all" || subTab === "scheduled") && (
         <div className={styles.dischargeStream}>
-          <div className={styles.streamHeading}>Planned today ({releasesCountedToday.length})</div>
+          {/* Sitting 26 Dec 2026, Q20: "today" is due today only, so the list names each part. */}
+          <div className={styles.streamHeading}>
+            Due by tomorrow: {morning.dueToday} due today, {morning.overdue} overdue, {morning.dueTomorrow} due tomorrow
+          </div>
           {releasesCountedToday.length === 0 ? (
-            <p className={styles.placeholder}>None planned today.</p>
+            <p className={styles.placeholder}>None due by tomorrow.</p>
           ) : (
             releasesCountedToday.map((release) => (
               <div
@@ -118,7 +120,7 @@ export function WardDischargesMatrix({
                     <span data-testid={`ward-today-release-state-${release.id}`} className={styles.releaseStateLabel}>
                       {bedReleaseStateLabels[release.state]}
                     </span>
-                    <span className={styles.metaMuted}>Expected {formatInstant(release.expectedAt)}</span>
+                    <span className={styles.metaMuted}>Expected {formatInstantWithDay(release.expectedAt, now)}</span>
                   </div>
                   <div className={styles.dischargeMetaRow}>
                     <span>
@@ -167,11 +169,13 @@ export function WardDischargesMatrix({
               >
                 <div className={styles.dischargeLeft}>
                   <div className={styles.dischargePatientTitle}>
-                    <span>{leaveBed.absentWithoutLeave ? "Absent without leave" : "Bed on leave"}</span>
+                    <span>
+                      {leaveStateWords(leaveBed, now) === "On leave" ? "Bed on leave" : leaveStateWords(leaveBed, now)}
+                    </span>
                     <span className={styles.metaMuted}>
                       {leaveBed.absentWithoutLeave
                         ? `Absent since ${formatInstantWithDay(leaveBed.absentWithoutLeave.since, now)}`
-                        : `Expected return ${formatInstantWithDay(leaveBed.expectedReturn, now)}`}
+                        : `${leaveBed.returnTimeNotKnown ? "Return time not known. Check by" : "Expected return"} ${formatInstantWithDay(leaveBed.expectedReturn, now)}`}
                     </span>
                   </div>
                   <div className={styles.dischargeMetaRow}>
@@ -220,7 +224,7 @@ export function WardDischargesMatrix({
                   <div className={styles.dischargePatientTitle}>
                     <span className={styles.blockedLabel}>{BED_RELEASE_BLOCKED_LABEL}</span>
                     <span>&middot; {bedReleaseStateLabels[release.state]}</span>
-                    <span className={styles.metaMuted}>Expected {formatInstant(release.expectedAt)}</span>
+                    <span className={styles.metaMuted}>Expected {formatInstantWithDay(release.expectedAt, now)}</span>
                   </div>
                   <div className={styles.dischargeMetaRow}>
                     <span>

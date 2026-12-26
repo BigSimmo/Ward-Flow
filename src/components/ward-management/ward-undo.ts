@@ -134,6 +134,8 @@ export const UNDO_STEP_ACTIONS = {
     "SET_DISCHARGE_BARRIER",
     "UPDATE_EXPECTED_DISCHARGE",
     "RECORD_RESTRICTIVE_PRACTICE_START",
+    // Clinical sitting 26 Dec 2026, Q8: a wrong end comes back for five minutes, filed per episode.
+    "RECORD_RESTRICTIVE_PRACTICE_END",
     // Item 93 (18 Dec 2026, D-421 pattern): the weekend discharge "Reviewed" tick and a long stay's
     // "Escalated to" come back from their toast too, each filed against its own stay.
     "MARK_WEEKEND_DISCHARGE_REVIEWED",
@@ -178,6 +180,8 @@ export const STAY_STEP_KIND: Readonly<Record<string, string>> = {
   MARK_WEEKEND_DISCHARGE_REVIEWED: "weekend-review",
   MARK_STAY_ESCALATED: "stay-escalation",
 };
+/** The end of a seclusion or restraint under `UNDO_BED_STEP`, filed by episode and not by stay. */
+export const SECLUSION_END_STEP = "seclusion-end";
 const STAY_STEP_KINDS: readonly string[] = [...new Set(Object.values(STAY_STEP_KIND))];
 /** Steps filed against the patient record they change; see `stepUndoSubjectId` (archived D-14 allowlisted). */
 export const PATIENT_RECORD_UNDO_TYPES: ReadonlySet<string> = new Set([
@@ -202,12 +206,20 @@ export function undoStepSubjectId(event: object): string {
     bedNumber?: unknown;
     plannedAdmissionId?: unknown;
     releaseId?: unknown;
+    episodeId?: unknown;
   };
   // Tier 1 item 6 (4 Nov 2026): these steps are filed against the bed, leave record or booking they
   // change, so each one's Undo takes back only its own subject. Patient record steps are filed in
   // `stepUndoSubjectId` (ward-flow-subject-id.ts), the archived D-14 allowlisted file that reads the link.
   const type = typeof fields.type === "string" ? fields.type : "";
   const stayStep = (fields as { stayStep?: unknown }).stayStep;
+  // One stay can hold a seclusion and a restraint at once, so an end is filed by its episode.
+  if (
+    (type === "RECORD_RESTRICTIVE_PRACTICE_END" || (type === "UNDO_BED_STEP" && stayStep === SECLUSION_END_STEP)) &&
+    typeof fields.episodeId === "string" &&
+    fields.episodeId.length > 0
+  )
+    return `${SECLUSION_END_STEP}:${fields.episodeId}`;
   const stayKind =
     STAY_STEP_KIND[type] ?? (type === "UNDO_BED_STEP" && typeof stayStep === "string" ? stayStep : undefined);
   if (stayKind && STAY_STEP_KINDS.includes(stayKind) && typeof fields.admissionId === "string" && fields.admissionId)

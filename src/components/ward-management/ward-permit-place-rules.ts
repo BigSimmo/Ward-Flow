@@ -238,7 +238,12 @@ export const PLACE_RULES: readonly PlaceRule[] = [
     // The sender's own tools, for the desk that sent the referral only: a ward's or team's scope also
     // takes in referrals sent to it (role access plan v2, D-80).
     id: "referral-sender-tools",
-    types: ["ADD_REFERRAL_CORRECTION", "RECORD_REFERRER_WITHDRAWAL", "MARK_REFERRAL_INFORMATION_MET"],
+    types: [
+      "ADD_REFERRAL_CORRECTION",
+      "RECORD_REFERRER_WITHDRAWAL",
+      "MARK_REFERRAL_INFORMATION_MET",
+      "RAISE_REFERRAL_URGENCY",
+    ],
     check: ({ access, command, places, state }) => {
       const referral = state.referrals.find((candidate) => candidate.id === command.referralId);
       return referral && !referralSentByDesk(referral, access, places) ? OUTSIDE_PLACE : null;

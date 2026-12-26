@@ -9,11 +9,14 @@ import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { Maximize2, Minimize } from "lucide-react";
 import { FolderTabs, PhoneFilterFold, PhoneListRow, Segmented, StatusGlyph, folderTabClasses } from "@/components/wf";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
+import { edJourneyState, edJourneyWords } from "./ed-bed-search-step";
 import { EdBoardChips } from "./ed-board-chips";
 import { edMyListCount } from "./ed-lists-desktop";
 import { edRowReferralStatus } from "./ed-referral-status";
 import type { EdScreenContext } from "./ed-screen-context";
-import { edWaitTone } from "./ed-screen-model";
+import { SameNameTag } from "./ed-standing-groups";
+import { moveLateWords } from "@/components/ward-management/ward-wait-colour";
+import { stillInEdAfterClosure } from "@/components/ward-management/ward-still-listed";
 import { typedClock } from "@/components/ward-management/ward-legal-time-as-typed";
 import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import { currentLegalPosition, legalEndMissing } from "@/components/ward-management/ward-legal-form-progression";
@@ -133,15 +136,20 @@ export function renderEdBoardPhoneRow(
   // At or over, never strictly over: the one ED long-wait rule (ward-pressure.ts, ops-16, 13 Oct
   // 2026) is red "once the longest wait reaches the ED access target".
   const phoneOverTarget = minutesInDepartment !== undefined && minutesInDepartment >= accessTarget;
-  const phoneWaitTone = edWaitTone(movement.urgency, minutesInDepartment, accessTarget);
-  const phoneNextLabel =
-    movement.edOutcome !== undefined && !movement.leftDepartmentAt
-      ? "Left the department"
-      : movement.closure
-        ? "Withdrawn"
-        : pullExpired
-          ? "Pull expired"
-          : nextAction?.label;
+  // Q15 and DA-067: the wait itself is plain; amber stands only beside words saying what is late.
+  const moveLate = moveLateWords(movement, now);
+  const journey = edJourneyState(movement, row.openWardReferral !== undefined);
+  const phoneNextLabel = stillInEdAfterClosure(movement)
+    ? "Close"
+    : row.standing === "left"
+      ? "On the way"
+      : movement.edOutcome !== undefined && !movement.leftDepartmentAt
+        ? "Left the department"
+        : movement.closure
+          ? "Withdrawn"
+          : pullExpired
+            ? "Pull expired"
+            : [nextAction?.label, row.readyAction?.label].filter(Boolean).join(" · ") || undefined;
   // R-LEGAL-3: inside the first warning window (the desktop row's own rule) the form's typed end
   // leads the row's second line, so it needs no tap.
   const formEndDueAt = currentLegalPosition(movement).dueAt;
@@ -154,6 +162,7 @@ export function renderEdBoardPhoneRow(
     // the second line says where the referral stands, the same words as the board.
     formEndLine,
     edRowReferralStatus(row, ctx).phone,
+    journey === "not_asked" ? edJourneyWords(journey) : undefined,
     ...(isPhone
       ? []
       : [
@@ -178,7 +187,7 @@ export function renderEdBoardPhoneRow(
         // now too, as on Forms and Delays (D-210 ruling 3).
         // Live ED review (20 Dec 2026): a pull past its limit with no transport booked is act now too.
         data-no-end={legalEndMissing(movement) ? "true" : undefined}
-        actNow={phoneOverTarget || formExpiryTone === "danger" || pullExpired}
+        actNow={formExpiryTone === "danger" || (pullExpired && !movement.closure)}
         leading={
           <span
             className={styles.phoneTier}
@@ -194,14 +203,29 @@ export function renderEdBoardPhoneRow(
         name={
           <>
             <span>{patientInfo.formalName}</span>
-            <span className={styles.phoneUmrn}> · {patientInfo.umrn}</span>
+            {/* DA-055: the hospital number on its own line, with the same-name tag beside it. */}
+            <span className={styles.phoneUmrnLine}>
+              <span className={styles.phoneUmrn}>{patientInfo.umrn}</span>
+              <SameNameTag show={ctx.sameNames.has(movement.id)} testId={`ward-ed-same-name-${movement.id}`} />
+            </span>
           </>
         }
         meta={
+          // DA-067: "Move late" leads the line under the time, with its amber mark.
           // P-251: a current form with no end time typed says so on the row, before it is opened.
-          legalEndMissing(movement) ? (
+          legalEndMissing(movement) || moveLate ? (
             <>
-              <NoEndTimeRecorded /> {isPhone ? `${legalFormNowWords(movement)} · ` : null}
+              {moveLate ? (
+                <span data-testid={`ward-ed-move-late-${movement.id}`}>
+                  <StatusGlyph tone="warning" size={8} /> {moveLate}
+                  {" · "}
+                </span>
+              ) : null}
+              {legalEndMissing(movement) ? (
+                <>
+                  <NoEndTimeRecorded /> {isPhone ? `${legalFormNowWords(movement)} · ` : null}
+                </>
+              ) : null}
               {metaWords}
             </>
           ) : (
@@ -210,7 +234,6 @@ export function renderEdBoardPhoneRow(
         }
         value={
           <>
-            {phoneWaitTone ? <StatusGlyph tone={phoneWaitTone} size={8} /> : null}{" "}
             {minutesInDepartment === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutesInDepartment)}
             {phoneOverTarget ? <span className="sr-only"> · at or over the access target</span> : null}
           </>

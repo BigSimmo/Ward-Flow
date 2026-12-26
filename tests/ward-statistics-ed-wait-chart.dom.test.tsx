@@ -123,18 +123,19 @@ describe("the elapsed-wait chart and its named longest waits", () => {
     expect(longest).not.toContain("3000");
   });
 
-  it("draws one dot per waiting person, toned by threshold, and never one for the distractor", () => {
+  // Clinical sitting 26 Dec 2026, Q15: a wait is never coloured, however long.
+  it("draws one plain dot per waiting person, and never one for the distractor", () => {
     renderEd([under, past24, past48, distractor]);
 
     const chart = screen.getByTestId("ward-stat-ed-wait-chart");
     expect(within(chart).getByTestId("ward-stat-ed-wait-dot-WF-under").getAttribute("data-tone")).toBeNull();
-    expect(within(chart).getByTestId("ward-stat-ed-wait-dot-WF-past24").getAttribute("data-tone")).toBe("warning");
-    expect(within(chart).getByTestId("ward-stat-ed-wait-dot-WF-past48").getAttribute("data-tone")).toBe("danger");
+    expect(within(chart).getByTestId("ward-stat-ed-wait-dot-WF-past24").getAttribute("data-tone")).toBeNull();
+    expect(within(chart).getByTestId("ward-stat-ed-wait-dot-WF-past48").getAttribute("data-tone")).toBeNull();
     expect(within(chart).queryByTestId("ward-stat-ed-wait-dot-WF-distractor")).toBeNull();
 
-    // Both threshold lines are drawn regardless of how long anyone has actually waited.
-    expect(within(chart).getByTestId("ward-stat-ed-wait-threshold-24h")).toBeTruthy();
-    expect(within(chart).getByTestId("ward-stat-ed-wait-threshold-48h")).toBeTruthy();
+    // The 24h tick is named regardless of how long anyone has actually waited, and no colour key is left.
+    expect(within(chart).getByTestId("ward-stat-ed-wait-threshold-24h")).toHaveTextContent("Tick at 24h");
+    expect(chart.querySelector('svg[class*="danger"], svg[class*="warning"]')).toBeNull();
   });
 
   it("names every waiting person in a table, longest first, with duration read through splitDuration", () => {
@@ -147,9 +148,8 @@ describe("the elapsed-wait chart and its named longest waits", () => {
 
     expect(within(table).queryByTestId("ward-stat-ed-wait-row-WF-distractor")).toBeNull();
 
-    expect(rowUnder.getAttribute("data-level")).toBeNull();
-    expect(rowPast24.getAttribute("data-level")).toBe("stalled");
-    expect(rowPast48.getAttribute("data-level")).toBe("urgent");
+    // Clinical sitting 26 Dec 2026, Q15: a wait is never coloured, however long.
+    for (const row of [rowUnder, rowPast24, rowPast48]) expect(row.getAttribute("data-level")).toBeNull();
 
     expect(rowUnder.textContent).toContain("30 min");
     expect(rowPast24.textContent).toContain("1 d 1 h");

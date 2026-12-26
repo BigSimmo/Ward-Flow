@@ -8,6 +8,7 @@ import type { Movement } from "@/components/ward-management/ward-model";
 import type { CommunitySentReferral } from "@/components/ward-management/ward-referral-visibility";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { journeyIsMine, SentJourneyChanges } from "./sent-journey-changes";
+import { WaitingUrgencyRaise } from "./waiting-urgency-raise";
 
 /**
  * D-80: the community team's urgency and legal status controls on its Sent list. The row it sits on
@@ -29,7 +30,7 @@ export function SentReferralJourneyChanges({
   patientWho,
   wrap = (controls) => controls,
 }: {
-  referral: Pick<CommunitySentReferral, "id" | "sendingTeamName">;
+  referral: Pick<CommunitySentReferral, "id" | "sendingTeamName" | "urgency" | "firstUrgency" | "waiting">;
   patientWho: string;
   /** Places the controls (a table row of their own), only when there are controls to place. */
   wrap?: (controls: ReactNode) => ReactNode;
@@ -48,5 +49,8 @@ export function SentReferralJourneyChanges({
   };
   return journeyIsMine({ referrals: [sender], admissions }, movement, routeRole, access, wardPlaceLookup(units))
     ? wrap(<SentJourneyChanges key={movement.id} movement={movement} patientWho={patientWho} />)
-    : null;
+    : // FE-19 (clinical sitting 26 Dec 2026): no journey yet, so the waiting request carries its own control.
+      movement === undefined && referral.waiting && routeRole === "community"
+      ? wrap(<WaitingUrgencyRaise key={referral.id} referral={referral} patientWho={patientWho} />)
+      : null;
 }

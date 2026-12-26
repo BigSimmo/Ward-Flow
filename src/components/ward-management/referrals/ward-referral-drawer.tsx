@@ -129,7 +129,7 @@ function WardReferralDrawerContent(props: WardReferralDrawerContentProps) {
             <span className={styles.draftNoticeText}>
               <strong>Carrying on with your unsent referral</strong>
               <small>
-                {patientRecord ? `${s.currentPatient.name} · ` : ""}
+                {patientRecord ? `${s.currentPatient.name} · ` : s.unidentifiedName ? `${s.unidentifiedName} · ` : ""}
                 {s.draftKeptAt === null
                   ? "Kept in this tab"
                   : `Kept in this tab · ${referralDraftAgeText(s.draftKeptAt, s.draftNowMs)}`}

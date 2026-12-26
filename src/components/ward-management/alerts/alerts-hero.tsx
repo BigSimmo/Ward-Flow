@@ -29,7 +29,7 @@ import type { usePageLive } from "@/components/ward-management/ward-page-live";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 
 import type { getActiveBroadcastAlert } from "./ward-broadcast-model";
-import { minutesText, shownAgeFrom } from "./alerts-model";
+import { minutesText, shownAgeFrom, waitStart } from "./alerts-model";
 import type { QueueEntry } from "./alerts-queue";
 import titles from "@/components/ward-management/page-top-title.module.css";
 import styles from "./alerts.module.css";
@@ -140,7 +140,8 @@ export function AlertsHero({
   now,
   live,
   actCount,
-  waitEntries,
+  waitCount,
+  acceptedCount,
   handleNext,
   openComposer,
   broadcastDisabledReason,
@@ -162,7 +163,9 @@ export function AlertsHero({
   live: ReturnType<typeof usePageLive>;
   /** Act now: the act-now alerts plus accepted referrals with no bed pulled (Q111). */
   actCount: number;
-  waitEntries: QueueEntry[];
+  waitCount: number;
+  /** Accepted, bed not pulled: its own figure, never Act now (clinical sitting 26 Dec 2026, Q16). */
+  acceptedCount: number;
   /** The Yours and Act now filters: each count and whether it is on. Each is absent for a desk without it. */
   filters?: { yours?: TopFilter; act?: TopFilter };
   handleNext: () => void;
@@ -189,7 +192,7 @@ export function AlertsHero({
   // broadcasts, so Broadcast is left out. Nurse in charge: a ward desk never broadcasts either.
   const canBroadcast = deskRole !== "officer" && deskRole !== "ward" && broadcastDisabledReason === undefined;
   const next = nextQueue[0];
-  const nextFrom = next ? shownAgeFrom(next.item, next.raised) : undefined;
+  const nextFrom = next ? shownAgeFrom(next.item, waitStart(next.item, next.raised)) : undefined;
   const flagged = checks?.filter((check) => check.n > 0).length ?? 0;
 
   // #48: Yours moved into the Open filter chips; Broadcast is the only hero chip left.
@@ -278,7 +281,10 @@ export function AlertsHero({
                 // The Act now chip in the Open filter row does the same filter, so the figure is a plain number.
                 testId: "ward-alerts-figure-act",
               },
-              { id: "wait", value: waitEntries.length, label: "waiting", testId: "ward-alerts-figure-wait" },
+              { id: "wait", value: waitCount, label: "waiting", testId: "ward-alerts-figure-wait" },
+              ...(acceptedCount > 0
+                ? [{ id: "accepted", value: acceptedCount, label: "accepted", testId: "ward-alerts-figure-accepted" }]
+                : []),
               // R5 (5 Dec 2026): when the Next alert is the oldest, its age sits beside it already, so the
               // figure only appears when it tells something else (each fact once).
               ...(oldestRaised !== undefined && oldestRaised !== nextFrom
@@ -297,7 +303,7 @@ export function AlertsHero({
         act={wrapAct(
           next ? (
             <HeroAct
-              tone={next.group === "act" ? "danger" : "warning"}
+              tone={next.group === "act" ? "danger" : next.group === "accepted" ? "calm" : "warning"}
               testId="ward-alerts-next"
               title={
                 <>

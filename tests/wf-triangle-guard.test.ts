@@ -32,21 +32,9 @@ type Known = { file: string; kind: Kind; sites: readonly string[]; reason: strin
 const KNOWN: readonly Known[] = [
   {
     file: "src/components/ward-management/delays/delays-board-panels.tsx",
-    kind: "wait",
-    sites: ["<Glyph tone={waitTone(row.waited)} />"],
-    reason: "Waiting panel clock marks a wait over 24 hours with the triangle",
-  },
-  {
-    file: "src/components/ward-management/delays/delays-board-panels.tsx",
     kind: "raw",
     sites: ["Icon: TriangleAlert"],
     reason: "Waiting register: the Attention tab carries a TriangleAlert icon on its count",
-  },
-  {
-    file: "src/components/ward-management/delays/delays-board.tsx",
-    kind: "wait",
-    sites: ["<Glyph tone={waitTone(row.waited)} />", "tone: waitTone(row.waited),"],
-    reason: "Waiting rows (table and portrait) mark every wait over 24 hours with the triangle",
   },
   {
     file: "src/components/ward-management/restrictive-practice/seclusion-forms-view.tsx",

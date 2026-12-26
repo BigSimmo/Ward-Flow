@@ -46,11 +46,11 @@ export type EdRow = {
   trend: number[];
 };
 
-export const CLOCK_TONE = { past: "danger", severe: "warning", in: "neutral" } as const;
-
-export function rowClock(row: EdRow): WaitClock {
-  return row.pastTarget > 0 ? "past" : row.severe > 0 ? "severe" : "in";
-}
+/**
+ * A person's mark in the lanes and pips. Q15 (26 Dec 2026): a wait has no colour however long it is,
+ * so every mark is the same (`ward-wait-colour.ts`); order and place on the lane say how long.
+ */
+export const PERSON_MARK_TONE = "neutral" as const;
 
 /**
  * Hero highlight chips (v10, five at most). Pressing one keeps the people it names solid in every

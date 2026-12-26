@@ -28,6 +28,7 @@ import { UNDO_WINDOW_MINUTES } from "@/components/ward-management/ward-operation
 import type { BoardBed } from "./ward-bed-board-logic";
 import type { ComingRowUndo } from "./ward-coming-and-going";
 import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
+import { recordedRiskWords } from "@/components/ward-management/ward-recorded-facts";
 import type { PullStepChoice } from "./ward-pull-bed-choice-sheet";
 import { useWardCommandCompletion, wardCommandFailure } from "./use-ward-command-completion";
 
@@ -315,7 +316,8 @@ export function WardPullBedChoice({
     intake === undefined
       ? movement.referralId === undefined
         ? undefined
-        : `Risks: ${riskFlagsWords([], undefined)}`
+        : // Q2 (26 Dec 2026): a referral this ward cannot read is "Not recorded", never "None ticked".
+          `Risks: ${recordedRiskWords(undefined)}`
       : `Risks: ${riskFlagsWords(intake.riskFlags, intake.noKnownRisks)}`;
   return (
     <PullBedChoiceSheet

@@ -23,7 +23,13 @@ import {
   parseTypedDate,
   type ErrorSummaryItem,
 } from "@/components/wf";
-import { formatInstantWithDay, minuteOfDayFromClockText, type Instant } from "@/components/ward-management/ward-clock";
+import {
+  formatInstantWithDay,
+  minuteOfDayFromClockText,
+  perthDayLabel,
+  type Instant,
+} from "@/components/ward-management/ward-clock";
+import { CheckTheDate } from "@/components/ward-management/ward-check-the-date";
 import { movementRefuses3C } from "@/components/ward-management/ward-legal-clock";
 import { afterEndedOrderWarning, earlierEndTimeDroppedNote } from "@/components/ward-management/ward-legal-order-rules";
 import { refusedAfter3E, type After3EReason } from "@/components/ward-management/ward-legal-after-3e";
@@ -52,7 +58,7 @@ import {
 import { onceOnlyExtensionWarning } from "./legal-form-ledger";
 import styles from "./legal-forms.module.css";
 import asWritten from "./legal-forms-add-time.module.css";
-import { typedClock, typedTimeLine } from "./legal-time-as-typed";
+import { typedClock, typedClockParts, typedTimeLine } from "./legal-time-as-typed";
 
 import { useDueSoonThresholds } from "@/components/ward-management/ward-flow-provider";
 const MINUTES_PER_DAY = 1440;
@@ -475,7 +481,8 @@ export function RecordFormSheet({
               setDateOnForm("");
               setTimeClearedNote(true);
             } else setTimeClearedNote(false);
-            onDraft({ ...draft, movement: value });
+            // MR-13 (sitting, 26 Dec 2026): the form type belongs to the paper of the patient before.
+            onDraft({ form: replacing ? "" : draft.form, movement: value });
           }}
         />
         {timeClearedNote ? (
@@ -565,6 +572,12 @@ export function RecordFormSheet({
             </Field>
           ) : null}
         </div>
+        {/* MR-13 (sitting, 26 Dec 2026): the day that will be recorded, before saving. */}
+        {parsedWrittenAt !== null && dayZero && !dateUnread ? (
+          <p className={styles.note} role="status" data-testid="ward-legal-forms-record-day">
+            {`Written ${perthDayLabel(parsedWrittenAt, dayZero)}, ${typedClockParts(parsedWrittenAt, now, dayZero).clock}`}
+          </p>
+        ) : null}
         {/* Redesign: one line, so nobody reads a deadline into the time typed here (D5, D-70). */}
         <p className={asWritten.asWritten} data-testid="ward-legal-forms-record-as-written">
           Only the written time is recorded. No end time is calculated.
@@ -645,18 +658,15 @@ function ExtendSheetContent({
   const targetPosition = currentLegalPosition(target ?? undefined);
   const currentDueAt = targetPosition.dueAt;
   const adding = currentDueAt === undefined;
-  // A first end time is recorded as typed even when already past, as the ED sheet does; an extension
-  // must still be ahead.
-  const parsedDueAt = target && datedDueAt !== null && (adding || datedDueAt > now) ? datedDueAt : null;
+  // An end time is recorded as typed even when already past, as the ED sheet does. The sheet asks to
+  // check the date first (clinical sitting 26 Dec 2026, Q10).
+  const parsedDueAt = target ? datedDueAt : null;
   const onceOnly = target ? onceOnlyExtensionWarning(target) : undefined;
   const shortens = parsedDueAt !== null && currentDueAt !== undefined && parsedDueAt < currentDueAt;
   const extendBlockReason =
     (saving ? (adding ? "Saving end time…" : "Saving extension…") : undefined) ??
     extendUnavailable ??
     (targetPosition.ended ? "This form is recorded as ended, so no extension can be added to it." : undefined) ??
-    (!adding && datedDueAt !== null && datedDueAt <= now
-      ? "The new end time written on the form is already past. Check the date and time."
-      : undefined) ??
     (parsedDueAt === null
       ? adding
         ? "Enter the end date and time written on the form."
@@ -780,6 +790,7 @@ function ExtendSheetContent({
                 : null}
             </p>
           ) : null}
+          <CheckTheDate typedEnd={parsedDueAt ?? undefined} now={now} dayZero={dayZero} />
           <p className={styles.note}>BedChart does not notify the owner. Tell {target.owner} separately.</p>
         </div>
       ) : null}
@@ -868,7 +879,7 @@ export function TellSheet({
         </ul>
       ) : (
         <p className={styles.absent}>
-          {party ? `Every recent move has a ${SUPPORT_NOTIFICATION_PARTY_SHORT[party]} record.` : "Nothing to record."}
+          {party ? `Every move has a ${SUPPORT_NOTIFICATION_PARTY_SHORT[party]} record.` : "Nothing to record."}
         </p>
       )}
     </Sheet>

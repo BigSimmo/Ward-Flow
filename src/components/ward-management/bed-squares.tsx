@@ -1,5 +1,7 @@
 import { Fragment, type CSSProperties } from "react";
 
+import { wardSexRule } from "@/components/ward-management/ward-admission-rules";
+import type { Unit } from "@/components/ward-management/ward-model";
 import { Badge, SrOnly, StatusGlyph, cx } from "@/components/wf";
 
 import { overnightLeaveCount, type LeaveBed } from "@/components/ward-management/ward-model-leave";
@@ -112,8 +114,11 @@ export function bedSquaresNotes({
   onLeave = 0,
   overBy = 0,
   staffRequested = false,
+  closedToAdmissions,
   extra = [],
 }: {
+  /** `wardClosedLine`: a closed ward says so first, never reading as an ordinary full ward (MR-19). */
+  closedToAdmissions?: string | null;
   /** Age of an unconfirmed count, e.g. "5h"; drawn as "Count 5h old" in warning ink. */
   staleFor?: string;
   dischargesToday?: number;
@@ -129,6 +134,7 @@ export function bedSquaresNotes({
   extra?: readonly BedSquaresNote[];
 }): BedSquaresNote[] {
   const notes: BedSquaresNote[] = [];
+  if (closedToAdmissions) notes.push({ text: closedToAdmissions, tone: "warning" });
   if (staleFor) notes.push({ text: `Count ${staleFor} old`, tone: "warning" });
   if (dischargesToday > 0) notes.push({ text: `${dischargesToday} expected to leave today` });
   if (heldUp > 0) notes.push({ text: `${heldUp} held up` });
@@ -145,11 +151,19 @@ export function bedSquaresNotes({
 
 /**
  * The neutral cohort and lock tag from the record: "Adult · Locked", "Older adult · Open",
- * "Adult · Mixed" (some locked beds). Never a service colour (F-78).
+ * "Adult · Mixed" (some locked beds). Never a service colour (F-78). MR-19: a ward that takes one
+ * sex says so, and there "Mixed" would read as men and women, so the locks are named instead.
  */
-export function bedSquaresTag(unit: { cohort: string; beds: number; lockedBeds: number }): string {
-  const lock = unit.lockedBeds >= unit.beds ? "Locked" : unit.lockedBeds <= 0 ? "Open" : "Mixed";
-  return `${unit.cohort} · ${lock}`;
+export function bedSquaresTag(unit: {
+  cohort: string;
+  beds: number;
+  lockedBeds: number;
+  sexDesignation?: Unit["sexDesignation"];
+}): string {
+  const sexRule = unit.sexDesignation ? wardSexRule({ sexDesignation: unit.sexDesignation }) : null;
+  const mixed = sexRule ? "Locked and open" : "Mixed";
+  const lock = unit.lockedBeds >= unit.beds ? "Locked" : unit.lockedBeds <= 0 ? "Open" : mixed;
+  return [unit.cohort, lock, sexRule].filter(Boolean).join(" · ");
 }
 
 /** Keeps a note's words together so a wrapped line never starts with a dot. */

@@ -2,6 +2,8 @@
 
 // A board row's actions: every control the row's menu offers, and the actions group the person
 // sheet shows. Split out of `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
+import { EdCorrectionItems, EdReceivedEarlierItem } from "./ed-correction-items";
+import { EdEndFormItem } from "./ed-end-form";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import { Dialog, DisabledReason } from "@/components/wf";
@@ -14,6 +16,7 @@ import { TransportExceptionDialog } from "@/components/ward-management/transport
 import { handoverReadyGaps, type FitToTravelClearance } from "@/components/ward-management/ward-transport-checks";
 import type { EdBoardRowModel } from "./ed-screen-board-row";
 import type { EdScreenContext } from "./ed-screen-context";
+import { stillInEdAfterClosure } from "@/components/ward-management/ward-still-listed";
 import type { EdRowFacts } from "./ed-screen-row-facts";
 import { canChangeEdArrival, edArrivalActionLabel, openEdArrivalCorrection } from "./ed-arrival-correction";
 import styles from "./ed.module.css";
@@ -412,6 +415,9 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
     setCommunityTeamChoice,
     setCommunityPurposeChoice,
   } = ctx;
+  /** Marks the Form 1A received now, or at the time typed from the paper (Q12, 26 Dec 2026). */
+  const recordReceived = (typed: Partial<Parameters<Parameters<typeof EdReceivedEarlierItem>[0]["onSave"]>[0]> = {}) =>
+    recordEdStep({ type: "RECORD_LEGAL_FORM_RECEIVED", role: "ed", now, movementId: movement.id, ...typed });
   return (
     <>
       {/* Change 2 (D-77): off the phone sheet when it is already the sheet's pinned next step, so the
@@ -589,10 +595,18 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
           data-testid={`ed-mark-form-received-${movement.id}`}
           data-action={`ed-mark-form-received-${movement.id}`}
           className={styles.acceptButton}
-          onClick={() => recordEdStep({ type: "RECORD_LEGAL_FORM_RECEIVED", role: "ed", now, movementId: movement.id })}
+          onClick={() => recordReceived()}
         >
           Mark Form 1A received
         </button>
+      ) : null}
+      {isForm1A && movement.legalFormReceivedAt === undefined ? (
+        <EdReceivedEarlierItem
+          movementId={movement.id}
+          who={row.patientInfo.formalName}
+          onSave={recordReceived}
+          className={styles.acceptButton}
+        />
       ) : null}
       {isForm1A && movement.legalFormReceivedAt !== undefined ? (
         <button
@@ -617,6 +631,17 @@ export function renderEdRowMenuItems(row: EdBoardRowModel, ctx: EdScreenContext)
         >
           {legalFormExpiryIsExtension ? "Record an extension" : "Record end time from the form"}
         </button>
+      ) : null}
+      {/* Q11 (sitting, 26 Dec 2026): each shows only to the desk that recorded it, or the coordinator. */}
+      <EdCorrectionItems movement={movement} who={row.patientInfo.formalName} className={styles.declineButton} />
+      {ctx.endLegalForm ? (
+        <EdEndFormItem
+          movement={movement}
+          who={row.patientInfo.formalName}
+          umrn={row.patientInfo.umrn}
+          onSave={ctx.endLegalForm}
+          className={styles.declineButton}
+        />
       ) : null}
       {/* L11-4 (approved 1 Dec 2026): every ward asked declined, so the coordinator decides and the
           row no longer offers Refer to a ward as its button; the ED can still refer again here. */}
@@ -689,10 +714,10 @@ export function renderEdRowNextGroup(
     facts;
   return (
     <>
-      {movement.edOutcome !== undefined && !movement.leftDepartmentAt ? (
+      {(movement.edOutcome !== undefined && !movement.leftDepartmentAt) || stillInEdAfterClosure(movement) ? (
         <div className={styles.tableActionGroup} data-unfolded="true">
           <EdConfirmedStep
-            label="Left the department"
+            label={stillInEdAfterClosure(movement) ? "Close" : "Left the department"}
             title={`${patientInfo.displayName} has left the department?`}
             consequence="This takes them off this board. Undo is offered once recorded."
             who={patientInfo.displayName}

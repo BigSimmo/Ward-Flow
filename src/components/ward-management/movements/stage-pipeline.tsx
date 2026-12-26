@@ -1,5 +1,4 @@
-import { SrOnly, StatusGlyph, durMinutes } from "@/components/wf";
-import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
+import { SrOnly, durMinutes } from "@/components/wf";
 import type { JourneyStage } from "./movements-derivations";
 import { STAGE_SHORT } from "./movements-screen-helpers";
 import type { Instant } from "@/components/ward-management/ward-clock";
@@ -91,7 +90,6 @@ export function StagePipeline({
             .map((movement) => minutesInEd(movement, now))
             .filter((waited) => waited !== undefined);
           const wait = longestInEd(stage.movements, now);
-          const warn = wait !== undefined && wait < accessTarget && wait >= ED_SEVERE_PRESSURE_WAIT_MINUTES;
           // Movements redesign (1 Nov 2026): a bar of the stage's waits by length, so the eye finds
           // where the long waits pile up.
           const bands: BandCounts = [0, 0, 0, 0];
@@ -123,7 +121,6 @@ export function StagePipeline({
                       ED_ARRIVAL_NOT_RECORDED
                     ) : (
                       <>
-                        {warn ? <StatusGlyph tone="warning" size={9} /> : null}
                         <SrOnly>longest </SrOnly>
                         <b>{durMinutes(wait)}</b>
                       </>

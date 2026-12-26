@@ -151,14 +151,14 @@ export function MovementCheckInDrawer({
               // FLOW-5 (Josh, 13 Dec 2026): arrival is routine, so no second "Check in at the ward?"
               // confirm; the app's Undo toast is the safety net.
               run: async () => {
-                const happenedAt = late.happenedAt;
+                const lateEntry = late.entry;
                 await runStep(
                   {
                     type: "PATIENT_ARRIVED",
                     role: actingRole,
                     now,
                     movementId: movement.id,
-                    ...(happenedAt === undefined ? {} : { happenedAt }),
+                    ...lateEntry,
                   } as WardFlowEvent,
                   {
                     success: `Arrival recorded for ${name}`,

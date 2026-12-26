@@ -9,6 +9,7 @@ import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { edById, siteByCode } from "@/components/ward-management/ward-sites";
 import type { After3EReason } from "@/components/ward-management/ward-legal-after-3e";
 import type { EdEndingStep, EdStepEvent } from "./ed-screen-model";
+import type { EndLegalForm } from "./ed-end-form";
 import type { EdOutcome } from "@/components/ward-management/ward-model";
 import type { edScreenActions } from "./ed-screen-actions";
 import type { deriveEdScreen } from "./ed-screen-derivations";
@@ -44,6 +45,8 @@ type EdScreenRecords = {
   /** Item 94 (D-471): Record outcome, after its second question, with the standard Undo (UNDO_ED_STEP). */
   recordEdOutcome: (movementId: string, outcome: EdOutcome) => void;
   /** Audit two #94: the "Record a form" sheet's save, with the form's written time, for the table's Form cell. */
+  /** REG-139: records how a form ended, from the board. Optional only for the mock-up's own board. */
+  endLegalForm?: EndLegalForm;
   saveWrittenForm: (input: {
     movementId: string;
     formCode: string;

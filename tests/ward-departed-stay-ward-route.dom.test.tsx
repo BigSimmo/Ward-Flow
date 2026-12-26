@@ -64,7 +64,8 @@ describe("departed stay notification task on the ward's own route (WF-J13)", () 
     fireEvent.click(screen.getByRole("button", { name: "Record Carer" }));
     const form = screen.getByRole("form", { name: "Record Carer" });
     fireEvent.click(within(form).getByRole("radio", { name: "Told" }));
-    fireEvent.change(within(form).getByLabelText("Who was told"), { target: { value: "Synthetic carer" } });
+    // Clinical sitting 26 Dec 2026, Q28l: a button, never a typed name.
+    fireEvent.click(within(form).getByRole("radio", { name: "Carer" }));
     fireEvent.click(within(form).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Change Carer" })).toBeInTheDocument());
   });

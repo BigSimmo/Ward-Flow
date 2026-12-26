@@ -35,6 +35,7 @@ import {
   REFERRAL_FORM,
 } from "./ward-help-howto-targets";
 import { LATE_JOBS } from "./ward-help-howto-jobs-late";
+import { URGENT_JOBS } from "./ward-help-howto-urgent";
 
 /**
  * One spotlight in a Show me. Its targets are tried in order and the first on screen is lit, so a
@@ -770,8 +771,8 @@ const JOBS: readonly HowTo[] = [
       },
       {
         target: tid("ward-capacity-review-discharges-btn"),
-        title: "Expected discharges today",
-        body: "Opens the ward board to check today's discharges before you confirm.",
+        title: "Discharges due",
+        body: "Shows how many are due today, overdue, held up and due tomorrow. Review opens the ward board to check them.",
       },
       {
         target: opened("button", "Confirm beds"),
@@ -1139,6 +1140,7 @@ const JOBS: readonly HowTo[] = [
     ],
   },
   ...LATE_JOBS,
+  ...URGENT_JOBS,
 ];
 
 /** The desks' jobs, the jobs added with the walk-rounds, the desk jobs added later, then the walks round each screen. */

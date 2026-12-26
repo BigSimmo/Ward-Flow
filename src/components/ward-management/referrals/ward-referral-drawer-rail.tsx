@@ -356,7 +356,8 @@ export function ReferralDrawerFoot({ s }: { s: WardReferralDrawerState }) {
               type="button"
               className={styles.btnSendReferral}
               data-testid="ward-referral-phone-next"
-              disabled={sendPending}
+              // Q27b and P6: off until the chosen ward has its reason; the foot line says which ward.
+              disabled={sendPending || (activeSection === "placement" && s.choiceError !== null)}
               onClick={activeSection === "placement" ? handleDispatch : () => goNext(activeSection)}
             >
               {activeSection === "placement" ? (
@@ -508,7 +509,7 @@ export function ReferralDrawerFoot({ s }: { s: WardReferralDrawerState }) {
                 }
                 type={confirmationOpen ? "submit" : "button"}
                 form={confirmationOpen ? "referralConfirmForm" : undefined}
-                disabled={sendPending}
+                disabled={sendPending || (activeSection === "placement" && s.choiceError !== null)}
               >
                 {sendPending
                   ? "Sending…"

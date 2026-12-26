@@ -1,3 +1,4 @@
+import { recordedNotMedicallyCleared } from "../ward-medical-clearance";
 import type { Admission } from "../ward-admissions";
 import { isClockBreached, type Instant } from "../ward-clock";
 import { isWaitingInEd } from "../ward-ed-presence";
@@ -64,6 +65,13 @@ export type RecordedPullDetails = {
    * gone by, when that is how it ended; absent when a person recorded the form as ended.
    */
   endedForm?: { code: string; typedEndAt?: Instant };
+  /**
+   * S4 (clinical sitting 26 Dec 2026): the form the referral named, "Form 3A", when the ED board does
+   * not hold that form. Shown beside the choices, never chosen for the desk (D-188).
+   */
+  referralSaid?: string;
+  /** Q27a: someone recorded "Not medically cleared" on the referral or on the person's ED wait. */
+  notCleared?: true;
 };
 
 /** "Form 3B ended 10:32 as typed", or "Form 3B ended, recorded as ended": information, never a pre-fill. */
@@ -107,8 +115,14 @@ export function recordedPullDetails(
   // the form the referrer chose ("Form 1A"). A chosen form is carried as that form; no status is
   // worked out from it, and no form from a status.
   const referralForm = SELECTABLE_LEGAL_FORMS.find((form) => referral.intake?.legalStatus === `Form ${form.code}`);
+  const notCleared =
+    referral.medicalClearance?.cleared === false || (edWait && recordedNotMedicallyCleared(edWait, []))
+      ? { notCleared: true as const }
+      : {};
   if (!edWait)
     return {
+      ...notCleared,
+      ...(referralForm ? { referralSaid: `Form ${referralForm.code}` } : {}),
       ...(referralStatus ? { legalStatus: referralStatus } : {}),
       ...(referralForm ? { legalFormCode: referralForm.code } : {}),
       fromEdBoard: false,
@@ -117,6 +131,10 @@ export function recordedPullDetails(
   // form a person recorded as ended, or one whose typed expiry has gone by, is never copied onto the
   // new journey: it is shown as information and the form is left "Not recorded".
   const position = currentLegalPosition(edWait);
+  const said = {
+    ...notCleared,
+    ...(referralForm && position.form?.code !== referralForm.code ? { referralSaid: `Form ${referralForm.code}` } : {}),
+  };
   const passedAt =
     now !== undefined && position.dueAt !== undefined && isClockBreached(position.dueAt, now)
       ? position.dueAt
@@ -127,14 +145,19 @@ export function recordedPullDetails(
       endedForm: { code: position.form.code, ...(passedAt === undefined ? {} : { typedEndAt: passedAt }) },
       observation: edWait.observation,
       fromEdBoard: true,
+      ...said,
     };
   }
+  // S4: the board holds no form but the referral named one. "No form" would hide that, and the two
+  // records disagree, so the status and form are both left for the desk to choose.
+  if (!position.form && referralForm) return { observation: edWait.observation, fromEdBoard: true, ...said };
   return {
     legalStatus: edWait.legalStatus,
     legalFormCode: position.form?.code ?? null,
     ...(position.dueAt === undefined ? {} : { legalFormDueAt: position.dueAt }),
     observation: edWait.observation,
     fromEdBoard: true,
+    ...said,
   };
 }
 

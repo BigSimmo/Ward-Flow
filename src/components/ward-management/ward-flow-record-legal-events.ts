@@ -1,6 +1,7 @@
 // The RECORD_* events about legal forms and orders: typed expiries, forms written, country
 // extensions, continuations and community treatment orders. Moved out of
 // `ward-flow-record-events.ts` unchanged, which hands these events here.
+import { expiryRecorder } from "@/components/ward-management/ward-expiry-recorder";
 import type { AuditDecision } from "./ward-audit";
 import type { WardFlowState } from "./ward-flow-reducer";
 import type { RecordedFactEvent, RecordedFactEventHelpers } from "./ward-flow-record-events";
@@ -27,6 +28,7 @@ import {
 import { ED_PRESENTATION_CHOICES, isEdPresentation } from "./ed/ed-presentation";
 import { legalFormTimeOrderProblem } from "./ward-legal-form-time-order";
 import { stayStandInById, withStayFormMovement } from "./ward-stay-form-movement";
+import { correctingDeskOf, correctionDeskRefusal, entryRecorder } from "./ward-record-corrections";
 import { AFTER_3E_REFUSAL, isAfter3EReason, refusedAfter3E } from "./ward-legal-after-3e";
 
 type RecordedLegalEvent = Extract<
@@ -43,6 +45,12 @@ type RecordedLegalEvent = Extract<
       | "RECORD_LEGAL_FORM_CONTINUATION";
   }
 >;
+
+/** The ED or ward whose form this is, for the desk that types it: kept so only that desk corrects it. */
+function formDeskPlace(role: WardFlowRole, movement: Movement, state: WardFlowState): string | undefined {
+  if (role === "ed") return movement.originEdId;
+  return role === "ward" ? admittedStayForArrival(movement, state.admissions)?.unitId : undefined;
+}
 
 export function reduceRecordedLegalEvent(
   state: WardFlowState,
@@ -121,6 +129,12 @@ export function reduceRecordedLegalEvent(
             "The recorded paper facts changed. Check the current form before correcting its end time.",
           );
         }
+        // Q11 (clinical sitting 26 Dec 2026): the desk that recorded the end time, or the coordinator.
+        const deskRefusal = correctionDeskRefusal(
+          correctingDeskOf(event),
+          expiryRecorder(movement.legalFormExpiryHistory, currentDueAt),
+        );
+        if (deskRefusal) return reject(state, event, deskRefusal);
         if (event.dueAt === currentDueAt) {
           return reject(state, event, "The corrected end time must differ from the end time already recorded.");
         }
@@ -138,7 +152,7 @@ export function reduceRecordedLegalEvent(
           : ("written_on_form" as const);
       const historyEntry = {
         at: event.now,
-        by: event.role,
+        ...entryRecorder(event, formDeskPlace(event.role, movement, state)),
         dueAt: event.dueAt,
         basis,
         formInstance: movement.legalForm.earlierForms?.length ?? 0,
@@ -257,6 +271,35 @@ export function reduceRecordedLegalEvent(
         return reject(state, event, "Form details can't be recorded for a closed movement.");
       }
       const form = movement.legalForm;
+      // Clinical sitting 26 Dec 2026, Q10 (REG-8): how a form a later one replaced ended. Only the
+      // ending is recorded on it; every other detail stays as it was on the paper.
+      if (event.earlierFormIndex !== undefined) {
+        const earlier = form?.earlierForms?.[event.earlierFormIndex];
+        if (!form || !earlier || earlier.code !== event.formCode) {
+          return reject(state, event, "The form changed. Check the current form before recording its details.");
+        }
+        if (
+          event.endedBy == null ||
+          event.endedBy === "form_3e" ||
+          !LEGAL_FORM_ENDINGS.includes(event.endedBy) ||
+          [event.madeBy, event.copyGiven, event.consent, event.reviewBy].some((value) => value !== undefined)
+        ) {
+          return reject(state, event, "Choose how the earlier form ended from the list.");
+        }
+        if (earlier.endedBy !== undefined) {
+          return reject(state, event, `Form ${earlier.code} is already recorded as ended.`);
+        }
+        const endedBy = event.endedBy;
+        return replaceMovement(state, movement.id, {
+          ...movement,
+          legalForm: {
+            ...form,
+            earlierForms: form.earlierForms!.map((entry, index) =>
+              index === event.earlierFormIndex ? { ...entry, endedBy } : entry,
+            ),
+          },
+        });
+      }
       if (!form || form.code !== event.formCode) {
         return reject(state, event, "The form changed. Check the current form before recording its details.");
       }
@@ -368,8 +411,16 @@ export function reduceRecordedLegalEvent(
             : undefined;
       // Editing the current form's written time preserves its recorded paper facts. A different
       // form starts new facts; a legacy calculated expiry is never promoted to paper authority.
-      const sameFormTimeEdit = movement.legalForm?.code === event.formCode && paperExpiresAt === undefined;
-      if (event.type === "RECORD_LEGAL_FORM_CODE" && movement.legalForm?.code === event.formCode) {
+      // MR-08 (clinical sitting 26 Dec 2026, Q10): once a person recorded a form as ended, the same
+      // form recorded again is a new form. Only the form panel's Change, which says so, still
+      // corrects the ended paper's written time.
+      const sameFormInForce = movement.legalForm?.code === event.formCode && !currentLegalPosition(movement).ended;
+      const correctsEnded =
+        event.type === "RECORD_LEGAL_FORM_WRITTEN" &&
+        event.correctsEndedForm === true &&
+        movement.legalForm?.code === event.formCode;
+      const sameFormTimeEdit = (sameFormInForce || correctsEnded) && paperExpiresAt === undefined;
+      if (event.type === "RECORD_LEGAL_FORM_CODE" && sameFormInForce) {
         return reject(state, event, `Form ${event.formCode} is already recorded for this person.`);
       }
       // A different form starts without a written time; the old form's time stays in its history.
@@ -381,7 +432,7 @@ export function reduceRecordedLegalEvent(
           : movement.legalForm?.dueAt;
       // A1-5: A written form expiry cannot shorten an existing recorded expiry on the same form.
       if (
-        movement.legalForm?.code === event.formCode &&
+        sameFormInForce &&
         currentPaperExpiry !== undefined &&
         paperExpiresAt !== undefined &&
         paperExpiresAt < currentPaperExpiry
@@ -419,12 +470,19 @@ export function reduceRecordedLegalEvent(
         legalClock: undefined,
         legalFormReceivedAt: sameFormTimeEdit ? movement.legalFormReceivedAt : undefined,
         legalFormReceivedTyped: sameFormTimeEdit ? movement.legalFormReceivedTyped : undefined,
+        legalFormReceivedBy: sameFormTimeEdit ? movement.legalFormReceivedBy : undefined,
+        legalFormReceivedLateReason: sameFormTimeEdit ? movement.legalFormReceivedLateReason : undefined,
         legalFormExpiryHistory:
           paperExpiresAt === undefined
             ? movement.legalFormExpiryHistory
             : [
                 ...(movement.legalFormExpiryHistory ?? []),
-                { at: event.now, by: event.role, dueAt: paperExpiresAt, basis: "written_on_form" },
+                {
+                  at: event.now,
+                  ...entryRecorder(event, formDeskPlace(event.role, movement, state)),
+                  dueAt: paperExpiresAt,
+                  basis: "written_on_form",
+                },
               ],
       };
       return replaceMovement(state, movement.id, updated);
@@ -519,7 +577,12 @@ export function reduceRecordedLegalEvent(
           ? movement.legalFormExpiryHistory
           : [
               ...(movement.legalFormExpiryHistory ?? []),
-              { at: event.now, by: event.role, dueAt: event.paperExpiresAt, basis: "written_on_form" as const },
+              {
+                at: event.now,
+                ...entryRecorder(event, formDeskPlace(event.role, movement, state)),
+                dueAt: event.paperExpiresAt,
+                basis: "written_on_form" as const,
+              },
             ];
       // Owner ruling: a Form 5B continues a current Form 5A (one community treatment order) rather
       // than replacing it. The 5A record, `formedAt` and receipt stay; the 5B is recorded as

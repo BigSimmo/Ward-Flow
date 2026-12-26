@@ -1,6 +1,9 @@
 "use client";
 
-import { arrivedEvent } from "@/components/ward-management/ward-entered-late";
+import { homeBedNote, homeBedStateWord } from "./ward-home-bed-words";
+import { wardClosedLine } from "@/components/ward-management/capacity/ward-closure";
+import { WardStaysWithoutBed } from "./ward-stays-without-bed";
+import { arrivedEvent, type LateEntry } from "@/components/ward-management/ward-entered-late";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
@@ -12,8 +15,6 @@ import {
 import { useDueSoonThresholds, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import Link from "next/link";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { originPlaceLabel } from "@/components/ward-management/ward-movement-origin";
-import { patientIdentityLine } from "@/components/ward-management/ward-patient-resolver";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { arrivalGaps } from "@/components/ward-management/ward-arrival-gaps";
@@ -23,6 +24,7 @@ import { pendingDepartureLogRows, type WardShiftLogRow } from "./ward-departure-
 import { wardSafeRejectionReason } from "./ward-rejection-text";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { EXTRA_TRAVEL_HOLD_MINUTES } from "@/components/ward-management/ward-model";
+import { leaveStateWords } from "@/components/ward-management/ward-model-leave";
 import { withdrawalReasonLabels } from "@/components/ward-management/ward-change-reasons";
 import { formatInstantWithDay, formatInstant, type Instant } from "@/components/ward-management/ward-clock";
 import { overduePullNowActNowForWard } from "@/components/ward-management/ward-act-now-items";
@@ -35,6 +37,7 @@ import {
   closureAwareVerdict,
   restrictionNotice,
 } from "@/components/ward-management/ward-derivations";
+import { stayLastDaySummary } from "@/components/ward-management/ward/ward-last-day-reminder";
 import { eligibility } from "@/components/ward-management/ward-eligibility";
 import { referralFit, wardStateLine } from "./ward-referral-fit";
 import { AwaitingFitLines, AwaitingIdentity, WardReferralDetailDrawer } from "./ward-awaiting-referral";
@@ -46,6 +49,8 @@ import { waitingForTransport } from "@/components/ward-management/ward-left-ward
 import { collectedStep } from "../board/ward-board-collected-step";
 import { WardPlaceOrMove } from "./ward-place-or-move";
 import { pulledTileNote, tileShortNote, tileStateLine, WardHomeTileText } from "./ward-home-tab-today";
+import { MovementAcceptFactsLazy } from "@/components/ward-management/movement-accept-facts-lazy";
+import { WardArrivalRecordLazy } from "./ward-arrival-record-lazy";
 import { WardComingAndGoing } from "./ward-coming-and-going";
 import { arrivalRecordedWords } from "./ward-coming-and-going-rows";
 import {
@@ -87,10 +92,8 @@ import {
 import { MissingValue } from "@/components/wf/missing-value";
 import { bedGlyphTone, type BedItem } from "./ward-bed-tone";
 import { CriteriaLedTag } from "./ward-criteria-led-tag";
-import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { useWalkRound, WardWalkRound, bedStripWord, walkRoundBeds, type WalkRoundMark } from "./ward-walk-round";
 import type { WardBedFilter } from "./ward-telemetry-ribbon";
-import { observationSummary } from "@/components/ward-management/ward-observation";
 import { declineTargetLeftNote } from "./decline-target-left";
 import { WardPhoneRoundList } from "./ward-phone-round-list";
 import { NOT_CONFIRMED_SINCE_OUTAGE, OutageMeta, useWardOutageCatchUp } from "./ward-outage-tags";
@@ -136,10 +139,8 @@ type BedView = (typeof BED_VIEWS)[number];
 type AlsoKey = Extract<AlsoOnWardFigure["key"], "awayAtEd" | "onLeave" | "overThreeMonths">;
 const ALSO_CHIPS: readonly AlsoKey[] = ["awayAtEd", "onLeave", "overThreeMonths"];
 
-const ArrivalIdentityDialog = dynamic(
-  withLoadRetry(() =>
-    import("@/components/ward-management/arrival-identity-dialog").then((m) => m.ArrivalIdentityDialog),
-  ),
+const WardArrivalCheck = dynamic(
+  withLoadRetry(() => import("./ward-arrival-check").then((m) => m.WardArrivalCheck)),
   { ssr: false },
 );
 
@@ -233,6 +234,7 @@ export function WardHomeTab({
     "broadcastAlerts",
     "movements",
   );
+  const legalRecords = useWardFlowSelect("movements", "patients", "plannedAdmissions");
   const acceptPullOffer = useAcceptPullOffer(unit, onAcceptAndPull); // Q4 (D-330)
   const thresholds = useDueSoonThresholds();
   const outlook = useWardTomorrowOutlook(unit, accepted, now); // WH3: tomorrow for this ward alone
@@ -376,10 +378,10 @@ export function WardHomeTab({
       key: `leave-${leaveBed.id}`,
       at: leaveBed.confirmedAt,
       timeLabel: formatInstantWithDay(leaveBed.confirmedAt, now),
-      title: leaveBed.absentWithoutLeave ? "Absent without leave" : "Approved leave",
+      title: leaveStateWords(leaveBed, now),
       detail: leaveBed.absentWithoutLeave
         ? `Since ${formatInstantWithDay(leaveBed.absentWithoutLeave.since, now)}`
-        : `Expected back ${formatInstantWithDay(leaveBed.expectedReturn, now)}`,
+        : `${leaveBed.returnTimeNotKnown ? "Check by" : "Expected back"} ${formatInstantWithDay(leaveBed.expectedReturn, now)}`,
       status: "Leave",
     });
   }
@@ -416,52 +418,12 @@ export function WardHomeTab({
     const delivered = bed.status === "incoming" && typeof bed.deliveredAt === "number";
     const look =
       !free && (bed.pastDate === true || awayAtEd || Boolean(bed.dischargeBarrier) || Boolean(bed.blockReason));
-    const stateWord =
-      bed.status === "ready"
-        ? preparing
-          ? BED_STATE_LABELS.beingMadeReady
-          : "Ready"
-        : bed.status === "leave"
-          ? bed.statusText === "Absent without leave"
-            ? "Absent without leave"
-            : "On leave"
-          : bed.status === "incoming"
-            ? delivered
-              ? "Arrived at ward"
-              : "Pulled"
-            : bed.status === "closed"
-              ? "Closed"
-              : "Occupied";
+    const stateWord = homeBedStateWord(bed, preparing, delivered);
     const days = typeof bed.stayDays === "number" ? `${bed.stayDays}d` : "";
     // Audit A1-3: every pulled bed shows its hold time, from the one bed-hold rule.
     const hold = bed.status === "incoming" ? (bed.bedHold ?? null) : null;
     // Item 6: a closed bed with a review time says it on the tile ("Review 14:00", "Review overdue").
-    const note =
-      bed.status === "closed" && bed.closedReview
-        ? bed.closedReview
-        : hold
-          ? hold.label
-          : delivered
-            ? `Arrived at ward ${formatInstantWithDay(bed.deliveredAt as Instant, now)}, confirm arrival`
-            : awayAtEd
-              ? `Away at an ED ${bed.awayAtEdHours} h`
-              : bed.blockReason
-                ? `Held up, ${String(bed.blockReason)}`
-                : bed.pastDate
-                  ? "Past date"
-                  : bed.dischargeBarrier
-                    ? String(bed.dischargeBarrier)
-                    : leaving
-                      ? bed.dischargeConfirmed
-                        ? "Discharge confirmed"
-                        : "Expected out today"
-                      : bed.isSpecialling && bed.observation
-                        ? observationSummary(bed.observation)
-                        : bed.criteriaLedChip && bed.status === "occupied"
-                          ? bed.criteriaLedChip.label
-                          : free
-                            ? "Ready"
-                            : stateWord;
+    const note = homeBedNote(bed, { hold, delivered, awayAtEd, leaving, free, stateWord, now });
     // U1 (site review, 12 Oct 2026): the tile's status word is short so it never truncates
     // ("Discharge confir…", "Held up, Awaiti…"). The full note stays in the accessible name, the
     // list view and the bed panel.
@@ -866,10 +828,12 @@ export function WardHomeTab({
     const bed = bedByAdmission(admission.id);
     if (!bed || admission.expectedDischargeAt === null) continue;
     const holdUp = admission.blockReason ?? admission.dischargeBarrier;
+    // Clinical sitting 26 Dec 2026, Q24: the row also counts what is still open.
+    const stillOpen = stayLastDaySummary(legalRecords, pendingBedReleases, admission, now);
     laterToday.push({
       key: `prep-${admission.id}`,
       title: `${bed.bedLabel} discharge due ${formatInstantWithDay(admission.expectedDischargeAt, now)}`,
-      detail: holdUp ? `Held up: ${holdUp}` : "Hold-up not recorded",
+      detail: [holdUp ? `Held up: ${holdUp}` : "Hold-up not recorded", ...stillOpen].join(" · "),
       tone: holdUp ? "warning" : "neutral",
       action: { label: "Open bed", run: () => onSelectBed?.(Number(bed.bedNumber)) },
     });
@@ -1032,6 +996,7 @@ export function WardHomeTab({
   // and Occupied, the filter counts the rest); what only it said stays as a quiet Every bed line.
   const squareTally = squareCounts(bedRows.map((row) => squareOf(row.bed)));
   const bedsNotesLine = bedSquaresNotes({
+    closedToAdmissions: wardClosedLine(unit),
     heldUp: heldUp.length,
     pulled: bedTally.pulled,
     prep: squareTally.prep,
@@ -1099,15 +1064,18 @@ export function WardHomeTab({
   const routeRole = useRouteRole();
   const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
   const arriveRowMovement = movements.find((item) => item.id === arriveRowId);
-  function recordRowArrival(movement: Movement, happenedAt?: number) {
+  function recordRowArrival(movement: Movement, late: LateEntry, bedNumber?: number) {
     setArriveRowId(null);
     priorRejectionCountRef.current = rejections.length;
     const who = resolvePatientIdentity(movement).displayName;
     runStep(
       // Screens send the route's role; the shell's desk stamp decides (D-222).
-      arrivedEvent({ role: routeRole, now, movementId: movement.id, actingUnitId: unit.id }, happenedAt),
       {
-        success: arrivalRecordedWords(who, movement, bedsList ?? []),
+        ...arrivedEvent({ role: routeRole, now, movementId: movement.id, actingUnitId: unit.id }, late),
+        ...(bedNumber === undefined ? {} : { bedNumber }),
+      },
+      {
+        success: arrivalRecordedWords(who, movement, bedsList ?? [], bedNumber),
         who,
         undo: (at) => ({
           type: "UNDO_TRANSPORT_STEP",
@@ -1127,6 +1095,10 @@ export function WardHomeTab({
       <WardComingAndGoing
         phone={phoneSheets}
         arrivals={comingArrivals}
+        recordFor={(movementId) => {
+          const movement = arrivingToday.find((item) => item.id === movementId);
+          return movement ? <WardArrivalRecordLazy movement={movement} unit={unit} /> : null;
+        }}
         laterArrivals={laterArrivals}
         backFromLeave={comingLeave}
         referralsWaiting={incoming.length + inboxWaiting}
@@ -1174,6 +1146,13 @@ export function WardHomeTab({
                           onOpen={() => setReferralDetailFor(movement.id)}
                         />
 
+                        <MovementAcceptFactsLazy
+                          movement={movement}
+                          unitId={unit.id}
+                          boxed
+                          testId={`ward-incoming-facts-${movement.id}`}
+                        />
+
                         {notice ? (
                           <span
                             className={notice.level === "voluntary_on_locked" ? styles.noticeProminent : styles.notice}
@@ -1185,7 +1164,7 @@ export function WardHomeTab({
                         ) : null}
 
                         <AwaitingFitLines
-                          movementId={movement.id}
+                          movement={movement}
                           fit={fit}
                           wardLine={wardLine}
                           onUpdateBeds={onOpenConfirmNumbers}
@@ -1642,6 +1621,9 @@ export function WardHomeTab({
                         <BedSquare state={squareOf(row.bed)} className={styles.bedTileSquare} />
                         <b>{row.number}</b>
                       </span>
+                      {row.bed.status === "occupied" && row.bed.inUse ? (
+                        <span className={styles.bedTileStart}>{formatInstant(row.bed.inUse.startedAt)}</span>
+                      ) : null}
                       {row.criteriaTag ? " " : null}
                       {row.criteriaTag ? (
                         <CriteriaLedTag
@@ -1668,6 +1650,7 @@ export function WardHomeTab({
               ))}
             </ul>
           )}
+          <WardStaysWithoutBed unitId={unit.id} beds={bedsList ?? []} />
           {phoneSheets || bedView === "grid" ? null : bedKeyBlock}
           {phoneSheets || bedView === "grid" ? null : (
             // Fold the Bed board into Ward (item 13): the board's "Also on this ward" figures with no
@@ -1790,15 +1773,13 @@ export function WardHomeTab({
       />
 
       {arriveRowMovement ? (
-        <ArrivalIdentityDialog
-          open
-          person={arriveRowMovement ? resolvePatientIdentity(arriveRowMovement).patient : undefined}
-          identity={arriveRowMovement ? patientIdentityLine(resolvePatientIdentity(arriveRowMovement)) : ""}
-          wardName={unit.name}
-          comingFrom={arriveRowMovement ? originPlaceLabel(arriveRowMovement) : undefined}
+        <WardArrivalCheck
+          key={arriveRowMovement.id}
+          movement={arriveRowMovement}
+          unit={unit}
+          beds={bedsList ?? []}
           onClose={() => setArriveRowId(null)}
-          enteredLate
-          onConfirm={(late) => recordRowArrival(arriveRowMovement, late.happenedAt)}
+          onConfirm={(late, bedNumber) => recordRowArrival(arriveRowMovement, late, bedNumber)}
         />
       ) : null}
 
@@ -1812,6 +1793,7 @@ export function WardHomeTab({
             movement={acceptMovement}
             patientName={acceptIdentity.formalName}
             patientUmrn={acceptIdentity.umrn.trim() || undefined}
+            unitId={unit.id}
             unitName={unit.name}
             now={now}
             extended={acceptExtended}

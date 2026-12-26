@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AGE_NOT_KNOWN } from "../ward-model-vocabulary";
 
 /**
  * Item 68 (18 Dec 2026): a person added inside the referral form keeps the answers already typed
@@ -35,7 +36,7 @@ type Setters = {
 /** Puts back each typed answer the new person did not give; returns the kept answers by field name. */
 function keepTypedAnswers(typed: TypedBeforeAdd, given: FromNewPerson, set: Setters): Record<string, string> {
   const kept: Record<string, string> = {};
-  if (!given.ageBand && typed.ageBand) {
+  if (!given.ageBand && typed.ageBand && typed.ageBand !== AGE_NOT_KNOWN) {
     set.setAgeBand(typed.ageBand as never);
     kept["age band"] = typed.ageBand;
   }

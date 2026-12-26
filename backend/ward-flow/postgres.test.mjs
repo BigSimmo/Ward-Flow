@@ -1954,10 +1954,9 @@ test(
       const jump = { type: "ADVANCE_CLOCK", role: "demo", minutes: 30 };
       assert.equal((await store.command(lead, randomUUID(), 1, jump)).status, 200);
       const after = (await store.read(lead, leadView)).payload;
-      // A coordinator hears act-now rows, never an officer's jobs or a team's updates (D-80).
-      const freshAll = engine
-        .actNowAlerts(after, at)
-        .some((alert) => alert.kind === "act-now" && !redBefore.has(alert.id));
+      // A coordinator hears the act-now rows the coordinator owns, never another desk's
+      // (clinical sitting 26 Dec 2026, Q17).
+      const freshAll = engine.coordinatorActNowAlerts(after, at).some((alert) => !redBefore.has(alert.id));
       const freshWard = engine
         .scopedActNowAlerts(after, { role: "ward", scope: wardA }, at)
         .some((alert) => !redBefore.has(alert.id));
@@ -1970,8 +1969,23 @@ test(
 
       // A queued alert is checked against the desk's place and use again when it is sent.
       const wardOf = (unit) => ({ kind: "ward", unitIds: [unit.id] });
-      const redIn = (unit) => engine.scopedActNowAlerts(after, { role: "ward", scope: wardOf(unit) }, at);
-      const redWard = after.state.units.find((unit) => redIn(unit).length > 0);
+      const heardIn = (world, unit) => engine.scopedActNowAlerts(world, { role: "ward", scope: wardOf(unit) }, at);
+      // Q18: no ward owns a red row here yet, so one records a person absent without leave.
+      const absent = after.state.admissions
+        .map((stay) => ({
+          type: "RECORD_ABSENT_WITHOUT_LEAVE",
+          role: "coordinator",
+          actingUnitId: stay.unitId,
+          admissionId: stay.id,
+        }))
+        .find((event) => {
+          const tried = engine.applyCommand(after, event, at);
+          return tried.outcome === "accepted" && heardIn(tried.world, { id: event.actingUnitId }).length > 0;
+        });
+      assert.equal((await store.command(lead, randomUUID(), 2, absent)).status, 200);
+      const withRed = (await store.read(lead, leadView)).payload;
+      const redIn = (unit) => heardIn(withRed, unit);
+      const redWard = withRed.state.units.find((unit) => redIn(unit).length > 0);
       assert.ok(redWard, "some ward has a red row to queue");
       const wardItem = redIn(redWard)[0].id;
       const elsewhere = after.state.units.find(

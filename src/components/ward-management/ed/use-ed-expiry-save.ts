@@ -1,5 +1,8 @@
 "use client";
 
+import { usePatientOf } from "../ward-patient-name";
+import type { useUndoableStep } from "../use-undoable-step";
+import { confirmationForUndo } from "./use-ed-examination-save";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useOptionalWardFlowSelect, type WardFlowContextValue } from "../ward-flow-provider";
 import type { WardCommandOutcome } from "../ward-shared-client";
@@ -22,14 +25,17 @@ export function useEdExpirySave({
   now,
   dayZero,
   panels,
+  offerStep,
 }: Pick<WardFlowContextValue, "dispatch" | "now" | "dayZero"> & {
   panels: ReturnType<typeof useEdRowPanels>;
+  offerStep?: ReturnType<typeof useUndoableStep>["offer"];
 }) {
   const context = useOptionalWardFlowSelect("worldGeneration", "shared");
   const world = context?.worldGeneration;
   const shared = context?.shared;
   // Demo-Rules-LG-6: an expiry typed at the coordinator's desk is recorded as the coordinator's.
   const role = useRecordedDeskRole("ed");
+  const patientOf = usePatientOf();
   const [attempt, setAttempt] = useState<Attempt>();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string>();
@@ -120,6 +126,28 @@ export function useEdExpirySave({
         setMessageFor(movementId);
         setMessage(undefined);
         const outcome = dispatch({ type: "RECORD_LEGAL_FORM_EXPIRY", role, now, movementId, dueAt });
+        // Clinical sitting 26 Dec 2026, Q11 (MR-09): the same Undo the Forms page gives an end time.
+        const step = currentDueAt === undefined ? "End time recorded" : "Form extension recorded";
+        offerStep?.(
+          {
+            success: step,
+            who: patientOf({ movementId }).formalName,
+            undo: (at) => ({ type: "UNDO_LEGAL_FORM_RECORD", role, now: at, movementId }),
+            undone: `Undone: ${step}`,
+          },
+          {
+            completion:
+              outcome && "then" in outcome
+                ? outcome.then(confirmationForUndo, () => ({
+                    commandId: "",
+                    status: "failed" as const,
+                    message: SAVE_NOT_CONFIRMED,
+                  }))
+                : outcome
+                  ? confirmationForUndo(outcome)
+                  : outcome,
+          },
+        );
         if (!outcome || !("then" in outcome)) return outcome;
         return outcome.then((answer) => {
           if (current.current === started && answer.isCurrent && !answer.isCurrent()) finish();

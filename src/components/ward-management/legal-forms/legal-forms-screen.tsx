@@ -1,5 +1,7 @@
 "use client";
 
+import type { LateBoxes } from "@/components/ward-management/ward-entered-late-field";
+import { RECORDED_END_TIME_PASSED_SHORT } from "@/components/ward-management/ward-legal-end-time";
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { settledWardCommand } from "../ward-command-completion";
 import { useWardRaise } from "../ward-flow-raise";
@@ -43,13 +45,7 @@ import {
   useIsPhone,
 } from "@/components/wf";
 import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
-import {
-  formatInstant,
-  formatSheetMoment,
-  calendarDateOf,
-  perthIsoDay,
-  type Instant,
-} from "@/components/ward-management/ward-clock";
+import { formatInstant, formatSheetMoment, calendarDateOf, perthIsoDay } from "@/components/ward-management/ward-clock";
 import { ListExportButton } from "@/components/ward-management/ward-list-export-button";
 import { ListPrintButton } from "@/components/ward-management/ward-list-print-button";
 import { isOpen } from "@/components/ward-management/ward-derivations";
@@ -101,9 +97,10 @@ import {
   LegalFormsAdmitted,
   WARD_RECORDS_ADMITTED,
 } from "./legal-forms-admitted";
-import { FocusPanel, typedReceipt } from "./legal-forms-panel";
+import { FocusPanel } from "./legal-forms-panel";
 import { AddTimeDialog } from "./legal-forms-add-time";
 import { ChecklistView, FormRow, GAP_LABEL, PhoneFormRow, ROW_COLUMNS } from "./legal-form-rows";
+import type { SaveEarlierFormEnd } from "@/components/ward-management/ward-earlier-form-lines";
 import type { WrittenSave } from "./legal-forms-written-time";
 import {
   ExtendSheet,
@@ -117,6 +114,7 @@ import {
   CATALOGUE,
   clockStanding,
   formTitle,
+  handoverFormsText,
   handoverLines,
   hasGap,
   isActNow,
@@ -232,7 +230,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   const [selectedId, setSelectedId] = useState<string | null>(initialMovementId ?? null);
   const [focusGap, setFocusGap] = useState<{ gap: RecordGap; nonce: number } | null>(null);
   // Gap list item 1: the typed receipt time, shared by the panel and the phone's pinned action.
-  const [receivedDraft, setReceivedDraft] = useState<{ id: string; text: string } | null>(null);
+  const [receivedDraft, setReceivedDraft] = useState<{ id: string; boxes: LateBoxes } | null>(null);
   const [requirementsCode, setRequirementsCode] = useState<string | null>(null);
   const [recordOpen, setRecordOpen] = useState(
     () => recordOnOpen && initialMovementId !== undefined && gate("RECORD_LEGAL_FORM_WRITTEN", "record-a-form").allowed,
@@ -367,7 +365,14 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     setTell({ party, key: first?.key ?? null });
   };
 
-  const handover = handoverLines(withDeadline, now, nameOf, CHART_WINDOW_MINUTES, dayZero);
+  const handover = handoverLines(withDeadline, now, nameOf, CHART_WINDOW_MINUTES, dayZero, "sheet");
+  const handoverText = () =>
+    handoverFormsText(
+      handover,
+      rows.length,
+      formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone }),
+      CHART_WINDOW_MINUTES,
+    );
 
   const openRecord = (movementId?: string) => {
     // An explicit subject wins; the generic entry resumes its unsent synthetic draft.
@@ -416,8 +421,11 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
       ? WARD_RECORDS_ADMITTED
       : extendGate.reason;
   const addEndTime = (target: Movement) => setExtendId(target.id);
-  const receivedTextOf = (movementId: string) => (receivedDraft?.id === movementId ? receivedDraft.text : "");
-  const markReceived = (movement: Movement, receivedAt?: Instant) => {
+  const receivedOf = (movementId: string) => (receivedDraft?.id === movementId ? receivedDraft.boxes : undefined);
+  const markReceived = (movement: Movement) => {
+    const typed = receivedOf(movement.id);
+    if (typed?.block !== undefined) return;
+    const { happenedAt: receivedAt, lateReason } = typed?.entry ?? {};
     if (receivedUnavailable(movement) !== undefined) return;
     if (!receiptEventAccepts(movement.legalForm?.code) || movement.legalFormReceivedAt !== undefined) return;
     runStep(
@@ -427,6 +435,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
         now,
         movementId: movement.id,
         ...(receivedAt === undefined ? {} : { receivedAt }),
+        ...(lateReason === undefined ? {} : { lateReason }),
       },
       {
         success: `Form marked received for ${nameOf(movement)}`,
@@ -487,6 +496,28 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     onAddEndTime: extendReason(movement) === undefined ? addEndTime : undefined,
   });
 
+  // Clinical sitting 26 Dec 2026, Q10: how a form a later one replaced ended.
+  const saveEarlierEnd = (target: Movement, ...[form, endedBy]: Parameters<SaveEarlierFormEnd>) => {
+    if (!recordGate.allowed) return;
+    const movementId = target.id;
+    const completion = raise("RECORD_LEGAL_FORM_DETAILS", {
+      movementId,
+      formCode: form.formCode,
+      endedBy,
+      earlierFormIndex: form.index,
+    });
+    offerStep(
+      {
+        success: `Earlier Form ${form.formCode} ended`,
+        who: nameOf(target),
+        undo: (at) => ({ type: "UNDO_LEGAL_FORM_RECORD", role: routeRole, now: at, movementId }),
+        undone: `Earlier Form ${form.formCode} no longer ended for ${nameOf(target)}`,
+      },
+      { completion },
+    );
+    return completion;
+  };
+
   // Ward role: with nobody admitted on a form the group still shows, saying where the ward records one.
   const admittedList =
     routeRole === "ward" && admitted.length === 0 ? (
@@ -501,6 +532,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
       <LegalFormsAdmitted
         {...{ rows: admitted, now, nameOf, umrnOf, wardNameOf, onRecord: openRecord }}
         onAddEndTime={routeRole === "ward" && extendGate.allowed ? addEndTime : undefined}
+        onSaveEarlierEnd={routeRole === "ward" ? (target, ...ending) => saveEarlierEnd(target, ...ending) : undefined}
         recordUnavailable={
           writtenGate.reason ?? (routeRole === "ed" ? "The admitting ward records the next form." : undefined)
         }
@@ -588,12 +620,14 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   };
 
   // The panel's form and the Add the time pop-up record the written time the same way.
-  const saveWritten = (target: Movement, { writtenAt, region, ageBand }: WrittenSave) => {
+  const saveWritten = (target: Movement, { writtenAt, region }: WrittenSave) => {
     if (!recordGate.allowed) return;
     const formCode = target.legalForm?.code;
     if (!isOwnedLegalFormCode(formCode)) return;
     const movementId = target.id;
-    const written = { movementId, formCode, writtenAt, ...(region ? { region } : {}), ageBand };
+    // MR-08: from this panel a form recorded as ended is being corrected, not recorded as a new form.
+    const correcting = currentLegalPosition(target).ended ? { correctsEndedForm: true as const } : {};
+    const written = { movementId, formCode, writtenAt, ...(region ? { region } : {}), ...correcting };
     const completion = raise("RECORD_LEGAL_FORM_WRITTEN", written);
     offerStep(
       {
@@ -658,13 +692,14 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
       refusal={lastWrittenRefusal?.reason}
       onSaveWritten={(written) => saveWritten(selected, written)}
       recordUnavailable={recordGate.reason}
-      onMarkReceived={(receivedAt) => markReceived(selected, receivedAt)}
-      receivedText={receivedTextOf(selected.id)}
-      onReceivedTextChange={(text) => setReceivedDraft({ id: selected.id, text })}
+      onMarkReceived={() => markReceived(selected)}
+      received={receivedOf(selected.id)}
+      onReceivedChange={(boxes) => setReceivedDraft({ id: selected.id, boxes })}
       markReceivedUnavailable={receivedUnavailable(selected)}
       onExtend={() => setExtendId(selected.id)}
       extendUnavailable={extendReason(selected)}
       onSaveDetails={(details) => saveDetails(selected, details)}
+      onSaveEarlierEnd={(form, endedBy) => saveEarlierEnd(selected, form, endedBy)}
       detailsUnavailable={recordGate.reason}
       onRequirements={(code) => setRequirementsCode(code)}
     />
@@ -687,21 +722,20 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
           label: nextGap === "received" ? "Mark received" : GAP_ACTION[nextGap],
           disabledReason:
             nextGap === "received"
-              ? (receivedUnavailable(selected) ?? typedReceipt(receivedTextOf(selected.id), now).problem)
+              ? (receivedUnavailable(selected) ?? receivedOf(selected.id)?.block)
               : nextGap === "written"
                 ? recordGate.reason
                 : undefined,
           onAction: () => {
             if (nextGap === "received") {
-              const receipt = typedReceipt(receivedTextOf(selected.id), now);
-              if (receipt.problem === undefined) markReceived(selected, receipt.at ?? undefined);
+              markReceived(selected);
             } else setFocusGap((previous) => ({ gap: nextGap, nonce: (previous?.nonce ?? 0) + 1 }));
           },
         }
       : undefined;
   // v10 phone, audit four #98 at every width: the drawer foot always pins the next step. With no gap
   // left to record it is the form's own next step ("Record Form 3"), else "Record next form".
-  const selectedStep = selected ? nextStep(selected, now, dayZero) : undefined;
+  const selectedStep = selected ? nextStep(selected, now) : undefined;
   const phoneSheetPrimary =
     selected && selectedStep?.action === "end-time"
       ? {
@@ -954,8 +988,8 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     passed === 0
       ? `${actNow} ${forms(actNow)} ${actNow === 1 ? "ends" : "end"} within ${urgentWords}`
       : actUrgent === 0
-        ? `${passed} ${forms(passed)} passed`
-        : `${passed} passed · ${actUrgent} within ${urgentWords}`;
+        ? `${passed} recorded end ${passed === 1 ? "time" : "times"} passed`
+        : `${passed} recorded end ${passed === 1 ? "time" : "times"} passed · ${actUrgent} within ${urgentWords}`;
   // P-251 (Josh, 26 Dec 2026): a form with no end time typed cannot be called not passed, so with
   // nothing to act on the headline counts those forms, never an all clear.
   const admittedNoEnd = admitted.filter(legalEndMissing).length;
@@ -1064,7 +1098,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                     count: handover.length,
                     countTone: "quiet" as const,
                     testId: "ward-legal-copy-chip",
-                    onClick: () => copyText("handover", handover.join("\n")),
+                    onClick: () => copyText("handover", handoverText()),
                   },
                 ]),
           ]}
@@ -1157,7 +1191,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
         </span>
         <dl className={styles.srOnly} aria-label="Legal forms summary">
           <div data-tone={passed > 0 ? "danger" : "quiet"}>
-            <dt>End time passed</dt>
+            <dt>{RECORDED_END_TIME_PASSED_SHORT}</dt>
             <dd>{passed}</dd>
           </div>
           <div>

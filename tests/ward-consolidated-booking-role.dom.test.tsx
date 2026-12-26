@@ -52,6 +52,8 @@ describe("planned booking command role", () => {
     );
     fireEvent.click(screen.getByTestId("ward-planned-book"));
     fireEvent.change(screen.getByTestId("ward-planned-who"), { target: { value: "initials" } });
+    // RR-25 (clinical sitting 26 Dec 2026): the age group starts blank and must be chosen.
+    fireEvent.change(screen.getByTestId("ward-planned-age"), { target: { value: "Adult" } });
     fireEvent.change(screen.getByTestId("ward-planned-initials"), { target: { value: "ZZ" } });
     for (const id of ["ward-planned-reason", "ward-planned-unit", "ward-planned-legal"]) {
       const select = screen.getByTestId(id) as HTMLSelectElement;
@@ -93,6 +95,7 @@ describe("planned booking command role", () => {
     );
     fireEvent.click(screen.getByTestId("ward-planned-book"));
     fireEvent.change(screen.getByTestId("ward-planned-who"), { target: { value: "initials" } });
+    fireEvent.change(screen.getByTestId("ward-planned-age"), { target: { value: "Adult" } });
     fireEvent.change(screen.getByTestId("ward-planned-initials"), { target: { value: "ZZ" } });
     for (const id of ["ward-planned-reason", "ward-planned-unit", "ward-planned-legal"]) {
       const select = screen.getByTestId(id) as HTMLSelectElement;

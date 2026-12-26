@@ -35,7 +35,8 @@ import {
   MINUTES_PER_DAY,
   type Instant,
 } from "@/components/ward-management/ward-clock";
-import { readyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
+import { readyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { IN_USE_NOUN } from "@/components/ward-management/ward-occupancy";
 import {
   HEALTH_SERVICES,
@@ -50,6 +51,9 @@ import { allEmergencyDepartments, siteByCode } from "@/components/ward-managemen
 import { wardStatistics } from "@/components/ward-management/ward-statistics";
 
 import { blockedDischargesByReason } from "./statistics-derivations";
+import { pastAbsenceRows } from "./past-absences";
+import { PastAbsencesCard } from "./past-absences-card";
+import type { Referral } from "@/components/ward-management/ward-model";
 import { LONG_WAIT_HOURS, VERY_LONG_WAIT_HOURS, edStatisticsFigures, type EdWaitingEntry } from "./statistics-ed-waits";
 import { StatisticsEdSwarm } from "./statistics-ed-swarm";
 import { StatCard, useStatisticsLive } from "./statistics-hero";
@@ -126,6 +130,8 @@ type SiteFigureData<Count> = {
   edOver24: Count;
   edOver48: Count;
   edEntries: readonly EdWaitingEntry[];
+  /** FLOW-1: of `edWaiting`, those accepted with no bed pulled. */
+  edAccepted: number;
   dischargedToday: Count;
   dueToday: Count;
   blocked: Count;
@@ -144,7 +150,6 @@ type MapNetwork = Pick<
   | "wardsOverLine"
   | "edWaiting"
   | "edOver24"
-  | "edOver48"
   | "dischargedToday"
   | "dueToday"
   | "blocked"
@@ -207,10 +212,11 @@ export function siteFigures({
   leaveBeds: readonly LeaveBed[];
   movements: readonly Movement[];
   /** D-115: so a bed named for an accepted referral is not counted as ready. */
-  referrals?: readonly ReservationReferral[];
+  referrals?: readonly Referral[];
   now: Instant;
 }): SiteFigures[] {
   const eds = allEmergencyDepartments();
+  const acceptedPulls = acceptedReferralsAwaitingPull(referrals, units, movements);
   const codes = [...new Set([...units.map((unit) => unit.siteCode), ...eds.map((ed) => ed.siteCode)])];
   return codes.flatMap((code) => {
     const site = siteByCode(code);
@@ -237,7 +243,7 @@ export function siteFigures({
     const beds = siteUnits.reduce((sum, unit) => sum + unit.beds, 0);
     const occupied = wards.reduce((sum, ward) => sum + ward.occupied, 0);
     const ed = eds.find((department) => department.siteCode === code);
-    const edFigures = ed ? edStatisticsFigures(movements, ed.id, now) : null;
+    const edFigures = ed ? edStatisticsFigures(movements, ed.id, now, acceptedPulls) : null;
     const stay = siteUnits.length > 0 ? pooledStay(admissions, unitIds, now) : { meanStay: null, longStays: 0 };
     return [
       {
@@ -257,6 +263,7 @@ export function siteFigures({
         edOver24: edFigures?.over24h ?? 0,
         edOver48: edFigures?.over48h ?? 0,
         edEntries: edFigures?.waitingMovements ?? [],
+        edAccepted: edFigures?.acceptedNotPulled ?? 0,
         dischargedToday: wards.reduce((sum, ward) => sum + ward.dischargedToday, 0),
         dueToday: wards.reduce((sum, ward) => sum + ward.dueToday, 0),
         // Still holding a bed and blocked. `blockedDischargesByReason` is the one rule for "still holding".
@@ -329,7 +336,7 @@ const lensRing = (site: PresentedSiteFigures, lens: MapLens): number => {
  * A wait past 24 hours is Josh's default, shown neutral with no mark (D-24, restored by D-194).
  */
 const lensStatus = (site: PresentedSiteFigures, lens: MapLens): WaMapNode["status"] => {
-  if (lens === "ed") return (exactStatisticsCount(site.edOver48) ?? 0) > 0 ? "danger" : undefined;
+  // A wait is never coloured (clinical sitting 26 Dec 2026, Q15), so the ED lens has no mark.
   if (lens === "beds") return site.wardsOverLine > 0 ? "warning" : undefined;
   if (lens === "dis") return (exactStatisticsCount(site.blocked) ?? 0) > 0 ? "warning" : undefined;
   return undefined;
@@ -366,7 +373,7 @@ const LENSES: ReadonlyArray<{ id: MapLens; label: string; listTitle: string; key
     id: "ed",
     label: "Open ED movements",
     listTitle: "Open ED movements by ED",
-    key: `Ring: longest wait in ED, to ${VERY_LONG_WAIT_HOURS}h. Centre: Open ED movements. Triangle: over ${VERY_LONG_WAIT_HOURS}h.`,
+    key: `Ring: longest wait in ED, to ${VERY_LONG_WAIT_HOURS}h. Centre: Open ED movements.`,
   },
   {
     id: "dis",
@@ -446,7 +453,6 @@ function OperationalMapView({
       wardsOverLine: sites.reduce((sum, site) => sum + site.wardsOverLine, 0),
       edWaiting: sites.reduce((sum, site) => sum + site.edWaiting, 0),
       edOver24: sites.reduce((sum, site) => sum + site.edOver24, 0),
-      edOver48: sites.reduce((sum, site) => sum + site.edOver48, 0),
       longest,
       dischargedToday: sites.reduce((sum, site) => sum + site.dischargedToday, 0),
       dueToday: sites.reduce((sum, site) => sum + site.dueToday, 0),
@@ -489,6 +495,8 @@ function ExecutiveMapView({ data }: { data: ExecutiveReportingFoundation }) {
     edOver24: site.edOver24,
     edOver48: site.edOver48,
     edEntries: [],
+    // The executive totals above already count accepted people; no split is shown there.
+    edAccepted: 0,
     dischargedToday: site.dischargedToday,
     dueToday: site.dueToday,
     blocked: site.blocked,
@@ -508,7 +516,6 @@ function ExecutiveMapView({ data }: { data: ExecutiveReportingFoundation }) {
     wardsOverLine: sites.reduce((sum, site) => sum + site.wardsOverLine, 0),
     edWaiting: data.networkDetails.listedEdJourneys,
     edOver24: data.networkDetails.listedOver24h,
-    edOver48: sumStatisticsCounts(sites.map((site) => site.edOver48)),
     longest,
     // Discharges only, as each site counts them; a ward transfer is a move (M35).
     dischargedToday: sumStatisticsCounts(sites.map((site) => site.dischargedToday)),
@@ -602,7 +609,6 @@ function MapPresentation({
                     ? "none"
                     : durMinutes(Math.round(network.longest.edLongest)),
               label: network.longest ? `Longest, ${network.longest.name}` : "Longest",
-              tone: (exactStatisticsCount(network.edOver48) ?? 0) > 0 ? "danger" : undefined,
             },
             {
               value: String(statisticsCountText(network.edOver24)),
@@ -797,7 +803,6 @@ function SiteCard({ site, lens, onClose }: { site: PresentedSiteFigures; lens: M
     <>
       <span className={styles.siteName}>{statisticsCountText(site.edWaiting)} open ED movements</span>
       <span className={styles.siteFig}>
-        {(exactStatisticsCount(site.edOver48) ?? 0) > 0 ? <StatusGlyph tone="danger" size={9} /> : null}
         {exactStatisticsCount(site.edWaiting) === null
           ? "longest held back (small numbers)"
           : site.edLongest === null
@@ -924,6 +929,7 @@ function BelowMap({
         name: site.name,
         href: canOpen(edStatisticsHref(site.ed!.id)) ? edStatisticsHref(site.ed!.id) : undefined,
         entries: site.edEntries,
+        acceptedNotPulled: site.edAccepted,
       }));
     return (
       <StatCard
@@ -1026,34 +1032,48 @@ function BelowMap({
       .filter(({ ward }) => ward.meanStay !== null)
       .sort((a, b) => (b.ward.meanStay ?? 0) - (a.ward.meanStay ?? 0))
       .slice(0, 10);
+    const absences = aggregate
+      ? aggregate.sites.flatMap((site) =>
+          site.pastAbsences === undefined || exactStatisticsCount(site.pastAbsences) === 0
+            ? []
+            : [{ code: site.code, name: site.name, text: String(statisticsCountText(site.pastAbsences)) }],
+        )
+      : pastAbsenceRows(
+          sites.map((site) => ({ code: site.code, name: site.name, unitIds: site.wards.map((ward) => ward.unit.id) })),
+          admissions,
+          now,
+        );
     return (
-      <StatCard
-        id="map-below"
-        icon={Clock}
-        title="Average completed stay by ward"
-        aside="Top 10, days"
-        data-testid="ward-statistics-map-below"
-      >
-        <CardBody>
-          <BarList
-            label="Average completed stay by ward, top 10"
-            labelWidth="min(14rem, 42%)"
-            axis
-            rows={wards.map(({ ward, site }) => ({
-              id: ward.unit.id,
-              label: canOpen(wardStatisticsHref(ward.unit.id)) ? (
-                <Link href={wardStatisticsHref(ward.unit.id)}>{ward.unit.name}</Link>
-              ) : (
-                ward.unit.name
-              ),
-              labelText: ward.unit.name,
-              sub: site.name,
-              value: ward.meanStay ?? 0,
-              display: daysText(ward.meanStay ?? 0),
-            }))}
-          />
-        </CardBody>
-      </StatCard>
+      <>
+        <StatCard
+          id="map-below"
+          icon={Clock}
+          title="Average completed stay by ward"
+          aside="Top 10, days"
+          data-testid="ward-statistics-map-below"
+        >
+          <CardBody>
+            <BarList
+              label="Average completed stay by ward, top 10"
+              labelWidth="min(14rem, 42%)"
+              axis
+              rows={wards.map(({ ward, site }) => ({
+                id: ward.unit.id,
+                label: canOpen(wardStatisticsHref(ward.unit.id)) ? (
+                  <Link href={wardStatisticsHref(ward.unit.id)}>{ward.unit.name}</Link>
+                ) : (
+                  ward.unit.name
+                ),
+                labelText: ward.unit.name,
+                sub: site.name,
+                value: ward.meanStay ?? 0,
+                display: daysText(ward.meanStay ?? 0),
+              }))}
+            />
+          </CardBody>
+        </StatCard>
+        <PastAbsencesCard rows={absences} />
+      </>
     );
   }
 

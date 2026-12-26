@@ -26,6 +26,8 @@ export function departAdmission(
   awaitingTransport = false,
   /** Q5 (D-330): "Bed ready now" ticked on "Record discharge": the bed is Ready, no cleaning step. */
   bedReadyNow = false,
+  /** Q27e (26 Dec 2026): why an involuntary person who had already gone has no paper recorded. */
+  alreadyLeftReason?: Admission["alreadyLeftReason"],
 ): WardFlowState {
   // Owner decision: a bed release is a named patient's discharge, so pairing is by admission, never
   // by ward-wide counts. `releaseAlreadyIncremented` should be unreachable (RELEASE_BED refuses
@@ -92,6 +94,7 @@ export function departAdmission(
     // Item 18: kept on the "Waiting for transport" list until collected. The bed itself frees here,
     // once, by the same arithmetic as any departure.
     ...(awaitingTransport ? { waitingForTransport: { since: now, by: role } } : {}),
+    ...(alreadyLeftReason ? { alreadyLeftReason } : {}),
   };
   const departedState = replaceAdmission(replaceUnit(state, unit.id, updatedUnit), admission.id, departed);
   // Owner ruling: a leave bed belongs to one stay, so leaving ends it in the same write. No bed

@@ -1,5 +1,6 @@
 "use client";
 
+import type { DepartureEntry } from "@/components/ward-management/ward-discharge-records";
 import { Bell, FileText, Ellipsis, Printer, Send } from "lucide-react";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
@@ -31,6 +32,8 @@ import {
   type LeavingDestination,
 } from "@/components/ward-management/ward-admissions";
 import { heldUpDueByTomorrow, releaseBand } from "@/components/ward-management/ward-bed-availability";
+import { staySignOffAloneReason } from "@/components/ward-management/ward-sign-off-alone";
+import { morningDischargeCounts } from "@/components/ward-management/ward/ward-morning-discharges";
 import { currentShiftStartInstant, releasesDueByShiftEnd } from "@/components/ward-management/ward-board-time-features";
 import {
   OVERRIDE_REASONS,
@@ -137,6 +140,8 @@ import { WardScreenTopBar } from "./ward-screen-top-bar";
 import { useWardScreenFigures } from "./use-ward-screen-figures";
 import { WardAcceptedReferralPlacement } from "./ward-accepted-referral-placement";
 import { WardScreenHomeSection } from "./ward-screen-home-section";
+import { useNotClearedPull } from "@/components/ward-management/use-not-cleared-pull";
+import { referralDated } from "@/components/ward-management/referrals/referral-inbox";
 import { useWardPullThenArrive, WardPullBedChoice } from "./ward-pull-then-arrive";
 import { obsNotRecordedCount } from "./ward-screen-derivations";
 import { WardPackPrintedLine } from "./ward-pack-printed-line";
@@ -147,6 +152,8 @@ import type { DecisionReport } from "./ward-decisions-cockpit";
 import { signOffUndo } from "./ward-sign-off-undo";
 import { formatDateOfBirth } from "@/components/ward-management/ward-patients";
 import { namedNotRecordedMessage, notRecordedMessage, wardLabels } from "./ward-screen-messages";
+import { acceptedOnConstantObservation } from "./ward-accepted-constant-obs";
+import { WardAdmissionRulesLine } from "./ward-admission-rules-line";
 import { WardChecksFoot } from "./ward-checks-foot";
 import { WardScreenTabSections } from "./ward-screen-tab-sections";
 import { boardWaitingReferrals } from "./ward-screen-board-waiting";
@@ -261,6 +268,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   const unit = units.find((candidate) => candidate.id === unitId);
   // Review F-2 (ruling 11, answer d; ruling 3): the pull step before an arrival, and each row's
   // inline Undo after a pull made here. `pull` and `openArrival` are this screen's own, declared below.
+  const notClearedPull = useNotClearedPull();
   const pullThenArrive = useWardPullThenArrive(unitId, raise, { handlePullPatient, openArrival });
 
   // Declared unconditionally, before the early return below — React hooks must run in the same
@@ -1086,6 +1094,8 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
    * stamp names a release from the same population as the number above it.
    */
   const releasesCountedToday = pendingBedReleases.filter((release) => releaseBand(release, now) !== "beyond-today");
+  // Clinical sitting 26 Dec 2026, Q20: the ward confirms the discharges due today only.
+  const morningDischarges = morningDischargeCounts(pendingBedReleases, now);
 
   // Spec D12 and DEC-L5-04: this unit's latest capacity ask that the ward has not yet answered.
   const latestRefreshRequest = refreshRequests
@@ -1113,12 +1123,12 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
         raise("CONFIRM_MORNING_ROLLUP", {
           unitId: unit.id,
           actingUnitId: unit.id,
-          expectedDischarges: releasesCountedToday.length,
+          expectedDischarges: morningDischarges.dueToday,
         }),
       (outcome) =>
         setToastMessage(
           wardCommandFailure(outcome) ??
-            `Morning bed numbers confirmed (due ${morningRollupTimeLabel}): ${plural(releasesCountedToday.length, "discharge", "discharges")} planned today.`,
+            `Morning bed numbers confirmed (due ${morningRollupTimeLabel}): ${plural(morningDischarges.dueToday, "discharge", "discharges")} due today.`,
         ),
     );
   }
@@ -1431,9 +1441,18 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
 
   function handlePullPatient(movementId: string, unitId: string, report?: DecisionReport) {
     if (!units.some((u) => u.id === unitId)) return;
-    const record = () => raise("PULL_PATIENT", { movementId, unitId, actingUnitId: unitId });
-    const pull = nextPullTarget(movements, movementId, unitId, unitId);
-    runMovementCommand(movementId, "PULL_PATIENT", record, undefined, report, pull);
+    const movement = movements.find((candidate) => candidate.id === movementId);
+    notClearedPull.startFor(
+      movement,
+      resolvePatientIdentity(movement).formalName,
+      referralDated(wardReferralInbox?.(unitId)),
+      (notClearedReason) => {
+        const record = () => raise("PULL_PATIENT", { movementId, unitId, actingUnitId: unitId, notClearedReason });
+        const pull = nextPullTarget(movements, movementId, unitId, unitId);
+        runMovementCommand(movementId, "PULL_PATIENT", record, undefined, report, pull);
+      },
+      () => report?.(false),
+    );
   }
 
   function submitOverride(event: FormEvent<HTMLFormElement>, movementId: string) {
@@ -1466,6 +1485,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           unitId: wardUnitId,
           actingUnitId: wardUnitId,
           overrideReason,
+          notClearedReason: notClearedPull.reasonFor(movementId),
           numConsulted: isAcuityRefusal && numConsulted ? true : undefined,
         });
       },
@@ -1628,7 +1648,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
         }
         const confirmed = () =>
           setToastMessage(
-            `Capacity and morning bed numbers confirmed at ${formatInstant(now)} (due ${morningRollupTimeLabel}): ${plural(releasesCountedToday.length, "discharge", "discharges")} planned today.`,
+            `Capacity and morning bed numbers confirmed at ${formatInstant(now)} (due ${morningRollupTimeLabel}): ${plural(morningDischarges.dueToday, "discharge", "discharges")} due today.`,
           );
         if (isRollupConfirmedToday) {
           confirmed();
@@ -1640,7 +1660,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
             raise("CONFIRM_MORNING_ROLLUP", {
               unitId: unit.id,
               actingUnitId: unit.id,
-              expectedDischarges: releasesCountedToday.length,
+              expectedDischarges: morningDischarges.dueToday,
             }),
           (rollupOutcome) => {
             const rollupFailure = wardCommandFailure(rollupOutcome);
@@ -1706,9 +1726,13 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     return `${resolved.umrn} · born ${formatDateOfBirth(resolved.patient?.dateOfBirth)}`;
   }
 
-  // D-339 item 3: `happenedAt` is the typed real time of a discharge done on paper during an outage.
-  function handleDrawerRecordLeft(admissionId: string, who: string, awaitingTransport = false, happenedAt?: number) {
-    const late = happenedAt === undefined ? {} : { happenedAt };
+  // D-339 item 3, Q12: `late` is the typed real time they left, and why when it was over 24 hours ago.
+  function handleDrawerRecordLeft(
+    admissionId: string,
+    who: string,
+    awaitingTransport = false,
+    late: DepartureEntry = {},
+  ) {
     if (!drawerLeavingDestination) return;
     const visit = drawerVisit.current;
     const resolved = resolvePatientIdentity(admissions.find((admission) => admission.id === admissionId));
@@ -1766,6 +1790,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
   // same `releaseBand` window as `capacityBreakdown` (Confirmed, Expected, Releases held up). A
   // release dated beyond today is not a decision for this shift, so it no longer inflates the
   // Decisions badge past the ward's own expected discharges.
+  const signOffRecords = { admissions, leaveBeds: unitLeaveBeds, movements, patients, plannedAdmissions };
   const departureDecisions = pendingBedReleases
     .filter((release) => releaseBand(release, now) !== "beyond-today")
     .filter((release) => release.state === "expected" || release.blocker !== null)
@@ -1773,6 +1798,8 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       id: release.id,
       title: bedRecordLabel(release.admissionId),
       identity: bedRecordIdentity(release.admissionId),
+      leaving: formatInstantWithDay(release.expectedAt, now),
+      alone: staySignOffAloneReason(signOffRecords, release, now),
       badge: (release.blocker ? "Blocked" : "Ready") as "Blocked" | "Ready",
       onConfirm:
         release.state === "expected"
@@ -1980,6 +2007,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
     <WardChecksFoot
       unit={unit}
       staffedSpecialling={staffedSpecialling}
+      acceptedOnConstant={acceptedOnConstantObservation(movements, unit.id)}
       heldUp={blockedReleases.length}
       obsNotRecorded={obsNotRecorded}
     />
@@ -2205,6 +2233,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
          *  choice relates to it rather than changing anything below. `ownService` unresolved (no
          *  real seeded unit today) renders nothing rather than a sentence naming an unknown. */}
         {isPhone ? null : wardLead}
+        <WardAdmissionRulesLine unit={unit} />
         {phoneCardOpen ? null : (
           <WardScreenTopBar
             unit={unit}
@@ -2392,6 +2421,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           morningRollupTimeLabel={morningRollupTimeLabel}
           rollupConfirmation={rollupConfirmation}
           releasesCountedToday={releasesCountedToday}
+          dischargesDueToday={morningDischarges.dueToday}
           handleConfirmMorningRollup={handleConfirmMorningRollup}
           intakeDecisions={intakeDecisions}
           departureDecisions={departureDecisions}
@@ -2487,6 +2517,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           raiseAsRouteRole={raiseAsRouteRole}
         />
 
+        {notClearedPull.dialog}
         {boardPull ? <WardBoardPull request={boardPull} unitId={unit.id} /> : null}
 
         {/* ─── Confirmation Modal (Confirm Capacity Figures) ───────────── */}
@@ -2506,7 +2537,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           }}
           isRollupConfirmedToday={isRollupConfirmedToday}
           morningRollupTimeLabel={morningRollupTimeLabel}
-          releasesTodayCount={releasesCountedToday.length}
+          morningDischarges={morningDischarges}
           onConfirmBeds={confirmBedsFromDialog}
           onConfirmBedsAndRollup={handleConfirmBedsAndMorningRollup}
         />
@@ -2516,6 +2547,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           <WardAcceptDialog
             movement={cockpitAcceptMovement}
             patientName={resolvePatientIdentity(cockpitAcceptMovement).formalName}
+            unitId={unit.id}
             unitName={unit.name}
             now={now}
             extended={cockpitHold?.movementId === cockpitAcceptMovement.id && cockpitHold.extended}

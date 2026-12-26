@@ -6,13 +6,11 @@ import type { Instant } from "../ward-clock";
 import type { WardCommandOutcome } from "../ward-shared-client";
 import { confirmedWardCommand } from "../ward-command-completion";
 import { wardCommandFailure, WARD_STILL_SAVING } from "../ward/use-ward-command-completion";
-import type { ClinicalFollowUp } from "../ward-clinical-follow-up";
+import { CLINICAL_FOLLOW_UP_WORDS, type ClinicalFollowUp } from "../ward-clinical-follow-up";
 
-type Source = "modal" | "quick";
 type ContactRecord = { role: "community"; at: Instant; teamId: string; followUp?: ClinicalFollowUp };
 type Attempt = {
   record: ContactRecord;
-  source: Source;
   generation: number;
   outcome?: WardCommandOutcome;
 };
@@ -21,13 +19,18 @@ type Options = Pick<WardFlowContextValue, "dispatch" | "shared"> & {
   now: Instant;
   teamId: string;
   generation: number;
-  onAccepted: (source: Source) => void;
-  /**
-   * A message for the quick "Log team contact" button, which has no line of its own to show it.
-   * `warning` is true when the save did not go through or is not confirmed (CT-09: it must stay).
-   */
-  onQuickMessage: (message: string, warning: boolean) => void;
+  onAccepted: (followUp: ClinicalFollowUp | undefined) => void;
 };
+
+/**
+ * What was saved, and for whom (FE-17, clinical sitting 26 Dec 2026, Q25). The person is named only
+ * when the sheet was opened from their row.
+ */
+export function contactSavedLine(followUp: ClinicalFollowUp | undefined, person: string | undefined): string {
+  if (followUp && person) return `Saved for ${person}: ${CLINICAL_FOLLOW_UP_WORDS[followUp.result]}.`;
+  if (person) return `Team contact saved. No result was picked, so ${person} still needs follow-up.`;
+  return "Team contact logged. This does not record patient or referral contact.";
+}
 
 /** A contact is recorded only by this command's answer, including its original-ID Retry. */
 export function useCommunityContactSave(options: Options) {
@@ -60,18 +63,13 @@ export function useCommunityContactSave(options: Options) {
     active.current = null;
     setAttempt(null);
   }, []);
-  // Every message but "Saving contact…" reports a save that did not go through or is not confirmed.
-  const say = useCallback((started: Attempt, message: string | undefined, warning = true) => {
-    setMessage(message);
-    if (message && started.source === "quick") latest.current.onQuickMessage(message, warning);
-  }, []);
   const accept = useCallback(
     (started: Attempt) => {
       if (!current(started)) return;
       setRecorded({ record: started.record, generation: started.generation });
       release();
       setMessage(undefined);
-      latest.current.onAccepted(started.source);
+      latest.current.onAccepted(started.record.followUp);
     },
     [current, release],
   );
@@ -92,23 +90,23 @@ export function useCommunityContactSave(options: Options) {
     // fresh manual action, but cannot itself prove that this contact was recorded.
     if (attempt.outcome?.status === "failed" && !attempt.outcome.confirmation && shared?.status === "ready") {
       release();
-      say(attempt, wardCommandFailure(attempt.outcome));
+      setMessage(wardCommandFailure(attempt.outcome));
     }
-  }, [attempt, generation, teamId, shared?.enabled, shared?.status, release, say]);
+  }, [attempt, generation, teamId, shared?.enabled, shared?.status, release]);
 
   const finish = useCallback(
     function finishAttempt(started: Attempt, outcome: WardCommandOutcome): void {
       if (!current(started)) return;
       if ((started.outcome?.isCurrent && !started.outcome.isCurrent()) || (outcome.isCurrent && !outcome.isCurrent())) {
         release();
-        say(started, "The workspace changed. Review this team before recording contact.");
+        setMessage("The workspace changed. Review this team before recording contact.");
         return;
       }
       if (outcome.status === "accepted") {
         accept(started);
         return;
       }
-      say(started, wardCommandFailure(outcome));
+      setMessage(wardCommandFailure(outcome));
       if (outcome.status === "failed" && outcome.commandId && latest.current.shared?.enabled) {
         const failed = { ...started, outcome };
         active.current = failed;
@@ -121,35 +119,33 @@ export function useCommunityContactSave(options: Options) {
             },
             () => {
               if (!current(failed)) return;
-              say(failed, "Save is not confirmed. Use Retry before recording another contact.");
+              setMessage("Save is not confirmed. Use Retry before recording another contact.");
             },
           );
         }
       } else release();
     },
-    [current, release, say, accept],
+    [current, release, accept],
   );
 
   /** Item 120: `followUp` is saved on the same record as the contact, or not at all. */
-  function saveContact(source: Source, followUp?: ClinicalFollowUp) {
+  function saveContact(followUp?: ClinicalFollowUp) {
     if (active.current || (shared?.enabled && shared.status !== "ready")) {
-      const message =
+      // The dialog stays open with this line until the save goes through (CT-09).
+      setMessage(
         active.current?.outcome?.status === "failed"
           ? "Save is not confirmed. Use Retry before recording another contact."
-          : WARD_STILL_SAVING;
-      setMessage(message);
-      // Still saving is not a failure; an unconfirmed save is.
-      if (source === "quick") latest.current.onQuickMessage(message, message !== WARD_STILL_SAVING);
+          : WARD_STILL_SAVING,
+      );
       return;
     }
     const started: Attempt = {
       record: { role: "community", at: now, teamId, ...(followUp ? { followUp } : {}) },
-      source,
       generation,
     };
     active.current = started; // Synchronous: a second click cannot enqueue another command.
     setAttempt(started);
-    say(started, "Saving contact…", false);
+    setMessage("Saving contact…");
     const failed = () => finish(started, { commandId: "", status: "failed" });
     try {
       const completion = confirmedWardCommand(

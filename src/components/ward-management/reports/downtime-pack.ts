@@ -1,4 +1,5 @@
 import type { Admission } from "@/components/ward-management/ward-admissions";
+import { wardAdmissionRules } from "@/components/ward-management/ward-admission-rules";
 import { bedStates, networkNamedHolds, type BedStateCounts } from "@/components/ward-management/ward-bed-states";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { onWardSessionEnd } from "@/components/ward-management/ward-browser-data";
@@ -13,6 +14,7 @@ import { movementStatusLabel } from "@/components/ward-management/ward-stage-cop
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { legalFormOrdered } from "@/components/ward-management/legal-forms/legal-forms-derivations";
 import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { edWardsAskedLine } from "@/components/ward-management/ed/ed-referral-status";
 import { observationSummary } from "@/components/ward-management/ward-observation";
 import type { BedListRow } from "@/components/ward-management/ward-bed-list-rows";
 
@@ -31,6 +33,8 @@ export type DowntimeWard = {
   name: string;
   service: string;
   beds: number;
+  /** "Closed to admissions · Staffing · Male only" (MR-19); left out when nothing applies. */
+  admissionRules?: string;
   counts: BedStateCounts;
   /** Beside `counts.ready`, never inside it: released beds still being made ready (D-179 item 8). */
   pendingPreparation: number;
@@ -62,6 +66,10 @@ type DowntimeEdLine = {
   stage: string;
   acceptedWard: string;
   observation: string;
+  /** R2-50-08 (26 Dec 2026): the wards asked and what they said. */
+  wardsAsked?: string;
+  /** The referral's risks, in words, where this desk can see that referral. */
+  risks?: string;
 };
 
 type DowntimeMoveLine = {
@@ -130,6 +138,8 @@ export type DowntimePackInput = {
   identify: (subject: Movement | Admission) => string;
   /** D-339 item 7: the bed-by-bed rows for one of `bedUnits`, as its printed bed list reads them. */
   bedList?: (unit: Unit) => BedListRow[];
+  /** R2-50-08 (26 Dec 2026): the referral's risks for a journey, in words. */
+  risksOf?: (movement: Movement) => string | undefined;
 };
 
 /** "Armadale ED", one line in a printed row; the full name only when no short name exists. */
@@ -149,6 +159,21 @@ function finiteOrNull(value: Instant | undefined): Instant | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+/**
+ * R2-50-08 (26 Dec 2026): the wards asked and what they said, for paper. The shared line's time is
+ * left off, because it is worded for a screen read today, and each ward that declined is named.
+ */
+function wardsAskedForPaper(movement: Movement, units: readonly Unit[], now: Instant): string | undefined {
+  const unitName = (id: string) => units.find((unit) => unit.id === id)?.name;
+  const asked = edWardsAskedLine(
+    { ...movement, referralDecisionOpenedAt: undefined, referredAt: undefined },
+    { now, unitName },
+  );
+  if (!asked) return undefined;
+  const declined = [...new Set(movement.declines.map((decline) => unitName(decline.unitId) ?? decline.unitId))];
+  return declined.length > 0 ? `${asked}; declined: ${declined.join(", ")}` : asked;
+}
+
 export function downtimePack(input: DowntimePackInput): DowntimePack {
   const { units, bedUnits, admissions, bedReleases, leaveBeds, movements, referrals, now, identify, bedList } = input;
   if (!Array.isArray(bedUnits)) throw new Error("downtimePack needs an explicit bedUnits ward list");
@@ -163,6 +188,7 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
         name: unit.name,
         service: unitHealthService(unit) ?? "Service not recorded",
         beds: unit.beds,
+        ...(wardAdmissionRules(unit) ? { admissionRules: wardAdmissionRules(unit)! } : {}),
         counts,
         pendingPreparation: counts.beingMadeReady,
         absentWithoutLeave: leaveBeds
@@ -219,6 +245,8 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
         : movementStatusLabel(movement),
       acceptedWard: unitName(movement.acceptedUnitId),
       observation: observationSummary(movement.observation),
+      wardsAsked: wardsAskedForPaper(movement, units, now),
+      risks: input.risksOf?.(movement),
     }))
     .sort((a, b) => a.ed.localeCompare(b.ed) || waitFrom.get(a.movementId)! - waitFrom.get(b.movementId)!);
 

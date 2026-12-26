@@ -49,6 +49,7 @@ import type {
 } from "@/components/ward-management/ward-model";
 import type { CommunityTeam } from "@/components/ward-management/community/community-derivations";
 import { taskItems, type TaskSource } from "@/components/ward-management/ward-act-now-items";
+import { alertsNowFigures } from "@/components/ward-management/ward-alerts-figures";
 import { defaultWardConfiguration } from "@/components/ward-management/ward-configuration";
 import { wardNavCounts } from "@/components/ward-management/ward-nav-counts";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
@@ -210,26 +211,29 @@ export function shellFigures(input: ShellFigureInput): Record<ShellFigureId, She
     delaysNeedingAttention: severeDelays(),
     referralsWaiting: required("referrals"),
     // The same list the Tasks badge, drawer, Alerts and Home read (`taskItems`), so absence and
-    // decision-target rows count here too.
+    // decision-target rows count here too. One person counts once (clinical sitting 26 Dec 2026, Q18).
     tasks: {
-      value: taskItems(
-        {
-          movements: input.movements,
-          units: input.units,
-          configuration: input.configuration ?? DEFAULT_CONFIGURATION,
-          inboxSnoozes: input.inboxSnoozes ?? NO_SNOOZES,
-          admissions: input.admissions,
-          patients: input.patients,
-          referrals: input.referrals,
-          supportNotifications: input.supportNotifications,
-          plannedAdmissions: input.plannedAdmissions,
-          // The held list itself, not a copy: a fresh array missed the shared task-list memo on
-          // every call and evicted the other callers' answers (production audit PERF-02).
-          leaveBeds: input.leaveBeds,
-          broadcastAlerts: input.broadcastAlerts,
-        },
-        input.now,
-      ).length,
+      value: alertsNowFigures(
+        taskItems(
+          {
+            movements: input.movements,
+            units: input.units,
+            configuration: input.configuration ?? DEFAULT_CONFIGURATION,
+            inboxSnoozes: input.inboxSnoozes ?? NO_SNOOZES,
+            admissions: input.admissions,
+            patients: input.patients,
+            referrals: input.referrals,
+            supportNotifications: input.supportNotifications,
+            plannedAdmissions: input.plannedAdmissions,
+            // The held list itself, not a copy: a fresh array missed the shared task-list memo on
+            // every call and evicted the other callers' answers (production audit PERF-02).
+            leaveBeds: input.leaveBeds,
+            broadcastAlerts: input.broadcastAlerts,
+          },
+          input.now,
+        ),
+        0,
+      ).outstanding,
       noun: TASKS_NOUN,
     },
   };

@@ -21,6 +21,7 @@ import {
   nameParts,
 } from "./ward-bed-board-logic";
 import { BED_BOARD_CHIP_WAIT_WARNING_MINUTES } from "../ward-operational-defaults";
+import { surnamesClash } from "../ward-same-name";
 import { bedGlyphTone, NOT_BACK_FROM_LEAVE, type BedItem } from "./ward-bed-tone";
 import { CriteriaLedTag } from "./ward-criteria-led-tag";
 import styles from "./ward-bed-board.module.css";
@@ -123,7 +124,7 @@ export function lookAlikeKeys(beds: readonly BedItem[]): Set<string> {
     for (const other of occupants.slice(index + 1)) {
       // Clinical hazard H-23 (5 Dec 2026): any two occupants of the ward with one surname look alike,
       // whatever their given names, so the given-name test is gone.
-      if (!one.last.startsWith(other.last) && !other.last.startsWith(one.last)) continue;
+      if (!surnamesClash(one.last, other.last)) continue;
       set.add(one.key).add(other.key);
     }
   });
@@ -228,6 +229,7 @@ function cellSub(bed: BedItem): string {
         : "Ready to place";
   if (bed.status === "closed") return "Not offered";
   if (bed.status === "incoming") return "Not yet arrived";
+  if (bed.status === "occupied" && bed.inUse) return bed.inUse.title;
   const days = typeof bed.stayDays === "number" ? `${bed.stayDays}d` : null;
   // Live ward desk review (20 Dec 2026): past the typed return time, as Tools > Due back says.
   if (bed.status === "leave" && bed.leaveBack?.returnPassed && !bed.leaveBack.absentWithoutLeave)

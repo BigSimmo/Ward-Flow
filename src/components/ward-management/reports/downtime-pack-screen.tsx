@@ -69,6 +69,7 @@ import { useDowntimePackAccess } from "./downtime-pack-context";
 import { DowntimeOldPacksBand, lastPrintedByRole } from "./downtime-pack-old-band";
 import { DowntimeRecordOutage } from "./downtime-pack-record-outage";
 import { nextDowntimePackAt } from "./downtime-pack-schedule";
+import { DowntimePaperPages } from "./downtime-paper-pages";
 import { useRecordDowntimePackPrint } from "./downtime-pack-print-hook";
 import { primeBedListRows, useTakeDowntimePack } from "./use-take-downtime-pack";
 import { wardBedListRows } from "@/components/ward-management/ward-bed-list-pack-rows";
@@ -170,7 +171,11 @@ function twinWords(delta: number): string {
 
 /** "17 beds · 13 occupied · 1 pulled · 1 closed": the parts that are not zero. */
 function wardLine(ward: DowntimeWard): string {
-  const parts = [`${ward.beds} beds`, `${ward.counts.occupied} occupied`];
+  const parts = [
+    ...(ward.admissionRules ? [ward.admissionRules] : []),
+    `${ward.beds} beds`,
+    `${ward.counts.occupied} occupied`,
+  ];
   if (ward.counts.pulled > 0) parts.push(`${ward.counts.pulled} pulled`);
   if (ward.counts.closed > 0) parts.push(`${ward.counts.closed} closed`);
   if (ward.pendingPreparation > 0) parts.push(`${ward.pendingPreparation} being made ready`);
@@ -636,7 +641,10 @@ export function DowntimePackScreen() {
                 </td>
                 <td>{row.legalStatus}</td>
                 <td className={styles.time}>{row.formEnd}</td>
-                <td>{row.observation}</td>
+                <td>
+                  {row.observation}
+                  {row.risks ? <span className={styles.cellSub}>{row.risks}</span> : null}
+                </td>
                 <td className={styles.time}>{row.expectedOut}</td>
               </tr>
             ))}
@@ -740,6 +748,8 @@ export function DowntimePackScreen() {
                       <tr key={ward.unitId}>
                         <th scope="row">
                           <SpelledCodes text={ward.name} />
+                          {/* MR-19: a closed or one-sex ward says so on paper too. */}
+                          {ward.admissionRules ? <div>{ward.admissionRules}</div> : null}
                         </th>
                         <td className={styles.num}>{ward.beds}</td>
                         <td className={styles.num}>
@@ -856,9 +866,15 @@ export function DowntimePackScreen() {
                     </td>
                     <td className={styles.num}>{line.urgency}</td>
                     <td>{line.legalStatus}</td>
-                    <td>{line.stage}</td>
+                    <td>
+                      {line.stage}
+                      {line.wardsAsked ? <span className={styles.cellSub}>{line.wardsAsked}</span> : null}
+                    </td>
                     {edAccepted ? <td className={styles.packAccepted}>{line.acceptedWard || NOT_RECORDED}</td> : null}
-                    <td>{line.observation}</td>
+                    <td>
+                      {line.observation}
+                      {line.risks ? <span className={styles.cellSub}>{line.risks}</span> : null}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -1080,6 +1096,10 @@ export function DowntimePackScreen() {
                           { id: "legal", label: "Legal status", value: line.legalStatus },
                           { id: "accepted", label: "Accepted by", value: line.acceptedWard || NOT_RECORDED },
                           { id: "observation", label: "Recorded observations", value: line.observation },
+                          ...(line.wardsAsked ? [{ id: "asked", label: "Wards asked", value: line.wardsAsked }] : []),
+                          ...(line.risks
+                            ? [{ id: "risks", label: "Risks", value: line.risks.replace("Risks: ", "") }]
+                            : []),
                         ],
                       })
                     }
@@ -1165,6 +1185,7 @@ export function DowntimePackScreen() {
               {PRINT_NOTICE}
             </p>
             {packTables}
+            <DowntimePaperPages unitIds={pack.wards.map((ward) => ward.unitId)} />
           </div>
           <WardPrototypeFooter testId="ward-downtime-footer" note="Synthetic data" />
         </main>
@@ -1199,6 +1220,9 @@ export function DowntimePackScreen() {
         <p className={cx(styles.printOnly, styles.printMeta)}>{takenLine}</p>
         <p className={cx(styles.printOnly, styles.printMeta)}>{PRINT_NOTICE}</p>
         {packTables}
+        <div className={styles.printOnly}>
+          <DowntimePaperPages unitIds={pack.wards.map((ward) => ward.unitId)} />
+        </div>
 
         <WardPrototypeFooter testId="ward-downtime-footer" note="Synthetic data" />
       </main>
@@ -1230,6 +1254,7 @@ function PhoneBedByBed({ rows }: { rows: readonly BedListRow[] }) {
                   row.legalStatus === "Not recorded" ? "Legal status not recorded" : row.legalStatus,
                   row.formEnd,
                   row.observation,
+                  row.risks ?? "",
                 ]
                   .filter((part) => part !== "")
                   .join(" · ")}

@@ -10,7 +10,7 @@ import { useDeskActingWard } from "../ward-desk-acting-ward";
 import type { Movement } from "../ward-model";
 import { countryExtensionEligible } from "../ward-legal-forms";
 import { RELEASE_PULL_REASONS, changeReasonLabels, type ReleasePullReason } from "../ward-change-reasons";
-import { CONTINUATION_FORM_CODES, isLegalClockFormCode, leaveBedNeedsOpenWarning } from "../ward-legal-clock";
+import { CONTINUATION_FORM_CODES, isLegalClockFormCode } from "../ward-legal-clock";
 import { perthDateTimeLocal } from "../ward-clock";
 import { legalFormTimeOrderProblem } from "../ward-legal-form-time-order";
 import { resolveSubjectPatient } from "../ward-patient-resolver";
@@ -23,9 +23,8 @@ import { After3EReasonField } from "@/components/ward-management/after-3e-reason
 import styles from "./movement-workspace-cockpit.module.css";
 
 export function MovementWorkflowActions({ movement }: { movement: Movement }) {
-  const { units, leaveBeds, rejections, dayZero, patients, referrals, movements } = useWardFlowSelect(
+  const { units, rejections, dayZero, patients, referrals, movements } = useWardFlowSelect(
     "units",
-    "leaveBeds",
     "rejections",
     "dayZero",
     "patients",
@@ -41,7 +40,6 @@ export function MovementWorkflowActions({ movement }: { movement: Movement }) {
   // D-275: the flag shows by itself once the signed wait runs out, as well as when a person raises it.
   const expectReview = expectReviewDue(movement, now);
   const expectationGate = gate(expectReview ? "CLEAR_EXPECT_FLAG" : "RAISE_EXPECT_FLAG");
-  const leaveGate = gate("EVALUATE_LEAVE_BED_WARNINGS");
   const mismatchGate = gate("FLAG_LEGAL_MISMATCH");
   const buzzGate = gate("SEND_WARD_BUZZ");
   const releaseGate = gate("RELEASE_AND_REOPEN_SEARCH");
@@ -73,9 +71,6 @@ export function MovementWorkflowActions({ movement }: { movement: Movement }) {
     setLocalError(null);
   };
   const open = !movement.closure;
-  const leaveWarningUnavailable =
-    !leaveGate.allowed || !leaveBeds.some((b) => leaveBedNeedsOpenWarning(b.confirmedAt, b.openWarningAt, now));
-  const leaveWarningReason = "No leave bed currently needs an open warning review.";
   const mismatchUnavailable = !mismatchGate.allowed || !open || !mismatch || !unit;
   const mismatchReason = !open
     ? "This movement is closed."
@@ -148,34 +143,6 @@ export function MovementWorkflowActions({ movement }: { movement: Movement }) {
         {open && expectationGate.note}
         {/* D-221 item 8: no "Review late arrival" button. Late notices store themselves when the
             time is saved; the event stays only for older records and the server's sweep. */}
-        {/* Untested-537 INV-ACTION-041 (D-192 item 5): a desk that can never send this is not shown it. */}
-        {leaveGate.never ? null : (
-          <>
-            <button
-              type="button"
-              aria-disabled={leaveWarningUnavailable ? "true" : undefined}
-              aria-describedby={leaveWarningUnavailable ? `workflow-leave-warning-reason-${movement.id}` : undefined}
-              title={leaveWarningUnavailable ? leaveWarningReason : undefined}
-              {...leaveGate.buttonProps}
-              onClick={
-                leaveWarningUnavailable
-                  ? ignoreUnavailableActivation
-                  : () => {
-                      before();
-                      raise("EVALUATE_LEAVE_BED_WARNINGS");
-                    }
-              }
-            >
-              Review leave bed warnings
-            </button>
-            {leaveGate.note}
-            {leaveWarningUnavailable ? (
-              <span id={`workflow-leave-warning-reason-${movement.id}`} className="sr-only">
-                {leaveWarningReason}
-              </span>
-            ) : null}
-          </>
-        )}
         <button
           type="button"
           aria-disabled={mismatchUnavailable ? "true" : undefined}

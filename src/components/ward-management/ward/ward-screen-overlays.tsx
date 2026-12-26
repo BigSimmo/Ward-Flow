@@ -3,6 +3,7 @@
 // The ward screen's bed drawer. Split out of `ward-screen.tsx` (18 October 2026) to keep that file under
 // the line cap. Confirm capacity figures is `ward-confirm-beds-dialog.tsx` (31 October 2026).
 
+import type { DepartureEntry } from "@/components/ward-management/ward-discharge-records";
 import type { LeavingDestination } from "@/components/ward-management/ward-admissions";
 import type { BedReleaseBlocker } from "@/components/ward-management/ward-change-reasons";
 import { activeClosedBeds } from "@/components/ward-management/ward-ready-beds";
@@ -38,7 +39,12 @@ type WardScreenBedDrawerProps = {
   setSelectedBed: Dispatch<SetStateAction<number | null>>;
   drawerLeavingDestination: LeavingDestination | "";
   setDrawerLeavingDestination: Dispatch<SetStateAction<LeavingDestination | "">>;
-  handleDrawerRecordLeft: (admissionId: string, who: string, awaitingTransport?: boolean, happenedAt?: number) => void;
+  handleDrawerRecordLeft: (
+    admissionId: string,
+    who: string,
+    awaitingTransport?: boolean,
+    late?: DepartureEntry,
+  ) => void;
   pathname: string;
   routeRole: WardChromeRole;
   pendingBedReleases: BedRelease[];
@@ -231,8 +237,8 @@ export function WardScreenBedDrawer({
             }}
             drawerLeavingDestination={drawerLeavingDestination}
             setDrawerLeavingDestination={setDrawerLeavingDestination}
-            onRecordLeft={(admissionId, who, _destination, awaitingTransport, happenedAt) => {
-              handleDrawerRecordLeft(admissionId, who, awaitingTransport, happenedAt);
+            onRecordLeft={(admissionId, who, _destination, awaitingTransport, late) => {
+              handleDrawerRecordLeft(admissionId, who, awaitingTransport, late);
             }}
             onUpdateBlocker={
               // The bed manager and coordinator record blockers from this drawer too (Josh, 26 Oct

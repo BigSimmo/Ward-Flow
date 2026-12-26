@@ -1,5 +1,7 @@
 "use client";
 
+import { CoordinatorCorrectButton } from "./corrections/correct-ward-entry-buttons";
+import { EarlierEpisodes, EarlierIncidents } from "./restrictive-practice/seclusion-corrected";
 import { Inbox } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
@@ -281,6 +283,7 @@ export function GovernanceRestrictiveRegister({ units, now }: { units: readonly 
                   <span className={styles.detail}>
                     {row.unit.name} · Recorded by {row.episode.recordedBy}
                   </span>
+                  <EarlierEpisodes episode={row.episode} now={now} />
                 </span>
                 <span className={styles.times}>
                   <span>
@@ -290,6 +293,13 @@ export function GovernanceRestrictiveRegister({ units, now }: { units: readonly 
                     <span className={styles.timeLabel}>Ended</span> {formatInstantWithDay(row.endedAt, now)}
                   </span>
                 </span>
+                {access.role === "coordinator" ? (
+                  <CoordinatorCorrectButton
+                    unit={row.unit}
+                    episode={row.episode}
+                    who={`${row.name} · ${row.unit.name}`}
+                  />
+                ) : null}
                 <FollowUp
                   episode={row.episode}
                   mayMark={mayMark}
@@ -334,12 +344,16 @@ export function GovernanceRestrictiveRegister({ units, now }: { units: readonly 
                   <span className={styles.detail}>
                     {unit.name} · Recorded by {incident.recordedBy}
                   </span>
+                  <EarlierIncidents incident={incident} now={now} />
                 </span>
                 <span className={styles.times}>
                   <span>
                     <span className={styles.timeLabel}>Happened</span> {formatInstantWithDay(incident.at, now)}
                   </span>
                 </span>
+                {access.role === "coordinator" ? (
+                  <CoordinatorCorrectButton unit={unit} incident={incident} who={unit.name} />
+                ) : null}
               </>
             )}
           />

@@ -198,6 +198,11 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   // Gap list item 9: a fixed task id and a done flag. No typed text.
   "RECORD_RESTRICTIVE_PRACTICE_FOLLOW_UP",
   "RECORD_WARD_INCIDENT",
+  // Clinical sitting 26 Dec 2026, Q11 and Q28g: ids, choices from fixed lists and instants. No typed text.
+  "CORRECT_EXAMINATION",
+  "CORRECT_RESTRICTIVE_PRACTICE",
+  "CORRECT_WARD_INCIDENT",
+  "RECORD_PLACE_WISH",
   "SET_SECLUSION_ROOM_STATUS",
   // Closing the loop, package D (24 Oct 2026): record ids, choices from fixed lists and instants
   // only. Nothing typed.
@@ -222,6 +227,8 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   "END_LEAVE_BED",
   // D-332 item 12: ids, a role and a typed instant only; no free text.
   "CHANGE_LEAVE_RETURN_TIME",
+  // Clinical sitting 26 Dec 2026, Q23: ids and a role only; no free text.
+  "RECORD_LEAVE_AUTHORITY",
   "FLAG_BED_RELEASE",
   "FLAG_MOVEMENT_TURNAROUND_PRIORITY",
   "FLAG_REFERRAL_TURNAROUND_PRIORITY",
@@ -305,6 +312,8 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   "RECORD_ADMISSION_FOLLOW_UP",
   "RECORD_PATIENT_DISCHARGE",
   "RECORD_REFERRER_WITHDRAWAL",
+  // FE-19: a level from 1 to 3 and a listed reason; nothing typed.
+  "RAISE_REFERRAL_URGENCY",
   "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT",
   "RECORD_TRANSPORT_NEED",
   // Owner Answer 18 (second round, 2026-09-17): `unitId`/`actingUnitId` are ids (reviewed above),
@@ -341,6 +350,7 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   "STEP_BACK_STAGE",
   "STOP_TRANSPORT",
   "RECORD_DIVERSION",
+  "RECORD_FOUND_AFTER_TRANSPORT",
   "TRANSPORT_ACCEPTED",
   "TRANSPORT_EN_ROUTE",
   "UPDATE_EXPECTED_DISCHARGE",
@@ -562,6 +572,8 @@ type WardFlowReviewedStringOrUnknownKey =
   | "leaveBedId"
   // D-72: RECORD_RESTRICTIVE_PRACTICE_END names an episode the reducer minted on the ward's record.
   | "episodeId"
+  // Q11: CORRECT_WARD_INCIDENT names an incident the reducer minted on the ward's record.
+  | "incidentId"
   // Own-team community scope, resolved against the fixed service directory and referral link.
   | "actingTeamId"
   | "actingUnitId"

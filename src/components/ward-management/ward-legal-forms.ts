@@ -39,16 +39,37 @@ import {
  * No entry carries a `dueAt`. Forms record *that* they exist, never *when they lapse* — see
  * `LegalForm`'s own doc comment and `tests/ward-legal-figure-guard.test.ts`.
  */
-export const SELECTABLE_LEGAL_FORMS: readonly LegalForm[] = [
-  { code: "1A", kind: "examination" },
-  { code: "3A", kind: "detention" },
-  { code: "3B", kind: "detention" },
-  { code: "3D" },
-  { code: "4A", kind: "transport" },
-  { code: "4C", kind: "transfer" },
-  { code: "5A" },
-  { code: "6A" },
+type SharedLegalForm = { form: LegalForm; intake?: true; paper?: true };
+
+/**
+ * ONE SHARED LIST, in register order (REG-139, clinical sitting 26 Dec 2026). `intake` forms are
+ * offered when a patient is referred or added; `paper` forms are those the Record a form sheet and
+ * the ED board take. 3B, 4A and 4C are left off the board on purpose (D-354). 1B and 4B only vary or
+ * extend a form already on file, so they are recorded as its new end time and are in neither list.
+ */
+const SHARED_LEGAL_FORMS: readonly SharedLegalForm[] = [
+  { form: { code: "1A", kind: "examination" }, intake: true, paper: true },
+  { form: { code: "3A", kind: "detention" }, intake: true, paper: true },
+  { form: { code: "3B", kind: "detention" }, intake: true },
+  { form: { code: "3C", kind: "detention" }, paper: true },
+  { form: { code: "3D" }, intake: true, paper: true },
+  { form: { code: "3E" }, paper: true },
+  { form: { code: "4A", kind: "transport" }, intake: true },
+  { form: { code: "4C", kind: "transfer" }, intake: true },
+  { form: { code: "5A" }, intake: true, paper: true },
+  { form: { code: "5B" } },
+  { form: { code: "6A" }, intake: true, paper: true },
+  { form: { code: "6B" }, paper: true },
+  { form: { code: "6C" }, paper: true },
+  { form: { code: "6D" }, paper: true },
 ];
+
+/** Every form code a record can hold, in register order: the Tools list and the audit read it. */
+export const LEGAL_FORM_CODES_IN_ORDER: readonly string[] = SHARED_LEGAL_FORMS.map(({ form }) => form.code);
+
+export const SELECTABLE_LEGAL_FORMS: readonly LegalForm[] = SHARED_LEGAL_FORMS.filter((entry) => entry.intake).map(
+  ({ form }) => form,
+);
 
 /**
  * The forms the Forms page's Record a form sheet offers (gap list item 2, Josh 4 Nov 2026): the
@@ -56,18 +77,9 @@ export const SELECTABLE_LEGAL_FORMS: readonly LegalForm[] = [
  * holds the ward forms 3C, 3E, 6C and 6D, and none the engine would refuse (3B, 4A and 4C are
  * recorded at intake or on the move). 5B stays a continuation.
  */
-export const RECORDABLE_LEGAL_FORMS: readonly LegalForm[] = [
-  { code: "1A", kind: "examination" },
-  { code: "3A", kind: "detention" },
-  { code: "3C", kind: "detention" },
-  { code: "3D" },
-  { code: "3E" },
-  { code: "5A" },
-  { code: "6A" },
-  { code: "6B" },
-  { code: "6C" },
-  { code: "6D" },
-];
+export const RECORDABLE_LEGAL_FORMS: readonly LegalForm[] = SHARED_LEGAL_FORMS.filter((entry) => entry.paper).map(
+  ({ form }) => form,
+);
 
 /** Continuations have a separate vocabulary; 5B is not an initial intake form. */
 export const CONTINUATION_LEGAL_FORMS: readonly LegalForm[] = [...SELECTABLE_LEGAL_FORMS, { code: "5B" }];

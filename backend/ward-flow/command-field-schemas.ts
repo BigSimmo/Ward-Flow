@@ -1,12 +1,21 @@
 import { z } from "zod";
 import type { WardFlowEvent } from "../../src/components/ward-management/ward-flow-events";
 import { REFERRED_BY_KINDS } from "../../src/components/ward-management/ward-model-referral-parts";
+import {
+  ALREADY_LEFT_REASONS,
+  ENTRY_CORRECTION_REASONS,
+  LATE_ENTRY_REASONS,
+} from "../../src/components/ward-management/ward-clinical-reasons";
+import { PLACE_WISHES, PLACE_WISH_SIDES } from "../../src/components/ward-management/ward-place-wishes";
 import { CLINICAL_FOLLOW_UP_RESULTS } from "../../src/components/ward-management/ward-clinical-follow-up";
 
 const text = z.string();
 const number = z.number();
 const flag = z.boolean();
 const object = z.record(z.string(), z.unknown());
+
+/** Q12 (clinical sitting 26 Dec 2026): the real time typed later, and why when it is over 24 hours. */
+const lateEntry = { happenedAt: number.optional(), lateReason: z.enum(LATE_ENTRY_REASONS).optional() };
 
 const observation = z.looseObject({
   level: text,
@@ -69,6 +78,13 @@ export const commandFieldSchemas = {
   ADD_BROADCAST_ALERT_UNITS: z.looseObject({
     alertId: text,
     unitIds: z.array(text),
+  }),
+  // FE-19 (clinical sitting 26 Dec 2026).
+  RAISE_REFERRAL_URGENCY: z.looseObject({
+    referralId: text,
+    urgency: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+    reason: text.optional(),
+    actingPlaceId: text.optional(),
   }),
   ADD_REFERRAL_CORRECTION: z.looseObject({
     referralId: text,
@@ -136,6 +152,7 @@ export const commandFieldSchemas = {
     movementId: text,
     legalStatus: text,
     reason: text,
+    ...lateEntry,
   }),
   CHANGE_PLANNED_ADMISSION: z.looseObject({
     plannedAdmissionId: text,
@@ -223,6 +240,7 @@ export const commandFieldSchemas = {
   END_LEAVE_BED: z.looseObject({
     leaveBedId: text,
     actingUnitId: text,
+    ...lateEntry,
   }),
   EVALUATE_LEAVE_BED_WARNINGS: z.looseObject({}),
   EXTEND_BROADCAST_ALERT: z.looseObject({ alertId: text }),
@@ -337,6 +355,7 @@ export const commandFieldSchemas = {
     acceptedUnitId: text.optional(),
     pullBed: flag.optional(),
     changedOnPull: z.array(text).optional(),
+    notClearedReason: text.optional(),
     actingUnitId: text.optional(),
     referralId: text.optional(),
     patientId: text.optional(),
@@ -350,6 +369,7 @@ export const commandFieldSchemas = {
   RECORD_ABSENT_WITHOUT_LEAVE: z.looseObject({
     admissionId: text,
     actingUnitId: text,
+    ...lateEntry,
   }),
   RECORD_ACCEPTANCE_CONDITION: z.looseObject({
     movementId: text,
@@ -377,6 +397,7 @@ export const commandFieldSchemas = {
     expectedGeneration: number,
     expectedRevision: number,
     change: object,
+    ...lateEntry,
   }),
   RECORD_ADMISSION_FOLLOW_UP: z.looseObject({
     actingUnitId: text.optional(),
@@ -438,6 +459,8 @@ export const commandFieldSchemas = {
     crewReleasedAt: number.optional(),
   }),
   RECORD_DIRECTORY_CHECK: z.looseObject({ entryId: text }),
+  // Clinical sitting 26 Dec 2026, Q13: where a person lost on the way was found.
+  RECORD_FOUND_AFTER_TRANSPORT: z.looseObject({ movementId: text, place: text }),
   RECORD_DISCHARGE_CHECK: z.looseObject({
     actingUnitId: text.optional(),
     admissionId: text,
@@ -485,6 +508,44 @@ export const commandFieldSchemas = {
   RECORD_EXAMINATION: z.looseObject({
     movementId: text,
     outcome: text,
+    examined: object.optional(),
+    ...lateEntry,
+  }),
+  // Clinical sitting 26 Dec 2026, Q11: corrections. The reducer checks the desk, the list and the times.
+  CORRECT_EXAMINATION: z.looseObject({
+    movementId: text,
+    expectedAt: number,
+    expectedOutcome: text,
+    outcome: text,
+    at: number,
+    examined: object.optional(),
+    reason: z.enum(ENTRY_CORRECTION_REASONS),
+  }),
+  CORRECT_RESTRICTIVE_PRACTICE: z.looseObject({
+    unitId: text,
+    actingUnitId: text.optional(),
+    episodeId: text,
+    expectedStartedAt: number,
+    expectedEndedAt: number.nullable(),
+    practice: text,
+    startedAt: number,
+    endedAt: number.optional(),
+    reason: z.enum(ENTRY_CORRECTION_REASONS),
+  }),
+  CORRECT_WARD_INCIDENT: z.looseObject({
+    unitId: text,
+    actingUnitId: text.optional(),
+    incidentId: text,
+    expectedAt: number,
+    category: text,
+    at: number,
+    reason: z.enum(ENTRY_CORRECTION_REASONS),
+  }),
+  // Q28g: where the person, or their family, want them to be.
+  RECORD_PLACE_WISH: z.looseObject({
+    patientId: text,
+    side: z.enum(PLACE_WISH_SIDES),
+    choice: z.enum(PLACE_WISHES),
   }),
   RECORD_FOLLOW_UP_REPLY: z.looseObject({
     actingTeamId: text.optional(),
@@ -510,6 +571,7 @@ export const commandFieldSchemas = {
     actingUnitId: text,
     leavingDestination: text,
     awaitingTransport: flag.optional(),
+    alreadyLeftReason: z.enum(ALREADY_LEFT_REASONS).optional(),
     bedReadyNow: flag.optional(),
   }),
   RECORD_LEFT_DEPARTMENT: z.looseObject({ movementId: text }),
@@ -536,6 +598,7 @@ export const commandFieldSchemas = {
     endedBy: text.nullable().optional(),
     consent: text.nullable().optional(),
     reviewBy: number.nullable().optional(),
+    earlierFormIndex: number.optional(),
   }),
   RECORD_LEGAL_FORM_EXPIRY: z.looseObject({
     movementId: text,
@@ -546,6 +609,7 @@ export const commandFieldSchemas = {
     movementId: text,
     region: text.optional(),
     receivedAt: number.optional(),
+    lateReason: z.enum(LATE_ENTRY_REASONS).optional(),
   }),
   RECORD_LEGAL_FORM_WRITTEN: z.looseObject({
     movementId: text,
@@ -555,6 +619,7 @@ export const commandFieldSchemas = {
     ageBand: text.nullable().optional(),
     paperExpiresAt: number.optional(),
     after3EReason: text.optional(),
+    correctsEndedForm: z.boolean().optional(),
   }),
   RECORD_LOCAL_BED_SOUGHT: z.looseObject({ referralId: text }),
   RECORD_MOVEMENT_BLOCKER: z.looseObject({
@@ -588,8 +653,9 @@ export const commandFieldSchemas = {
     expectedRevision: number,
     leavingDestination: text,
     awaitingTransport: flag.optional(),
+    alreadyLeftReason: z.enum(ALREADY_LEFT_REASONS).optional(),
     bedReadyNow: flag.optional(),
-    happenedAt: number.optional(),
+    ...lateEntry,
   }),
   // FLOW-17 (D-441 item 5): a UMRN that was to allocate later.
   RECORD_PATIENT_UMRN: z.looseObject({
@@ -885,6 +951,7 @@ export const commandFieldSchemas = {
     leaveBedId: text.optional(),
     unitId: text.optional(),
     bedNumber: number.optional(),
+    episodeId: text.optional(),
   }),
   UNDO_DEPARTURE: z.looseObject({
     recordSeq: number.optional(),

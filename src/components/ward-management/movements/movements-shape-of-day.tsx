@@ -2,6 +2,7 @@
 
 // The Movements screen's Shape of the day panel and its transport and movement rows. Split out of
 // movements-screen.tsx to keep that file under the line cap.
+import { WAIT_TONE } from "@/components/ward-management/ward-wait-colour";
 import { dayOf, minuteOfDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
 import { ChartColumn, ChevronRight, CircleCheck, Grid3x3 } from "lucide-react";
 import { StatusGlyph } from "@/components/wf";
@@ -102,7 +103,7 @@ export function ShapeOfTheDay({
     onShowPeople?.({
       title: `${stageLabel}, ${WAIT_BANDS[band].toLowerCase()}`,
       caption: `Open movements at this stage that have waited ${WAIT_BANDS[band].toLowerCase()}.`,
-      tone: band === 2 ? "warning" : undefined, // D-194: past 24 hours is neutral (D-24)
+      tone: WAIT_TONE, // Q15 (clinical sitting 26 Dec 2026): a wait has no colour, however long
       movements: list,
     });
   const bandTotals = [0, 1, 2, 3].map((band) => grid.reduce((total, row) => total + row.cells[band].length, 0));
@@ -201,8 +202,7 @@ export function ShapeOfTheDay({
                 {bandTotals[3] > 0 && bandTotals[2] > 0 ? ", " : null}
                 {bandTotals[2] > 0 ? (
                   <>
-                    <b data-tone="warning">{bandTotals[2]}</b> {bandTotals[3] > 0 ? "more" : "have waited"}{" "}
-                    {WAIT_BANDS[2]}
+                    <b>{bandTotals[2]}</b> {bandTotals[3] > 0 ? "more" : "have waited"} {WAIT_BANDS[2]}
                   </>
                 ) : null}
                 <span className={sh.actSub}>Start with these. Each opens its patients.</span>
@@ -327,8 +327,7 @@ export function ShapeOfTheDay({
               <i data-band="2" />
               <i data-band="3" />
             </span>
-            Fewer to more in the first two columns. Amber is {WAIT_BANDS[2]}, grey {WAIT_BANDS[3].toLowerCase()}. Choose
-            a square to see who is in it.
+            Fewer to more in each column. Choose a square to see who is in it.
           </p>
         </div>
       ) : null}

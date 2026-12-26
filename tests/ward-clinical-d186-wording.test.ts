@@ -39,12 +39,12 @@ afterEach(cleanup);
 const WM = join(process.cwd(), "src", "components", "ward-management");
 const source = (path: string) => readFileSync(join(WM, path), "utf8");
 
-describe("Q2: an empty risk-flag list reads None recorded", () => {
-  it("the patient band says None recorded for an empty referral flag list, never None flagged", () => {
+describe("Q2: an empty risk-flag list says exactly what is known (sitting Q2, 26 Dec 2026)", () => {
+  it("the patient band says None ticked on the referral for an empty flag list, never None flagged", () => {
     render(createElement(PatientGlance, { mode: "ward", riskFlags: [], riskFlagsWhen: "Sun 1 Nov" }));
     const risk = screen.getByTestId("ward-patient-glance-risk");
-    expect(risk).toHaveTextContent("None recorded");
-    expect(risk).toHaveTextContent("referral Sun 1 Nov");
+    expect(risk).toHaveTextContent("None ticked on the referral");
+    expect(risk).toHaveTextContent("From the referral, Sun 1 Nov");
     expect(risk).not.toHaveTextContent("None flagged");
   });
 

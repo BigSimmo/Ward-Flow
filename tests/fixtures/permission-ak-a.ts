@@ -105,6 +105,8 @@ export const AK_A_ROWS: readonly AkARow[] = [
         answer: "never",
         cells: ["UNDO_SITE_HANDOVER_SIGN_OFF"],
       },
+      // RR-21 (clinical sitting 26 Dec 2026): D-392 named only the sending ED or ward and the officer.
+      { phrase: "(corrected 26 Dec, RR-21) sight the order", answer: "never", cells: ["RECORD_ORDER_SIGHTED"] },
     ],
     rest: "allow",
   },
@@ -311,6 +313,8 @@ export const AK_A_ROWS: readonly AkARow[] = [
       { phrase: "CAD number", answer: "allow", cells: ["RECORD_TRANSPORT_CAD", "AMEND_TRANSPORT_BOOKING"] },
       { phrase: "movement blockers", answer: "allow", cells: ["RECORD_MOVEMENT_BLOCKER", "CLEAR_MOVEMENT_BLOCKER"] },
       { phrase: "diversion", answer: "allow", cells: ["RECORD_DIVERSION"] },
+      // Clinical sitting 26 Dec 2026, Q13: where a person lost on the way was found.
+      { phrase: "(added 26 Dec, Q13) record as found", answer: "allow", cells: ["RECORD_FOUND_AFTER_TRANSPORT"] },
       { phrase: "upload a form", answer: "allow", cells: ["UPLOAD_PATIENT_FORM"] },
       // H-31 (Josh, 5 Dec 2026, D-391): the officer records sighting the uploaded order at collection.
       { phrase: "sight the order", answer: "allow", cells: ["RECORD_ORDER_SIGHTED"] },

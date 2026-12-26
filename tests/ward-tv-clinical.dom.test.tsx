@@ -500,6 +500,7 @@ describe("clinical TV paging can be stopped (WCAG 2.2.2)", () => {
       obs: { text: "General obs" },
       constantObs: false,
       risks: [],
+      noRisks: "None ticked on the referral",
       legal: null,
       whereabouts: null,
       plan: null,

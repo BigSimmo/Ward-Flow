@@ -38,7 +38,7 @@ import {
   isUnmeasured,
 } from "@/components/ward-management/statistics/statistics-absence";
 import { dischargeDateCoverage } from "@/components/ward-management/statistics/statistics-ward-discharge-dates";
-import { readyNotYetGone, type ReadyNotYetGone } from "@/components/ward-management/statistics/statistics-ward-ready";
+import { readyNotYetGone } from "@/components/ward-management/statistics/statistics-ward-ready";
 import { wardReferralTally } from "@/components/ward-management/statistics/statistics-ward-referrals";
 import {
   statisticsSectionById,
@@ -60,6 +60,7 @@ import { siteByCode } from "@/components/ward-management/ward-sites";
 import { countStaysAtLongBand, LONG_STAY_BAND_DAYS } from "@/components/ward-management/ward-stranded";
 import { medianDays, wardStatistics } from "@/components/ward-management/ward-statistics";
 
+import { HeldUpContextLine, heldUpContext } from "./statistics-held-up-context";
 import { countAxisMax } from "./statistics-axis";
 import { StatisticsBedMap, StatisticsBedMapLegend, bedMapCells } from "./statistics-bed-map";
 import { PhoneBody, phoneBodyStyles as phone } from "./statistics-phone-parts";
@@ -299,16 +300,25 @@ function OperationalWardScreen({
   const occupancyPct = useMemo(() => (wardOccupancy ? occupancyPercent(wardOccupancy) : 0), [wardOccupancy]);
   const referrals = useMemo(() => (unit ? wardReferralTally(movements, unit.id) : null), [movements, unit]);
   const readyResult = useMemo(() => {
-    if (!unit) return { ready: null as ReadyNotYetGone | null, blockedByReasonError: null as string | null };
+    if (!unit) return { ready: null as ReadyView | null, blockedByReasonError: null as string | null };
     try {
-      return { ready: readyNotYetGone(admissions, unit.id), blockedByReasonError: null };
+      return {
+        ready: {
+          ...readyNotYetGone(admissions, unit.id),
+          context: heldUpContext(
+            admissions.filter((admission) => admission.unitId === unit.id),
+            now,
+          ),
+        },
+        blockedByReasonError: null,
+      };
     } catch (error) {
       return {
         ready: null,
         blockedByReasonError: error instanceof Error ? error.message : String(error),
       };
     }
-  }, [admissions, unit]);
+  }, [admissions, unit, now]);
   const dischargeDates = useMemo(
     () =>
       unit
@@ -1033,6 +1043,7 @@ function Barriers({
               </li>
             ))}
           </ul>
+          {ready.context ? <HeldUpContextLine context={ready.context} className={ward.note} /> : null}
         </>
       )}
     </section>

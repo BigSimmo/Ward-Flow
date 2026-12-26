@@ -104,7 +104,6 @@ describe("clinical values file", () => {
       transportAcceptDelay: 30,
       // D-106 (Josh, 9 Nov 2026): moved into the register, synthetic, no clinical decision yet.
       redRowSnoozeCap: 60,
-      supportNotificationLookback: 4320,
       // D-122 (Josh, 10 Nov 2026): the forecast alerts and the rail's handover prompt join the register,
       // synthetic, at the figures they already ran on.
       forecastShortAlert: 3,
@@ -186,6 +185,19 @@ describe("clinical values file", () => {
       youthAgeBandUnder: 18,
       olderAdultAgeBandFrom: 65,
       youthServiceNoteUpTo: 24,
+      // RR-27 (clinical sitting 26 Dec 2026, Q29j): limits already in use, listed unsigned. Q29d removed the
+      // 72 hour support notification limit from this list.
+      tierDueSoonLead: 60,
+      communityFirstContactTierOne: 24,
+      communityFirstContactTierTwo: 72,
+      communityFirstContactTierThree: 7,
+      bedHoldAtRisk: 60,
+      dischargeDateMoves: 2,
+      stayBandFirst: 14,
+      stayBandSecond: 30,
+      stayBandThird: 90,
+      notSeenPrompt: 28,
+      recentDischargeRisk: 28,
     });
     expect(unsignedClinicalValueCount()).toBe(
       CLINICAL_VALUE_LIST.filter((entry) => entry.status === "synthetic").length,
@@ -285,6 +297,12 @@ function typedThresholdsIn(file: string, source: string): string[] {
  * in `ward-clinical-values.ts` instead.
  */
 const NOT_CLINICAL: ReadonlyArray<{ file: string; name: string; why: string }> = [
+  // Clinical sitting 26 Dec 2026, Q26.
+  {
+    file: "community-team-hours.ts",
+    name: "LOOK_AHEAD_DAYS",
+    why: "How far ahead the next opening time is looked for; it judges nothing.",
+  },
   {
     file: "ward-entered-late.ts",
     name: "ENTERED_LATE_OFFER_MINUTES",

@@ -60,8 +60,9 @@ export const DECISION_TARGET_STEPS: readonly StepDefinition[] = [
     configKey: "transferAcceptanceTargetMinutes",
     category: "target_transfer_acceptance",
     pendingCategory: "target_pending_transfer_acceptance",
-    owner: "Accepting ward",
-    overdueTitle: "Transfer acceptance overdue",
+    // Clinical sitting 26 Dec 2026, Q16 and Q18: the late alert stays, said in the words of the wait it is about.
+    owner: "Bed coordinator",
+    overdueTitle: "Accepted, bed pull overdue",
   },
   {
     step: "transport_booked",

@@ -23,6 +23,7 @@ import {
   buttonClass,
   durMinutes,
 } from "@/components/wf";
+import { DischargeDateForecastNote } from "@/components/ward-management/discharge-date-forecast-note";
 import { DischargeFollowUp } from "./discharge-follow-up";
 import { SupportNotificationChecklist } from "../movements/support-notification-checklist";
 import pageStyles from "./discharges-third-edition.module.css";
@@ -339,6 +340,7 @@ export function DischargeRecordDetail({
                   }
                 }}
               >
+                <DischargeDateForecastNote />
                 <Field
                   label="New expected discharge time"
                   hint="HH:MM or am/pm"

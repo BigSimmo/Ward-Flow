@@ -2,11 +2,12 @@
 
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
-import { edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
+import { edWaitStart, edWaitWords } from "@/components/ward-management/ward-shared-figures";
 import { StatusGlyph, durMinutes } from "@/components/wf";
 
 import { rowTone, type HandoverColumn, type HandoverColumnId } from "./handover-columns";
 import { handoverStatusLabel, dueParts, nextStep } from "./handover-model";
+import { handoverFormEnd } from "./handover-form-warning";
 import styles from "./handover-refined.module.css";
 
 /**
@@ -24,14 +25,25 @@ export function screenColumnsFor(columns: HandoverColumn[], columnIds: readonly 
       width: 280,
       cell: (row, cellCtx) => {
         const step = nextStep(row, cellCtx.now, cellCtx.cutoff, cellCtx.readyBeds, cellCtx.face);
+        const end = handoverFormEnd(row, cellCtx.now, cellCtx.thresholds);
         return (
           <span className={styles.two}>
             <span className={styles.stepLine} title={step.text}>
               <StatusGlyph tone={rowTone(row, cellCtx)} size={9} />
               <span className={styles.trunc}>{step.text}</span>
             </span>
-            <span className={`${styles.sub} ${styles.trunc}`} title={`${handoverStatusLabel(row)} · ${row.ownerShort}`}>
-              {handoverStatusLabel(row)} · <SpelledCodes text={row.ownerShort} />
+            <span
+              className={`${styles.sub} ${styles.trunc}`}
+              title={`${end?.text ?? handoverStatusLabel(row)} · ${row.ownerShort}`}
+            >
+              {end ? (
+                <>
+                  <StatusGlyph tone={end.tone} size={8} /> {end.text}
+                </>
+              ) : (
+                handoverStatusLabel(row)
+              )}{" "}
+              · <SpelledCodes text={row.ownerShort} />
             </span>
           </span>
         );
@@ -60,10 +72,17 @@ export function screenColumnsFor(columns: HandoverColumn[], columnIds: readonly 
               const start = edWaitStart(row);
               return (
                 <span className={styles.two}>
-                  <b className={styles.mono}>{inEdWaitText(row, cellCtx.now, durMinutes)}</b>
+                  <b className={styles.mono}>{edWaitWords(row.movement, cellCtx.now, durMinutes)}</b>
                   {due ? (
                     <span className={`${styles.sub} ${styles.dueSub}`} title={`${due.what} ${due.when}`}>
-                      <StatusGlyph tone="warning" size={8} />
+                      <StatusGlyph
+                        tone={
+                          due.what.startsWith("Pull")
+                            ? "warning"
+                            : (handoverFormEnd(row, cellCtx.now, cellCtx.thresholds)?.tone ?? "neutral")
+                        }
+                        size={8}
+                      />
                       <span className={styles.trunc}>
                         {due.what} <b className={styles.mono}>{due.when}</b>
                       </span>

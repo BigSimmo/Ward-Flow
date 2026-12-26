@@ -1,0 +1,25 @@
+/* The not medically cleared stop at the bed pull (clinical sitting 26 Dec 2026, Q27a). Tokens only. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wf-s-3);
+}
+
+.lead,
+.sub {
+  margin: 0;
+  color: var(--wf-ink-1);
+  font: 400 var(--wf-fs-14) / var(--wf-lh-14) var(--wf-font);
+}
+
+.sub {
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-13);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--wf-s-2);
+}

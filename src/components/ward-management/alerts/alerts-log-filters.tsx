@@ -83,12 +83,15 @@ const FILTER_LABEL: Record<OpenFilter, string> = {
   yours: "Yours",
 };
 
-/** The groups each filter shows. Yours keeps the queue's groups, with only your rows in them. */
+/**
+ * The groups each filter shows. Yours keeps the queue's groups, with only your rows in them, and lists
+ * the same people the bell counts (clinical sitting 26 Dec 2026, Q17): no countdown and nothing snoozed.
+ */
 const FILTER_SECTIONS: Record<Exclude<OpenFilter, "all">, readonly string[]> = {
   act: ["act"],
   wait: ["wait", "running"],
   notices: ["notices"],
-  yours: ["act", "wait", "running", "snoozed"],
+  yours: ["act", "wait", "accepted"],
 };
 
 /** Whether a queue row belongs under the filter. A snoozed act-now row stays under Act now (safety rule 4). */
@@ -99,9 +102,9 @@ function keepsEntry(filter: OpenFilter, entry: QueueEntry): boolean {
     case "act":
       return entry.group === "act";
     case "wait":
-      return entry.group !== "act" && entry.snooze === undefined;
+      return entry.group !== "act" && entry.group !== "accepted" && entry.snooze === undefined;
     case "yours":
-      return entry.mine;
+      return (entry.owned ?? entry.mine) && entry.group !== "running" && entry.snooze === undefined;
     default:
       return false;
   }

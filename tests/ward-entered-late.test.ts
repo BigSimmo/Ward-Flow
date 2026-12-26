@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  ENTERED_LATE_OFFER_MINUTES,
+  LATE_REASON_REFUSAL,
   enteredLateNote,
-  enteredLateOutage,
   enteredLateRefusal,
-  readEnteredLate,
+  needsLateReason,
+  readRealTime,
 } from "@/components/ward-management/ward-entered-late";
 import { eventLogEntryFor } from "@/components/ward-management/ward-event-log";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
@@ -14,14 +14,17 @@ import { isValidStoredWardFlowState } from "@/components/ward-management/ward-fl
 import { buildHistoryEntry } from "@/components/ward-management/ward-history";
 import type { OutageWindowRecord } from "@/components/ward-management/ward-outage-catch-up";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { formatInstant } from "@/components/ward-management/ward-clock";
 import { validSharedCommand } from "../backend/ward-flow/command-schemas";
 
 /*
  * D-339 item 3 (Josh, 1 Dec 2026): after a recorded outage, a person may type the real time an
  * admission, a discharge or a ward transfer happened. The event keeps `now` as its entry time and
  * carries `happenedAt`; the timeline uses `happenedAt`; history marks it "Entered late".
+ *
+ * Clinical sitting 26 Dec 2026, Q12, changes when: the real time may be typed at any time, with no
+ * outage recorded, and more than 24 hours late needs a listed reason.
  */
+const DAY = 24 * 60;
 const ENTRY = NOW_ANCHOR + 120;
 const OUTAGE: OutageWindowRecord = {
   id: "OUT-1",
@@ -74,30 +77,26 @@ const arriver = seed.movements.find(
 )!;
 
 describe("entered late: the check (D-339 item 3)", () => {
-  it("takes no time, or a time inside a recorded outage and not after now", () => {
-    expect(enteredLateRefusal(seed, undefined, ENTRY)).toBeNull();
-    expect(enteredLateRefusal(seed, NOW_ANCHOR + 30, ENTRY)).toBeNull();
+  it("takes no time, or any time not after now (sitting Q12)", () => {
+    expect(enteredLateRefusal(undefined, ENTRY, undefined)).toBeNull();
+    expect(enteredLateRefusal(NOW_ANCHOR + 30, ENTRY, undefined)).toBeNull();
+    expect(enteredLateRefusal(NOW_ANCHOR + 70, ENTRY, undefined), "outside the outage").toBeNull();
   });
 
-  it("refuses a time outside every recorded outage, in the future, or not a whole time", () => {
-    expect(enteredLateRefusal(seed, NOW_ANCHOR + 70, ENTRY)).toBe(
-      "The time it happened must be inside a recorded outage",
-    );
-    expect(enteredLateRefusal({}, NOW_ANCHOR + 30, ENTRY)).toBe(
-      "The time it happened must be inside a recorded outage",
-    );
-    expect(enteredLateRefusal(seed, ENTRY + 1, ENTRY)).toBe("The time it happened cannot be later than now");
-    expect(enteredLateRefusal(seed, 12.5, ENTRY)).toBe("The time it happened must be a typed time");
-    expect(enteredLateRefusal(seed, NOW_ANCHOR + 30, ENTRY, { at: NOW_ANCHOR + 40, message: "Too early" })).toBe(
+  it("refuses a time in the future, not a whole time, or before the step could happen", () => {
+    expect(enteredLateRefusal(ENTRY + 1, ENTRY, undefined)).toBe("The time it happened cannot be later than now");
+    expect(enteredLateRefusal(12.5, ENTRY, undefined)).toBe("The time it happened must be a typed time");
+    expect(enteredLateRefusal(NOW_ANCHOR + 30, ENTRY, undefined, { at: NOW_ANCHOR + 40, message: "Too early" })).toBe(
       "Too early",
     );
   });
 
-  it("offers the field only for an outage that ended within the last 24 hours", () => {
-    expect(enteredLateOutage([OUTAGE], ENTRY)).toBe(OUTAGE);
-    expect(enteredLateOutage([OUTAGE], OUTAGE.to + ENTERED_LATE_OFFER_MINUTES + 1)).toBeNull();
-    expect(enteredLateOutage([], ENTRY)).toBeNull();
-    expect(enteredLateOutage([OUTAGE], OUTAGE.to - 1), "not yet ended").toBeNull();
+  it("needs a listed reason only past 24 hours (sitting Q12)", () => {
+    expect(needsLateReason(ENTRY - DAY, ENTRY)).toBe(false);
+    expect(needsLateReason(ENTRY - DAY - 1, ENTRY)).toBe(true);
+    expect(enteredLateRefusal(ENTRY - DAY - 10, ENTRY, undefined)).toBe(LATE_REASON_REFUSAL);
+    expect(enteredLateRefusal(ENTRY - DAY - 10, ENTRY, "Computer outage")).toBeNull();
+    expect(enteredLateRefusal(ENTRY - DAY - 10, ENTRY, "because")).toBe("Choose a reason from the list.");
   });
 });
 
@@ -115,11 +114,12 @@ describe("entered late: the reducer uses the typed time (D-339 item 3)", () => {
     expect(isValidStoredWardFlowState(saved(after))).toBe(true);
   });
 
-  it("a discharge outside the outage, or before the arrival, is refused and changes nothing", () => {
-    for (const happenedAt of [NOW_ANCHOR + 70, ENTRY + 5]) {
-      const after = wardFlowReducer(seed, discharge(leaver.id, happenedAt));
-      expect(after.admissions.find((row) => row.id === leaver.id)!.state).toBe("occupied");
-    }
+  it("a discharge in the future, or before the arrival, is refused and changes nothing", () => {
+    const future = wardFlowReducer(seed, discharge(leaver.id, ENTRY + 5));
+    expect(future.admissions.find((row) => row.id === leaver.id)!.state).toBe("occupied");
+    // Sitting Q12: outside the outage is no longer a reason to refuse.
+    const outside = wardFlowReducer(seed, discharge(leaver.id, NOW_ANCHOR + 70));
+    expect(outside.admissions.find((row) => row.id === leaver.id)!.leftAt).toBe(NOW_ANCHOR + 70);
     const lateArrival = {
       ...seed,
       admissions: seed.admissions.map((row) => (row.id === leaver.id ? { ...row, arrivedAt: NOW_ANCHOR + 40 } : row)),
@@ -140,15 +140,10 @@ describe("entered late: the reducer uses the typed time (D-339 item 3)", () => {
     expect(isValidStoredWardFlowState(saved(after))).toBe(true);
   });
 
-  it("an arrival typed outside the outage, or in the future, is refused with a clear reason", () => {
-    for (const [happenedAt, reason] of [
-      [NOW_ANCHOR + 70, "The time it happened must be inside a recorded outage"],
-      [ENTRY + 5, "The time it happened cannot be later than now"],
-    ] as const) {
-      const after = wardFlowReducer(seed, arrive(arriver.id, happenedAt));
-      expect(after.movements.find((row) => row.id === arriver.id)!.stage).toBe(arriver.stage);
-      expect(newRefusals(seed, after)).toContain(reason);
-    }
+  it("an arrival typed in the future is refused with a clear reason", () => {
+    const after = wardFlowReducer(seed, arrive(arriver.id, ENTRY + 5));
+    expect(after.movements.find((row) => row.id === arriver.id)!.stage).toBe(arriver.stage);
+    expect(newRefusals(seed, after)).toContain("The time it happened cannot be later than now");
   });
 
   it("the shared workspace takes the new field", () => {
@@ -175,12 +170,23 @@ describe("entered late: history marks it (D-339 item 3)", () => {
 });
 
 describe("D-339 item 3: reading the typed late time", () => {
-  it("reads a clock time from yesterday's outage as yesterday, even when typed today (Codex on #1765)", () => {
-    // Outage yesterday 9:00 to 11:00; entry today at 10:00; it happened yesterday at 9:30.
-    const day = 24 * 60;
-    const outage = { from: NOW_ANCHOR, to: NOW_ANCHOR + 120 };
-    const happened = NOW_ANCHOR + 30;
-    const now = NOW_ANCHOR + day + 60;
-    expect(readEnteredLate(formatInstant(happened), outage, now)).toEqual({ kind: "ok", at: happened });
+  const none = { time: "", timeText: "", date: "", dateText: "" };
+  const onDate = () => NOW_ANCHOR - 5000;
+
+  it("reads yesterday from the date box, and the latest such time with no date (sitting Q12)", () => {
+    const midnight = Math.floor(NOW_ANCHOR / DAY) * DAY;
+    const justAfter = midnight + 5;
+    const typed = { ...none, time: "23:50", timeText: "23:50" };
+    expect(readRealTime(typed, justAfter, onDate)).toEqual({ kind: "ok", at: midnight - 10 });
+    expect(readRealTime({ ...typed, date: "2026-09-20", dateText: "20/09/2026" }, justAfter, onDate)).toEqual({
+      kind: "ok",
+      at: NOW_ANCHOR - 5000,
+    });
+  });
+
+  it("never reads a half typed box as now", () => {
+    expect(readRealTime(none, ENTRY, onDate).kind).toBe("blank");
+    expect(readRealTime({ ...none, timeText: "25:99" }, ENTRY, onDate).kind).toBe("unreadable");
+    expect(readRealTime({ ...none, date: "2026-09-20", dateText: "20/09/2026" }, ENTRY, onDate).kind).toBe("date-only");
   });
 });

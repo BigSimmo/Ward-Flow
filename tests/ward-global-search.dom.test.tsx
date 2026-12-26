@@ -41,6 +41,7 @@ vi.mock("next/link", () => ({
 }));
 
 import { WardGlobalSearch, clearGlobalSearchRecents } from "@/components/ward-management/ward-global-search";
+import { taskItems } from "@/components/ward-management/ward-act-now-items";
 import { buildActionInbox, isOpen } from "@/components/ward-management/ward-derivations";
 import { refusalFor } from "@/components/ward-management/search/search-refusals";
 import { searchMovements } from "@/components/ward-management/ward-derivations";
@@ -576,7 +577,8 @@ describe("WardGlobalSearch", () => {
 });
 
 describe("WardGlobalSearch palette (option B)", () => {
-  const inbox = buildActionInbox(wardMovements.filter(isOpen), 0, units);
+  // Clinical sitting 26 Dec 2026, Q19: the stuck rows are on the shared list, so read that list.
+  const inbox = taskItems(seedWardFlowState(), 0);
 
   function renderPalette(onNavigate = vi.fn(), tasks = inbox) {
     render(

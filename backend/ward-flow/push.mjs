@@ -148,8 +148,9 @@ export const OFFICER_PATH = "/bedchart/transport/officer";
 
 /**
  * The notification for a batch of new items. Reads only `{ site, kind, ended }` per item, so no
- * identifier can reach the payload even if a caller passes a fuller object. A desk hears one kind
- * (engine `scopedActNowAlerts`): act-now rows, an officer's jobs or a community team's updates.
+ * identifier can reach the payload even if a caller passes a fuller object. A desk hears the act-now
+ * rows it owns, and an officer its jobs or a community team its updates (engine `scopedActNowAlerts`);
+ * the delivery pass sends each of those kinds as its own message.
  * `waiting` (optional, act-now only) is the desk's current total of act-now rows; the title then
  * says that total, not the batch size (D-339 item 1). A bare number only, no identifier.
  */

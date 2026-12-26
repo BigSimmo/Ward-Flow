@@ -34,27 +34,30 @@ const leaveBed = (awayMinutes: number) =>
 
 describe("timed reminders are on the shared alert list (R-HOME-10)", () => {
   const configuration = defaultWardConfiguration();
-  it("raises the no-reply reminder at the signed 4 hour time and not before", () => {
+  // Clinical sitting 26 Dec 2026, Q18: a direct request is late at the same answer target as the coordinator's.
+  it("raises the no-reply reminder at the answer target and not before", () => {
+    const target = configuration.referralDecisionTargetMinutes;
+    expect(target).toBeLessThan(SILENT_WARD_SECOND_REMINDER_MINUTES);
     const at = (m: number) => silentWardReminderInboxItems({ units, configuration, referrals: [referral(m)] }, NOW);
-    expect(at(SILENT_WARD_SECOND_REMINDER_MINUTES - 1)).toHaveLength(0);
-    const [row] = at(SILENT_WARD_SECOND_REMINDER_MINUTES);
+    expect(at(target - 1)).toHaveLength(0);
+    const [row] = at(target + 1);
     expect(row?.id).toBe("silent-ward-reminder-ref-1");
-    expect(row?.tone).toBe("warning");
+    expect(row?.tone).toBe("danger");
   });
   it("raises the leave bed prompt at the signed 24 hour time and not before", () => {
     const at = (m: number) => leaveBedReminderInboxItems({ units, leaveBeds: [leaveBed(m)] }, NOW);
     expect(at(LEAVE_BED_OPEN_WARNING_MINUTES - 1)).toHaveLength(0);
     expect(at(LEAVE_BED_OPEN_WARNING_MINUTES)[0]?.id).toBe("leave-bed-reminder-lb-1");
   });
-  it("counts as waiting, never as Act now, so the Act now figure is unchanged", () => {
+  it("counts the late answer as Act now and the leave bed prompt as waiting (Q18)", () => {
     const ids = ["silent-ward-reminder-ref-1", "leave-bed-reminder-lb-1"];
-    for (const id of ids) expect(inboxItemIsActNow(id)).toBe(false);
+    expect(ids.map(inboxItemIsActNow)).toEqual([true, false]);
     expect(
       alertsNowFigures(
         ids.map((id) => ({ id })),
         0,
       ),
-    ).toMatchObject({ actNow: 0, waiting: 2, outstanding: 2 });
+    ).toMatchObject({ actNow: 1, waiting: 1, outstanding: 2 });
   });
   it("reaches the Alerts queue and Home's list, with its own label and next step (PR #1685 review)", () => {
     const [silent] = silentWardReminderInboxItems(

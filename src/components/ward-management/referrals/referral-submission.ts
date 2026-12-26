@@ -38,6 +38,11 @@ export const REFERRAL_RISK_FLAGS = [
   "vulnerable",
   "suicide",
   "securityEscort",
+  // Q28f (clinical sitting 26 Dec 2026): the older adult markers Josh chose.
+  "fallsRisk",
+  "cognitiveImpairment",
+  "needsHelpToMove",
+  "guardianAppointed",
 ] as const;
 
 export type ReferralChart = {
@@ -163,6 +168,8 @@ export type ReferralIntakeDetails = {
     syntheticTimelineBase?: string;
   };
   triageAndRampCompleted: boolean;
+  /** MR-25: nobody answered the triage question, so no screen says "Not completed". Absent on older records. */
+  triageAndRampNotAnswered?: true;
   charts: ReferralChart[];
   /** Required charts the referrer marked to follow instead of attaching (A27). Absent when none. */
   chartsToFollow?: FollowableChartKind[];
@@ -298,6 +305,14 @@ export function referralCatchmentWords(catchment: ReferralIntakeDetails["catchme
   return `${catchment.teamName} · confirmed${catchment.service ? ` · ${catchment.service}` : ""}`;
 }
 
+/** MR-25: the one wording for the triage and RAMP answer, on every screen and in the letter. */
+export function triageAndRampWords(
+  intake: Pick<ReferralIntakeDetails, "triageAndRampCompleted" | "triageAndRampNotAnswered">,
+): "Completed" | "Not completed" | "Not recorded" {
+  if (intake.triageAndRampCompleted) return "Completed";
+  return intake.triageAndRampNotAnswered ? "Not recorded" : "Not completed";
+}
+
 /** Finding 44: the referrer's phone, then their email only when one was given. */
 export function referrerContactWords(referrer: Pick<ReferralContact, "phone" | "email">): string {
   return referrer.email.trim() ? `${referrer.phone} · ${referrer.email}` : referrer.phone;
@@ -317,6 +332,7 @@ export function referralIntakeError(intake: ReferralIntakeDetails): string | nul
       "noKnownRisks",
       "medicalClearance",
       "triageAndRampCompleted",
+      "triageAndRampNotAnswered",
       "charts",
       "chartsToFollow",
       "chartsNotNeeded",
@@ -371,6 +387,11 @@ export function referralIntakeError(intake: ReferralIntakeDetails): string | nul
         (typeof medical.contactPhone !== "string" || medical.contactPhone.length > 40)))
   )
     return "Check the expected medical clearance time and the clarification contact.";
+  if (
+    intake.triageAndRampNotAnswered !== undefined &&
+    (intake.triageAndRampNotAnswered !== true || intake.triageAndRampCompleted)
+  )
+    return "Answer the documentation questions.";
   if (typeof intake.triageAndRampCompleted !== "boolean" || typeof intake.additionalDocuments !== "boolean")
     return "Answer the documentation questions.";
   if (!Array.isArray(intake.charts) || intake.charts.length > 3) return "Attach up to three charts / documents.";

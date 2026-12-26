@@ -35,6 +35,7 @@ import {
   transportLegalFormNotice,
   withdrawReferralBlockedReason,
 } from "@/components/ward-management/ed/ed-blocked-reasons";
+import { edStanding } from "@/components/ward-management/ward-still-listed";
 import type { EdScreenContext } from "@/components/ward-management/ed/ed-screen-context";
 import { renderEdBoardTableRow } from "./ed-screen-desktop";
 import {
@@ -257,6 +258,16 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
                 }
               : undefined;
 
+  // PJ-14 (26 Dec 2026): the live board's second step, shown beside "Record exam".
+  const readyAction =
+    primaryAction === "exam" && movement.stage === "pulled" && movement.transport !== undefined
+      ? {
+          label: "Ready to move",
+          blocked: handoverBlocked,
+          run: () => pressEdHandoverReady({ movement, medicalClearance }, ctx),
+        }
+      : undefined;
+
   const destinationLabel = isEdInitiatedWithdrawal(movement)
     ? // Ward Lead audit (2026-09-17): `WITHDRAW_REFERRAL`'s
       // post-acceptance branch does not clear `acceptedUnitId`
@@ -316,8 +327,10 @@ function edBoardRowModel(movement: Movement, ctx: EdScreenContext) {
     referAgain,
     openWardReferralSheet,
     primaryAction,
+    standing: edStanding(movement),
     pullExpired,
     nextAction,
+    readyAction,
     destinationLabel,
   };
 }

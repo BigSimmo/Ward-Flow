@@ -50,6 +50,13 @@ export function EdMedicalPlacementControls({
     },
     [],
   );
+  // FE-34 (26 Dec 2026): the question opens in its own box, in view and focused, so it is easy to find.
+  const question = useRef<HTMLFieldSetElement | null>(null);
+  useEffect(() => {
+    if (choice === null) return;
+    question.current?.scrollIntoView?.({ block: "center" });
+    question.current?.focus({ preventScroll: true });
+  }, [choice]);
   const confirmation = choice?.movementId === movementId && choice.world === worldGeneration ? choice : null;
   const attempt =
     saved?.choice.movementId === movementId &&
@@ -226,7 +233,7 @@ export function EdMedicalPlacementControls({
             )}
           </div>
           {confirmation && (
-            <fieldset>
+            <fieldset ref={question} tabIndex={-1} className={styles.placementQuestion}>
               <legend>
                 {confirmation.kind === "deterioration"
                   ? "Confirm medical deterioration before transport"
@@ -234,20 +241,24 @@ export function EdMedicalPlacementControls({
               </legend>
               <p>
                 {confirmation.kind === "deterioration"
-                  ? "Medical Deterioration - ED Resuscitation Required. Cancel the allocation, release the reserved bed, cancel any uncollected transport and pause psychiatric placement?"
+                  ? "Medical Deterioration - ED Resuscitation Required. Cancel the bed allocation, cancel any uncollected transport and pause psychiatric placement?"
                   : confirmation.kind === "cleared"
-                    ? "Record the clinician's medical clearance now? After deterioration this must be a fresh record; it does not restore the old allocation."
+                    ? `Record the clinician's medical clearance now?${
+                        movement.medicalDeterioration === undefined
+                          ? ""
+                          : " After deterioration this must be a fresh record; it does not restore the old allocation."
+                      }`
                     : "Record that medical clearance is not granted? This blocks onward transfer without releasing the pulled bed."}
               </p>
               <button
                 type="button"
-                className={styles.inboxBtn}
+                className={`${styles.inboxBtn} ${styles.placementConfirm}`}
                 aria-disabled={blocked || undefined}
                 aria-describedby={blocked && feedback ? feedbackId : undefined}
                 onClick={confirm}
               >
                 {confirmation.kind === "deterioration"
-                  ? "Confirm deterioration and release reservation"
+                  ? "Confirm deterioration and cancel the bed allocation"
                   : confirmation.kind === "cleared"
                     ? "Confirm medically cleared"
                     : "Confirm not medically cleared"}

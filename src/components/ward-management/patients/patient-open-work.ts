@@ -84,3 +84,43 @@ export function waitlistedStayFor(
     (stay) => stay.state === "waitlisted" && stay.movementId == null && isOwnStay(stay, patientId),
   );
 }
+
+/** The open referral as the status card shows it: who it went to, who holds it and when it was raised. */
+export function openReferralStatus(open: OpenReferral | undefined) {
+  if (!open) return undefined;
+  const owner = open.communityOnly ? "Community team" : open.wards > 0 ? "Ward" : "Receiving service";
+  return { sentTo: openReferralSentTo(open), owner, raisedAt: open.raisedAt };
+}
+
+/** The ward that accepted the referral, or holds them on its wait-list, with its Bed board address. */
+export function acceptedReferralStatus(
+  accepted: { unitId: string; unitName: string } | undefined,
+  waitlistUnit: { id: string; name: string } | undefined,
+  board: (unitId: string) => string | undefined,
+) {
+  if (accepted) return { unitName: accepted.unitName, boardHref: board(accepted.unitId) };
+  return waitlistUnit
+    ? { unitName: waitlistUnit.name, boardHref: board(waitlistUnit.id), waiting: true as const }
+    : undefined;
+}
+
+/** What is open for the person when no journey or stay is: a bed asked for, a planned stay or a team. */
+export function openWorkKind(
+  bedAgreedOrWaitlisted: boolean,
+  open: OpenReferral | undefined,
+  planned: PlannedAdmission | undefined,
+): "bed" | "planned" | "community" | undefined {
+  if (bedAgreedOrWaitlisted || (open && !open.communityOnly)) return "bed";
+  if (planned) return "planned";
+  return open ? "community" : undefined;
+}
+
+/** The booked planned admission as the status card shows it. */
+export function plannedAdmissionStatus(
+  planned: PlannedAdmission | undefined,
+  units: readonly { id: string; name: string }[],
+) {
+  if (!planned) return undefined;
+  const unitName = units.find((unit) => unit.id === planned.unitId)?.name ?? "a ward not recorded";
+  return { unitName, expectedArrivalAt: planned.expectedArrivalAt };
+}

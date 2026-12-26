@@ -6,6 +6,10 @@
  * lines only, with no before/after facts (`sharedHistoryLine`); refusals stay with the coordinator.
  * Pure.
  */
+import { isCorrectionLine } from "@/components/ward-management/ward-record-corrections";
+import { enteredLateNote, readHappenedAt, readLateReason } from "@/components/ward-management/ward-entered-late";
+import { correctedFactText, correctionReasonLabel } from "@/components/ward-management/ward-correction-lines";
+import type { Instant } from "@/components/ward-management/ward-clock";
 import { sharedHistoryLine, type AuditEvent } from "@/components/ward-management/ward-audit";
 import {
   historyActorLabel,
@@ -25,7 +29,24 @@ export type PatientHistoryLineInput = {
   referralIds: readonly string[];
   admissionIds: readonly string[];
   places?: HistoryPlaceNames;
+  /** The clock the old, new and late times are written against (Q11 and Q12, 26 Dec 2026). */
+  now: Instant;
 };
+
+/** What a correction changed, or when a step entered late really happened. */
+function savedDetail(line: unknown, now: Instant): string {
+  if (isCorrectionLine(line)) {
+    const facts = line.corrected.map((fact) => {
+      const { label, from, to } = correctedFactText(fact, now);
+      return `${label}: was ${from}, now ${to}`;
+    });
+    return [...facts, ...(line.correctionReason ? [correctionReasonLabel(line.correctionReason)] : [])]
+      .map((part) => `. ${part}`)
+      .join("");
+  }
+  const happenedAt = readHappenedAt(line);
+  return happenedAt === null ? "" : `. ${enteredLateNote(happenedAt, now, readLateReason(line))}`;
+}
 
 function aboutThisPerson(event: AuditEvent, input: PatientHistoryLineInput): boolean {
   const subject = event.subject;
@@ -49,6 +70,7 @@ export function patientHistoryLines(input: PatientHistoryLineInput): PatientHist
     const line = input.coordinator ? event : sharedHistoryLine(event);
     if (line === null) continue;
     const facts = (line.details as { kind?: unknown; line?: unknown }).kind === "history-line" ? line.details : null;
+    const stored = facts ? (facts as { line: unknown }).line : line.details;
     const what = historyLineWording(
       line.action as WardFlowEvent["type"],
       facts ? ((facts as { line: Parameters<typeof historyLineWording>[1] }).line ?? null) : null,
@@ -58,7 +80,7 @@ export function patientHistoryLines(input: PatientHistoryLineInput): PatientHist
     lines.push({
       at: event.at,
       tone: line.outcome === "accepted" ? "neutral" : "danger",
-      text: `${what}${refused} · ${historyActorLabel(line.actor, input.places)}`,
+      text: `${what}${refused} · ${historyActorLabel(line.actor, input.places)}${savedDetail(stored, input.now)}`,
     });
   }
   return lines.sort((a, b) => b.at - a.at);

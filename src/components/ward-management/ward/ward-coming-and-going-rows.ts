@@ -1,5 +1,6 @@
 import type { WfTone } from "@/components/wf";
 import type { BedRelease, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
+import { leaveStateWords } from "@/components/ward-management/ward-model-leave";
 import {
   dayOf,
   type DueSoonThresholds,
@@ -82,7 +83,7 @@ function arriveReasonFor(movement: Movement, unit: Unit): string | undefined {
 const bedWord = (bed: BedItem | undefined) => (bed ? `Bed ${String(bed.bedNumber).padStart(2, "0")}` : undefined);
 
 /** The bed pulled for an accepted person at this ward, if any. */
-function pulledBedFor(movement: Movement, beds: readonly BedItem[]): BedItem | undefined {
+export function pulledBedFor(movement: Movement, beds: readonly BedItem[]): BedItem | undefined {
   const admissionId = (movement as { admissionId?: string }).admissionId;
   return beds.find(
     (bed) =>
@@ -96,8 +97,15 @@ function pulledBedFor(movement: Movement, beds: readonly BedItem[]): BedItem | u
  * U6 (friction review, 30 Nov 2026): the arrival toast names the bed when the ward knows it
  * ("Gianna arrived in Bed 07"), else it says the arrival was recorded, as before.
  */
-export function arrivalRecordedWords(name: string, movement: Movement, beds: readonly BedItem[]): string {
-  const bed = bedWord(pulledBedFor(movement, beds));
+export function arrivalRecordedWords(
+  name: string,
+  movement: Movement,
+  beds: readonly BedItem[],
+  /** MR-21: the bed chosen at check-in for someone with none pulled. */
+  chosenBed?: number,
+): string {
+  const bed =
+    chosenBed === undefined ? bedWord(pulledBedFor(movement, beds)) : `Bed ${String(chosenBed).padStart(2, "0")}`;
   return bed === undefined ? `Arrival recorded for ${name}` : `${name} arrived in ${bed}`;
 }
 
@@ -193,7 +201,15 @@ export function arrivalRows({
             : (pulledWithoutLimitLabel(movement) ?? movementStatusLabel(movement)));
     const first = [originName(movement), stageWords, bedWord(bed)].filter(Boolean).join(" · ");
     const transport = arrivalTransportLine(movement, now);
-    const noBed = awaitingBed ? "No bed pulled" : bed ? undefined : "Bed not recorded";
+    // MR-21: a bed held for them is named, so their row and that bed's tile agree.
+    const heldBed = movement.heldBedNumber;
+    const noBed = awaitingBed
+      ? heldBed === undefined
+        ? "No bed pulled"
+        : `Bed ${String(heldBed).padStart(2, "0")} held, not pulled yet`
+      : bed
+        ? undefined
+        : "Bed not recorded";
     const quiet = [noBed, transport.quiet ? transport.text : undefined].filter(Boolean).join(" · ");
     return {
       key: movement.id,
@@ -217,19 +233,25 @@ export function arrivalRows({
   });
 }
 
-/** People on approved leave, due back: named by their bed's occupant. */
+/** People on leave, late back or absent: named by their bed's occupant. */
 export function leaveRows(leave: readonly LeaveBed[], beds: readonly BedItem[], now: Instant): ComingRow[] {
   return leave.map((leaveBed): ComingRow => {
     const bed = beds.find((item) => item.admissionId === leaveBed.admissionId);
+    const state = leaveStateWords(leaveBed, now);
     return {
       key: `leave-${leaveBed.id}`,
       name: bed?.patientAlias ?? bed?.bedLabel ?? "Bed on leave",
       bedNumber: bed ? Number(bed.bedNumber) : undefined,
-      lines: [[bedWord(bed), "on approved leave"].filter(Boolean).join(" · "), leaveOpenWarning(leaveBed, now)].filter(
-        (line): line is string => Boolean(line),
-      ),
-      when: formatInstantWithDay(leaveBed.expectedReturn, now),
-      tone: "neutral",
+      // MR-05: "on approved leave" only while that is true; never for a person absent or late back.
+      lines: [
+        [bedWord(bed), state === "On leave" ? "on approved leave" : state].filter(Boolean).join(" · "),
+        leaveBed.returnTimeNotKnown && !leaveBed.absentWithoutLeave ? "Return time not known, check by" : undefined,
+        leaveOpenWarning(leaveBed, now),
+      ].filter((line): line is string => Boolean(line)),
+      when: leaveBed.absentWithoutLeave
+        ? `since ${formatInstantWithDay(leaveBed.absentWithoutLeave.since, now)}`
+        : formatInstantWithDay(leaveBed.expectedReturn, now),
+      tone: leaveBed.absentWithoutLeave ? "danger" : state === "On leave" ? "neutral" : "warning",
       action: null,
     };
   });

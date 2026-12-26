@@ -1,5 +1,6 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { SrOnly, StatusGlyph } from "@/components/wf";
@@ -27,6 +28,25 @@ export const BED_LEGEND: { kinds: BedMapKind[]; label: string }[] = [
   { kinds: ["prep"], label: "Making ready" },
   { kinds: ["ready"], label: BED_MAP_LABELS.ready },
 ];
+
+/**
+ * Clinical sitting 26 Dec 2026 (DA-112): a person on leave keeps the shade of their stay, and this
+ * small leaving mark in the corner says the bed is held for them. The key names it with its count.
+ */
+export function LeaveMark({ small = false }: { small?: boolean }) {
+  return <LogOut size={small ? 10 : 12} strokeWidth={2} className={styles.leaveMark} aria-hidden="true" />;
+}
+
+/** The key's "On leave" line; those beds are part of Occupied too, which the shade shows. */
+export function LeaveKeyItem({ count }: { count: number }) {
+  return (
+    <li>
+      <LogOut size={12} strokeWidth={2} aria-hidden="true" />
+      {BED_MAP_LABELS.leave}
+      <b>{count}</b>
+    </li>
+  );
+}
 
 /**
  * The grid's columns, as the phone grid: ten at most, and where the beds divide evenly by 5 to 10,
@@ -84,7 +104,9 @@ export function CompactBedMap({ map, wardName }: { map: BedMap; wardName: string
             data-admission-id={entry.admissionId ?? undefined}
             // V4-23: a bed someone is in is shaded by the roster's stay band, so the map shows a pattern.
             data-stay-band={
-              entry.kind === "occupied" && entry.stayDays !== null ? bandIndexOf(entry.stayDays) : undefined
+              (entry.kind === "occupied" || entry.kind === "leave") && entry.stayDays !== null
+                ? bandIndexOf(entry.stayDays)
+                : undefined
             }
           >
             <SrOnly>{titleOf(entry)}</SrOnly>
@@ -95,6 +117,11 @@ export function CompactBedMap({ map, wardName }: { map: BedMap; wardName: string
             ) : entry.kind === "leave" ? (
               <span className={styles.bedWord} aria-hidden="true">
                 Leave
+              </span>
+            ) : null}
+            {entry.kind === "leave" ? (
+              <span className={styles.leaveCorner} data-blocked={entry.blocked || undefined}>
+                <LeaveMark />
               </span>
             ) : null}
             {entry.blocked ? (
@@ -114,6 +141,7 @@ export function CompactBedMap({ map, wardName }: { map: BedMap; wardName: string
               <b>{item.kinds.reduce((sum, kind) => sum + map.counts[kind], 0)}</b>
             </li>
           ))}
+          <LeaveKeyItem count={map.counts.leave} />
           {countsOnly ? null : (
             <li>
               <StatusGlyph tone="warning" size={9} />

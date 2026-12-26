@@ -54,14 +54,16 @@ function LeaveProbe({ stay = occupied }: { stay?: typeof occupied }) {
   );
 }
 
-/** A12-02 (D-263): Mark absent asks first. With no styled host mounted the kit falls back to the browser box. */
+/** A12-02 (D-263): Mark absent asks first. Since the clinical sitting of 26 Dec 2026 (Q12) it also takes the real time. */
 async function pressMarkAbsent(button: HTMLElement) {
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
   await act(async () => {
     fireEvent.click(button);
   });
-  expect(confirm).toHaveBeenCalledWith("This starts the missing person steps. You can undo it straight after.");
-  confirm.mockRestore();
+  const dialog = await screen.findByTestId("ward-patient-late-step");
+  expect(dialog).toHaveTextContent("This starts the missing person steps. You can undo it straight after.");
+  await act(async () => {
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark absent" }));
+  });
 }
 
 function renderPatient(patientId: string, stay = occupied) {

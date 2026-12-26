@@ -116,6 +116,7 @@ describe("3.1: the ED wait step reads the journey", () => {
     expect(edJourneyState(keira, false)).toBe("accepted");
     expect(edJourneyWords("accepted")).toBe("Accepted, awaiting bed");
     expect(edJourneyWords("asked")).toBe("Waiting on a ward");
-    expect(edJourneyWords("not_asked")).toBeUndefined();
+    // Clinical sitting 26 Dec 2026, Q19 (R2-7-01): the ED row says so too.
+    expect(edJourneyWords("not_asked")).toBe("No ward asked yet");
   });
 });

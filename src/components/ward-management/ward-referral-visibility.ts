@@ -1,6 +1,7 @@
 import type { Instant } from "@/components/ward-management/ward-clock";
+import type { WardChoiceReasons } from "@/components/ward-management/ward-choice-checks";
 import type {
-  Cohort,
+  ReferralAgeBand,
   CommunityDeclineReason,
   HomeRegion,
   Referral,
@@ -18,6 +19,7 @@ import type {
   WardAddressing,
 } from "@/components/ward-management/ward-model";
 import {
+  isAwaitingAnswer,
   referralAddressingStateLabel,
   referralState,
   referralWithdrawn,
@@ -199,6 +201,8 @@ type WardScopedDestination = {
    * answering a question it could not see.
    */
   highAcuityNursingNeeded: boolean;
+  /** Q27b and P6 (clinical sitting 26 Dec 2026): why this ward was asked although it warned. */
+  choiceReasons?: WardChoiceReasons;
 };
 
 /**
@@ -247,7 +251,7 @@ export type WardScopedAddressing = {
 export type WardScopedReferral = {
   id: string;
   // Facts about the person, common to every destination.
-  ageBand: Cohort;
+  ageBand: ReferralAgeBand;
   homeRegion?: HomeRegion;
   // Facts about the referral itself.
   source: ReferralSource;
@@ -357,7 +361,7 @@ export type CommunityScopedAddressing = {
 export type CommunityScopedReferral = {
   id: string;
   // Facts about the person, common to every destination.
-  ageBand: Cohort;
+  ageBand: ReferralAgeBand;
   homeRegion?: HomeRegion;
   // Facts about the referral itself.
   source: ReferralSource;
@@ -398,8 +402,10 @@ type CommunityScopedIntake = {
   reasonForReferral: string;
   legalStatus: string;
   riskFlags: ReferralIntakeDetails["riskFlags"];
+  noKnownRisks?: true;
   medicalClearance: ReferralIntakeDetails["medicalClearance"];
   triageAndRampCompleted: boolean;
+  triageAndRampNotAnswered?: true;
   charts: ReferralChart[];
   additionalDocuments: boolean;
   referrer: ReferralContact;
@@ -412,8 +418,10 @@ function communityScopedIntake(intake: ReferralIntakeDetails): CommunityScopedIn
     reasonForReferral: intake.reasonForReferral,
     legalStatus: intake.legalStatus,
     riskFlags: intake.riskFlags,
+    ...(intake.noKnownRisks ? { noKnownRisks: true as const } : {}),
     medicalClearance: intake.medicalClearance,
     triageAndRampCompleted: intake.triageAndRampCompleted,
+    ...(intake.triageAndRampNotAnswered ? { triageAndRampNotAnswered: true as const } : {}),
     charts: intake.charts,
     additionalDocuments: intake.additionalDocuments,
     referrer: intake.referrer,
@@ -557,7 +565,7 @@ export type EdScopedDestinationSummary = {
 export type EdScopedReferral = {
   id: string;
   // Facts about the person, common to every destination.
-  ageBand: Cohort;
+  ageBand: ReferralAgeBand;
   homeRegion?: HomeRegion;
   // Facts about the referral itself.
   source: ReferralSource;
@@ -587,7 +595,7 @@ export type EdScopedReferral = {
  */
 export type CoordinatorScopedReferral = {
   id: string;
-  ageBand: Cohort;
+  ageBand: ReferralAgeBand;
   homeRegion?: HomeRegion;
   source: ReferralSource;
   raisedAt: Instant;
@@ -641,6 +649,7 @@ export function wardScopedReferral(referral: Referral): WardScopedReferral | und
         secureBedNeeded: ward.destination.secureBedNeeded,
         involuntaryBedNeeded: ward.destination.involuntaryBedNeeded,
         highAcuityNursingNeeded: ward.destination.highAcuityNursingNeeded,
+        ...(ward.destination.choiceReasons ? { choiceReasons: ward.destination.choiceReasons } : {}),
       },
       state: ward.state,
       // Spread-with-condition rather than `decidedAt: ward.decidedAt`, so an undecided addressing
@@ -765,6 +774,11 @@ export type CommunitySentReferral = {
   sendingTeamName: string;
   state: ReferralState;
   withdrawn: boolean;
+  /** FE-19 (clinical sitting 26 Dec 2026): the level now, and what it was when the team sent it. */
+  urgency: 1 | 2 | 3;
+  firstUrgency: 1 | 2 | 3;
+  /** Still waiting for an answer, so the team may raise its urgency here. */
+  waiting: boolean;
   addressings: CommunitySentAddressing[];
 };
 
@@ -788,6 +802,11 @@ export function communitySentView(referrals: readonly Referral[]): CommunitySent
         sendingTeamName: referral.sendingTeamName,
         state: referralState(referral),
         withdrawn: referralWithdrawn(referral),
+        urgency: referral.urgency,
+        firstUrgency: referral.urgencyRaises?.[0]?.from ?? referral.urgency,
+        waiting:
+          referral.destinations.some(isAwaitingAnswer) &&
+          !referral.destinations.some((arm) => arm.destination.kind !== "community_team" && arm.state === "accepted"),
         addressings: referral.destinations.map((addressing) => ({
           destination: addressing.destination,
           state: addressing.state,

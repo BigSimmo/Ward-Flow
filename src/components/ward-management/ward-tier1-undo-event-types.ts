@@ -12,11 +12,17 @@ import type { PatientId } from "./ward-patients";
 
 /** The stay-level step kinds `UNDO_BED_STEP` files per stay (`STAY_STEP_KIND`, ward-undo.ts). */
 export type StayStepKind =
-  "leave-start" | "hold-up" | "discharge-date" | "seclusion-start" | "weekend-review" | "stay-escalation";
+  | "leave-start"
+  | "hold-up"
+  | "discharge-date"
+  | "seclusion-start"
+  | "seclusion-end"
+  | "weekend-review"
+  | "stay-escalation";
 
 /**
  * Takes back a bed closed or reopened, a leave started or ended, a hold-up, a discharge date, a
- * seclusion start, a weekend discharge review tick or a long stay's escalation.
+ * seclusion start or end, a weekend discharge review tick or a long stay's escalation.
  */
 type UndoBedStepEvent = {
   type: "UNDO_BED_STEP";
@@ -34,6 +40,8 @@ type UndoBedStepEvent = {
   /** A stay-level step (leave start, hold-up, discharge date, seclusion start, weekend review, escalation): the stay and the kind (`STAY_STEP_KIND`). */
   admissionId?: string;
   stayStep?: StayStepKind;
+  /** Clinical sitting 26 Dec 2026, Q8: a seclusion or restraint end, filed per episode ("seclusion-end"). */
+  episodeId?: string;
 };
 
 /**

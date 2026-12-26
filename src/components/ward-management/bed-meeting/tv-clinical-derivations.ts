@@ -31,7 +31,8 @@ import { resolveSubjectPatient } from "@/components/ward-management/ward-patient
 import { HELD_UP_BY_TOMORROW_LABEL, isHeldUpDueByTomorrow } from "@/components/ward-management/ward-held-up";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
 import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
-import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
+import { riskFlagLabel, withRecordedGuardian } from "@/components/ward-management/referral-risk-flags";
+import { recordedRiskWords } from "@/components/ward-management/ward-recorded-facts";
 import {
   DEFAULT_DUE_SOON_THRESHOLDS,
   dayOf,
@@ -41,6 +42,7 @@ import {
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
+import { leaveTimeWords } from "@/components/ward-management/ward-model-leave";
 import {
   isConstantObservation,
   observationSummary,
@@ -78,6 +80,8 @@ export type WardClinicalRow = {
   obs: ClinicalFact;
   constantObs: boolean;
   risks: string[];
+  /** Shown when `risks` is empty: "Not recorded", "None ticked on the referral" or "No known risks". */
+  noRisks: string;
   legal: ClinicalFact | null;
   /** Leave, AWOL, away at ED or coming in: where the person is when not on the ward. */
   whereabouts: ClinicalFact | null;
@@ -121,7 +125,17 @@ function riskWords(movement: Movement | undefined, referralId: string | null | u
   const referral =
     records.referrals.find((candidate) => candidate.id === (referralId ?? movement?.referralId)) ?? undefined;
   const flags = referral?.intake?.riskFlags ?? movement?.collectionRiskFlags ?? [];
-  return flags.map(riskFlagLabel);
+  // Q28f: a guardian on the patient record shows beside them.
+  const patient = movement ? resolveSubjectPatient(movement, records).patient : undefined;
+  return (withRecordedGuardian(flags, patient) ?? []).map(riskFlagLabel);
+}
+
+/** Clinical sitting 26 Dec 2026, Q2: what the wall says when no risk is ticked, and why. */
+function noRiskWords(movement: Movement | undefined, referralId: string | null | undefined, records: RecordInputs) {
+  const intake = records.referrals.find(
+    (candidate) => candidate.id === (referralId ?? movement?.referralId),
+  )?.intake;
+  return recordedRiskWords(intake || movement?.collectionRiskFlags ? [] : undefined, intake?.noKnownRisks);
 }
 
 function obsFact(observation: Observation | undefined): ClinicalFact {
@@ -259,7 +273,7 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
         // Late once the time has passed, as the patient pages count it (time audit T9).
         const late = leave.expectedReturn < now;
         whereabouts = {
-          text: `${leave.kind === "medical_trip" ? "Medical trip" : "On leave"}, ${late ? "was due back" : "due back"} ${formatInstantWithDay(leave.expectedReturn, now)}`,
+          text: `${leave.kind === "medical_trip" ? "Medical trip" : "On leave"}, ${leaveTimeWords(leave, formatInstantWithDay(leave.expectedReturn, now), late)}`,
           tone: late ? "danger" : undefined,
         };
       } else if (admission.awayAtEmergencyDepartmentSince != null) {
@@ -302,6 +316,7 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
         obs: obsFact(admission.observation),
         constantObs: isConstantObservation(admission.observation),
         risks: riskWords(movement, admission.referralId, input),
+        noRisks: noRiskWords(movement, admission.referralId, input),
         legal,
         whereabouts,
         plan,
@@ -364,6 +379,8 @@ export type EdClinicalRow = {
   noBedYet: boolean;
   obs: ClinicalFact;
   risks: string[];
+  /** Shown when `risks` is empty: "Not recorded", "None ticked on the referral" or "No known risks". */
+  noRisks: string;
   checks: ClinicalFact[];
   referral: ClinicalFact;
   next: ClinicalFact;
@@ -453,6 +470,7 @@ export function edClinicalRows(input: EdClinicalInputs): EdClinicalRow[] | undef
         noBedYet: accepted === undefined,
         obs: obsFact(movement.observation),
         risks: riskWords(movement, movement.referralId, input),
+        noRisks: noRiskWords(movement, movement.referralId, input),
         checks,
         referral,
         next,

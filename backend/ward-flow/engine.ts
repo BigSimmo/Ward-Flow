@@ -5,7 +5,7 @@ import { commandMetadata } from "../../src/components/ward-management/ward-comma
 import { projectWardPartialView } from "../../src/components/ward-management/ward-partial-view-projector";
 import { projectExecutiveReportingFoundation } from "../../src/components/ward-management/statistics/executive-statistics-projector";
 import { activeActNowItems } from "../../src/components/ward-management/ward-act-now-items";
-import { acceptedReferralsAwaitingPull } from "../../src/components/ward-management/referrals/accepted-awaiting-pull";
+import { alertPushId, deskCountsAlert } from "../../src/components/ward-management/ward-alert-owners";
 import {
   communityAlerts,
   jobAlerts,
@@ -928,59 +928,37 @@ export function revokeRefusal(
 /** Who hears phone alerts by role (feature 10). One list, in the access admin's rules. */
 export { PUSH_ROLES };
 
+/** What a coordinator hears: the act-now rows the coordinator owns (clinical sitting 26 Dec 2026, Q17). */
+export function coordinatorActNowAlerts(world: SharedWorld, at: Date): PushAlert[] {
+  return scopedActNowAlerts(world, { role: "coordinator", scope: { kind: "statewide" } }, at);
+}
+
 /**
- * What this desk may hear about: `actNowAlerts` on its own scoped workspace. An officer hears its
- * jobs and a community team its own updates, never act-now rows; every other desk hears act-now
- * rows only (D-80).
+ * What this desk may hear about: the act-now rows it owns, by the one owner table the bell reads
+ * (`ward-alert-owners.ts`, clinical sitting 26 Dec 2026, Q18), among the rows its own Alerts page lists,
+ * so a phone never names something the page does not show (R2-7-13). An officer hears its jobs as well,
+ * a community team its own updates, and a ward a Pull now that asks it (D-329 item 3).
  */
 export function scopedActNowAlerts(world: SharedWorld, access: WardAccess, at: Date): PushAlert[] {
   if (!validWorld(world) || !PUSH_ROLES.includes(access.role)) return [];
-  const heard: PushAlert["kind"] =
-    access.role === "officer" ? "job" : access.role === "community" ? "community" : "act-now";
-  let alertWorld = accessIsWholeNetwork(access) ? world : scopeWorld(world, access, at);
-  if (access.role === "ward" || access.role === "bed_manager") {
-    // Masking a sender's foreign requests must not erase its existing alert conditions. Derive
-    // privately from the two original condition inputs only while the server's current sender
-    // READ classifier permits them. Other scoped fields/links stay intact, receiving-only rows
-    // stay masked, and no restored input is sent.
-    const senderIds = new Set(
-      partialViewForWorld(world, access, at)
-        .movements.filter((row) => row.kind === "sender")
-        .map((row) => row.id),
-    );
-    if (senderIds.size > 0) {
-      const full = new Map(world.state.movements.map((movement) => [movement.id, movement]));
-      alertWorld = {
-        ...alertWorld,
-        state: {
-          ...alertWorld.state,
-          movements: alertWorld.state.movements.map((movement) => {
-            const source = senderIds.has(movement.id) ? full.get(movement.id) : undefined;
-            return source
-              ? { ...movement, declines: source.declines, referredUnitIds: source.referredUnitIds }
-              : movement;
-          }),
-        },
-      };
-    }
-  }
-  const alerts = actNowAlerts(alertWorld, at).filter((alert) => access.role !== "officer" || !alert.ended);
-  // L17-1: an accepted bed waiting to be pulled is the coordinator's, or the accepting ward's own, as
-  // the Alerts screen lists it (Q111, D-197 item 7). Other desks never hear it.
-  const pullUnits =
-    access.role === "ward" && access.scope.kind === "ward" ? new Set<string>(access.scope.unitIds) : undefined;
-  if (access.role !== "coordinator") {
-    const ownPulls = new Set(
-      pullUnits === undefined
-        ? []
-        : acceptedReferralsAwaitingPull(alertWorld.state.referrals, alertWorld.state.units, alertWorld.state.movements)
-            .filter((entry) => pullUnits.has(entry.unitId))
-            .map(({ referral }) => `${ACCEPTED_PULL_ID_PREFIX}${referral.id}`),
-    );
-    for (let index = alerts.length - 1; index >= 0; index -= 1)
-      if (alerts[index].id.startsWith(ACCEPTED_PULL_ID_PREFIX) && !ownPulls.has(alerts[index].id))
-        alerts.splice(index, 1);
-  }
+  const alertWorld = accessIsWholeNetwork(access) ? world : scopeWorld(world, access, at);
+  const now = worldNow(world, at);
+  const listed = new Set(activeActNowItems(alertWorld.state, now).map((item) => item.id));
+  // The owner is read from the whole record: a desk's own copy may hide who else is involved.
+  const owned = new Set(
+    activeActNowItems(world.state, now)
+      .filter((item) => listed.has(item.id) && deskCountsAlert(item, access, world.state.inboxOwnership))
+      .map(alertPushId),
+  );
+  const alsoHeard: Partial<Record<WardAccess["role"], PushAlert["kind"]>> = {
+    officer: "job",
+    community: "community",
+    ward: "pull-now",
+  };
+  const alerts = [
+    ...actNowAlerts(world, at).filter((alert) => alert.kind === "act-now" && owned.has(alert.id)),
+    ...actNowAlerts(alertWorld, at).filter((alert) => alert.kind === alsoHeard[access.role] && !alert.ended),
+  ];
   if (access.role === "officer") {
     // L17-3: the officer's copy follows the current job, so derive ended jobs from the whole
     // record using each cancellation's own destination.
@@ -994,8 +972,7 @@ export function scopedActNowAlerts(world: SharedWorld, access: WardAccess, at: D
         alerts.push({ id: alert.id, site: null, kind: alert.kind, ended: alert.ended });
     }
   }
-  // A ward desk also hears a Pull now that asks it (D-329 item 3); no other desk does.
-  return alerts.filter((alert) => alert.kind === heard || (access.role === "ward" && alert.kind === "pull-now"));
+  return alerts;
 }
 
 export const BREAK_GLASS_REASON_IDS: readonly string[] = BREAK_GLASS_REASONS.map((reason) => reason.id);
@@ -1227,9 +1204,6 @@ function refusalReason(reason: unknown): string {
  * place desks, and the officer and community updates (`ward-role-alerts.ts`). The push service keeps
  * one baseline of these ids and gives each desk the kind it hears.
  */
-/** Must match the bell's row id (`acceptedPullTaskRows`, `ward-alerts-figures.ts`). */
-const ACCEPTED_PULL_ID_PREFIX = "accepted-pull-";
-
 export type PushAlert = { id: string; site: string | null; kind: "act-now" | RoleAlertKind; ended?: true };
 
 export function actNowAlerts(world: SharedWorld, at: Date): PushAlert[] {
@@ -1255,16 +1229,10 @@ export function actNowAlerts(world: SharedWorld, at: Date): PushAlert[] {
     return (origin ? siteByOrigin.get(origin) : undefined) ?? null;
   };
   return [
+    // Clinical sitting 26 Dec 2026, Q16: an accepted bed waiting to be pulled sends no phone alert.
     ...activeActNowItems(state, now).map((item) => ({
-      id: item.id,
+      id: alertPushId(item),
       site: siteOf(item.movementId),
-      kind: "act-now" as const,
-    })),
-    // L17-1 (approved 1 Dec 2026): a ward's acceptance with no bed pulled is red on Home, Alerts and
-    // the bell, so it reaches a locked phone too, under the same id the bell uses (Q260).
-    ...acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements).map(({ referral }) => ({
-      id: `${ACCEPTED_PULL_ID_PREFIX}${referral.id}`,
-      site: (referral.originSiteCode ? siteByOrigin.get(referral.originSiteCode) : undefined) ?? null,
       kind: "act-now" as const,
     })),
     ...jobAlerts(state, now).map((alert) => ({

@@ -42,9 +42,19 @@ import {
   type RestrictivePractice,
   type RestrictivePracticeLateEntryReason,
   type SeclusionRoomStatus,
+  type WardIncident,
   type WardIncidentCategory,
 } from "./ward-restrictive-practice";
 import { RestrictivePracticeDateFields, useRestrictivePracticeTime } from "./restrictive-practice-time-fields";
+import { SeclusionEndedToday } from "./seclusion-ended-today";
+import { EarlierEpisodes, EarlierIncidents } from "./seclusion-corrected";
+import { CorrectEpisodeDialog, CorrectIncidentDialog } from "../corrections/correction-dialogs-lazy";
+import {
+  correctingDeskFor,
+  correctionDeskRefusal,
+  episodeCorrectionRefusal,
+  roleOfLabel,
+} from "../ward-record-corrections";
 import styles from "./seclusion-forms-view.module.css";
 import { useSeclusionSummary, type SeclusionLiveRow, type SeclusionRoomState } from "./seclusion-summary";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
@@ -168,7 +178,8 @@ export function SeclusionFormsView({
   onAskSeen,
 }: { startFor?: string; ask?: SeclusionAsk; onAskSeen?: () => void } = {}) {
   const access = useEffectiveWardAccess();
-  const { now, admissions, role, visible, mayRecord, mayRecordIncident, live, rooms, lastDay } = useSeclusionSummary();
+  const { now, admissions, role, visible, mayRecord, mayRecordIncident, live, endedToday, rooms, lastDay } =
+    useSeclusionSummary();
   const raise = useWardRaise(role);
   const acting = (unit: Unit) => ({ unitId: unit.id, ...(role === "ward" ? { actingUnitId: unit.id } : {}) });
   // Item 29 (30 Nov 2026 rulings, friction challenge Q6): a marked room changes to its other state in
@@ -187,11 +198,32 @@ export function SeclusionFormsView({
     });
   };
 
+  // Clinical sitting 26 Dec 2026, Q8: an end recorded in error comes back for five minutes.
+  const undoEnd = (row: SeclusionLiveRow, at: number) =>
+    ({
+      type: "UNDO_BED_STEP",
+      role,
+      now: at,
+      stayStep: "seclusion-end",
+      episodeId: row.episode.id,
+      ...(role === "ward" ? { actingUnitId: row.unit.id } : {}),
+    }) as const;
+
   const startable = startFor ? admissions.find((stay) => stay.id === startFor && stay.state === "occupied") : undefined;
   const [startOpen, setStartOpen] = useState(startable !== undefined && mayRecord);
   const [ending, setEnding] = useState<SeclusionLiveRow | null>(null);
   const [roomFor, setRoomFor] = useState<Unit | null>(null);
   const [incidentOpen, setIncidentOpen] = useState(false);
+  // Clinical sitting 26 Dec 2026, Q11: the desk that recorded an entry, or the coordinator, corrects it.
+  const [correcting, setCorrecting] = useState<SeclusionLiveRow | null>(null);
+  const [correctingIncident, setCorrectingIncident] = useState<{ unit: Unit; incident: WardIncident } | null>(null);
+  const desk = correctingDeskFor(role, access);
+  const mayCorrect = (row: SeclusionLiveRow) =>
+    [{ start: true, end: false }, ...(row.episode.endedAt === undefined ? [] : [{ start: false, end: true }])].some(
+      (changed) => episodeCorrectionRefusal(desk, row.episode, row.unit.id, changed) === null,
+    );
+  const mayCorrectIncident = (unit: Unit, incident: WardIncident) =>
+    correctionDeskRefusal(desk, { by: roleOfLabel(incident.recordedBy), placeId: unit.id }) === null;
   const roomsRef = useRef<HTMLElement>(null);
   // Page tops (Josh, 9 Nov 2026): Start, Record incident and Change a room sit in the page's top. A
   // new ask opens its dialog here (adjusted while rendering, React's pattern for state that follows a prop).
@@ -241,12 +273,18 @@ export function SeclusionFormsView({
                 </span>
                 <span className={styles.rowWhat}>
                   <span className={styles.tag}>
-                    <StatusGlyph tone="danger" size={8} /> {restrictivePracticeLabel(row.episode.practice)}
+                    <StatusGlyph tone="warning" size={8} /> {restrictivePracticeLabel(row.episode.practice)}
                   </span>
                   <span className={styles.detail}>
                     Started {formatInstantWithDay(row.episode.startedAt, now)} · {row.episode.recordedBy}
                   </span>
+                  <EarlierEpisodes episode={row.episode} now={now} />
                 </span>
+                {mayCorrect(row) ? (
+                  <Button variant="ghost" size="sm" onClick={() => setCorrecting(row)} data-testid="seclusion-correct">
+                    Correct
+                  </Button>
+                ) : null}
                 {mayRecord ? (
                   <Button variant="sec" size="sm" onClick={() => setEnding(row)} data-testid="seclusion-end-open">
                     Record end
@@ -257,6 +295,20 @@ export function SeclusionFormsView({
           </ul>
         </Card>
       )}
+
+      <SeclusionEndedToday
+        rows={endedToday}
+        now={now}
+        mayRecord={mayRecord}
+        mayCorrect={mayCorrect}
+        onCorrect={setCorrecting}
+        onUndo={(row) =>
+          runStep(undoEnd(row, now), {
+            success: `${restrictivePracticeLabel(row.episode.practice)} end undone for ${row.name}`,
+            who: row.name,
+          })
+        }
+      />
 
       <div className={styles.pair}>
         {/* V4-32 (13 Dec 2026 audit): Ward incidents runs full width first, and the rooms follow as a
@@ -273,8 +325,19 @@ export function SeclusionFormsView({
                     <span className={styles.detail}>
                       {unit.name} · Recorded by {incident.recordedBy}
                     </span>
+                    <EarlierIncidents incident={incident} now={now} />
                   </span>
                   <span className={styles.detail}>{formatInstantWithDay(incident.at, now)}</span>
+                  {mayCorrectIncident(unit, incident) ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setCorrectingIncident({ unit, incident })}
+                      data-testid="seclusion-incident-correct"
+                    >
+                      Correct
+                    </Button>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -390,14 +453,43 @@ export function SeclusionFormsView({
           row={ending}
           now={now}
           onClose={() => setEnding(null)}
-          onEnd={(endedAt, lateEntryReason) =>
-            raise("RECORD_RESTRICTIVE_PRACTICE_END", {
+          onEnd={(endedAt, lateEntryReason) => {
+            const completion = raise("RECORD_RESTRICTIVE_PRACTICE_END", {
               ...acting(ending.unit),
               episodeId: ending.episode.id,
               endedAt,
               lateEntryReason,
-            })
-          }
+            });
+            offerStep(
+              {
+                success: `${restrictivePracticeLabel(ending.episode.practice)} ended`,
+                who: ending.name,
+                undo: (at) => undoEnd(ending, at),
+                undone: `${restrictivePracticeLabel(ending.episode.practice)} end undone for ${ending.name}`,
+              },
+              { completion },
+            );
+            return completion;
+          }}
+        />
+      ) : null}
+      {correcting ? (
+        <CorrectEpisodeDialog
+          key={correcting.episode.id}
+          unit={correcting.unit}
+          episode={correcting.episode}
+          role={role}
+          who={`${correcting.name} · ${correcting.unit.name}`}
+          onClose={() => setCorrecting(null)}
+        />
+      ) : null}
+      {correctingIncident ? (
+        <CorrectIncidentDialog
+          key={correctingIncident.incident.id}
+          unit={correctingIncident.unit}
+          incident={correctingIncident.incident}
+          role={role}
+          onClose={() => setCorrectingIncident(null)}
         />
       ) : null}
       {roomFor ? (
@@ -589,7 +681,7 @@ function EndDialog({
       >
         <TimeBox label="Ended at" time={time} now={now} testId="seclusion-end-time" />
         <RestrictivePracticeDateFields label="Ended at" time={time} />
-        <p className={styles.note}>Once ended, it moves to Governance, Registers.</p>
+        <p className={styles.note}>Once ended, it shows under Ended today and is kept in Governance, Registers.</p>
         <SaveLine save={save} testId="seclusion-end-failure" />
       </fieldset>
     </Dialog>
@@ -732,6 +824,7 @@ function IncidentDialog({
           testId="seclusion-incident-category"
         />
         <TimeBox label="Happened at" time={time} now={now} testId="seclusion-incident-time" />
+        <RestrictivePracticeDateFields label="Happened at" time={time} />
         <SaveLine save={save} testId="seclusion-incident-failure" />
       </fieldset>
     </Dialog>

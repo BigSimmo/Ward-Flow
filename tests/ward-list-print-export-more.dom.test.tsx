@@ -101,7 +101,8 @@ describe("Leave page", () => {
       within(screen.getByTestId("ward-leave-row-l-later")).queryByRole("link", { name: /^Open ward/u }),
     ).toBeNull();
     // Audit two #22 and #71: the "Updated hh:mm" stamp is gone; the hero names the list and its counts.
-    expect(screen.getByTestId("ward-leave-hero")).toHaveTextContent("2 overdue or absent");
+    // MR-05 (clinical sitting 26 Dec 2026): one wording, "Not back", for a passed return time.
+    expect(screen.getByTestId("ward-leave-hero")).toHaveTextContent("2 not back or absent");
   });
 
   it("prints with the browser's own print and says on paper what the list holds", () => {

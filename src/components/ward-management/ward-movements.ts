@@ -184,7 +184,11 @@ const seededMovements: Movement[] = [
       // D-209 item 2 (Josh, 14 Nov 2026): a Form 1A is on file before her 3B, so the 3B no longer
       // stands with no earlier form. Tier 1, the locked bed and General observation stay; her
       // referral records no risk flags ("None recorded").
-      earlierForms: [{ code: "1A", kind: "examination", at: NOW_ANCHOR - 240, by: "ed" }],
+      // Clinical sitting, 26 Dec 2026, Q29m: a Form 3B continues a Form 3A, so she carries both.
+      earlierForms: [
+        { code: "1A", kind: "examination", at: NOW_ANCHOR - 240, by: "ed" },
+        { code: "3A", kind: "detention", at: NOW_ANCHOR - 200, by: "ed" },
+      ],
     },
     statusChanges: [],
     urgencyChanges: [],

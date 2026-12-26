@@ -12,6 +12,7 @@ import {
   observationSummary,
   PULL_NEEDS_OBSERVATION_LEVEL,
 } from "@/components/ward-management/ward-observation";
+import { notClearedPullRefusal } from "@/components/ward-management/ward-medical-clearance";
 import { lockedBedsFree, openBedsFree, numberedBedKind } from "@/components/ward-management/ward-bed-designation";
 import { OVERRIDE_REASONS, RELEASE_PULL_REASONS } from "@/components/ward-management/ward-change-reasons";
 import { heldUnitAuthorisationRefusal } from "@/components/ward-management/ward-held-legal-check";
@@ -117,6 +118,10 @@ export function reducePlacementEvent(
       // D-188, tightened to every pull (Josh, 13 Nov 2026): no bed is pulled, or restored to pulled,
       // while the journey's observation level is "Not recorded". Record one first.
       if (!observationIsRecorded(movement.observation)) return reject(state, event, PULL_NEEDS_OBSERVATION_LEVEL);
+      // Clinical sitting 26 Dec 2026, Q27a: warns and needs a listed reason; it never blocks.
+      const clearanceRefusal = notClearedPullRefusal(movement, state.referrals, event.notClearedReason);
+      if (clearanceRefusal) return reject(state, event, clearanceRefusal);
+      const pullReason = event.notClearedReason === undefined ? {} : { reason: event.notClearedReason };
       // P1-3 (Ward Lead ruling): by `PULL_PATIENT` the movement is already accepted at this unit,
       // so either gender judgement failing means a correction landed after acceptance. See
       // `heldUnitGenderRefusal`.
@@ -217,7 +222,7 @@ export function reducePlacementEvent(
           allocatedBed: movement.allocatedBed ?? held.id,
           stageChanges: [
             ...movement.stageChanges,
-            { at: event.now, from: movement.stage, to: "pulled", by: event.role },
+            { at: event.now, from: movement.stage, to: "pulled", by: event.role, ...pullReason },
           ],
         };
         decision.outcome = "accepted";
@@ -445,7 +450,10 @@ export function reducePlacementEvent(
         // The join `RELEASE_PULL` needs to undo exactly this record, and `PATIENT_ARRIVED` needs to
         // mark exactly this one as having arrived. See `Movement.admissionId`.
         admissionId: admission.id,
-        stageChanges: [...movement.stageChanges, { at: event.now, from: movement.stage, to: "pulled", by: event.role }],
+        stageChanges: [
+          ...movement.stageChanges,
+          { at: event.now, from: movement.stage, to: "pulled", by: event.role, ...pullReason },
+        ],
         overrides: pullOverrides(movement, unit, state.admissions, event, true, bedKindTaken),
       };
       const withUnit = replaceUnit(state, unit.id, updatedUnit);

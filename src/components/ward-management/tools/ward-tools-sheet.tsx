@@ -903,7 +903,7 @@ function ToolsSheetView({
         {
           key: "forms",
           title: "Forms to act on",
-          detail: "Form end time has passed or is near",
+          detail: "Recorded end time passed or near",
           n: counts.formsActNow ?? 0,
           tone: "danger" as const,
           href: `${root}/legal-forms`,

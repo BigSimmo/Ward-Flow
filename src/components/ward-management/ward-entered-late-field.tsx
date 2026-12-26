@@ -1,58 +1,187 @@
 "use client";
 
-import { useState } from "react";
-import { Field, TimeField } from "@/components/wf";
-import type { Instant } from "@/components/ward-management/ward-clock";
+import { useEffect, useState } from "react";
+import { DateField, Field, ListPicker, TimeField, isoDateAsTyped } from "@/components/wf";
+import {
+  calendarDateOf,
+  perthClock24,
+  perthIsoDay,
+  perthMidnight,
+  type Instant,
+} from "@/components/ward-management/ward-clock";
+import { LATE_ENTRY_REASONS, type LateEntryReason } from "@/components/ward-management/ward-clinical-reasons";
 import {
   ENTERED_LATE_FIELD_LABEL,
-  enteredLateBlock,
-  enteredLateOutage,
-  outageSpan,
-  readEnteredLate,
+  needsLateReason,
+  readRealTime,
+  realTimeBlock,
+  willShowAs,
+  type LateEntry,
 } from "@/components/ward-management/ward-entered-late";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
+import styles from "./ward-real-time-field.module.css";
+
+/** A typed Perth day and "HH:MM" as one instant. The boxes only ever hand on a real day and time. */
+export function onPerthDate(date: string, time: string, dayZero: Date): Instant | undefined {
+  const [year, month, day] = date.split("-").map(Number);
+  const [hours, minutes] = time.split(":").map(Number);
+  if (year === undefined || month === undefined || day === undefined) return undefined;
+  if (hours === undefined || minutes === undefined) return undefined;
+  const midnight = perthMidnight(year, month - 1, day);
+  const at = Math.round((midnight.getTime() - dayZero.getTime()) / 60_000) + hours * 60 + minutes;
+  return Number.isSafeInteger(at) ? at : undefined;
+}
+
+/** A recorded instant as the boxes show it, so a correction opens on what is recorded. */
+export function boxesFor(at: Instant | undefined, dayZero: Date | undefined) {
+  if (at === undefined || dayZero === undefined) return { time: "", date: "" };
+  const moment = calendarDateOf(at, dayZero);
+  return { time: perthClock24(moment), date: perthIsoDay(moment) };
+}
+
+export type RealTimeField = {
+  field: React.ReactNode;
+  /** The typed time, or undefined while blank or not readable. */
+  at: Instant | undefined;
+  /** `happenedAt` and `lateReason` for the event: empty while blank, which records it as now. */
+  entry: LateEntry;
+  /** Why it cannot be saved with what is typed, or undefined. */
+  block: string | undefined;
+};
 
 /**
- * D-339 item 3: the optional "It happened earlier (during the outage)" time box for the discharge,
- * arrival and transfer dialogs. It shows only while a recorded outage ended within the last 24
- * hours; otherwise `field` is null and nothing changes. Blank means it happened now. The kit's typed
- * time box (`TimeField`), as the legal form and ED arrival times use; nothing is filled in for it.
+ * THE TYPED REAL TIME (clinical sitting 26 Dec 2026, Q12, from D-339 item 3): "When it happened" with a
+ * Date box beside it. Blank means now unless `required`. The line under the boxes says the day before
+ * anything is saved, and more than 24 hours late asks for a listed reason. Nothing is worked out for
+ * the person beyond which day a time with no date falls on, and that is shown.
  */
-export function useEnteredLateField(
-  testId: string,
-  /** A change (a dialog opening or closing) clears the box, so a time never carries to the next person. */
-  resetKey?: unknown,
-): {
-  field: React.ReactNode;
-  /** The typed time to send as `happenedAt`, when one is typed and inside the outage. */
-  happenedAt: Instant | undefined;
-  /** Why the step cannot be recorded with what is typed, or undefined. */
-  block: string | undefined;
-} {
+export function useRealTimeField({
+  testId,
+  resetKey,
+  label = ENTERED_LATE_FIELD_LABEL,
+  initial,
+  required = false,
+  asksReason = true,
+  help = "Leave blank if it happened just now.",
+}: {
+  testId: string;
+  /** A change (a dialog opening or closing) puts the boxes back, so a time never carries to the next person. */
+  resetKey?: unknown;
+  label?: string;
+  initial?: Instant;
+  required?: boolean;
+  /** Off for a correction, which has its own reason, and for a time that is not when the step happened. */
+  asksReason?: boolean;
+  help?: string;
+}): RealTimeField {
   const now = useWardFlowClock(0);
-  const windows = useOptionalWardFlowSelect("outageWindows")?.outageWindows;
-  const outage = enteredLateOutage(windows, now);
-  const [value, setValue] = useState("");
-  const [text, setText] = useState("");
+  const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  const start = () => {
+    const boxes = boxesFor(initial, dayZero);
+    return { ...boxes, timeText: boxes.time, dateText: isoDateAsTyped(boxes.date), reason: "" };
+  };
+  const [typed, setTyped] = useState(start);
   const [lastKey, setLastKey] = useState(resetKey);
   if (resetKey !== lastKey) {
     setLastKey(resetKey);
-    setValue("");
-    setText("");
+    setTyped(start());
   }
-  if (outage === null) return { field: null, happenedAt: undefined, block: undefined };
-  // A box with text the kit cannot read as a time is not blank: it must not record as "now".
-  const reading =
-    value === "" && text.trim() !== "" ? ({ kind: "unreadable" } as const) : readEnteredLate(value, outage, now);
-  const block = enteredLateBlock(reading, outage, now);
+  const reading = readRealTime(typed, now, (date, time) => (dayZero ? onPerthDate(date, time, dayZero) : undefined));
+  const at = reading.kind === "ok" ? reading.at : undefined;
+  const late = asksReason && at !== undefined && needsLateReason(at, now);
+  const reason = LATE_ENTRY_REASONS.find((entry) => entry === typed.reason);
+  const problem = realTimeBlock(reading);
+  const block =
+    problem ??
+    (required && reading.kind === "blank"
+      ? `Type a time in "${label}".`
+      : late && reason === undefined
+        ? "Choose why it is entered late."
+        : undefined);
+  const note =
+    at === undefined
+      ? required
+        ? undefined
+        : help
+      : `${willShowAs(at, now)}${late ? " More than 24 hours late needs a reason." : ""}`;
   const field = (
-    <Field
-      label={ENTERED_LATE_FIELD_LABEL}
-      help={`Optional. Outage ${outageSpan(outage, now)}. Leave blank if it happened just now.`}
-      error={reading.kind === "outside" ? block : undefined}
-    >
-      <TimeField value={value} onValueChange={setValue} onTextChange={setText} data-testid={testId} />
-    </Field>
+    <div className={styles.group}>
+      <div className={styles.boxes}>
+        <Field label={label} error={reading.kind === "future" ? problem : undefined}>
+          <TimeField
+            key={`time-${String(lastKey)}`}
+            value={typed.time}
+            onValueChange={(time) => setTyped((current) => ({ ...current, time }))}
+            onTextChange={(timeText) => setTyped((current) => ({ ...current, timeText }))}
+            data-testid={testId}
+          />
+        </Field>
+        <Field label="Date">
+          <DateField
+            key={`date-${String(lastKey)}`}
+            aria-label={`${label}, date`}
+            value={typed.date}
+            onValueChange={(date) => setTyped((current) => ({ ...current, date }))}
+            rawText={typed.dateText}
+            onRawTextChange={(dateText) => setTyped((current) => ({ ...current, dateText }))}
+            data-testid={`${testId}-date`}
+          />
+        </Field>
+      </div>
+      {note ? (
+        <p className={styles.note} aria-live="polite" data-testid={`${testId}-note`}>
+          {note}
+        </p>
+      ) : null}
+      {late ? (
+        <ListPicker
+          label="Why it is entered late"
+          placeholder="Choose a reason"
+          value={typed.reason === "" ? null : typed.reason}
+          onChange={(chosen) => setTyped((current) => ({ ...current, reason: chosen ?? "" }))}
+          options={LATE_ENTRY_REASONS.map((entry) => ({ value: entry, label: entry }))}
+          required
+          testId={`${testId}-reason`}
+        />
+      ) : null}
+    </div>
   );
-  return { field, happenedAt: reading.kind === "ok" ? reading.at : undefined, block };
+  return { field, at, entry: lateEntryOf(block, at, late ? reason : undefined), block };
+}
+
+function lateEntryOf(
+  block: string | undefined,
+  at: Instant | undefined,
+  reason: LateEntryReason | undefined,
+): LateEntry {
+  if (block !== undefined || at === undefined) return {};
+  return { happenedAt: at, ...(reason === undefined ? {} : { lateReason: reason }) };
+}
+
+/** What a form that keeps its answers elsewhere holds of these boxes. */
+export type LateBoxes = { entry: LateEntry; block: string | undefined };
+
+/**
+ * The same boxes for a form drawn only while it is open, whose answers live above it. It says what is
+ * typed each time that changes, and starts blank every time it is drawn.
+ */
+export function LateEntryBoxes({
+  onChange,
+  ...options
+}: Omit<Parameters<typeof useRealTimeField>[0], "resetKey"> & { onChange: (boxes: LateBoxes) => void }) {
+  const { field, entry, block } = useRealTimeField(options);
+  const { happenedAt, lateReason } = entry;
+  useEffect(() => {
+    onChange({
+      block,
+      entry: happenedAt === undefined ? {} : { happenedAt, ...(lateReason === undefined ? {} : { lateReason }) },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Only a change in what is typed is reported; a new callback is not one.
+  }, [happenedAt, lateReason, block]);
+  return field;
+}
+
+/** The same boxes for the discharge, arrival and transfer dialogs, where blank means it happened now. */
+export function useEnteredLateField(testId: string, resetKey?: unknown): RealTimeField {
+  return useRealTimeField({ testId, resetKey });
 }

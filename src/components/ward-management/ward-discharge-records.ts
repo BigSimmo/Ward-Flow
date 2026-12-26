@@ -1,4 +1,6 @@
 import type { AuditEvent } from "./ward-audit";
+import { ALREADY_LEFT_REASONS, type AlreadyLeftReason } from "./ward-clinical-reasons";
+import type { LateEntry } from "./ward-entered-late";
 import { admissionBelongsToTeam, communityTeamById } from "./community/community-derivations";
 import type { Admission } from "./ward-admissions";
 import { recordedCommunityTransition } from "./ward-care-journey";
@@ -148,9 +150,21 @@ export function admissionCriteriaEligibility(state: LegalStatusRecords, admissio
   );
 }
 
+/** Q27e (26 Dec 2026): how a departure may be recorded late, and for someone who has already gone. */
+export type DepartureEntry = LateEntry & { alreadyLeftReason?: AlreadyLeftReason };
+
+/** The reason an involuntary person who has already left is recorded with no paper, when it is a listed one. */
+export function readAlreadyLeftReason(value: unknown): AlreadyLeftReason | undefined {
+  return ALREADY_LEFT_REASONS.find((reason) => reason === value);
+}
+
 /** What the ward is told when an involuntary stay is recorded as leaving without that paper. */
 export const INVOLUNTARY_DEPARTURE_REFUSAL =
   "This patient is recorded as involuntary. Record the revocation, Form 5A or Form 5B from the paper before recording that they have left.";
+
+/** Q27e (26 Dec 2026): said when the step is refused, away from the box that records the paper. */
+export const INVOLUNTARY_DEPARTURE_NEXT_STEP =
+  "Both are on the bed's panel in My ward, under Going to. If they have already left, choose a reason there.";
 
 /**
  * WA Mental Health Act 2014 boundary: an involuntary stay leaves for the community, or against

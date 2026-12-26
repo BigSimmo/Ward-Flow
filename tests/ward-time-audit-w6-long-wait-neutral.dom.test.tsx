@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { BedMeetingTvScreen } from "@/components/ward-management/bed-meeting/bed-meeting-tv";
 import { edTvSheet } from "@/components/ward-management/bed-meeting/tv-derivations";
-import { rowTone, waitTone, type BoardRow } from "@/components/ward-management/delays/delays-board-model";
+import { rowTone, type BoardRow } from "@/components/ward-management/delays/delays-board-model";
 import { WAIT_BANDS } from "@/components/ward-management/delays/wait-bands";
 import { ShapeOfTheDay } from "@/components/ward-management/movements/movements-shape-of-day";
 import { MovementPeopleSheet } from "@/components/ward-management/movements/movement-people-sheet";
@@ -82,15 +82,11 @@ describe("waits past 24 hours read neutral (T5)", () => {
     }
   });
 
-  it("gives a Delays row and spread dot past 24 hours no act-now tone; 8 to 24 hours stays amber", () => {
+  it("gives a Delays row and spread dot past 24 hours no act-now tone, nor one of 8 to 24 hours (Q15, 26 Dec 2026)", () => {
     const HOUR = 60;
-    expect(waitTone(25 * HOUR)).toBeUndefined();
-    expect(waitTone(24 * HOUR)).toBeUndefined();
-    expect(waitTone(10 * HOUR)).toBe("warning");
-    expect(waitTone(2 * HOUR)).toBeUndefined();
     const row = (waited: number, dueIn?: number) => ({ waited, dueIn }) as BoardRow;
     expect(rowTone(row(25 * HOUR), DEFAULT_DUE_SOON_THRESHOLDS)).toBe("neutral");
-    expect(rowTone(row(10 * HOUR), DEFAULT_DUE_SOON_THRESHOLDS)).toBe("warning");
+    expect(rowTone(row(10 * HOUR), DEFAULT_DUE_SOON_THRESHOLDS)).toBe("neutral");
     // A typed legal time still carries its own tone, whatever the wait.
     expect(rowTone(row(25 * HOUR, 30), DEFAULT_DUE_SOON_THRESHOLDS)).toBe("danger");
     expect(rowTone(row(25 * HOUR, 2 * HOUR), DEFAULT_DUE_SOON_THRESHOLDS)).toBe("warning");
@@ -131,8 +127,9 @@ describe("waits past 24 hours read neutral (T5)", () => {
     );
     const act = screen.getByRole("region", { name: "Longest waits to act on" });
     expect(act.querySelector('[data-tone="danger"]')).toBeNull();
-    expect(act.querySelector('[data-tone="warning"]')).not.toBeNull();
-    expect(screen.getByText(/Amber is 12 to 24 h, grey over 24 h\./u)).toBeInTheDocument();
+    // Q15 (clinical sitting 26 Dec 2026): 12 to 24 h is no longer amber either.
+    expect(act.querySelector('[data-tone="warning"]')).toBeNull();
+    expect(screen.getByText(/Fewer to more in each column\./u)).toBeInTheDocument();
     fireEvent.click(act.querySelector('button[data-band="3"]')!);
     expect(onShowPeople).toHaveBeenCalledWith(expect.objectContaining({ tone: undefined }));
   });

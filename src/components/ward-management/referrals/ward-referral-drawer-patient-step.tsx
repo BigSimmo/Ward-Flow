@@ -3,7 +3,7 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { Search, User, UserPlus, X } from "lucide-react";
 import Link from "next/link";
-import { COHORTS, type Cohort } from "@/components/ward-management/ward-model";
+import { AGE_NOT_KNOWN, COHORTS, type ReferralAgeBand } from "@/components/ward-management/ward-model";
 import { GENDERS, type Gender } from "@/components/ward-management/ward-patients";
 import { RECORDED_SEXES, type RecordedSex } from "@/components/ward-management/ward-model-vocabulary";
 import {
@@ -128,7 +128,7 @@ export function ReferralPatientStep({
   // 24d: the age the date of birth gives, beside the chosen band.
   const ageCheck =
     patientRecord && s.dayZero instanceof Date
-      ? ageBandCheck(patientRecord.dateOfBirth, calendarDateOf(s.now, s.dayZero), ageBand)
+      ? ageBandCheck(patientRecord.dateOfBirth, calendarDateOf(s.now, s.dayZero), ageBand === AGE_NOT_KNOWN ? "" : ageBand)
       : null;
   const derivedBand = !!ageCheck && !ageCheck.mismatch && ageBand !== "" && !ageBandOpen;
   // H-0731: choosing a person to refer opens their record, which shows its recorded address. In the
@@ -761,14 +761,19 @@ export function ReferralPatientStep({
                       id={`${sectionId}-age-band`}
                       className={styles.fieldSelect}
                       value={ageBand}
-                      onChange={(e) => setAgeBand(e.target.value as Cohort | "")}
+                      onChange={(e) => setAgeBand(e.target.value as ReferralAgeBand | "")}
                     >
                       <option value="">Choose age band</option>
                       {COHORTS.map((cohort) => (
                         <option key={cohort}>{cohort}</option>
                       ))}
+                      {/* Q28b (clinical sitting 26 Dec 2026): only for a person not yet identified. */}
+                      {!patientRecord && unidentified !== null ? <option>{AGE_NOT_KNOWN}</option> : null}
                     </select>
                   </SelectBox>
+                  {ageBand === AGE_NOT_KNOWN ? (
+                    <p className={styles.fieldHint}>Nobody has to guess. Add the age when it is known.</p>
+                  ) : null}
                   <CarriedNote note={carriedNotes.ageBand} field="age-band" />
                   {ageCheck ? (
                     <p

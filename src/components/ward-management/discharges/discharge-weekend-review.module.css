@@ -71,6 +71,13 @@
   color: var(--wf-ink-3);
   font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
 }
+.alone {
+  display: flex;
+  align-items: baseline;
+  gap: var(--wf-s-2);
+  color: var(--wf-ink-1);
+  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}
 .figure,
 .when {
   font-family: var(--wf-mono);

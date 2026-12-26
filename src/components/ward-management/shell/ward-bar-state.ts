@@ -4,13 +4,14 @@ import { fieldsMatchEveryWord } from "@/components/ward-management/search/search
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 
 import { taskItems } from "@/components/ward-management/ward-act-now-items";
-import { acceptedPullTaskRows, alertsNowFigures } from "@/components/ward-management/ward-alerts-figures";
-import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import {
-  noticeIsForWardChrome,
-  wardTasksAreActionableForRole,
-  type WardChromeRole,
-} from "@/components/ward-management/ward-chrome-role";
+  acceptedPullTaskRows,
+  alertGroupOfId,
+  alertsNowFigures,
+} from "@/components/ward-management/ward-alerts-figures";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
+import { deskCanReadRow, deskCountsAlert, deskHasAlertsBell } from "@/components/ward-management/ward-alert-owners";
+import { noticeIsForWardChrome, type WardChromeRole } from "@/components/ward-management/ward-chrome-role";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import {
   useDueSoonThresholds,
@@ -22,6 +23,7 @@ import { partitionSnoozed } from "@/components/ward-management/ward-inbox-snooze
 import { resolveWardScreenTitle } from "@/components/ward-management/ward-nav";
 import { withUmrnInPlaceOfMovementIds } from "@/components/ward-management/ward-patient-resolver";
 
+import { useEffectiveWardAccess } from "./ward-access-store";
 import { deriveCommandActivity } from "./ward-command-activity";
 import { useActivityFromAudit } from "./ward-desk-audit";
 import {
@@ -89,23 +91,23 @@ export function useWardBarTasks({
   | "leaveBeds"
 > & { shellRole: WardChromeRole; now: Instant }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
-  // ⚠️ Audit finding STILL-06 (ward-flow-task-ledger.md §6.3 item 5, 2026-09-16): `buildActionInbox` returns the WHOLE network's
-  // outstanding work, and `ACKNOWLEDGE_INBOX_ITEM`/`COMPLETE_INBOX_ITEM`/`REOPEN_INBOX_ITEM` are all
-  // `EVENT_ROLE`-gated to `"coordinator"` alone (`ward-flow-events.ts`). `WardTasksDrawer` trusts its
-  // caller and does not re-check role before dispatching (its own doc comment says so), so this is
-  // the one place that must gate — `wardTasksAreActionableForRole` exists in `ward-chrome-role.ts`
-  // for exactly this call. A ward/ED/officer route gets an empty inbox: zero badge, and the drawer's
-  // own "No outstanding work right now." empty state, never a network list with every action refused.
-  // Device audit item 6 (11 Oct 2026): Tasks is the signed-in person's count on every page, so it
-  // is gated on `shellRole`, not the route — it no longer drops to 0 on ED, team and officer pages.
-  // L1 (site review, 12 Oct 2026): the one task list (`taskItems`, `ward-act-now-items.ts`) that
-  // Alerts and Home Exceptions read too, so the badge and those lists cannot disagree.
-  // The quick look is the Alerts list for the bed coordinator, so it words a stuck handover as the
-  // Alerts screen does (same rows, tones and counts either way).
-  const tasksItems = useMemo(() => {
-    if (!wardTasksAreActionableForRole(shellRole)) return [];
+  const access = useEffectiveWardAccess();
+  const inboxOwnership = useOptionalWardFlowSelect("inboxOwnership")?.inboxOwnership;
+  // Clinical sitting 26 Dec 2026, Q17 (REG-276): every desk's bell counts the alerts that desk owns, by
+  // the one owner table (`ward-alert-owners.ts`), one for each person. It used to be the coordinator's
+  // alone, so other desks read a false 0. The rest of the desk's alerts stay on its Alerts page, and the
+  // drawer says how many. Only the coordinator is offered an acknowledge or snooze (STILL-06).
+  const everyItem = useMemo(() => {
+    if (!deskHasAlertsBell(shellRole)) return [];
     // Q260 review (#1296): a ward's acceptance with no bed pulled is a row here, as the badge counts it.
-    const pullRows = acceptedPullTaskRows(acceptedReferralsAwaitingPull(referrals, units, movements), now);
+    const pullRows =
+      shellRole === "coordinator"
+        ? acceptedPullTaskRows(acceptedReferralsAwaitingPull(referrals, units, movements), now, {
+            patients,
+            referrals,
+            movements,
+          })
+        : [];
     const rows = taskItems(
       {
         movements,
@@ -124,8 +126,9 @@ export function useWardBarTasks({
       },
       now,
     );
-    return [...rows, ...pullRows];
+    return [...rows, ...pullRows].filter((item) => deskCanReadRow(item, access.role));
   }, [
+    access.role,
     dayZero,
     movements,
     now,
@@ -141,19 +144,27 @@ export function useWardBarTasks({
     inboxSnoozes,
     leaveBeds,
   ]);
+  const tasksItems = useMemo(
+    () =>
+      everyItem.filter(
+        (item) => alertGroupOfId(item.id) !== "running" && deskCountsAlert(item, access, inboxOwnership),
+      ),
+    [everyItem, access, inboxOwnership],
+  );
   // Snoozed rows stay in the drawer's own Snoozed section and leave the badge until they return.
   const tasksActiveItems = useMemo(
     () => partitionSnoozed(tasksItems, inboxSnoozes, now).active,
     [tasksItems, inboxSnoozes, now],
   );
-  // Q260 (pre-launch review T1, 2 Nov 2026): the bell and the Tasks dock show the Alerts heading's
-  // figure, act now plus waiting. The accepted-referral rows are in the list above, so a running
-  // countdown (not yet late) is the only row it leaves out, as the drawer's header does.
+  // The badge is the drawer's rows: one for each person, no countdown that is not yet late.
   const tasksFigures = alertsNowFigures(tasksActiveItems, 0);
   const tasksActiveCount = tasksFigures.outstanding;
   // Item 85: the bell counts act now plus waiting; Home's Needs you is act now plus referrals. The bell's
   // hover title says its split so the two numbers are never read as one.
-  return { tasksItems, tasksActiveItems, tasksActiveCount, tasksActNowCount: tasksFigures.actNow };
+  // People with an open alert this desk can read that is another desk's to act on.
+  const tasksElsewhereCount =
+    alertsNowFigures(partitionSnoozed(everyItem, inboxSnoozes, now).active, 0).outstanding - tasksActiveCount;
+  return { tasksItems, tasksActiveItems, tasksActiveCount, tasksElsewhereCount, tasksActNowCount: tasksFigures.actNow };
 }
 
 /**

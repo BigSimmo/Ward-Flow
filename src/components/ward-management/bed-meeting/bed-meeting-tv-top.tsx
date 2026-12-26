@@ -50,7 +50,7 @@ export function MeetingTvTop({
   /** Which screen and scenario this is; another one starts with no change marks. */
   screen: string;
 }) {
-  const { capacity, discharges, ed, delays } = sheet;
+  const { capacity, discharges, ed, openMovements } = sheet;
   // The TV's headline is the on-screen sheet's "Beds freeing today", from the same shared rule
   // (`bedsFreeingTodayTotal`, A16-05: a date already passed is not freeing), so the two screens in the
   // meeting room never show different discharge figures. The by-tomorrow window (D-191 item 5) stays
@@ -62,7 +62,7 @@ export function MeetingTvTop({
   // screen that is not live records no change.
   const changed = useTvChangeMarks(
     screen,
-    { ed: ed.waiting, ready: capacity.ready, discharges: freeingToday, delays: delays.total },
+    { ed: ed.waiting, ready: capacity.ready, discharges: freeingToday, delays: openMovements.total },
     now,
     !live,
   );
@@ -129,8 +129,18 @@ export function MeetingTvTop({
                 },
                 {
                   id: "delays",
-                  value: delays.total,
-                  label: labelOf("delays", "open movements"),
+                  value: openMovements.total,
+                  // Clinical sitting 26 Dec 2026, Q14: the same total as Movements, and who is in it.
+                  label: (
+                    <>
+                      {labelOf("delays", "open movements")}{" "}
+                      {openMovements.acceptedNotPulled > 0 ? (
+                        <span className={styles.included} data-testid="bed-meeting-tv-included">
+                          {`Includes ${openMovements.acceptedNotPulled} accepted, bed not pulled`}
+                        </span>
+                      ) : null}
+                    </>
+                  ),
                   testId: "bed-meeting-tv-delays",
                 },
               ]}

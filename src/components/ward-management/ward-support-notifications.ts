@@ -5,7 +5,6 @@ import type { Admission } from "./ward-admissions";
 import { MINUTES_PER_DAY, minuteOfDayFromClockText, type Instant } from "./ward-clock";
 import type { WardFlowRole } from "./ward-flow-roles";
 import { INBOX_CATEGORIES, type InboxItemKind } from "./ward-inbox-reducer";
-import { SUPPORT_NOTIFICATION_TASK_LOOKBACK_MINUTES } from "./ward-operational-defaults";
 import type { Movement, Referral, Unit } from "./ward-model";
 import { createPatientResolver } from "./ward-patient-resolver";
 import type { Patient } from "./ward-patients";
@@ -54,9 +53,6 @@ export type SupportNotificationOutcome = (typeof SUPPORT_NOTIFICATION_OUTCOMES)[
 /** Refused, never shortened, over these lengths. */
 export const SUPPORT_NOTIFICATION_WHO_MAX_CHARACTERS = 80;
 export const SUPPORT_NOTIFICATION_REASON_MAX_CHARACTERS = 160;
-
-/** Re-exported so callers keep one import; the value lives with the other labelled defaults. */
-export { SUPPORT_NOTIFICATION_TASK_LOOKBACK_MINUTES };
 
 export type SupportNotificationRecord = {
   id: string;
@@ -276,7 +272,9 @@ export type SupportNotificationInboxRow = {
 };
 
 /**
- * One Tasks row per recent move (within the lookback) that still has a party with nothing recorded.
+ * One Tasks row per completed move that still has a party with nothing recorded. It stays listed until
+ * someone records it done or not needed, however long ago the move was (clinical sitting 26 Dec 2026,
+ * Q29d, which replaced the 72 hour limit).
  * Admission and transfer rows are keyed and routed by their movement. Discharge rows are keyed by
  * the discharged stay (so a stay with no linked movement still gets one) and carry `admissionId`,
  * so the Tasks drawer opens the discharge checklist on the discharges board, not the movement page.
@@ -290,7 +288,7 @@ export function supportNotificationInboxItems(
 ): SupportNotificationInboxRow[] {
   const items: SupportNotificationInboxRow[] = [];
   for (const subject of supportNotificationSubjects(records)) {
-    if (subject.completedAt > now || now - subject.completedAt > SUPPORT_NOTIFICATION_TASK_LOOKBACK_MINUTES) continue;
+    if (subject.completedAt > now) continue;
     const key = subject.occasion === "discharge" ? subject.admissionId : subject.movementId;
     if (key === undefined) continue;
     const missing = outstandingSupportParties(

@@ -33,7 +33,7 @@ export function OfficerFormCheckDialog({
       open
       onClose={onClose}
       title="Paperwork checks"
-      description={`${formRequiredLabel(job.transport!)} · ${umrn} · ${patientName}`}
+      description={`${formRequiredLabel(job)} · ${umrn} · ${patientName}`}
       closeLabel="Close paperwork checks"
       returnFocusRef={returnFocusRef}
       primary={{ label: "Close checks", onAction: onClose }}

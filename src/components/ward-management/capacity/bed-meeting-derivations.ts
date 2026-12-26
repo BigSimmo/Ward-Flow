@@ -1,4 +1,9 @@
-import { acceptedInEdAt, acceptedNotPulledInEd, acceptedReferralsAwaitingPull } from "../ward-accepted-awaiting-pull";
+import {
+  acceptedInEdAt,
+  acceptedNotPulled,
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+} from "../ward-accepted-awaiting-pull";
 import {
   barrierCategory,
   barrierLabel,
@@ -11,7 +16,7 @@ import {
   elapsedOpenMinutes,
 } from "@/components/ward-management/ed/ed-home-derivations";
 import type { ReservationReferral } from "@/components/ward-management/ward-bed-states";
-import type { Admission } from "@/components/ward-management/ward-admissions";
+import { endedInWardTransfer, type Admission } from "@/components/ward-management/ward-admissions";
 import { wardLabel } from "@/components/ward-management/ward-absence-labels";
 import { dayOf, type DueSoonThresholds, type Instant } from "@/components/ward-management/ward-clock";
 import { isOpen } from "@/components/ward-management/ward-derivations";
@@ -24,11 +29,13 @@ import type {
   Referral,
   Unit,
 } from "@/components/ward-management/ward-model";
+import type { CommunityTeamHoursByTeam } from "@/components/ward-management/community-team-hours";
 import { stuckReferralsByPlace, type NoReplyByPlace } from "@/components/ward-management/referrals/referral-no-reply";
 import { LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import {
   edHealthService,
   movementBelongsToService,
+  referralBelongsToService,
   unitHealthService,
 } from "@/components/ward-management/ward-service-scope";
 
@@ -141,6 +148,8 @@ type BedMeetingEdPerson = { id: string; name: string; department: string; waitMi
 
 type BedMeetingEd = {
   waiting: number;
+  /** FLOW-1: how many of `waiting` a ward has accepted with no bed pulled (clinical sitting 26 Dec 2026, Q14). */
+  acceptedNotPulled: number;
   detained: number;
   /** Waiting longer than `LONG_WAIT_MINUTES` — Josh's default (D-24), not a legal limit. */
   overLongWait: number;
@@ -186,6 +195,11 @@ export type BedMeetingSheet = {
   discharges: BedMeetingDischarges;
   ed: BedMeetingEd;
   delays: BedMeetingDelays;
+  /**
+   * Clinical sitting 26 Dec 2026, Q14: Movements' own open count in this scope, people accepted with
+   * no bed pulled included, and how many of them that is.
+   */
+  openMovements: { total: number; acceptedNotPulled: number };
   /** Polish (Josh, 3 Nov 2026): the ED and delay people lists as one, each person once. */
   waitingLongest: { people: BedMeetingWaitingPerson[]; morePeople: number };
   /**
@@ -215,6 +229,9 @@ export type BedMeetingInput = {
   /** Waiting referrals and the "Referral decision" time limit; both or neither. */
   referrals?: readonly Referral[];
   referralLimitMinutes?: number;
+  /** Q26 (clinical sitting 26 Dec 2026): community teams' open hours, with the day they are read on. */
+  communityTeamHours?: CommunityTeamHoursByTeam;
+  dayZero?: Date;
   /**
    * WF-FIG-017: every journey and referral that may hold a named bed, unfiltered, so the bed
    * figures stay whole when `movements`/`referrals` are narrowed. Defaults to those two lists.
@@ -323,9 +340,13 @@ export function bedMeetingSheet(input: BedMeetingInput): BedMeetingSheet {
     // NA3-04 (audit 26 Oct 2026): "discharged today" is the Perth calendar day, as Statistics and
     // Tools count it (left the ward on today's date). The board's discharged group is a rolling 24
     // hours of releases, so the printed sheet read 4 where those screens read 2.
+    // Clinical sitting 26 Dec 2026, Q20: a ward to ward move has left, but is not a discharge.
     dischargedToday: admissions.filter(
       (admission) =>
-        scopedUnitIds.has(admission.unitId) && admission.leftAt !== null && dayOf(admission.leftAt) === dayOf(now),
+        scopedUnitIds.has(admission.unitId) &&
+        admission.leftAt !== null &&
+        dayOf(admission.leftAt) === dayOf(now) &&
+        !endedInWardTransfer(admission),
     ).length,
     beyondToday: groups.excludedBeyondToday,
     freeingToday: bedsFreeingTodayTotal(scopedReleases, now, scopedUnitIds) ?? 0,
@@ -358,9 +379,13 @@ export function bedMeetingSheet(input: BedMeetingInput): BedMeetingSheet {
   // Emergency departments — the ED home's own per-department summaries, narrowed to the service.
   // FLOW-1: people accepted into a ward with no bed pulled are still in the department, so each
   // department's waiting count includes them, as Home's do (same helper, no movement exists yet).
-  const edAccepted = acceptedNotPulledInEd(
-    acceptedReferralsAwaitingPull(input.wholeLists?.referrals ?? input.referrals ?? [], units, movements),
+  const accepted = acceptedReferralsAwaitingPull(
+    input.referrals ?? [],
+    units,
+    // The whole journeys, so someone a group filter hides is never read as having no bed pulled.
+    input.wholeLists?.movements ?? movements,
   );
+  const edAccepted = acceptedNotPulledInEd(accepted);
   const edSummaries = edOpenSummaries(movements, now)
     .map((summary) => ({ ...summary, waiting: summary.waiting + acceptedInEdAt(edAccepted, summary.ed.siteCode) }))
     .filter(
@@ -382,6 +407,7 @@ export function bedMeetingSheet(input: BedMeetingInput): BedMeetingSheet {
     .sort(byWaitThenId);
   const ed: BedMeetingEd = {
     waiting: edSummaries.reduce((sum, summary) => sum + summary.waiting, 0),
+    acceptedNotPulled: edSummaries.reduce((sum, summary) => sum + acceptedInEdAt(edAccepted, summary.ed.siteCode), 0),
     detained: edSummaries.reduce((sum, summary) => sum + summary.detained, 0),
     // Audit 6 (Josh, 20 Oct 2026): "over 24h" is 24 hours or more, as Waiting counts it.
     // An ED-arrival measure: a request with no ED arrival recorded is never "over 24h" (item 2c).
@@ -429,6 +455,14 @@ export function bedMeetingSheet(input: BedMeetingInput): BedMeetingSheet {
     })),
   };
 
+  const acceptedInScope = acceptedNotPulled(accepted).filter(
+    (item) => service === null || referralBelongsToService(item.referral, service, units),
+  ).length;
+  const openMovements = {
+    total: scopedMovements.filter(isOpen).length + acceptedInScope,
+    acceptedNotPulled: acceptedInScope,
+  };
+
   // Stuck referrals — a ward place counts in its own service; a non-ward place only in "All services".
   let stuckReferrals: BedMeetingSheet["stuckReferrals"];
   if (input.referrals !== undefined && input.referralLimitMinutes !== undefined) {
@@ -436,9 +470,10 @@ export function bedMeetingSheet(input: BedMeetingInput): BedMeetingSheet {
     const places = stuckReferralsByPlace(
       input.referrals,
       now,
-      { referralDecisionTargetMinutes: limitMinutes },
+      { referralDecisionTargetMinutes: limitMinutes, communityTeamHours: input.communityTeamHours },
       units,
       (wait) => service === null || (wait.unitId !== undefined && scopedUnitIds.has(wait.unitId)),
+      input.dayZero,
     );
     stuckReferrals = {
       limitMinutes,
@@ -468,6 +503,7 @@ export function bedMeetingSheet(input: BedMeetingInput): BedMeetingSheet {
     discharges,
     ed,
     delays,
+    openMovements,
     waitingLongest,
     ...(stuckReferrals ? { stuckReferrals } : {}),
   };

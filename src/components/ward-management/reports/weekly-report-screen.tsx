@@ -14,7 +14,6 @@ import {
 import { printPage, usePrinting } from "@/components/ward-management/use-printing";
 import { originName } from "@/components/ward-management/ward-movement-origin";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
-import { VERY_LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { ShortLabel } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
 import { WeeklyBody } from "@/components/ward-management/statistics/redesign/statistics-redesign-weekly";
 import { DelayedReasonsCard } from "@/components/ward-management/statistics/redesign/statistics-redesign-delayed-reasons";
@@ -53,6 +52,7 @@ import {
 } from "@/components/ward-management/shell/local-settings-note";
 import type { WardConfiguration } from "@/components/ward-management/ward-configuration";
 import styles from "./reports.module.css";
+import phoneHero from "./weekly-hero-phone.module.css";
 import weekly from "./weekly-report.module.css";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 
@@ -684,22 +684,32 @@ function WeeklyReportView({
                   items={[
                     {
                       id: "ed-waits",
-                      value: report.edWaits.count,
+                      // Clinical sitting 26 Dec 2026 (DA-118, Q15): plain, and words set small enough to fit.
+                      value:
+                        typeof report.edWaits.count === "string" ? (
+                          <span className={phoneHero.phoneWords}>{report.edWaits.count}</span>
+                        ) : (
+                          report.edWaits.count
+                        ),
+                      word: typeof report.edWaits.count === "string",
                       label: <ShortLabel short={`${hoursText}+ waits`} full={`New ED waits ${hoursText}+`} />,
-                      tone: report.edWaits.count === 0 ? undefined : "danger",
                       sub: withLast(undefined, lastWeek?.edWaits),
                     },
                     // Phone review F-26 and F-33: each figure names its unit and what it averages.
                     {
                       id: "out-of-area",
                       value: report.outOfArea.bedDays,
-                      label: <ShortLabel short="Out-of-area days" full="Out of area bed days" />,
+                      label: (
+                        <span className={phoneHero.phoneLabel}>
+                          <ShortLabel short="Out-of-area days" full="Out of area bed days" />
+                        </span>
+                      ),
                       sub: withLast(undefined, lastWeek?.outOfAreaDays),
                     },
                     {
                       id: "occupancy",
                       value: occupancyText,
-                      label: "Occupied bed time",
+                      label: <span className={phoneHero.phoneLabel}>Occupied bed time</span>,
                       sub: withLast(undefined, lastWeek?.occupancy),
                     },
                   ]}
@@ -716,7 +726,6 @@ function WeeklyReportView({
                     id: "ed-waits",
                     value: <span data-testid="ward-weekly-ed-count">{report.edWaits.count}</span>,
                     label: `new ED waits over ${hoursText}`,
-                    tone: report.edWaits.count === 0 ? undefined : "danger",
                     sub: withLast(undefined, lastWeek?.edWaits),
                   },
                   {
@@ -773,7 +782,6 @@ function WeeklyReportView({
                   ? formatSheetMoment(row.movement.openedAt, dayZero)
                   : formatDatedMoment(row.movement.openedAt, dayZero),
                 waited: splitDuration(row.waitedMinutes),
-                veryLong: row.waitedMinutes >= VERY_LONG_WAIT_MINUTES,
                 stillWaiting: row.stillWaiting,
               })),
             }}

@@ -7,7 +7,7 @@ import { useUndoableStep } from "@/components/ward-management/use-undoable-step"
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { accessPlaceLabel } from "@/components/ward-management/shell/ward-access-labels";
-import { useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from "react";
+import { Fragment, useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from "react";
 import { AlarmClock } from "lucide-react";
 import Link from "next/link";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
@@ -61,7 +61,9 @@ import {
   serialiseBroadcastDraft,
   type BroadcastDraft,
 } from "./broadcast-draft";
-import { ACT_NOW_ORDER_LINE, actNowOrder } from "@/components/ward-management/act-now-order";
+import { deskCanReadRow, deskCountsAlert, deskOwnsAlerts } from "@/components/ward-management/ward-alert-owners";
+import { AlertsAcceptedSection } from "./alerts-accepted-section";
+import { ACT_NOW_ORDER_LINE, NOTHING_TO_ACT_ON, actNowOrder } from "@/components/ward-management/act-now-order";
 import {
   alertActionFor,
   alertGroupOf,
@@ -75,6 +77,9 @@ import {
   raisedAt,
   resolveAlertSubject,
   shownAgeFrom,
+  waitStart,
+  waitingAside,
+  waitingOrder,
   type AlertKind,
   alertsNowFigures,
 } from "./alerts-model";
@@ -92,9 +97,7 @@ import { useAlertsHistory } from "./alerts-history";
 import { AlertsHero, AlertsToolsMenu, topFilters } from "./alerts-hero";
 import { AlertsDesksNoPhone } from "./alerts-desks-no-phone";
 import { AlertsPhoneOffLine } from "./alerts-phone-off-line";
-import { AcceptedPullGroup } from "@/components/ward-management/accepted-pull-group";
-import { AcceptedPullRows, useAcceptedPull } from "@/components/ward-management/coordinator/accepted-pull-rows";
-import { AlertPullPhoneRows } from "./alerts-pull-phone-rows";
+import { useAcceptedPull } from "@/components/ward-management/coordinator/accepted-pull-rows";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
 import { groupSameKind, KindGroup } from "@/components/ward-management/ward-alerts-queue-groups";
 import { PhoneOwnerMenu } from "./alerts-phone-owner";
@@ -238,7 +241,7 @@ function AlertsWorkspace() {
           dayZero: state.dayZero,
         },
         now,
-      ).filter(isQueueItem),
+      ).filter((item) => isQueueItem(item) && deskCanReadRow(item, access.role)),
     [
       state.dayZero,
       movements,
@@ -253,6 +256,7 @@ function AlertsWorkspace() {
       broadcastAlerts,
       leaveBeds,
       now,
+      access.role,
     ],
   );
   const { active: inbox, snoozed: snoozedInbox } = useMemo(
@@ -464,6 +468,7 @@ function AlertsWorkspace() {
         booking,
         admission,
         item.personId,
+        item.place,
       );
       const recorded = effectiveOwner(item, inboxOwnership[item.id]);
       // #801: only the coordinator takes alerts, so other desks see its rows by its desk name, never "You".
@@ -475,6 +480,7 @@ function AlertsWorkspace() {
         group: alertGroupOf(item),
         owner,
         mine: coordDesk && recorded === COORDINATOR,
+        owned: deskCountsAlert(item, access, inboxOwnership),
         raised: raisedAt(item, movement),
         seen: inboxAcknowledgements[item.id]?.at(-1),
         ownedSince: currentInboxOwner(inboxOwnership[item.id], item.since)?.at,
@@ -482,7 +488,18 @@ function AlertsWorkspace() {
         action: alertActionFor(item, subject),
       };
     },
-    [movements, admissions, umrnLookup, units, inboxOwnership, inboxAcknowledgements, inboxSnoozes, now, coordDesk],
+    [
+      movements,
+      admissions,
+      umrnLookup,
+      units,
+      inboxOwnership,
+      inboxAcknowledgements,
+      inboxSnoozes,
+      now,
+      coordDesk,
+      access,
+    ],
   );
   const isHighlighted = useCallback(
     (entry: Omit<QueueEntry, "highlighted">) =>
@@ -514,12 +531,14 @@ function AlertsWorkspace() {
     return times.length > 0 ? Math.min(...times) : undefined;
   }, [activeEntries]);
   const actEntries = activeEntries.filter((entry) => entry.group === "act");
-  const waitEntries = activeEntries.filter((entry) => entry.group === "wait");
+  // Clinical sitting 26 Dec 2026, Q9: form times first, then the longest wait.
+  const waitEntries = waitingOrder(activeEntries.filter((entry) => entry.group === "wait"));
+  const acceptedEntries = activeEntries.filter((entry) => entry.group === "accepted");
   const runningEntries = activeEntries.filter((entry) => entry.group === "running");
   const allEntries = useMemo(() => [...activeEntries, ...snoozedEntries], [activeEntries, snoozedEntries]);
   const countedActive = useMemo(() => activeEntries.filter((entry) => entry.group !== "running"), [activeEntries]);
-  // Q111 (Josh, 1 Nov 2026): a ward's acceptance with no bed pulled is act now on the coordinator's
-  // desk. D-197 item 7: the ward desk sees, and pulls, its own ward's acceptances too.
+  // Q111 (Josh, 1 Nov 2026): a ward's acceptance with no bed pulled is listed on the coordinator's
+  // desk (neutral since the clinical sitting of 26 Dec 2026, Q16). D-197 item 7: the ward desk sees, and pulls, its own ward's acceptances too.
   const ownPullUnitIds = access.role === "ward" && access.scope.kind === "ward" ? access.scope.unitIds : undefined;
   const ownWardHref = ownPullUnitIds?.[0] === undefined ? undefined : unitHref(ownPullUnitIds[0]);
   const toPull = useMemo(() => {
@@ -527,57 +546,20 @@ function AlertsWorkspace() {
     const all = acceptedReferralsAwaitingPull(referrals, units, movements);
     return coordDesk ? all : all.filter((entry) => ownPullUnitIds?.includes(entry.unitId));
   }, [coordDesk, ownPullUnitIds, referrals, units, movements]);
-  const { actNow: actCount, outstanding } = alertsNowFigures(inbox, toPull.length); // Q260: as the bell and Menu
+  // Q260: as the bell and Menu.
+  const { actNow: actCount, waiting: waitCount, accepted, outstanding } = alertsNowFigures(inbox, toPull.length);
+  // Q17: Yours lists and counts the people the bell counts, on every desk that owns alerts.
+  const yours = alertsNowFigures(
+    activeEntries.flatMap((entry) => (entry.owned ? [entry.item] : [])),
+    coordDesk ? toPull.length : 0,
+  );
   const pull = useAcceptedPull();
-  // Wave 4 H5 (ruling item 3): a bed just pulled keeps its row with "Undo pull · until HH:MM".
-  const keptPullRows =
-    pull.kept.length === 0 ? null : (
-      <AcceptedPullRows
-        toPull={[]}
-        now={now}
-        phone={isPhone}
-        testId="ward-alerts-pulled-kept"
-        pulling={pull.pulling}
-        setPulling={pull.setPulling}
-        kept={pull.kept}
-        onUndo={pull.undo}
-      />
-    );
-  const pullRows =
-    toPull.length === 0 ? (
-      keptPullRows
-    ) : isPhone ? (
-      // Visual review: on a phone these rows take the act-now alert row's layout and its action.
-      <>
-        {keptPullRows}
-        <AlertPullPhoneRows
-          toPull={toPull}
-          now={now}
-          testId="ward-alerts-accepted-to-pull"
-          pulling={pull.pulling}
-          setPulling={pull.setPulling}
-        />
-      </>
-    ) : (
-      // Visual review (13 Dec 2026): one "Accepted, bed not pulled" header for the group, as on Home.
-      <AcceptedPullGroup
-        capped={false}
-        toPull={toPull}
-        now={now}
-        phone={false}
-        testId="ward-alerts-accepted-to-pull"
-        pulling={pull.pulling}
-        setPulling={pull.setPulling}
-        kept={pull.kept}
-        onUndo={pull.undo}
-      />
-    );
   const highlightedCount = allEntries.filter((entry) => entry.highlighted).length;
   const anyHighlight = highlightOn;
   const maxAge = Math.max(
     1,
     ...allEntries.map((entry) => {
-      const from = shownAgeFrom(entry.item, entry.raised);
+      const from = shownAgeFrom(entry.item, waitStart(entry.item, entry.raised));
       return from === undefined ? 0 : now - from;
     }),
   );
@@ -598,10 +580,9 @@ function AlertsWorkspace() {
   const dueReminders = useDueReminderCount(now) + (weeklyReportDue ? 1 : 0);
   const lens = useOpenFilter(quietWard, {
     act: actCount,
-    wait: waitEntries.length,
+    wait: waitCount,
     notices: unreadNotices.length,
-    // The Yours chip counts every row its filter shows: running and snoozed rows and beds to pull too.
-    yours: coordDesk ? allEntries.filter((entry) => entry.mine).length + toPull.length : undefined,
+    yours: deskOwnsAlerts(access.role) ? yours.outstanding : undefined,
   });
 
   // "Next alert": act now before waiting, yours first, unacknowledged only, oldest first. Act now is
@@ -950,6 +931,7 @@ function AlertsWorkspace() {
       [
         ["Act now", actEntries],
         ["Waiting", waitEntries],
+        ["Accepted, bed not pulled", acceptedEntries],
         ["Snoozed", snoozedEntries],
       ],
       activeBroadcast,
@@ -1018,8 +1000,6 @@ function AlertsWorkspace() {
     head: ReactNode,
     empty?: string,
     linked?: { items: LinkedQueueItem<QueueEntry>[]; shownEarlier: number; sectionLabels: readonly string[] },
-    /** Audit three fix 2: rows that follow the alerts (beds to pull), so the top row is Next's alert. */
-    trail?: ReactNode,
   ) => (
     <section
       key={key}
@@ -1029,9 +1009,7 @@ function AlertsWorkspace() {
     >
       {head}
       {list.length === 0 ? (
-        trail ? null : (
-          <p className={styles.groupEmpty}>{empty}</p>
-        )
+        <p className={styles.groupEmpty}>{empty}</p>
       ) : linked ? (
         <>
           {linked.items.length > 0 ? rows(linked.items, linked.sectionLabels) : null}
@@ -1043,7 +1021,6 @@ function AlertsWorkspace() {
           [label],
         )
       )}
-      {trail}
     </section>
   );
   const nothingNeedsYou = (
@@ -1071,14 +1048,18 @@ function AlertsWorkspace() {
   const filtered = lens.filter !== "all";
   const actListed = [...lens.pick(actEntries)].sort(nextRule).concat(lens.pick(snoozedAct));
   const [waitShown, runningShown, snoozedShown] = [waitEntries, runningEntries, snoozedEntries].map(lens.pick);
-  const pullShown = lens.shows("act") ? toPull.length : 0;
-  // Kept pulled rows show in Act now but are not counted: the pull is done (ruling item 3).
-  const keptShown = lens.shows("act") ? pull.kept.length : 0;
-  const actHead = lens.filter === "yours" ? actListed.filter((entry) => !entry.snooze).length + pullShown : actCount;
+  // Q16: accepted is its own neutral list. Beds to pull are the coordinator's, so only its Yours has them.
+  const acceptedShown = lens.shows("accepted") ? lens.pick(acceptedEntries) : [];
+  const pullListed = lens.shows("accepted") && (lens.filter !== "yours" || coordDesk) ? toPull : [];
+  // A bed just pulled keeps its row but is not counted: the pull is done (ruling item 3).
+  const keptShown = lens.shows("accepted") ? pull.kept.length : 0;
+  const acceptedTotal = acceptedShown.length + pullListed.length + keptShown;
+  const actHead = lens.filter === "yours" ? yours.actNow : actCount;
+  const waitHead = lens.filter === "yours" ? yours.waiting : waitCount;
   const showsGroup = (key: string, count: number) => lens.shows(key) && (!filtered || count > 0);
   const filteredNothing =
     filtered &&
-    actListed.length + pullShown + waitShown.length + runningShown.length + snoozedShown.length === 0 &&
+    actListed.length + acceptedTotal + waitShown.length + runningShown.length + snoozedShown.length === 0 &&
     (!lens.shows("forecast") || forecastCount === 0) &&
     (!lens.shows("reminders") || dueReminders === 0) &&
     (!lens.shows("notices") || unreadNotices.length === 0);
@@ -1090,23 +1071,27 @@ function AlertsWorkspace() {
   });
   // Q179 no: two groups; one line only when both are empty and none of your reminders is due.
   const nothingNow =
-    !filtered &&
-    actEntries.length + snoozedAct.length + toPull.length + pull.kept.length + waitEntries.length + dueReminders === 0;
+    !filtered && actEntries.length + snoozedAct.length + acceptedTotal + waitEntries.length + dueReminders === 0;
   const urgencyView = quietWard ? (
     dueReminders === 0 && nothingNeedsYou
   ) : (
     <>
       {nothingNow
         ? nothingNeedsYou
-        : showsGroup("act", actListed.length + pullShown + keptShown)
+        : showsGroup("act", actListed.length)
           ? groupSection(
               "act",
               "Act now",
               actListed,
-              <GroupHead tone="danger" label="Act now" count={actHead} aside={ACT_NOW_ORDER_LINE} />,
-              "Nothing to act on now.",
+              // DA-038: at zero the red mark and the order hint go.
+              <GroupHead
+                tone={actHead > 0 ? "danger" : "neutral"}
+                label="Act now"
+                count={actHead}
+                aside={actListed.length > 0 ? ACT_NOW_ORDER_LINE : undefined}
+              />,
+              NOTHING_TO_ACT_ON,
               urgencyLink(0),
-              pullRows,
             )
           : null}
       {forecastDesk && lens.shows("forecast") ? (
@@ -1123,10 +1108,19 @@ function AlertsWorkspace() {
             "wait",
             "Waiting",
             waitShown,
-            <GroupHead tone="warning" label="Waiting" count={waitShown.length} aside="oldest first" />,
+            <GroupHead tone="warning" label="Waiting" count={waitHead} aside={waitingAside(waitShown)} />,
             "Nothing is waiting on a transport leg or a planned arrival.",
             urgencyLink(1),
           )}
+      <AlertsAcceptedSection
+        className={styles.group}
+        toPull={pullListed}
+        entries={acceptedShown}
+        now={now}
+        phone={isPhone}
+        pull={keptShown > 0 ? pull : { ...pull, kept: [] }}
+        renderEntry={rowFor}
+      />
       {runningShown.length > 0 && lens.shows("running")
         ? groupSection(
             "running",
@@ -1162,25 +1156,39 @@ function AlertsWorkspace() {
     const list = lens
       .pick(allEntries.filter((entry) => entry.owner === owner))
       .sort((a, b) => (a.group === "act" ? 0 : 1) - (b.group === "act" ? 0 : 1));
-    const yours = ownerShort(owner, coordDesk) === "You";
-    const pulls = yours ? pullShown : 0;
+    const isYou = ownerShort(owner, coordDesk) === "You";
+    const pulls = isYou ? pullListed.length : 0;
     if (filtered && list.length + pulls === 0) return null;
     // A snoozed act-now alert stays listed but is not counted as act now (review on #1238).
-    const ownerAct = list.filter((e) => e.group === "act" && !e.snooze).length + pulls;
-    return groupSection(
+    const ownerAct = list.filter((e) => e.group === "act" && !e.snooze).length;
+    const section = groupSection(
       `owner-${owner}`,
       owner,
       list,
       <GroupHead
         tone={ownerAct > 0 ? "danger" : undefined}
         icon={ownerAct > 0 ? undefined : <span aria-hidden="true" />}
-        label={yours ? `You, ${owner}` : owner}
+        label={isYou ? `You, ${owner}` : owner}
         count={list.length + pulls}
         aside={ownerAct > 0 ? `${ownerAct} act now` : undefined}
       />,
       undefined,
       { items: groupLinkedAlerts([list]).sections[0] ?? [], shownEarlier: 0, sectionLabels: [owner] },
-      pulls > 0 ? pullRows : undefined,
+    );
+    if (!isYou) return section;
+    return (
+      <Fragment key={`owner-${owner}`}>
+        {section}
+        <AlertsAcceptedSection
+          className={styles.group}
+          toPull={pullListed}
+          entries={[]}
+          now={now}
+          phone={isPhone}
+          pull={pull}
+          renderEntry={rowFor}
+        />
+      </Fragment>
     );
   });
   // Forecast, reminders and notices are not in Lanes or Owner, so their filters show the Urgency list.
@@ -1332,7 +1340,8 @@ function AlertsWorkspace() {
           now={now}
           live={live}
           actCount={actCount}
-          waitEntries={waitEntries}
+          waitCount={waitCount}
+          acceptedCount={accepted}
           filters={topFilters(lens, () => setTab("now"))}
           handleNext={handleNext}
           openComposer={openComposer}

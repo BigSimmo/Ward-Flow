@@ -48,6 +48,7 @@ import {
 } from "@/components/ward-management/ward-examination-hold-up";
 import { appendRefreshRequest } from "./ward/ward-buzz-keys";
 import { referralState } from "./ward-referrals";
+import { UNLISTED_TEAM_HOURS, unlistedTeamHours } from "@/components/ward-management/referrals/listed-team-hours";
 import { endedBedSearch, withdrawAllLiveRequestsForReferrer } from "./ward-flow-movement-close";
 import {
   movementHasOpenTurnaroundRequest,
@@ -1582,6 +1583,7 @@ function raiseAndPullBed(state: WardFlowState, event: Extract<WardFlowEvent, { t
       now: event.now,
       movementId: journey.id,
       unitId: event.acceptedUnitId,
+      ...(event.notClearedReason === undefined ? {} : { notClearedReason: event.notClearedReason }),
       ...(event.actingUnitId === undefined ? {} : { actingUnitId: event.actingUnitId }),
       ...("desk" in event ? { desk: event.desk } : {}),
     } as Extract<WardFlowEvent, { type: "PULL_PATIENT" }>),
@@ -1741,6 +1743,7 @@ export function reduceClinicalEvent(
     case "SET_BED_PREPARATION":
     case "END_LEAVE_BED":
     case "CHANGE_LEAVE_RETURN_TIME":
+    case "RECORD_LEAVE_AUTHORITY":
     case "END_COMMUNITY_TREATMENT_ORDER":
     case "REQUEST_CAPACITY_REFRESH":
     case "SET_STEP_DOWN_CANDIDATE":
@@ -1797,9 +1800,9 @@ export function reduceClinicalEvent(
     // only door: an invalid payload is refused naming the field, never partially applied.
     case "SET_CONFIGURATION": {
       const requested = validateConfiguration(event.payload);
-      if (!requested) {
+      if (!requested || unlistedTeamHours(requested)) {
         decision.reasonCode = "invalid-payload";
-        return reject(state, event, describeInvalidConfiguration(event.payload));
+        return reject(state, event, requested ? UNLISTED_TEAM_HOURS : describeInvalidConfiguration(event.payload));
       }
       const merge =
         event.baseConfiguration === undefined
@@ -1826,6 +1829,7 @@ export function reduceClinicalEvent(
     case "WITHDRAW_REFERRAL":
     case "WITHDRAW_WARD_REQUEST":
     case "ADD_REFERRAL_CORRECTION":
+    case "RAISE_REFERRAL_URGENCY":
     case "CHANGE_URGENCY":
     case "CHANGE_LEGAL_STATUS":
     case "RECORD_ED_ARRIVAL_TIME":
@@ -1841,6 +1845,8 @@ export function reduceClinicalEvent(
     case "RECORD_MOVEMENT_GENDER":
     case "RECORD_LEFT_DEPARTMENT":
     case "RECORD_EXAMINATION":
+    case "CORRECT_EXAMINATION":
+    case "RECORD_PLACE_WISH":
     case "RECORD_LEAVING":
     case "MARK_TRANSPORT_COLLECTED":
     case "RECORD_MOVEMENT_BLOCKER":
@@ -1856,6 +1862,7 @@ export function reduceClinicalEvent(
     case "RECORD_LOCAL_BED_SOUGHT":
     case "RECORD_ESCALATION":
     case "RECORD_DIVERSION":
+    case "RECORD_FOUND_AFTER_TRANSPORT":
     case "RECORD_ED_MEDICAL_DETERIORATION":
     case "RECORD_MOVEMENT_MEDICAL_CLEARANCE":
     case "RECORD_LEGAL_FORM_WRITTEN":
@@ -1932,6 +1939,8 @@ export function reduceClinicalEvent(
     case "RECORD_RESTRICTIVE_PRACTICE_FOLLOW_UP":
     case "RECORD_WARD_INCIDENT":
     case "SET_SECLUSION_ROOM_STATUS":
+    case "CORRECT_RESTRICTIVE_PRACTICE":
+    case "CORRECT_WARD_INCIDENT":
       return reducerSlices().reduceRestrictivePracticeEvent(state, event, decision, { findUnit, reject, replaceUnit });
     case "SEND_RELEASE_SUPPORT_NOTICE":
       return reducerSlices().reduceReleaseNoticeEvent(state, event, decision, BED_EVENT_HELPERS);

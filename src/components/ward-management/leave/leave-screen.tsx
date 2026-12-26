@@ -36,6 +36,8 @@ import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-pro
 import { wardNames } from "@/components/ward-management/tools/ward-tool-remind-store";
 import pageTopStyles from "@/components/ward-management/page-top-title.module.css";
 import { LEAVE_STATUS_LABEL, leaveTrackerRows, type LeaveStatus } from "./leave-tracker";
+import { leaveOpenAdviceApplies } from "../ward-model-leave";
+import { leaveBedNeedsOpenWarning } from "../ward-legal-clock";
 import styles from "./leave-screen.module.css";
 import { usePrintClock } from "@/components/ward-management/use-print-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
@@ -107,7 +109,9 @@ export function LeaveScreen() {
   );
   const now = useWardFlowClock();
   const routeRole = useRouteRole();
-  const mayEndLeave = useRoleGate()("END_LEAVE_BED").allowed;
+  const roleGate = useRoleGate();
+  const mayEndLeave = roleGate("END_LEAVE_BED").allowed;
+  const mayReviewWarnings = roleGate("EVALUATE_LEAVE_BED_WARNINGS").allowed;
   const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
   /** L1 (friction challenge): the row's one action. Ends this person's leave, with the standard Undo toast. */
   const markBack = (leaveBedId: string, unitId: string, who: string) =>
@@ -222,7 +226,7 @@ export function LeaveScreen() {
                 {
                   id: "act",
                   value: needsAction.length,
-                  label: "overdue or absent",
+                  label: "not back or absent",
                   // Red only when someone is missing or overdue back: act now.
                   tone: needsAction.length > 0 ? "danger" : undefined,
                   // The figure is the list's filter (as on Out of area); it replaced the card's own chip.
@@ -249,7 +253,7 @@ export function LeaveScreen() {
       {/* On paper only: what the list holds and when, as the other printed lists say. */}
       <p className={styles.printScope} data-testid="ward-leave-print-scope">
         {needsActionOnly
-          ? "Overdue or absent only"
+          ? "Not back or absent only"
           : filter === "over_24h"
             ? `Over ${OPEN_WARNING_HOURS} h only`
             : filter === "due_today"
@@ -264,7 +268,7 @@ export function LeaveScreen() {
           // holding only Print.
           title={
             needsActionOnly
-              ? "Overdue or absent"
+              ? "Not back or absent"
               : filter === "over_24h"
                 ? `Away over ${OPEN_WARNING_HOURS} h`
                 : filter === "due_today"
@@ -272,16 +276,36 @@ export function LeaveScreen() {
                   : "All on leave"
           }
           action={
-            // Print sits with the list it prints, as on Legal forms and Movements, so the page title
-            // keeps its own line height. On a phone the printer alone keeps the head on one line.
-            <ListPrintButton iconOnly={isPhone} disabled={shown.length === 0} testId="ward-leave-print" />
+            <span className={styles.headActions}>
+              {/* Clinical sitting 26 Dec 2026, Q21: moved here from a movement's actions. Shown only when a
+                person on leave has a bed past the prompt; absent and late people are never counted. */}
+              {mayReviewWarnings &&
+              leaveBeds.some(
+                (leave) =>
+                  rows.some((row) => row.id === leave.id) &&
+                  leaveOpenAdviceApplies(leave, now) &&
+                  leaveBedNeedsOpenWarning(leave.confirmedAt, leave.openWarningAt, now),
+              ) ? (
+                <Button
+                  size="sm"
+                  onClick={() => dispatch({ type: "EVALUATE_LEAVE_BED_WARNINGS", role: routeRole, now })}
+                  data-testid="ward-leave-review-warnings"
+                  data-print-hide
+                >
+                  Review leave bed warnings
+                </Button>
+              ) : null}
+              {/* Print sits with the list it prints, as on Legal forms and Movements, so the page title
+            keeps its own line height. On a phone the printer alone keeps the head on one line. */}
+              <ListPrintButton iconOnly={isPhone} disabled={shown.length === 0} testId="ward-leave-print" />
+            </span>
           }
         />
         <CardBody flush>
           {shown.length === 0 ? (
             <p className={styles.empty}>
               {needsActionOnly
-                ? "Nobody is overdue or absent."
+                ? "Nobody is late back or absent."
                 : filter === "over_24h"
                   ? `Nobody has been away over ${OPEN_WARNING_HOURS} h.`
                   : filter === "due_today"
@@ -350,7 +374,11 @@ export function LeaveScreen() {
                           <LeaveTime instant={row.leftAt} now={now} />
                         </td>
                         <td className={styles.time}>
-                          <span className={styles.phoneLabel}>Back </span>
+                          {row.returnTimeNotKnown ? (
+                            <span>Check by </span>
+                          ) : (
+                            <span className={styles.phoneLabel}>Back </span>
+                          )}
                           <LeaveTime instant={row.expectedReturn} now={now} />
                         </td>
                         <td className={styles.statusCell}>
