@@ -88,6 +88,45 @@ describe("Top 25 item 20: long stay and delayed discharge summary", () => {
     expect(within(card).getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByText("Escalation point reached")).toBeTruthy();
     expect(screen.getByText(/once one is recorded/)).toBeTruthy();
+    // REG-248: the escalation time and how far past the date it is are two lines, not one sentence.
+    expect(screen.getByText(`Now ${escalateHours + 6} hours past the expected discharge date.`)).toBeTruthy();
+  });
+
+  it("R2-3-19: shows why a ready person has not left when the ward has recorded it", () => {
+    const ready = {
+      ...waiting,
+      id: "ADM-READY",
+      clinicallyReadySince: now - day,
+      delayedDischargeReason: "NDIS",
+    } as Admission;
+    render(
+      <LongStaySummary admissions={[ready]} bedReleases={[]} now={now} nameFor={() => "P"} wardFor={() => "Ward"} />,
+    );
+    const row = screen.getByTestId("ward-long-stay-ADM-READY");
+    expect(row).toHaveTextContent("Why not leaving: NDIS.");
+    expect(row).not.toHaveTextContent("Barrier: Not recorded");
+  });
+
+  it("REG-248: everyone past the escalation point leads and shows, then five more and Show all", () => {
+    const others = Array.from({ length: 9 }, (_, i) => ({
+      ...noPlan,
+      id: `ADM-N${i}`,
+      arrivedAt: now - (60 + i) * day,
+    }));
+    render(
+      <LongStaySummary
+        admissions={[...others, waiting]}
+        bedReleases={[]}
+        now={now}
+        nameFor={(admission) => admission.id}
+        wardFor={() => "Ward"}
+      />,
+    );
+    const rows = () => within(screen.getByTestId("ward-long-stay-summary")).getAllByRole("listitem");
+    expect(rows()).toHaveLength(6);
+    expect(rows()[0]).toHaveTextContent("ADM-WAIT");
+    fireEvent.click(screen.getByRole("button", { name: "Show all 10" }));
+    expect(rows()).toHaveLength(10);
   });
 });
 

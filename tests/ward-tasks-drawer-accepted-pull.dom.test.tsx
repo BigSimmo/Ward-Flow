@@ -47,8 +47,16 @@ describe("the bell's drawer lists what the badge counts", () => {
     // one group that folds after six rows; open it to reach the referral rows.
     for (const more of within(drawer).queryAllByRole("button", { name: /^Show all \d+/ })) fireEvent.click(more);
     expect(within(drawer).getByTestId(`ward-task-${rows[0]!.id}`)).toBeInTheDocument();
-    const action = within(drawer).getByTestId(`ward-task-action-${rows[0]!.id}`);
-    expect(action).toHaveTextContent("Pull the bed");
-    expect(action).toHaveAttribute("href", "/bedchart/alerts");
+    // REG-133: the step opens that person's Pull the bed form, never the Alerts page alone; one the engine
+    // cannot start a journey from opens the accepting ward's bed board, and says so (REG-272).
+    for (const row of rows) {
+      const action = within(drawer).getByTestId(`ward-task-action-${row.id}`);
+      const href = action.getAttribute("href")!;
+      if (href.includes("?tab=board")) expect(action).toHaveTextContent("Open ward to pull");
+      else {
+        expect(action).toHaveTextContent("Pull the bed");
+        expect(href).toMatch(/^\/bedchart\/alerts\?pull=.+/u);
+      }
+    }
   });
 });

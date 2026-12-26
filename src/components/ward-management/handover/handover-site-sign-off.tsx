@@ -107,12 +107,15 @@ function checkRows(checks: readonly SiteSignOffCheck[], blockedStays: number): C
 export function HandoverSiteSignOff({
   siteCode,
   phone,
+  shownUnitId,
   onOpenWard,
 }: {
   siteCode: string;
   phone: boolean;
-  /** Opens one ward's own handover sheet on this page. */
-  onOpenWard: (unitId: string) => void;
+  /** The one ward the sheet below shows now, when it shows one. */
+  shownUnitId?: string;
+  /** Shows one ward's patients on the sheet below, or everyone's again (`null`). */
+  onOpenWard: (unitId: string | null) => void;
 }) {
   const {
     units,
@@ -221,11 +224,9 @@ export function HandoverSiteSignOff({
                           : "Not signed yet"}
                     </span>
                   </span>
-                  <Button
-                    onClick={() => onOpenWard(ward.unitId)}
-                    aria-label={signed ? `View ${name} handover` : `Open handover for ${name}`}
-                  >
-                    {signed ? "View" : "Open handover"}
+                  {/* FE-51: the button says what it does, and the shown ward's own row is the way back. */}
+                  <Button onClick={() => onOpenWard(ward.unitId === shownUnitId ? null : ward.unitId)}>
+                    {ward.unitId === shownUnitId ? "Show all patients" : `Show ${name} patients`}
                   </Button>
                 </li>
               );

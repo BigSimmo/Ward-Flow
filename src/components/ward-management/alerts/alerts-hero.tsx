@@ -24,7 +24,8 @@ import {
   type HeroChipItem,
   type MenuItem,
 } from "@/components/wf";
-import { formatInstant, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { useLastReceivedAt } from "@/components/ward-management/use-last-received-at";
 import type { usePageLive } from "@/components/ward-management/ward-page-live";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 
@@ -188,6 +189,7 @@ export function AlertsHero({
   // Transport officer: only the coordinator takes an alert and only the coordinator or a bed manager
   // broadcasts, so Broadcast is left out. Nurse in charge: a ward desk never broadcasts either.
   const canBroadcast = deskRole !== "officer" && deskRole !== "ward" && broadcastDisabledReason === undefined;
+  const updatedAt = useLastReceivedAt(now);
   const next = nextQueue[0];
   const nextFrom = next ? shownAgeFrom(next.item, next.raised) : undefined;
   const flagged = checks?.filter((check) => check.n > 0).length ?? 0;
@@ -255,7 +257,8 @@ export function AlertsHero({
         </>
       }
       // 16 Nov walk: how fresh the list is, in the hero's quiet meta line.
-      titleMeta={`Updated ${formatInstant(now)}`}
+      // N-36: when the list was last received, never just the clock, so it agrees with the offline notice.
+      titleMeta={`Updated ${formatInstantWithDay(updatedAt, now)}`}
       aside={
         <LiveChip
           state={live.paused ? "paused" : "live"}
@@ -368,12 +371,13 @@ export function AlertsHero({
                         <>
                           {flagged}{" "}
                           <span className={styles.bandWords}>
-                            flagged · <b>{checks.length - flagged}</b> clear
+                            of <b>{checks.length}</b> kinds flagged
                           </span>
                         </>
                       ),
                       onClick: onChecking,
-                      ariaLabel: `Checking ${flagged} flagged · ${checks.length - flagged} clear`,
+                      // REG-323: the figure counts kinds of check, never alerts, and says so.
+                      ariaLabel: `Checking: ${flagged} of ${checks.length} kinds of check have something`,
                       testId: "ward-alerts-checking",
                     },
                   ]

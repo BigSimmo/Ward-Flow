@@ -905,7 +905,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
         </CardBody>
       </Card>
 
-      <Card aria-label="Tell people">
+      <Card id="tell-people" aria-label="Tell people">
         <CardHead
           title="Tell people"
           level={2}

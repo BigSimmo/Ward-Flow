@@ -76,7 +76,7 @@ describe("Home's Accepted, bed not pulled group", () => {
     }
     // V1-3: Act now prints its order, as Alerts does.
     expect(screen.getByRole("heading", { name: /^Act now/u })).toHaveTextContent(
-      "yours first, not yet seen first, then oldest first",
+      "yours, then not yet seen, then oldest",
     );
   });
 });

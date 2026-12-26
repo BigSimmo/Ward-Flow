@@ -32,7 +32,6 @@ import {
 import { useCarerCallbacksDue } from "@/components/ward-management/carer-callbacks";
 import { HandoverOwnWork } from "@/components/ward-management/handover-own-work";
 
-export { useCarerCallbacksDue as useCarerDue } from "@/components/ward-management/carer-callbacks";
 import styles from "./handover-open-promises.module.css";
 
 /** About eight rows, then the kit's Show more (DESIGN-SYSTEM.md section 4). */
@@ -130,6 +129,18 @@ export function promisesHeroAct(
       onClick: () => onOpenChange(!open),
     },
   };
+}
+
+/**
+ * Whether the page's card is open. Note 12: the top's button opens and shuts it. REG-107: until the
+ * reader presses that, it is open by itself while a call back or a ward reply is overdue.
+ */
+export function usePromises(referrals: readonly Referral[], now: Instant) {
+  // Batch 3 item 23: carer call backs join the promises count.
+  const carerDue = useCarerCallbacksDue(now).length;
+  const [chosen, setPromisesOpen] = useState<boolean | null>(null);
+  const promisesOpen = chosen ?? (carerDue > 0 || openPromiseCounts(referrals, now).overdue > 0);
+  return { carerDue, promisesOpen, setPromisesOpen };
 }
 
 /** Phone: the replies card always shows under the top, so the act row's button takes the reader to it. */

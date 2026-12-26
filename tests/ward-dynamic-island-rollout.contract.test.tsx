@@ -61,7 +61,7 @@ describe("Track B: Integration Readiness & Non-Degradation Guardrails", () => {
     // 9 Nov 2026): the slate top's figures carry them, each highlighting its rows.
     expect(source).toContain("HeroFigures");
     expect(source).toContain("actNowLabel(");
-    expect(source).toContain('"urgent"');
+    expect(source).toContain('"flagged urgent"');
     expect(source).toContain("togglePill(id)");
   });
 
@@ -173,7 +173,7 @@ describe("5. Live Target Screen Component Mounts", () => {
     // Page tops (Josh, 9 Nov 2026): the slate top's figures are the handover HUD.
     const hud = screen.getByTestId("ward-handover-hero");
     expect(within(hud).getByRole("button", { name: /^\d+ act now/ })).toBeDefined();
-    expect(within(hud).getByRole("button", { name: /^\d+ urgent$/u })).toBeDefined();
+    expect(within(hud).getByRole("button", { name: /^\d+ flagged urgent$/u })).toBeDefined();
   });
 
   it("Mounts DischargeBoard with WardFlowProvider and tests interactive filter clicking", () => {

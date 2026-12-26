@@ -189,7 +189,8 @@ export function HandoverOwnWork({ now, layout = "page" }: { now: Instant; layout
     >
       <h2 id={`${baseId}-heading`} className={styles.heading}>
         <Icon icon={ArrowRightLeft} size={16} className={styles.headIcon} />
-        Your open work
+        {/* REG-107: until near shift end this lists hand-overs only, so it never reads as all open work. */}
+        {listOpen ? "Your open work" : "Hand-overs not yet accepted"}
         <span className={styles.count}>{mine.length + incoming.length}</span>
         {listOpen ? <span className={styles.note}>Shift ends within {HANDOVER_OWN_WORK_LEAD_MINUTES} min</span> : null}
       </h2>

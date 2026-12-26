@@ -29,6 +29,8 @@ import {
   type LegalClockFace,
 } from "@/components/ward-management/ward-legal-time-as-typed";
 import { isStoppedTransportAwaitingRelease, transportLeg } from "@/components/ward-management/ward-derivations";
+import { arrivalTiming } from "@/components/ward-management/ward-arrival-timing";
+import { transportDelay } from "@/components/ward-management/transport/transport-delay";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import type {
@@ -276,6 +278,11 @@ export type HandoverRow = {
    * escalation", as the placement drawer does, never "Ask a ward".
    */
   noEligibleWard?: boolean;
+  /**
+   * REG-292: how many people the accepting ward has said yes to who have no bed pulled yet, this
+   * person included (`readyBedsPromised`). Set by the page, which holds every journey and referral.
+   */
+  acceptedAtWard?: number;
 };
 
 /**
@@ -455,6 +462,11 @@ export function groupOf(row: HandoverRow, now: Instant, cutoff: Instant): Handov
   if (isActNow(row, now)) return "act";
   if (isFlaggedUrgent(row, now)) return "urg";
   if (isDueBy(row, now, cutoff)) return "due";
+  return stageGroupOf(row);
+}
+
+/** The group a row's stage alone puts it in, before Act now, Flagged urgent and Due by lift it out. */
+export function stageGroupOf(row: HandoverRow): HandoverGroupId {
   if (isStoppedAwaitingRelease(row)) return "rel";
   if (row.destinationStatus === "accepted" && isWaitingForBed(row)) return "acc";
   if (isWaitingForBed(row)) return "bed";
@@ -606,6 +618,27 @@ export function dueLong(
   return parts.length ? parts.join(". ") : null;
 }
 
+/** PJ-16: booked, not collected, never accepted, and either late or past the time to accept (feature 25). */
+export function transportNotAccepted(row: HandoverRow, now: Instant): boolean {
+  const job = row.movement.transport;
+  if (!job || job.acceptedAt !== undefined || job.collectedAt !== undefined) return false;
+  return transportDelay(row.movement, now) !== null;
+}
+
+/**
+ * PJ-16 (D-221): the shared late arrival rule and the officer's "not accepted", said ahead of the
+ * step, so a move that failed overnight never reads as an ordinary one. Empty when neither holds.
+ */
+function transportTrouble(row: HandoverRow, now: Instant, face: LegalClockFace): string {
+  const timing = arrivalTiming(row.movement, now);
+  const parts = [
+    ...(timing.state === "late" ? [`late arrival, expected ${holdClock(timing.eta, now, face)}`] : []),
+    ...(transportNotAccepted(row, now) ? ["transport not accepted"] : []),
+  ];
+  const words = parts.join(", ");
+  return words === "" ? "" : `${words[0]!.toUpperCase()}${words.slice(1)}. `;
+}
+
 /** The one next step each journey is waiting on, from its stage and the times it holds. */
 export function nextStep(
   row: HandoverRow,
@@ -639,7 +672,7 @@ export function nextStep(
     const ready = row.to ? readyBeds(row.to.unitId) : 0;
     text =
       ready > 0
-        ? `Pull the bed, ${row.to!.name} shows ${ready} ready`
+        ? `Pull the bed, ${row.to!.name} shows ${ready} ready${(row.acceptedAtWard ?? 0) > 1 ? `, ${row.acceptedAtWard} people accepted` : ""}`
         : `Wait for a bed at ${row.to?.name ?? "the ward"}`;
   } else if (row.destinationStatus === "accepted") {
     text = "Accepted, await destination details";
@@ -657,6 +690,7 @@ export function nextStep(
   } else {
     text = row.escalated ? "Ask a ward, escalated to state desk" : "Ask a ward";
   }
+  text = `${transportTrouble(row, now, face)}${text}`;
   // Master stress test D1a-E-2 (14 Nov 2026): a recorded legal mismatch leads the step, so "Pull the
   // bed" is never read without it. Words only; the step itself is unchanged (D-16).
   if (hasCurrentLegalMismatch(row.movement)) text = `${LEGAL_MISMATCH_WARNING} ${text}`;

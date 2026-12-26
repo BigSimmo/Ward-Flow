@@ -34,6 +34,7 @@ import type { Movement } from "@/components/ward-management/ward-model";
 import { ESCALATION_CONTACTS } from "@/components/ward-management/ward-change-reasons";
 import { HomeReleaseSheet } from "@/components/ward-management/coordinator/home-release-sheet";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
+import { recordIdFromParam } from "@/components/ward-management/shell/ward-record-address";
 import { useOptionalSearchParams } from "@/components/ward-management/ward/ward-screen-helpers";
 import { usePageLive } from "@/components/ward-management/ward-page-live";
 import {
@@ -239,8 +240,10 @@ function AlertsWorkspace() {
           dayZero: state.dayZero,
         },
         now,
-      ).filter(isQueueItem),
+        // D-210 item 8: a held bed row names where else the person is, so it stays with the coordinator.
+      ).filter((item) => isQueueItem(item) && (coordDesk || alertKindOf(item.id) !== "heldbed")),
     [
+      coordDesk,
       state.dayZero,
       movements,
       units,
@@ -665,6 +668,10 @@ function AlertsWorkspace() {
     const entry = allEntries.find((candidate) => candidate.item.id === query.get("alert"));
     setAddressUsed(address);
     if (entry) select(entry, { release: query.get("release") === "1" });
+    // REG-133: `?pull=<referral>` opens that person's Pull the bed form.
+    const pullId = recordIdFromParam(query.get("pull"));
+    const toPullNow = pullId === null ? undefined : toPull.find((row) => row.referral.id === pullId);
+    if (toPullNow) pull.setPulling(toPullNow);
   }
 
   const releaseEntry = releaseForId ? allEntries.find((entry) => entry.item.id === releaseForId) : undefined;
@@ -809,7 +816,15 @@ function AlertsWorkspace() {
     onSeen: actionDisabledReason ? undefined : (entry) => detailHandlers.onAcknowledge(entry.item),
   };
 
-  const checks = alertChecks({ allInbox, openMovements, referrals, movements, now });
+  const checks = alertChecks({
+    allInbox,
+    openMovements,
+    referrals,
+    movements,
+    now,
+    coordDesk,
+    awaitingPull: coordDesk || ownPullUnitIds ? toPull.length : undefined,
+  });
 
   // ---- History: what this session recorded, newest first ----
   const history = useAlertsHistory({

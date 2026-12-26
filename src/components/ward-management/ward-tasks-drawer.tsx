@@ -54,7 +54,15 @@ import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 import { useDeskRoleLabel, useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import type { WardChromeRole } from "@/components/ward-management/ward-chrome-role";
 import { decisionTargetReading } from "./ward-decision-targets";
-import { alertActionFor, alertGroupOf, officerAlertAction, resolveAlertSubject } from "./alerts/alerts-model";
+import {
+  admissionIdOfInboxId,
+  alertActionFor,
+  alertGroupOf,
+  officerAlertAction,
+  resolveAlertSubject,
+  silentWardAskedAt,
+} from "./alerts/alerts-model";
+import { useCanUseAlertAction } from "./alerts/use-can-use-alert-action";
 import { DUE_SORT_OPTIONS, sortDueFirst, type DueSortMode } from "./ward-due-sort";
 import { inboxItemIsActNow, inboxItemSnoozeCapsAtShiftEnd } from "./ward-inbox-reducer";
 import {
@@ -67,7 +75,7 @@ import {
 import { InboxRowStatus, InboxSnoozeControl, snoozedLine } from "./inbox-snooze-control";
 import { useDirtyStateGuard } from "./use-dirty-state-guard";
 import { DISCARD_ESCALATION, useEscalationDiscard } from "./use-escalation-discard";
-import { AcknowledgeVisibleButton, acknowledgeVisibleRow } from "./tasks-acknowledge-visible";
+import { AcknowledgeVisibleButton, acknowledgeVisibleRow, useHeldAcknowledgements } from "./tasks-acknowledge-visible";
 
 import styles from "./ward-tasks-drawer.module.css";
 import { AlertKindGroupRow, groupByTitle } from "./ward-tasks-drawer-group";
@@ -255,6 +263,9 @@ function rowTiming(
   // arrival not yet recorded) shows how long it has waited, the figure the phone list sorts by.
   if (item.tone !== "danger" && item.since !== undefined && item.since <= now) {
     // pop-alerts: the figure already says "waiting"; the row's meta line names its group.
+    const askedAt = silentWardAskedAt(item);
+    if (askedAt !== undefined)
+      return { value: durMinutes(now - askedAt), word: "since asked", state: "", tone: "warning" };
     return { value: durMinutes(now - item.since), word: "waiting", state: "", tone: "warning" };
   }
   return item.tone === "danger"
@@ -427,6 +438,8 @@ export function WardTasksDrawer({
       </li>
     );
   }
+  const canUseAction = useCanUseAlertAction();
+  const acknowledging = useHeldAcknowledgements();
   const [ackFilter, setAckFilter] = useState<AckFilter>("all");
   type TaskFilter = "all" | "critical" | "review" | "running";
   const [taskFilter, setTaskFilter] = useState<TaskFilter>("all");
@@ -529,9 +542,15 @@ export function WardTasksDrawer({
     });
   }
 
+  /** The stay a row is about. REG-84: an absence or leave row names it in its id, as Alerts and Home read it. */
+  function stayOf(item: InboxItem) {
+    const stayId = item.admissionId ?? admissionIdOfInboxId(item.id);
+    return stayId ? records?.admissions?.find((row) => row.id === stayId) : undefined;
+  }
+
   function renderGroupMember(item: InboxItem) {
     const movement = records?.movements.find((row) => row.id === item.movementId);
-    const admission = item.admissionId ? records?.admissions?.find((row) => row.id === item.admissionId) : undefined;
+    const admission = stayOf(item);
     // An accepted-referral row (Q260 review) names its person through the referral.
     const pullReferralId = acceptedPullReferralId(item.id);
     const patient = records
@@ -539,7 +558,8 @@ export function WardTasksDrawer({
           movement ??
             admission ??
             item.plannedAdmission ??
-            (pullReferralId ? { referralId: pullReferralId } : undefined),
+            (pullReferralId ? { referralId: pullReferralId } : undefined) ??
+            (item.personId ? { id: "", patientId: item.personId } : undefined),
           records,
         )
       : undefined;
@@ -585,6 +605,9 @@ export function WardTasksDrawer({
               </span>
             ) : null}
           </span>
+          {acknowledging.has(item.id) ? (
+            <span className={`${styles.ackStatus} ${styles.memberAck}`}>Acknowledging</span>
+          ) : null}
           {latestAck ? (
             <span className={`${styles.ackStatus} ${styles.memberAck}`} data-testid={`ward-task-ack-${item.id}`}>
               <StatusGlyph tone="info" size={8} />
@@ -782,7 +805,7 @@ export function WardTasksDrawer({
    * the Alerts screen. A bed release needs its reason, so Release bed opens that alert there.
    */
   function renderOneAction(item: InboxItem, movement: Movement | undefined) {
-    const admission = item.admissionId ? records?.admissions?.find((row) => row.id === item.admissionId) : undefined;
+    const admission = stayOf(item);
     const subject = resolveAlertSubject(
       movement,
       item.movementId,
@@ -793,6 +816,7 @@ export function WardTasksDrawer({
       item.personId,
     );
     const action = access.role === "officer" ? officerAlertAction(item) : alertActionFor(item, subject);
+    if (!canUseAction(action, movement)) return null;
     return (
       <Link
         href={
@@ -809,7 +833,7 @@ export function WardTasksDrawer({
 
   function renderRow(item: InboxItem) {
     const movement = records?.movements.find((row) => row.id === item.movementId);
-    const admission = item.admissionId ? records?.admissions?.find((row) => row.id === item.admissionId) : undefined;
+    const admission = stayOf(item);
     // A planned admission row has no movement or stay: the booking itself names the person.
     // An accepted-referral row (Q260 review) names its person through the referral.
     const pullReferralId = acceptedPullReferralId(item.id);
@@ -818,7 +842,8 @@ export function WardTasksDrawer({
           movement ??
             admission ??
             item.plannedAdmission ??
-            (pullReferralId ? { referralId: pullReferralId } : undefined),
+            (pullReferralId ? { referralId: pullReferralId } : undefined) ??
+            (item.personId ? { id: "", patientId: item.personId } : undefined),
           records,
         )
       : undefined;
@@ -933,6 +958,7 @@ export function WardTasksDrawer({
         ) : null}
 
         <>
+          {acknowledging.has(item.id) ? <p className={styles.ackStatus}>Acknowledging</p> : null}
           {latestAck ? (
             <p className={styles.ackStatus} data-testid={`ward-task-ack-${item.id}`}>
               <StatusGlyph tone="info" size={8} />
@@ -1207,7 +1233,7 @@ export function WardTasksDrawer({
                   ? `New ${words.plural} appear here`
                   : access.role === "admin"
                     ? "Alerts are not part of your role."
-                    : `${words.name} here is worked by the bed coordinator.`}
+                    : `The bed coordinator works the ${words.plural} here.`}
               </p>
             </div>
           ) : filteredItems.length === 0 ? (

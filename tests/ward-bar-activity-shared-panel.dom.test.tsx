@@ -54,7 +54,7 @@ describe("the app bar's Activity button opens the one shared Activity panel", ()
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     expect(trigger).toHaveAttribute("aria-controls", "ward-bar-activity-drawer");
     // Home's design: three tabs, the review, the feed and this desk's notices.
-    for (const tab of [/^Changes/u, /^Recent/u, /^Notices/u])
+    for (const tab of [/^Changes/u, /^Recent/u, /^Unread notices/u])
       expect(within(dialog).getByRole("tab", { name: tab })).toBeInTheDocument();
     expect(window.history.state).toEqual(expect.objectContaining({ wardDrawer: "activity" }));
     // The retired drawer's parts are gone.
@@ -108,7 +108,7 @@ describe("the app bar's Activity button opens the one shared Activity panel", ()
     // so wait for the Notices tab to be the chosen one rather than reading it once.
     await waitFor(() => {
       const again = screen.getByRole("dialog", { name: "Activity · Statewide" });
-      expect(within(again).getByRole("tab", { name: /^Notices/u })).toHaveAttribute("aria-selected", "true");
+      expect(within(again).getByRole("tab", { name: /^Unread notices/u })).toHaveAttribute("aria-selected", "true");
     });
   });
 });

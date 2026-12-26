@@ -1,8 +1,10 @@
 import type { Referral, Unit } from "@/components/ward-management/ward-model";
 import {
   COORDINATOR_TO_PLACE,
+  everyAskedWardDeclined,
   isAwaitingAnswer,
   referralAllWardsDeclined,
+  referralWithdrawn,
 } from "@/components/ward-management/ward-referrals";
 
 /** The status of a referral every asked ward has declined: someone still has to ask another ward. */
@@ -13,7 +15,9 @@ export const NEEDS_ANOTHER_WARD = "Needs another ward";
  * "None left" or "No ward asked" when wards were asked and others could still be. Undefined otherwise.
  */
 export function askedWardsDeclinedLine(referral: Referral): string | undefined {
-  if (!referralAllWardsDeclined(referral)) return undefined;
+  // R2-3-20: whatever sent it. A referral withdrawn as a whole has nobody left to ask for.
+  const all = everyAskedWardDeclined(referral) && !referralWithdrawn(referral);
+  if (!all && !referralAllWardsDeclined(referral)) return undefined;
   const declined = referral.destinations.filter(
     (arm) => arm.destination.kind === "psychiatric_ward" && arm.state === "declined",
   ).length;

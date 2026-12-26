@@ -56,6 +56,7 @@ import { AlertPlannedArrival, usePlannedArrivalOffered } from "./alert-planned-a
 import { AlertMoreMenu, PullNowSentLine } from "./alert-more-menu";
 import { ReleaseOwnershipButton } from "./alert-release-ownership";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { useCanUseAlertAction } from "./use-can-use-alert-action";
 import styles from "./alerts.module.css";
 import rd from "./alert-detail-redesign.module.css";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
@@ -140,6 +141,7 @@ export function AlertDetail({
   const action: ReturnType<typeof alertActionFor> = officerDesk
     ? officerAlertAction(item)
     : alertActionFor(item, subject);
+  const canUseAction = useCanUseAlertAction()(action, movement);
   // P085 (27 Oct 2026): when the action already opens the patient, one link to them is enough. A
   // snoozed alert shows no action, so it keeps the Patient link.
   const patientLink = officerDesk
@@ -177,7 +179,11 @@ export function AlertDetail({
   const actNote = officerDesk
     ? undefined
     : kind === "hold"
-      ? "Release needs a reason. Pull again keeps the bed for another pull limit."
+      ? !canUseAction
+        ? undefined
+        : actionDisabledReason === undefined
+          ? "Release needs a reason. Pull again keeps the bed for another pull limit."
+          : "Release needs a reason."
       : kind === "nobed"
         ? "Escalate when the bed search is exhausted. It records that the state desk was rung."
         : kind === "planned"
@@ -495,7 +501,7 @@ export function AlertDetail({
           wardName={subject.from}
           className={`${styles.wide} ${rd.primary}`}
         />
-      ) : action.kind === "link" && action.bookingsUnitId !== undefined ? (
+      ) : !canUseAction ? null : action.kind === "link" && action.bookingsUnitId !== undefined ? (
         <BookingsPeekLink
           unitId={action.bookingsUnitId}
           href={action.href}
@@ -513,8 +519,6 @@ export function AlertDetail({
         <Button
           variant="pri"
           className={`${styles.wide} ${rd.primary}`}
-          disabledReason={actionDisabledReason}
-          reasonDisplay="inline"
           data-testid="alerts-release-pulled-bed"
           onClick={() => handlers.onRelease(item)}
         >
@@ -525,7 +529,7 @@ export function AlertDetail({
       {officerDesk && !patientButton ? null : (
         <DrawerFootRow className={rd.drawerTools}>
           {officerDesk ? null : takeButton}
-          {plannedArrival && action.kind === "link" && action.bookingsUnitId !== undefined ? (
+          {plannedArrival && canUseAction && action.kind === "link" && action.bookingsUnitId !== undefined ? (
             <BookingsPeekLink
               unitId={action.bookingsUnitId}
               href={action.href}
