@@ -416,7 +416,7 @@ export function AlertPhoneRow({ entry, now, handlers }: { entry: QueueEntry; now
       }
       who={
         <span className={styles.phoneRowTagLine}>
-          {unitAlert ? null : <span className={styles.umrn}>{entry.subject.umrn}</span>}
+          {unitAlert || !entry.subject.umrn ? null : <span className={styles.umrn}>{entry.subject.umrn}</span>}
           <Badge size="sm">{entry.item.title}</Badge>
         </span>
       }
