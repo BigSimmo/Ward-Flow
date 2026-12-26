@@ -17,7 +17,7 @@
  */
 
 import { raiseReferralHref } from "@/components/ward-management/shell/ward-facade";
-import { WARD_ALERTS_HREF } from "@/components/ward-management/shell/ward-hrefs";
+import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-alerts-href";
 import type { WardFeatureFlag } from "@/components/ward-management/ward-feature-flags";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { wardPlaceFor } from "@/components/ward-management/ward-place";

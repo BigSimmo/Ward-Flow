@@ -1,10 +1,7 @@
 /**
- * The two addresses the alerts figures need, in a file that imports nothing, so the facade, the nav and
- * the figures can all read them without importing each other. Everyone else takes them from the facade
- * (`unitHref`) and the nav (`WARD_ALERTS_HREF`), which pass them on.
+ * The ward address, in a file that imports nothing, so the facade and the alerts figures can both read
+ * it without importing each other. Everyone else takes it from the facade (`unitHref`).
  */
-export const WARD_ALERTS_HREF = "/bedchart/alerts";
-
 export function unitHref(unitId: string): string {
   return `/bedchart/ward/${encodeURIComponent(unitId)}`;
 }
