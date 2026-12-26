@@ -870,6 +870,7 @@ function BedMeetingAgenda() {
               title={CARD_TITLES[section.id] ?? section.title}
               count={section.items.length}
               meta={urgentMeta(section.id, section.items, now)}
+              order={LIST_ORDER[section.id]}
             >
               {(limit) =>
                 section.items
@@ -891,7 +892,12 @@ function BedMeetingAgenda() {
           ) : null,
         )}
         {closedReview.total > 0 && chips.size === 0 && !grouped ? (
-          <AgendaList id={closedReview.id} title={closedReview.title} count={closedReview.total}>
+          <AgendaList
+            id={closedReview.id}
+            title={closedReview.title}
+            count={closedReview.total}
+            order="By health service, then ward"
+          >
             {(limit) =>
               closedReview.items.slice(0, limit).map((item) => (
                 <li key={`${item.unitId}-${item.bedNumber}`} className={styles.agendaRow}>
@@ -925,6 +931,7 @@ function BedMeetingAgenda() {
             id="referrals"
             title="Referrals to decide"
             count={queue.length}
+            order="Longest wait first"
             action={
               queue.length > 0 ? (
                 <AgendaReferralsCopy
@@ -963,12 +970,22 @@ function BedMeetingAgenda() {
   );
 }
 
+/** The order each list already keeps, in words. */
+const LIST_ORDER: Record<string, string> = {
+  "ed-waits": "Longest wait first",
+  holds: "Soonest to expire first",
+  stranded: "Longest stay first",
+  discharges: "Most overdue first, then soonest",
+  "out-of-area": "Longest away first",
+};
+
 /** One agenda list: its card, the first five people, then the kit's Show more row. */
 function AgendaList({
   id,
   title,
   count,
   meta,
+  order,
   action,
   className,
   children,
@@ -976,6 +993,8 @@ function AgendaList({
   id: string;
   title: string;
   count: number;
+  /** How the list is ordered, printed above it (card 28, 26 Dec 2026). */
+  order?: string;
   /** The card head's count line, when it says more than the count. */
   meta?: string;
   /** A control at the card head's end (Copy list on Referrals). */
@@ -996,6 +1015,11 @@ function AgendaList({
           <p className={styles.note}>Nobody here right now.</p>
         ) : (
           <>
+            {order || limit < count ? (
+              <p className={styles.note} data-testid={`bed-meeting-agenda-${id}-order`}>
+                {[order, limit < count ? `Showing ${limit} of ${count}` : null].filter(Boolean).join(" · ")}
+              </p>
+            ) : null}
             <ul className={styles.list} id={listId}>
               {children(limit)}
             </ul>

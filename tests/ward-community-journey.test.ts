@@ -11,7 +11,7 @@ import { NOW_ANCHOR, allEmergencyDepartments } from "@/components/ward-managemen
 import { GENERAL_OBSERVATION } from "@/components/ward-management/ward-observation";
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
-import { matchesSetting } from "@/components/ward-management/search/search-filters";
+import { movementSearchState } from "@/components/ward-management/search/search-operational-state";
 import { buildCensus } from "@/components/ward-management/search/patient-census";
 import { demoDayZero, dueSoonThresholdsOf } from "@/components/ward-management/ward-clock";
 import { searchPatients } from "@/components/ward-management/ward-derivations";
@@ -209,11 +209,10 @@ describe("a journey from an accepted community referral (D-76)", () => {
     });
   });
 
-  it("finds the journey under the Community setting in patient search", () => {
+  it("finds the journey as a Community setting in patient search", () => {
     const { state, event } = acceptedCommunityReferral();
     const movement = apply(state, event).movements.at(-1)!;
-    expect(matchesSetting({ kind: "movement", movement }, "community")).toBe(true);
-    expect(matchesSetting({ kind: "movement", movement }, "ed")).toBe(false);
+    expect(movementSearchState(movement).setting).toBe("community");
   });
 
   it("refuses a start when the referral names no sending team", () => {

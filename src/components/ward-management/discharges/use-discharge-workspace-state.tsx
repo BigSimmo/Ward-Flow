@@ -110,7 +110,8 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   // R5 review fix (5 Dec 2026): no control sets a barrier filter now, so one saved by an earlier build
   // is not restored (it would narrow the list with no way to see or lift it but Clear all).
   const [blockerCategory, setBlockerCategory] = useState<string>("all");
-  const [sortMode, setSortMode] = useState<DueSortMode>(returned?.sortMode ?? "default");
+  // Card 28 (26 Dec 2026): Discharges go by date, so the most overdue lead until another order is chosen.
+  const [sortMode, setSortMode] = useState<DueSortMode>(returned?.sortMode ?? "due-first");
   // D-80 item 17: a null handle is a coordinator's choice still waiting for its "on behalf of the
   // ward" reason; nothing is opened or logged until the reason is given (`openOnBehalf`).
   const [selected, setSelected] = useState<{ admissionId: string; handle: DischargeOpenHandle | null } | null>(null);
@@ -219,7 +220,7 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   // WT-17: held up counts every blocked release on this board, as on the ward.
   const groupedReleases = groupDischarges(scopedReleases, now, { heldUpAnyDate: true });
   // Stream A, 9 Oct 2026: "Due first" orders each release group by its expected time, earliest
-  // first; the groups themselves keep their order. Default keeps the band order.
+  // first; the groups themselves keep their order. "Time band" keeps the band order.
   const releaseDue = (release: BedRelease) => release.expectedAt;
   const releaseGroups =
     sortMode === "due-first"

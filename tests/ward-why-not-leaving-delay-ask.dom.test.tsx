@@ -123,7 +123,6 @@ describe("Why are they not leaving: a clinically ready stay asks for a delay rea
   // FE-06: the site bed manager writes hold-ups only, so the ready record is neither asked about nor sent.
   it("a desk that only records hold-ups saves and clears the chosen hold-up, with no clinically ready save", () => {
     const submit = vi.fn();
-    const onSetBarrier = vi.fn();
     const picker = (blockReason: string | null, dischargeBarrier: string | null) => (
       <WhyNotLeavingPicker
         open
@@ -132,7 +131,6 @@ describe("Why are they not leaving: a clinically ready stay asks for a delay rea
         admission={{ id: "ADM-SYN-1", clinicallyReadySince: 100_000 } as Admission}
         stored={{ dischargeBarrier, blockReason }}
         blockerSave={{ submit, pending: false, status: null } as never}
-        onSetBarrier={onSetBarrier}
         groupRef={createRef<HTMLDivElement>()}
       />
     );
@@ -145,6 +143,5 @@ describe("Why are they not leaving: a clinically ready stay asks for a delay rea
     view.rerender(picker("Awaiting pharmacy", null));
     fireEvent.click(screen.getByRole("button", { name: "Clear the reason" }));
     expect(submit).toHaveBeenLastCalledWith(null, undefined);
-    expect(onSetBarrier).not.toHaveBeenCalled();
   });
 });

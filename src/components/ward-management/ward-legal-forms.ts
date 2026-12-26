@@ -72,6 +72,13 @@ export const RECORDABLE_LEGAL_FORMS: readonly LegalForm[] = [
 /** Continuations have a separate vocabulary; 5B is not an initial intake form. */
 export const CONTINUATION_LEGAL_FORMS: readonly LegalForm[] = [...SELECTABLE_LEGAL_FORMS, { code: "5B" }];
 
+/** Every form search knows by number: the intake picker's, the recordable ones and 5B, in register order. */
+export const SEARCHABLE_LEGAL_FORMS: readonly LegalForm[] = [
+  ...new Map(
+    [...CONTINUATION_LEGAL_FORMS, ...RECORDABLE_LEGAL_FORMS].map((form) => [form.code, form] as const),
+  ).values(),
+].sort((left, right) => left.code.localeCompare(right.code));
+
 /** Requires explicit recorded country context on the current Form 1A. */
 export function countryExtensionEligible(movement: Movement): boolean {
   const region =

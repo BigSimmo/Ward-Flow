@@ -56,6 +56,7 @@ import {
   foldPatientSearchHaystack,
   foldPatientSearchText,
   patientAgeYears,
+  patientGoesBy,
   type Patient,
 } from "@/components/ward-management/ward-patients";
 import { isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
@@ -113,6 +114,8 @@ export type CensusRow = {
   /** Recorded date of birth, ISO `YYYY-MM-DD`, or `null`. */
   dob: string | null;
   patientRecordId: string | null;
+  /** The recorded preferred name, shown as "Goes by" while a search runs. */
+  goesBy?: string;
   communityTeam: string | null;
   /** The origin's health service for a movement or referral ("North Metro"), else `null`. */
   service: string | null;
@@ -295,6 +298,7 @@ export function buildCensus(state: {
       sex: patient?.sex ?? patient?.gender ?? null,
       dob: patient?.dateOfBirth ?? null,
       patientRecordId: patient?.id ?? null,
+      goesBy: patientGoesBy(patient),
       communityTeam: patient?.catchmentCommunityTeam ?? null,
       searchText: foldPatientSearchHaystack(`${info.displayName} ${info.formalName} ${info.umrn}`),
     };
@@ -663,6 +667,7 @@ export function buildCensus(state: {
       sex: patient.sex ?? patient.gender ?? null,
       dob: patient.dateOfBirth ?? null,
       patientRecordId: patient.id,
+      goesBy: patientGoesBy(patient),
       communityTeam: patient.catchmentCommunityTeam ?? null,
       service: null,
       transport: null,

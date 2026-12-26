@@ -8,7 +8,8 @@
  *     a ward that has not recorded both figures is left out rather than guessed. The list keeps the
  *     network's own order: it is not a ranking and nothing in it is a "best match".
  *   - "Graylands bed 4", "4B bed 12": one bed on one ward, opened on the ward screen through the
- *     same `?bed=` address the Patients page's "Ward bed" button uses. A bed number the ward does not
+ *     same `?bed=` address the Patients page's "Ward bed" button uses. "bed 4" alone means the desk's
+ *     own ward, or each of them when it holds two (card 27, 26 Dec 2026). A bed number the ward does not
  *     have is not offered. Who is in the bed is left to the ward screen, which owns that layout.
  *
  * Pure functions over the records the caller already holds. No provider calls, no storage.
@@ -31,12 +32,8 @@ const BED_FILLER = new Set(["who", "whos", "is", "in", "on", "at", "the", "of", 
 
 export type BedQuery = { wardText: string; bedNumber: number };
 
-/**
- * "Graylands bed 4", "bed 4 Graylands", "who is in bed 12 on 4B". `undefined` when the query names
- * no bed, or names a bed but no ward: a bare "bed 4" exists on every ward, and listing them all
- * would bury the one that was meant.
- */
-export function parseBedQuery(query: string): BedQuery | undefined {
+/** The bed number a query names, with whatever else was typed; `undefined` when it names no bed. */
+function readBedNumber(query: string): BedQuery | undefined {
   const text = query.trim().toLowerCase();
   const match = /\bbed\s*(?:no\.?|number|#)?\s*(\d{1,3})\b/.exec(text);
   if (!match) return undefined;
@@ -46,8 +43,22 @@ export function parseBedQuery(query: string): BedQuery | undefined {
   const words = rest
     .split(/[^a-z0-9]+/)
     .filter((word) => word.length > 0 && !BED_FILLER.has(word.replace(/['’]/g, "")));
-  if (words.length === 0) return undefined;
   return { wardText: words.join(" "), bedNumber };
+}
+
+/** True when the query asks about one numbered bed, with or without its ward. */
+export function isBedNumberQuery(query: string): boolean {
+  return readBedNumber(query) !== undefined;
+}
+
+/**
+ * "Graylands bed 4", "bed 4 Graylands", "who is in bed 12 on 4B". `undefined` when the query names
+ * no bed, or names a bed but no ward: a bare "bed 4" exists on every ward, and listing them all
+ * would bury the one that was meant.
+ */
+export function parseBedQuery(query: string): BedQuery | undefined {
+  const read = readBedNumber(query);
+  return read && read.wardText !== "" ? read : undefined;
 }
 
 export type BedSearchResult = {
@@ -57,13 +68,21 @@ export type BedSearchResult = {
   href: string;
 };
 
-/** The beds a bed question names: every ward matching all its words that has that bed number. */
-export function searchBeds(query: string, units: readonly Unit[]): BedSearchResult[] {
-  const parsed = parseBedQuery(query);
+/**
+ * The beds a bed question names: every ward matching all its words that has that bed number. With no
+ * ward named, that bed on each of `deskUnitIds` (the desk's own wards), or none without them.
+ */
+export function searchBeds(
+  query: string,
+  units: readonly Unit[],
+  deskUnitIds: readonly string[] = [],
+): BedSearchResult[] {
+  const parsed = readBedNumber(query);
   if (!parsed) return [];
-  const tokens = parsed.wardText.split(" ");
+  const tokens = parsed.wardText === "" ? [] : parsed.wardText.split(" ");
   return units.flatMap((unit) => {
     if (parsed.bedNumber > unit.beds) return [];
+    if (tokens.length === 0 && !deskUnitIds.includes(unit.id)) return [];
     const siteName = siteByCode(unit.siteCode)?.name ?? unit.siteCode;
     const haystack =
       `${unit.name} ${unit.siteCode} ${unit.id} ${siteName} ${unit.cohort} ${wardShortNames(unit).join(" ")}`.toLowerCase();

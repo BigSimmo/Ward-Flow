@@ -35,6 +35,10 @@ export function SearchOptionBody({
             <>
               <span className={styles.umrn}>{item.umrn}</span>
               {item.dateOfBirth ? <span>born {formatDateOfBirth(item.dateOfBirth)}</span> : null}
+              {/* Discreet names hides it: a goes-by name is a name. */}
+              {item.goesBy && patientResultTitle(item, nameFor) === item.title ? (
+                <span>Goes by {item.goesBy}</span>
+              ) : null}
             </>
           ) : item.readyBeds !== undefined && !item.meta ? (
             <span>
