@@ -50,6 +50,7 @@ type WeeklyWaitRow = {
 export type WeeklyBodyProps = {
   isPhone: boolean;
   pilot: PilotFigures;
+  exampleJourneysLeftOut?: boolean;
   /** "24h": the ED access target in whole hours, from Settings. */
   targetText: string;
   edWaits: {
@@ -387,9 +388,10 @@ export function WeeklyBody(props: WeeklyBodyProps) {
               ) : null}
               <span>
                 {longestStep ? "steps finished in the week" : "Steps finished in the week"}
-                {pilot.replayedSampleJourneys ? " ·" : null}
+                {pilot.replayedSampleJourneys || props.exampleJourneysLeftOut ? " ·" : null}
               </span>
               {pilot.replayedSampleJourneys ? <span>includes example journeys replayed through the app</span> : null}
+              {props.exampleJourneysLeftOut ? <span>example journeys not included</span> : null}
             </Foot>
           }
         >

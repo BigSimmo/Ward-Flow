@@ -42,6 +42,7 @@ import {
   type WeeklyReport,
   type ReportWeek,
 } from "./weekly-report";
+import { useStatisticsSamples } from "@/components/ward-management/statistics/statistics-samples";
 import { WeeklyOnePage, occupancyTrend, onePageFigures, type OnePageFact, type TrendWeek } from "./weekly-one-page";
 import { useOwnUnits } from "./use-own-units";
 import { WeeklyDelayHeatmap, preloadWeeklyDelayHeatmap } from "./weekly-delay-heatmap-lazy";
@@ -194,6 +195,7 @@ function executiveReport(report: ExecutiveReportingWeek["report"]): WeeklyViewRe
 function ExecutiveWeeklyReport({ offset, setOffset }: WeekPicker) {
   const data = useExecutiveStatistics();
   const controls = useExecutiveStatisticsControl();
+  const samples = useStatisticsSamples();
   const selected = data?.weeks.find((entry) => entry.week.offset === offset);
   // D-331: the week before, from the same foundation; the oldest offered week has none.
   const before = data?.weeks.find((entry) => entry.week.offset === offset + 1);
@@ -217,6 +219,7 @@ function ExecutiveWeeklyReport({ offset, setOffset }: WeekPicker) {
       togglePause={controls.togglePause}
       scopeLabel={data.network.scope.kind === "statewide" ? "Statewide" : data.network.scope.service}
       pilot={selected.pilot}
+      exampleJourneysLeftOut={samples}
       configuration={data.publicConfiguration ?? null}
       trend={TREND_STEPS.map((step) => {
         const entry = data.weeks.find((candidate) => candidate.week.offset === offset + step);
@@ -437,6 +440,7 @@ function WeeklyReportView({
   report,
   lastWeek,
   pilot,
+  exampleJourneysLeftOut = false,
   dayZero,
   now,
   paused,
@@ -458,6 +462,8 @@ function WeeklyReportView({
   /** D-331: the week before this one, same derivation; absent when none can be shown. */
   lastWeek?: LastWeek;
   pilot: WeeklyPilot;
+  /** R2-40-07: other desks' step times include the replayed example journeys; these do not. */
+  exampleJourneysLeftOut?: boolean;
   dayZero: Date;
   now: Instant;
   paused: boolean;
@@ -780,6 +786,7 @@ function WeeklyReportView({
           <WeeklyBody
             isPhone={isPhone}
             pilot={figures}
+            exampleJourneysLeftOut={exampleJourneysLeftOut}
             targetText={hoursText}
             edWaits={{
               count: report.edWaits.count,

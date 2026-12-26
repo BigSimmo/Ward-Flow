@@ -34,6 +34,7 @@ import { WeeklyReportScreen } from "../src/components/ward-management/reports/we
 import { ExecutiveStatisticsProvider } from "../src/components/ward-management/statistics/executive-statistics-context";
 import { projectExecutiveReportingFoundation } from "../src/components/ward-management/statistics/executive-statistics-projector";
 import type { ExecutiveReportingFoundation } from "../src/components/ward-management/statistics/executive-statistics-contract";
+import { setStatisticsSamples } from "../src/components/ward-management/statistics/statistics-samples";
 import { seedWardFlowState } from "../src/components/ward-management/ward-flow-reducer";
 import { wardPlaceLookup } from "../src/components/ward-management/ward-access-places";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
@@ -95,6 +96,16 @@ describe("Weekly executive aggregate adoption", () => {
     report(structuredClone(base), { clock: 200 });
     expect(screen.getByTestId("ward-weekly-unavailable")).toBeInTheDocument();
     expect(guard.operational).not.toHaveBeenCalled();
+  });
+
+  it("says example journeys are left out while example history is on (R2-40-07)", () => {
+    setStatisticsSamples(true);
+    report();
+    expect(screen.getByText("example journeys not included")).toBeInTheDocument();
+    cleanup();
+    setStatisticsSamples(false);
+    report();
+    expect(screen.queryByText("example journeys not included")).toBeNull();
   });
 
   it("keeps all nine periods, the counted-to boundary and safe ED detail replacement", () => {
