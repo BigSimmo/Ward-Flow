@@ -3,14 +3,21 @@
 import { useId, useState } from "react";
 
 import { Button, buttonClass } from "@/components/wf";
+import {
+  ENDED_ACCEPTANCE_WORDS,
+  EndAcceptanceOffer,
+  useEndAcceptance,
+} from "@/components/ward-management/end-acceptance-offer";
 import { useUndoableStep, type UndoableStepOptions } from "@/components/ward-management/use-undoable-step";
 import {
   CANCEL_TRANSPORT_REASONS,
   RELEASE_PULL_REASONS,
   changeReasonLabels,
+  type ReleasePullReason,
 } from "@/components/ward-management/ward-change-reasons";
 import { useDeskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
 import type { Movement } from "@/components/ward-management/ward-model";
+import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 
 import styles from "./ward-extend-hold.module.css";
@@ -21,6 +28,8 @@ type Which = "release" | "cancel";
  * 154 (friction, Josh 18 Dec 2026): "Release bed" and "Cancel transport" sit beside "Extend pull",
  * not under "Review and corrections". Each opens the same reason chips (one picker, nothing chosen
  * for you), one tap on a reason records it, and the toast keeps its Undo (D-421, `UNDO_RELEASE_STEP`).
+ * FE-10 (Josh, Q30): "No longer coming" also offers a coordinator "Also end this ward's acceptance",
+ * so for that desk that one reason stays pressed and is recorded with its own button.
  * Each shows only while the engine would take it, as `RELEASE_PULL` and `CANCEL_TRANSPORT` check.
  */
 export function ReleaseCancelControls({
@@ -41,6 +50,9 @@ export function ReleaseCancelControls({
   const { acting } = useDeskActingWard(routeRole, movement.acceptedUnitId);
   const { run } = useUndoableStep({ dispatch, rejections, now, routeRole });
   const [open, setOpen] = useState<Which | null>(null);
+  const [held, setHeld] = useState<ReleasePullReason | "">("");
+  useHoldOpenForm(held !== "");
+  const endAcceptance = useEndAcceptance(routeRole, "patient_no_longer_coming");
   const chipsId = useId();
   const whoId = useId();
   const transport = movement.transport;
@@ -54,7 +66,10 @@ export function ReleaseCancelControls({
   if (!releasable && !canCancel) return null;
 
   const toggle = (which: Which, allowed: boolean) => () => {
-    if (allowed) setOpen((current) => (current === which ? null : which));
+    if (!allowed) return;
+    setHeld("");
+    endAcceptance.reset();
+    setOpen((current) => (current === which ? null : which));
   };
   const reasons =
     open === "release"
@@ -63,10 +78,20 @@ export function ReleaseCancelControls({
 
   const choose = (reasonId: string) => {
     const which = open;
+    if (which === "release" && reasonId === "patient_no_longer_coming" && endAcceptance.offered && held === "") {
+      setHeld(reasonId);
+      return;
+    }
+    const ended =
+      which === "release" && reasonId === "patient_no_longer_coming"
+        ? endAcceptance.event(now, movement.id)
+        : undefined;
     setOpen(null);
+    setHeld("");
+    endAcceptance.reset();
     if (which === "release") {
       run(
-        {
+        ended ?? {
           type: "RELEASE_PULL",
           role: routeRole,
           now,
@@ -75,10 +100,10 @@ export function ReleaseCancelControls({
           ...acting,
         },
         {
-          success: "Pulled bed released",
+          success: ended ? ENDED_ACCEPTANCE_WORDS.success : "Pulled bed released",
           who: patientName,
           undo: (at) => ({ type: "UNDO_RELEASE_STEP", role: routeRole, now: at, movementId: movement.id, ...acting }),
-          undone: "Undone: The bed is pulled again",
+          undone: ended ? ENDED_ACCEPTANCE_WORDS.undone : "Undone: The bed is pulled again",
         },
       );
     } else if (which === "cancel") {
@@ -163,12 +188,34 @@ export function ReleaseCancelControls({
               key={reason.id}
               type="button"
               className={buttonClass({ variant: "tint", size: "sm" })}
-              onClick={() => choose(reason.id)}
+              aria-pressed={open === "release" && held !== "" ? held === reason.id : undefined}
+              onClick={() => {
+                if (open === "release" && held === reason.id) {
+                  setHeld("");
+                  endAcceptance.reset();
+                } else choose(reason.id);
+              }}
             >
               {reason.label}
             </button>
           ))}
         </div>
+      ) : null}
+      {open === "release" && held !== "" ? (
+        <>
+          <EndAcceptanceOffer offer={endAcceptance} />
+          <Button
+            variant="pri"
+            size="sm"
+            data-testid="ward-release-bed-confirm"
+            disabledReason={endAcceptance.blocked}
+            onClick={() => {
+              if (endAcceptance.blocked === undefined) choose(held);
+            }}
+          >
+            Release bed for {patientName}
+          </Button>
+        </>
       ) : null}
     </div>
   );

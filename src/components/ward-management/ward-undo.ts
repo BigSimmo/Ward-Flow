@@ -147,6 +147,9 @@ export const UNDO_STEP_ACTIONS = {
     // Mock-up (simplification R1, 26 Nov 2026): a diverted move's bed release comes back from Undo
     // too, so every "Release pulled bed" has the same safety model.
     "RELEASE_DIVERTED_BED",
+    // FE-10 (Josh, Q30): a pulled bed given back with the acceptance ended is this one event, so one
+    // Undo puts the bed and the acceptance back together.
+    "WITHDRAW_ACCEPTANCE",
     "CANCEL_TRANSPORT",
     "WITHDRAW_WARD_REQUEST",
     "CANCEL_PLANNED_ADMISSION",
@@ -163,9 +166,6 @@ export type UndoStepType = keyof typeof UNDO_STEP_ACTIONS;
 export type UndoableStepAction = (typeof UNDO_STEP_ACTIONS)[UndoStepType][number];
 export const UNDO_STEP_TYPES = Object.keys(UNDO_STEP_ACTIONS) as UndoStepType[];
 
-/** The undo event that takes back `action`, or undefined when the action has no undo. */
-export function undoStepTypeFor(action: string): UndoStepType | undefined {
-  return UNDO_STEP_TYPES.find((type) => (UNDO_STEP_ACTIONS[type] as readonly string[]).includes(action));
 /** What each step undo says when there is nothing of its kind on the subject to take back. */
 export const UNDO_STEP_NOTHING: Record<UndoStepType, string> = {
   UNDO_REFER_TO_UNITS: "There is no referral to wards on this patient to undo",
@@ -189,6 +189,9 @@ export const UNDO_STEP_NOTHING: Record<UndoStepType, string> = {
   UNDO_PATIENT_RECORD: "There is no order or archive on this record to undo",
 };
 
+/** The undo event that takes back `action`, or undefined when the action has no undo. */
+export function undoStepTypeFor(action: string): UndoStepType | undefined {
+  return UNDO_STEP_TYPES.find((type) => (UNDO_STEP_ACTIONS[type] as readonly string[]).includes(action));
 }
 
 const BED_STEP_TYPES: ReadonlySet<string> = new Set(["SET_BED_CLOSED", "END_LEAVE_BED", "UNDO_BED_STEP"]);

@@ -186,6 +186,7 @@ export const UNDONE_STEP_LABELS: Partial<Record<string, string>> = {
   PATIENT_COLLECTED: "Patient collected",
   PATIENT_ARRIVED: "Patient arrived",
   CONFIRM_BED_RELEASE: "Discharge sign-off",
+  WITHDRAW_ACCEPTANCE: "Withdraw acceptance",
 };
 export const reviewLabels = { reviewed: "Reviewed", "follow-up-required": "Follow-up required" } as const;
 export const display = (value: string | number | boolean | null | undefined) =>

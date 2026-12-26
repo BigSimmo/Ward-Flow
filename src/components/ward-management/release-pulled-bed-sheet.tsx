@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 
+import {
+  ENDED_ACCEPTANCE_WORDS,
+  EndAcceptanceOffer,
+  useEndAcceptance,
+} from "@/components/ward-management/end-acceptance-offer";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import {
   RELEASE_PULL_REASONS,
@@ -74,17 +79,22 @@ export function ReleasePulledBedSheet({
   const now = useWardFlowClock();
   const [reason, setReason] = useState<ReleasePullReason | "">("");
   const { run } = useUndoableStep({ dispatch, rejections, now, routeRole: role });
+  const endAcceptance = useEndAcceptance(role, target?.kind === "pull" ? reason : "");
   if (!target) return null;
   const { movementId, kind, displayName, umrn, context } = target;
   const acting = role === "ward" && actingUnitId ? { actingUnitId } : {};
   const close = () => {
     setReason("");
+    endAcceptance.reset();
     onClose();
   };
-  const disabledReason = blockedReason ?? (kind === "pull" && reason === "" ? "Choose a reason first" : undefined);
+  const disabledReason =
+    blockedReason ?? (kind === "pull" && reason === "" ? "Choose a reason first" : endAcceptance.blocked);
   const release = (): WardFlowEvent | undefined => {
     if (kind === "pull") {
       if (reason === "") return undefined;
+      const ended = endAcceptance.event(now, movementId);
+      if (ended) return ended;
       return { type: "RELEASE_PULL", role, now, movementId, reason, ...acting };
     }
     if (kind === "held") return { type: "RELEASE_HELD_BED", role, now, movementId, ...acting };
@@ -102,7 +112,13 @@ export function ReleasePulledBedSheet({
         </p>
         {kind === "pull" ? (
           <Field label="Reason for release" id={`${testId}-${movementId}`}>
-            <Select value={reason} onChange={(event) => setReason(event.target.value as ReleasePullReason | "")}>
+            <Select
+              value={reason}
+              onChange={(event) => {
+                setReason(event.target.value as ReleasePullReason | "");
+                endAcceptance.reset();
+              }}
+            >
               <option value="">Choose a reason</option>
               {RELEASE_PULL_REASONS.map((option) => (
                 <option key={option} value={option}>
@@ -114,6 +130,7 @@ export function ReleasePulledBedSheet({
         ) : (
           <p data-testid={`${testId}-reason`}>Reason: {RECORDED_REASON[kind]}</p>
         )}
+        <EndAcceptanceOffer offer={endAcceptance} />
         <div className={styles.action}>
           <Button
             variant="pri"
@@ -126,11 +143,13 @@ export function ReleasePulledBedSheet({
                 success:
                   kind === "diverted"
                     ? `Bed released for ${displayName}. The diverted journey is closed.`
-                    : `Bed released for ${displayName}.`,
+                    : endAcceptance.ending
+                      ? `${ENDED_ACCEPTANCE_WORDS.success} for ${displayName}.`
+                      : `Bed released for ${displayName}.`,
                 // Tier 1 item 6 (Josh, 4 Nov 2026): the release and the ward's notice come back from Undo.
                 // D-192 item 3: `run` titles the toast "... · Undo until HH:MM" for every kind, diverted too.
                 undo: (at) => ({ type: "UNDO_RELEASE_STEP", role, now: at, movementId, ...acting }),
-                undone: UNDONE[kind],
+                undone: endAcceptance.ending ? ENDED_ACCEPTANCE_WORDS.undone : UNDONE[kind],
               });
               close();
             }}
