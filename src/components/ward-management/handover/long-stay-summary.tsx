@@ -1,6 +1,7 @@
 "use client";
 
-import { HoldUpChaseText } from "@/components/ward-management/ward-hold-up-chase-text";
+import { delayChaseText, holdUpChaseOf } from "@/components/ward-management/ward-delayed-discharge";
+import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useId } from "react";
 import { Badge, Button, Card, CardHead } from "@/components/wf";
 import {
@@ -39,6 +40,7 @@ export function LongStaySummary({
   onEscalate?: (admission: Admission, to: StayEscalationTarget, who?: string) => void;
 }) {
   const baseId = useId();
+  const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero ?? null;
   const summaries = longStaySummaries(admissions, now, bedReleases);
   if (summaries.length === 0) return null;
   const byId = new Map(admissions.map((admission) => [admission.id, admission]));
@@ -64,6 +66,8 @@ export function LongStaySummary({
           const admission = byId.get(summary.flag.admissionId);
           if (!admission) return null;
           const { flag } = summary;
+          const chase = holdUpChaseOf(admission, now);
+          const chaseText = chase ? delayChaseText(chase, dayZero) : null;
           return (
             <li key={flag.admissionId} className={styles.row} data-testid={`ward-long-stay-${flag.admissionId}`}>
               <div className={styles.top}>
@@ -81,7 +85,7 @@ export function LongStaySummary({
               <p className={styles.detail}>{strandedPromptText(flag) || "Past the expected discharge date"}</p>
               <p className={styles.detail}>
                 Barrier: {flag.barrier ?? "Not recorded"}. Hold: {summary.blockReason ?? "Not recorded"}.{" "}
-                <HoldUpChaseText admissionId={admission.id} />
+                {chaseText ? `${chaseText}.` : null}
               </p>
               <p className={styles.detail}>
                 {summary.escalationAt === undefined
