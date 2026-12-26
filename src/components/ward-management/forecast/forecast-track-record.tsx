@@ -72,6 +72,29 @@ export function dischargeDatesHeldByWard(units: readonly Unit[], admissions: Adm
     .map((row) => ({ name: row.unit.name, ...row.outcome, share: row.outcome.met / row.outcome.consideredCount }));
 }
 
+/** R2-42-03: what counts as kept, how many of the counted dates moved, and any that cannot be judged. */
+export function dischargeDateMovesText(units: readonly Unit[], admissions: Admission[], now: Instant): string {
+  let late = 0;
+  let before = 0;
+  let unknown = 0;
+  for (const unit of units) {
+    const outcome = wardStatistics(unit.id, admissions, now).dischargeDateOutcomes;
+    late += outcome.movedLate;
+    before += outcome.movedBefore;
+    unknown += outcome.moveTimeUnknown;
+  }
+  const dates = (count: number) => `${count} ${count === 1 ? "date" : "dates"}`;
+  return [
+    "A date counts as kept only if the person left by it and it was never moved on or after its own day.",
+    `${dates(late)} moved on or after the day (not kept), ${before} moved before it.`,
+    unknown === 0
+      ? ""
+      : `${dates(unknown)} not counted: ${unknown === 1 ? "it was" : "they were"} moved, but when is not recorded.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 /**
  * The two tiles of Statistics' Also recorded strip (redesign approved 1 Nov 2026, Q135): Forecast
  * track record and ED referrals by hour. Each tile leads with its figure; the record behind it
@@ -106,6 +129,7 @@ export function ForecastTrackRecordTiles({
     `${patientOf(admission).displayName}, ${wardLabel(admission.unitId, units.find((unit) => unit.id === admission.unitId)?.name)}`;
   const missSummary = useMemo(() => missReasonSummary(record.days, reasonEntries), [record.days, reasonEntries]);
   const held = useMemo(() => dischargeDatesHeldByWard(units, admissions, now), [units, admissions, now]);
+  const movesText = useMemo(() => dischargeDateMovesText(units, admissions, now), [units, admissions, now]);
   const hours = useMemo(
     () => referralsByHour(movements.filter(isEdOriginJourney).map((movement) => movement.openedAt)),
     [movements],
@@ -216,7 +240,7 @@ export function ForecastTrackRecordTiles({
 
           <h3 className={styles.groupHead}>Discharge dates that were met, by ward</h3>
           {held.length === 0 ? (
-            <p className={styles.caption}>No ward has a discharge with a recorded planned date yet.</p>
+            <p className={styles.caption}>No ward has a discharge whose planned date can be judged yet.</p>
           ) : (
             <ul className={styles.bars} data-testid="ward-statistics-forecast-held">
               {held.map((row) => (
@@ -235,7 +259,9 @@ export function ForecastTrackRecordTiles({
               ))}
             </ul>
           )}
-          <p className={styles.caption}>A date that moved before the day still counts if it held.</p>
+          <p className={styles.caption} data-testid="ward-statistics-forecast-moves">
+            {movesText}
+          </p>
         </div>
       </Tile>
       <Tile

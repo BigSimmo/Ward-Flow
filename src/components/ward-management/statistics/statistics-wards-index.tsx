@@ -769,6 +769,8 @@ type WardMeasures = Omit<PublicWard["statistics"], CountStatistics> & {
     missed: StatisticsCount;
     moved: StatisticsCount;
     consideredCount: StatisticsCount;
+    /** R2-42-03: left by the date, but when it moved is not recorded. Operational desks only. */
+    moveTimeUnknown?: number;
   };
 };
 export type ReadyView = {
