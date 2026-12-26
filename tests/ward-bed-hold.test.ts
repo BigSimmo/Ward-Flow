@@ -126,7 +126,9 @@ describe("Handover (A4-3, A4-4)", () => {
     const oldest = waiting(NOW + 200, NOW - 500);
     const older = waiting(NOW + 150, NOW - 400);
     const soon = waiting(NOW + 15, NOW - 100);
-    const due = groupRows([older, soon, oldest], "meet", "wait", NOW, NOW + 300).find((group) => group.id === "due");
+    const due = groupRows([older, soon, oldest], "meet", "wait", { now: NOW, cutoff: NOW + 300 }).find(
+      (group) => group.id === "due",
+    );
     expect(due?.rows).toEqual([soon, oldest, older]);
   });
 });

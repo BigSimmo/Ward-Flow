@@ -447,10 +447,7 @@ export function HandoverPage() {
     },
     [pill, chips, now, cutoff, newSince, access.role],
   );
-  const groups = useMemo(
-    () => groupRows(rows, grouping, sort, now, cutoff, thresholds),
-    [rows, grouping, sort, now, cutoff, thresholds],
-  );
+  const groups = useMemo(() => groupRows(rows, grouping, sort, ctx), [rows, grouping, sort, ctx]);
   const visibleOrder = useMemo(
     () => groups.filter((group) => !collapsed.has(group.id)).flatMap((group) => group.rows),
     [groups, collapsed],

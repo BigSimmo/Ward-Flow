@@ -822,9 +822,7 @@ export function groupRows(
   rows: HandoverRow[],
   grouping: HandoverGrouping,
   sort: HandoverSort,
-  now: Instant,
-  cutoff: Instant,
-  thresholds?: DueSoonThresholds,
+  { now, cutoff, thresholds }: { now: Instant; cutoff: Instant; thresholds?: DueSoonThresholds },
 ): RowGroup[] {
   if (grouping === "none") return [{ id: "all", title: "All open", why: "", rows: sortRows(rows, sort) }];
   if (grouping === "meet") {
