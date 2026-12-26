@@ -215,7 +215,7 @@ function PhoneRow({
   /** Notes items 5 and 6: the title leads the one plain place line instead of a tag of its own. */
   inlineTitle?: boolean;
   age: string | undefined;
-  /** FS-8 (home-390 mock): the words after the age ("overdue", "since 10:37", "Time not recorded"). */
+  /** FS-8 (home-390 mock): the words after the age ("overdue", "since 10:37", "No time recorded, listed last"). */
   ageNote?: string;
   /** A line of its own for a passed legal form's typed time, too long for the age column. */
   note?: string;

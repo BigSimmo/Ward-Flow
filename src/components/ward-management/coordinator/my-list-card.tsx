@@ -20,6 +20,7 @@ import {
   extractOverdue,
   legalTypedEnd,
   minutesText,
+  NO_TIME_LISTED_LAST,
   shownAgeFrom,
 } from "@/components/ward-management/alerts/alerts-model";
 import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
@@ -48,7 +49,7 @@ import {
 import { AcceptedPullGroup } from "@/components/ward-management/accepted-pull-group";
 import type { useAcceptedPull } from "./accepted-pull-rows";
 import { LinkedAlertItem } from "@/components/ward-management/ward-alert-linked-group";
-import { groupLinkedAlerts } from "@/components/ward-management/ward-alert-linked-groups";
+import { groupLinkedAlerts, type LinkedQueueItem } from "@/components/ward-management/ward-alert-linked-groups";
 import { groupSameKind, KindGroup } from "@/components/ward-management/ward-alerts-queue-groups";
 import { HomeRow, PhoneRow } from "./home-rows";
 import styles from "./home-list.module.css";
@@ -140,7 +141,7 @@ function alertWhere({ subject }: QueueEntry): string {
 
 /**
  * The time beside an alert row: the age ("10m"), then only what the words add ("overdue", "since
- * 10:37", "Time not recorded"). A passed legal form shows its typed time, never an age since it.
+ * 10:37", "No time recorded, listed last"). A passed legal form shows its typed time, never an age since it.
  */
 function alertAge(
   entry: QueueEntry,
@@ -156,7 +157,7 @@ function alertAge(
     legalEnded !== undefined
       ? typedTimeLine(legalEnded, now, dayZero)
       : entry.raised === undefined
-        ? "Time not recorded"
+        ? NO_TIME_LISTED_LAST
         : overdue
           ? overdue.startsWith(`${age} `)
             ? overdue.slice(age!.length + 1)
@@ -221,9 +222,11 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
   const { subject } = entry;
   const legalEnded = legalTypedEnd(entry.item);
   const flagLine = useFlagLine(entry.item.movementId || undefined);
-  // FS-8 (home-390 mock): the age keeps its words ("10m overdue", "5m since 10:37", "Time not
-  // recorded"), as on the desk. A passed legal form's typed time still takes a line of its own.
-  const { age, ageNote } = legalEnded === undefined ? alertAge(entry, now, dayZero) : { age: undefined, ageNote: "" };
+  // FS-8 (home-390 mock): the age keeps its words ("10m overdue", "5m since 10:37"), as on the desk.
+  // A passed legal form's typed time, and the words for no recorded time, take a line of their own.
+  const noTime = legalEnded === undefined && entry.raised === undefined;
+  const { age, ageNote } =
+    legalEnded === undefined && !noTime ? alertAge(entry, now, dayZero) : { age: undefined, ageNote: "" };
   return (
     <PhoneRow
       data={{ "data-alert-id": entry.item.id, "data-movement-id": entry.item.movementId || undefined }}
@@ -239,7 +242,11 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
       age={age}
       ageNote={ageNote || undefined}
       note={
-        [legalEnded !== undefined ? typedTimeLine(legalEnded, now, dayZero) : undefined, flagLine]
+        [
+          legalEnded !== undefined ? typedTimeLine(legalEnded, now, dayZero) : undefined,
+          noTime ? NO_TIME_LISTED_LAST : undefined,
+          flagLine,
+        ]
           .filter(Boolean)
           .join(" · ") || undefined
       }
@@ -341,28 +348,32 @@ export function MyListCard({
   const alertRows = (list: QueueEntry[]) => {
     const listClassName = phone ? alertStyles.phoneRows : styles.hrows;
     const items = groupLinkedAlerts([list, ...(list === act ? alsoOnRecord : [])]).sections[0] ?? [];
+    const renderMember = (queued: LinkedQueueItem<QueueEntry>) =>
+      queued.kind === "single" ? (
+        renderAlert(queued.entry)
+      ) : (
+        <LinkedAlertItem
+          key={queued.key}
+          item={queued}
+          sectionLabels={["Act now", "Waiting", "Targets running"]}
+          listClassName={listClassName}
+          renderEntry={renderAlert}
+          onOpen={handlers.onSelect}
+        />
+      );
     return (
       <ul className={listClassName}>
-        {groupSameKind(items).map((queued) =>
-          queued.kind === "single" ? (
-            renderAlert(queued.entry)
-          ) : queued.kind === "kind" ? (
+        {groupSameKind(items, { foldLinked: true }).map((queued) =>
+          queued.kind === "kind" ? (
             <KindGroup
               key={queued.key}
               group={queued}
               now={now}
               listClassName={listClassName}
-              renderEntry={renderAlert}
+              renderEntry={(entry) => renderMember(queued.members[queued.entries.indexOf(entry)]!)}
             />
           ) : (
-            <LinkedAlertItem
-              key={queued.key}
-              item={queued}
-              sectionLabels={["Act now", "Waiting", "Targets running"]}
-              listClassName={listClassName}
-              renderEntry={renderAlert}
-              onOpen={handlers.onSelect}
-            />
+            renderMember(queued)
           ),
         )}
       </ul>

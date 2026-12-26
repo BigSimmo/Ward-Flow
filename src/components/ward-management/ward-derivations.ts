@@ -1194,11 +1194,10 @@ export function handoverSnapshot(movements: Movement[], units: Unit[], now: Inst
  *
  * `stage` and `edId` are exact-value filters (a coordinator picking a stage or a department wants
  * that stage or that department, not a substring of it); `text` is the only substring match, and
- * it is checked against five real fields: the movement id, `originEdId`, the resolved destination
- * unit's `id` and `name` (via `destinationUnit`, so this reads the same "actual destination" every
- * other screen does — never a mere shortlist candidate), the stage's own display label (via
- * `stageCopy`, so a coordinator can type what the results table actually shows, e.g. "Bed pulled",
- * rather than the raw enum `pulled`), and `owner`. An empty (or whitespace-only) `text` matches
+ * it is checked against four real fields: the movement id, `originEdId`, the stage's own display
+ * label (via `stageCopy`, so a coordinator can type what the results table actually shows, e.g.
+ * "Bed pulled", rather than the raw enum `pulled`), and `owner`. Never the destination ward: D-23
+ * rules that typing a ward's name must not list who is going there (RR-17). An empty (or whitespace-only) `text` matches
  * every open movement, so the stage/department selects can filter alone with no text typed.
  *
  * ABSOLUTE RULE, enforced first and unconditionally: `isOpen` is applied before anything else.
@@ -1217,7 +1216,8 @@ export type MovementSearchQuery = {
   patientDisplayNames?: Readonly<Record<string, string>>;
 };
 
-export function searchMovements(movements: Movement[], units: Unit[], query: MovementSearchQuery): Movement[] {
+// D-23: the destination ward is never matched, so `units` is accepted from callers and unused.
+export function searchMovements(movements: Movement[], _units: Unit[], query: MovementSearchQuery): Movement[] {
   const needle = query.text.trim();
 
   return movements
@@ -1226,13 +1226,10 @@ export function searchMovements(movements: Movement[], units: Unit[], query: Mov
     .filter((movement) => query.edId === undefined || movement.originEdId === query.edId)
     .filter((movement) => {
       if (needle === "") return true;
-      const destination = destinationUnit(movement, units);
       const patientName = query.patientDisplayNames?.[movement.id];
       const haystack = [
         movement.id,
         movement.originEdId,
-        destination?.id,
-        destination?.name,
         stageCopy[movement.stage].label,
         movement.owner,
         patientName,

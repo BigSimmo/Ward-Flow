@@ -512,13 +512,14 @@ const unit = z
   );
 
 const turnaroundPriority = z.strictObject({ unitId: id, flaggedAt: finite, source: z.enum(["cld", "departure"]) });
+const meetingActionKind = z.enum(
+  BED_MEETING_ACTION_KINDS.map((entry) => entry.id) as [BedMeetingActionKind, ...BedMeetingActionKind[]],
+);
 // Smart features idea 5: a bed meeting action is chosen from fixed lists, never typed text.
 // A ward owner always names its ward, and a done action records both when and by whom.
 const meetingAction = z
   .strictObject({
-    kind: z.enum(
-      BED_MEETING_ACTION_KINDS.map((entry) => entry.id) as [BedMeetingActionKind, ...BedMeetingActionKind[]],
-    ),
+    kind: meetingActionKind,
     owner: z.enum(BED_MEETING_ACTION_OWNERS),
     ownerUnitId: z.optional(text),
     dueAt: finite,
@@ -1196,6 +1197,14 @@ const storedState = z.looseObject({
         shiftAt: finite,
         unsignedUnitIds: strings,
         unansweredBedCallIds: strings,
+        // FE-69: absent on a sign-off recorded before the open checks were kept.
+        openItems: z.optional(
+          z.strictObject({
+            unconfirmedBedUnitIds: strings,
+            unreviewedBlockers: z.array(z.strictObject({ admissionId: id, unitId: id })),
+            meetingActions: z.array(z.strictObject({ kind: meetingActionKind, ownerUnitId: z.optional(id) })),
+          }),
+        ),
       }),
     ),
   ),
