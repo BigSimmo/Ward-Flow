@@ -131,7 +131,7 @@
   cursor: pointer;
 }
 
-.counts[data-hero]:disabled {
+div.counts[data-hero] {
   cursor: default;
 }
 

@@ -5,7 +5,11 @@ import Link from "next/link";
 import { useWardAccessSnapshot } from "@/components/ward-management/shell/ward-access-store";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
 import { useHeldCovers } from "@/components/ward-management/shell/ward-held-covers";
-import { openBedReleases, releaseBand } from "@/components/ward-management/ward-bed-availability";
+import {
+  isHeldUpDueByTomorrow,
+  openBedReleases,
+  releaseBand,
+} from "@/components/ward-management/ward-bed-availability";
 import { dayOf, formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { buttonClass } from "@/components/wf";
@@ -77,7 +81,7 @@ function HeldWard({ unitId, lead }: { unitId: string; lead: string }) {
     intakes: incoming,
     departures: openBedReleases(bedReleases, unitId)
       .filter((release) => releaseBand(release, now) !== "beyond-today")
-      .filter((release) => release.state === "expected" || release.blocker !== null)
+      .filter((release) => release.state === "expected" || isHeldUpDueByTomorrow(release, now))
       .map((release) => ({ badge: release.blocker ? "Blocked" : "Ready" })),
     rollupOverdue: false,
     rollupConfirmed: Boolean(confirmed && dayOf(confirmed.confirmedAt) === dayOf(now)),

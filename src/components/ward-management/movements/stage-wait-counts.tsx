@@ -61,12 +61,30 @@ export function StageWaitCounts({
   const stage = stageGroupLabel(stageId);
   if (onHero) {
     const everyone = waits.cells.flat();
+    const row = (
+      <>
+        <SrOnly>{`${stage}, by waiting time: `}</SrOnly>
+        {waits.cells.map((people, band) => (
+          <span key={WAIT_BANDS[band]} className={styles.count} data-empty={people.length === 0 ? "" : undefined}>
+            <i data-band={band} aria-hidden="true" />
+            <SrOnly>{`${WAIT_BANDS[band].toLowerCase()}, `}</SrOnly>
+            {people.length}
+          </span>
+        ))}
+      </>
+    );
+    // Nobody to open: the zeros are words, not a button.
+    if (everyone.length === 0)
+      return (
+        <div className={cx(styles.counts, className)} data-hero="">
+          {row}
+        </div>
+      );
     return (
       <button
         type="button"
         className={cx(styles.counts, className)}
         data-hero=""
-        disabled={everyone.length === 0}
         aria-haspopup="dialog"
         onClick={() =>
           onShowPeople({
@@ -76,14 +94,7 @@ export function StageWaitCounts({
           })
         }
       >
-        <SrOnly>{`${stage}, by waiting time: `}</SrOnly>
-        {waits.cells.map((people, band) => (
-          <span key={WAIT_BANDS[band]} className={styles.count} data-empty={people.length === 0 ? "" : undefined}>
-            <i data-band={band} aria-hidden="true" />
-            <SrOnly>{`${WAIT_BANDS[band].toLowerCase()}, `}</SrOnly>
-            {people.length}
-          </span>
-        ))}
+        {row}
       </button>
     );
   }

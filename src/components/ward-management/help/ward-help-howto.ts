@@ -1152,6 +1152,8 @@ const STOP = new Set(
 /** Lower case with a few endings off, so "pulled", "pulls" and "pull", or "times" and "time", meet. */
 function bareStem(word: string): string {
   let w = word.toLowerCase().replace(/[^a-z0-9]/g, "");
+  // Leaving is going home; leave is a patient away with their bed kept.
+  if (w === "leaving") return w;
   if (w.length > 4 && w.endsWith("ing")) w = w.slice(0, -3);
   else if (w.length > 3 && w.endsWith("ed")) w = w.slice(0, -2);
   else if (w.length > 3 && /(ch|sh|x|ss)es$/.test(w)) w = w.slice(0, -2);

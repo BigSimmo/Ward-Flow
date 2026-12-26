@@ -69,7 +69,7 @@ import {
 import { WardBedKey } from "./ward-bed-key";
 import { bedRowNote, bedStateWord } from "./ward-bed-row-words";
 import { WardMakeReadyList } from "./ward-make-ready-list";
-import { WardDeskChecks } from "./ward-desk-checks";
+import { WardDeskChecks, WardPhoneChecks } from "./ward-desk-checks";
 import { makeReadyListProps } from "./ward-make-ready-model";
 import { useMakeReadyFilter } from "./ward-make-ready-print";
 import {
@@ -1711,17 +1711,7 @@ export function WardHomeTab({
         {phoneSheets && !bedArea && !walkingOnPhone ? renderFlowCard() : null}
         {phoneBoardHint !== null && boardWaitingCount === 0 ? phoneBoardHint : null}
         {phoneSheets && !bedArea && !walkingOnPhone ? (
-          <details className={styles.phoneFigures} data-testid="ward-phone-figures">
-            <summary>
-              {/* Audit 11 Oct 2026: the bed counts here repeated the hero and the group headings, so
-                  the fold keeps only the ward's details and what is not checked. */}
-              <span className={styles.phoneFiguresTitle}>Checks and ward details</span>
-              {phoneFiguresSummary ? <span className={styles.phoneFiguresLine}>{phoneFiguresSummary}</span> : null}
-            </summary>
-            <div className={styles.phoneFiguresBody}>
-              {phoneHeroFoot ? <div className={styles.phoneFiguresFoot}>{phoneHeroFoot}</div> : null}
-            </div>
-          </details>
+          <WardPhoneChecks line={phoneFiguresSummary} foot={phoneHeroFoot} />
         ) : null}
 
         {phoneSheets ? null : <div className={styles.flowWrap}>{renderFlowCard()}</div>}

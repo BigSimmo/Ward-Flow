@@ -66,7 +66,7 @@ describe("R2-42-01: each bed type is scored on its own", () => {
       reading(3, [0, 0, 0, 0], [0, 0, 0, 0]),
     ]);
     expect(trackRecordMissText(mixed)).toBe(
-      "Average miss 0.3 beds for each bed type. Too few days scored to say if it usually expects too many or too few. 1 day not scored by bed type: those figures were not saved.",
+      "Average miss 0.3 beds for each bed type. Too few days scored to say if it usually expects too many or too few. 1 day not scored by bed type: no figures saved for it.",
     );
   });
 

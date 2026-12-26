@@ -228,7 +228,7 @@ function WardOfflineNotice() {
       style={fullscreenElement ? FULLSCREEN_PLACEMENT : undefined}
     >
       {/* Audit four #84 (28 Nov 2026): short sentences; D-339 item 6: the pack's taken and printed times. */}
-      {serverAway ? "BedChart cannot be reached. " : `You're offline. ${lines.status} `}
+      {serverAway ? "BedChart cannot be reached. Keep this page open. " : `You're offline. ${lines.status} `}
       <span className={styles.bannerPack} data-testid="ward-offline-banner-pack">
         {lines.pack}
       </span>

@@ -67,13 +67,13 @@ describe("C06: Help and the tour use today's names", () => {
     expect(DESK_GUIDES.coordinator.startsAt).not.toContain("Waiting on others");
   });
 
-  it("the coordinator's phone tab bar step names the dock as it is: Home, Capacity, Alerts and Tools", () => {
+  it("the coordinator's phone tab bar step names the dock as it is: Home, Waiting, Alerts and Menu (D-436)", () => {
     const dock = tourSteps("coordinator", "phone", FACTS).find((step) => step.title === "The tab bar");
-    expect(dock?.body).toBe("Home, Capacity, Alerts and Tools. Referrals, with 7 awaiting a decision, is in the menu.");
+    expect(dock?.body).toBe("Home, Waiting, Alerts and Menu. Referrals, with 7 awaiting a decision, is in the menu.");
     const unknown = tourSteps("coordinator", "phone", { ...FACTS, referralsWaiting: undefined }).find(
       (step) => step.title === "The tab bar",
     );
-    expect(unknown?.body).toBe("Home, Capacity, Alerts and Tools. Referrals is in the menu.");
+    expect(unknown?.body).toBe("Home, Waiting, Alerts and Menu. Referrals is in the menu.");
   });
 });
 

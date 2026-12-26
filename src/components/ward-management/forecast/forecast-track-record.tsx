@@ -50,8 +50,7 @@ export function trackRecordMissText(record: TrackRecord): string {
     none: `No clear lean: too many beds expected on ${lean.high} of ${daysText(scoredDays)}, too few on ${lean.low}.`,
     "too-few-days": "Too few days scored to say if it usually expects too many or too few.",
   }[lean.kind];
-  const unscoredText =
-    unscored === 0 ? "" : ` ${daysText(unscored)} not scored by bed type: those figures were not saved.`;
+  const unscoredText = unscored === 0 ? "" : ` ${daysText(unscored)} not scored by bed type: no figures saved for it.`;
   return `Average miss ${beds(averageMiss)} for each bed type. ${leanText}${unscoredText}`;
 }
 
