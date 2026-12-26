@@ -567,6 +567,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   SET_DISCHARGE_BARRIER: ["ward", "coordinator"],
   // Item 5 (Josh, 9 Nov 2026): the same roles that record a discharge hold-up.
   SET_CLINICALLY_READY: ["ward", "coordinator"],
+  // FR-18 (D-708): the same roles that record and clear the hold-up itself.
+  SET_HOLD_UP_CHASE: ["ward", "bed_manager", "coordinator"],
   SET_DISCHARGE_CRITERIA: ["ward", "coordinator"],
   RECORD_ED_MEDICAL_DETERIORATION: ["ed", "coordinator"],
   RECORD_MOVEMENT_MEDICAL_CLEARANCE: ["ed", "coordinator"],

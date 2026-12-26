@@ -11,7 +11,6 @@ import {
   withAdmissionDischargeDecision,
   findAdmission,
   replaceAdmission,
-  withStayBlocker,
   findLeaveBed,
   findReferral,
   replaceReferral,
@@ -1746,6 +1745,7 @@ export function reduceClinicalEvent(
     case "SET_STEP_DOWN_CANDIDATE":
     case "SET_DISCHARGE_BARRIER":
     case "SET_CLINICALLY_READY":
+    case "SET_HOLD_UP_CHASE":
     case "SET_DISCHARGE_CRITERIA":
     case "UPLOAD_PATIENT_FORM":
     case "EVALUATE_LEAVE_BED_WARNINGS":
@@ -2545,7 +2545,6 @@ const BED_EVENT_HELPERS = {
   replaceBedRelease,
   replaceUnit,
   withAdmissionDischargeDecision,
-  withStayBlocker,
 };
 export type BedEventHelpers = typeof BED_EVENT_HELPERS;
 

@@ -37,7 +37,7 @@ import {
   type OverrideReason,
   type ReleasePullReason,
 } from "@/components/ward-management/ward-change-reasons";
-import { dayOf, formatInstant, formatInstantWithDay, minuteOfDay } from "@/components/ward-management/ward-clock";
+import { formatInstant, formatInstantWithDay, minuteOfDay } from "@/components/ward-management/ward-clock";
 import { ageText } from "@/components/ward-management/ward-confirmation-age";
 import { CLINICAL_VALUES, isBedCountStale } from "@/components/ward-management/ward-clinical-values";
 import { deriveAfternoonDischarges, overridesAgainstUnit } from "@/components/ward-management/ward-derivations";

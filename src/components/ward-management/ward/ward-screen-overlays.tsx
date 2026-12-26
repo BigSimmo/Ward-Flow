@@ -298,6 +298,17 @@ export function WardScreenBedDrawer({
                   }
                 : undefined
             }
+            onSetHoldUpChase={
+              !pathname || routeRole === "ward" || routeRole === "bed_manager" || routeRole === "coordinator"
+                ? (admissionId, owner, chaseBy) => {
+                    const raiseChase = !pathname || routeRole === "ward" ? raise : raiseAsRouteRole;
+                    runBedRecorded(
+                      () => raiseChase("SET_HOLD_UP_CHASE", { admissionId, actingUnitId: unitId, owner, chaseBy }),
+                      holdUpStep(admissionId, "Who chases the hold-up saved", "Who chases the hold-up put back"),
+                    );
+                  }
+                : undefined
+            }
             onSetObservation={
               !pathname || routeRole === "ward" || routeRole === "coordinator"
                 ? (admissionId, observation, expected, who) => {

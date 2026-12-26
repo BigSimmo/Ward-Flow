@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldUpChaseText } from "@/components/ward-management/ward-hold-up-chase-text";
 import { DischargeGoalNote } from "./discharge-goal-note";
 import { holdLiveRowPress } from "../ward-live-row-press";
 import { WardPeekButton } from "@/components/ward-management/board/ward-peek";
@@ -1346,6 +1347,10 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                               first.toUpperCase(),
                                             )}
                                           </span>
+                                          <HoldUpChaseText
+                                            admissionId={release.admissionId}
+                                            className={pageStyles.personMeta}
+                                          />
                                           <span className={pageStyles.personMeta}>
                                             {release.waitingOn ? (
                                               <>
@@ -1449,6 +1454,10 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                             {/* Q238: a hidden comma in place of the old "· " prefix. */}
                                             <SrOnly>, </SrOnly>
                                             <span className={pageStyles.blocker}>{release.blocker}</span>
+                                            <HoldUpChaseText
+                                              admissionId={release.admissionId}
+                                              className={pageStyles.secondary}
+                                            />
                                           </>
                                         )}
                                         {release.waitingOn && (

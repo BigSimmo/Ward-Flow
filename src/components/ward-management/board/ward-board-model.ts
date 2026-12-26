@@ -15,7 +15,12 @@ import {
   type DischargeBarrier,
 } from "@/components/ward-management/ward-admissions";
 import { tentativeDiagnosisPhrase, type TentativeDiagnosisBlock } from "@/components/ward-management/ward-diagnosis";
-import { clinicallyReadyOf, type ClinicallyReadyLine } from "@/components/ward-management/ward-delayed-discharge";
+import {
+  clinicallyReadyOf,
+  holdUpChaseOf,
+  type ClinicallyReadyLine,
+  type HoldUpChase,
+} from "@/components/ward-management/ward-delayed-discharge";
 import { releaseBand, type ReleaseBand } from "@/components/ward-management/ward-bed-availability";
 import { formatInstantWithDay, minuteOfDay, type Instant } from "@/components/ward-management/ward-clock";
 import { bedStates, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
@@ -333,6 +338,8 @@ export type Occupant = {
   dischargeBarrier: DischargeBarrier | null;
   /** Item 5: clinically ready since a day, why not gone, and days delayed; null when not recorded. */
   clinicallyReady: ClinicallyReadyLine | null;
+  /** FR-18 (D-708): who chases the recorded hold-up and by when, when either is recorded. */
+  holdUpChase: HoldUpChase | null;
   stepDownCandidate: boolean;
   /** D-115 item 4: absent without leave (D-38), so the person panel says so in red. */
   absentWithoutLeave?: boolean;
@@ -419,6 +426,7 @@ export function buildOccupants(
       admissionId: admission.id,
       dischargeBarrier: admission.dischargeBarrier ?? null,
       clinicallyReady: clinicallyReadyOf(admission, now),
+      holdUpChase: holdUpChaseOf(admission, now),
       stepDownCandidate: Boolean(admission.stepDownCandidate),
       ...(absentIds.has(admission.id) ? { absentWithoutLeave: true } : {}),
     }));

@@ -132,6 +132,7 @@ export const UNDO_STEP_ACTIONS = {
     "RECORD_STAY_DISCHARGE_BLOCKER",
     "CLEAR_STAY_DISCHARGE_BLOCKER",
     "SET_DISCHARGE_BARRIER",
+    "SET_HOLD_UP_CHASE",
     "UPDATE_EXPECTED_DISCHARGE",
     "RECORD_RESTRICTIVE_PRACTICE_START",
     // Item 93 (18 Dec 2026, D-421 pattern): the weekend discharge "Reviewed" tick and a long stay's
@@ -175,6 +176,7 @@ export const STAY_STEP_KIND: Readonly<Record<string, string>> = {
   RECORD_STAY_DISCHARGE_BLOCKER: "hold-up",
   CLEAR_STAY_DISCHARGE_BLOCKER: "hold-up",
   SET_DISCHARGE_BARRIER: "hold-up",
+  SET_HOLD_UP_CHASE: "hold-up",
   UPDATE_EXPECTED_DISCHARGE: "discharge-date",
   RECORD_RESTRICTIVE_PRACTICE_START: "seclusion-start",
   MARK_WEEKEND_DISCHARGE_REVIEWED: "weekend-review",

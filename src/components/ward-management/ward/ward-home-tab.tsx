@@ -85,9 +85,8 @@ import {
   type WfTone,
 } from "@/components/wf";
 import { MissingValue } from "@/components/wf/missing-value";
-import { bedGlyphTone, DATE_MOVED, eddMovedBadge, type BedItem } from "./ward-bed-tone";
+import { bedGlyphTone, bedStateWord, DATE_MOVED, eddMovedBadge, type BedItem } from "./ward-bed-tone";
 import { CriteriaLedTag, DateMovedTag } from "./ward-criteria-led-tag";
-import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { useWalkRound, WardWalkRound, bedStripWord, walkRoundBeds, type WalkRoundMark } from "./ward-walk-round";
 import type { WardBedFilter } from "./ward-telemetry-ribbon";
 import { observationSummary } from "@/components/ward-management/ward-observation";
@@ -418,22 +417,7 @@ export function WardHomeTab({
     const delivered = bed.status === "incoming" && typeof bed.deliveredAt === "number";
     const look =
       !free && (bed.pastDate === true || awayAtEd || Boolean(bed.dischargeBarrier) || Boolean(bed.blockReason));
-    const stateWord =
-      bed.status === "ready"
-        ? preparing
-          ? BED_STATE_LABELS.beingMadeReady
-          : "Ready"
-        : bed.status === "leave"
-          ? bed.statusText === "Absent without leave"
-            ? "Absent without leave"
-            : "On leave"
-          : bed.status === "incoming"
-            ? delivered
-              ? "Arrived at ward"
-              : "Pulled"
-            : bed.status === "closed"
-              ? "Closed"
-              : "Occupied";
+    const stateWord = bedStateWord(bed, delivered);
     const days = typeof bed.stayDays === "number" ? `${bed.stayDays}d` : "";
     // Audit A1-3: every pulled bed shows its hold time, from the one bed-hold rule.
     const hold = bed.status === "incoming" ? (bed.bedHold ?? null) : null;

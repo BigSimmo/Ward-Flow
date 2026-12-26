@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldUpChaseText } from "@/components/ward-management/ward-hold-up-chase-text";
 import { useId } from "react";
 import { Badge, Button, Card, CardHead } from "@/components/wf";
 import {
@@ -79,7 +80,8 @@ export function LongStaySummary({
               </div>
               <p className={styles.detail}>{strandedPromptText(flag) || "Past the expected discharge date"}</p>
               <p className={styles.detail}>
-                Barrier: {flag.barrier ?? "Not recorded"}. Hold: {summary.blockReason ?? "Not recorded"}.
+                Barrier: {flag.barrier ?? "Not recorded"}. Hold: {summary.blockReason ?? "Not recorded"}.{" "}
+                <HoldUpChaseText admissionId={admission.id} />
               </p>
               <p className={styles.detail}>
                 {summary.escalationAt === undefined

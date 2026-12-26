@@ -33,6 +33,19 @@ export type DischargeReasonEvent =
       admissionId: string;
       /** D-333 item 2: `owner` and `chaseBy` (a Perth midnight, today or later) are optional. */
       ready: { since: Instant; reason: DelayedDischargeReason; owner?: DelayOwner; chaseBy?: Instant } | null;
+    }
+  | {
+      /**
+       * FR-18 (D-708): who chases the stay's recorded hold-up (a role from `DELAY_OWNERS`, never a
+       * name) and the day to chase it by. Both optional; null clears that one.
+       */
+      type: "SET_HOLD_UP_CHASE";
+      role: WardFlowRole;
+      now: Instant;
+      actingUnitId: string;
+      admissionId: string;
+      owner: DelayOwner | null;
+      chaseBy: Instant | null;
     };
 
 /** One stay's current record: since when, why not gone, and whole days delayed so far. */
@@ -58,34 +71,62 @@ export function clinicallyReadyOf(
   const since = admission.clinicallyReadySince;
   const reason = admission.delayedDischargeReason;
   if (typeof since !== "number" || !Number.isFinite(since) || !reason) return null;
-  const line: ClinicallyReadyLine = { since, reason, days: Math.max(0, daysBetween(since, now)) };
-  if (admission.delayedDischargeOwner) line.owner = admission.delayedDischargeOwner;
+  return { since, reason, days: Math.max(0, daysBetween(since, now)), ...recordedChase(admission, now) };
+}
+
+/** Who chases a hold-up and by which day, each only when recorded. */
+export type HoldUpChase = Pick<ClinicallyReadyLine, "owner" | "chaseBy" | "chaseOverdue">;
+
+function recordedChase(
+  admission: Pick<Admission, "delayedDischargeOwner" | "delayedDischargeChaseBy">,
+  now: Instant,
+): HoldUpChase {
   const chaseBy = admission.delayedDischargeChaseBy;
-  if (typeof chaseBy === "number" && Number.isFinite(chaseBy)) {
-    line.chaseBy = chaseBy;
-    line.chaseOverdue = dayOf(now) > dayOf(chaseBy);
-  }
-  return line;
+  return {
+    ...(admission.delayedDischargeOwner ? { owner: admission.delayedDischargeOwner } : {}),
+    ...(typeof chaseBy === "number" && Number.isFinite(chaseBy)
+      ? { chaseBy, chaseOverdue: dayOf(now) > dayOf(chaseBy) }
+      : {}),
+  };
+}
+
+/** True while anything is recorded holding this stay up: a hold-up, a long-stay reason or a delay. */
+export function hasHoldUp(
+  admission: Pick<Admission, "blockReason" | "dischargeBarrier" | "clinicallyReadySince">,
+): boolean {
+  return Boolean(admission.blockReason || admission.dischargeBarrier) || admission.clinicallyReadySince != null;
+}
+
+/** FR-18 (D-708): who chases the hold-up of somebody still on the ward, or null when none is recorded. */
+export function holdUpChaseOf(admission: Admission | undefined, now: Instant): HoldUpChase | null {
+  if (!admission || admission.state !== "occupied" || !hasHoldUp(admission)) return null;
+  const chase = recordedChase(admission, now);
+  return chase.owner === undefined && chase.chaseBy === undefined ? null : chase;
+}
+
+/** FR-18: a stay with nothing left holding it up has nobody left to chase, so the owner and day go too. */
+export function withoutSpentChase(admission: Admission): Admission {
+  if (hasHoldUp(admission) || (admission.delayedDischargeOwner == null && admission.delayedDischargeChaseBy == null))
+    return admission;
+  return { ...admission, delayedDischargeOwner: null, delayedDischargeChaseBy: null };
 }
 
 /**
- * FE-68 (D-707): the stay with its clinically ready delay ended now. The reason, its owner and its
- * chase-by day go, and the days already lost stay on record under the reason they were lost to.
+ * FE-68 (D-707): the stay with its clinically ready delay ended now. The reason goes, its owner and
+ * chase-by day go with it unless a long-stay reason still stands, and the days already lost stay on record under the reason they were lost to.
  */
 export function withDelayEnded(admission: Admission, now: Instant): Admission {
   const ready = clinicallyReadyOf(admission, now);
   if (!ready) return admission;
-  return {
+  return withoutSpentChase({
     ...admission,
     clinicallyReadySince: null,
     delayedDischargeReason: null,
-    delayedDischargeOwner: null,
-    delayedDischargeChaseBy: null,
     endedDischargeDelays: [
       ...(admission.endedDischargeDelays ?? []),
       { since: ready.since, endedAt: now, reason: ready.reason },
     ],
-  };
+  });
 }
 
 type Span = readonly [from: Instant, to: Instant];
@@ -105,9 +146,9 @@ function uncovered(span: Span, covered: readonly Span[]): Span[] {
 }
 
 /** "Social work · chase by 6 Dec", "Chase by 6 Dec has passed", or null when neither is recorded. */
-export function delayChaseText(line: ClinicallyReadyLine, dayZero: Date | null): string | null {
+export function delayChaseText(line: HoldUpChase, dayZero: Date | null): string | null {
   const owner = line.owner ? DELAY_OWNER_LABELS[line.owner] : null;
-  if (line.chaseBy === undefined || dayZero === null) return owner;
+  if (line.chaseBy === undefined || !dayZero) return owner;
   const day = perthDateLabel(line.chaseBy, dayZero, { day: "numeric", month: "short" });
   const chase = line.chaseOverdue ? `chase by ${day} has passed` : `chase by ${day}`;
   return owner ? `${owner} · ${chase}` : chase.charAt(0).toUpperCase() + chase.slice(1);

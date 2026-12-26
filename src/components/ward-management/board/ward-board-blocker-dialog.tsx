@@ -5,6 +5,9 @@
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { holdUpReasonsFor, type BedReleaseBlocker } from "@/components/ward-management/ward-change-reasons";
+import type { DelayOwner } from "@/components/ward-management/ward-admissions";
+import { holdUpChaseOf } from "@/components/ward-management/ward-delayed-discharge";
+import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import type { ActionToast } from "@/components/ward-management/ward-action-toast";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
@@ -12,6 +15,7 @@ import { Button, Dialog, Radio } from "@/components/wf";
 import { useCallback, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 
 import { type ShiftTileItem } from "./ward-board-model";
+import { ChaseByField, OptionalOwnerChips, useChaseBy } from "./ward-hold-up-chase";
 import blocker from "./ward-board-blocker-dialog.module.css";
 
 /**
@@ -53,6 +57,17 @@ export function WardBoardBlockerDialog({
   unit: Unit;
 }) {
   const [chosen, setChosen] = useState<BedReleaseBlocker | null>(null);
+  // FR-18 (D-708): who chases it and by when, both optional, starting from what the stay already has.
+  const { admissions, dayZero } = useWardFlowSelect("admissions", "dayZero");
+  const now = useWardFlowClock();
+  const recordedChase = holdUpChaseOf(
+    admissions.find((stay) => stay.id === item.selectableKey),
+    now,
+  );
+  const [owner, setOwner] = useState<DelayOwner | null>(recordedChase?.owner ?? null);
+  const chase = useChaseBy(recordedChase?.chaseBy, now, dayZero);
+  const chaseUnready = chase.error !== null || (chase.chaseBy === null && chase.typed.trim() !== "");
+  const chaseChanged = owner !== (recordedChase?.owner ?? null) || chase.chaseBy !== (recordedChase?.chaseBy ?? null);
   // Surname first (D-83): `nameFor` gives the resolved patient's formal name.
   const who = item.who || nameFor(item.selectableKey);
   // The page's own modal-focus hook (inert page, Tab wrap, Escape) holds `blockerDialogRef`; it
@@ -65,7 +80,7 @@ export function WardBoardBlockerDialog({
   );
 
   const confirm = () => {
-    if (chosen === null) return;
+    if (chosen === null || chaseUnready) return;
     // Walkthrough D3 (25 Sept 2026): a release names its stay (owner ruling),
     // so the blocker goes on THIS person's own live release, never the ward's
     // first release or a made-up id. With none, nothing is recorded.
@@ -76,12 +91,26 @@ export function WardBoardBlockerDialog({
       announceToWardShell("No discharge is recorded for this patient. Nothing was changed.");
     } else {
       dispatchAndReport(
-        () =>
-          raise("BLOCK_BED_RELEASE", {
+        () => {
+          const saved = raise("BLOCK_BED_RELEASE", {
             releaseId: ownRelease.id,
             actingUnitId: unit.id,
             blocker: chosen,
-          }),
+          });
+          if (!chaseChanged) return saved;
+          const chased = raise("SET_HOLD_UP_CHASE", {
+            admissionId: ownRelease.admissionId,
+            actingUnitId: unit.id,
+            owner,
+            chaseBy: chase.chaseBy,
+          });
+          // One answer for the two saves: whichever was not accepted is the one the person must hear.
+          if (saved && "then" in saved)
+            return Promise.all([saved, chased]).then(([first, second]) =>
+              first.status !== "accepted" || !second ? first : second,
+            );
+          return saved && saved.status !== "accepted" ? saved : chased;
+        },
         `Hold-up recorded for ${who}: ${chosen}.`,
         who,
       );
@@ -125,6 +154,12 @@ export function WardBoardBlockerDialog({
             />
           ))}
         </fieldset>
+        {chosen !== null ? (
+          <>
+            <OptionalOwnerChips owner={owner} onChange={setOwner} testId="ward-board-blocker-owner" />
+            <ChaseByField id="ward-board-blocker-chase" chase={chase} now={now} dayZero={dayZero} />
+          </>
+        ) : null}
         {/* One footer row, as the other popups: Cancel, then the reason and the one filled button. */}
         <div className={blocker.actions}>
           <Button variant="ghost" onClick={closeBlockerDialog}>
@@ -132,7 +167,9 @@ export function WardBoardBlockerDialog({
           </Button>
           <Button
             variant="pri"
-            disabledReason={chosen === null ? "Choose a reason first" : undefined}
+            disabledReason={
+              chosen === null ? "Choose a reason first" : chaseUnready ? "Check the chase by day" : undefined
+            }
             onClick={confirm}
           >
             Confirm blocker

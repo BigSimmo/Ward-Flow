@@ -28,7 +28,7 @@ export type PhoneRoundRow = {
   note: string;
   criteriaTag: CriteriaLedChip | null;
   /** R2-3-18: "Date moved N times", when the ward keeps moving the discharge date. */
-  dateMoved: string | null;
+  dateMoved?: string | null;
   glyph: WfTone | null | undefined;
   number: string;
   name: string;

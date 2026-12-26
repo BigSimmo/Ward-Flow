@@ -264,6 +264,29 @@ describe("the ward screen's bed drawer wires the blocker for each desk that may 
   });
 });
 
+describe("who chases the hold-up, set beside it on the bed record (FR-18, D-708)", () => {
+  it("offers a role and a day once a hold-up is recorded, and shows both", async () => {
+    window.history.replaceState(null, "", "/");
+    route.pathname = `/bedchart/ward/${SCREEN_UNIT}`;
+    const control = commands();
+    await recordBlockerOnScreen(control);
+    const drawerEl = screen.getByTestId("bed-telemetry-drawer");
+    expect(within(drawerEl).getByTestId("ward-drawer-hold-up-chase")).toHaveTextContent("Not set");
+    fireEvent.click(within(drawerEl).getByRole("button", { name: "Set who chases it" }));
+    expect(within(drawerEl).getByTestId("ward-hold-up-chase-save")).toBeDisabled();
+    chooseChip("Who chases it", "Social work", drawerEl);
+    fireEvent.click(within(drawerEl).getByRole("button", { name: /^Tomorrow/u }));
+    fireEvent.click(within(drawerEl).getByTestId("ward-hold-up-chase-save"));
+    expect(control.record.mock.calls[1]![0]).toMatchObject({ type: "SET_HOLD_UP_CHASE", owner: "social_work" });
+    await act(async () => {
+      await control.accept();
+    });
+    expect(within(drawerEl).getByTestId("ward-drawer-hold-up-chase")).toHaveTextContent(/^Social work · chase by \d/u);
+    expect(within(drawerEl).queryByTestId("ward-hold-up-chase-form")).toBeNull();
+    expect(screen.getAllByRole("button", { name: /^Undo/u }).length).toBeGreaterThan(0);
+  });
+});
+
 describe("Place someone here shows only for a desk that may place a stay (live walk 16 Nov 2026)", () => {
   beforeEach(() => {
     window.history.replaceState(null, "", "/");

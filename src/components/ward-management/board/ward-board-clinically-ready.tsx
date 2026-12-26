@@ -2,42 +2,23 @@
 
 import { useState, type ReactNode } from "react";
 
-import { Button, DateField, DayPresets, Field, isoDateAsTyped, parseTypedDate } from "@/components/wf";
+import { Button, DateField, Field, isoDateAsTyped, parseTypedDate } from "@/components/wf";
 import {
   DEFAULT_DELAY_OWNER,
-  DELAY_OWNER_LABELS,
-  DELAY_OWNERS,
   DELAYED_DISCHARGE_REASONS,
   type DelayedDischargeReason,
   type DelayOwner,
 } from "@/components/ward-management/ward-admissions";
-import {
-  dayOf,
-  MINUTES_PER_DAY,
-  perthDayLabel,
-  perthIsoDay,
-  calendarDateOf,
-  perthMidnight,
-  type Instant,
-} from "@/components/ward-management/ward-clock";
+import { dayOf, perthIsoDay, calendarDateOf, type Instant } from "@/components/ward-management/ward-clock";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 
 import { ChoiceChips } from "../ward/ward-bed-dossier-bits";
 import styles from "./board.module.css";
+import type { Occupant } from "./ward-board-model";
+import { ChaseByField, dayInstant, OWNER_CHOICES, useChaseBy } from "./ward-hold-up-chase";
 
 const REASON_CHOICES = DELAYED_DISCHARGE_REASONS.map((reason) => ({ id: reason, label: reason }));
-// D-333 item 2: who chases the delay. Offered from the reason's default; the ward can change it.
-const OWNER_CHOICES = DELAY_OWNERS.map((owner) => ({ id: owner, label: DELAY_OWNER_LABELS[owner] }));
-import type { Occupant } from "./ward-board-model";
-
-/** "2026-11-04" as the instant of that Perth midnight on the demo clock; null when not a real day. */
-function dayInstant(iso: string, dayZero: Date): Instant | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(iso);
-  if (!match) return null;
-  const midnight = perthMidnight(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  return Math.round((midnight.getTime() - dayZero.getTime()) / 60_000);
-}
 
 /**
  * Item 5 (Josh, 9 Nov 2026): "Clinically ready since [date]" and the one reason they have not gone,
@@ -87,40 +68,27 @@ export function ClinicallyReadyControl({
   const [chosenReason, setReason] = useState<DelayedDischargeReason | "">(recorded?.reason ?? "");
   const linked = linkedReason !== undefined;
   const reason: DelayedDischargeReason | "" = linked ? (linkedReason ?? "") : chosenReason;
-  const recordedChase = recorded?.chaseBy !== undefined ? perthIsoDay(calendarDateOf(recorded.chaseBy, dayZero)) : "";
-  const [owner, setOwner] = useState<DelayOwner | "">(recorded?.owner ?? "");
-  const [chaseDay, setChaseDay] = useState(recordedChase);
-  const [chaseTyped, setChaseTyped] = useState(isoDateAsTyped(recordedChase));
+  // FR-18 (D-708): an owner and day already on the hold-up carry into the first ready record.
+  const recordedChase = recorded ? recorded.chaseBy : occupant.holdUpChase?.chaseBy;
+  const [owner, setOwner] = useState<DelayOwner | "">((recorded ?? occupant.holdUpChase)?.owner ?? "");
+  const chase = useChaseBy(recordedChase, now, dayZero);
   // The fields follow the saved record once the store holds it, so a refused Clear leaves them
   // showing what is still recorded (PR #1583 review).
   const recordedKey = recorded
     ? `${recorded.since}|${recorded.reason}|${recorded.owner ?? ""}|${recorded.chaseBy ?? ""}`
-    : "";
+    : `|${occupant.holdUpChase?.owner ?? ""}|${occupant.holdUpChase?.chaseBy ?? ""}`;
   const [shownKey, setShownKey] = useState(recordedKey);
   if (recordedKey !== shownKey) {
     setShownKey(recordedKey);
     setDay(recordedDay);
     setTyped(isoDateAsTyped(recordedDay));
     setReason(recorded?.reason ?? "");
-    setOwner(recorded?.owner ?? "");
-    setChaseDay(recordedChase);
-    setChaseTyped(isoDateAsTyped(recordedChase));
+    setOwner((recorded ?? occupant.holdUpChase)?.owner ?? "");
+    chase.reset();
   }
   // The owner follows the reason's default until the ward picks one itself.
   const shownOwner: DelayOwner | "" = owner !== "" ? owner : reason !== "" ? DEFAULT_DELAY_OWNER[reason] : "";
-  const chaseBy = chaseDay === "" ? null : dayInstant(chaseDay, dayZero);
-  const chaseNotADay = chaseTyped.replace(/\D/gu, "").length >= 8 && parseTypedDate(chaseTyped) === null;
-  const chaseError = chaseNotADay
-    ? "Type a real date."
-    : // Only a changed day is checked: the saved one may have passed since it was recorded.
-      chaseBy !== null && chaseDay !== recordedChase && dayOf(chaseBy) < dayOf(now)
-      ? "Choose today or a later day."
-      : null;
-  // Item 194 (friction, Josh 18 Dec 2026): Today, Tomorrow and +2 days set the chase day in one tap.
-  // A day further out is still typed in the box below, which shows it, so no fourth button is added.
-  const today = dayOf(now);
-  const chaseOffset = chaseBy !== null ? dayOf(chaseBy) - today : null;
-  const offsetDay = (offset: number) => perthIsoDay(calendarDateOf((today + offset) * MINUTES_PER_DAY, dayZero));
+  const { chaseBy, error: chaseError } = chase;
   const since = day === "" ? null : dayInstant(day, dayZero);
   const notADay = typed.replace(/\D/gu, "").length >= 8 && parseTypedDate(typed) === null;
   const tooLate = since !== null && dayOf(since) > dayOf(now);
@@ -208,27 +176,7 @@ export function ClinicallyReadyControl({
           />
         </div>
       ) : null}
-      {reason !== "" ? (
-        <Field label="Chase by" hint="DD/MM/YYYY, optional" id="ward-board-ready-chase" error={chaseError}>
-          <DayPresets
-            label="Chase by"
-            value={chaseOffset}
-            onPick={(offset) => {
-              const iso = offsetDay(offset);
-              setChaseDay(iso);
-              setChaseTyped(isoDateAsTyped(iso));
-            }}
-            dayLabel={(offset) => perthDayLabel((today + offset) * MINUTES_PER_DAY, dayZero)}
-          />
-          <DateField
-            data-testid="ward-board-ready-chase"
-            value={chaseDay}
-            onValueChange={setChaseDay}
-            rawText={chaseTyped}
-            onRawTextChange={setChaseTyped}
-          />
-        </Field>
-      ) : null}
+      {reason !== "" ? <ChaseByField id="ward-board-ready-chase" chase={chase} now={now} dayZero={dayZero} /> : null}
       <Button type="submit" variant="sec" disabled={!canRecord} data-testid="ward-board-ready-record">
         {recorded ? "Update" : "Record ready"}
       </Button>

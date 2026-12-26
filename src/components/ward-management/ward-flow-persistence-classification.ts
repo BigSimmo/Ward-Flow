@@ -388,6 +388,8 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   // Item 5: an admission id, a day's instant and one reason from DELAYED_DISCHARGE_REASONS,
   // membership-checked by the reducer. No typed text.
   "SET_CLINICALLY_READY",
+  // FR-18 (D-708): an admission id, a role from DELAY_OWNERS and a day's instant. No typed text.
+  "SET_HOLD_UP_CHASE",
   // D-60: criteria are a closed list chosen from checkboxes. D-65 adds typed patient specific
   // criteria, so a dispatch naming any criterion off that list locks storage at payload level
   // (`eventCarriesTypedTextPayload` below). A save or tick of fixed criteria only stays safe.
