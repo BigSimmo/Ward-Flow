@@ -94,7 +94,7 @@ export function EscalateNoReply({
         variant="sec"
         size="sm"
         // The reason shows in a tooltip with a pointer and as a drawn line on touch, and is read out.
-        disabledReason={`Opens once a ward's answer for ${personName} is late`}
+        disabledReason="Escalate opens when late"
         reasonDisplay="tooltip"
         data-testid={`ward-offer-escalate-later-${movement.id}`}
       >

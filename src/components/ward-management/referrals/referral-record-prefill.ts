@@ -48,7 +48,7 @@ export function initialReferrerContact(
     const { name, role, phone, email, location } = profile.profile;
     return { name, role, phone, email, location };
   }
-  return { name: "", email: "", phone: "", role: "", location: "" };
+  return { name: "", email: "", phone: "", role: profile.role ?? "", location: "" };
 }
 
 /** Every open journey for this person, found through the patient resolver, newest first. */

@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { BedSingle, Clock, LayoutList, MapPin, Network } from "lucide-react";
+import { LayoutList, MapPin } from "lucide-react";
 
 import {
   BarList,
@@ -34,23 +34,23 @@ import {
   serviceStatisticsHref,
   wardStatisticsHref,
 } from "@/components/ward-management/shell/ward-facade";
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
-import { readyBedsNow } from "@/components/ward-management/ward-bed-states";
-import { unitCapacity, wardServiceOrder } from "@/components/ward-management/ward-derivations";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
+import { totalReadyBedsNow } from "@/components/ward-management/ward-bed-states";
+import { wardServiceOrder } from "@/components/ward-management/ward-derivations";
 import { OUT_OF_AREA_BANDS, TRAVEL_BAND_LABELS } from "@/components/ward-management/ward-distance";
 import { HEALTH_SERVICES, type HealthService, type Referral, type Unit } from "@/components/ward-management/ward-model";
 import { LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { outOfAreaLedger } from "@/components/ward-management/ward-referrals";
-import { siteByCode } from "@/components/ward-management/ward-sites";
+import { edShortName, siteByCode } from "@/components/ward-management/ward-sites";
 import { useWardNetwork } from "@/components/ward-management/ward-flow-provider";
 
-import { countAxisMax } from "./statistics-axis";
 import { StatisticsCapacityChart } from "./statistics-capacity-chart";
+import { EdName } from "./statistics-ed-name";
 import { StatisticsEdSwarm } from "./statistics-ed-swarm";
 import { edStatisticsFigures } from "./statistics-ed-waits";
 import { StatCard, StatisticsPage, useStatisticsLive } from "./statistics-hero";
 import { HeroTool, UnitStepper } from "./statistics-hero-tools";
-import { FlushRow, Follow } from "./statistics-layout";
+import { FlushRow, FlushStack } from "./statistics-layout";
 import { NO_BEDS_TEXT, occupancyPercent, occupiedBeds } from "./statistics-occupancy";
 import {
   PhoneBody,
@@ -73,7 +73,6 @@ import detail from "./statistics-detail.module.css";
 
 import { useExecutiveStatistics, useExecutiveStatisticsControl } from "./executive-statistics-context";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
-type ReadyRow = { unit: { id: string; name: string; cohort: string }; capacity: { available: number } };
 type ServiceModel = {
   service: HealthService;
   choices: readonly HealthService[];
@@ -83,7 +82,6 @@ type ServiceModel = {
   totalReady: number;
   totalBedBase: number;
   occupancyPct: number;
-  zeroReadyWards: number;
   pendingPreparation: number;
   raised: StatisticsCount;
   placedWithinService: StatisticsCount;
@@ -94,7 +92,6 @@ type ServiceModel = {
   outOfAreaCount: StatisticsCount;
   outOfAreaNotBanded: StatisticsCount;
   bandCounts: Map<string, StatisticsCount>;
-  readyRows: ReadyRow[];
   edWaiting: StatisticsCount;
   longEdWait: boolean;
   countsOnly: boolean;
@@ -123,10 +120,6 @@ function ExecutiveServiceScreen({ serviceId }: { serviceId: string }) {
   const service = selected.service;
   const wards = data.wards.filter((ward) => ward.service === service);
   const eds = data.emergencyDepartments.filter((ed) => ed.service === service);
-  const readyRows = wards.map((ward) => ({
-    unit: { id: ward.id, name: ward.name, cohort: ward.cohort },
-    capacity: { available: ward.capacityReady },
-  }));
   const pendingPreparation = wards.reduce((sum, ward) => sum + ward.pendingPreparation, 0);
   const model: ServiceModel = {
     service,
@@ -134,10 +127,9 @@ function ExecutiveServiceScreen({ serviceId }: { serviceId: string }) {
     serviceSites: data.catalogue.sites.filter((site) => site.service === service),
     wardCount: wards.length,
     edCount: eds.length,
-    totalReady: readyRows.reduce((sum, row) => sum + row.capacity.available, 0),
+    totalReady: wards.reduce((sum, ward) => sum + ward.capacityReady, 0),
     totalBedBase: selected.beds.total,
     occupancyPct: selected.beds.total ? Math.round((selected.beds.inUse / selected.beds.total) * 100) : 0,
-    zeroReadyWards: readyRows.filter((row) => row.capacity.available === 0).length,
     pendingPreparation,
     raised: selected.referrals.raised,
     placedWithinService: selected.referrals.placedWithinService,
@@ -150,7 +142,6 @@ function ExecutiveServiceScreen({ serviceId }: { serviceId: string }) {
     outOfAreaCount: selected.farFromHome.total,
     outOfAreaNotBanded: selected.farFromHome.notBanded,
     bandCounts: new Map(selected.farFromHome.bands.map((row, index) => [OUT_OF_AREA_BANDS[index]!, row.count])),
-    readyRows,
     edWaiting: selected.waiting,
     longEdWait: positive(selected.over24h),
     countsOnly: true,
@@ -171,7 +162,7 @@ function ExecutiveServiceScreen({ serviceId }: { serviceId: string }) {
             pendingPreparation={pendingPreparation}
             eds={eds.map((ed) => ({
               id: ed.id,
-              name: shortDepartmentName(ed.name),
+              name: edShortName(ed),
               openable: data.openableEmergencyDepartmentIds.includes(ed.id),
               figures: {
                 onTheList: ed.onTheList,
@@ -216,18 +207,6 @@ function ExecutiveServiceScreen({ serviceId }: { serviceId: string }) {
 }
 
 const OUT_OF_AREA_HREF = "/bedchart/out-of-area";
-
-/** "Joondalup Health Campus Emergency Department" reads "Joondalup ED" beside the ED wait field. */
-function shortDepartmentName(name: string): string {
-  return name
-    .replace(/ Emergency Department$/u, " ED")
-    .replace(/ (Memorial |General |Public )?(Hospital|Health Campus|Health Service) ED$/u, " ED");
-}
-
-/** "Sir Charles Gairdner Hospital" to "Sir Charles Gairdner", for the hero's one-line list. */
-function shortSiteName(name: string): string {
-  return name.replace(/\s+(Hospital|Health Campus)$/u, "");
-}
 
 function referralOriginService(referral: Referral): HealthService | undefined {
   return siteByCode(referral.originSiteCode)?.service;
@@ -292,18 +271,10 @@ function OperationalServiceScreen({ serviceId }: { serviceId: string }) {
   // D-115: a bed named for an open journey or an accepted referral is not Ready here either.
   const namedHolds = useMemo(() => [...movements, ...referrals], [movements, referrals]);
   // Display Ready follows the shared bed states, including live pulls beyond a reduced observation.
-  const readyRows = useMemo(
-    () =>
-      serviceUnits.map((unit) => ({
-        unit,
-        capacity: {
-          ...unitCapacity(unit, bedReleases),
-          available: readyBedsNow(unit, admissions, bedReleases, namedHolds),
-        },
-      })),
+  const totalReady = useMemo(
+    () => totalReadyBedsNow(serviceUnits, admissions, bedReleases, namedHolds),
     [serviceUnits, admissions, bedReleases, namedHolds],
   );
-  const totalReady = useMemo(() => readyRows.reduce((sum, row) => sum + row.capacity.available, 0), [readyRows]);
   const totalBedBase = useMemo(() => serviceUnits.reduce((sum, unit) => sum + unit.beds, 0), [serviceUnits]);
   // L1: the one occupancy figure, Occupied + Pulled (`ward-occupancy.ts`), as every page prints it.
   const serviceOccupancy = useMemo(
@@ -311,10 +282,9 @@ function OperationalServiceScreen({ serviceId }: { serviceId: string }) {
     [serviceUnits, admissions, bedReleases, leaveBeds],
   );
   const occupancyPct = useMemo(() => occupancyPercent(serviceOccupancy), [serviceOccupancy]);
-  const zeroReadyWards = useMemo(() => readyRows.filter((row) => row.capacity.available === 0).length, [readyRows]);
   // Owner's ruling of 2026-09-07: only beds the patient has already left count as being made ready.
   const pendingPreparation = useMemo(
-    () => serviceUnits.reduce((sum, unit) => sum + bedsPendingPreparation(unit.id, bedReleases), 0),
+    () => serviceUnits.reduce((sum, unit) => sum + bedsPendingPreparationToOffer(unit, bedReleases), 0),
     [serviceUnits, bedReleases],
   );
 
@@ -367,7 +337,7 @@ function OperationalServiceScreen({ serviceId }: { serviceId: string }) {
     () =>
       serviceEds.map((department) => ({
         id: department.id,
-        name: shortDepartmentName(department.name),
+        name: edShortName(department),
         href: edStatisticsHref(department.id),
         entries: edStatisticsFigures(movements, department.id, now).waitingMovements,
       })),
@@ -392,7 +362,7 @@ function OperationalServiceScreen({ serviceId }: { serviceId: string }) {
         paused={live.paused}
         onTogglePause={live.togglePause}
       >
-        <StatCard icon={Network} title="No such health service">
+        <StatCard title="No such health service">
           <CardBody className={styles.bodyStack}>
             <p data-testid="ward-statistics-service-unresolved">
               No health service has the name <code className={detail.code}>{serviceId}</code>.
@@ -429,7 +399,6 @@ function OperationalServiceScreen({ serviceId }: { serviceId: string }) {
         totalReady,
         totalBedBase,
         occupancyPct,
-        zeroReadyWards,
         pendingPreparation,
         raised: ownReferrals.length,
         placedWithinService,
@@ -440,7 +409,6 @@ function OperationalServiceScreen({ serviceId }: { serviceId: string }) {
         outOfAreaCount: outOfAreaEntries.length,
         outOfAreaNotBanded,
         bandCounts,
-        readyRows,
         edWaiting,
         longEdWait: edSwarmRows.some((row) => row.entries.some((entry) => entry.waitMinutes >= LONG_WAIT_MINUTES)),
         countsOnly,
@@ -463,7 +431,7 @@ function OperationalServiceScreen({ serviceId }: { serviceId: string }) {
             pendingPreparation={pendingPreparation}
             eds={serviceEds.map((department) => ({
               id: department.id,
-              name: shortDepartmentName(department.name),
+              name: edShortName(department),
               figures: (() => {
                 const figures = edStatisticsFigures(movements, department.id, now);
                 return {
@@ -524,7 +492,6 @@ function ServiceView({ model, slots }: { model: ServiceModel; slots: ServiceSlot
     totalReady,
     totalBedBase,
     occupancyPct,
-    zeroReadyWards,
     pendingPreparation,
     raised,
     placedWithinService,
@@ -535,7 +502,6 @@ function ServiceView({ model, slots }: { model: ServiceModel; slots: ServiceSlot
     outOfAreaCount,
     outOfAreaNotBanded,
     bandCounts,
-    readyRows,
     edWaiting,
     longEdWait,
     countsOnly,
@@ -578,12 +544,14 @@ function ServiceView({ model, slots }: { model: ServiceModel; slots: ServiceSlot
           All services
         </HeroTool>
       }
+      soft={
+        <span aria-hidden="true">
+          {`health service · ${serviceSites.length} ${serviceSites.length === 1 ? "hospital" : "hospitals"}, ${edCount} ${edCount === 1 ? "ED" : "EDs"}`}
+        </span>
+      }
       eyebrowLabel="Health service"
       eyebrowDetail={
         <span className={detail.siteIdentity} data-testid="ward-statistics-service-identity">
-          <span className={detail.eyebrowSites} aria-hidden="true">
-            {serviceSites.map((site) => shortSiteName(site.name)).join(", ") || "No hospital recorded"}
-          </span>
           <SrOnly>
             <span>{serviceSites.map((site) => site.name).join(", ") || "No hospital recorded"}</span>
             {", "}
@@ -675,7 +643,7 @@ function ServiceView({ model, slots }: { model: ServiceModel; slots: ServiceSlot
         <>
           <FlushRow layout="lead2" id="capacity">
             {slots.capacity}
-            <Follow className={detail.followBody}>
+            <FlushStack>
               <Placement
                 service={service}
                 raised={raised}
@@ -685,21 +653,8 @@ function ServiceView({ model, slots }: { model: ServiceModel; slots: ServiceSlot
                 unresolved={placedAtUnresolvedWard}
                 byService={placedElsewhereByService}
               />
-            </Follow>
-          </FlushRow>
-
-          <FlushRow layout="lead2">
-            <ReadyBeds
-              service={service}
-              readyRows={readyRows}
-              totalReady={totalReady}
-              zeroReadyWards={zeroReadyWards}
-              pendingPreparation={pendingPreparation}
-            />
-            <Follow className={detail.followBody}>
               <StatCard
                 id="far-from-home"
-                icon={MapPin}
                 title="Far from home and out of area"
                 action={
                   <Segmented<"bands" | "people">
@@ -742,13 +697,6 @@ function ServiceView({ model, slots }: { model: ServiceModel; slots: ServiceSlot
                     </dl>
                     <BarList
                       label="Patients far from home by travel band"
-                      axis
-                      max={countAxisMax(
-                        OUT_OF_AREA_BANDS.map(
-                          (band, index) =>
-                            withheldBar(exactStatisticsCount(bandCounts.get(band) ?? 0) ?? 0, bandsShown[index]!).value,
-                        ),
-                      )}
                       labelWidth="13rem"
                       rows={OUT_OF_AREA_BANDS.map((band, index) => ({
                         id: band,
@@ -777,13 +725,12 @@ function ServiceView({ model, slots }: { model: ServiceModel; slots: ServiceSlot
                   )}
                 </CardFoot>
               </StatCard>
-            </Follow>
+            </FlushStack>
           </FlushRow>
 
           <StatCard
             id="ed-waits"
             className={detail.anchor}
-            icon={Clock}
             title="ED movements"
             aside={`${small(edWaiting)} open ED movements from ${edCount} ${edCount === 1 ? "ED" : "EDs"}`}
             data-testid="ward-statistics-service-ed-waits"
@@ -924,7 +871,7 @@ function ServicePhone({
                 <PhoneListRow
                   key={entry.id}
                   as="li"
-                  name={entry.name}
+                  name={<EdName ed={entry} />}
                   meta={
                     exactStatisticsCount(entry.figures.onTheList) === 0
                       ? "Nobody waiting"
@@ -959,114 +906,6 @@ function ServicePhone({
         )}
       </PhoneSheetRow>
     </PhoneBody>
-  );
-}
-
-function ReadyBeds({
-  service,
-  readyRows,
-  totalReady,
-  zeroReadyWards,
-  pendingPreparation,
-}: {
-  service: HealthService;
-  readyRows: { unit: { id: string; name: string; cohort: string }; capacity: { available: number } }[];
-  totalReady: number;
-  zeroReadyWards: number;
-  pendingPreparation: number;
-}) {
-  return (
-    <StatCard
-      id="ready-beds"
-      icon={BedSingle}
-      title="Ready beds by ward"
-      aside={`${readyRows.length} ${readyRows.length === 1 ? "ward" : "wards"}`}
-      data-testid="ward-statistics-service-ready-beds"
-    >
-      {readyRows.length === 0 ? (
-        <CardBody>
-          <p className={styles.muted} data-testid="ward-statistics-service-no-wards">
-            No ward is recorded at a {service} hospital.
-          </p>
-        </CardBody>
-      ) : (
-        <>
-          <CardBody className={styles.bodyStack}>
-            <dl className={styles.figures}>
-              <div className={styles.figure}>
-                <dd className={styles.figureValue}>{totalReady}</dd>
-                <dt className={styles.figureLabel}>Ready</dt>
-              </div>
-              <div className={styles.figure}>
-                <dd className={styles.figureValue}>{pendingPreparation}</dd>
-                <dt className={styles.figureLabel}>Pending</dt>
-              </div>
-              <div className={styles.figure}>
-                <dd className={styles.figureValue}>{zeroReadyWards}</dd>
-                <dt className={styles.figureLabel}>
-                  {zeroReadyWards > 0 ? <StatusGlyph tone="warning" size={9} /> : null}
-                  None ready
-                </dt>
-              </div>
-            </dl>
-            <SrOnly>
-              <p data-testid="ward-statistics-service-pending-preparation">{pendingPreparation} pending</p>
-              <p data-testid="ward-statistics-service-zero-ready-wards">
-                <span data-testid="ward-statistics-service-zero-ready-wards-value">{zeroReadyWards}</span> of{" "}
-                {readyRows.length} {readyRows.length === 1 ? "ward" : "wards"} without ready beds
-              </p>
-            </SrOnly>
-          </CardBody>
-          <div
-            className={styles.tableWrap}
-            data-testid="ward-statistics-service-ready-beds-table"
-            tabIndex={0}
-            role="region"
-            aria-label="Service ready beds, scrollable table"
-          >
-            <table className={`${tableClasses.table} ${styles.table}`}>
-              <caption className={styles.srOnly}>Ready beds by ward and cohort</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Ward</th>
-                  <th scope="col">Cohort</th>
-                  <th scope="col" className={styles.num}>
-                    Ready
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {readyRows.map(({ unit, capacity }) => (
-                  <tr key={unit.id} data-testid={`ward-statistics-service-ready-row-${unit.id}`}>
-                    <th scope="row">
-                      <Link href={wardStatisticsHref(unit.id)} className={styles.rowLink}>
-                        {unit.name}
-                      </Link>
-                    </th>
-                    <td>{unit.cohort}</td>
-                    <td
-                      className={capacity.available === 0 ? `${styles.num} ${styles.muted}` : styles.num}
-                      data-testid={`ward-statistics-service-ready-value-${unit.id}`}
-                    >
-                      {capacity.available}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th scope="row">All {readyRows.length} wards</th>
-                  <td />
-                  <td className={styles.num} data-testid="ward-statistics-service-ready-total">
-                    {totalReady}
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </>
-      )}
-    </StatCard>
   );
 }
 
@@ -1117,7 +956,6 @@ function Placement({
   return (
     <StatCard
       id="referrals"
-      icon={Network}
       title="Where referrals landed"
       action={
         <Segmented
@@ -1167,8 +1005,6 @@ function Placement({
         {view === "chart" ? (
           <BarList
             label="Referrals raised here, by the service whose ward accepted"
-            axis
-            max={countAxisMax(rows.map((row) => withheldBar(exactStatisticsCount(row.value) ?? 0, row.shown).value))}
             labelWidth="8rem"
             rows={rows.map((row) => ({
               id: row.id,

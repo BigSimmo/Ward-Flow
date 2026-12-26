@@ -55,29 +55,6 @@
 }
 
 /* Skip link: the first stop for keyboard and screen reader users. */
-.skip {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  z-index: var(--z-raised);
-  height: 40px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--wf-surface);
-  color: var(--wf-ink-1);
-  font: 600 14px/1 var(--wf-font);
-  box-shadow:
-    var(--wf-e3),
-    0 0 0 2px var(--wf-accent);
-  transform: translateY(-160%);
-  cursor: pointer;
-}
-
-.skip:focus {
-  transform: none;
-}
-
 /* ---------- The bed board texture ---------- */
 .bgboard {
   position: absolute;
@@ -346,15 +323,6 @@
     0 -24px 60px -24px color-mix(in srgb, black 60%, transparent);
 }
 
-.panel::before {
-  content: "";
-  width: 40px;
-  height: 5px;
-  margin: 4px auto 0;
-  border-radius: 3px;
-  background: var(--wf-line-2);
-}
-
 .card {
   min-width: 0;
   width: 100%;
@@ -530,6 +498,10 @@
 
 .hintWarn {
   color: var(--wf-warning-ink);
+}
+
+.hintDanger {
+  color: var(--wf-danger-ink);
 }
 
 .link {
@@ -1032,10 +1004,6 @@
     border-radius: 0;
     background: none;
     box-shadow: none;
-  }
-
-  .panel::before {
-    display: none;
   }
 
   .panel::after {

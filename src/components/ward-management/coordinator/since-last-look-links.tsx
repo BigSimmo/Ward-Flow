@@ -11,7 +11,8 @@ import styles from "./since-last-look-links.module.css";
 
 /**
  * Closing-the-loop features (24 Oct 2026, package E): the record links under "acceptance withdrawn"
- * and "discharge date moved". Each names the ward and the synthetic record id, never a person.
+ * and "discharge date moved". Each names the person and their UMRN
+ * (REG-198, D-39: a journey or stay number is never shown), and the ward.
  */
 export type SinceRecordLink = {
   href: string;
@@ -20,17 +21,22 @@ export type SinceRecordLink = {
   group?: string;
 };
 
-export function acceptanceWithdrawnLinks(changes: ChangesSinceLastLook): SinceRecordLink[] {
+/** The person on a journey or a stay, as their name and UMRN; `undefined` when the record is not held here. */
+export type SinceRecordNames = (record: { movementId: string } | { admissionId: string }) => string | undefined;
+
+const NOT_NAMED = "Patient not recorded";
+
+export function acceptanceWithdrawnLinks(changes: ChangesSinceLastLook, nameOf: SinceRecordNames): SinceRecordLink[] {
   return (changes.acceptanceWithdrawn ?? []).map((row) => ({
     href: movementHref(row.movementId),
-    label: `${row.unitName ?? "Ward not recorded"}, ${row.movementId}`,
+    label: `${nameOf({ movementId: row.movementId }) ?? NOT_NAMED}, ${row.unitName ?? "Ward not recorded"}`,
   }));
 }
 
-export function dischargeMovedLinks(changes: ChangesSinceLastLook): SinceRecordLink[] {
+export function dischargeMovedLinks(changes: ChangesSinceLastLook, nameOf: SinceRecordNames): SinceRecordLink[] {
   return (changes.dischargeDatesMoved ?? []).map((row) => ({
     href: dischargeHref(row.admissionId),
-    label: row.admissionId,
+    label: nameOf({ admissionId: row.admissionId }) ?? NOT_NAMED,
     group: row.unitName ?? row.unitId,
   }));
 }

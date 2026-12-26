@@ -112,7 +112,10 @@ export const LATE_JOBS: readonly HowTo[] = [
         body: "Open the ward you want from the list.",
       },
       {
-        target: [{ sel: '[data-testid="ward-my-wards-pin"]' }, { sel: '[data-testid="ward-bar-phone-menu"]' }],
+        target: [
+          { sel: '[data-testid="ward-my-wards-pin"]' },
+          { sel: '[data-testid="ward-bar-phone-menu"], [data-testid="ward-phone-dock-menu"]' },
+        ],
         title: "Pin this ward",
         body: "In the side menu, under My wards (in Menu on a phone). It stays pinned on this device.",
       },
@@ -302,7 +305,7 @@ export const LATE_JOBS: readonly HowTo[] = [
     title: "How form times and warnings work",
     keywords: "mha legal form time expiry due calculate detention 72 1a 6a as typed early warning final warning",
     answer:
-      "BedChart never works out a legal time limit. It shows the time you typed, as in Ends 15:42 as typed. Warnings come from Form early warning and Form final warning in Settings, for every form, such as Form 1A. Check the paper form.",
+      "BedChart never works out a legal time limit. It shows the time you typed, as in Ends 3:42 pm as typed. Warnings come from Form early warning and Form final warning in Settings, for every form, such as Form 1A. Check the paper form.",
     desks: EVERY_DESK,
   },
   {
@@ -368,7 +371,10 @@ export const LATE_JOBS: readonly HowTo[] = [
     desks: EVERY_DESK,
     showMe: [
       {
-        target: [{ sel: '[data-testid="ward-bar-help-trigger"]' }, { sel: '[data-testid="ward-bar-phone-menu"]' }],
+        target: [
+          { sel: '[data-testid="ward-bar-help-trigger"]' },
+          { sel: '[data-testid="ward-bar-phone-menu"], [data-testid="ward-phone-dock-menu"]' },
+        ],
         title: "Help",
         body: "Help is the question-mark button in the top bar, beside Search.",
       },

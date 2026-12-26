@@ -553,7 +553,7 @@ const JOBS: readonly HowTo[] = [
     title: "Cancel transport",
     keywords: "stop ambulance unbook transfer",
     answer:
-      "Open the movement and press its Destination row. Under Review & corrections, open Cancel transport, choose the reason and press Cancel transport. The bed stays pulled. Do this before you release a pulled bed, so the officer is not sent for a patient whose bed has gone.",
+      "Open the movement and press its Destination row. Under Review and corrections, open Cancel transport, choose the reason and press Cancel transport. The bed stays pulled. Do this before you release a pulled bed, so the officer is not sent for a patient whose bed has gone.",
     desks: ["coordinator"],
     acts: ["CANCEL_TRANSPORT"],
     go: "movements",
@@ -575,7 +575,7 @@ const JOBS: readonly HowTo[] = [
       {
         target: [tid("ward-patient-cancel-transport"), tid("ward-cancel-transport-toggle")],
         title: "Cancel transport",
-        body: "Under Review & corrections. Open it to see the reasons.",
+        body: "Under Review and corrections. Open it to see the reasons.",
       },
       {
         target: [
@@ -786,19 +786,15 @@ const JOBS: readonly HowTo[] = [
     title: "Answer the ward's referrals",
     keywords: "accept decline ward referral answer one by one",
     answer:
-      "Open Answer one by one on your ward's home. Read each referral and the ward's own checks, then press Accept (choosing the pull time limit) or Decline with a reason. A site bed manager can see them but cannot answer for the ward.",
+      "Open Referrals on your ward's page. Read each referral and the ward's own checks, then press Accept (choosing the pull time limit) or Decline with a reason. A site bed manager can see them but cannot answer for the ward.",
     desks: ["ward"],
     acts: ["ACCEPT_REFERRAL", "DECLINE_REFERRAL"],
     go: "home",
     showMe: [
       {
-        target: [
-          { sel: '#main-content a[href$="/answer"]' },
-          // On a phone the referrals to answer sit under the Decisions tab.
-          { sel: "#main-content button", text: "Decisions" },
-        ],
-        title: "Answer one by one",
-        body: "Steps through the ward's referrals in wait order.",
+        target: [{ sel: "#tabBtn-referrals" }],
+        title: "Referrals",
+        body: "Holds the ward's bed requests and referrals, in wait order.",
       },
       {
         target: [
@@ -817,12 +813,12 @@ const JOBS: readonly HowTo[] = [
         device: "desk",
         target: { sel: '#main-content select[id^="ward-accept-hold-"]' },
         title: "Pull time limit",
-        body: "Choose the time limit before you accept. Accept stays locked until one is chosen.",
+        body: "The standard limit is set. Change it here or in the Accept box.",
       },
       {
         target: tidStart("ward-accept-"),
         title: "Accept",
-        body: "Accepts for this ward. The bed is pulled as a separate step, or at once with Accept and pull bed.",
+        body: "Opens Accept referral to check first; the second Accept records it. The bed is pulled as a separate step, or at once with Accept and pull bed.",
       },
       {
         target: [tidStart("ward-decline-form-"), tidStart("ward-decline-toggle-")],
@@ -830,9 +826,9 @@ const JOBS: readonly HowTo[] = [
         body: "Decline opens the reasons. Choose one, then press Decline for the patient.",
       },
       {
-        target: tid("ward-answer-history"),
-        title: "Recent answers",
-        body: "Each answer this ward gave, with the time.",
+        target: tid("ward-referrals-answers"),
+        title: "This ward's answers",
+        body: "The wait list, and each answer this ward gave with the time.",
       },
     ],
   },

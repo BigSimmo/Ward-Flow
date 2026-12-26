@@ -57,6 +57,7 @@ import {
   type WardAccessScope,
   accessIsWholeNetwork,
 } from "@/components/ward-management/ward-role-access";
+import { type CommunitySenderCopy, sentOutcome } from "@/components/ward-management/ward-referral-visibility";
 import { NOT_RECORDED_OBSERVATION } from "@/components/ward-management/ward-observation";
 import { WAITLIST_INSTEAD_OF_DECLINE_REASONS } from "@/components/ward-management/ward-legal-clock";
 import {
@@ -973,6 +974,51 @@ function noticeInScope(notice: Notice, access: WardAccess, places: PlaceLookup):
   }
 }
 
+/**
+ * Q26 (D-657): a referral as the community team that sent it may read it: what happened and when.
+ * A ward line keeps its state and dates, and loses the ward, its bed, its reasons and its notes. The
+ * outcome is worked out here, because the journey it comes from is trimmed too.
+ */
+function communitySenderReferral(
+  referral: Referral,
+  movements: readonly Movement[],
+  own: OwnLine,
+): CommunitySenderCopy {
+  // The parent copy of a hidden line's reassessments, its placement history and its calls go too.
+  const keptLines = trimReferral(referral, own, true) ?? referral;
+  const copy: CommunitySenderCopy = {
+    ...keptLines,
+    sentOutcome: sentOutcome(referral, movements),
+    destinations: referral.destinations.map((line) => {
+      if (own(line)) return line;
+      const kept = { ...line };
+      for (const key of HIDDEN_FROM_COMMUNITY_SENDER) delete kept[key];
+      if (kept.destination.kind === "psychiatric_ward") {
+        const destination = { ...kept.destination };
+        delete destination.unitId;
+        kept.destination = destination;
+      }
+      return kept;
+    }),
+  };
+  // Ward ids sit in the reassessments and placements of an older copy too, so none is kept.
+  if (!referral.destinations.some(own)) delete copy.genderPlacements;
+  return copy;
+}
+
+type OwnLine = (addressing: Addressing) => boolean;
+
+const HIDDEN_FROM_COMMUNITY_SENDER = [
+  "declineReason",
+  "acceptOverrideReason",
+  "acceptedUnitId",
+  "heldBedNumber",
+  "reassessmentHistory",
+  "reassessmentNote",
+  "commitments",
+  "decidedBy",
+] as const satisfies readonly (keyof Addressing)[];
+
 const KEPT_ON_ED_COPY: readonly string[] = WAITLIST_INSTEAD_OF_DECLINE_REASONS;
 
 /** A movement on an ED's copy: each ward's decline without its reason, unless it waitlisted. */
@@ -1368,30 +1414,26 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
     case "community": {
       const teamKey = communityTeamKey(scope.kind === "team" ? scope.teamName : undefined);
       const ownTeam = (name: string | undefined) => teamKey !== "" && communityTeamKey(name) === teamKey;
+      const ownLine: OwnLine = ({ destination }) =>
+        destination.kind === "community_team" && ownTeam(destination.teamName);
       referrals = workspace.referrals.flatMap((referral) => {
         // Only a community referral is the team's own: another source's typed team name grants nothing.
-        if (referral.source === "community" && ownTeam(referral.sendingTeamName)) return [referral];
-        const trimmed = trimReferral(
-          referral,
-          (addressing) => addressing.destination.kind === "community_team" && ownTeam(addressing.destination.teamName),
-        );
+        if (referral.source === "community" && ownTeam(referral.sendingTeamName))
+          return [communitySenderReferral(referral, workspace.movements, ownLine)];
+        const trimmed = trimReferral(referral, ownLine);
         return trimmed ? [trimmed] : [];
       });
       const referralIds = new Set(referrals.map((referral) => referral.id));
       // Referrals asked of this team. A referral the team only sent shows its stay as ward and
       // dates only, never the receiving ward's record (review on PR #365).
       const askedOfTeam = new Set(
-        referrals
-          .filter((referral) =>
-            referral.destinations.some(
-              (addressing) =>
-                addressing.destination.kind === "community_team" && ownTeam(addressing.destination.teamName),
-            ),
-          )
-          .map((referral) => referral.id),
+        referrals.filter((referral) => referral.destinations.some(ownLine)).map((referral) => referral.id),
       );
-      movements = workspace.movements.filter(
-        (movement) => movement.referralId !== undefined && referralIds.has(movement.referralId),
+      // Q26 (D-657): the journey of a referral the team only sent names no ward and carries no reason.
+      movements = workspace.movements.flatMap((movement) =>
+        movement.referralId === undefined || !referralIds.has(movement.referralId)
+          ? []
+          : [askedOfTeam.has(movement.referralId) ? movement : ownReferredUnits(movement, () => false, false)],
       );
       // Own team's stays in full, and catchment clients' stays as ward and dates only (round 3,
       // decision 2) so the team can make the 7 day follow up.

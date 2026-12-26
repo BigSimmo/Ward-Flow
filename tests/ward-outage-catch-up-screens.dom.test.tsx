@@ -26,7 +26,7 @@ vi.mock("next/link", () => ({
 import { DowntimePackScreen } from "@/components/ward-management/reports/downtime-pack-screen";
 import { forgetDowntimePack } from "@/components/ward-management/reports/downtime-pack";
 import { HomeOutageCatchUp } from "@/components/ward-management/coordinator/home-outage-catch-up";
-import { DowntimeOldPacksBand, NEVER_PRINTED } from "@/components/ward-management/reports/downtime-pack-old-band";
+import { DowntimeOldPacksBand } from "@/components/ward-management/reports/downtime-pack-old-band";
 import {
   DowntimeRecordOutage,
   SAVE_NEEDS_BOTH_TIMES,
@@ -100,7 +100,7 @@ afterEach(() => {
 });
 
 describe("item 24: outage packs older than 24 hours", () => {
-  it("lists each old ward with its last print, and never-printed wards as Never printed", () => {
+  it("names the wards that never printed a pack, and each old ward with its last print", () => {
     renderIn(<DowntimeOldPacksBand now={NOW_ANCHOR} />);
     // Every ward but one printed just now; that one has never printed.
     printed(
@@ -109,14 +109,11 @@ describe("item 24: outage packs older than 24 hours", () => {
     );
     const band = screen.getByTestId("ward-downtime-old-packs");
     // Root-cause fix 3.3: "never printed" is worded apart from "over 24 h old".
-    expect(band).toHaveTextContent("Downtime packs never printed");
-    expect(band).toHaveTextContent(`1 downtime pack never printed · all ${seed.units.length} wards`);
-    expect(within(band).getByTestId(`ward-downtime-old-pack-${never.id}`)).toHaveTextContent(
-      `${never.name} ${NEVER_PRINTED}`,
-    );
+    expect(band).toHaveTextContent("1 ward has never printed a pack");
+    expect(within(band).getByTestId(`ward-downtime-old-pack-${never.id}`)).toHaveTextContent(never.name);
     printed([never.id], NOW_ANCHOR - DAY - 30);
-    expect(band).toHaveTextContent("Downtime packs over 24 h old");
-    expect(band).toHaveTextContent(`1 downtime pack over 24 h old · all ${seed.units.length} wards`);
+    expect(band).toHaveTextContent("1 ward has a pack over 24 h old");
+    expect(band).not.toHaveTextContent("never printed");
     expect(screen.getByTestId(`ward-downtime-old-pack-${never.id}`)).toHaveTextContent(
       `${never.name} ${formatInstant(NOW_ANCHOR - DAY - 30)} yesterday`,
     );
@@ -130,12 +127,10 @@ describe("item 24: outage packs older than 24 hours", () => {
     // Two days on, every seeded print is old, so every ward is listed: never printed first.
     renderIn(<DowntimeOldPacksBand now={NOW_ANCHOR + 2 * DAY} />);
     const band = screen.getByTestId("ward-downtime-old-packs");
-    expect(band).toHaveTextContent(
-      `${neverIds.length} downtime packs never printed, ${seed.units.length - neverIds.length} over 24 h old · all ${seed.units.length} wards`,
-    );
+    expect(band).toHaveTextContent(`${neverIds.length} wards have never printed a pack`);
+    expect(band).toHaveTextContent(`${seed.units.length - neverIds.length} wards have packs over 24 h old`);
     const rows = () => band.querySelectorAll('[data-testid^="ward-downtime-old-pack-"]');
     expect(rows()).toHaveLength(6);
-    expect(within(band).getAllByText(NEVER_PRINTED)).toHaveLength(neverIds.length);
     fireEvent.click(screen.getByTestId("ward-downtime-old-packs-more"));
     expect(rows()).toHaveLength(seed.units.length);
   });
@@ -156,7 +151,7 @@ describe("the downtime pack screen", () => {
     renderIn(<DowntimePackScreen />);
     const print = await screen.findByTestId("ward-downtime-print");
     expect(screen.queryByTestId("ward-downtime-last-printed")).toBeNull();
-    expect(screen.getByTestId("ward-downtime-old-packs")).toHaveTextContent(NEVER_PRINTED);
+    expect(screen.getByTestId("ward-downtime-old-packs")).toHaveTextContent("never printed a pack");
     fireEvent.click(print);
     // Root-cause fix 3.3: nothing is recorded until the person says it printed.
     expect(screen.queryByTestId("ward-downtime-last-printed")).toBeNull();

@@ -1063,7 +1063,8 @@ const repatriationFields = {
   estimatedAt: z.optional(finite),
   by: role,
   homeHospital: text,
-  cadNumber: notKept,
+  // R2-3-14: a blank CAD number is "CAD to follow" (W13), so it is kept as it is.
+  cadNumber: z.union([notKept, z.literal("")]),
   receivingWardAgreed: bool,
   mode: z.enum(REPATRIATION_MODES),
   provider: z.optional(z.enum(TRANSPORT_PROVIDERS)),

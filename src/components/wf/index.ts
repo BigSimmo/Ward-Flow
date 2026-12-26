@@ -4,6 +4,7 @@
  */
 export { cx } from "./cx";
 export { dur, durMinutes, clk } from "./format";
+export { Quiet, Units } from "./units";
 export { guessPhoneFromRequest, guessTabletFromRequest } from "./phone-guess";
 export {
   WfServerPhoneProvider,

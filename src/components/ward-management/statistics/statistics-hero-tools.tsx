@@ -20,7 +20,6 @@ export function HeroTool({
   testId?: string;
 }) {
   const className = styles.tool;
-  // The label hides on narrower desktops, leaving the icon, so the name stays as a tooltip.
   const label = typeof children === "string" ? children : undefined;
   if (href) {
     return (
@@ -38,7 +37,7 @@ export function HeroTool({
   );
 }
 
-/** Previous and next unit beside the title: wraps at either end, so every unit is reachable. */
+/** Previous and next unit, first in the row of page tools: wraps at either end, so every unit is reachable. */
 export function UnitStepper({
   items,
   currentId,

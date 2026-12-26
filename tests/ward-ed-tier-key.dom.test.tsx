@@ -50,19 +50,18 @@ describe("ED board tier key", () => {
     expect(screen.queryByRole("table", { name: /Emergency department/u })).toBeNull();
   });
 
-  it("keys the priority bars on the wider-screen table, which has no T column (handover build, 1 Nov 2026)", () => {
+  it("spells out the tier codes behind one ⓘ on the wider-screen table (D-498)", () => {
     emulate(false);
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <EdScreen edId="rph-ed" />
       </WardFlowProvider>,
     );
-    // Audit two #77: the bars key opens from the kit's InfoTip at the list head.
-    fireEvent.click(screen.getByRole("button", { name: "About the urgency bars" }));
-    const key = screen.getByTestId("ward-tier-bars-key");
-    expect(key).toHaveTextContent("Most urgent");
-    expect(key).toHaveTextContent("Urgent");
-    expect(key).toHaveTextContent("Least urgent");
+    fireEvent.click(screen.getByRole("button", { name: "About urgency tiers" }));
+    const key = screen.getByTestId("ward-tier-key");
+    expect(key).toHaveTextContent("T1 most urgent");
+    expect(key).toHaveTextContent("T2 urgent");
+    expect(key).toHaveTextContent("T3 least urgent");
     expect(screen.getByRole("table", { name: /Emergency department handover/u })).toBeInTheDocument();
   });
 });

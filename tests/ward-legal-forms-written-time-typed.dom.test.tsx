@@ -57,7 +57,7 @@ describe("Record the time written takes a typed 24-hour time", () => {
     const form = screen.getByTestId(`ward-legal-forms-written-form-${movement.id}`);
     const time = within(form).getByLabelText("Time");
     expect(time).not.toHaveAttribute("type", "time");
-    expect(time).toHaveAttribute("placeholder", "HH:MM");
+    expect(time).toHaveAttribute("placeholder", "HH:MM or am/pm");
     // Letters are needed for an am/pm time, so no numeric keypad (D-254).
     expect(time).toHaveAttribute("inputmode", "text");
     // Nothing is filled in for the person (no pre-selection).

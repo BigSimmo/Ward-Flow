@@ -51,7 +51,7 @@ import { admissionsWithNoCommunityTeam, COMMUNITY_SERVICE_PAGES } from "../commu
 import { edJourneyWaitFigures, edStatisticsFigures, edWaitFigures, ED_WAIT_BANDS } from "./statistics-ed-waits";
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES, LONG_WAIT_MINUTES } from "../ward-operational-defaults";
 import { isAwaitingAnswer } from "../ward-referrals";
-import { bedsPendingPreparation, openBedsNow } from "../ward-bed-availability";
+import { bedsPendingPreparationToOffer, openBedsNow } from "../ward-bed-availability";
 import { bedsBeingPrepared } from "./statistics-derivations";
 import { executiveSessionTrends } from "./executive-statistics-derivations";
 import type { EventLogEntry } from "../ward-event-log";
@@ -280,7 +280,8 @@ export function projectExecutiveReportingFoundation(
   const open = input.movements.filter(isOpen);
   const acceptedPulls = acceptedReferralsAwaitingPull(input.referrals, units, input.movements);
   // FLOW-1: Movements' Open count includes accepted, bed-not-pulled people, so this does.
-  const stillOpen = c("movements:open", open.length + acceptedNotPulled(acceptedPulls).length, 0);
+  const acceptedOnly = acceptedNotPulled(acceptedPulls).length;
+  const stillOpen = c("movements:open", open.length + acceptedOnly, 0);
   const journeyWaiting = c("movements:edJourneys", openEdJourneys(input.movements, input.now, acceptedPulls).total);
   const refusedCount = c("movements:refused", refused.count);
   const escalated = c("movements:escalated", refused.escalatedCount);
@@ -589,6 +590,16 @@ export function projectExecutiveReportingFoundation(
   }
   const weeks = executiveWeeklySummaries(input, options.dayZero, release);
   const recordedMovements = c("movements:recorded", input.movements.length, 0);
+  // REG-300: every recorded movement is open or ended, so the ended count can be taken from the two
+  // shown totals. When that count is small the link is registered, so the two are never both exact.
+  // A nought or a larger count hides nobody, and linking it only withheld other figures for no gain.
+  const endedMovements = input.movements.length - open.length;
+  if (endedMovements > 0 && endedMovements < release.threshold) {
+    // With nobody accepted and waiting for a pull, Still open is itself the open movements.
+    const openMovements = acceptedOnly === 0 ? stillOpen : c("movements:openOnly", open.length);
+    if (acceptedOnly > 0) release.partition(stillOpen, [openMovements, c("movements:acceptedOnly", acceptedOnly)]);
+    release.subset(recordedMovements, openMovements);
+  }
   release.subset(
     recordedMovements,
     release.sum(
@@ -739,12 +750,13 @@ export function projectExecutiveReportingFoundation(
         emergencyDepartments.map((ed) => ed.bands[index]!.count),
       ),
     })),
+    arrivalNotRecorded: release.sum(
+      "edIndex:arrivalNotRecorded",
+      emergencyDepartments.map((ed) => ed.arrivalNotRecorded),
+    ),
   };
   release.partition(journeyWaiting, [edIndex.stillInEd, edIndex.inTransit]);
-  release.partition(
-    listedPhysicalWaiting,
-    edIndex.bands.map((band) => band.count),
-  );
+  release.partition(listedPhysicalWaiting, [...edIndex.bands.map((band) => band.count), edIndex.arrivalNotRecorded]);
   release.subset(urgentOpen, edIndex.urgent);
   release.subset(unplacedOpen, edIndex.unplaced);
   release.subset(over24h, edIndex.over48);
@@ -780,7 +792,7 @@ export function projectExecutiveReportingFoundation(
       empty: units.reduce((sum, unit) => sum + unit.empty.value, 0),
       allocatable: units.reduce((sum, unit) => sum + unit.allocatable.value, 0),
       openNow: units.reduce((sum, unit) => sum + openBedsNow(unit, input.bedReleases), 0),
-      pendingPreparation: units.reduce((sum, unit) => sum + bedsPendingPreparation(unit.id, input.bedReleases), 0),
+      pendingPreparation: units.reduce((sum, unit) => sum + bedsPendingPreparationToOffer(unit, input.bedReleases), 0),
       preparingCount: bedsBeingPrepared(input.bedReleases),
     },
     sessionTrends: executiveSessionTrends(options.sessionEvents, input.now, release),

@@ -322,6 +322,7 @@ describe("groupBedMapWardsByService — grouping ward blocks by health service",
       pulled: 0,
       closed: 0,
       occupied: 0,
+      inUse: 0,
       onLeave: 0,
       pendingPreparation: 0,
     };

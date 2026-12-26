@@ -1,6 +1,6 @@
 "use client";
 
-import { History } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { CardBody, tableClasses } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
@@ -24,7 +24,9 @@ type TrendsProps = {
   hours?: number;
   showTotal?: boolean;
   /** As a tile of the Network page's Also recorded strip (redesign approved 1 Nov 2026, Q135). */
-  tile?: boolean;
+  tile?: boolean | "row";
+  /** Wraps the card where it needs its own landmark; not drawn when the card is left out. */
+  frame?: (card: ReactNode) => ReactNode;
 };
 type PublicTrends = {
   hours: Instant[];
@@ -36,7 +38,7 @@ type PublicTrends = {
  * "This session" on Statistics (fix plan item 6, session-only first step): what was recorded hour by
  * hour in this browser session. Says plainly that it covers this session only.
  */
-export function StatisticsSessionTrendsCard(props: TrendsProps) {
+export function StatisticsSessionTrendsCard({ frame = (card) => card, ...props }: TrendsProps) {
   const access = useEffectiveWardAccess();
   const control = useExecutiveStatisticsControl();
   const data = useExecutiveStatistics();
@@ -45,17 +47,20 @@ export function StatisticsSessionTrendsCard(props: TrendsProps) {
       data?.sessionTrends.state === "available"
         ? (data.sessionTrends.windows.find((window) => window.hourCount === (props.hours ?? 4)) ?? null)
         : null;
-    return (
+    // REG-285: the executive report carries no session events, so once it has loaded there is nothing
+    // this tile can ever show and nothing a refresh would change. It is left out.
+    if (data && !trends) return null;
+    return frame(
       <SessionTrendsView
         now={data?.network.asAt.now ?? props.now}
         hours={props.hours}
         showTotal={props.showTotal}
         tile={props.tile}
         trends={trends}
-      />
+      />,
     );
   }
-  return <OperationalSessionTrends {...props} />;
+  return frame(<OperationalSessionTrends {...props} />);
 }
 
 function OperationalSessionTrends({ now, hours, showTotal, tile, eventLog }: TrendsProps) {
@@ -77,16 +82,26 @@ function SessionTrendsView({
       <Tile
         testId="ward-statistics-session-trends"
         title="This session"
-        now={<Now>Last {trends?.hours.length ?? hours ?? 4} hours</Now>}
-        sub={empty ? <span data-testid="ward-statistics-session-trends-empty">Nothing recorded yet</span> : undefined}
+        row={tile === "row" && empty}
+        now={tile === "row" && empty ? undefined : <Now>Last {trends?.hours.length ?? hours ?? 4} hours</Now>}
+        sub={
+          empty ? (
+            <span data-testid="ward-statistics-session-trends-empty">
+              No referral, answer, arrival or departure recorded yet
+            </span>
+          ) : undefined
+        }
       >
-        {trends === null ? <ExecutiveStatisticsUnavailable /> : empty ? null : trendsTable(trends, now, showTotal)}
+        {trends === null ? (
+          <ExecutiveStatisticsUnavailable inline />
+        ) : empty ? null : (
+          trendsTable(trends, now, showTotal)
+        )}
       </Tile>
     );
   }
   return (
     <StatCard
-      icon={History}
       title="This session"
       data-testid="ward-statistics-session-trends"
       aside={<span className={styles.muted}>Last {trends?.hours.length ?? hours ?? 4} hours</span>}
@@ -95,10 +110,10 @@ function SessionTrendsView({
         {/* With nothing recorded the card is one line, not two paragraphs of method. The
             method note stays, cut to one line, only above a table it explains. */}
         {trends === null ? (
-          <ExecutiveStatisticsUnavailable />
+          <ExecutiveStatisticsUnavailable inline />
         ) : exactStatisticsCount(trends.counted) === 0 ? (
           <p className={styles.muted} data-testid="ward-statistics-session-trends-empty">
-            Nothing recorded yet
+            No referral, answer, arrival or departure recorded yet
           </p>
         ) : (
           <>

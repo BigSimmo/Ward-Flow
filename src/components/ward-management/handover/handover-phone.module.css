@@ -382,19 +382,6 @@
   white-space: nowrap;
 }
 
-.tier {
-  display: inline-flex;
-  align-items: center;
-  flex: 0 0 auto;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: var(--wf-r-tag);
-  border: 1px solid var(--wf-line-2);
-  background: var(--wf-surface);
-  font: 600 var(--wf-fs-12) / 1 var(--wf-mono);
-  color: var(--wf-ink-1);
-}
-
 .wait {
   flex: 0 0 auto;
   font: 600 var(--wf-fs-14) / 20px var(--wf-mono);

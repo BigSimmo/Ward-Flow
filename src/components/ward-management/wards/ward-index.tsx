@@ -52,12 +52,12 @@ import {
 } from "@/components/ward-management/ward-bed-designation";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
 import type { Instant } from "@/components/ward-management/ward-clock";
-import { wardServiceOrder } from "@/components/ward-management/ward-derivations";
+import { isOpen, wardServiceOrder } from "@/components/ward-management/ward-derivations";
 import {
   BED_ALERT_THRESHOLD_PERCENT,
   BED_MARKER_TICK_PERCENT,
 } from "@/components/ward-management/shell/ward-service-bed-alerts";
-import { wardBedsInUse } from "@/components/ward-management/ward-occupancy";
+import { IN_USE_NOUN, wardBedsInUse } from "@/components/ward-management/ward-occupancy";
 import { remainingSpeciallingCapacity } from "@/components/ward-management/ward-admissions";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { HealthService, Unit } from "@/components/ward-management/ward-model";
@@ -74,6 +74,7 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { shiftConfirmations } from "@/components/ward-management/capacity/shift-confirmations";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 
+import { plural } from "@/components/ward-management/ward-plural";
 import styles from "./ward-index.module.css";
 import { CapacityWardPanel } from "@/components/ward-management/capacity/capacity-ward-drawer";
 import { useCapacityModel } from "@/components/ward-management/capacity/capacity-model";
@@ -302,6 +303,8 @@ export function WardIndex({
         const breakdown = capacityBreakdown(unit, bedReleases, leaveBeds, now);
         const incoming = movements.filter(
           (movement) =>
+            // N-12: a closed journey (arrived, stopped, or a pull undone) is not on its way in.
+            isOpen(movement) &&
             (movement.stage === "moving" || movement.stage === "accepted_awaiting_bed") &&
             movement.acceptedUnitId === unit.id,
         ).length;
@@ -351,6 +354,10 @@ export function WardIndex({
   // still due later today and not held up (`isFreeingToday`), so the two never disagree.
   const dischargesToday = bedsFreeingTodayTotal(bedReleases, now, new Set(heroUnits.map((unit) => unit.id))) ?? 0;
   const staleCount = heroRows.filter((row) => row.stale).length;
+  const oldestCount = oldestBedCountMarker(
+    heroRows.map((row) => row.confirmedAt),
+    now,
+  );
   // Page tops (Josh, 9 Nov 2026): the counts confirmed this shift, the same pill and words as Capacity.
   const confirmations = shiftConfirmations(heroUnits, now);
   const firstToConfirm = confirmations.waiting[0];
@@ -590,10 +597,8 @@ export function WardIndex({
                     value: readyNow,
                     unit: `/ ${totalBeds}`,
                     label: "Ready",
-                    sub: oldestBedCountMarker(
-                      heroRows.map((row) => row.confirmedAt),
-                      now,
-                    ),
+                    // On a phone the count's age sits in the pill below, so all three figures fit.
+                    sub: isPhone ? undefined : oldestCount,
                     testId: "ward-index-figure-ready",
                   },
                   {
@@ -660,6 +665,9 @@ export function WardIndex({
                       {confirmations.confirmed} of {confirmations.total}
                     </b>{" "}
                     confirmed
+                    {isPhone && oldestCount ? (
+                      <span className={styles.pillAge}>{oldestCount.replace("confirmed ", "")}</span>
+                    ) : null}
                   </>
                 }
                 // Audit two #55: Ask sits on every Counts to check row; the pill only opens the ward for a desk that cannot ask.
@@ -900,7 +908,7 @@ export function WardIndex({
             </Card>
           ) : isPhone && deskSite ? (
             <>
-              <SiteHead title={deskSite.name} meta={`${ownOrdered.length} wards`} />
+              <SiteHead title={deskSite.name} meta={plural(ownOrdered.length, "ward", "wards")} />
               <WardPhoneList
                 rows={ownOrdered}
                 now={now}
@@ -1304,7 +1312,7 @@ function WardPhoneSheet({
       <WardBedSquares row={row} className={styles.strip} />
       <dl className={styles.phoneSheetFigures}>
         <div>
-          <dt>Occupied</dt>
+          <dt>{IN_USE_NOUN}</dt>
           <dd>{Math.round(row.occupancy * 100)}%</dd>
         </div>
         <div>

@@ -14,7 +14,7 @@ import {
   type RefObject,
 } from "react";
 import Link from "next/link";
-import { ArrowLeft, ListFilter, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowUpDown, ListFilter, X, type LucideIcon } from "lucide-react";
 import { OverlayPortal } from "./overlay-root";
 import { useWfBandBleed } from "./band";
 import { Button } from "./button";
@@ -779,7 +779,9 @@ export function ScrollRow({ children, className, rowClassName, ...rest }: Scroll
 export type PhoneFilterFoldProps = {
   /** How many filters are on. Zero shows the plain "Filter" button. */
   count: number;
-  /** The sheet's title. Defaults to "Filter". */
+  /** The sheet only reorders the list, so the button says "Sort". */
+  sort?: boolean;
+  /** The sheet's title. Defaults to the button's word. */
   title?: string;
   /** One line under the sheet title. */
   description?: ReactNode;
@@ -796,7 +798,8 @@ export type PhoneFilterFoldProps = {
  */
 export function PhoneFilterFold({
   count,
-  title = "Filter",
+  sort = false,
+  title = sort ? "Sort" : "Filter",
   description,
   children,
   className,
@@ -814,7 +817,7 @@ export function PhoneFilterFold({
         <Button
           ref={buttonRef}
           variant="sec"
-          icon={ListFilter}
+          icon={sort ? ArrowUpDown : ListFilter}
           className={cx(foldStyles.foldButton, className)}
           data-on={count > 0 ? "true" : undefined}
           aria-haspopup="dialog"
@@ -822,14 +825,14 @@ export function PhoneFilterFold({
           data-testid={testId}
           onClick={() => setOpen(true)}
         >
-          Filter
+          {sort ? "Sort" : "Filter"}
           {count > 0 ? (
             <>
               <span className={foldStyles.foldDot} aria-hidden="true">
                 ·
               </span>
               <span className={foldStyles.foldCount}>{count}</span>
-              <SrOnly>{count === 1 ? "filter on" : "filters on"}</SrOnly>
+              <SrOnly>{sort ? "sort on" : count === 1 ? "filter on" : "filters on"}</SrOnly>
             </>
           ) : null}
         </Button>

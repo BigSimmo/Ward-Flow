@@ -4,12 +4,11 @@
  */
 
 import { MINUTES_PER_DAY, perthDateLabel, type Instant } from "../ward-clock";
-import type { ReferralDestination, Unit } from "../ward-model";
+import type { ReferralDestination } from "../ward-model";
 import type { CommunitySentAddressing, CommunitySentReferral } from "../ward-referral-visibility";
 import { referralDestinationLabel, referralPurposeLabel } from "../ward-referrals";
 import { communityTeamSlug, type CommunityTeam } from "./community-derivations";
 import { elapsedDaysPhrase } from "./community-elapsed";
-import { unitName } from "./community-screen-helpers";
 
 /**
  * `ward-access-scope.ts`'s `communityTeamKey`, in slug form. Importing that module here split the
@@ -47,16 +46,14 @@ export function sentAgo(raisedAt: Instant, now: Instant): string {
   return `${elapsedDaysPhrase(Math.floor(minutes / MINUTES_PER_DAY))} ago`;
 }
 
-/** A place the referral went. A ward is named from the unit list, never by its id. */
-function sentPlaceName({ destination }: CommunitySentAddressing, units: readonly Unit[]): string {
-  return destination.kind === "psychiatric_ward" && destination.unitId
-    ? unitName(destination.unitId, units)
-    : referralDestinationLabel(destination);
+/** A place the referral went. A ward is never named (Q26, D-657). */
+function sentPlaceName({ destination }: CommunitySentAddressing): string {
+  return destination.kind === "psychiatric_ward" ? "A ward" : referralDestinationLabel(destination);
 }
 
 /** One place the referral went and its answer. */
-export function sentPlaceLine(addressing: CommunitySentAddressing, units: readonly Unit[]): string {
-  return `${sentPlaceName(addressing, units)}: ${addressing.answer}`;
+export function sentPlaceLine(addressing: CommunitySentAddressing): string {
+  return `${sentPlaceName(addressing)}: ${addressing.answer}`;
 }
 
 /** D-77 group A: what one place was asked for. An ED arm always names its purpose, as
@@ -78,10 +75,13 @@ export function sentAskedFor(referral: CommunitySentReferral): string {
 }
 
 /** D-77 group A: where it was sent, as one short line. */
-export function sentToLine(referral: CommunitySentReferral, units: readonly Unit[]): string {
+export function sentToLine(referral: CommunitySentReferral): string {
   const places = referral.addressings;
-  if (places.length === 1) return `Asked ${sentPlaceName(places[0]!, units)}`;
-  return places.every(({ destination }) => destination.kind === "psychiatric_ward" && destination.unitId)
+  if (places.length === 1) {
+    const only = places[0]!;
+    return `Asked ${only.destination.kind === "psychiatric_ward" ? "1 ward" : sentPlaceName(only)}`;
+  }
+  return places.every(({ destination }) => destination.kind === "psychiatric_ward")
     ? `Asked ${places.length} wards`
     : `Asked ${places.length} places`;
 }

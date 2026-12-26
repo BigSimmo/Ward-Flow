@@ -107,9 +107,9 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
 }
 
 /**
- * Review fix 6 (31 Oct 2026): the line under a name. A referral that asks for no ward bed has no
- * recorded sex cell, which printed "not a ward referral" beside the age; Asking for already says it.
+ * The line under a name. REG-275: a referral that asks for no ward bed holds no sex, and says so rather
+ * than leaving a gap beside rows that show one.
  */
 export function personLine(referral: Referral): string {
-  return wardArm(referral) ? demographicLabel(referral) : referral.ageBand;
+  return wardArm(referral) ? demographicLabel(referral) : `${referral.ageBand}, sex not recorded`;
 }

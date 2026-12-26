@@ -16,7 +16,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**
  * Audit CS3-09: a phone ED row showed the name only, and the demo wards hold look-alike names. Each
- * row now carries the UMRN beside the name, as the desktop row does. Synthetic seed data only.
+ * row now carries the UMRN on the line under the name. Synthetic seed data only.
  */
 
 const original = typeof window !== "undefined" ? window.matchMedia : undefined;
@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 describe("phone ED rows name the person with a second identifier (audit CS3-09)", () => {
-  it("shows a UMRN after the name on every row, and no two rows read the same", () => {
+  it("shows a UMRN under the name on every row, and no two rows read the same", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <EdScreen edId="rph-ed" />
@@ -48,10 +48,21 @@ describe("phone ED rows name the person with a second identifier (audit CS3-09)"
     const rows = screen.getAllByRole("listitem").filter((row) => row.dataset.testid?.startsWith("ward-ed-patient-"));
     expect(rows.length).toBeGreaterThan(1);
     const identities = rows.map((row) => {
-      const umrn = within(row).getByText(/^· (UM\d+|UMRN not recorded)$/);
+      const umrn = within(row).getByText(/^(UM\d+|UMRN not recorded)$/);
       return umrn.parentElement?.textContent ?? "";
     });
-    expect(identities.every((line) => /\S · UM\d+$/.test(line))).toBe(true);
+    expect(identities.every((line) => /\S+UM\d+$/.test(line))).toBe(true);
     expect(new Set(identities).size).toBe(identities.length);
+  });
+
+  it("names the form with its typed end on the row, or that none is recorded", () => {
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <EdScreen edId="sjgm-ed" />
+      </WardFlowProvider>,
+    );
+    expect(screen.getByTestId("ward-ed-form-line-WF-004")).toHaveTextContent("Form 4C ends 3:42 pm");
+    expect(screen.getByTestId("ward-ed-form-line-WF-324")).toHaveTextContent("Form 1A No end time recorded");
+    expect(screen.queryByTestId("ward-ed-form-line-WF-006")).toBeNull();
   });
 });

@@ -121,7 +121,6 @@ describe("community team: referrals it sent", () => {
 
 /** D-77 group A: the Sent tab's columns and filters, in the words the team reads. */
 describe("community team: the Sent tab's wording", () => {
-  const UNITS = seedWardFlowState().units;
   const DAY_ZERO = new Date("2026-12-25T16:00:00Z");
   const secureWard = { ...ward("rph-adult-secure"), secureBedNeeded: true };
   const project = (destinations: ReferralAddressing[]) =>
@@ -133,11 +132,11 @@ describe("community team: the Sent tab's wording", () => {
       { destination: secureWard, state: "queued" },
     ]);
     expect(sentAskedFor(sent)).toBe("Ward bed and Ward bed, locked");
-    expect(sentToLine(sent, UNITS)).toBe("Asked 2 wards");
+    expect(sentToLine(sent)).toBe("Asked 2 wards");
   });
 
   it("names the one place when only one was asked, never by its id", () => {
-    const line = sentToLine(project([{ destination: ward(WARD_A), state: "queued" }]), UNITS);
+    const line = sentToLine(project([{ destination: ward(WARD_A), state: "queued" }]));
     expect(line).toMatch(/^Asked /);
     expect(line).not.toContain(WARD_A);
   });

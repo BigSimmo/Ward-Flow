@@ -93,7 +93,9 @@ async function openActivity() {
 }
 /** The panel's review button, which names how many changes it would mark. */
 const reviewButton = () =>
-  within(panel()).getByRole("button", { name: /^Mark these \d+ seen(, including \d+ escalations?)?$/u });
+  within(panel()).getByRole("button", {
+    name: /^Mark (this change|these \d+) seen(, an escalation|, including \d+ escalations?)?$/u,
+  });
 const closePanel = () => fireEvent.click(within(panel()).getByRole("button", { name: "Close" }));
 
 describe("Home's Activity panel: explicit review", () => {
@@ -108,7 +110,7 @@ describe("Home's Activity panel: explicit review", () => {
     await openActivity();
     expect(within(panel()).getByRole("button", { name: "Mark these 3 seen" })).toBeInTheDocument();
     fireEvent.click(within(panel()).getByRole("tab", { name: /^Recent/u }));
-    fireEvent.click(within(panel()).getByRole("tab", { name: /Notices/u }));
+    fireEvent.click(within(panel()).getByRole("tab", { name: /Unread notices/u }));
     fireEvent.click(within(panel()).getByRole("tab", { name: /Changes/u }));
     closePanel();
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -157,7 +159,7 @@ describe("Home's Activity panel: explicit review", () => {
     expect(within(panel()).getByRole("status")).toHaveTextContent(
       "3 changes to synthetic records marked seen at 10:42 am",
     );
-    expect(within(panel()).queryByRole("button", { name: /^Mark these/u })).toBeNull();
+    expect(within(panel()).queryByRole("button", { name: /^Mark th(is|ese)/u })).toBeNull();
 
     fireEvent.click(within(panel()).getByRole("button", { name: "Undo" }));
     expect(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY)).toBe(stored);
@@ -172,7 +174,7 @@ describe("Home's Activity panel: explicit review", () => {
     const firstLabel = reviewButton().textContent;
     fireEvent.click(reviewButton());
     expect(parseLastLookSnapshot(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY))?.at).toBe(NOW);
-    expect(within(panel()).queryByRole("button", { name: /^Mark these/u })).toBeNull();
+    expect(within(panel()).queryByRole("button", { name: /^Mark th(is|ese)/u })).toBeNull();
 
     fireEvent.click(within(panel()).getByRole("button", { name: "Undo" }));
     expect(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY)).toBeNull();
@@ -212,7 +214,7 @@ describe("Home's Activity panel: explicit review", () => {
     await openActivity();
     await waitFor(() => expect(activityTrigger()).toHaveAttribute("aria-expanded", "true"));
     expect(panel()).toHaveTextContent("Since you marked seen at 10:42");
-    expect(reviewButton()).toHaveAccessibleName("Mark these 1 seen, including 1 escalation");
+    expect(reviewButton()).toHaveAccessibleName("Mark this change seen, an escalation");
     const saved = parseLastLookSnapshot(window.sessionStorage.getItem(LAST_LOOK_STORAGE_KEY));
     expect(saved?.escalatedMovementIds).not.toContain(target.id);
   });

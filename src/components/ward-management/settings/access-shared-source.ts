@@ -283,3 +283,46 @@ export function useSharedRecordViews(
     };
   }, [api, value, at, problem, loading, self]);
 }
+
+/** One role change in Governance's list (REG-73), on the demo clock. */
+export type RoleChange = {
+  readonly id: string;
+  readonly action: string;
+  /** The account that made the change, and the one it was about. */
+  readonly by: string;
+  readonly who: string | null;
+  readonly access: WardAccess | null;
+  readonly at: Instant | null;
+};
+
+const readRoleChanges = (api: SharedAccessApi) => api.readRoleChanges!();
+
+/** The server's role changes. Read once when the page opens; `null` in the demo. */
+export function useSharedRoleChanges(
+  shared: { api: SharedAccessApi; actorId: string | null } | null,
+  now: Instant,
+  dayZero: Date,
+) {
+  const api = shared?.api ?? null;
+  const self = shared?.actorId ?? null;
+  const { value, problem, loading } = useServerList(api, api?.readRoleChanges ? readRoleChanges : null, now);
+  return useMemo(() => {
+    if (!api) return null;
+    return {
+      changes: (value ?? []).map((row): RoleChange => {
+        const at = Math.floor((Date.parse(row.committed_at) - dayZero.getTime()) / 60_000);
+        return {
+          id: String(row.sequence),
+          action: row.action,
+          by: row.actor_id,
+          who: typeof row.changes?.actorId === "string" ? row.changes.actorId : null,
+          access: typeof row.changes?.role === "string" ? accessOf(row.changes.role, row.changes.scope) : null,
+          at: Number.isFinite(at) ? at : null,
+        };
+      }),
+      problem: problem ?? (api.readRoleChanges ? null : "The list could not be read from the server."),
+      loading,
+      label: (actorId: string) => accountLabel(actorId, self),
+    };
+  }, [api, value, problem, loading, self, dayZero]);
+}

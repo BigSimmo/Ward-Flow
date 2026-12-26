@@ -91,7 +91,6 @@ describe("Summary's executive aggregate view", () => {
       "blocked-discharges-by-reason",
       "declines-by-reason",
       "pull-to-arrival",
-      "session-trends",
     ])
       expect(screen.getByTestId(`ward-statistics-${id}`)).toBeInTheDocument();
     const pressure = screen.getByTestId("ward-statistics-pressure");
@@ -107,7 +106,7 @@ describe("Summary's executive aggregate view", () => {
     );
     if (stagesHeld) {
       expect(within(stages).getByTestId("ward-statistics-overview-stages-held")).toHaveTextContent(
-        "not shown under the small number rule",
+        "stage counts are held back to protect small numbers.",
       );
       expect(within(stages).queryByRole("radio", { name: "Table" })).not.toBeInTheDocument();
     } else {
@@ -116,6 +115,42 @@ describe("Summary's executive aggregate view", () => {
     }
     expect(screen.queryByRole("link", { name: "Open referrals" })).not.toBeInTheDocument();
     expect(guard.operational).not.toHaveBeenCalled();
+  });
+
+  it("folds a card to one sentence only when every count on it is held back, and shows no chart for it", () => {
+    const held = { kind: "withheld" } as const;
+    const data = structuredClone(base);
+    const people = data.network.people;
+    for (const key of ["refused", "stillOpen", "escalated", "admissionsArrivedToday"] as const) people[key] = held;
+    data.networkDetails.todayBedReferrals = { raised: held, accepted: held, declined: held, open: held };
+    data.networkDetails.blocked.total = held;
+    data.networkDetails.blocked.byReason.forEach((entry, index) => {
+      entry.count = index < 7 ? held : { kind: "exact", value: 0 };
+    });
+    for (const band of data.networkDetails.arrivalBands) band.count = held;
+    const first = summary(data);
+    expect(screen.getByTestId("ward-statistics-referrals-for-bed")).toHaveTextContent(
+      /^Referrals todayCounts are held back to protect small numbers\.$/,
+    );
+    const total = data.networkDetails.blocked.byReason.length;
+    expect(screen.getByTestId("ward-statistics-blocked-discharges-by-reason-held")).toHaveTextContent(
+      `7 of the ${total} reasons have a count, held back to protect small numbers. The other ${total - 7} have none.`,
+    );
+    const pull = screen.getByTestId("ward-statistics-pull-to-arrival");
+    expect(pull).toHaveTextContent("Counts in each time band are held back to protect small numbers.");
+    expect(pull.querySelector("figure")).toBeNull();
+    first.unmount();
+    people.admissionsArrivedToday = { kind: "exact", value: 9 };
+    summary(data);
+    expect(screen.queryByTestId("ward-statistics-referrals-held")).toBeNull();
+    expect(screen.getByTestId("ward-statistics-admissions-today-count")).toHaveTextContent("9");
+  });
+
+  it("keeps the title and gives one Refresh card when the figures cannot load", () => {
+    summary(null);
+    expect(screen.getByRole("heading", { level: 1, name: "Statistics" })).toBeInTheDocument();
+    expect(screen.getAllByTestId("ward-statistics-unavailable")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
   });
 
   it("uses tags for visible counts, accessible text, charts and the figures CSV", () => {
@@ -182,7 +217,7 @@ describe("Summary's executive aggregate view", () => {
     expect(guard.operational).not.toHaveBeenCalled();
   });
 
-  it("shows session unavailability honestly and can display released session aggregates", () => {
+  it("leaves the session tile out while the report carries no session events, and shows released session aggregates (REG-285)", () => {
     const data = structuredClone(base);
     data.sessionTrends = {
       state: "available",
@@ -199,9 +234,9 @@ describe("Summary's executive aggregate view", () => {
       })),
     };
     const first = summary();
-    expect(
-      within(screen.getByTestId("ward-statistics-session-trends")).getByTestId("ward-statistics-unavailable"),
-    ).toBeInTheDocument();
+    // The page itself has loaded, so the missing tile is not just an empty screen.
+    expect(screen.getByTestId("ward-statistics-pull-to-arrival")).toBeInTheDocument();
+    expect(screen.queryByTestId("ward-statistics-session-trends")).not.toBeInTheDocument();
     first.unmount();
     summary(data);
     expect(

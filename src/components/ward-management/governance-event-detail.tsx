@@ -184,14 +184,19 @@ export function EventTable({
                     </Badge>
                   </span>
                 ) : (
-                  <span className={thirdEdition.statusText}>
+                  <span className={cx(thirdEdition.statusText, local.outcome)}>
                     <StatusGlyph
                       tone={glass && event.outcome === "accepted" ? "warning" : OUTCOME_TONE[event.outcome]}
                       size={9}
                     />
                     {glass && event.at !== null && glass.until !== null
                       ? `Opened ${Math.max(0, glass.until - event.at)} min`
-                      : outcomeLabels[event.outcome]}
+                      : event.outcome === "stale"
+                        ? "Not saved"
+                        : outcomeLabels[event.outcome]}
+                    {event.outcome === "stale" ? (
+                      <span className={thirdEdition.quietText}>Record changed first</span>
+                    ) : null}
                   </span>
                 )}
                 {hideReview ? null : (

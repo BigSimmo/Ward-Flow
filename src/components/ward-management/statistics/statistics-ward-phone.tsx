@@ -17,6 +17,7 @@ import { BED_LEGEND, StayKey, bandIndexOf, bedColumns } from "./statistics-ward-
 import compact from "./statistics-ward-compact.module.css";
 import beds from "./statistics-ward-phone-beds.module.css";
 import { HELD_UP_ANY_DATE_LABEL } from "@/components/ward-management/ward-held-up";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 export const ROSTER_FIRST_ROWS = 8;
 
@@ -84,7 +85,7 @@ export function WardPhone({
   const heldUp = current.filter((admission) => admission.blockReason !== null).sort(byStay);
   const shown = tab === "roster" ? roster : tab === "discharges" ? discharges : heldUp;
   // Redesign (owner rule): a long list opens on its first rows, then "Show more".
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useShowAll();
 
   return (
     <PhoneBody testId="ward-statistics-ward-phone">

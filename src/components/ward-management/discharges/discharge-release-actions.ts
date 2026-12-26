@@ -22,7 +22,7 @@ export function releaseActionLabel(
   now?: number,
 ): string {
   // FLOW-19 (13 Dec 2026 audit): the button says what it chases.
-  if (release.blocker !== null) return "Chase blocker";
+  if (release.blocker !== null) return "Chase hold-up";
   // WORDS-36: a confirmed release is waiting only for the person to leave, so its list row says
   // "Record discharge"; it opens the same milestones, where that is recorded.
   if (onRow && release.state === "confirmed" && canChangeDate) return "Record discharge";
@@ -69,7 +69,7 @@ export const GROUP_TITLES: Record<GroupKey, string> = {
 /** Phone group headings: as above, with the 24 hours said short. */
 export const PHONE_GROUP_TITLES: Record<GroupKey, string> = {
   ...GROUP_TITLES,
-  "discharged-today": "Discharged · 24h",
+  "discharged-today": "Discharged · 24 h",
 };
 
 /** Josh, 30 Oct: the held-up and discharged groups lose their sentence; the other two keep theirs. */

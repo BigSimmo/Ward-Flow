@@ -8,6 +8,7 @@ import {
   searchWardFlow,
   type SearchIntent,
 } from "@/components/ward-management/search/ward-smart-search";
+import { deskFindView } from "@/components/ward-management/search/ward-search-views";
 import { smartSearchGroups } from "@/components/ward-management/ward-global-search-groups";
 import { buildActionInbox, isOpen, searchMovements } from "@/components/ward-management/ward-derivations";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
@@ -408,5 +409,42 @@ describe("search: people in flow first, once each (item 151)", () => {
     expect(people.items.some((item) => item.umrn === active.umrn)).toBe(true);
     const moved = groups.find((group) => group.key === "movements");
     expect(moved?.items.some((item) => item.subjectUmrn === active.umrn) ?? false).toBe(false);
+  });
+});
+
+describe("pages by their own name (SA-15, R2-30-7)", () => {
+  const titles = (query: string) =>
+    searchWardFlow({ query, patients: [], movements: [], units }).views.map(({ view }) => view.title);
+
+  it("lists Waiting once, and the old escalation words still reach it", () => {
+    for (const query of ["wait", "waiting", "escalation desk"])
+      expect(titles(query).filter((title) => title === "Waiting")).toHaveLength(1);
+  });
+
+  it.each([
+    "Home",
+    "Find",
+    "All wards",
+    "All EDs",
+    "Transport",
+    "Discharges",
+    "Alerts",
+    "Governance",
+    "Seclusion",
+    "Out of area",
+    "Bed meeting",
+    "New referral",
+    "Downtime pack",
+    "Patient chronology",
+    "Privacy and data",
+    "About this demo",
+  ])("finds %s", (name) => {
+    expect(titles(name)).toContain(name);
+  });
+
+  it("points Find at the page a desk with no Find hub may open", () => {
+    const find = { id: "hub", href: "/bedchart/hub" };
+    expect(deskFindView(find, () => true).href).toBe("/bedchart/hub");
+    expect(deskFindView(find, (href) => href === "/bedchart/search").href).toBe("/bedchart/search");
   });
 });

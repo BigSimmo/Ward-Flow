@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Button, Card } from "@/components/wf";
 import type { Unit } from "@/components/ward-management/ward-model";
 import type { DischargeRecord } from "@/components/ward-management/ward-discharge-records";
@@ -8,6 +7,7 @@ import { slippingDischarges } from "@/components/ward-management/ward-discharge-
 import { EDD_SLIP_FLAG_DAYS } from "@/components/ward-management/ward-operational-defaults";
 import { recordedDate, recordName, unitLabel } from "./discharge-board-model";
 import styles from "./discharge-slipping-list.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 const FIRST_ROWS = 5;
 
@@ -28,7 +28,7 @@ export function DischargeSlippingList({
   /** Opens the stay's discharge. Absent where this board cannot open one. */
   onOpen?: (admissionId: string, opener: HTMLElement) => void;
 }) {
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useShowAll();
   const rows = slippingDischarges(
     records.map((record) => ({
       admissionId: record.admissionId,

@@ -61,16 +61,6 @@ a.secondary:hover {
   font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
 }
 
-/* The hero eyebrow's site list: one line, cut with an ellipsis before it can squeeze the figures. */
-.eyebrowSites {
-  display: inline-block;
-  max-width: 30rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
-}
-
 /* Keep the complete accessible identity inside the hero eyebrow's clipped line. Its hidden
  * sibling previously used a distant containing block and widened the phone document. */
 .siteIdentity {

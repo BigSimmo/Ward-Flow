@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { cellWord, lookAlikeKeys } from "@/components/ward-management/ward/ward-bed-board";
+import { cellWord } from "@/components/ward-management/ward/ward-bed-board";
+import { lookAlikeKeys } from "@/components/ward-management/ward/ward-bed-board-logic";
 import type { BedItem } from "@/components/ward-management/ward/ward-bed-tone";
 
 describe("Bed board names that look alike (Audit 1, Josh 20 Oct, CS-16)", () => {

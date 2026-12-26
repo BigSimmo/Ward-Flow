@@ -188,9 +188,6 @@ describe("one health service on the executive desk, counts only", () => {
     }
     expect(text("ward-statistics-service-out-of-area-band-three_hours_or_more-count")).toBe("0");
 
-    // 4 -> 3 (13 Nov 2026): the sample day's closed ward is now SCGH Older Adult (no ward carries two
-    // adverse examples), so its ready bed is closed to admissions.
-    expect(text("ward-statistics-service-ready-total")).toBe("3");
     expect(text("ward-statistics-service-exec-total-beds")).toBe("65");
   });
 

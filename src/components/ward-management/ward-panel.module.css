@@ -178,7 +178,7 @@
  */
 @media print {
   .panel,
-  .panel * {
+  .panel *:not(:empty) {
     color: CanvasText !important;
     background-color: Canvas !important;
   }

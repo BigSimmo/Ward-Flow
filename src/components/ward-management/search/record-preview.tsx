@@ -11,6 +11,7 @@ import Link from "next/link";
 import { elapsedLabel, isOpen, referralForMovement, stageCopy } from "@/components/ward-management/ward-derivations";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import { MOVEMENT_STAGES } from "@/components/ward-management/ward-model";
+import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import type { Movement, Referral, ReferralState, Unit } from "@/components/ward-management/ward-model";
 import { legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
 import {
@@ -328,7 +329,7 @@ export function RecordPreview({
     let targetWard = "No ward requested";
     let currentStage = "No open movement";
     let transportStatus = NOT_RECORDED;
-    let nurseEscort = false;
+    let escortWords = "";
     let originSite = patient.catchmentCommunityTeam ?? NOT_RECORDED;
     let legalStatus = patient.legalStatus ?? NOT_RECORDED;
     let urgency = NOT_RECORDED;
@@ -344,7 +345,7 @@ export function RecordPreview({
       targetWard = movementSummary.destinationCell;
       currentStage = movementSummary.stageLabel;
       transportStatus = operational.transportStatus;
-      nurseEscort = "escort" in linkedMovement && linkedMovement.escort !== undefined;
+      escortWords = linkedMovement.transport?.escortRequired ? escortText(linkedMovement.transport) : "";
       originSite = movementSummary.departmentText;
       legalStatus = movementLegalStatus(linkedMovement);
       urgency = `Tier ${linkedMovement.urgency}`;
@@ -407,11 +408,6 @@ export function RecordPreview({
     const referralHref = raiseReferralHref({ patientId: patient.id });
     const legalClass = legalClassFor(legalStatus);
 
-    let tierClass = styles.tier3;
-    if (urgency === "Tier 1") tierClass = styles.tier1;
-    else if (urgency === "Tier 2") tierClass = styles.tier2;
-    else if (urgency === "Discharged") tierClass = styles.discharged;
-
     return (
       <WardPanel title="Selected person" testId="ward-patient-search-preview" headingLevel={2}>
         <div className={styles.body}>
@@ -454,7 +450,7 @@ export function RecordPreview({
               <span className={styles.metaService}>{patient.catchmentCommunityTeam ?? NOT_RECORDED}</span>
             </div>
             <div className={styles.dossierStatusStrip}>
-              <span className={`${styles.tierBadge} ${tierClass}`}>{urgency}</span>
+              <span className={styles.tierBadge}>{urgency}</span>
               <span className={`${styles.statusPill} ${legalClass}`}>{legalStatus}</span>
               <span className={styles.dispositionBadge}>{disposition}</span>
             </div>
@@ -490,7 +486,7 @@ export function RecordPreview({
               <div className={styles.statItem}>
                 <span className={styles.statItemLabel}>Hospital wait time</span>
                 <span className={`${styles.statItemValue} ${styles.statItemValueStrong}`}>
-                  {waitTimeHours > 0 ? `${waitTimeHours.toFixed(1)}h` : "None (Not admitted)"}{" "}
+                  {waitTimeHours > 0 ? `${waitTimeHours.toFixed(1)} h` : "None (Not admitted)"}{" "}
                   {isBreaching ? `(waiting ${LONG_WAIT_TEXT})` : ""}
                 </span>
               </div>
@@ -506,7 +502,7 @@ export function RecordPreview({
                 <span className={styles.trajValue}>{originSite}</span>
               </div>
               <div className={styles.trajBox}>
-                <span className={styles.trajLabel}>Target Ward / Unit</span>
+                <span className={styles.trajLabel}>Target ward / unit</span>
                 <span className={`${styles.trajValue} ${styles.strong}`}>{targetWard}</span>
               </div>
               <div className={styles.trajBox}>
@@ -517,7 +513,7 @@ export function RecordPreview({
                 <span className={styles.trajLabel}>Conveyance & escort</span>
                 <span className={styles.trajValue}>
                   {transportStatus}
-                  {nurseEscort ? " · Nurse escort" : ""}
+                  {escortWords ? ` · ${escortWords}` : ""}
                 </span>
               </div>
             </div>
@@ -606,7 +602,7 @@ export function RecordPreview({
                   <span className={styles.historyVal}>{history.communityKeyWorker}</span>
                 </div>
                 <div className={styles.historyItem}>
-                  <span className={styles.historyLabel}>Known Risk / Protocol</span>
+                  <span className={styles.historyLabel}>Known risk / protocol</span>
                   <span className={styles.historyVal}>{history.knownRiskProfile}</span>
                 </div>
               </div>
@@ -860,7 +856,7 @@ export function RecordPreview({
                   <span className={styles.historyVal}>{deriveClinicalHistory(linkedPatient).communityKeyWorker}</span>
                 </div>
                 <div className={styles.historyItem}>
-                  <span className={styles.historyLabel}>Known Risk / Protocol</span>
+                  <span className={styles.historyLabel}>Known risk / protocol</span>
                   <span className={styles.historyVal}>{deriveClinicalHistory(linkedPatient).knownRiskProfile}</span>
                 </div>
               </div>
@@ -916,7 +912,7 @@ export function RecordPreview({
   const targetWard = summary.destinationCell;
   const currentStage = summary.stageLabel;
   const transportStatus = operational.transportStatus;
-  const nurseEscort = "escort" in movement && movement.escort !== undefined;
+  const escortWords = movement.transport?.escortRequired ? escortText(movement.transport) : "";
   const originSite = summary.departmentText;
   // The movement's own legal record and urgency. A default "Form 1A", a fixed "Tier 1" and an age
   // of 38 used to stand in here (25 September 2026 audit, A5).
@@ -971,7 +967,7 @@ export function RecordPreview({
             <span className={styles.metaService}>{summary.departmentText}</span>
           </div>
           <div className={styles.dossierStatusStrip}>
-            <span className={`${styles.tierBadge} ${styles.tier1}`}>{urgency}</span>
+            <span className={styles.tierBadge}>{urgency}</span>
             <span className={`${styles.statusPill} ${legalClass}`}>{legalStatus}</span>
             <span className={styles.dispositionBadge}>{disposition}</span>
           </div>
@@ -998,7 +994,7 @@ export function RecordPreview({
             <div className={styles.statItem}>
               <span className={styles.statItemLabel}>Hospital wait time</span>
               <span className={`${styles.statItemValue} ${styles.statItemValueStrong}`}>
-                {waitTimeHours > 0 ? `${waitTimeHours.toFixed(1)}h` : "None (Not admitted)"}{" "}
+                {waitTimeHours > 0 ? `${waitTimeHours.toFixed(1)} h` : "None (Not admitted)"}{" "}
                 {isBreaching ? `(waiting ${LONG_WAIT_TEXT})` : ""}
               </span>
             </div>
@@ -1014,7 +1010,7 @@ export function RecordPreview({
               <span className={styles.trajValue}>{originSite}</span>
             </div>
             <div className={styles.trajBox}>
-              <span className={styles.trajLabel}>Target Ward / Unit</span>
+              <span className={styles.trajLabel}>Target ward / unit</span>
               <span className={`${styles.trajValue} ${styles.strong}`}>{targetWard}</span>
             </div>
             <div className={styles.trajBox}>
@@ -1025,7 +1021,7 @@ export function RecordPreview({
               <span className={styles.trajLabel}>Conveyance & escort</span>
               <span className={styles.trajValue}>
                 {transportStatus}
-                {nurseEscort ? " · Nurse escort" : ""}
+                {escortWords ? ` · ${escortWords}` : ""}
               </span>
             </div>
           </div>
@@ -1079,7 +1075,7 @@ export function RecordPreview({
                 <span className={styles.historyVal}>{history.communityKeyWorker}</span>
               </div>
               <div className={styles.historyItem}>
-                <span className={styles.historyLabel}>Known Risk / Protocol</span>
+                <span className={styles.historyLabel}>Known risk / protocol</span>
                 <span className={styles.historyVal}>{history.knownRiskProfile}</span>
               </div>
             </div>

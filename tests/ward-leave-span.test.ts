@@ -31,8 +31,37 @@ describe("leave Day or Overnight", () => {
     expect(inferLeaveSpan(10 * 60, 9 * DAY)).toBe("overnight");
   });
 
-  it("never caps leave: a long leave is simply Overnight", () => {
+  it("reads a leave of any length after midnight as Overnight", () => {
     expect(inferLeaveSpan(0, 400 * DAY)).toBe("overnight");
+  });
+
+  // D-365 item 5 (R2-46-09): there is no cap, so the typed return is the one saved, however far off.
+  it("never caps leave: a return weeks away is saved, and changed, exactly as typed", () => {
+    const state = seedWardFlowStateAt(0);
+    const stay = state.admissions.find(
+      (a) => a.state === "occupied" && !state.leaveBeds.some((b) => b.admissionId === a.id),
+    )!;
+    const at = 10 * 60;
+    const saved = wardFlowReducer(state, {
+      type: "RECORD_LEAVE_BED",
+      role: "ward",
+      now: at,
+      unitId: stay.unitId,
+      actingUnitId: stay.unitId,
+      admissionId: stay.id,
+      expectedReturn: at + 60 * DAY,
+    });
+    const record = saved.leaveBeds.find((b) => b.admissionId === stay.id)!;
+    expect(record.expectedReturn).toBe(at + 60 * DAY);
+    const changed = wardFlowReducer(saved, {
+      type: "CHANGE_LEAVE_RETURN_TIME",
+      role: "ward",
+      now: at + 1,
+      leaveBedId: record.id,
+      actingUnitId: stay.unitId,
+      expectedReturn: at + 120 * DAY,
+    });
+    expect(changed.leaveBeds.find((b) => b.id === record.id)?.expectedReturn).toBe(at + 120 * DAY);
   });
 
   it("reads the recorded choice, or works it out for an older record", () => {

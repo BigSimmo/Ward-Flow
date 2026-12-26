@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { ChevronDown, Copy, Mail, Search } from "lucide-react";
 import { Button, Icon, RadioGroup, SrOnly, StatusGlyph, cx, type DrawerPagerProps } from "@/components/wf";
+import { usePrinting } from "@/components/ward-management/use-printing";
 import {
   SERVICE_META,
   availability,
@@ -10,18 +11,19 @@ import {
   hhmm,
   isAnswering,
   keyLineLabel,
+  type DirectoryService,
   numberAt,
   type DirectoryEntry,
   type DirectoryTab,
 } from "./on-call-directory";
-import { ContactDrawer, ServiceTag, isWardRow, type ContactActions } from "./on-call-parts";
+import { ContactDrawer, ServiceAnswering, ServiceTag, isWardRow, type ContactActions } from "./on-call-parts";
 
 import styles from "./on-call.module.css";
 
 /**
  * Phone: its own layout, designed at 390 by 844 (owner, 9 October 2026: phone is never a trimmed
  * desktop). The job on the move is to find the right line and reach it, so the hero holds one focal
- * bed flow card, the directory is an inset grouped list with a call button on every row, and the
+ * bed flow card, the directory is an inset grouped list with a Copy button on every row, and the
  * contact card rises as a bottom sheet with large action tiles.
  */
 
@@ -60,9 +62,18 @@ function Until({ entry, minute }: { entry: DirectoryEntry; minute: number }) {
 
 function CallButton({ entry, actions, onHero }: { entry: DirectoryEntry; actions: ContactActions; onHero?: boolean }) {
   const number = numberAt(entry, actions.minute);
-  // Calling only copies the number, so there is no Call button (overall review, 20 Oct 2026). The
-  // row still shows the number, and its sheet copies it.
-  if (number) return <span />;
+  // Copy only, never a tel: link (D-189).
+  if (number)
+    return (
+      <Button
+        variant="sec"
+        className={styles.phoneCopy}
+        aria-label={`Copy number for ${entry.name}${entry.siteCode ? `, ${entry.siteCode}` : ""}`}
+        onClick={() => actions.onCopy(number, "Number copied")}
+      >
+        Copy
+      </Button>
+    );
   if (entry.email)
     return (
       <button
@@ -226,6 +237,7 @@ export function PhoneDirectory({
   rows,
   tab,
   groupBy,
+  firstService,
   actions,
   isHighlighted,
   dimming = false,
@@ -239,6 +251,7 @@ export function PhoneDirectory({
   rows: readonly DirectoryEntry[];
   tab: DirectoryTab;
   groupBy: "place" | "role";
+  firstService?: DirectoryService;
   actions: ContactActions;
   isHighlighted: (entry: DirectoryEntry) => boolean;
   dimming?: boolean;
@@ -251,10 +264,12 @@ export function PhoneDirectory({
   // The open group belongs to one tab and grouping; switching either opens that view's first group.
   const scope = `${tab}:${groupBy}`;
   const [opened, setOpened] = useState<{ scope: string; key: string } | null>(null);
-  const blocks = groupRows(entries, rows, tab, groupBy);
+  const blocks = groupRows(entries, rows, tab, groupBy, firstService);
   const firstKey = blocks[0]?.groups[0]?.key;
   const openKey = opened?.scope === scope ? opened.key : firstKey;
   const byRole = (tab === "hospitals" && groupBy === "role") || tab === "mine";
+  // Paper never folds: every group prints with its rows.
+  const printing = usePrinting();
   return (
     <div className={styles.phoneList} id="ward-reach-switchboard" tabIndex={-1}>
       {queryActive ? (
@@ -281,20 +296,20 @@ export function PhoneDirectory({
             <div className={styles.phoneServiceHead}>
               <ServiceTag service={block.service} label={SERVICE_META[block.service].name} strong />
               <span className={styles.spacer} />
-              {/* Redesign: "12 of 14", as the wider screen's group counts read; "answering" is spoken. */}
-              <span className={cx(styles.cellSub, styles.mono)}>
-                {block.groups.reduce(
+              <ServiceAnswering
+                short
+                answering={block.groups.reduce(
                   (total, group) => total + group.rows.filter((entry) => isAnswering(entry, actions.minute)).length,
                   0,
-                )}{" "}
-                of {block.groups.reduce((total, group) => total + group.rows.length, 0)}
-                <SrOnly> answering</SrOnly>
-              </span>
+                )}
+                total={block.groups.reduce((total, group) => total + group.rows.length, 0)}
+              />
             </div>
           ) : null}
           <div className={styles.phoneBlockList}>
             {block.groups.map((group) => {
-              const open = tab === "mine" || openKey === group.key || (queryActive && group.rows.some(isHighlighted));
+              const open =
+                printing || tab === "mine" || openKey === group.key || (queryActive && group.rows.some(isHighlighted));
               const on = group.rows.filter((entry) => isAnswering(entry, actions.minute)).length;
               return (
                 <section key={group.key} className={styles.phoneGroup}>

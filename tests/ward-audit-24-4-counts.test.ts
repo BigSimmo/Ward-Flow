@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { toHandoverWard } from "@/components/ward-management/handover/handover-model";
 import { deriveServiceBedAlerts } from "@/components/ward-management/shell/ward-service-bed-alerts";
-import { bedsPendingPreparation, openBedsNow } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer, openBedsNow } from "@/components/ward-management/ward-bed-availability";
 import { bedStates, totalReadyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { unitCapacity } from "@/components/ward-management/ward-derivations";
 import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -69,7 +69,10 @@ describe("audit 24-4: Handover held and header bed alerts read the shared bed st
           state.referrals,
         );
         expect(alerts.totalFreeBeds, label).toBe(ready);
-        const preparing = siteUnits.reduce((sum, unit) => sum + bedsPendingPreparation(unit.id, state.bedReleases), 0);
+        const preparing = siteUnits.reduce(
+          (sum, unit) => sum + bedsPendingPreparationToOffer(unit, state.bedReleases),
+          0,
+        );
         expect(alerts.totalBeingMadeReady, label).toBe(preparing);
         if (preparing > 0) preparingSeen += 1;
         const oldAlerts = siteUnits.reduce((sum, unit) => sum + openBedsNow(unit, state.bedReleases), 0);

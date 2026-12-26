@@ -622,6 +622,16 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
       "Wards still to confirm their beds this shift, longest unconfirmed first; a recorded time, not a bed count.",
   },
   {
+    file: "board/ward-board.tsx",
+    match:
+      "const aBed = gridBeds?.get(a.key)?.bedNumber ?? Number.POSITIVE_INFINITY; const bBed = gridBeds?.get(b.key)?.bedNumber ?? Number.POSITIVE_INFINITY; return aBed === bBed ? aIdx - bIdx : aBed - bBed;",
+    list: "beds",
+    key: "bed number on the ward page's Grid, else recorded order; or the viewer's own choice of stay or date",
+    order: "fixed order",
+    reason:
+      "The Grid shows bed numbers (approved picture ward-ward-grid, 26 Dec 2026) and lists them in number order, as Picture does. One ward's own beds; nothing ranks a bed for a person.",
+  },
+  {
     file: "ward-board-derivations.ts",
     match: "a.nearestDays - b.nearestDays || b.count - a.count",
     list: "places",

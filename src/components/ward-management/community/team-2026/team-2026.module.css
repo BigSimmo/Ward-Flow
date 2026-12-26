@@ -159,9 +159,8 @@ select.ctl {
   border-radius: var(--wf-r-tag);
   font: 500 var(--wf-fs-12) / 1 var(--wf-font);
   white-space: nowrap;
-  background: var(--wf-surface-2);
+  border: 1px solid var(--wf-line-3);
   color: var(--wf-ink-2);
-  border: 1px solid var(--wf-line);
 }
 .tag svg {
   width: 12px;
@@ -304,7 +303,7 @@ select.ctl {
 }
 .loadRow {
   display: grid;
-  grid-template-columns: 210px 1fr 180px 76px;
+  grid-template-columns: minmax(0, 1.15fr) 92px minmax(0, 1fr) 64px;
   align-items: center;
   gap: 12px;
   min-height: 44px;
@@ -583,6 +582,7 @@ select.ctl {
   background: var(--wf-surface-2);
   border-top: 1px solid var(--wf-line);
 }
+.lgHead h2,
 .lgHead h3 {
   margin: 0;
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
@@ -600,14 +600,27 @@ select.ctl {
 }
 .lr {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) 110px auto;
+  grid-template-columns: 16px minmax(0, 1fr) 84px 112px;
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
   border-top: 1px solid var(--wf-line);
 }
+.lr > button {
+  justify-self: end;
+  white-space: nowrap;
+}
 .lr:first-child {
   border-top: 0;
+}
+/* D-6: the time and the button keep fixed columns, so both line up down the page. */
+@media (min-width: 46.5rem) {
+  .lr {
+    grid-template-columns: 16px minmax(0, 1fr) 110px 8rem;
+  }
+  .lr > button {
+    width: 100%;
+  }
 }
 .lr > svg {
   width: 12px;
@@ -1319,12 +1332,11 @@ select.ctl {
 }
 .pickFlag {
   font: 500 var(--wf-fs-12) / 1 var(--wf-font);
-  color: var(--wf-ink-2);
   padding: 4px 7px;
   border-radius: var(--wf-r-tag);
-  background: var(--wf-surface-2);
-  border: 1px solid var(--wf-line);
   white-space: nowrap;
+  border: 1px solid var(--wf-line-3);
+  color: var(--wf-ink-2);
 }
 .pickBar {
   width: 40px;
@@ -1545,5 +1557,63 @@ select.ctl {
   .caseTable td:nth-child(5) * {
     overflow-wrap: normal;
     word-break: normal;
+  }
+}
+
+/* The team's wide tables keep every column inside the card beside the side menu. */
+.table.staffTable :is(th, td),
+.table.hospitalTable :is(th, td),
+.table.answeredTable :is(th, td) {
+  padding-inline: 10px;
+}
+.table.staffTable :is(th, td):first-child,
+.table.hospitalTable :is(th, td):first-child,
+.table.answeredTable :is(th, td):first-child {
+  padding-inline-start: 16px;
+}
+.staffTable .name {
+  white-space: nowrap;
+}
+.table.answeredTable td:nth-child(4) {
+  white-space: normal;
+}
+.table.answeredTable td .sub {
+  margin-top: 3px;
+}
+.allocateCell > button {
+  flex: none;
+  white-space: nowrap;
+}
+.allocateCell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+/* Tablet: words wrap between words, never inside one, so no column runs off the card. */
+@media (min-width: 46.5rem) and (max-width: 64rem) {
+  .table.staffTable :is(td, td *),
+  .table.hospitalTable :is(td, td *),
+  .table.answeredTable :is(td, td *) {
+    overflow-wrap: normal;
+    white-space: normal;
+  }
+  .table.staffTable :is(.mono, .tag, .loadN, button, button *),
+  .table.hospitalTable :is(.mono, .tag, button, button *),
+  .table.answeredTable :is(.mono, .tag, button, button *) {
+    white-space: nowrap;
+  }
+  .table.hospitalTable :is(th, td),
+  .table.answeredTable :is(th, td),
+  .table.staffTable :is(th, td) {
+    padding-inline: 8px;
+  }
+  .table.staffTable .trackSm {
+    width: 56px;
+  }
+  .refGrid:has(.answeredTable) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -16,7 +16,8 @@ import styles from "./referral-ask-more-wards.module.css";
 
 import { FindAWard } from "./find-a-ward";
 import { homeCatchment } from "./referral-home-catchment";
-import { ALL_ASKED_DECLINED_TAG, referralAllWardsDeclined } from "./referral-board-model";
+import { askedWardsDeclinedLine } from "@/components/ward-management/referral-asked-words";
+import { referralAllWardsDeclined } from "./referral-board-model";
 
 function answerOf(addressing: ReferralAddressing): string {
   if (addressing.withdrawnAt !== undefined) return "Withdrawn";
@@ -38,7 +39,9 @@ export function AskMoreWardsCard({ ask }: { ask: AskMoreWards }) {
     <section className={styles.card} aria-labelledby={`${baseId}-title`} data-testid="ward-referral-ask-more-wards">
       <div className={styles.head}>
         <h3 id={`${baseId}-title`}>Wards asked</h3>
-        {allDeclined ? <span data-testid="ward-referral-all-declined">{ALL_ASKED_DECLINED_TAG}</span> : null}
+        {allDeclined ? (
+          <span data-testid="ward-referral-all-declined">{askedWardsDeclinedLine(ask.referral)}</span>
+        ) : null}
         <span className={styles.pill} data-full={full ? "true" : undefined} data-testid="ward-referral-ask-waiting">
           {ask.waiting} of {ask.cap} waiting
         </span>
@@ -114,6 +117,7 @@ function AskMoreWardsList({ ask }: { ask: AskMoreWards }) {
         home={homeCatchment(ask.referral.homeRegion, ask.referral)}
         canTick={() => ask.chosen.length < ask.slots}
         testIdPrefix="ward-referral-ask-ward"
+        reasonsTaken={false}
       />
     </div>
   );

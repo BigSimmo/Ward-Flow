@@ -15,7 +15,18 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
-import { Card, CardHead, Hero, HeroFigures, HeroTop, LiveChip, SrOnly, cx, useIsPhone } from "@/components/wf";
+import {
+  Card,
+  CardHead,
+  Hero,
+  HeroFigures,
+  HeroTop,
+  LiveChip,
+  SrOnly,
+  cx,
+  durMinutes,
+  useIsPhone,
+} from "@/components/wf";
 import {
   BED_SQUARE_LABELS,
   BedSquare,
@@ -32,7 +43,9 @@ import type { ExecutiveReportingFoundation } from "@/components/ward-management/
 import { occupancyText } from "@/components/ward-management/statistics/statistics-occupancy";
 import { ExecutiveStatisticsUnavailable } from "@/components/ward-management/statistics/statistics-small-numbers";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
-import { formatInstant, formatSheetMoment } from "@/components/ward-management/ward-clock";
+import { formatInstant, formatSheetMoment, type Instant } from "@/components/ward-management/ward-clock";
+import { isBedCountStale } from "@/components/ward-management/ward-clinical-values";
+import { oldestBedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { wardServiceOrder } from "@/components/ward-management/ward-derivations";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
@@ -119,6 +132,10 @@ export function ExecutiveCapacityScreen() {
   const scopeService = network.scope.kind === "service" ? network.scope.service : null;
   const groups = serviceGroups(data);
   const prep = beds.beingMadeReady;
+  const countAge = oldestBedCountMarker(
+    data.wards.map((ward) => ward.confirmedAt),
+    network.asAt.now,
+  );
   return (
     <div className={styles.screen} data-ward-design="redesign-2026-10" data-testid="ward-capacity-executive-screen">
       <main id="main-content" className={styles.main} data-testid="ward-capacity-executive">
@@ -171,12 +188,20 @@ export function ExecutiveCapacityScreen() {
             pill={
               // One quiet line, not a pill: the time the counts were taken.
               <p className={styles.asAt} data-testid="ward-capacity-executive-as-at">
-                As at {asAtMoment} · bed counts only{paused ? " · report paused" : ""}
+                Report taken {asAtMoment}
+                {countAge ? ` · ${countAge}` : null} · bed counts only
+                {paused ? " · report paused" : ""}
               </p>
             }
           />
         </Hero>
-        <ExecutiveBedMap groups={groups} asAt={asAt} foldLater={isPhone} showEmpty={scopeService === null} />
+        <ExecutiveBedMap
+          groups={groups}
+          now={network.asAt.now}
+          asAt={asAt}
+          foldLater={isPhone}
+          showEmpty={scopeService === null}
+        />
         <WardPrototypeFooter testId="ward-capacity-executive-footer" note={FOOTER_NOTE} />
       </main>
     </div>
@@ -190,7 +215,8 @@ function ExecutiveKey() {
       {EXECUTIVE_KEY.map((state) => (
         <span key={state} className={styles.keyItem}>
           <BedSquare state={state} />
-          {BED_SQUARE_LABELS[state]}
+          {/* REG-65: the ward notes name pulled beds, and the squares count them as in use. */}
+          {state === "use" ? "In use, pulled beds included" : BED_SQUARE_LABELS[state]}
         </span>
       ))}
     </p>
@@ -204,11 +230,14 @@ function ExecutiveKey() {
  */
 function ExecutiveBedMap({
   groups,
+  now,
   asAt,
   foldLater,
   showEmpty,
 }: {
   groups: readonly ServiceGroup[];
+  /** The report's time, which each ward count's age is measured to. */
+  now: Instant;
   asAt: string;
   /** Phone: only the first two services with wards start open. A tablet or desktop opens every one. */
   foldLater: boolean;
@@ -228,7 +257,7 @@ function ExecutiveBedMap({
       <CardHead
         id="ward-capacity-executive-beds"
         title="Bed map"
-        meta={`${wardCount} ${wardCount === 1 ? "ward" : "wards"} · counts as at ${asAt}`}
+        meta={`${wardCount} ${wardCount === 1 ? "ward" : "wards"} · report taken ${asAt}`}
       />
       <ExecutiveKey />
       <div className={cap.mapBody} data-testid="ward-capacity-executive-list">
@@ -262,6 +291,7 @@ function ExecutiveBedMap({
                   <span className={cap.mapGroupFigures} data-testid={`ward-capacity-executive-service-${name}`}>
                     <b>{service.beds.ready}</b> ready · <b>{inUseText(service.beds)}</b> in use · {service.beds.closed}{" "}
                     closed
+                    {service.beds.beingMadeReady > 0 ? ` · ${service.beds.beingMadeReady} being made ready` : null}
                   </span>
                 </button>
               </h3>
@@ -276,7 +306,11 @@ function ExecutiveBedMap({
                       counts={wardSquares(ward)}
                       tag={executiveWardTag(ward)}
                       // Counts only: no admit windows, staff requests, held up or review dates.
+                      // REG-282: a count past the shared limit says its age, as the coordinator's map does.
                       notes={bedSquaresNotes({
+                        staleFor: isBedCountStale(ward.confirmedAt, now)
+                          ? durMinutes(Math.max(0, now - ward.confirmedAt))
+                          : undefined,
                         pulled: ward.beds.pulled,
                         prep: ward.beds.beingMadeReady,
                         closed: ward.beds.closed,

@@ -52,7 +52,7 @@ export function delayPersonDrawer(id: string): HTMLElement {
   while (
     node !== null &&
     node.querySelector(
-      '[data-testid="ward-movement-drawer-more"], [data-testid="wf-drawer-pager"], [data-testid="ward-movement-drawer-urgent-toggle"]',
+      '[data-testid="ward-movement-drawer-more"], [data-testid^="delays-foot-coordinator-"], [data-testid="wf-drawer-pager"]',
     ) === null
   )
     node = node.parentElement;

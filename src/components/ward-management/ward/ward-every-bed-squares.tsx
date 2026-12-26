@@ -14,6 +14,8 @@ import {
   type BedSquareState,
 } from "@/components/ward-management/bed-squares";
 import type { Unit } from "@/components/ward-management/ward-model";
+import { overnightLeaveCount } from "@/components/ward-management/ward-model-leave";
+import { ChipGroup, FilterChip } from "@/components/wf";
 import type { BedItem } from "./ward-bed-tone";
 import styles from "./ward-every-bed-squares.module.css";
 
@@ -37,10 +39,19 @@ export function squareCounts(states: readonly BedSquareState[]): BedSquareCounts
   return counts;
 }
 
+/** The counts under the phone's squares that narrow the bed list to their own beds. */
+export type PhoneBedChip = "heldUp" | "closed" | "onLeave";
+export const PHONE_BED_CHIPS: readonly { id: PhoneBedChip; word: string }[] = [
+  { id: "heldUp", word: "Held up" },
+  { id: "closed", word: "Closed" },
+  { id: "onLeave", word: "On leave" },
+];
+
 export function WardEverySquares({
   unit,
   squares,
-  heldUp,
+  leavingToday,
+  chips,
   onLeave,
   pulled,
   after,
@@ -49,16 +60,26 @@ export function WardEverySquares({
   unit: Pick<Unit, "cohort" | "beds" | "lockedBeds">;
   /** One square per bed, from `bedSquareFor`. */
   squares: readonly BedSquareState[];
-  /** The page's held-up selector (today: any date; PR C moves it to "by tomorrow"). */
-  heldUp: number;
-  /** The leave beds (Overnight ones are said once), or just their count. */
-  onLeave: Parameters<typeof bedSquaresNotes>[0]["onLeave"] & {};
+  /** Everyone expected to leave today (`wardDischargesDueToday`), on leave or held up as well (R2-23-3). */
+  leavingToday: number;
+  /** Held up, Closed and On leave with their counts; one with nothing in it is left out. */
+  chips: readonly {
+    id: PhoneBedChip;
+    word: string;
+    count: number;
+    pressed: boolean;
+    onPressedChange: (on: boolean) => void;
+  }[];
+  /** The approved leave beds: On leave is a chip, so only the overnight ones are noted here. */
+  onLeave: Parameters<typeof overnightLeaveCount>[0];
   pulled: number;
   /** A quiet line after the note (the coordinator's refresh request). */
   after?: ReactNode;
   testId?: string;
 }) {
   const counts = squareCounts(squares);
+  const overnight = overnightLeaveCount(onLeave);
+  const shown = chips.filter((chip) => chip.count > 0 || chip.pressed);
   return (
     <div className={styles.wrap}>
       <BedSquares
@@ -69,15 +90,28 @@ export function WardEverySquares({
         // Mock-up (main-*): "1 ready of 20 beds  Adult · Locked", the tag after the words.
         tagAfter
         notes={bedSquaresNotes({
-          dischargesToday: counts.free,
-          heldUp,
+          dischargesToday: leavingToday,
           pulled,
           prep: counts.prep,
-          closed: counts.closed,
-          onLeave,
+          extra: overnight > 0 ? [{ text: `${overnight} on leave overnight` }] : [],
         })}
         testId={testId}
       />
+      {shown.length > 0 ? (
+        <ChipGroup label="Show only" className={styles.chips}>
+          {shown.map((chip) => (
+            <FilterChip
+              key={chip.id}
+              className={styles.chip}
+              pressed={chip.pressed}
+              count={chip.count}
+              onPressedChange={chip.onPressedChange}
+            >
+              {chip.word}
+            </FilterChip>
+          ))}
+        </ChipGroup>
+      ) : null}
       {after}
     </div>
   );

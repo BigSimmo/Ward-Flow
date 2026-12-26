@@ -6,6 +6,7 @@
  * consumer at once rather than needing three coordinated edits.
  */
 import { isPastLimit } from "@/components/ward-management/ward-timed-rule";
+import { isUndonePullJourney } from "@/components/ward-management/ward-undone-pull";
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
 import { formTimeAsTyped, typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import {
@@ -1323,7 +1324,7 @@ function referralMatches(referral: Referral, needle: string): boolean {
  */
 export function acceptedReferralAwaitingMovement(
   referral: Referral,
-  movements: readonly Pick<Movement, "referralId">[],
+  movements: readonly Pick<Movement, "referralId" | "closure">[],
   admissions: readonly Pick<Admission, "referralId">[],
 ): boolean {
   if (referralState(referral) !== "accepted") return false;
@@ -1332,7 +1333,9 @@ export function acceptedReferralAwaitingMovement(
   );
   if (!wardAccepted) return false;
   const linked = (record: { referralId?: string | null }) => record.referralId === referral.id;
-  return !movements.some(linked) && !admissions.some(linked);
+  // N-12: a journey closed by Undo of its pull did not start, so the referral still waits for a bed.
+  const started = movements.some((movement) => linked(movement) && !isUndonePullJourney(movement));
+  return !started && !admissions.some(linked);
 }
 
 export function searchPatients(
@@ -1439,7 +1442,7 @@ function eligibleWardsInFixedOrder(
     .flatMap((unit): CompatibleWardCandidate[] => {
       // M14(c) and H7: closed to admissions reads as no bed, and the bed check reads the shared
       // Ready, as on the coordinator's shortlist.
-      const check = shortlistVerdict(unit, eligibility(movement, unit, now, ready), ready);
+      const check = shortlistVerdict(movement, unit, eligibility(movement, unit, now, ready), ready);
       // A previous decline is informational: the ward may be referred again without an override.
       const failingGates = (check.gates ?? [])
         .filter((g) => !g.pass && !INFORMATIONAL_GATES.includes(g.gate))

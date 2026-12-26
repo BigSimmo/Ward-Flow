@@ -13,7 +13,7 @@ import {
 } from "@/components/ward-management/ward-flow-provider";
 import { bedSummaryText, type BedSummaryInput } from "@/components/ward-management/tools/ward-bed-summary";
 import { standingFigures } from "@/components/ward-management/ward-standing-strip";
-import { bedsPendingPreparation, capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer, capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { bedStates, readyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
@@ -124,7 +124,7 @@ function operationalFigures(input: BedSummaryInput) {
     const service = unitHealthService(unit);
     readyTotal += readyHere;
     if (service) ready.set(service, (ready.get(service) ?? 0) + readyHere);
-    pending += bedsPendingPreparation(unit.id, bedReleases);
+    pending += bedsPendingPreparationToOffer(unit, bedReleases);
     confirmed += capacity.confirmedToday;
     expected += capacity.expectedToday;
     heldUp += capacity.blockedToday;

@@ -10,16 +10,16 @@ import {
   Button,
   Card,
   PhoneSheet,
-  RowSpark,
   RowTrend,
   SrOnly,
   StatusGlyph,
   buttonClass,
   cx,
+  Units,
 } from "@/components/wf";
 import type { HealthService } from "@/components/ward-management/ward-model";
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
-import { splitDuration } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import { edHref } from "@/components/ward-management/shell/ward-facade";
 
 import {
@@ -77,12 +77,14 @@ export function EdCardsView({
   highlight,
   onPreview,
   accessTarget,
+  now,
 }: {
   shown: EdRow[];
   isDim: (row: EdRow) => boolean;
   highlight: Highlight | null;
   onPreview: (edId: string) => void;
   accessTarget: number;
+  now: Instant;
 }) {
   const servicePicker = <WaitingSnapshot shown={shown} onPreview={onPreview} accessTarget={accessTarget} />;
   return (
@@ -98,6 +100,7 @@ export function EdCardsView({
               dim={isDim(row)}
               highlight={highlight}
               onPreview={() => onPreview(row.summary.ed.id)}
+              now={now}
             />
           ))}
         {shown.some((row) => row.summary.waiting === 0) ? (
@@ -149,7 +152,9 @@ function Longest({ row }: { row: EdRow }) {
   return (
     <span className={styles.longest}>
       {clock !== "in" ? <StatusGlyph tone={CLOCK_TONE[clock]} size={9} /> : null}
-      <b className={styles.num}>{splitDuration(row.summary.longestWaitMinutes)}</b>
+      <b className={styles.num}>
+        <Units>{splitDuration(row.summary.longestWaitMinutes)}</Units>
+      </b>
     </span>
   );
 }
@@ -189,12 +194,14 @@ function EdCard({
   dim,
   highlight,
   onPreview,
+  now,
 }: {
   rank: number;
   row: EdRow;
   dim: boolean;
   highlight: Highlight | null;
   onPreview: () => void;
+  now: Instant;
 }) {
   const { summary } = row;
   return (
@@ -216,66 +223,51 @@ function EdCard({
         onClick={onPreview}
         data-testid={`ed-index-preview-${row.summary.ed.id}`}
       />
-      <div className={styles.cardHead}>
-        <h2 className={styles.edTitle} title={summary.ed.name}>
-          <span className={styles.rank} aria-hidden="true">
-            {rank}
-          </span>
-          {row.short}
-        </h2>
-        <span className={styles.service}>{summary.service}</span>
-      </div>
-      <div className={styles.siteRow}>
-        <p className={styles.meta} title={summary.siteName}>
-          {summary.siteName}
-        </p>
-        <CardTrend values={row.trend} name={row.short} />
-      </div>
+      {/* D-37: the longest wait leads the card, at the top right, so EDs compare at a glance. */}
+      <h2 className={styles.edTitle} title={summary.ed.name}>
+        <span className={styles.rank} aria-hidden="true">
+          {rank}
+        </span>
+        {row.short}
+      </h2>
+      <Longest row={row} />
+      <p className={styles.meta}>{summary.siteName}</p>
+      <span className={styles.cardNote}>longest wait</span>
+      <span className={styles.cardNote}>{summary.service}</span>
+      <CardTrend values={row.trend} now={now} />
       <PeoplePips row={row} highlight={highlight} />
-      {/* V2-4 (D-436): the dots' key, in one phrase, beside the card instead of only in the side legend. */}
-      {row.people.length > 0 ? <p className={styles.pipsCaption}>Waits, oldest first</p> : null}
-      {/* V2-5 (13 Dec 2026 audit): a 2 by 2 grid of mini figures (waiting, no bed, accepted, on a
-          form), so the line never wraps to leave one figure orphaned on a second line. */}
-      <p className={styles.figures}>
-        <span className={styles.fig}>
-          <b className={styles.num}>{summary.waiting}</b> waiting
-        </span>{" "}
-        <span className={styles.fig}>
-          <b className={styles.num}>{row.noBed}</b> no bed
-        </span>{" "}
-        <span className={styles.fig}>
-          <b className={styles.num}>{row.held}</b> accepted
-        </span>{" "}
-        <span className={styles.fig}>
-          <b className={styles.num}>{row.forms}</b> on a form
-        </span>
-      </p>
+      {/* V2-4 (D-436): the dots' key, in one phrase, beside the dots. */}
+      <span className={styles.cardNote}>{row.people.length > 0 ? "Waits, oldest first" : null}</span>
       <div className={styles.cardFoot}>
-        <Longest row={row} />
-        {summary.waiting > 0 ? <span className={styles.footLabel}>longest</span> : null}
-        <span className={styles.footActions}>
-          <EnterLink row={row} />
-        </span>
+        {/* V2-5 (13 Dec 2026 audit): a 2 by 2 grid of mini figures, so the line never wraps to leave
+            one figure orphaned on a second line. */}
+        <p className={styles.figures}>
+          <span className={styles.fig}>
+            <b className={styles.num}>{summary.waiting}</b> waiting
+          </span>{" "}
+          <span className={styles.fig}>
+            <b className={styles.num}>{row.noBed}</b> no bed
+          </span>{" "}
+          <span className={styles.fig}>
+            <b className={styles.num}>{row.held}</b> accepted
+          </span>{" "}
+          <span className={styles.fig}>
+            <b className={styles.num}>{row.forms}</b> on a form
+          </span>
+        </p>
+        <EnterLink row={row} />
       </div>
     </article>
   );
 }
 
-/** Audit two #56: the card's trend reads "7 more than 12h ago" in place of "+7 in 12h". */
-function CardTrend({ values, name }: { values: readonly number[]; name: string }) {
+/** DA-061: the card's trend against a clock time, "Up 7 since 10:42 pm yesterday". */
+function CardTrend({ values, now }: { values: readonly number[]; now: Instant }) {
   const change = values.length < 2 ? 0 : values[values.length - 1] - values[0];
-  const words =
-    change === 0
-      ? `same as ${trendSpanHours} h ago`
-      : change > 0
-        ? `${change} more than ${trendSpanHours} h ago`
-        : `${-change} fewer than ${trendSpanHours} h ago`;
+  const since = formatInstantWithDay(now - trendSpanHours * 60, now);
   return (
-    <span className={styles.cardTrend}>
-      <RowSpark values={values} name={name} testId="ed-row-spark" />
-      <span className={styles.cardTrendWords} aria-hidden="true">
-        {words}
-      </span>
+    <span className={styles.cardNote}>
+      {change === 0 ? `Same as ${since}` : `${change > 0 ? "Up" : "Down"} ${Math.abs(change)} since ${since}`}
     </span>
   );
 }
@@ -550,7 +542,6 @@ export function WaitingSnapshot({
           testId: `ed-index-ed-bar-${row.summary.ed.id}`,
         }))}
         mean={mean}
-        track
         labelWidth="112px"
         onPick={(id) => onPreview(id)}
       />

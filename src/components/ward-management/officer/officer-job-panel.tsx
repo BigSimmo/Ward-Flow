@@ -17,6 +17,7 @@ import {
   StatusPill,
   buttonClass,
 } from "@/components/wf";
+import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
 import { transportLeg } from "@/components/ward-management/ward-derivations";
 import type { Movement } from "@/components/ward-management/ward-model";
@@ -75,6 +76,7 @@ type OfficerJobPanelProps = {
 };
 
 export function OfficerJobPanel({ job, name, umrn, dob, context, tools, onClose, pager }: OfficerJobPanelProps) {
+  const canOpenHref = useCanOpenHref();
   const transport = job.transport;
   const leg = officerLeg(transport) ?? "Requested";
   const detail = renderDetail(job, context);
@@ -129,14 +131,17 @@ export function OfficerJobPanel({ job, name, umrn, dob, context, tools, onClose,
           <DrawerFootRow className={styles.jobDrawerTools}>
             {tools}
             {/* TR2 (3 Nov 2026): the full record, one tap from the job. */}
-            <Link
-              className={buttonClass({ variant: "sec" })}
-              href={movementHref(job.id)}
-              data-testid={`ward-officer-record-${job.id}`}
-            >
-              <Icon icon={FileText} size={16} />
-              Movement
-            </Link>
+            {/* FE-42: only for a desk that can open that page; the officer's own desk cannot (D-59). */}
+            {canOpenHref(movementHref(job.id)) ? (
+              <Link
+                className={buttonClass({ variant: "sec" })}
+                href={movementHref(job.id)}
+                data-testid={`ward-officer-record-${job.id}`}
+              >
+                <Icon icon={FileText} size={16} />
+                Movement
+              </Link>
+            ) : null}
           </DrawerFootRow>
         </>
       }

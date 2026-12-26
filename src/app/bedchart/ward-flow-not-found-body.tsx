@@ -18,11 +18,11 @@ export function WardFlowNotFoundBody() {
   useWardBarPageTitle(usePathname() ?? "", "Page not found");
   return (
     <WardNotFoundBody
-      title="Page not found"
+      title="We could not find that page"
       list={{ href: home, label: "Home" }}
       search={canOpen(patientSearchHref()) ? undefined : null}
     >
-      This page is not in BedChart. The link may be wrong or out of date.
+      The link may be old or mistyped. Go back to carry on.
     </WardNotFoundBody>
   );
 }

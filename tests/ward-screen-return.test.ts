@@ -55,6 +55,14 @@ describe("remembered sign-out return", () => {
     held.data.clear();
     expect(takeScreenReturn()).toBeUndefined();
   });
+  it("reopens the page for the same account only; anyone else starts at home (REG-298)", () => {
+    vi.stubGlobal("sessionStorage", storage());
+    rememberScreenReturn("/bedchart/alerts", "account-a");
+    expect(takeScreenReturn("account-a")).toBe("/bedchart/alerts");
+    rememberScreenReturn("/bedchart/alerts", "account-a");
+    expect(takeScreenReturn("account-b")).toBe("/bedchart");
+    expect(takeScreenReturn("account-a")).toBeUndefined();
+  });
   it("keeps the return in memory only when storage could not hold it, and gives it once", () => {
     vi.stubGlobal("sessionStorage", storage(true));
     rememberScreenReturn("/bedchart/alerts?person=SYNTHETIC#row");

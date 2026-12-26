@@ -196,10 +196,9 @@ const ROUTES = [
  *
  * ⚠️ NOT THE REFERRAL BOARD'S QUEUED TABLE, MEASURED 13 Nov 2026. Its wrapper is its own size
  * container: `@container referral-queue (max-width: 44rem)` (REF-07, `referral-board.module.css`)
- * hides Needs and Fit and narrows Asking for to 7rem. Starving that wrapper to 1px fires the query,
- * so the squeeze measures a five-column table (Tier 64 + Since referral 128 + Asking for 112 =
- * 304px) while sizing the table at 1440px, where the wrapper is 1134px, measures the seven-column
- * one (384px). The two methods then measure different tables by design, which says nothing about
+ * hides Wards that fit and Decide and sizes Asking for at 9rem. Starving that wrapper to 1px fires the
+ * query, so the squeeze measures a five-column table while sizing the table at 1440px, where the
+ * wrapper is 1134px, measures the seven-column one. The two methods then measure different tables by design, which says nothing about
  * the probe. The comparisons tables have no container query; both methods read 577px on the wards
  * table in the same run.
  */
@@ -254,13 +253,13 @@ test.describe("@mockup every ward table's threshold still describes the table it
       // must say nobody is shown and how many have no travel time, never draw an empty table.
       // Restore: this branch stops applying once checked travel times are added.
       if (route === OUT_OF_AREA_ROUTE && !TRAVEL_BANDS_CHECKED) {
-        // Audit four: the empty state's title says "Nobody is shown as far from home"; its line keeps the
-        // unrecorded count and when it was checked.
+        // Audit four: the empty state leads with how many have no travel time, then says
+        // "Nobody is shown as far from home".
         await expect(page.getByTestId("ward-out-of-area-empty-state")).toContainText(
           "Nobody is shown as far from home",
         );
         await expect(page.getByTestId("ward-out-of-area-empty")).toHaveText(
-          /^[1-9]\d* (?:person has|people have) no travel time recorded\. Checked at .+\.$/u,
+          /^[1-9]\d* (?:person has|people have) no travel time recorded$/u,
         );
         await expect(page.getByTestId(OUT_OF_AREA_TESTID)).toHaveCount(0);
       }

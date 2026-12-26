@@ -8,7 +8,7 @@ import Link from "next/link";
 
 import alertStyles from "@/components/ward-management/alerts/alerts.module.css";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
-import { Badge, Button, StatusGlyph, buttonClass } from "@/components/wf";
+import { Badge, Button, StatusGlyph, buttonClass, Units } from "@/components/wf";
 
 import { ACCEPTED_PULL_TONE } from "@/components/ward-management/accepted-pull-tone";
 import styles from "./accepted-pull-phone-row.module.css";
@@ -69,7 +69,12 @@ export function AcceptedPullPhoneRow({
             <span className={alertStyles.umrn}>{umrn}</span>
           </span>
           <span className={styles.age}>
-            {age === undefined ? null : <b className={styles.mono}>{age}</b>} {ageNote}
+            {age === undefined ? null : (
+              <b className={styles.mono}>
+                <Units>{age}</Units>
+              </b>
+            )}{" "}
+            {ageNote}
           </span>
         </span>
         {tag ? (
@@ -86,10 +91,10 @@ export function AcceptedPullPhoneRow({
               title={holdTitle}
               data-placement-action
               // Label in name (WCAG 2.5.3): the spoken name starts with the visible words.
-              aria-label={holdTitle ? `Pull the bed for ${name}` : openLabel}
+              aria-label={`Open ward to pull for ${name}`}
             >
-              {/* Audit tidy (13 Dec 2026): one label for the pull step; the link still opens the bed board. */}
-              Pull the bed
+              {/* REG-272: a link that opens the ward's board says so; the button pulls here. */}
+              Open ward to pull
             </Link>
           ) : (
             <Button

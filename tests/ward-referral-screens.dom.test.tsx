@@ -566,7 +566,7 @@ describe("ReferralBoard", () => {
     // "0 of 0 units", so a mutation rendering `{accepting.length} of {accepting.length}` — or one
     // excluding forensic beds from the denominator — passed it.
     expect(screen.getByTestId("ward-referral-match-accepting-count")).toHaveTextContent(
-      `0 of ${allUnits().length} units accept this referral right now.`,
+      `0 of ${allUnits().length} wards fit this referral and have a bed ready now.`,
     );
 
     const panel = screen.getByTestId("ward-referral-match-panel");

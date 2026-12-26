@@ -16,6 +16,7 @@ import {
   transportPendingFor,
 } from "@/components/ward-management/ward-left-ward";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { departureFloor } from "@/components/ward-management/ward-entered-late";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import pageStyles from "./discharges-third-edition.module.css";
 
@@ -35,8 +36,10 @@ export function useDischargeDepartureField(
 ) {
   const [answer, setAnswer] = useState<{ releaseId: string; waiting: boolean } | null>(null);
   const { admissions } = useWardFlowSelect("admissions");
-  // D-339 item 3: after a recorded outage, the real time they left may be typed.
-  const late = useEnteredLateField("ward-discharge-departure-happened-at", release?.id);
+  // The same reading as the ward board and the reducer: the stay's own hold-up counts too.
+  const stay = release ? admissions.find((admission) => admission.id === release.admissionId) : undefined;
+  // D-339 item 3: the real time they left may be typed.
+  const late = useEnteredLateField("ward-discharge-departure-happened-at", release?.id, departureFloor(stay));
   if (!release)
     return {
       field: null,
@@ -46,8 +49,6 @@ export function useDischargeDepartureField(
       happenedAt: undefined,
       lateBlock: undefined,
     };
-  // The same reading as the ward board and the reducer: the stay's own hold-up counts too.
-  const stay = admissions.find((admission) => admission.id === release.admissionId);
   const pending = stay ? transportPendingFor(stay, [release]) : releaseTransportPending(release);
   // F-45: nothing is asked about transport until a destination is chosen.
   const asks = pending && destination !== "" && leftWardAllowedFor(destination);
@@ -83,7 +84,7 @@ export function useDischargeDepartureField(
           />
         </div>
       ) : null}
-      {late.field ? <div className={pageStyles.departDest}>{late.field}</div> : null}
+      <div className={pageStyles.departDest}>{late.field}</div>
     </>
   );
   return {

@@ -83,7 +83,9 @@ describe("WaitRunway group marker", () => {
     const markers = within(screen.getByRole("group", { name: /Waiting time/u })).getAllByRole("button");
     expect(markers).toHaveLength(1);
     expect(markers[0]).toHaveAttribute("data-count", "4");
-    expect(markers[0]!.getAttribute("aria-label")).toMatch(/^4 referrals/u);
+    expect(markers[0]!.getAttribute("aria-label")).toMatch(/^4 people/u);
+    // REG-207: the meaning is on the marker itself, for a phone with no hover.
+    expect(markers[0]).toHaveTextContent("4 people");
   });
 
   it("opens a card listing each person on click, and selects the one pressed", () => {

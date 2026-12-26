@@ -181,8 +181,8 @@ import { SuburbLookupCard } from "./community-suburb-lookup-card";
 export const COMMUNITY_SERVICE_OPTIONS = [
   { value: "all", label: "All", short: "All" },
   { value: "NMHS", label: "North Metro (NMHS)", short: "North" },
-  { value: "SMHS", label: "South Metro (SMHS)", short: "South" },
   { value: "EMHS", label: "East Metro (EMHS)", short: "East" },
+  { value: "SMHS", label: "South Metro (SMHS)", short: "South" },
   { value: "WACHS", label: "Country Health (WACHS)", short: "WACHS" },
 ] as const;
 
@@ -823,6 +823,7 @@ export function CommunityIndex({
               query={query}
               onQueryChange={setQuery}
               plainOnPhone
+              examples={SUBURB_EXAMPLES}
               picks={recentSuburbs}
               picksLabel="Suburbs looked up recently in this session"
               picksHeading="Recent"
@@ -948,7 +949,6 @@ export function CommunityIndex({
                 <div className={styles.listWrap} role="region" aria-label="Community team directory">
                   {filteredTeams.length === 0 ? <SearchEmptyNotice query={query.trim()} alikeOnly={alikeOnly} /> : null}
                   <div className={styles.columnHead} aria-hidden="true">
-                    <span />
                     <span>Team</span>
                     <span>Service</span>
                     <span className={styles.numHead}>Suburbs</span>
@@ -968,7 +968,13 @@ export function CommunityIndex({
                         <GroupHead
                           variant="letter"
                           title={letter}
-                          aside={isPhone ? (grouped.get(letter) ?? []).length : undefined}
+                          aside={
+                            isPhone ? (
+                              (grouped.get(letter) ?? []).length
+                            ) : (
+                              <span aria-hidden="true">{teamCountLabel((grouped.get(letter) ?? []).length)}</span>
+                            )
+                          }
                           className={styles.letterRow}
                         />
                       </div>
@@ -1209,6 +1215,13 @@ const RECENT_CHANGE_EVENT = "ward-community-gateway-recent-change";
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 /** The id a letter's heading renders under, and the id the jump rail looks up. */
+/** Three searches that each find a team: two suburbs and a postcode. */
+const SUBURB_EXAMPLES = ["Midland", "Gosnells", "6056"] as const;
+
+function teamCountLabel(count: number): string {
+  return `${count} ${count === 1 ? "team" : "teams"}`;
+}
+
 function letterHeadingId(letter: string): string {
   return `community-gateway-letter-${letter}`;
 }
@@ -1529,7 +1542,12 @@ function ServiceBars({ serviceCounts }: { serviceCounts: ReadonlyMap<string, { t
   });
   return (
     <>
-      <BarList rows={rows} label="Community teams by health service" labelWidth="9.5rem" />
+      <BarList
+        rows={rows}
+        label="Community teams by health service"
+        labelWidth="9.5rem"
+        className={styles.serviceBars}
+      />
       <SrOnly>
         <ul>
           {present.map((code) => (

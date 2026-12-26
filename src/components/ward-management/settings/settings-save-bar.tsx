@@ -42,8 +42,7 @@ export function SettingsSaveBar({
       data-testid="unsaved-draft-inspector"
     >
       <span className={rx.saveCount}>
-        <CountCircle n={unsavedCount} label="unsaved" />
-        {unsavedCount === 1 ? "unsaved change" : "unsaved changes"}
+        <CountCircle n={unsavedCount} /> {unsavedCount === 1 ? "unsaved change" : "unsaved changes"}
       </span>
       <span className={cx(styles.saveText, rx.wrapText)}>{diffs.join(", ")}</span>
       {!onRulesTab ? (

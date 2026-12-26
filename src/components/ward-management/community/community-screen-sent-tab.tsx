@@ -118,7 +118,7 @@ export function CommunityScreenSentTab({ view }: { view: CommunityScreenView }) 
                             {sentAskedFor(referral)}
                             <span className={styles.cellSub}>Sent {sentAgo(referral.raisedAt, now)}</span>
                           </td>
-                          <td>{sentToLine(referral, units)}</td>
+                          <td>{sentToLine(referral)}</td>
                           <td>
                             <span
                               className={`${styles.statusPillBadge} ${styles[TONE_CLASS[answer.tone]]} ${styles.sentAnswer}`}
@@ -128,7 +128,7 @@ export function CommunityScreenSentTab({ view }: { view: CommunityScreenView }) 
                             <ul className={styles.sentPlaces} aria-label="Where it was sent">
                               {referral.addressings.map((addressing, index) => (
                                 <li key={`${referral.id}-${index}`} className={styles.cellSub}>
-                                  {sentPlaceLine(addressing, units)}
+                                  {sentPlaceLine(addressing)}
                                 </li>
                               ))}
                             </ul>

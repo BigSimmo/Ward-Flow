@@ -261,3 +261,22 @@ test("outage authorisation ends no later than session, membership, cover or temp
   assert.equal(body.accessUntil, until);
   assert.match(body.receiptScope, /^[0-9a-f]{64}$/);
 });
+
+test("REG-73: a statewide desk can ask for the role changes alone", async () => {
+  const queries = [];
+  const pool = {
+    query: async (sql) => {
+      queries.push(sql);
+      return { rows: [{ sequence: "7", action: "ACCESS_GRANT", changes: { role: "ward" } }] };
+    },
+  };
+  const engine = { wholeNetwork: () => true, validWorld: () => true };
+  const store = createWorkspaceStore(pool, { workspaceId: "synthetic", engine });
+  const view = { version: 9, access: { role: "coordinator", scope: { kind: "statewide" } } };
+  const endpoint = handler({ auditPage: store.auditPage, viewer: async () => ({ status: "ok", ...view }) });
+  const roles = await (await endpoint(httpRequest("/audit?kind=access"))).json();
+  assert.equal(roles.events[0].action, "ACCESS_GRANT");
+  assert.match(queries.at(-1), /action LIKE 'ACCESS/);
+  await endpoint(httpRequest("/audit"));
+  assert.doesNotMatch(queries.at(-1), /action LIKE/);
+});

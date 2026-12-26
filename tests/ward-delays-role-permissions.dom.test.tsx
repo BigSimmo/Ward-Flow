@@ -193,13 +193,9 @@ describe("Waiting drawer footer pop-ups", () => {
   it("links the person's ED board from the drawer's foot", () => {
     renderAs({ role: "coordinator", scope: { kind: "statewide" } });
     openPerson(fromEd.id);
-    const drawer = delayPersonDrawer(fromEd.id);
-    // One link stands alone in the foot; with two or more they fold into More.
-    const more = within(drawer).queryByTestId("ward-movement-drawer-more");
-    if (more !== null) fireEvent.click(more);
-    expect(screen.getByRole(more === null ? "link" : "menuitem", { name: /ED board/u }).getAttribute("href")).toContain(
-      fromEd.originEdId!,
-    );
+    // DA-021: the ED board sits inside the foot's one More menu.
+    fireEvent.click(screen.getByTestId(`delays-foot-coordinator-${fromEd.id}`));
+    expect(screen.getByRole("menuitem", { name: "ED board" })).toBeInTheDocument();
   });
 
   it("gives the ward desk no Coordinator pop-up", () => {

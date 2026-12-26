@@ -26,14 +26,7 @@ import { siteDirectory } from "@/components/ward-management/ward-sites";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import styles from "./ward-referral-drawer.module.css";
 import { TENTATIVE_DIAGNOSIS_BLOCKS } from "../ward-diagnosis";
-import {
-  ErrorSummary,
-  StatusGlyph,
-  TIME_FIELD_ERROR,
-  TimeField,
-  parseTypedTime,
-  type ErrorSummaryItem,
-} from "@/components/wf";
+import { StatusGlyph, TIME_FIELD_ERROR, TimeField, parseTypedTime, type ErrorSummaryItem } from "@/components/wf";
 import { ED_ARRIVAL_MODES, FIRST_CONTACT_TARGETS } from "./referral-submission";
 import {
   GENDER_UNANSWERED,
@@ -53,7 +46,7 @@ import {
   RISK_ANSWER_NEEDED,
   riskAnswered,
 } from "@/components/ward-management/referral-risk-flags";
-import { Field, SelectBox, Choice, CardHead } from "./ward-referral-drawer-fields";
+import { Field, InlineError, SelectBox, StepErrors, Choice, CardHead } from "./ward-referral-drawer-fields";
 import { CarriedNote } from "./referral-carried-note";
 import { ReferralAlternativesGroup } from "./referral-alternatives-group";
 import { carriedNotesFor } from "./referral-carry-over";
@@ -155,6 +148,7 @@ function CommunityPurposeAndFollowUp({ s }: { s: WardReferralDrawerState }) {
             labels={COMMUNITY_PURPOSE_LABELS}
             value={communityPurpose || undefined}
             required
+            error={s.attempted.referral && !communityPurpose ? "Choose what the community referral is for" : null}
             onChange={(purpose) => {
               setCommunityPurpose(purpose);
               setFlowError(null);
@@ -176,6 +170,11 @@ function CommunityPurposeAndFollowUp({ s }: { s: WardReferralDrawerState }) {
               options={FIRST_CONTACT_TARGETS}
               value={communityNeeds.firstContact}
               required
+              error={
+                s.attempted.referral && !communityNeeds.firstContact
+                  ? "Choose when the team should first make contact"
+                  : null
+              }
               onChange={(firstContact) => {
                 setCommunityNeeds((n) => ({ ...n, firstContact }));
                 setFlowError(null);
@@ -337,7 +336,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
       className={styles.sectionPanel}
       hidden={previewOpen || confirmationOpen || activeSection !== "referral"}
     >
-      <ErrorSummary items={problems} action="before the next step" />
+      <StepErrors items={problems} action="before the next step" />
       {community ? <CommunityPurposeAndFollowUp s={s} /> : null}
       <section className={styles.refCard}>
         <CardHead icon={MapPin} title="From">
@@ -389,6 +388,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                     </button>
                   ))}
                 </div>
+                {attempted.referral && sourceMissing ? <InlineError>Choose the referral source</InlineError> : null}
               </div>
               <Field
                 label={sourceKind === "ed" ? "Referring emergency department" : "Referring service location"}
@@ -396,7 +396,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                 required
                 error={attempted.referral && originMissing ? originError : null}
               >
-                <SelectBox>
+                <SelectBox fullText={s.originLabel || undefined}>
                   <select
                     autoComplete="off"
                     id={`${sectionId}-origin`}
@@ -510,9 +510,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                   ))}
                 </div>
                 <CarriedNote note={carriedNotes.security} field="security" />
-                {attempted.referral && securityUnanswered ? (
-                  <p className={styles.fieldError}>Choose the bed security</p>
-                ) : null}
+                {attempted.referral && securityUnanswered ? <InlineError>Choose the bed security</InlineError> : null}
               </fieldset>
             )}
           </div>
@@ -541,6 +539,9 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                   );
                 })}
               </div>
+              {attempted.referral && !URGENCY_LEVELS.some((tier) => String(tier) === urgency) ? (
+                <InlineError>Choose the referral urgency</InlineError>
+              ) : null}
             </fieldset>
           )}
         </div>
@@ -551,6 +552,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
           draft={documentation}
           onChange={setDocumentation}
           clearanceOnly
+          showErrors={attempted.referral}
           idBase={`${sectionId}-refdocs`}
         />
       ) : null}
@@ -611,7 +613,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                 {NO_KNOWN_RISKS_LABEL}
               </label>
             </div>
-            {attempted.referral && riskUnanswered ? <p className={styles.fieldError}>{RISK_ANSWER_NEEDED}</p> : null}
+            {attempted.referral && riskUnanswered ? <InlineError>{RISK_ANSWER_NEEDED}</InlineError> : null}
           </fieldset>
         </div>
         <ReferralFold

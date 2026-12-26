@@ -29,7 +29,8 @@ it("exports the Waiting list without names", async () => {
       <DelaysScreen />
     </WardFlowProvider>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Export this list as a spreadsheet" }));
+  fireEvent.click(screen.getByTestId("delays-share"));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Export list" }));
   await waitFor(() => expect(file).toBeDefined(), { timeout: 10_000 });
   const csv = await file!.text();
   const lines = csv.split("\r\n");

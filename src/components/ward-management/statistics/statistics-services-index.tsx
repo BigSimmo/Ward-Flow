@@ -7,7 +7,7 @@ import { ArrowLeftRight, Send } from "lucide-react";
 import { BarList, Donut, HeroFigures, PhoneListRow, SrOnly, StatusGlyph, cx, useIsPhone } from "@/components/wf";
 import { serviceStatisticsHref } from "@/components/ward-management/shell/ward-facade";
 import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
 import { HEALTH_SERVICES, type HealthService } from "@/components/ward-management/ward-model";
 import { wardBedsInUse } from "@/components/ward-management/ward-occupancy";
@@ -179,7 +179,7 @@ function OperationalServicesIndex() {
       ready: sum((row) => row.states.ready),
       pulled: sum((row) => row.states.pulled),
       closed: sum((row) => row.states.closed),
-      pending: serviceUnits.reduce((total, unit) => total + bedsPendingPreparation(unit.id, bedReleases), 0),
+      pending: serviceUnits.reduce((total, unit) => total + bedsPendingPreparationToOffer(unit, bedReleases), 0),
       over: rows.filter((row) => row.rate >= BED_ALERT_THRESHOLD_PERCENT).length,
       waiting: waits.reduce((total, figures) => total + figures.onTheList, 0),
       over24: waits.reduce((total, figures) => total + figures.over24h, 0),
@@ -572,7 +572,6 @@ function ServicesIndexView({
               <div className={redesign.bars}>
                 <BarList
                   label="Open ED movements, by originating health service"
-                  track
                   rows={services.map((entry) => ({
                     id: entry.service,
                     label: entry.service,

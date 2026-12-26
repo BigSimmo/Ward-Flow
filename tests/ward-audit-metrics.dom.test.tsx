@@ -138,7 +138,7 @@ describe("audit metrics rendered regressions", () => {
       </WardFlowProvider>,
     );
     // Redesign (31 Oct 2026): on a desktop the Notices count sits on the More menu's Notices item.
-    fireEvent.click(screen.getByTestId("ward-tools-more"));
+    fireEvent.click(screen.getAllByTestId("ward-hero-more")[0]!);
     // The More menu's code arrives just after the page (EarlyMenu, phone script budget, PR #1742).
     const notices = await screen.findByRole("menuitem", { name: /^Notices/ });
     expect(notices).toHaveTextContent(late ? /^Notices\s*1$/ : /^Notices$/);

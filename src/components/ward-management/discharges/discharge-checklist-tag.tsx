@@ -12,8 +12,8 @@ import { DischargeRowDates } from "./discharge-row-dates";
 import styles from "./discharge-slipping-list.module.css";
 
 /**
- * Features 37 and 13 (9 Nov 2026) on a Discharges board row: how many of the four checklist items
- * are settled ("2 of 7"), and the community team's follow-up reply once it has given one. Item 22:
+ * Features 37 and 13 (9 Nov 2026) on a Discharges board row: how many of the checklist items are
+ * settled, as a small bar with the count, and the community team's follow-up reply once it has given one. Item 22:
  * beside the reply, the date the community team first saw them, once it has recorded one.
  */
 export function DischargeChecklistTag({
@@ -38,7 +38,14 @@ export function DischargeChecklistTag({
               repeat down every row. Visual review: one style whether started or not ("0/7" and "1/7"
               were plain and a pill); a finished checklist reads in the success ink. */}
           <span className={styles.checklistPlain} data-done={settled === total ? "true" : undefined}>
-            <span aria-hidden="true">Checklist </span>
+            <span className={styles.checklistBar} aria-hidden="true">
+              {Array.from({ length: total }, (_, index) => (
+                <i key={index} data-on={index < settled || undefined} />
+              ))}
+            </span>
+            <span className={styles.checklistWord} aria-hidden="true">
+              Checklist{" "}
+            </span>
             <span className={styles.figure}>
               {settled}/{total}
             </span>

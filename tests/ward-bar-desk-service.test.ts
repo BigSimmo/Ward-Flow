@@ -14,6 +14,14 @@ describe("header service for a desk held to its own place (#838)", () => {
     expect(fixedServiceFor("/bedchart/handover", undefined, units, { kind: "ward", unitIds: [unit.id] })).toBe(service);
   });
 
+  it("keeps the desk's own service on another service's ward page (REG-66)", () => {
+    const elsewhere = units.find((candidate) => ![undefined, service].includes(unitHealthService(candidate)))!;
+    const place = { kind: "ward", name: elsewhere.name } as Parameters<typeof fixedServiceFor>[1];
+    const path = `/bedchart/ward/${elsewhere.id}`;
+    expect(fixedServiceFor(path, place, units, { kind: "ward", unitIds: [unit.id] })).toBe(service);
+    expect(fixedServiceFor(path, place, units, { kind: "statewide" })).toBe(unitHealthService(elsewhere));
+  });
+
   it("shows a service-scoped desk's service", () => {
     expect(fixedServiceFor("/bedchart/alerts", undefined, units, { kind: "service", service: "East Metro" })).toBe(
       "East Metro",

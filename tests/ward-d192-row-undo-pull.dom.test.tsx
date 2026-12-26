@@ -84,7 +84,7 @@ describe("Undo pull stays on the card for the whole window", () => {
     // U61 (30 Nov 2026): while the toast shows it is the one Undo; the card's own returns after it goes.
     expect(document.querySelector("[data-wf-row-undo]")).toBeNull();
     const toast = screen.getAllByTestId("toast").find((candidate) => candidate.textContent?.startsWith("Bed pulled"));
-    expect(toast).toHaveTextContent(/Bed pulled for Keira Pellingworth · Undo until \d{1,2}:\d{2} [ap]m/u);
+    expect(toast).toHaveTextContent(/Bed pulled for Pellingworth, Keira · Undo until \d{1,2}:\d{2} [ap]m/u);
     expect(toast).not.toHaveTextContent("Undo within");
     await act(async () => {
       fireEvent.click(within(toast!).getByRole("button", { name: /Undo/u }));

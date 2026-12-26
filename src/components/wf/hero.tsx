@@ -10,6 +10,7 @@ import { HeroCondensedLine } from "./phone-fold";
 import { SrOnly, WindowWord, type CountWindow } from "./primitives";
 import { StatusGlyph, type WfTone } from "./status-glyph";
 import { useScrollRegionFocus } from "./use-scroll-region-focus";
+import { Quiet } from "./units";
 import styles from "./hero.module.css";
 
 /**
@@ -327,7 +328,9 @@ export function HeroStat({
             </SrOnly>
           </span>
         ) : (
-          <span className={styles.value}>{value}</span>
+          <span className={styles.value}>
+            <Quiet>{value}</Quiet>
+          </span>
         )}
         {trend ? <span className={styles.trend}>{trend}</span> : null}
       </span>

@@ -169,16 +169,15 @@ describe("Help suggestions as you type", () => {
     expect(screen.getByRole("region", { name: "Best answer" }).textContent).toMatch(/Held up/u);
   });
 
-  it("hides the suggestions with the first Esc, then clears the words with the next", () => {
+  it("clears the words and the suggestions with one Esc, keeping Help open (REG-250)", () => {
     const { field, onClose } = sheet();
     type(field, "pul");
+    expect(document.querySelector("kbd")?.textContent).not.toBe("/");
     fireEvent.keyDown(field, { key: "Escape" });
     expect(list()).toBeNull();
     expect(screen.queryByTestId("help-ghost")).toBeNull();
-    expect(field.value).toBe("pul");
-    expect(field.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.keyDown(field, { key: "Escape" });
     expect(field.value).toBe("");
+    expect(field.getAttribute("aria-expanded")).toBe("false");
     expect(onClose).not.toHaveBeenCalled();
   });
 

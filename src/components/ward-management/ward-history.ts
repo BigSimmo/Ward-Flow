@@ -1,6 +1,7 @@
 import { AFTER_3E_REASONS, isAfter3EReason } from "@/components/ward-management/ward-legal-after-3e";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { staffRequestReasonText } from "@/components/ward-management/staffing/staff-requests";
 import type { WardFlowEvent, WardFlowRole } from "@/components/ward-management/ward-flow-events";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
 import { enteredOfflineNote } from "@/components/ward-management/ward-event-log";
@@ -358,6 +359,7 @@ function eventFieldString<K extends string>(event: WardFlowEvent, field: K): str
  */
 function extractEventReason(event: WardFlowEvent): string {
   if (event.type === "RECORD_ED_MEDICAL_DETERIORATION") return "Medical Deterioration - ED Resuscitation Required";
+  if (event.type === "REQUEST_WARD_STAFF" && event.reasons.length > 0) return staffRequestReasonText(event);
   for (const field of ["reason", "declineReason", "overrideReason", "stopReason", "blocker"]) {
     const val = eventFieldString(event, field);
     if (val && val.trim().length > 0) return val.trim();

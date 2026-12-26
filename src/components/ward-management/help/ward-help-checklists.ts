@@ -148,7 +148,7 @@ const GETTING_STARTED: readonly Checklist[] = [
   ]),
   gettingStarted("getting-started-bed-manager", "bed_manager", [
     TAKE_THE_TOUR,
-    { text: "On Capacity, read Beds ready and Mismatch.", go: "capacity", showMe: "around-capacity" },
+    { text: "On Capacity, read Beds ready and By bed type.", go: "capacity", showMe: "around-capacity" },
     {
       text: "Open Movements to see every patient moving to a bed at your site.",
       go: "movements",
@@ -195,7 +195,7 @@ const SHIFT_CHECKLISTS: readonly Checklist[] = [
     desks: ["coordinator"],
     steps: [
       {
-        text: "Open Home and work down My list: Act now first, then referrals to decide.",
+        text: "Open Home and work down Needs you: Act now first, then referrals to decide.",
         note: "Each row opens the record it is about.",
         go: "home",
       },
@@ -237,7 +237,7 @@ const SHIFT_CHECKLISTS: readonly Checklist[] = [
     desks: ["coordinator"],
     steps: [
       {
-        text: "On Capacity, read Mismatch: people waiting against beds that fit, for each kind of bed.",
+        text: "On Capacity, read By bed type: people waiting against beds that fit, for each kind of bed.",
         go: "capacity",
         showMe: "around-capacity",
       },

@@ -28,7 +28,7 @@ describe("ward decisions tab keeps the compact queue and not the census form", (
     expect(within(tabReturn as HTMLElement).queryByTestId("ward-daily-return")).not.toBeInTheDocument();
     expect(within(tabReturn as HTMLElement).queryByText(/Morning Census/i)).not.toBeInTheDocument();
     expect(
-      within(tabReturn as HTMLElement).getByRole("button", { name: /^Staffing, 07:00–09:30,/u }),
+      within(tabReturn as HTMLElement).getByRole("button", { name: /^Staffing, 7:00 am to 9:30 am,/u }),
     ).toBeInTheDocument();
   });
 
@@ -61,7 +61,7 @@ describe("ward decisions tab keeps the compact queue and not the census form", (
     const tabReturn = container.querySelector("#tab-return");
     expect(tabReturn?.getAttribute("data-active")).toBe("true");
     expect(
-      within(tabReturn as HTMLElement).getByRole("button", { name: /^Intake, 09:30–13:00,/u }),
+      within(tabReturn as HTMLElement).getByRole("button", { name: /^Intake, 9:30 am to 1:00 pm,/u }),
     ).toBeInTheDocument();
     expect(within(tabReturn as HTMLElement).queryByTestId("ward-capacity-input")).not.toBeInTheDocument();
   });

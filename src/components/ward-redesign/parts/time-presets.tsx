@@ -17,7 +17,7 @@
  *
  *     const [arrival, setArrival] = useState("");
  *     <Field label="Expected arrival">
- *       <TextInput inputMode="numeric" placeholder="HH:MM" value={arrival} onChange={(e) => setArrival(e.target.value)} />
+ *       <TextInput inputMode="numeric" placeholder="HH:MM or am/pm" value={arrival} onChange={(e) => setArrival(e.target.value)} />
  *     </Field>
  *     <TimePresets label="Expected arrival" onPick={setArrival} />
  *

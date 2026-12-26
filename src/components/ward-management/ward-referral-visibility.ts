@@ -744,8 +744,7 @@ export function communityScopedReferrals(referrals: Referral[]): CommunityScoped
 }
 
 /** One place a community team's own referral went, and that place's answer, as the sending team
- *  may read it. The sender chose every place itself (D-74 item 2), so it reads the place as it
- *  addressed it. The team page words the rest (`community-sent-referrals.ts`), which keeps this
+ *  may read it. A ward is never named (Q26, D-657); any other place reads as the team addressed it. The team page words the rest (`community-sent-referrals.ts`), which keeps this
  *  projection, loaded on every page by the provider, small. */
 export type CommunitySentAddressing = {
   destination: ReferralDestination;
@@ -757,8 +756,8 @@ export type CommunitySentAddressing = {
 /**
  * D-74 item 2 (fix plan item 17): a referral as the community team that SENT it may see it.
  *
- * FD-23 limits what a RECEIVING ward or team sees of somewhere else. The sender is not receiving: it
- * picked every place on the list, so it sees each one and its answer. It still sees no referral
+ * FD-23 limits what a RECEIVING ward or team sees of somewhere else. The sender is not receiving, so
+ * it sees each place's answer, with no ward name and no reason (Q26, D-657). It still sees no referral
  * another team sent, and that filtering is the caller's (`referralsSentByTeam`), because this
  * module takes no viewer. Field by field, like every projection here, except that each place is
  * copied whole: the sending team wrote it.
@@ -793,7 +792,14 @@ function journeyFor(referral: Referral, movements: readonly Movement[]): Movemen
   );
 }
 
-function sentOutcome(referral: Referral, movements: readonly Movement[]): CommunitySentOutcome {
+/**
+ * The copy of its own referral a community team is sent (`communitySenderReferral`), with the answer
+ * already worked out from records the team is not sent. Never saved, so it is not on `Referral`.
+ */
+export type CommunitySenderCopy = Referral & { sentOutcome?: CommunitySentOutcome };
+
+export function sentOutcome(referral: CommunitySenderCopy, movements: readonly Movement[]): CommunitySentOutcome {
+  if (referral.sentOutcome) return referral.sentOutcome;
   const journey = journeyFor(referral, movements);
   if (journey) {
     if (journey.closure || journey.stage === "arrived")

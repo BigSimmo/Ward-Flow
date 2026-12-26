@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { BarChart2, BedSingle, FileText, Hourglass, LogIn } from "lucide-react";
 
-import { FactGrid, Icon, StatusGlyph, buttonClass, useIsPhone } from "@/components/wf";
+import { Quiet, FactGrid, Icon, StatusGlyph, TierTile, buttonClass, useIsPhone, Units } from "@/components/wf";
 import { legalStatusShort } from "@/components/ward-management/ward-legal-forms";
 import { legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
 import { splitDuration } from "@/components/ward-management/ward-clock";
@@ -54,7 +54,7 @@ export function EdPreview({
               value: row.pastTarget,
             },
             { id: "no-bed", tone: "warning", icon: BedSingle, label: "No bed yet", value: row.noBed },
-            { id: "form", tone: "info", icon: FileText, label: "Under a form", value: row.forms },
+            { id: "form", tone: "info", icon: FileText, label: "On a form", value: row.forms },
           ].map((tile) => (
             <li
               key={tile.id}
@@ -66,7 +66,9 @@ export function EdPreview({
                 <Icon icon={tile.icon} size={16} />
               </span>
               <span className={styles.previewTileText}>
-                <b>{tile.value}</b>
+                <b>
+                  <Quiet>{tile.value}</Quiet>
+                </b>
                 <span>{tile.label}</span>
               </span>
             </li>
@@ -138,7 +140,7 @@ export function EdLaneFacts({ person }: { person: EdPerson }) {
               <span className={styles.longest}>
                 {person.clock !== "in" ? <StatusGlyph tone={CLOCK_TONE[person.clock]} size={9} /> : null}
                 <b className={styles.num}>
-                  {person.arrivalNotRecorded ? ED_ARRIVAL_NOT_RECORDED : splitDuration(person.wait)}
+                  <Units>{person.arrivalNotRecorded ? ED_ARRIVAL_NOT_RECORDED : splitDuration(person.wait)}</Units>
                 </b>
               </span>
             ),
@@ -148,7 +150,9 @@ export function EdLaneFacts({ person }: { person: EdPerson }) {
             label: "Since referral",
             value: (
               <b className={styles.num}>
-                {person.sinceReferral === undefined ? "Not recorded" : splitDuration(person.sinceReferral)}
+                <Units>
+                  {person.sinceReferral === undefined ? "Not recorded" : splitDuration(person.sinceReferral)}
+                </Units>
               </b>
             ),
           },
@@ -166,7 +170,7 @@ export function EdLaneFacts({ person }: { person: EdPerson }) {
           {
             id: "tier",
             label: "Tier",
-            value: <span className={styles.tierChip}>T{person.movement.urgency}</span>,
+            value: <TierTile tier={person.movement.urgency} />,
           },
         ]}
       />
@@ -190,9 +194,7 @@ export function EdLaneFacts({ person }: { person: EdPerson }) {
 export function EdLanePicked({ person, row }: { person: EdPerson; row: EdRow }) {
   return (
     <>
-      <span className={styles.tier} title={`Tier ${person.movement.urgency}`}>
-        {person.movement.urgency}
-      </span>
+      <TierTile tier={person.movement.urgency} title={`Tier ${person.movement.urgency}`} />
       <b className={styles.pickedName}>{person.name}</b>
       <span className={styles.meta}>
         {row.short} · {person.stage}
@@ -265,7 +267,9 @@ function EdWaitFigures({ person }: { person: EdPerson }) {
   const main = person.sinceReferral ?? person.wait;
   return (
     <span className={styles.previewWait}>
-      <b className={styles.previewWaitNum}>{splitDuration(main)}</b>
+      <b className={styles.previewWaitNum}>
+        <Units>{splitDuration(main)}</Units>
+      </b>
       <span className={styles.previewWaitLabel}>
         {person.sinceReferral === undefined
           ? "in ED"
@@ -296,7 +300,7 @@ function PreviewTrend({ values, name }: { values: readonly number[]; name: strin
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="none"
         role="img"
-        aria-label={`${name}, waiting over ${trendSpanHours} hours, every ${trendStepHours}h: ${values.join(", ")}`}
+        aria-label={`${name}, waiting over ${trendSpanHours} hours, every ${trendStepHours} h: ${values.join(", ")}`}
         focusable="false"
         data-testid="ed-row-spark"
       >
@@ -304,7 +308,7 @@ function PreviewTrend({ values, name }: { values: readonly number[]; name: strin
         <polyline className={styles.previewSparkLine} points={points} vectorEffect="non-scaling-stroke" />
       </svg>
       <span className={styles.previewAxis}>
-        <span>{`${trendSpanHours}h ago · ${first}`}</span>
+        <span>{`${trendSpanHours} h ago · ${first}`}</span>
         <span className={styles.previewDelta} data-tone={change > 0 ? "up" : change < 0 ? "down" : "level"}>
           {change === 0 ? "level" : `${change > 0 ? "up" : "down"} ${Math.abs(change)}`}
         </span>

@@ -3,7 +3,7 @@
 // Verifies that the Activity panel and its recent events feed are consistently
 // wired across the entire application, regardless of which screen is active.
 // Q99 (Josh, 1 Nov 2026): every page's Activity button opens Home's Activity panel, one design
-// everywhere, so its feed and statewide live tally read the same on every route.
+// everywhere, so its feed reads the same on every route.
 
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -80,12 +80,12 @@ describe("the Activity panel is consistently wired across all screens", () => {
     ["the Waiting screen", "/bedchart/waiting"],
     ["a ward route", "/bedchart/ward/rph-adult-secure"],
     ["Home", "/bedchart"],
-  ])("shows the same panel, 20 events and the statewide live tally on %s", async (_name, pathname) => {
+  ])("shows the same panel, and 20 events on %s", async (_name, pathname) => {
     currentPathname = pathname;
     const { user, sheet } = await openActivityPanel();
 
     expect(within(sheet).getByRole("heading", { name: "Activity · Statewide" })).toBeInTheDocument();
-    for (const tab of [/Changes/u, /^Recent/u, /Notices/u])
+    for (const tab of [/Changes/u, /^Recent/u, /Unread notices/u])
       expect(within(sheet).getByRole("tab", { name: tab })).toBeInTheDocument();
 
     await user.click(within(sheet).getByRole("tab", { name: /^Recent/u }));
@@ -98,11 +98,6 @@ describe("the Activity panel is consistently wired across all screens", () => {
     );
     expect(escalations.textContent).toMatch(/Escalations\s*[1-9]/u);
 
-    // The live tally, with its synthetic provenance, opens under whichever tab shows.
-    expect(within(sheet).getByText(/Synthetic state · Board time/u)).toBeInTheDocument();
-    await user.click(within(sheet).getByText("Live tally"));
-    expect(within(sheet).getByText("Open movements")).toBeInTheDocument();
-    expect(within(sheet).getByText("Beds ready")).toBeInTheDocument();
-    expect(within(sheet).getByRole("table", { name: "Emergency departments" })).toBeInTheDocument();
+    expect(within(sheet).queryByText("Live tally")).toBeNull();
   });
 });

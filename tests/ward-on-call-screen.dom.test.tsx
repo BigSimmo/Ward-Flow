@@ -230,12 +230,12 @@ describe("the on-call screen", () => {
     // Show offers two states now: Answering and Check due.
     expect(screen.getByRole("button", { name: /^Answering/u })).toBeVisible();
     expect(screen.queryByRole("button", { name: /^Ending soon/u })).not.toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "Show and group rows" })).toHaveTextContent(/^Show/u);
+    expect(screen.getByRole("group", { name: "Show and group rows" })).toHaveTextContent(/^Answering/u);
     expect(screen.queryByText(/within the hour/iu)).not.toBeInTheDocument();
     expect(screen.queryByText("Prototype data, invented numbers")).not.toBeInTheDocument();
   });
 
-  it("page tops: the top's three figures count every list, and Downtime card says it is a preview", () => {
+  it("page tops: the top's three figures count every list, and Downtime card says what it holds", () => {
     renderOnCall();
     const hud = screen.getByTestId("ward-on-call-hud-island");
     // Josh approved "all lists" (9 Nov 2026): the Show chips below count this tab only.
@@ -244,7 +244,7 @@ describe("the on-call screen", () => {
     );
     expect(within(hud).getByRole("button", { name: /Downtime card/u })).toHaveAttribute(
       "title",
-      "Preview until the Downtime page exists",
+      "Key phone lines and My list, to copy for paper use",
     );
   });
 

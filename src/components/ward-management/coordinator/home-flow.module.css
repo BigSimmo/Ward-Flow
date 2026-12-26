@@ -117,18 +117,6 @@
   }
 }
 
-/* Home navigation (Josh, 3 Nov 2026): More says its name beside the dots from tablet up, so the
-   registers and Alerts history are findable; a phone keeps the dots alone. */
-.moreText {
-  margin-left: var(--wf-s-1);
-}
-
-@media (max-width: 46.4375rem) {
-  .moreText {
-    display: none;
-  }
-}
-
 /* Phone (Josh, 3 Nov 2026): the list switch fills its line beside More, each list gets an equal
    share, and the second level sits close under it so the list starts sooner. */
 @media (max-width: 46.4375rem) {
@@ -165,12 +153,31 @@
   }
 }
 
-/* Review EH-4: on a phone "More for this list" shows only its icon (about 38 px wide), so its tap
-   cover widens to 48 px, as the kit's icon-only button does. The cover is invisible; the button
-   looks the same. */
-@media (max-width: 46.4375rem) {
-  .moreCover.moreCover.moreCover::after {
-    inset: -4px min(0px, calc((100% - 48px) / 2));
+/* Today's review keeps its words at every size, inside the tab row (the folder's own More button is
+   an icon square on the smallest phones). */
+.review.review.review.review.review {
+  align-self: center;
+  width: auto;
+  margin-right: 0;
+  padding-inline: var(--wf-s-2);
+  white-space: nowrap;
+}
+
+/* The narrowest phones (320px): two short lines, so Later today is never cut. */
+@media (max-width: 21.25rem) {
+  .review.review.review.review.review {
+    width: min-content;
+    line-height: 16px;
+    text-align: end;
+    white-space: normal;
+  }
+}
+
+/* On a tablet the 40px tab row holds it, so it no longer hangs over the page below. */
+@media (min-width: 46.5rem) {
+  .review.review.review.review.review {
+    height: 36px;
+    min-height: 0;
   }
 }
 

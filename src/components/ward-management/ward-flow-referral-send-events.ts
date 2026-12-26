@@ -458,6 +458,11 @@ export function reduceReferralSendEvent(
         ...(continuedAcceptance
           ? {
               acceptedUnitId: event.acceptedUnitId,
+              // REG-136: the journey keeps when the ward was asked, so no screen says it is missing.
+              referredAt: Math.min(
+                continuedAcceptance.referredAt ?? raisedFrom?.raisedAt ?? event.now,
+                acceptedAt ?? event.now,
+              ),
               acceptedAt,
               ...(continuedAcceptance.wardRang ? { wardRangAt: acceptedAt } : {}),
               genderPlacements: raisedFrom?.genderPlacements,

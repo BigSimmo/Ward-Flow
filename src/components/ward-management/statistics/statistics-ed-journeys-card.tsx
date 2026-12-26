@@ -14,6 +14,7 @@ import {
   Z,
   redesignStyles as redesign,
 } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
+import { EdName } from "./statistics-ed-name";
 import { STATISTICS_EDS_HREF } from "./statistics-sections";
 import { ED_ELEVATED_PRESSURE_WAIT_MINUTES, ED_SEVERE_PRESSURE_WAIT_MINUTES } from "../ward-operational-defaults";
 import type { SummaryEd } from "./statistics-network-cards";
@@ -160,7 +161,7 @@ export function StatisticsEdJourneysCard({
             {filteredAndSortedEds.map((d) => (
               <tr key={d.id}>
                 <th scope="row">
-                  <Name name={d.name} sub={d.site} />
+                  <Name name={<EdName ed={d} />} sub={d.site} />
                 </th>
                 <td className={cx(redesign.r, tableClasses.num)}>
                   <Z v={zero(d.waiting)} />

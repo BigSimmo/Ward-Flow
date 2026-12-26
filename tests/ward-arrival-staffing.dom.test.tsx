@@ -21,7 +21,7 @@ import type { Movement, Referral } from "@/components/ward-management/ward-model
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { wardReferralInboxEntries } from "@/components/ward-management/referrals/referral-inbox";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { WardScreen } from "@/components/ward-management/ward/ward-screen";
+import { WardAnswerView } from "@/components/ward-management/ward/ward-answer-view";
 
 function movement(overrides: Partial<Movement> = {}): Movement {
   return { id: "ZZ-SYNTH-1", openedAt: 0, referralId: "RF-SYNTH-1", ...overrides } as Movement;
@@ -90,11 +90,11 @@ function renderAnswer(unitId: string, movementId: string) {
   window.history.replaceState(
     null,
     "",
-    `/bedchart/ward/${unitId}/answer?movement=${encodeURIComponent(encodeRecordAddress(movementId))}`,
+    `/bedchart/ward/${unitId}?tab=referrals&movement=${encodeURIComponent(encodeRecordAddress(movementId))}`,
   );
   render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
-      <WardScreen unitId={unitId} presentation="answer" />
+      <WardAnswerView unitId={unitId} initialMovementId={movementId} />
     </WardFlowProvider>,
   );
 }

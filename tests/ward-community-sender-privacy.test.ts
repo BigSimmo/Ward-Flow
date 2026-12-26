@@ -1,0 +1,123 @@
+import { describe, expect, it } from "vitest";
+
+import { sentAnswer, sentPlaceLine, sentToLine } from "@/components/ward-management/community/community-sent-referrals";
+import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
+import { scopeWorkspace } from "@/components/ward-management/ward-access-scope";
+import { seedWardFlowState, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import type { Movement, Referral } from "@/components/ward-management/ward-model";
+import { type CommunitySenderCopy, communitySentView } from "@/components/ward-management/ward-referral-visibility";
+import type { WardAccess } from "@/components/ward-management/ward-role-access";
+import { NOW_ANCHOR as NOW } from "@/components/ward-management/ward-sites";
+
+/*
+ * Question 26 (Josh, 26 Dec 2026; D-657): a community team reads what came of its referral as
+ * accepted, declined or admitted, with dates only. No ward name and no decline reason is shown, and
+ * none is in what a community sign-in is sent. Synthetic data only.
+ */
+const TEAM = "Midland Community Team";
+const access: WardAccess = { role: "community", scope: { kind: "team", teamName: TEAM } };
+const seed = seedWardFlowState();
+const [wardA, wardB] = seed.units;
+const patientId = seed.patients[0]!.id;
+
+const wardLine = (unitId: string) => ({
+  destination: { kind: "psychiatric_ward" as const, unitId, sex: "female" as const, secureBedNeeded: false },
+  state: "queued" as const,
+});
+
+function referral(over: Partial<Referral>): Referral {
+  const base = seed.referrals[0]!;
+  return {
+    ...base,
+    id: "RF-SENT",
+    source: "community",
+    sendingTeamName: TEAM,
+    originUnitId: undefined,
+    patientId,
+    raisedAt: NOW - 600,
+    contactLog: undefined,
+    genderPlacements: undefined,
+    reassessmentHistory: undefined,
+    ...over,
+  } as Referral;
+}
+
+const declined = referral({
+  destinations: [
+    {
+      ...wardLine(wardA!.id),
+      state: "declined",
+      declineReason: "no_suitable_bed",
+      decidedAt: NOW - 60,
+      decidedBy: "ward",
+      reassessmentNote: "Typed by the ward",
+    },
+  ] as unknown as Referral["destinations"],
+  genderPlacements: [{ at: NOW - 60, unitIds: [wardA!.id] }] as unknown as Referral["genderPlacements"],
+});
+
+function sentTo(state: WardFlowState) {
+  const view = scopeWorkspace(state, access, { now: NOW, places: wardPlaceLookup(state.units) });
+  const copy: CommunitySenderCopy = view.referrals.find((item) => item.id === "RF-SENT")!;
+  const journeys = view.movements.filter((item) => item.referralId === "RF-SENT");
+  return { view, copy, journeys, wire: JSON.stringify([copy, journeys]) };
+}
+
+describe("what a community sign-in is sent about its own referral (Q26)", () => {
+  it("keeps the decline and its date, with no ward, reason or note", () => {
+    const { copy, wire } = sentTo({ ...seed, referrals: [declined], movements: [] });
+    expect(copy.destinations[0]).toMatchObject({ state: "declined", decidedAt: NOW - 60 });
+    expect(copy.sentOutcome).toEqual({ kind: "declined", at: NOW - 60 });
+    for (const secret of [wardA!.id, wardA!.name, "no_suitable_bed", "Typed by the ward"])
+      expect(wire).not.toContain(secret);
+  });
+
+  it("follows an accepted journey without naming its wards or another ward's reason", () => {
+    const base = seed.movements.find((movement) => !movement.closure)!;
+    const journey = {
+      ...base,
+      id: "WF-SENT",
+      patientId,
+      referralId: "RF-SENT",
+      sourceAdmissionId: undefined,
+      transport: undefined,
+      closure: undefined,
+      stage: "accepted_in_principle",
+      referredUnitIds: [wardA!.id, wardB!.id],
+      acceptedUnitId: wardB!.id,
+      acceptedAt: NOW - 30,
+      declines: [{ unitId: wardA!.id, at: NOW - 60, reason: "acuity" }],
+      stageChanges: [],
+      unwinds: [],
+    } as unknown as Movement;
+    const { view, copy, journeys, wire } = sentTo({
+      ...seed,
+      referrals: [referral({ destinations: [wardLine(wardA!.id)] as unknown as Referral["destinations"] })],
+      movements: [journey],
+    });
+    expect(journeys).toHaveLength(1);
+    expect(copy.sentOutcome).toEqual({ kind: "accepted", at: NOW - 30 });
+    for (const secret of [wardA!.id, wardB!.id, '"acuity"']) expect(wire).not.toContain(secret);
+    // The screen scopes the server's copy a second time; the answer must survive it.
+    const again = scopeWorkspace(view, access, { now: NOW, places: wardPlaceLookup(seed.units) });
+    const [row] = communitySentView(again.referrals, again.movements).sent;
+    expect(row!.outcome).toEqual({ kind: "accepted", at: NOW - 30 });
+  });
+
+  it("shows places without a ward name, even from the whole record", () => {
+    const [row] = communitySentView([declined]).sent;
+    expect(sentToLine(row!)).toBe("Asked 1 ward");
+    expect(sentPlaceLine(row!.addressings[0]!)).toBe("A ward: Declined.");
+    expect(sentAnswer(row!).text).toBe("Declined.");
+  });
+
+  it("leaves the coordinator's copy whole", () => {
+    const state = { ...seed, referrals: [declined], movements: [] };
+    const view = scopeWorkspace(
+      state,
+      { role: "coordinator", scope: { kind: "statewide" } },
+      { now: NOW, places: wardPlaceLookup(state.units) },
+    );
+    expect(view.referrals[0]).toEqual(declined);
+  });
+});

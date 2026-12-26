@@ -29,7 +29,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 /*
  * D-339 item 3 (Josh, 1 Dec 2026), the desks #1765 left out: the ward board's "Patient arrived" now
  * goes through the one wristband check (audit four #45), and that check and the board's leave
- * confirm offer "It happened earlier (during the outage)" after a recorded outage. The typed time is
+ * confirm offer "It happened at". The typed time is
  * sent as `happenedAt`; the entry time stays `now`. Synthetic seed only.
  */
 const NOW = WARD_ADMISSIONS_ANCHOR;
@@ -49,7 +49,16 @@ function BoardForArrival({ outage }: { outage: boolean }) {
     throw new Error("The seed must hold a collected arrival.");
   const admissions = [{ ...admission, unitId: moving.acceptedUnitId, movementId: moving.id }];
   const movements = flow.movements.map((movement) =>
-    movement.id === moving.id ? { ...movement, admissionId: admission.id } : movement,
+    // Its steps so far were all before the outage, so the paper time is after the last of them.
+    movement.id === moving.id
+      ? {
+          ...movement,
+          admissionId: admission.id,
+          openedAt: OUTAGE.from - 60,
+          stageChanges: movement.stageChanges.map((change) => ({ ...change, at: OUTAGE.from - 30 })),
+          transport: movement.transport && { ...movement.transport, collectedAt: OUTAGE.from - 10 },
+        }
+      : movement,
   );
   const dispatch = ((event: WardFlowEvent) => {
     sent.push(event);
@@ -92,9 +101,9 @@ it("sends the typed time of a paper arrival from the board's wristband check", (
   expect(arrival).toMatchObject({ type: "PATIENT_ARRIVED", now: NOW, happenedAt: PAPER_TIME });
 });
 
-it("records the board arrival now, with no late time offered, when no outage is recorded", () => {
+it("offers the time with no outage recorded, and records the board arrival now when it is blank", () => {
   const dialog = openArrivalCheck(false);
-  expect(within(dialog).queryByText(ENTERED_LATE_FIELD_LABEL)).not.toBeInTheDocument();
+  expect(within(dialog).getByText(ENTERED_LATE_FIELD_LABEL)).toBeInTheDocument();
   fireEvent.click(within(dialog).getByRole("button", { name: "Record check-in" }));
   const arrival = sent.find((event) => event.type === "PATIENT_ARRIVED");
   expect(arrival).toBeDefined();
@@ -157,7 +166,7 @@ it.each([
     fireEvent.click(await screen.findByTestId(`ward-confirm-arrival-${entrant.id}`));
   } else if (surface === "patient page") {
     fireEvent.click(within(screen.getByTestId("ward-patient-gate-bed")).getByRole("button"));
-    fireEvent.click(await screen.findByRole("button", { name: "Confirm arrival · receiving ward" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Check in" }));
   } else {
     fireEvent.click(screen.getAllByRole("button", { name: "Patient arrived" })[0]!);
   }
@@ -171,7 +180,7 @@ it.each([
   });
   expect(dialog.getByText(ENTERED_LATE_FIELD_LABEL)).toBeInTheDocument();
   const time = dialog.getByTestId(`${dialogId}-happened-at`);
-  fireEvent.change(time, { target: { value: formatInstant(NOW_ANCHOR + 70) } });
+  fireEvent.change(time, { target: { value: "25:99" } });
   expect(confirm()).toHaveAttribute("aria-disabled", "true");
   expect(probe.current!.movements.find(({ id }) => id === entrant.id)?.stage).toBe("pulled");
   fireEvent.change(time, { target: { value: formatInstant(happenedAt) } });
@@ -229,9 +238,9 @@ it("records a board discharge at the typed time of a paper discharge during a re
   });
   const transport = within(dialog).queryByTestId("ward-board-confirm-transport");
   if (transport) fireEvent.click(within(transport).getByRole("radio", { name: "Gone with transport" }));
-  // A time outside the outage is refused in place, and nothing is recorded.
+  // Words that are not a clock time are refused in place, and nothing is recorded.
   const box = within(dialog).getByTestId("ward-board-confirm-happened-at");
-  fireEvent.change(box, { target: { value: formatInstant(NOW - 10) } });
+  fireEvent.change(box, { target: { value: "25:99" } });
   expect(within(dialog).getByRole("button", { name: "Record discharge" })).toHaveAttribute("aria-disabled", "true");
   fireEvent.change(box, { target: { value: formatInstant(PAPER_TIME) } });
   const rejections = probe.current!.rejections.length;

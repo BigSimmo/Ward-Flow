@@ -99,7 +99,7 @@
 /* A6 (device sweep, 24 Oct 2026): a patient name is never cut; it wraps instead. */
 .person {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .kind {
@@ -112,10 +112,13 @@
 }
 
 .when {
-  flex: none;
-  font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-mono);
+  display: block;
+  font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
   color: var(--wf-ink-2);
-  white-space: nowrap;
+}
+
+.when::first-letter {
+  text-transform: uppercase;
 }
 
 .action {
@@ -165,22 +168,10 @@
   }
 }
 
-/* Names truncate first; a time never does. */
+/* The name has its own line and breaks only between words; the wait sits under it, then the time left. */
 .personLine {
   display: flex;
-  gap: var(--wf-s-2);
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
-}
-
-/* Sweep fix (26 Nov 2026), phone: the name has its own line and wraps between words; the wait sits
-   under it instead of beside a wrapped "Surname, / Given". */
-@media (max-width: 46.4375rem) {
-  .personLine {
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .person {
-    overflow-wrap: break-word;
-  }
 }

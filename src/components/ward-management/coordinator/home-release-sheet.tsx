@@ -3,6 +3,7 @@
 import type { QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { pullReleaseDesk } from "@/components/ward-management/ward-pull-release-desk";
 
 /**
  * H-0977 (workflow-speed audit WS-14, 26 Oct 2026): Home's "Release bed" on an expired bed pull
@@ -23,6 +24,8 @@ export function HomeReleaseSheet({
 }) {
   const access = useEffectiveWardAccess();
   const movementId = entry?.item.movementId;
+  // R2-12-05: the ward holding the bed may release it too, and the release is recorded under that ward.
+  const desk = pullReleaseDesk(access, entry?.movement);
   return (
     <ReleasePulledBedSheet
       target={
@@ -36,8 +39,11 @@ export function HomeReleaseSheet({
             }
           : undefined
       }
-      role="coordinator"
-      disabledReason={access.role !== "coordinator" ? "Only the coordinator can release a pulled bed here." : undefined}
+      role={desk?.role ?? "coordinator"}
+      actingUnitId={desk?.role === "ward" ? desk.actingUnitId : undefined}
+      disabledReason={
+        desk ? undefined : "Only the coordinator or the ward holding the bed can release a pulled bed here."
+      }
       onClose={onClose}
       testId={testId}
     />

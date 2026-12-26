@@ -156,11 +156,11 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
                   id: referral.id,
                   testId: `ward-community-phone-sent-${referral.id}`,
                   name: phoneName(person, "No person on file"),
-                  meta: `${sentAskedFor(referral)} · ${sentToLine(referral, units)}`,
+                  meta: `${sentAskedFor(referral)} · ${sentToLine(referral)}`,
                   time: `Sent ${sentAgo(referral.raisedAt, now)}`,
                   note: [
                     sentAnswer(referral, dayZero).text,
-                    ...referral.addressings.map((addressing) => sentPlaceLine(addressing, units)),
+                    ...referral.addressings.map((addressing) => sentPlaceLine(addressing)),
                   ].join(" "),
                   onSelect: patientId !== undefined ? () => openDossier(patientId) : undefined,
                   // D-80: the team changes its own journey's urgency or legal status.
@@ -380,7 +380,10 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
             {
               id: "ctos",
               // The toggle below narrows the list to CTOs, so the term is spelt out here (F-16).
-              before: <p className={phoneCss.quiet}>CTOs are community treatment orders.</p>,
+              before:
+                phoneCaseloadShown.length > 0 ? (
+                  <p className={phoneCss.quiet}>CTOs are community treatment orders.</p>
+                ) : undefined,
               rows: phoneCaseloadShown.map((row) => {
                 const person = phonePerson(row.patientId);
                 const formCode = caseloadStatutoryFormCode(row);
@@ -587,7 +590,7 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
             {suburbsNamingTeam
               ? `${suburbsNamingTeam} ${suburbsNamingTeam === 1 ? "suburb" : "suburbs"}`
               : "Suburbs not recorded"}
-            {isDemoMode ? "" : " · crisis open not recorded"}
+            {isDemoMode ? "" : " · Crisis hours not recorded"}
           </>
         }
         figures={[
@@ -634,7 +637,7 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
               scrollToSection("ward-community-phone-lists");
             },
           },
-          { id: "mdt", label: "Catchment counts", icon: Users, onPress: () => setActiveModalType("handover") },
+          { id: "mdt", label: "Print catchment counts", icon: Users, onPress: () => setActiveModalType("handover") },
         ]}
         attention={phoneAttentionItems}
         lists={phoneLists}

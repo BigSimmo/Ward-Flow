@@ -557,8 +557,8 @@ modules, plus five logic-only `.ts` files and one CSS-only stub).
   (`ward_flow_choice_tour_seen`) and where each was left (`ward_flow_choice_tour_step`), role ids and
   step numbers only, kept at sign-out. `ward-help-events.ts` sends and hears the open-help event,
   apart from the store so the header loads only it. `ward-help-host.tsx` lazy-loads the sheet, the
-  tour and the auto-start. `ward-help-link.tsx` is the rail and phone menu row, marked New until the
-  tour is seen. The rail's demo people live in `shell/ward-desk-personas.ts`.
+  tour and the auto-start. `ward-help-link.tsx` is the rail and phone menu row, marked New until
+  Help is first opened (`ward-help-opened.ts`) or the tour is seen. The rail's demo people live in `shell/ward-desk-personas.ts`.
   Help search uses `correctedQuestionWords` from `ward-help-howto.ts` to correct spelling before
   stemming, including transposed letters. The clinical-question guard checks the original question;
   questions stay in component state and never become stored values or navigation parameters.

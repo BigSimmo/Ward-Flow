@@ -1313,7 +1313,7 @@
    * reintroducing the pale-ink defect the list above was built to close.
    */
   .screen,
-  .screen * {
+  .screen *:not(:empty) {
     color-scheme: light;
     /* `!important`, not a specificity chase: a compound descendant selector such as `.table td`
        (0,1,1) outranks this rule's `.screen *` (0,1,0) on specificity alone, so without
@@ -2389,6 +2389,7 @@
 .confirmActionRow {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   margin-top: 6px;
 }
@@ -2830,7 +2831,7 @@
 /* ═══ v6 (NewReferral--add-patient.webp): the Register new patient dialog ═══ */
 
 /* The one primary: deep slate with white ink, never the pale accent ink on accent that read as
-   disabled. A genuinely disabled state reads as a dashed outline with muted ink. */
+   disabled. A genuinely disabled state reads as a faint outline with muted ink. */
 
 /* Bed placement: a unit's state badge, the glyphs that carry its colour, and the gate toggle's
  * hint. These were inline styles; as classes they can follow the page's design. */
@@ -2924,7 +2925,7 @@
   background: var(--wf-hover);
 }
 
-/* An unavailable action reads as a dashed outline, never as a faded live button. */
+/* An unavailable action reads as a faint outline, never as a faded live button. */
 
 .screen[data-ward-design="v6"] .declineButton {
   min-height: var(--ward-tap);
@@ -3373,7 +3374,7 @@
 
 .screen[data-ward-design="v6"] .declineButton[aria-disabled="true"],
 .v10AskActions .declineButton[aria-disabled="true"] {
-  border-style: dashed;
+  border-color: var(--wf-line-2);
   background: var(--wf-surface);
   box-shadow: none;
   color: var(--wf-dim);
@@ -3381,7 +3382,7 @@
 }
 
 .screen[data-ward-design="v6"] .addCorrectionBtn[aria-disabled="true"] {
-  border-style: dashed;
+  border-color: var(--wf-line-2);
   opacity: 1;
   color: var(--wf-dim);
 }
@@ -3474,7 +3475,7 @@
 
 .v10AskActions > .matchRowTop .confirmActionRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
 .v10AskActions .confirmActionRow > button {

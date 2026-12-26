@@ -1,7 +1,9 @@
 import { undoneToastTitle, type UndoToastApi } from "@/components/ward-management/use-undoable-step";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { DeclineReason } from "@/components/ward-management/ward-model";
-import { UNDO_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
+import { UNDO_WINDOW_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
+import type { Instant } from "@/components/ward-management/ward-clock";
+import { undoWindowUntil } from "@/components/ward-management/ward-undo-until";
 import {
   type useWardCommandCompletion,
   wardCommandFailure,
@@ -26,6 +28,8 @@ export function recordWardDecline(decline: {
   reason: DeclineReason;
   who: string | undefined;
   undoLimit: string | undefined;
+  /** The board clock when Decline was pressed, so the toast can say when its Undo ends. */
+  now: Instant;
   say: (message: string) => void;
   warn: (message: string) => void;
   onRecorded: () => void;
@@ -50,7 +54,9 @@ export function recordWardDecline(decline: {
       const undoneTitle = undoneToastTitle(declineReasonWaitlists(reason) ? "No bed yet" : "Decline", who);
       toast.push(
         undoableToast(title, decline.undoLimit, {
-          durationMs: UNDO_TOAST_MS,
+          // R2-46-06: the same Undo window, and the same end time, as the Answer view's Decline.
+          until: undoWindowUntil(decline.now),
+          durationMs: UNDO_WINDOW_TOAST_MS,
           onUndo: () => {
             if (wardUndoBlocked(outcome, warn)) return false;
             return complete(

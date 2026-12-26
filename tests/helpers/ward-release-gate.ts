@@ -3,6 +3,7 @@ import { expect, type Locator, type Page, type TestInfo } from "playwright/test"
 import type { NodeResult, Result } from "axe-core";
 
 import { clearToasts } from "./clear-toasts";
+import { phoneMenuButton } from "./phone-menu-button";
 
 /**
  * Shared steps for the four release-gate journeys (`tests/release-gate-journeys.spec.ts`).
@@ -359,7 +360,7 @@ export async function goViaNav(page: Page, href: string, screenTestId: string) {
   } else if (await dockLink.isVisible()) {
     await dockLink.click();
   } else {
-    await page.getByTestId("ward-bar-phone-menu").click();
+    await phoneMenuButton(page).click();
     const menu = page.getByTestId("ward-phone-menu");
     await expect(menu).toBeVisible();
     const link = menu.locator(`a[href="${href}"]`).first();
@@ -396,7 +397,7 @@ export async function goToDesk(
       await back.click();
       await page.waitForURL((url) => url.href !== from, { timeout: 15_000 });
     }
-    await page.getByTestId("ward-bar-phone-menu").click();
+    await phoneMenuButton(page).click();
     await page.getByTestId("ward-phone-menu-switch-workstation").click();
   } else {
     // One door to Go to a desk (A27, 26 Nov 2026, r10): the rail's person button opens the account

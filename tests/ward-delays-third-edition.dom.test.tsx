@@ -224,6 +224,16 @@ describe("Delays — the dangling-originEdId sentence names the record, not the 
     ).toBeUndefined();
   });
 
+  it("opens every wait group when the whole list is short (REG-87)", () => {
+    render(
+      <WardFlowProvider initialNow={NOW}>
+        <DelaysScreen movements={[{ ...DANGLING_MOVEMENT, openedAt: NOW - 60 }]} />
+      </WardFlowProvider>,
+    );
+    expect(screen.getByTestId("delays-band-under8")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId(`delays-select-${DANGLING_MOVEMENT.id}`)).toBeInTheDocument();
+  });
+
   it("reaches the fallback branch at all, then states the record — not the network — is at fault, with the id visible, at both sites", () => {
     render(
       <WardFlowProvider initialNow={NOW}>

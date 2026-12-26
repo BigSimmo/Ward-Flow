@@ -176,6 +176,10 @@ export type WardPhoneMenuProps = {
   onNewReferral: (returnFocus?: HTMLElement | null) => void;
   /** Phone audit (Josh, 1 Nov 2026, Q161): told whether a dock tab owns this page, so Menu can light when none does. */
   onDockOwnsPageChange?: (owns: boolean) => void;
+  /** Told whether the dock itself holds Menu, so the header leaves its own Menu button out (REG-197). */
+  onDockHasMenuChange?: (has: boolean) => void;
+  /** Holds the dock's Menu button while it stands in for the header's. */
+  dockMenuRef?: RefObject<HTMLButtonElement | null>;
 };
 
 export type CountMap = ReturnType<typeof useNextNavCounts>["counts"];
@@ -425,6 +429,7 @@ function PhoneDock({
   onDrawer,
   onCapacity,
   onMenu,
+  menuRef,
   menuHere,
 }: {
   places: ResolvedDockSlot[];
@@ -447,6 +452,7 @@ function PhoneDock({
   onCapacity?: (opener: HTMLElement) => void;
   /** The bar's Menu slot opens the Menu sheet; focus returns to that slot when it closes. */
   onMenu: (opener: HTMLElement) => void;
+  menuRef?: RefObject<HTMLButtonElement | null>;
   /** Q161 on the bar itself: on a page no other tab owns, the Menu slot lights as the way to it. */
   menuHere: boolean;
 }) {
@@ -582,6 +588,7 @@ function PhoneDock({
         return (
           <button
             key="menu"
+            ref={menuRef}
             type="button"
             className={DOCK_ITEM}
             aria-haspopup="dialog"
@@ -793,6 +800,8 @@ export function NextPhoneMenu({
   onOpenDrawer,
   onNewReferral,
   onDockOwnsPageChange,
+  onDockHasMenuChange,
+  dockMenuRef,
 }: WardPhoneMenuProps) {
   const pathname = usePathname() ?? "";
   // ROLE BRANCH (bed_manager): the dock's and menu's counts are the desk's own place's (`preview-nav-counts.ts`).
@@ -874,6 +883,10 @@ export function NextPhoneMenu({
   useEffect(() => {
     onDockOwnsPageChange?.(dockOwnsPage);
   }, [dockOwnsPage, onDockOwnsPageChange]);
+  const dockHasMenu = [...dock, ...dockRight].some((slot) => slot.kind === "menu");
+  useEffect(() => {
+    onDockHasMenuChange?.(dockHasMenu);
+  }, [dockHasMenu, onDockHasMenuChange]);
   // One Alerts queue only for the bed coordinator's desk (whose list it is, as the act-now count
   // above) when its role may open the Alerts screen. Others keep the Tasks drawer.
   const oneAlertsQueue =
@@ -987,6 +1000,7 @@ export function NextPhoneMenu({
           createLabel={phoneCreateLabel(createOptions)}
           onDrawer={drawer}
           menuHere={!dockOwnsPage}
+          menuRef={dockMenuRef}
           onMenu={(opener) => {
             createOpenerRef.current = opener;
             setOpen(true);

@@ -27,7 +27,8 @@ import {
   useWardFlowSelect,
 } from "@/components/ward-management/ward-flow-provider";
 import { edById } from "@/components/ward-management/ward-sites";
-import { type CallTarget } from "./patient-call-list";
+import { originPlace } from "@/components/ward-management/origin-place";
+import { patientCallTargets } from "./patient-call-targets";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
 import type { TransportExceptionReason } from "@/components/ward-management/ward-model";
 import { absenceStepsFor, ABSENCE_STEP_LABELS } from "@/components/ward-management/ward-model";
@@ -35,8 +36,11 @@ import { escortText } from "@/components/ward-management/ward-model-movement-par
 import { divertedAwaitingRelease } from "@/components/ward-management/ward-stage-copy";
 import { heldUnitGenderRefusal } from "@/components/ward-management/ward-flow-reducer";
 import type { UploadFormsModalProps } from "@/components/ward-management/referrals/upload-forms-modal";
-import { acceptedWardReferralFor } from "@/components/ward-management/referrals/accepted-ward-referral";
-import { SYNTHETIC_COPY_LINE } from "@/components/ward-management/ward-clipboard";
+import {
+  acceptedPullDesk,
+  acceptedWardReferralFor,
+} from "@/components/ward-management/referrals/accepted-ward-referral";
+import { copyTextToClipboard, SYNTHETIC_COPY_LINE } from "@/components/ward-management/ward-clipboard";
 import { activeCommunityTreatmentOrder, type Patient } from "@/components/ward-management/ward-patients";
 import { arrivalTimingIsLate } from "@/components/ward-management/ward-arrival-timing";
 import { WardMovementNotFound } from "@/components/ward-management/ward-movement-not-found";
@@ -127,7 +131,8 @@ preloadWhenIdle(
 );
 import { useUndoableStep } from "../use-undoable-step";
 import { absentUndo, edStepUndo, returnFromLeaveUndo, useStayStepUndo } from "../use-stay-step-undo";
-import { resolvePatientNowRecord } from "./patient-now-adapter";
+import { departureEventLabel, resolvePatientNowRecord } from "./patient-now-adapter";
+import { finishedStaysNotListed } from "./patient-history-count";
 import { PATIENT_MODES, patientMode } from "./patient-mode";
 import {
   dayLabel,
@@ -137,7 +142,6 @@ import {
   holdUpRecorder,
 } from "./patient-status-card";
 import { focusAfterAction, handFocusTo } from "../focus-after-action";
-import { cadNumberLine } from "@/components/ward-management/ward-cad-number";
 import type { RecordLeave, WardChangeForm } from "./patient-ward-change-card";
 import {
   calendarDateOf,
@@ -168,7 +172,6 @@ import {
 } from "@/components/ward-management/ward-role-gate";
 import { usePathname } from "next/navigation";
 import { useOptionalRouter } from "../ward/ward-screen-helpers";
-import { type ContactRow } from "./patient-now-cards";
 import { movementHasBedHold } from "@/components/ward-management/ward-movement-bed-hold";
 import { type PatientNowRecord, STAGES, clock, fillTemplate, clockOn } from "./patient-now-records";
 import styles from "./patient-now.module.css";
@@ -178,6 +181,7 @@ import { referralSafetyFacts } from "./patient-referral-safety";
 import { patientCareJourney } from "./patient-care-journey";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { MeetingActionsDue } from "@/components/ward-management/bed-meeting/meeting-actions-due";
+import { usePatientEnRouteStep } from "./use-patient-en-route-step";
 import { useCanOpenHref, useIsDatesOnlyStay } from "@/components/ward-management/shell/ward-access";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { Dialog, PhoneSheet, StateLine, cx, folderTabClasses, requestConfirm, useIsPhone } from "@/components/wf";
@@ -186,13 +190,17 @@ import type { ClearanceDraft } from "./patient-clearance-dialog";
 import { isOnOrder } from "../ward-stay-legal";
 import { TIER_NOT_RECORDED } from "../ward-priority";
 import { legalStatusTextIsInvoluntary } from "../ward-support-notifications";
-import { movementHref } from "@/components/ward-management/shell/ward-facade";
-import { type TabKey, formatTransportLegalStatus, getStageBedflowDetail } from "./patient-now-screen-helpers";
+import { movementHref, unitHref } from "@/components/ward-management/shell/ward-facade";
+import {
+  type TabKey,
+  carerRecorded,
+  formatTransportLegalStatus,
+  getStageBedflowDetail,
+} from "./patient-now-screen-helpers";
 import { renderArrivalSection } from "./patient-now-arrival-section";
 import { PatientNowPanel, type NowSheet } from "./patient-now-panel";
 import { PatientNowSummary } from "./patient-now-summary";
 import { renderTransportSection } from "./patient-now-transport-section";
-import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { movementTransferNotesText } from "@/components/ward-management/referral-notes-text";
 import { originName as movementOriginName } from "@/components/ward-management/ward-movement-origin";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
@@ -264,6 +272,7 @@ export function PatientNowScreen({
   const router = useOptionalRouter();
   // Audit A3-10 (13 Oct 2026): Mark absent offers the standard toast with Undo, as other moves do.
   const { run: runStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
+  const enRouteStepFor = usePatientEnRouteStep(routeRole, runStep);
   // Bug-hunt card 4 (Josh, 7 Dec 2026): a leave start or a new discharge date comes back from its toast.
   const offerStayUndo = useStayStepUndo(routeRole);
   // A question can stay open while the board clock moves on, so a step recorded after one reads
@@ -355,6 +364,7 @@ export function PatientNowScreen({
   // L11-3 (4 Dec 2026): the bed drawer's "Start leave" opens this page with `?leave=1`, which opens
   // the same Start leave form once, then clears the parameter. A desk that may not record leave just sees the page.
   const leaveLinkHandled = useRef(false);
+  const [leaveFromBed, setLeaveFromBed] = useState(false);
   const leaveLinkStayId = resolved?.liveAdmission?.id;
   const leaveLinkAllowed = gate("RECORD_LEAVE_BED").allowed;
   useEffect(() => {
@@ -367,7 +377,11 @@ export function PatientNowScreen({
     const rest = params.toString();
     router?.replace(`${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`, { scroll: false });
     // Deferred a tick so the effect does not set state in its own body.
-    if (leaveLinkAllowed) queueMicrotask(() => setWardFormFor({ admissionId: leaveLinkStayId, form: "leave" }));
+    if (leaveLinkAllowed)
+      queueMicrotask(() => {
+        setLeaveFromBed(true);
+        setWardFormFor({ admissionId: leaveLinkStayId, form: "leave" });
+      });
   }, [leaveLinkStayId, leaveLinkAllowed, router]);
   const wardSave = useWardFormSave(`${worldGeneration}:${resolved?.liveAdmission?.id ?? selectedId}`);
   const [previousMovementScope, setPreviousMovementScope] = useState(movementScope);
@@ -432,7 +446,8 @@ export function PatientNowScreen({
     : undefined;
   const mode = patientMode({
     movement: liveMovement,
-    admission: resolved.liveAdmission,
+    // PJ-08: a journey that arrived reads "On ward" unless its stay is known to have ended.
+    admission: resolved.liveAdmission ?? resolved.departedAdmission,
     leaveBed: stayLeaveBed,
     patient: livePatient,
   });
@@ -651,6 +666,26 @@ export function PatientNowScreen({
   const stayUnit = resolved.liveAdmission ? units.find((u) => u.id === resolved.liveAdmission?.unitId) : undefined;
   // Page tops (QA, 10 Nov 2026): the phone's one identity line names the ED by its short name ("ARM ED").
   const originEdCode = liveMovement?.originEdId === undefined ? undefined : edById(liveMovement.originEdId)?.siteCode;
+  /* v10 Patient, phone: the stay the hero describes. On the ward it is the open stay; on a record
+   * with nothing open it is the last stay that ended. Its own movement (the one that brought them)
+   * gives the strip's first stages and the arrival line. Read only from recorded times. */
+  const lastStay =
+    mode === "idle" || mode === "cto"
+      ? (resolved.stays ?? [])
+          .filter((stay) => stay.leftAt !== null && stay.arrivedAt !== null)
+          .sort((a, b) => (b.leftAt ?? 0) - (a.leftAt ?? 0))[0]
+      : undefined;
+  // REG-188 and PJ-08: with nothing on the journey or ward, say where they were referred from, else
+  // how the last stay ended. The home suburb is only for a record with neither.
+  const currentReferral = liveMovement ? undefined : resolved.liveReferral;
+  const lastStayEnded = lastStay && departureEventLabel(lastStay.leavingDestination);
+  const whereNotActive = currentReferral
+    ? `Referred from ${originPlace(currentReferral)}`
+    : lastStayEnded
+      ? lastStayEnded === "Discharge"
+        ? `Discharged from ${units.find((u) => u.id === lastStay.unitId)?.name ?? "the ward"}`
+        : lastStayEnded
+      : livePatient?.suburb;
   const where =
     mode === "find" || mode === "held"
       ? isPhone && originEdCode
@@ -670,20 +705,11 @@ export function PatientNowScreen({
               ? `At ED from ${stayUnit?.name ?? "the ward"}`
               : mode === "ward"
                 ? (stayUnit?.name ?? acceptingUnit?.name)
-                : livePatient?.suburb;
+                : whereNotActive;
   const stayArrivedAt = resolved.liveAdmission?.arrivedAt;
   const stayDay =
     stayArrivedAt !== undefined && stayArrivedAt !== null
       ? Math.floor(Math.max(0, now - stayArrivedAt) / 1440) + 1
-      : undefined;
-  /* v10 Patient, phone: the stay the hero describes. On the ward it is the open stay; on a record
-   * with nothing open it is the last stay that ended. Its own movement (the one that brought them)
-   * gives the strip's first stages and the arrival line. Read only from recorded times. */
-  const lastStay =
-    mode === "idle" || mode === "cto"
-      ? (resolved.stays ?? [])
-          .filter((stay) => stay.leftAt !== null && stay.arrivedAt !== null)
-          .sort((a, b) => (b.leftAt ?? 0) - (a.leftAt ?? 0))[0]
       : undefined;
   const heroStay = stayCurrent ? resolved.liveAdmission : lastStay;
   const heroStayMovement = heroStay?.movementId ? movements.find((m) => m.id === heroStay.movementId) : undefined;
@@ -793,7 +819,13 @@ export function PatientNowScreen({
       () => send(stay),
       (outcome) => {
         done();
-        if (undoStep) offerStayUndo(undoStep, stay.id, stay.unitId, outcome);
+        if (!undoStep) return;
+        // REG-189: leave started from the bed drawer offers the way back to that ward.
+        const backToWard =
+          undoStep === "leave-start" && leaveFromBed && router
+            ? { label: "Back to the ward", onNextStep: () => router.push(unitHref(stay.unitId)) }
+            : undefined;
+        offerStayUndo(undoStep, stay.id, stay.unitId, outcome, backToWard);
       },
     );
   }
@@ -884,6 +916,8 @@ export function PatientNowScreen({
   const openReferral = acceptedWardFor ? undefined : openReferralFor(livePatient?.id, referrals);
   const plannedBooking = bookedPlannedAdmissionFor(livePatient?.id, plannedAdmissions);
   const waitingForTriage = referralWaitingForTriage(livePatient?.id, referrals, triages);
+  const acceptedBoardHref =
+    acceptedWardFor && openable(`/bedchart/ward/${encodeURIComponent(acceptedWardFor.unitId)}?tab=board`);
   const statusContext: PatientStatusContext = {
     thresholds,
     awolHoldReview,
@@ -910,7 +944,12 @@ export function PatientNowScreen({
     acceptedReferral: acceptedWardFor
       ? {
           unitName: acceptedWardFor.unitName,
-          boardHref: openable(`/bedchart/ward/${encodeURIComponent(acceptedWardFor.unitId)}?tab=board`),
+          boardHref: acceptedBoardHref,
+          // REG-274: the ward board is where this pull is made (D-181 item 12), as Alerts' row opens it.
+          onPull:
+            acceptedBoardHref && !("refusal" in acceptedPullDesk(routeRole, access, acceptedWardFor.unitId))
+              ? () => router?.push(acceptedBoardHref)
+              : undefined,
         }
       : waitlistUnit
         ? {
@@ -979,9 +1018,8 @@ export function PatientNowScreen({
         },
       );
     },
-    onArrivalTime: () => {
-      setShowArrivalTimeModal(true);
-    },
+    onArrivalTime: () => setShowArrivalTimeModal(true),
+    onEnRoute: enRouteStepFor(liveMovement, displayName),
     leaveBed: stayLeaveBed,
     stayUnitName: stayUnit?.name,
     onRecordReturn: recordReturn,
@@ -1054,65 +1092,21 @@ export function PatientNowScreen({
     },
   };
 
-  // Who to call now, from the record only. Phone numbers are not held in this prototype.
-  const contacts: ContactRow[] = [];
-  // D-76: a journey from a community team has the team as its sender, not an ED.
-  const sender = liveMovement?.originEdId === undefined && liveMovement ? "Sending community team" : "Sending ED";
-  if (mode === "find" || mode === "held") {
-    if (originName)
-      contacts.push({ name: originName, role: sender === "Sending ED" ? "Sending ED, nurse in charge" : sender });
-    if (acceptingUnit) contacts.push({ name: acceptingUnit.name, role: "Receiving ward" });
-  } else if (mode === "transit") {
-    if (acceptingUnit) contacts.push({ name: acceptingUnit.name, role: "Receiving ward" });
-    if (isTransportBooked && liveMovement?.transport)
-      contacts.push({
-        name: liveMovement.transport.provider,
-        role: displayCadNumber ? `Transport, ${cadNumberLine(displayCadNumber)}` : "Transport",
-      });
-    if (originName) contacts.push({ name: originName, role: sender });
-  } else if ((mode === "ward" || mode === "leave" || mode === "awol" || mode === "ed") && (stayUnit ?? acceptingUnit)) {
-    const wardUnit = stayUnit ?? acceptingUnit;
-    if (wardUnit) contacts.push({ name: wardUnit.name, role: "Ward, nurse in charge" });
-    const police = stayLeaveBed?.absentWithoutLeave?.steps.find((done) => done.step === "police_notified")?.at;
-    if (mode === "awol" && police !== undefined)
-      contacts.push({ name: "Police", role: `Notified ${clockOn(police, now)}` });
-  }
-  // Round 2 (1 Nov 2026): with a community team actively caring, the case manager is the first call
-  // in the community and the team is named as caring, not as a catchment.
-  const activeCommunity = recordExtrasFor(livePatient?.id)?.community?.find((item) => item.status === "active");
-  if (activeCommunity)
-    contacts.push({
-      name: activeCommunity.caseManager.name,
-      // PT1: the title WA community teams use for the person who holds the care.
-      role: `Care coordinator, ${activeCommunity.team}`,
-      phone: activeCommunity.caseManager.phone,
-    });
-  if (livePatient?.catchmentCommunityTeam)
-    contacts.push({
-      name: livePatient.catchmentCommunityTeam,
-      role:
-        activeCommunity?.team === livePatient.catchmentCommunityTeam
-          ? "Community team, caring now"
-          : "Catchment community team",
-    });
-  if (livePatient?.generalPractitioner && !isLiveBedflow)
-    contacts.push({ name: livePatient.generalPractitioner, role: "GP" });
-
-  /* Who to call: the same people, each looked up in the On-call directory for a mock number. */
-  const originEd = liveMovement ? edById(liveMovement.originEdId) : undefined;
-  const callTargets: CallTarget[] = contacts.map((row) => {
-    if (originEd && row.name === originName)
-      return { kind: "ed", name: row.name, role: row.role, siteCode: originEd.siteCode, line: "liaison" };
-    const wardUnit = units.find((unit) => unit.name === row.name);
-    if (wardUnit) return { kind: "ward", name: row.name, role: row.role, unitId: wardUnit.id };
-    if (row.name === livePatient?.catchmentCommunityTeam) return { kind: "team", name: row.name, role: row.role };
-    if (isTransportBooked && row.name === liveMovement?.transport?.provider)
-      return { kind: "transport", name: row.name, role: row.role };
-    return { kind: "plain", name: row.name, role: row.role, phone: row.phone };
+  const callTargets = patientCallTargets({
+    mode,
+    movement: liveMovement,
+    patient: livePatient,
+    wardUnit: stayUnit ?? acceptingUnit,
+    acceptingUnit,
+    acceptedWard: acceptedWardFor,
+    policeNotifiedAt: stayLeaveBed?.absentWithoutLeave?.steps.find((done) => done.step === "police_notified")?.at,
+    units,
+    now,
   });
+  const historyCount = record.presentations.length + (extras?.episodes.length ?? 0) + finishedStaysNotListed(resolved);
   const tabs: Array<{ key: TabKey; label: string; count?: number }> = [
     { key: "now", label: "Now" },
-    { key: "history", label: "History", count: record.presentations.length + (extras?.episodes.length ?? 0) },
+    { key: "history", label: "History", count: historyCount },
     ...(showCommunity ? [{ key: "community" as const, label: "Community" }] : []),
     { key: "details", label: "Details" },
     { key: "documents", label: "Documents", count: documentCount + (extras?.documents.length ?? 0) },
@@ -1336,7 +1330,7 @@ export function PatientNowScreen({
             now={now}
             todayIso={perthIsoDay(displayToday)}
             nowClock={perthClock24(displayToday)}
-            hasCarer={(extras?.supports.length ?? 0) > 0}
+            hasCarer={(extras?.supports.length ?? 0) > 0 || carerRecorded(livePatient)}
             episodes={extras?.episodes}
             gate={gate}
             run={(event, success, onRefused) => runStep(event, { success, onRefused })}
@@ -1481,6 +1475,7 @@ export function PatientNowScreen({
                     record={record}
                     patientId={livePatient?.id}
                     movement={liveMovement}
+                    referral={currentReferral}
                     dayZero={dayZero}
                     unitName={(id) => units.find((u) => u.id === id)?.name}
                     stays={resolved.stays}
