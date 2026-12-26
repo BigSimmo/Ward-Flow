@@ -250,13 +250,11 @@ function parseNamedImports(code: string): NamedImport[] {
   return imports;
 }
 
-/** Listed, never discovered by pattern — the five files `git log` shows as "the five statistics
- *  screens" as of this task. The population floor below proves the WALK finds all five; this list
+/** Listed, never discovered by pattern — the live statistics screens. The population floor below proves
+ *  the WALK finds them all; this list
  *  is only used to state that expectation, not to define what gets scanned. */
 const STATISTICS_SCREEN_FILES = [
-  "statistics-compare-screen.tsx",
   "statistics-ed-screen.tsx",
-  "statistics-overview-screen.tsx",
   "statistics-screen.tsx",
   "statistics-ward-screen.tsx",
 ] as const;

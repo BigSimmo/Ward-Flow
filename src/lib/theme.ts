@@ -8,8 +8,6 @@ export type ResolvedTheme = "light" | "dark";
  */
 export type ThemePreference = ResolvedTheme | "system";
 
-export const DEFAULT_THEME: ResolvedTheme = "dark";
-
 /* Must equal the resolved `--background` for each root-mounted v2 theme in
    ckb-v2-tokens.css. These are painted by the browser (and the pre-hydration
    script) before any CSS is available, so a drift here shows up as a flash of

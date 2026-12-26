@@ -1,7 +1,6 @@
 "use client";
 
-import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { taskItems } from "@/components/ward-management/ward-act-now-items";
 import { acceptedPullTaskRows, alertsNowFigures } from "@/components/ward-management/ward-alerts-figures";
@@ -13,26 +12,10 @@ import {
   type WardChromeRole,
 } from "@/components/ward-management/ward-chrome-role";
 import type { Instant } from "@/components/ward-management/ward-clock";
-import {
-  useDueSoonThresholds,
-  useOptionalWardFlowSelect,
-  useWardFlowSelect,
-  useWardNetwork,
-} from "@/components/ward-management/ward-flow-provider";
+import { useOptionalWardFlowSelect, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { partitionSnoozed } from "@/components/ward-management/ward-inbox-snooze";
-import { resolveWardScreenTitle } from "@/components/ward-management/ward-nav";
-import type { Notice } from "@/components/ward-management/ward-model";
-import { noticeTextForDesk, resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 
-import { deriveCommandActivity } from "./ward-command-activity";
-import { useActivityFromAudit } from "./ward-desk-audit";
-import {
-  activityChangeCategory,
-  isPendingNavigation,
-  type ActivityCategoryFilter,
-  type ActivityPart,
-} from "./ward-bar-model";
-import type { WardActivityContent } from "./ward-shell-types";
+import { isPendingNavigation } from "./ward-bar-model";
 
 /*
  * The bar's state that draws nothing: the Activity drawer's feed, notices and filters, the Tasks
@@ -183,183 +166,6 @@ export function useWardBarNotices({
     [scopedNotices],
   );
   return { scopedNotices, unreadNoticeCount };
-}
-
-/**
- * The old Activity drawer: the page's tally (or Command's derived feed), its notices and its
- * filters. The app bar no longer uses it (Q99); the mock-up viewer's preview bars still do.
- */
-export function useWardBarActivity({
-  activity,
-  pathname,
-  role,
-  placeId,
-  now,
-  movements,
-  patients,
-  units,
-  referrals,
-  rejections,
-  bedReleases,
-  admissions,
-  leaveBeds,
-  refreshRequests,
-  staffRequests,
-  notices,
-  dispatch,
-}: Pick<
-  WardBarData,
-  | "movements"
-  | "patients"
-  | "units"
-  | "referrals"
-  | "rejections"
-  | "bedReleases"
-  | "admissions"
-  | "leaveBeds"
-  | "refreshRequests"
-  | "staffRequests"
-  | "notices"
-  | "dispatch"
-> & {
-  activity: WardActivityContent | undefined;
-  pathname: string;
-  role: WardChromeRole;
-  placeId: string | undefined;
-  now: Instant;
-}) {
-  const network = useWardNetwork();
-  const thresholds = useDueSoonThresholds();
-  const [activityQuery, setActivityQuery] = useState("");
-  const deferredActivityQuery = useDeferredValue(activityQuery);
-  const [unreadOnly, setUnreadOnly] = useState(false);
-  const [activityPart, setActivityPart] = useState<ActivityPart>("activity");
-  const [activityCategoryFilter, setActivityCategoryFilter] = useState<ActivityCategoryFilter>("all");
-  const derivedActivity = useMemo(
-    () =>
-      deriveCommandActivity({
-        movements,
-        patients,
-        units,
-        referrals,
-        rejections,
-        bedReleases,
-        admissions,
-        leaveBeds,
-        refreshRequests,
-        staffRequests,
-        now,
-        sites: network.sites,
-        thresholds,
-      }),
-    [
-      movements,
-      patients,
-      units,
-      referrals,
-      rejections,
-      bedReleases,
-      admissions,
-      leaveBeds,
-      refreshRequests,
-      staffRequests,
-      now,
-      thresholds,
-      network,
-    ],
-  );
-  // P056: the feed's events come from the server audit once read (`ward-desk-audit.ts`).
-  const commandActivity = useActivityFromAudit(derivedActivity, now);
-  const usesDerivedActivity = activity === undefined;
-  const currentScreenTitle = useMemo(() => resolveWardScreenTitle(pathname, units), [pathname, units]);
-  const defaultActivity = useMemo(
-    (): WardActivityContent => ({
-      ...commandActivity.content,
-      pageTitle: currentScreenTitle,
-    }),
-    [commandActivity.content, currentScreenTitle],
-  );
-  const shownActivity = activity ?? defaultActivity;
-  const lastActivityAt = usesDerivedActivity ? commandActivity.lastEventAt : undefined;
-  const activityCategoryCounts = useMemo(() => {
-    const counts: Record<ActivityCategoryFilter, number> = {
-      all: 0,
-      escalation: 0,
-      decline: 0,
-      referral: 0,
-      transfer: 0,
-    };
-    for (const change of shownActivity?.changes ?? []) {
-      counts.all += 1;
-      const category = activityChangeCategory(change);
-      if (category !== "other") counts[category] += 1;
-    }
-    return counts;
-  }, [shownActivity?.changes]);
-  const filteredActivityChanges = useMemo(() => {
-    const changes = shownActivity?.changes ?? [];
-    const query = deferredActivityQuery.trim().toLowerCase();
-    return changes.filter(
-      (change) =>
-        (activityCategoryFilter === "all" || activityChangeCategory(change) === activityCategoryFilter) &&
-        (query === "" || fieldsMatchEveryWord(query, [change.text, change.time])),
-    );
-  }, [shownActivity?.changes, activityCategoryFilter, deferredActivityQuery]);
-  const scopedNotices = useMemo(
-    () =>
-      notices
-        .filter((notice) => noticeIsForWardChrome(notice, role, placeId, now))
-        .sort((left, right) => right.raisedAt - left.raisedAt),
-    [notices, now, placeId, role],
-  );
-  // D-39: a notice names the patient by UMRN, never by the WF journey number it was raised on.
-  const umrnLookup = useMemo(() => ({ patients, referrals, movements }), [patients, referrals, movements]);
-  const noticeText = (notice: Notice) =>
-    noticeTextForDesk(notice, (subject) => resolveSubjectPatient(subject, umrnLookup));
-  const visibleNotices = scopedNotices.filter(
-    (notice) =>
-      (!unreadOnly || notice.readAt === undefined) &&
-      (deferredActivityQuery.trim() === "" || fieldsMatchEveryWord(deferredActivityQuery, [noticeText(notice)])),
-  );
-  // Item 48, Q2 (owner answer 48, 2026-09-17): "counts show unread only" — `scopedNotices` itself
-  // still carries every notice this chrome may see, read or not (read notices stay in the list),
-  // so the unread tally is a separate derived count rather than a second filtered array.
-  const unreadNoticeCount = useMemo(
-    () => scopedNotices.filter((notice) => notice.readAt === undefined).length,
-    [scopedNotices],
-  );
-
-  // Item 48, Q2: the only dispatcher of `MARK_NOTICE_READ` (`ward-flow-events.ts`). `role` here is
-  // `WardChromeRole`, a subset of `WardFlowRole` by construction, so it is passed straight through
-  // — the reducer's own addressee check is what actually gates the write, exactly as
-  // `noticeIsMarkableByChrome`'s own doc comment says a UI-side check never needs to duplicate.
-  const markNoticeRead = useCallback(
-    (noticeId: string) => {
-      dispatch({ type: "MARK_NOTICE_READ", role, now, noticeId, actingPlaceId: placeId });
-    },
-    [dispatch, now, placeId, role],
-  );
-  return {
-    activityQuery,
-    setActivityQuery,
-    unreadOnly,
-    setUnreadOnly,
-    activityPart,
-    setActivityPart,
-    activityCategoryFilter,
-    setActivityCategoryFilter,
-    commandActivity,
-    usesDerivedActivity,
-    shownActivity,
-    lastActivityAt,
-    activityCategoryCounts,
-    filteredActivityChanges,
-    scopedNotices,
-    noticeText,
-    visibleNotices,
-    unreadNoticeCount,
-    markNoticeRead,
-  };
 }
 
 /**

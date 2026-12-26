@@ -13,17 +13,15 @@ vi.mock("next/link", () => ({
 
 import { WeeklyReportScreen } from "@/components/ward-management/reports/weekly-report-screen";
 import { edStatisticsHref } from "@/components/ward-management/shell/ward-facade";
-import { StatisticsCompareScreen } from "@/components/ward-management/statistics/statistics-compare-screen";
 import { StatisticsEdScreen } from "@/components/ward-management/statistics/statistics-ed-screen";
 import { StatisticsEdsIndexScreen } from "@/components/ward-management/statistics/statistics-eds-index";
-import { StatisticsOverviewScreen } from "@/components/ward-management/statistics/statistics-overview-screen";
 import { StatisticsScreen } from "@/components/ward-management/statistics/statistics-screen";
 import { StatisticsServicesIndexScreen } from "@/components/ward-management/statistics/statistics-services-index";
 import { StatisticsWardScreen } from "@/components/ward-management/statistics/statistics-ward-screen";
 import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import { LONG_WAIT_HOURS } from "@/components/ward-management/statistics/statistics-ed-waits";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
-import { NOW_ANCHOR, allEmergencyDepartments, allUnits } from "@/components/ward-management/ward-sites";
+import { NOW_ANCHOR, allEmergencyDepartments } from "@/components/ward-management/ward-sites";
 import { ToastProvider, WF_PHONE_QUERY } from "@/components/wf";
 
 /**
@@ -98,14 +96,14 @@ describe("Statistics hub on a phone", () => {
     expect(percents).toEqual([...percents].sort((a, b) => b - a));
   });
 
-  it.each([
-    ["hub", <StatisticsScreen key="hub" />],
-    ["overview", <StatisticsOverviewScreen key="overview" />],
-  ])("shows no time range pill on the %s hero (stats-5)", (_name, node) => {
-    asPhone();
-    renderInProvider(node);
-    expect(screen.queryByTestId("ward-statistics-range")).toBeNull();
-  });
+  it.each([["hub", <StatisticsScreen key="hub" />]])(
+    "shows no time range pill on the %s hero (stats-5)",
+    (_name, node) => {
+      asPhone();
+      renderInProvider(node);
+      expect(screen.queryByTestId("ward-statistics-range")).toBeNull();
+    },
+  );
 });
 
 describe("Statistics ED page on a phone (stats-8)", () => {
@@ -117,25 +115,9 @@ describe("Statistics ED page on a phone (stats-8)", () => {
   });
 });
 
-describe("Compare chart ward labels (UX audit 21 Oct 2026)", () => {
-  it("names every ward on the phone chart by its recorded name, as the desktop does", () => {
-    asPhone();
-    renderInProvider(<StatisticsCompareScreen />);
-    const chart = screen.getByTestId("ward-statistics-compare-phone");
-    // The chart opens on its first eight wards; Show all lists every one.
-    fireEvent.click(within(chart).getByRole("button", { name: /^Show all/ }));
-    for (const unit of allUnits()) expect(chart).toHaveTextContent(unit.name);
-  });
-});
-
 describe("Amber dot keys on the phone lists (phone review F-25)", () => {
   it("states what the dot means from the existing alert line, not a typed number", () => {
     asPhone();
-    const { unmount } = renderInProvider(<StatisticsOverviewScreen />);
-    expect(screen.getByTestId("ward-statistics-overview-dot-key")).toHaveTextContent(
-      `Amber dot: ${BED_ALERT_THRESHOLD_PERCENT}% or more of beds in use`,
-    );
-    unmount();
     renderInProvider(<StatisticsServicesIndexScreen />);
     expect(screen.getByTestId("ward-statistics-services-dot-key")).toHaveTextContent(`over ${LONG_WAIT_HOURS} hours`);
   });
@@ -180,42 +162,5 @@ describe("Statistics phone polish (batch 4)", () => {
     asPhone();
     renderInProvider(<StatisticsServicesIndexScreen />);
     expect(screen.getByTestId("ward-statistics-services-phone").textContent).not.toMatch(/\bnone\b/iu);
-  });
-});
-
-/*
- * stats-7 (batch 5): Compare on a phone compares two chosen wards, with every measure's full label
- * and the network mean of wards, and keeps the choice after the sheet closes.
- */
-describe("Compare two wards on a phone (stats-7)", () => {
-  it("keeps two chosen wards across close and reopen, and lists every measure in full", () => {
-    asPhone();
-    renderInProvider(<StatisticsCompareScreen />);
-    const [first, second] = allUnits();
-
-    fireEvent.click(screen.getByTestId("ward-statistics-compare-phone-pinned"));
-    fireEvent.change(screen.getByTestId("ward-statistics-compare-pair-a"), { target: { value: first!.id } });
-    fireEvent.change(screen.getByTestId("ward-statistics-compare-pair-b"), { target: { value: second!.id } });
-    const pair = screen.getByTestId("ward-statistics-compare-pair");
-    for (const label of [
-      "Average completed stay",
-      "Discharges held up",
-      "Over 3 months",
-      "Occupancy",
-      "Ready now",
-      "Awaiting answer",
-    ]) {
-      expect(pair).toHaveTextContent(label);
-    }
-    expect(within(pair).queryByRole("heading", { name: "Pinned wards" })).toBeNull();
-
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
-    expect(screen.getByTestId("ward-statistics-compare-phone-pinned")).toHaveTextContent(
-      `${first!.name} and ${second!.name} against the network`,
-    );
-
-    fireEvent.click(screen.getByTestId("ward-statistics-compare-phone-pinned"));
-    expect(screen.getByTestId("ward-statistics-compare-pair-a")).toHaveValue(first!.id);
-    expect(screen.getByTestId("ward-statistics-compare-pair-b")).toHaveValue(second!.id);
   });
 });

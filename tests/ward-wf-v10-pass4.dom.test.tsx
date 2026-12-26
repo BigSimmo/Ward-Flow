@@ -5,7 +5,6 @@ import "@testing-library/jest-dom/vitest";
 
 import {
   BarList,
-  DeltaTwin,
   PhoneHero,
   RowSpark,
   RowTrend,
@@ -165,13 +164,6 @@ describe("RowSpark and DeltaTwin", () => {
   it("draws nothing for fewer than two points", () => {
     const { container } = render(<RowSpark values={[4]} name="Peel" />);
     expect(container).toBeEmptyDOMElement();
-  });
-
-  it("names then and now in the caller's words and says no change in words", () => {
-    render(<DeltaTwin was={4} now={4} label="4 at the 08:30 bed meeting, 4 now" surface="hero" />);
-    const twin = screen.getByRole("img", { name: "4 at the 08:30 bed meeting, 4 now" });
-    expect(twin).toHaveTextContent("no change");
-    expect(twin).toHaveAttribute("data-surface", "hero");
   });
 });
 

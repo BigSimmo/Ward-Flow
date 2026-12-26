@@ -21,7 +21,6 @@ import { WardFlowProvider } from "@/components/ward-management/ward-flow-provide
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { tourSteps as popTourSteps } from "@/components/ward-redesign/pop-tour/tour-steps";
 import {
   collectionGaps,
   transportOrderFactWords,
@@ -183,16 +182,13 @@ describe("R5: a wait past 24 hours is neutral on the Delays board (D-194 item 3)
 });
 
 describe("R6: the bed finder claims nothing about every rule", () => {
-  it("says the referral still runs its other bed checks, in the finder and both tours", () => {
+  it("says the referral still runs its other bed checks, in the finder and the tour", () => {
     expect(BED_FINDER_NOTE).not.toMatch(/every rule/iu);
     expect(BED_FINDER_NOTE).toContain("The referral still runs the other bed checks before a bed is offered.");
     const roles = Object.keys(TOUR_ROLE_LABELS) as TourRole[];
     const text = [
       ...roles.flatMap((role) =>
         (["desk", "tablet", "phone"] as const).map((device) => JSON.stringify(liveTourSteps(role, device, {}))),
-      ),
-      ...roles.flatMap((role) =>
-        (["desk", "phone"] as const).map((device) => JSON.stringify(popTourSteps(role, device, {}))),
       ),
     ].join("\n");
     expect(text).not.toMatch(/checks every rule/u);

@@ -1,6 +1,6 @@
 "use client";
 
-// shell-next (Josh, 30 Oct 2026): the sidebar and header redesign, forked from shell/. Fork of src/components/ward-management/shell/ward-bar.tsx: the mock-ups' app bar, with Josh's 30 Oct 2026 fixes.
+// shell-next (Josh, 30 Oct 2026): the sidebar and header redesign, forked from shell/. Fork of the retired ward-bar (removed by SA-20, D-606): the mock-ups' app bar, with Josh's 30 Oct 2026 fixes.
 
 import { nextRouteTitle } from "@/components/ward-management/shell-next/next-route-title";
 import dynamic from "next/dynamic";
@@ -194,17 +194,8 @@ function deskPlaceLabel(access: WardAccess, units: readonly Unit[]): string | un
  *   resolution from a pathname lives in `WardBarMount` at the bottom of this file, not here, for
  *   the reason given at that export's own doc comment (this bar is a Server Component's worth of
  *   layers away from `usePathname()`). What changed is what this component DOES with the resolved
- *   value: `ward-shell-types.ts`'s own `WardPrimaryAction` is now `ward-nav.ts`'s five-kind union
- *   itself (re-exported, not translated), so all five kinds render here directly. `"new-referral"`
- *   opens a popover listing its `menu`'s three real hrefs (never invented, never retyped).
- *   `"record-decision"`, `"contact-team"` and `"export-figures"` render as plain `<button>`
- *   elements — never an `<a>`, so no `href` attribute exists for them anywhere in this markup —
- *   that announce "`<label>` is not wired in this prototype." on click, the exact sentence standard
- *   §8.6 already uses for "Export the queue" (`design/third-edition-mockups/command-third-edition.html`'s
- *   own `announce("Export the queue is not wired in this prototype.")`), reused here in each
- *   action's own words rather than invented fresh. `"none"` and an absent `primaryAction` both
- *   render nothing, which is why `resolveWardPrimaryAction` (`ward-nav.ts`) does not need to tell
- *   the two apart.
+ *   value: `"new-referral"` draws the New button; `"none"` and an absent `primaryAction` both render
+ *   nothing, which is why `resolveWardPrimaryAction` (`ward-nav.ts`) does not need to tell the two apart.
  * - **Ward/ED contact tables** now show the current ward and department directory in Tools.
  *   The full-estate brief commissions these drawing sections. Contact values are not held by
  *   the engine, so every row says so instead of copying the drawing's placeholder addresses.
@@ -428,7 +419,6 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
   );
   const referralReturnFocusRef = useRef<HTMLElement>(null);
   const servicePanelRef = useRef<HTMLDivElement>(null);
-  const primaryPanelRef = useRef<HTMLDivElement>(null);
 
   // `WardTasksDrawer` draws its own header and its own close button — the Tasks `<Sheet>` below
   // is `headerHidden` with no `title`, so Sheet's own header (and the `closeRef` button it would
@@ -725,7 +715,6 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
       const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
       if (!(anchor instanceof HTMLAnchorElement)) return;
       if (anchor.target === "_blank" || anchor.hasAttribute("download")) return;
-      if (primaryPanelRef.current?.contains(anchor)) return;
       // A desk that may not open the intake keeps the link's ordinary behaviour; no slide-out.
       if (!canOpenReferral) return;
       const request = referralSheetRequestFromHref(anchor.href, window.location.origin);
@@ -911,23 +900,18 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
   // committed that before `click` fired, and the trigger's own `onClick` then read the now-closed
   // `openPanel` and reopened it — one click that visibly did nothing, because close and reopen
   // happened inside it. A second, genuinely separate click was needed to close it for good. Treating
-  // the OWNING trigger as inside too (both branches check both refs, unconditionally on which popover
-  // is open, rather than assuming `openPanel` still names the same one two lines down — see the next
-  // comment) leaves `onPointerDown` a no-op on that click, so the trigger's own `onClick` alone
+  // the trigger as inside too leaves `onPointerDown` a no-op on that click, so the trigger's own `onClick` alone
   // decides the outcome: open -> closed, closed -> open, same as every other toggle button in this
   // file.
   useEffect(() => {
-    if (openPanel !== "service" && openPanel !== "primary") return;
-    const activePanel = openPanel;
-    const panelRef = activePanel === "service" ? servicePanelRef : primaryPanelRef;
-    const triggerRef = activePanel === "service" ? serviceTriggerRef : primaryTriggerRef;
+    if (openPanel !== "service") return;
     function onPointerDown(event: MouseEvent) {
       const target = event.target as Node;
-      if (panelRef.current?.contains(target)) return;
-      if (triggerRef.current?.contains(target)) return;
+      if (servicePanelRef.current?.contains(target)) return;
+      if (serviceTriggerRef.current?.contains(target)) return;
       // The phone service sheet's scrim closes it on its own click, so the tap never reaches the page.
       if (target instanceof Element && target.closest("[data-ward-service-scrim]")) return;
-      closePopover(activePanel, false);
+      closePopover("service", false);
       swallowClickAfterPress(event);
     }
     document.addEventListener("mousedown", onPointerDown);
@@ -972,10 +956,8 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
     };
   }, [closePopover, isPhone, openPanel]);
 
-  // The one Escape order — see the file header for the full reasoning behind each branch. The
-  // "New referral" popover joins the Service selector's branch rather than getting its own: both
-  // are the drawing's own "menu" shape (`command-third-edition.html`'s `escape()`: any open menu
-  // closes first, focus returns to its own trigger, "Closed." is announced), and only the SERVICE
+  // The one Escape order — see the file header for the full reasoning behind each branch: an open
+  // menu closes first, focus returns to its own trigger, "Closed." is announced, and only the SERVICE
   // VALUE itself — never a menu being open — gets the "Nothing more to clear" refusal below.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -983,11 +965,10 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
       if (event.defaultPrevented) return; // WardGlobalSearch (or another field) already handled it.
       if (openPanel === "activity" || openPanel === "tasks" || openPanel === "tools" || openPanel === "referral")
         return; // Sheet's own handler closes these.
-      if (openPanel === "service" || openPanel === "primary") {
+      if (openPanel === "service") {
         event.preventDefault();
-        const triggerRef = openPanel === "service" ? serviceTriggerRef : primaryTriggerRef;
-        closePopover(openPanel);
-        triggerRef.current?.focus();
+        closePopover("service");
+        serviceTriggerRef.current?.focus();
         return;
       }
       if (hasOpenSheet()) return;
@@ -1154,9 +1135,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
           <div
             className={styles.searchWrap}
             data-sheet-inert-skip={headerLiveOverSheet ? "" : undefined}
-            onFocusCapture={() =>
-              setOpenPanel((current) => (current === "service" || current === "primary" ? null : current))
-            }
+            onFocusCapture={() => setOpenPanel((current) => (current === "service" ? null : current))}
           >
             <WardGlobalSearch
               movements={movements}
@@ -1199,21 +1178,12 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
        * sideways at 375px (`ui-ward-statistics-journey.spec.ts`). As a direct child of `.bar` it
        * keeps its own place in the row and its labels collapse by the bar's container width.
        *
-       * Archived D-16, item 43: five kinds, three shapes. "none" and an absent `primaryAction` render nothing.
-       * "new-referral" opens a menu of its three real destinations. The other three kinds open a
-       * popover headed by their own label whose body reads exactly "Not wired in this prototype.",
-       * and announce "<label> is not wired in this prototype." on first open. Never an `<a>`.
-       *
        * v6 (7 Oct 2026): one primary split button. The caret sits in its own segment behind a fine
        * divider; the whole control still opens the same menu, so no action changed.
        */}
       <WardBarPrimaryAction
         primaryAction={primaryAction}
         primaryTriggerRef={primaryTriggerRef}
-        primaryPanelRef={primaryPanelRef}
-        openPanel={openPanel}
-        closePopover={closePopover}
-        openPopover={openPopover}
         openReferral={openReferral}
         roleCategory={roleCategory}
       />

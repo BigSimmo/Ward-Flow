@@ -15,7 +15,6 @@ import {
   BED_CALL_ANSWERS,
   BED_CALL_MAX_BEDS,
   BROADCAST_CATEGORIES,
-  DEFAULT_BROADCAST_DURATION_MINUTES,
   DEFAULT_BROADCAST_EXTENSION_MINUTES,
   DISPATCHABLE_BROADCAST_KINDS,
   PULL_NOW_ANSWERS,
@@ -31,8 +30,6 @@ import {
   pullNowStillWaiting,
   type BroadcastAlert,
   type BroadcastReply,
-  type BroadcastSeverity,
-  type WardBroadcastAlert,
 } from "./ward-broadcast-model";
 import { askedDesks, wardsInBroadcastScope } from "./global-alert-view";
 
@@ -519,94 +516,4 @@ function extendBroadcastAlert(
         : a,
     ),
   };
-}
-
-export interface WardBroadcastStandaloneState {
-  activeAlert: WardBroadcastAlert | null;
-}
-
-export const initialWardBroadcastState: WardBroadcastStandaloneState = {
-  activeAlert: null,
-};
-
-export type WardBroadcastStandaloneAction =
-  | {
-      type: "CREATE_BROADCAST_ALERT";
-      id: string;
-      title?: string;
-      message: string;
-      severity: BroadcastSeverity;
-      author: string;
-      now: string | Instant;
-      durationMinutes?: number;
-    }
-  | {
-      type: "EXTEND_BROADCAST_ALERT";
-      /** The clock the banner reads, so an elapsed alert cannot be revived by extending it. */
-      now: string | Instant;
-      extensionMinutes?: number;
-    }
-  | {
-      type: "CLEAR_BROADCAST_ALERT";
-    };
-
-export function wardBroadcastReducer(
-  state: WardBroadcastStandaloneState,
-  action: WardBroadcastStandaloneAction,
-): WardBroadcastStandaloneState {
-  switch (action.type) {
-    case "CREATE_BROADCAST_ALERT": {
-      if (!action.message.trim()) return state;
-      const durationMinutes =
-        action.durationMinutes && action.durationMinutes > 0
-          ? action.durationMinutes
-          : DEFAULT_BROADCAST_DURATION_MINUTES;
-      const expiresAt =
-        typeof action.now === "number"
-          ? ((action.now + durationMinutes) as Instant)
-          : new Date(Date.parse(action.now) + durationMinutes * 60_000).toISOString();
-      return {
-        activeAlert: {
-          id: action.id,
-          title: action.title ?? action.message.trim(),
-          message: action.message.trim(),
-          severity: action.severity,
-          author: action.author,
-          createdAt: action.now,
-          expiresAt,
-          status: "active",
-        },
-      };
-    }
-    case "EXTEND_BROADCAST_ALERT": {
-      if (!state.activeAlert) return state;
-      if (state.activeAlert.status !== "active") return state;
-      const toMs = (value: string | Instant) => (typeof value === "number" ? value * 60_000 : Date.parse(value));
-      const expiresMs = toMs(state.activeAlert.expiresAt);
-      const nowMs = toMs(action.now);
-      if (!Number.isFinite(expiresMs) || !Number.isFinite(nowMs) || expiresMs <= nowMs) return state;
-      const ext =
-        action.extensionMinutes && action.extensionMinutes > 0
-          ? action.extensionMinutes
-          : DEFAULT_BROADCAST_EXTENSION_MINUTES;
-      const nextExpiresAt =
-        typeof state.activeAlert.expiresAt === "number"
-          ? ((state.activeAlert.expiresAt + ext) as Instant)
-          : new Date(Date.parse(state.activeAlert.expiresAt) + ext * 60_000).toISOString();
-      return {
-        activeAlert: {
-          ...state.activeAlert,
-          expiresAt: nextExpiresAt,
-        },
-      };
-    }
-    case "CLEAR_BROADCAST_ALERT": {
-      return { activeAlert: null };
-    }
-    default: {
-      const _exhaustive: never = action;
-      void _exhaustive;
-      return state;
-    }
-  }
 }

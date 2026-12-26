@@ -3,22 +3,18 @@ import { expect } from "vitest";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { StatisticsScreen } from "@/components/ward-management/statistics/statistics-screen";
-import { StatisticsOverviewScreen } from "@/components/ward-management/statistics/statistics-overview-screen";
-import { StatisticsCompareScreen } from "@/components/ward-management/statistics/statistics-compare-screen";
 import { StatisticsServiceScreen } from "@/components/ward-management/statistics/statistics-service-screen";
 import { StatisticsWardScreen } from "@/components/ward-management/statistics/statistics-ward-screen";
 import { StatisticsEdScreen } from "@/components/ward-management/statistics/statistics-ed-screen";
 import { StatisticsCommunityScreen } from "@/components/ward-management/statistics/statistics-community-screen";
 
-type Mode = "hub" | "overview" | "compare" | "service" | "ward" | "ed" | "community";
+type Mode = "hub" | "service" | "ward" | "ed" | "community";
 
 /** The owner replaced explanatory disclosures with visible operational panels. Legacy prose
  * checks now guard that presentation contract; calculation fixtures remain in their own tests. */
 export function assertStatisticsPresentation(mode: Mode, retiredId?: string) {
   const screens = {
     hub: <StatisticsScreen />,
-    overview: <StatisticsOverviewScreen />,
-    compare: <StatisticsCompareScreen />,
     service: <StatisticsServiceScreen serviceId="North Metro" />,
     ward: <StatisticsWardScreen unitId="rph-adult-secure" />,
     ed: <StatisticsEdScreen edId="rph-ed" />,

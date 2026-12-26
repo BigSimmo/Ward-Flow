@@ -49,8 +49,8 @@ outside the current role's access are omitted. Feature flags can also hide unfin
 including Bed meeting TV.
 
 This wording comes from [`ROLE_MENUS` and `roleMenu`](../../src/components/ward-management/shell/ward-rail-entries.ts),
-which the [desktop rail](../../src/components/ward-management/shell/ward-rail.tsx) and
-[phone menu](../../src/components/ward-management/shell/ward-phone-menu.tsx) use. It is source evidence,
+which the [desktop rail](../../src/components/ward-management/shell-next/next-rail-body.tsx) and
+[phone menu](../../src/components/ward-management/shell-next/next-phone-menu.tsx) use. It is source evidence,
 not a new visual walkthrough. The current legal-time boundary is
 [D-70](decisions.md#d-70-no-computed-mental-health-act-periods-show-only-the-recorded-due-time-20-october-2026).
 

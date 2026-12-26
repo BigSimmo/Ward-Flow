@@ -12,24 +12,12 @@ import { CoordinatorScreen } from "@/components/ward-management/coordinator/coor
 import { MovementsScreen } from "@/components/ward-management/movements/movements-screen";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import { isOpen } from "@/components/ward-management/ward-derivations";
-import { PriorityQueue } from "@/components/ward-management/coordinator/priority-queue";
-import { queueOrder } from "@/components/ward-management/ward-priority";
-import { homeChipFigures } from "@/components/ward-management/ward-shared-figures";
 import { replaceSearchParams } from "@/components/ward-management/ward-url-state";
 
 // Home flow (Q340, Q341, Q345, 3 Nov 2026): the "My List | Open | Planned" switch became the
 // "Home list" switch, Needs you and Flow. Flow is the stage-grouped queue (was Open), and referrals
 // are listed only under Needs you.
 // r10 item 1 folded Flow into Waiting: Home is Needs you only on a laptop, with no list switch.
-
-/** Opens every stage's "Show all N" so the Flow card lists every row (each stage shows 5 at rest). */
-function showEveryFlowRow(queue: HTMLElement): void {
-  for (const more of within(queue).queryAllByRole("button", { name: /^Show all \d+$/u })) {
-    if (more.getAttribute("aria-expanded") !== "true") fireEvent.click(more);
-  }
-}
 
 function renderMovements() {
   return render(
@@ -102,37 +90,6 @@ describe("Q004 refinement interaction regressions", () => {
   });
 
   // r10 item 1: the "clears the chosen patient when the coordinator switches lists" case went with the Flow list.
-
-  // Sticky header redesign (Josh, 9 Nov 2026): Home's hero no longer has a Past target chip; the
-  // overdue highlight comes from the next step ("N past target in the flow", Show past target), whose
-  // figure is Home's own shared count (homeChipFigures). That step shows only when nothing is queued to
-  // act on or decide, so it is hidden on the seed (which has queued referrals); this test drives the
-  // queue directly against the figure Home would show.
-  it("highlights exactly as many queue rows as the shared past-target count says", () => {
-    const queue = queueOrder(seedWardFlowState().movements.filter(isOpen), NOW_ANCHOR);
-    const count = homeChipFigures(queue, NOW_ANCHOR, undefined).overdueInQueue;
-    expect(count, "the seed has no overdue movement, so this test proves nothing").toBeGreaterThan(0);
-    render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <PriorityQueue
-          movements={queue}
-          now={NOW_ANCHOR}
-          selectedId={undefined}
-          onSelect={() => {}}
-          filterEdId={undefined}
-          onClearFilter={() => {}}
-          highlight="overdue"
-          onClearHighlight={() => {}}
-        />
-      </WardFlowProvider>,
-    );
-    const flow = screen.getByRole("region", { name: "Flow" });
-    showEveryFlowRow(flow);
-    const rows = within(flow).getAllByTestId(/^ward-queue-row-/u);
-    expect(rows, "every Flow row is listed while a highlight is on").toHaveLength(queue.length);
-    expect(rows.filter((row) => row.getAttribute("data-dim") !== "true")).toHaveLength(count);
-    expect(flow).toHaveTextContent(`${count} overdue highlighted, all rows stay`);
-  });
 
   it("retains an explicitly selected referral as the shortlist subject across Needs you focus switches", () => {
     // Home flow (Q340, 3 Nov 2026): the Patients/Referrals queue tabs went; referrals are listed

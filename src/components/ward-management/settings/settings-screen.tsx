@@ -33,7 +33,7 @@ import {
   applyGlare,
   useAppearanceStore,
   useGlareStore,
-} from "@/components/ward-management/shell/ward-bar";
+} from "@/components/ward-management/shell/ward-appearance-store";
 import { setRailOpenPreference, useRailOpenStore } from "@/components/ward-management/shell/ward-rail-preferences";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import {

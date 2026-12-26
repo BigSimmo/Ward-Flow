@@ -56,8 +56,6 @@ export { useWfBandActive, useWfBandBleed, registerWfBandHero, WF_BAND_SCROLLED_P
 export {
   CheckingFoot,
   Frac,
-  StepsDots,
-  OccupancyRing,
   WardCapacityRow,
   WardCapacityRows,
   GroupHead,
@@ -65,17 +63,8 @@ export {
   type CheckingItem,
   type SinceItem,
 } from "./v10-parts";
-export {
-  HeroChip,
-  HeroChips,
-  FactGrid,
-  StatusPill,
-  rowDim,
-  TimeRail,
-  JourneyStrip,
-  type JourneyStage,
-} from "./v10-pass2";
-export { RowSpark, RowTrend, trendDelta, DeltaTwin } from "./v10-pass4";
+export { HeroChip, HeroChips, FactGrid, StatusPill, rowDim, JourneyStrip, type JourneyStage } from "./v10-pass2";
+export { RowSpark, RowTrend, trendDelta } from "./v10-pass4";
 export { Meter, StackBar, Legend, type WfFill, type StackSegment } from "./stat";
 export {
   Tabs,
@@ -142,11 +131,9 @@ export { BarList, ColumnChart, Donut, type BarListRow } from "./chart";
 export {
   PhoneSheet,
   PhoneFilterFold,
-  PhoneTabBar,
   PhoneListRow,
   PhoneHero,
   ScrollRow,
-  PHONE_TAB_LIMIT,
   PHONE_HERO_FIGURE_LIMIT,
   type PhoneRowAction,
 } from "./phone";
@@ -173,10 +160,6 @@ export {
   type DateFieldProps,
 } from "./date-field";
 export { ListPicker, type ListPickerOption, type ListPickerProps } from "./list-picker";
-// Plan item 2j (Josh, 3 Nov 2026): a figure borrowed from its owning page links there, and one
-// that ignores the chosen service says "Network-wide" (scope from ward-figure-scope.ts, owners from ward-page-owners.ts).
-export { FigureLink, figureLinkName, type FigureOwner } from "./figure-link";
-export { NETWORK_WIDE, ScopeNote } from "./figure-scope";
 // Shared design parts (D-192, 13 Nov 2026): the full-screen frame that keeps the synthetic-data mark
 // in view when a table or chart is enlarged. (The loading row imports the mark by its own file.)
 export { FullScreenFrame, FullScreenMarkSlot } from "./full-screen-frame";

@@ -1,14 +1,11 @@
 import { SettingsScreen } from "../src/components/ward-management/settings/settings-screen";
 import { StatisticsScreen } from "../src/components/ward-management/statistics/statistics-screen";
-import { StatisticsOverviewScreen } from "../src/components/ward-management/statistics/statistics-overview-screen";
-import { StatisticsCompareScreen } from "../src/components/ward-management/statistics/statistics-compare-screen";
 import { StatisticsWardScreen } from "../src/components/ward-management/statistics/statistics-ward-screen";
 import { StatisticsEdScreen } from "../src/components/ward-management/statistics/statistics-ed-screen";
 import { StatisticsCommunityScreen } from "@/components/ward-management/statistics/statistics-community-screen";
 import { StatisticsServiceScreen } from "../src/components/ward-management/statistics/statistics-service-screen";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { isRedesignMockup } from "./helpers/redesign-design-copies";
 import { createElement, Fragment, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -23,7 +20,7 @@ import { stripSourceComments } from "./helpers/strip-source-comments";
  * collects under vitest.config.mts's "node" project rather than jsdom, and `renderToStaticMarkup`
  * renders each route's real component tree to a string without needing `document`. The two
  * mocks below are the same ones that file needs for the same reasons: `ClinicalRail` renders
- * `next/link` anchors, and `ContextualBackLink` (mounted by `WardPatientWorkspace`) calls
+ * `next/link` anchors, and `ContextualBackLink` (mounted by `MovementWorkspaceCockpit`) calls
  * `next/navigation`'s `useRouter` synchronously during render — and, since this file also renders
  * `AddPatientForm`, `useSearchParams` for the same reason. This is the
  * `node` project with no `window` at all, so the mock returns an always-empty `URLSearchParams`
@@ -60,7 +57,7 @@ import { LeaveScreen } from "@/components/ward-management/leave/leave-screen";
 import { BedMeetingAgendaScreen } from "@/components/ward-management/bed-meeting/bed-meeting-agenda-screen";
 import { BedMeetingTvScreen } from "@/components/ward-management/bed-meeting/bed-meeting-tv";
 import { HandoverPage } from "@/components/ward-management/handover/handover-page";
-import { HubScreen } from "@/components/ward-management/hub/hub-screen";
+import { FindScreen } from "@/components/ward-management/hub/find-screen";
 import { PatientSearchPage } from "@/components/ward-management/search/patient-search";
 import { MovementsScreen } from "@/components/ward-management/movements/movements-screen";
 import { OfficerScreen } from "@/components/ward-management/officer/officer-screen";
@@ -69,7 +66,6 @@ import { ReferralBoard } from "@/components/ward-management/referrals/referral-b
 import { AddPatientForm } from "@/components/ward-management/patients/add-patient";
 import { WardBoard } from "@/components/ward-management/board/ward-board";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
-import { WardPatientWorkspace } from "@/components/ward-management/ward-management-console";
 import { WardIndex } from "@/components/ward-management/wards/ward-index";
 import { wardServiceOrder } from "@/components/ward-management/ward-derivations";
 import { HEALTH_SERVICES } from "@/components/ward-management/ward-model";
@@ -84,7 +80,6 @@ import { CapacityScreen } from "@/components/ward-management/capacity/capacity-s
 import { LegalFormsScreen } from "@/components/ward-management/legal-forms/legal-forms-screen";
 import { AlertsScreen } from "@/components/ward-management/alerts/alerts-screen";
 import { DowntimePackScreen } from "@/components/ward-management/reports/downtime-pack-screen";
-import { TodaysReviewScreen } from "@/components/ward-management/review/todays-review-screen";
 import { AboutDemoScreen } from "@/components/ward-management/about/about-demo-screen";
 import { PrivacyTrackerScreen } from "@/components/ward-management/privacy/privacy-tracker-screen";
 import { PatientChronologyScreen } from "@/components/ward-management/reports/patient-chronology-screen";
@@ -325,9 +320,7 @@ function collectSourceFiles(dir: string, acc: string[] = []): string[] {
   return acc;
 }
 
-// The redesign mock-up copies and their viewer (D-89, D-91) are design-only, blocked in production and
-// deleted page by page; their links are not app navigation, so they stay out of the D8 scan.
-const sourceFiles = collectSourceFiles(SRC_ROOT).filter((file) => !isRedesignMockup(file));
+const sourceFiles = collectSourceFiles(SRC_ROOT);
 
 /** The three characters a JSX/TS href can sit between. Built by concatenation rather than written
  *  into a template literal, because `${` inside one is an interpolation and a regex escape that
@@ -593,19 +586,15 @@ const WARD_DYNAMIC_ROUTE_ORPHANS: ReadonlyMap<string, string> = new Map([
   [
     "/bedchart/statistics/ward/[unitId]",
     "0 of 22 instances reachable without state — and unlike every other entry here, this one records " +
-      "a limit of the SCAN rather than a gap in the navigation. The comparisons page " +
-      "(statistics-compare-screen.tsx) links every ward in the network, one row each, built inside a " +
+      "a limit of the SCAN rather than a gap in the navigation. Statistics, Browse, " +
+      "Wards (statistics-wards-index.tsx) links every ward in the network, one row each, built inside a " +
       "map — so the scan classifies it as a BUILT site and counts nought concrete instances from it, " +
-      "exactly as it does for the ward index. What the page actually covers is established by " +
-      "rendering it and reading the hrefs back out: tests/ward-statistics-sections.dom.test.tsx pins " +
-      "the linked set against allUnits() exactly and goes red on a single missing ward.",
+      "exactly as it does for the ward index.",
   ],
   [
     "/bedchart/statistics/ed/[edId]",
     "0 of 14 instances reachable without state — the same scan limit as the ward detail route above, " +
-      "and established the same way. The comparisons page lists every emergency department and links " +
-      "each one; tests/ward-statistics-sections.dom.test.tsx pins that set against " +
-      "allEmergencyDepartments() exactly.",
+      "for the same reason: Statistics, Browse, EDs lists every emergency department and links each one.",
   ],
   [
     "/bedchart/statistics/service/[serviceId]",
@@ -1223,9 +1212,9 @@ describe("The BedChart rail's aria-label is honest for a sandboxed prototype (D1
    * its drawer were removed on 15 Oct 2026, and this guard moved to the chrome that replaced them.
    */
   const source = [
-    "src/components/ward-management/shell/ward-rail.tsx",
-    "src/components/ward-management/shell/ward-bar.tsx",
-    "src/components/ward-management/shell/ward-phone-menu.tsx",
+    "src/components/ward-management/shell-next/next-rail-body.tsx",
+    "src/components/ward-management/shell-next/next-bar.tsx",
+    "src/components/ward-management/shell-next/next-phone-menu.tsx",
     "src/components/ward-management/ward-nav.ts",
   ]
     .map((file) => readFileSync(path.join(REPO_ROOT, file), "utf8"))
@@ -1304,8 +1293,6 @@ const RENDERABLE_ROUTES: RouteRender[] = [
   // it genuinely renders — it is unlisted in the RAIL, which is a different register entirely.
   { route: `${ROUTE_PREFIX}/settings`, render: () => createElement(SettingsScreen) },
   { route: `${ROUTE_PREFIX}/statistics`, render: () => createElement(StatisticsScreen) },
-  { route: `${ROUTE_PREFIX}/statistics/overview`, render: () => createElement(StatisticsOverviewScreen) },
-  { route: `${ROUTE_PREFIX}/statistics/compare`, render: () => createElement(StatisticsCompareScreen) },
   {
     route: `${ROUTE_PREFIX}/statistics/ward/[unitId]`,
     render: () => createElement(StatisticsWardScreen, { unitId: "rph-adult-secure" }),
@@ -1347,7 +1334,7 @@ const RENDERABLE_ROUTES: RouteRender[] = [
   // 19 Oct 2026: the bed meeting agenda, behind the `bed-meeting-actions` feature flag.
   { route: `${ROUTE_PREFIX}/bed-meeting/agenda`, render: () => createElement(BedMeetingAgendaScreen) },
   { route: `${ROUTE_PREFIX}/search`, render: () => createElement(PatientSearchPage) },
-  { route: `${ROUTE_PREFIX}/hub`, render: () => createElement(HubScreen) },
+  { route: `${ROUTE_PREFIX}/hub`, render: () => createElement(FindScreen, { tab: "people" }) },
   { route: `${ROUTE_PREFIX}/transport/officer`, render: () => createElement(OfficerScreen) },
   { route: `${ROUTE_PREFIX}/ward/[unitId]`, render: () => createElement(WardScreen, { unitId: "rph-adult-secure" }) },
   // F69 (26 Dec 2026): forwards to the ward page's Referrals tab.
@@ -1361,7 +1348,7 @@ const RENDERABLE_ROUTES: RouteRender[] = [
   },
   {
     route: `${ROUTE_PREFIX}/movements/[movementId]`,
-    render: () => createElement(WardPatientWorkspace, { movementId: "WF-001" }),
+    render: () => createElement(PatientNowScreen, { movementId: "WF-001" }),
   },
   {
     route: `${ROUTE_PREFIX}/people/[patientId]`,
@@ -1393,7 +1380,6 @@ const RENDERABLE_ROUTES: RouteRender[] = [
   { route: `${ROUTE_PREFIX}/statistics/teams`, render: () => createElement(StatisticsTeamsIndexScreen) },
   { route: `${ROUTE_PREFIX}/reports/downtime`, render: () => createElement(DowntimePackScreen) },
   { route: `${ROUTE_PREFIX}/reports/chronology`, render: () => createElement(PatientChronologyScreen) },
-  { route: `${ROUTE_PREFIX}/review`, render: () => createElement(TodaysReviewScreen) },
   { route: `${ROUTE_PREFIX}/about`, render: () => createElement(AboutDemoScreen) },
   // D-260 (16 Nov 2026): Privacy and data, the requirements tracker under Reports and reference.
   { route: `${ROUTE_PREFIX}/privacy`, render: () => createElement(PrivacyTrackerScreen) },
@@ -1441,6 +1427,10 @@ describe("BedChart route/render-map coverage (D8 nav check — sanity check on t
       `${ROUTE_PREFIX}/help`,
       // C-03 (5 Dec 2026, D-375): Night view is gone; `night/page.tsx` redirects to Home.
       `${ROUTE_PREFIX}/night`,
+      // Each forwards to the page that took it over (D-77, D-375, audit four).
+      `${ROUTE_PREFIX}/statistics/overview`,
+      `${ROUTE_PREFIX}/statistics/compare`,
+      `${ROUTE_PREFIX}/review`,
     ]);
     const uncovered = [...scanned].filter((route) => !redirectOnlyRoutes.has(route) && !mapped.has(route));
     const stale = [...mapped].filter((route) => !scanned.has(route));
@@ -1508,7 +1498,7 @@ describe("BedChart route/render-map coverage (D8 nav check — sanity check on t
     // 50: About this demo (`/about`, F-77, Audit 15 A15-25), 13 Nov 2026. Moved in both files together.
     // 51: Privacy and data (`/privacy`, D-260), 16 Nov 2026.
     // 50: `/night` left the map at C-03 (5 Dec 2026, D-375).
-    expect(RENDERABLE_ROUTES.length).toBe(50);
+    expect(RENDERABLE_ROUTES.length).toBe(47);
   });
 });
 

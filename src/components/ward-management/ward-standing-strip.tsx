@@ -2,12 +2,8 @@
 
 import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import { bedCountMarker, oldestBedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
-import { ChevronDown, ChevronUp } from "lucide-react";
-import { useState } from "react";
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
-import { usePathname } from "next/navigation";
 
-import { WardFigure, WardFigureStrip } from "@/components/ward-management/ward-figure";
 import { durMinutes } from "@/components/wf";
 import { clockState, type DueSoonThresholds, type Instant } from "@/components/ward-management/ward-clock";
 import { elapsedLabel, isOpen } from "@/components/ward-management/ward-derivations";
@@ -16,18 +12,10 @@ import { remainingSpeciallingCapacity } from "@/components/ward-management/ward-
 import { bedsPendingPreparationToOffer, capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { serviceRollup } from "@/components/ward-management/ward-morning-rollup";
 import { edPressure } from "@/components/ward-management/ward-pressure";
-import {
-  useDueSoonThresholds,
-  useWardFlowClock,
-  useWardFlowSelect,
-  useWardNetwork,
-  type WardFlowContextValue,
-} from "@/components/ward-management/ward-flow-provider";
+import { type WardFlowContextValue } from "@/components/ward-management/ward-flow-provider";
 import type { WardNetwork } from "@/components/ward-management/ward-sites";
-import { wardChromeRole, type WardChromeRole } from "@/components/ward-management/ward-chrome-role";
+import { type WardChromeRole } from "@/components/ward-management/ward-chrome-role";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
-
-import styles from "./ward-standing-strip.module.css";
 
 /**
  * **THE CORE FIGURES, BEHIND A TOGGLE IN THE HEADER — owner's change, 2026-09-07.**
@@ -308,132 +296,4 @@ export function standingFigures(
     longestOpen(open, now),
     ...legalFigures,
   ];
-}
-
-/** The id a ward or ED route carries, so a figure can be scoped to the place being looked at. */
-function placeIdFrom(pathname: string): string | undefined {
-  const match = /\/(?:ward|board|ed)\/([^/]+)/u.exec(pathname);
-  return match?.[1];
-}
-
-/**
- * ⚠️ **THE TOGGLE AND THE PANEL ARE SEPARATE EXPORTS BECAUSE THEY SIT IN DIFFERENT PLACES.**
- *
- * The owner asked for the toggle in the header row (2026-09-07) and the panel necessarily drops
- * BELOW that row, so no one component can own both and still be laid out as a single line.
- * `WardChromeHeader` owns the open state and places each half; `WardStandingStrip` below composes
- * them for anything that wants the pair on its own.
- */
-function WardStatsToggle({
-  figures,
-  open,
-  onToggle,
-}: {
-  figures: StandingFigure[];
-  open: boolean;
-  onToggle: () => void;
-}) {
-  const flagged = figures.filter((figure) => figure.flagged);
-  const alarm = flagged.map((figure) => `${figure.value} ${figure.label.toLowerCase()}`).join(", ");
-
-  return (
-    <button
-      type="button"
-      className={flagged.length > 0 ? `${styles.toggle} ${styles.toggleAlarm}` : styles.toggle}
-      aria-expanded={open}
-      onClick={onToggle}
-      data-testid="ward-stats-toggle"
-      data-ward-dynamic-island="true"
-      title={flagged.length > 0 ? `Clinical telemetry: ${alarm}` : "Clinical telemetry: Nominal"}
-      aria-label={flagged.length > 0 ? `Clinical telemetry: ${alarm}` : "Clinical telemetry: Nominal"}
-    >
-      <span className={flagged.length > 0 ? styles.hudPipAlarm : styles.hudPipNominal} aria-hidden="true" />
-      <span className={styles.toggleLabel}>{open ? "Hide figures" : "Figures"}</span>
-      <span className={styles.hudBadge} data-flagged={flagged.length > 0}>
-        <span className={styles.toggleState}>{flagged.length > 0 ? alarm : "nothing flagged"}</span>
-      </span>
-      <span aria-hidden="true" className={styles.chev}>
-        {open ? (
-          <ChevronUp size={14} strokeWidth={1.75} aria-hidden="true" />
-        ) : (
-          <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
-        )}
-      </span>
-    </button>
-  );
-}
-
-function WardStatsPanel({ figures, open }: { figures: StandingFigure[]; open: boolean }) {
-  return (
-    <div className={styles.wrap} data-testid="ward-standing-strip">
-      {/*
-       * 🔴 **ALWAYS RENDERED, HIDDEN WITH `hidden` — NEVER `{open ? … : null}`, AND THE REASON IS
-       * PAPER.**
-       *
-       * `globals.css` hides every `button` under `@media print`, so the toggle correctly disappears
-       * on a printed sheet. **If the panel were conditionally rendered, a coordinator printing a
-       * handover with the panel closed would get no figures at all** — and the page would look
-       * complete, because a strip that was never in the DOM leaves no gap. That is the exact defect
-       * measured on the referral board earlier today, where four of thirteen referrals vanished from
-       * paper while nine printed normally.
-       *
-       * Keeping it in the DOM and hiding it with the `hidden` attribute lets the print rule restore
-       * it, so **what prints does not depend on which way somebody happened to leave a toggle.**
-       */}
-      <div className={styles.panel} hidden={!open} data-testid="ward-stats-panel">
-        <WardFigureStrip>
-          {figures.map((figure) => (
-            <WardFigure
-              key={figure.key}
-              label={figure.label}
-              value={figure.value}
-              sub={figure.sub}
-              flagged={figure.flagged}
-            />
-          ))}
-        </WardFigureStrip>
-      </div>
-    </div>
-  );
-}
-
-/**
- * The toggle and its panel as one unit, for anything that wants the pair without the rest of the
- * chrome around it. `WardChromeHeader` deliberately does NOT use this — it places the toggle in the
- * header row and the panel beneath, which is the whole reason the two are separate exports.
- */
-export function WardStandingStrip() {
-  const network = useWardNetwork();
-  const thresholds = useDueSoonThresholds();
-  const pathname = usePathname() ?? "";
-  const { movements, units, admissions, bedReleases, leaveBeds } = useWardFlowSelect(
-    "movements",
-    "units",
-    "admissions",
-    "bedReleases",
-    "leaveBeds",
-  );
-  const now = useWardFlowClock();
-  const [open, setOpen] = useState(false);
-  const chromeRole = wardChromeRole(pathname);
-  const figures = standingFigures(
-    {
-      movements,
-      units,
-      admissions,
-      bedReleases,
-      leaveBeds,
-      now,
-      chromeRole,
-      placeId: placeIdFrom(pathname),
-    },
-    thresholds,
-    network,
-  );
-  return (
-    <div data-chrome-role={chromeRole} className={styles.hudAnchor}>
-      <WardStatsToggle figures={figures} open={open} onToggle={() => setOpen(!open)} />
-      <WardStatsPanel figures={figures} open={open} />
-    </div>
-  );
 }

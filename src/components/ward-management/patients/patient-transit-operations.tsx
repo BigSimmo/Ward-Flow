@@ -1534,11 +1534,7 @@ export function PatientTransitOperations({
         <summary>
           Additional workflow controls <span>Hold-ups, urgency, transport exceptions & paper authority</span>
         </summary>
-        <MovementWorkspaceCockpit
-          movementId={movement.id}
-          embedded
-          role={routeRole === "ward" ? "ward" : "coordinator"}
-        />
+        <MovementWorkspaceCockpit movementId={movement.id} role={routeRole === "ward" ? "ward" : "coordinator"} />
       </details>
     </section>
   );

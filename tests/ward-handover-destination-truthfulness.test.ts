@@ -15,7 +15,7 @@
 // ⚠️ WHY THIS IMPORTS `destinationText` RATHER THAN MIRRORING IT. A test that re-implements the
 // rule it is checking guards nothing: revert the component and every assertion stays green, because
 // the assertions are exercising the copy of the logic in the test file. The function is exported
-// and driven directly, following `tests/ward-stage-reached-at.test.ts`, where mutation proved a
+// and driven directly: mutation proved elsewhere that a
 // mirror caught only a source-text pin.
 //
 // ⚠️ AND WHY IT ASSERTS OVER THE FIXTURE RATHER THAN OVER A STRING. Pinning the sentence would go

@@ -14,7 +14,8 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { AlertsPane, deviceAlertsRow } from "@/components/ward-management/settings/settings-panes";
+import { SettingsAlertsPane } from "@/components/ward-management/settings/settings-alerts-check";
+import { deviceAlertsRow } from "@/components/ward-management/settings/settings-panes";
 import type { NotificationSupport } from "@/components/ward-management/shell/ward-act-now-notifications";
 import { SettingsScreen } from "@/components/ward-management/settings/settings-screen";
 import {
@@ -56,11 +57,12 @@ function alertsPane(
   browser: { notifications?: boolean; permission?: NotificationSupport } = { permission: "unsupported" },
 ) {
   render(
-    <AlertsPane
-      notifications={browser.notifications}
-      notificationPermission={browser.permission}
+    <SettingsAlertsPane
+      notifications={browser.notifications ?? false}
+      permission={browser.permission ?? "default"}
       phonePush={state}
       onAlertsChange={onAlertsChange}
+      showToast={vi.fn()}
     />,
   );
   const row = screen.getByTestId("setting-device-alerts-row");

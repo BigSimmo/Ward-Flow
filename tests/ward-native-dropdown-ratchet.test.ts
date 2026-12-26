@@ -78,7 +78,6 @@ const KNOWN_DROPDOWNS: Readonly<Record<string, number>> = {
   "src/components/ward-management/search/patient-search.tsx": 8,
   "src/components/ward-management/settings/access-settings.tsx": 7,
   "src/components/ward-management/shell/ward-my-wards.tsx": 1,
-  "src/components/ward-management/statistics/statistics-compare-screen.tsx": 1,
   "src/components/ward-management/transport-exception-dialog.tsx": 1,
   "src/components/ward-management/transport/transport-booking-form.tsx": 2,
   "src/components/ward-management/ward-management-modes.tsx": 1,
@@ -93,8 +92,6 @@ const KNOWN_DROPDOWNS: Readonly<Record<string, number>> = {
   "src/components/ward-management/ward/ward-drawer-discharge-date.tsx": 1,
   "src/components/ward-management/ward/ward-observation-control.tsx": 3,
   "src/components/ward-management/wards/ward-index.tsx": 3,
-  "src/components/ward-redesign/ed-board/ed-arrival-time-modal.tsx": 2,
-  "src/components/ward-redesign/pop-alerts/alerts-drawer.tsx": 2,
   "src/components/wf/form-select.tsx": 1,
 };
 

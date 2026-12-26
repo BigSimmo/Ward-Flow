@@ -40,7 +40,7 @@ const WARD_DIR = resolve(process.cwd(), "src/components/ward-management");
  * Lowered to 9 (15 Oct 2026): the bed-count freshness and stale-pack windows moved into
  * `ward-clinical-values.ts` as synthetic values with "No decision recorded" as their source.
  */
-const MAX_TODO = 9;
+const MAX_TODO = 3;
 
 /** Files Josh ruled on (rule 4 only), relative to WARD_DIR, and the ruling. */
 const RULED_ON: ReadonlyArray<{ file: string; name: RegExp; ruling: string }> = [

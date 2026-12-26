@@ -114,16 +114,3 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     keywords: "unfinished preview experimental switch on off tv bed meeting demo reset",
   },
 ];
-
-/** Every word typed must appear in the entry's name or keywords. Name matches rank first. */
-export function findSettings(query: string, limit = 7): SettingsSearchEntry[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [];
-  const matches = SETTINGS_SEARCH_ENTRIES.filter((entry) => {
-    const haystack = `${entry.label} ${entry.keywords}`.toLowerCase();
-    return words.every((word) => haystack.includes(word));
-  });
-  const inName = (entry: SettingsSearchEntry) =>
-    words.every((word) => entry.label.toLowerCase().includes(word)) ? 0 : 1;
-  return [...matches].sort((a, b) => inName(a) - inName(b)).slice(0, limit);
-}

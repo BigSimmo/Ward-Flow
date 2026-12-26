@@ -134,7 +134,7 @@ export const ROUTE_COMPONENTS = [
   { route: "/handover", folder: "handover", react: "handover/handover-page.tsx" },
   // WF-42: typed URL opens Help then settles on home.
   { route: "/help", folder: "coordinator", react: null },
-  { route: "/hub", folder: "hub", react: "hub/hub-screen.tsx" },
+  { route: "/hub", folder: "hub", react: "hub/find-screen.tsx" },
   { route: "/hub/catchments", folder: "community", react: "community/community-index.tsx" },
   { route: "/legal-forms", folder: "legal-forms", react: "legal-forms/legal-forms-screen.tsx" },
   { route: "/movements", folder: "movements", react: "movements/movements-screen.tsx" },
@@ -163,10 +163,10 @@ export const ROUTE_COMPONENTS = [
     folder: "statistics",
     react: "statistics/statistics-community-screen.tsx",
   },
-  { route: "/statistics/compare", folder: "statistics", react: "statistics/statistics-compare-screen.tsx" },
+  { route: "/statistics/compare", folder: "statistics", react: null },
   { route: "/statistics/ed/[edId]", folder: "statistics", react: "statistics/statistics-ed-screen.tsx" },
   { route: "/statistics/eds", folder: "statistics", react: "statistics/statistics-eds-index.tsx" },
-  { route: "/statistics/overview", folder: "statistics", react: "statistics/statistics-overview-screen.tsx" },
+  { route: "/statistics/overview", folder: "statistics", react: null },
   {
     route: "/statistics/service/[serviceId]",
     folder: "statistics",

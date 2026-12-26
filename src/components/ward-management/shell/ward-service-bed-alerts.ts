@@ -34,7 +34,7 @@ export { METRO_HEALTH_SERVICES };
 
 export type ServiceBedAlertCode = CapacityAlertCode;
 
-export interface ServiceBedAlert {
+interface ServiceBedAlert {
   id: string;
   name: string;
   shortName: HealthService;
@@ -131,14 +131,6 @@ export function isBedAlert(occupancyPercent: number): boolean {
 /** Whole percent, the one rule for every percentage (Josh, 5 Nov 2026, CL-9): `85%`, `78%`. */
 export function formatOccupancyPercent(occupancyPercent: number): string {
   return `${Math.round(occupancyPercent)}%`;
-}
-
-/** Site codes for a service row (`RPH · ARM · BENT`), or a count once there are too many to read. */
-export function bedAlertSiteLabel(alert: Pick<ServiceBedAlert, "hospitalCodes">): string {
-  const codes = alert.hospitalCodes ?? [];
-  if (codes.length === 0) return "";
-  if (codes.length > 4) return `${codes.length} sites`;
-  return codes.join(" · ");
 }
 
 function roundOneDecimal(value: number): number {

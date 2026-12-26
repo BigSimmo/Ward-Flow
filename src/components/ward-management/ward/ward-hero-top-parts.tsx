@@ -1,7 +1,7 @@
 import { HeroAct, HeroFigures, SrOnly, WindowWord } from "@/components/wf";
 import type { Unit } from "@/components/ward-management/ward-model";
 import type { BedStateCounts } from "@/components/ward-management/ward-bed-states";
-import type { WardBedFilter } from "./ward-telemetry-ribbon";
+import type { WardBedFilter } from "./ward-bed-filter";
 import styles from "./ward-hero-top-parts.module.css";
 
 /** Count label "Label · window" (shared parts spec 2): the kit's window word, in the hero's quiet ink. */

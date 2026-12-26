@@ -55,7 +55,7 @@ import type { WardExportKind } from "./ward-export-log";
 import type { SharedRecordAccess, SharedRecordView } from "./ward-shared-record-access-types";
 import { RecordDetailHold } from "./ward-shared-record-detail";
 import * as roles from "./ward-shared-role-binding";
-export type { ExecutiveAggregateSnapshot, SharedWorkspaceSnapshot } from "./ward-shared-executive-snapshot";
+export type { ExecutiveAggregateSnapshot } from "./ward-shared-executive-snapshot";
 import * as conflict from "./ward-conflict-scope";
 import * as push from "./ward-shared-push-api";
 import { referralOpen } from "./ward-referral-open";

@@ -726,11 +726,8 @@ test.describe("@mockup Ward shell bar", () => {
  * ⚠️ **RETARGETED, 11 Oct 2026 (device audit item 6, "keep the shell stable").** No route resolves
  * one of those kinds any more: Movements, a Movement and a Community team now carry New referral in
  * the header, as Statistics has since v10 (10 Oct 2026). The unwired popover is therefore no longer
- * reachable from the header on any route, and this browser suite cannot click it. `WardBar` still
- * renders it for a caller that passes one of those kinds, and
- * `tests/ward-primary-action.dom.test.tsx`, `tests/ward-shell-third-edition.dom.test.tsx` and
- * `tests/ward-bar-single-row-stress.dom.test.tsx` keep proving its exact text, Escape and focus
- * return. What stays here is the browser half: the CONTROL pins that no route resolves an unwired
+ * reachable from the header on any route, and this browser suite cannot click it. `WardBar` no
+ * longer draws it (SA-20, D-606). What stays here is the browser half: the CONTROL pins that no route resolves an unwired
  * kind (so re-routing one back reddens this file and the suite must visit it again), and the two
  * former routes are clicked for real to prove their header primary opens the live New referral
  * menu and that Escape closes it with focus back on the trigger.

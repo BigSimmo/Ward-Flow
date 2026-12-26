@@ -17,7 +17,7 @@ import type { WaitingReferral } from "./ward-bed-board";
 import type { BoardPick } from "./ward-bed-board-logic";
 import type { BedItem } from "./ward-beds-matrix";
 import { type WardFlowTab, WardHomeTab, type WardShiftView } from "./ward-home-tab";
-import type { WardBedFilter } from "./ward-telemetry-ribbon";
+import type { WardBedFilter } from "./ward-bed-filter";
 import type { MorningNumbersState } from "./ward-shift-decisions";
 import { shiftLine } from "./ward-screen-helpers";
 import { askedByLabel } from "./ward-buzz-keys";

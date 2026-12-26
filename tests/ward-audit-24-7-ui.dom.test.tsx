@@ -8,7 +8,7 @@ import { WardPracticeMode } from "@/components/ward-management/demo-reset/ward-p
 import { MovementWorkflowActions } from "@/components/ward-management/movements/movement-workflow-actions";
 import { WardOfflineBanner } from "@/components/ward-management/shell/ward-offline-banner";
 import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
-import { WardPatientWorkspace } from "@/components/ward-management/ward-management-console";
+import { MovementWorkspaceCockpit } from "@/components/ward-management/movements/movement-workspace-cockpit";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 vi.mock("next/navigation", () => ({
@@ -77,7 +77,7 @@ describe("Audit 24-7 (CT-19): risky final buttons name the patient", () => {
   it("names the patient on Withdraw acceptance", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <WardPatientWorkspace movementId="WF-003" />
+        <MovementWorkspaceCockpit movementId="WF-003" />
       </WardFlowProvider>,
     );
     expect(screen.getByTestId("ward-console-withdraw-acceptance").textContent).toMatch(

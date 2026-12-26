@@ -16,8 +16,6 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { HospitalCapacityMatrix } from "@/components/ward-management/statistics/hospital-capacity-matrix";
-import { StatisticsCompareScreen } from "@/components/ward-management/statistics/statistics-compare-screen";
 import { StatisticsWardScreen } from "@/components/ward-management/statistics/statistics-ward-screen";
 import { StatisticsServiceScreen } from "@/components/ward-management/statistics/statistics-service-screen";
 import { StatisticsCommunityScreen } from "@/components/ward-management/statistics/statistics-community-screen";
@@ -34,7 +32,6 @@ import {
 import { ToastProvider } from "@/components/wf";
 import { seedWardFlowStateAt } from "@/components/ward-management/ward-flow-reducer";
 import type { Admission } from "@/components/ward-management/ward-admissions";
-import type { Unit } from "@/components/ward-management/ward-model";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { DischargeBoard } from "@/components/ward-management/discharges/discharge-board";
 import { selectDischargeRecords } from "@/components/ward-management/ward-discharge-records";
@@ -78,76 +75,6 @@ beforeEach(() => {
 });
 
 describe("PR15 recorded facts and unavailable data", () => {
-  it("never advertises intake for held-only or zero-bed wards and retains capacity arithmetic", () => {
-    const units: Unit[] = [
-      {
-        ...baseUnit,
-        id: "held",
-        name: "Held-only ward with a longer recorded name",
-        beds: 13,
-        empty: { ...baseUnit.empty, value: 3 },
-        allocatable: { ...baseUnit.allocatable, value: 0 },
-      },
-      {
-        ...baseUnit,
-        id: "zero",
-        name: "Zero-bed ward",
-        beds: 0,
-        empty: { ...baseUnit.empty, value: 0 },
-        allocatable: { ...baseUnit.allocatable, value: 0 },
-      },
-      {
-        ...baseUnit,
-        id: "ready",
-        name: "Available ward",
-        beds: 10,
-        empty: { ...baseUnit.empty, value: 4 },
-        allocatable: { ...baseUnit.allocatable, value: 2 },
-      },
-    ];
-    render(<HospitalCapacityMatrix units={units} bedReleases={[]} />);
-    const held = screen.getByText(units[0].name).closest("tr")!;
-    // v6 "Beds by ward" status wording: None ready, Near limit, Has ready.
-    expect(within(held).getByText("None ready")).toBeTruthy();
-    expect(
-      within(held)
-        .getAllByRole("cell")
-        .map((cell) => cell.textContent),
-    ).toContain("3");
-    expect(within(screen.getByText("Zero-bed ward").closest("tr")!).getByText("None ready")).toBeTruthy();
-    expect(within(screen.getByText("Available ward").closest("tr")!).getByText("Has ready")).toBeTruthy();
-    expect(screen.queryByText("Open Intake")).toBeNull();
-  });
-
-  it("keeps bed and movement counts separate without assuming compatible placement", () => {
-    const available = {
-      ...baseUnit,
-      cohort: "Adult" as const,
-      empty: { ...baseUnit.empty, value: 4 },
-      allocatable: { ...baseUnit.allocatable, value: 4 },
-    };
-    const movement = {
-      ...seed.movements[0],
-      cohort: "Youth" as const,
-      stage: "moving" as const,
-      acceptedUnitId: baseUnit.id,
-      closure: undefined,
-    };
-    const { container } = renderFlow(
-      <StatisticsCompareScreen units={[available]} emergencyDepartments={[]} admissions={[]} />,
-      { movements: [movement] },
-    );
-    // Presentation contract: operational bed and waiting panels stay visible; the retired
-    // explanatory "separate counts" prose does not return.
-    expect(container.textContent).not.toMatch(/Ready beds and people waiting are separate counts/);
-    expect(container.textContent).not.toMatch(/This page does not match which bed suits which person/);
-    expect(container.textContent).not.toMatch(/net bed buffer|Net Capacity|Demand Ratio|ED Patients/);
-    // r10: "Still open" is now a figure of the page hero ("still open, N urgent"), which the shell hosts,
-    // so it is no longer in this screen's own markup; the page keeps one count only (no old caption).
-    expect(container.textContent).not.toMatch(/Still open · /);
-    // the "N beds" figure now lives in the page hero, which a bare screen render does not host.
-  });
-
   it("renders actual admission states and minute-based stays without inventing beds", () => {
     const records = [
       admission("AD-WAIT", "waitlisted", null),

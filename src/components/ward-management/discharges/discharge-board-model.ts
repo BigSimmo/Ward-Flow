@@ -8,7 +8,7 @@ import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { wardLabel } from "@/components/ward-management/ward-absence-labels";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import type { DueSortMode } from "@/components/ward-management/ward-due-sort";
-import { durMinutes, type WfTone } from "@/components/wf";
+import { type WfTone } from "@/components/wf";
 import { type DischargeDayKey } from "./discharge-flow-charts";
 
 /**
@@ -16,14 +16,7 @@ import { type DischargeDayKey } from "./discharge-flow-charts";
  * `discharge-board.tsx` so its sections can share them.
  */
 
-export const GROUP_LABELS = {
-  blocked: "Held up",
-  confirmed: "Confirmed",
-  expected: "Expected",
-  "discharged-today": "Discharged in the last 24 hours",
-} as const;
-
-export type GroupKey = keyof typeof GROUP_LABELS;
+export type GroupKey = "blocked" | "confirmed" | "expected" | "discharged-today";
 
 /** v10 phone group headers: one glyph and a short label per group. */
 export const PHONE_GROUP_TONES: Record<GroupKey, WfTone> = {
@@ -65,26 +58,6 @@ export const BAND_LABELS: Record<ReleaseBand | "beyond-today", string> = {
 export function bandLabel(band: ReleaseBand | "beyond-today", amPm: boolean): string {
   return band === "by-1600" && !amPm ? "By 16:00" : BAND_LABELS[band];
 }
-
-/** The timing word for a release: how far past its date when late, never "Now" for a late one. */
-export function releaseTimingWords(release: BedRelease, now: Instant): string {
-  if (release.state !== "discharged" && release.expectedAt < now) return `${durMinutes(now - release.expectedAt)} past`;
-  return BAND_LABELS[releaseBand(release, now)];
-}
-
-export const EMPTY_REASON: Record<GroupKey, string> = {
-  blocked: "Nobody held up.",
-  confirmed: "No confirmed discharges.",
-  expected: "No expected discharges.",
-  "discharged-today": "Nobody discharged in the last 24 hours.",
-};
-
-export const GROUP_DESCRIPTIONS: Record<GroupKey, string> = {
-  blocked: "These need someone to act on them now.",
-  confirmed: "Waiting only on the clock, not held up.",
-  expected: "Not yet confirmed by the ward, and not held up.",
-  "discharged-today": "The bed is already free.",
-};
 
 export type DischargeGroups = {
   blocked: BedRelease[];

@@ -8,15 +8,12 @@ import {
   CardHead,
   CheckingFoot,
   FactGrid,
-  Hero,
   HeroChip,
   HeroChips,
   HeroStat,
   JourneyStrip,
-  OccupancyRing,
   PillTabs,
   StatusPill,
-  TimeRail,
   ToastProvider,
   WF_PHONE_QUERY,
   rowDim,
@@ -43,31 +40,6 @@ describe("OccupancyRing sizes only its own gauge", () => {
 });
 
 describe("Hero lead slot and slash stat", () => {
-  it("renders the lead before the title in the first row, without CSS reordering", () => {
-    render(
-      <Hero
-        eyebrow="Statewide"
-        title="Capacity"
-        lead={<OccupancyRing percent={91.2} alertAt={90} scope="Statewide" />}
-        bar={
-          <HeroChips label="Right now">
-            <HeroChip value={3} label="wards over the line" />
-          </HeroChips>
-        }
-      />,
-    );
-    const hero = screen.getByRole("region", { name: "Capacity" });
-    const firstRow = hero.firstElementChild as HTMLElement;
-    const lead = firstRow.querySelector("[data-wf-hero-lead]");
-    expect(lead).not.toBeNull();
-    expect(firstRow.firstElementChild).toBe(lead);
-    expect(within(lead as HTMLElement).getByTestId("wf-occupancy-ring")).toBeInTheDocument();
-    // Eyebrow and title come before the chip row in the document, so phone never puts chips first.
-    const eyebrow = screen.getByText("Statewide");
-    const chips = screen.getByRole("group", { name: "Right now" });
-    expect(eyebrow.compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
   it("pins the phone order: eyebrow and title first, then the lead, then chips", () => {
     const css = read("src/components/wf/hero.module.css");
     const phone = css.slice(css.indexOf("@media (max-width: 46.4375rem)"));
@@ -226,35 +198,6 @@ describe("HeroChip, HeroChips and FactGrid", () => {
     );
     expect(screen.getByText("UMRN").tagName).toBe("DT");
     expect(screen.getByText("UM100023").tagName).toBe("DD");
-  });
-});
-
-describe("TimeRail", () => {
-  it("puts past marks in the Passed bay, plots the span, counts the rest, and names each mark", () => {
-    const onSelect = vi.fn();
-    const now = 600;
-    render(
-      <TimeRail
-        now={now}
-        formatTime={(at) => `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}`}
-        verbs={{ passed: "expired", upcoming: "expires" }}
-        marks={[
-          { id: "p", at: 540, code: "1A", name: "Form 1A", tone: "danger", onSelect },
-          { id: "a", at: 720, code: "3A", name: "Form 3A", tone: "warning", onSelect },
-          { id: "b", at: 780, code: "4A", name: "Form 4A", onSelect },
-          { id: "z", at: 2000, code: "6A", name: "Form 6A", onSelect },
-        ]}
-        laterText={(n) => `${n} more after the rail`}
-      />,
-    );
-    const rail = screen.getByTestId("wf-time-rail");
-    expect(within(rail).getByRole("button", { name: "Form 1A expired 09:00, open" })).toBeInTheDocument();
-    // 3A and 4A are an hour apart, inside the 150-minute cluster: one button, labels never overlap.
-    const cluster = within(rail).getByRole("button", { name: "Form 3A expires 12:00 and 1 more close after, open" });
-    fireEvent.click(cluster);
-    expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(rail).toHaveTextContent("1 more after the rail");
-    expect(rail).toHaveTextContent("Now");
   });
 });
 

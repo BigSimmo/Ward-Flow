@@ -8,13 +8,6 @@
  */
 
 "use client";
-import { diversionDestinationWords } from "@/components/ward-management/ward-diversion-destination";
-import {
-  DiversionDestinationEdit,
-  DiversionDestinationField,
-} from "@/components/ward-management/ward-diversion-destination-field";
-import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
-import { transportExceptionText } from "@/components/ward-management/ward-transport-checks";
 import {
   ColleagueEntryLine,
   movementHoldUpEntry,
@@ -22,59 +15,18 @@ import {
   useColleagueEntry,
 } from "@/components/ward-management/ward-colleague-entry";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
-import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { MovementWorkflowActions } from "./movement-workflow-actions";
-import {
-  blockerReadinessState,
-  formReadinessState,
-  transportNeedSentence,
-  transportReadinessLine,
-  transportReadinessState,
-} from "./movement-cockpit-readiness";
-import { SupportNotificationChecklist } from "./support-notification-checklist";
-import { movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
 
 import { useId, useState } from "react";
 import { useWardFormSave } from "../use-ward-form-save";
 import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
-import {
-  ArrowLeft,
-  TriangleAlert,
-  CircleCheck,
-  CircleAlert,
-  FileCheck2,
-  Info,
-  Hospital,
-  ShieldCheck,
-  Ambulance,
-  Activity,
-  ArrowRight,
-} from "lucide-react";
+import { Activity } from "lucide-react";
 
-import { ContextualBackLink } from "@/components/contextual-back-link";
-import { WardChip, type WardChipLevel } from "@/components/ward-management/ward-chip";
-import { WardFigure, WardFigureStrip } from "@/components/ward-management/ward-figure";
-import {
-  useDueSoonThresholds,
-  useWardFlowClock,
-  useWardFlowSelect,
-} from "@/components/ward-management/ward-flow-provider";
+import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useRoleGate, useRouteRole, type RoleGate } from "@/components/ward-management/ward-role-gate";
-import { useSenderPresentation } from "../ward-sender-presentation";
-import { movementPresentation, movementProgressText } from "../ward-partial-view-presenters";
 import type { WardFlowEventType } from "@/components/ward-management/ward-role-permissions";
-import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
-import {
-  formatInstantWithDay,
-  formatRemaining,
-  type Instant,
-  isClockBreached,
-  isTimePassed,
-  minutesUntil,
-  splitDuration,
-} from "@/components/ward-management/ward-clock";
 import {
   BLOCKERS_MEANING_NOTHING_IS_BLOCKING,
   MOVEMENT_STAGES,
@@ -84,10 +36,7 @@ import {
   type MovementId,
   type MovementStage,
   type StepBackReason,
-  DECLINE_REASON_NOT_SHARED,
 } from "@/components/ward-management/ward-model";
-import { CrewClashLine } from "@/components/ward-management/ward-crew-clash-line";
-import { escortText, escortValue } from "@/components/ward-management/ward-model-movement-parts";
 import {
   CANCEL_TRANSPORT_REASONS,
   DIVERSION_REASONS,
@@ -95,59 +44,26 @@ import {
   TRANSPORT_WHEREABOUTS,
   URGENT_MARK_REASONS,
   changeReasonLabels,
-  escalationContactLabel,
-  withdrawalReasonLabels,
   type CancelTransportReason,
   type DiversionReason,
   type StopTransportReason,
   type TransportWhereabouts,
   type UrgentMarkReason,
 } from "@/components/ward-management/ward-change-reasons";
-import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
 import {
-  candidateReason,
-  eligibility,
-  gateMark,
-  readyBedsFor,
-  withReadyWords,
-} from "@/components/ward-management/ward-eligibility";
-import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
-import {
-  destinationNoLongerLawful,
   examinationRevokedWhileBedHeld,
   examinationBedHeldNotice,
   isOpen,
   isStoppedTransportAwaitingRelease,
-  movementHealthService,
   orphanedTransport,
-  restrictionNotice,
   stageCopy,
 } from "@/components/ward-management/ward-derivations";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { communityTeamById } from "@/components/ward-management/community/community-derivations";
-import { examinationOutcomeShort, legalFormNameLabelFirst } from "@/components/ward-management/ward-legal-forms";
-import { typedClock } from "@/components/ward-management/legal-forms/legal-time-as-typed";
-import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
-import {
-  attentionItems,
-  legalFormReadinessLine,
-  declineReasonLabels,
-  stageChangeReasonLabel,
-  stageReachedAt,
-  trackStepSentence,
-  unresolvedOriginDepartment,
-  urgentFigureFlags,
-  type Attention,
-  type StepState,
-} from "@/components/ward-management/movements/movement-workspace-derivations";
 
 import styles from "./movement-workspace-cockpit.module.css";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { deskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
-import { escalationHistory, escalationNextLabel, escalationSentence } from "./escalation-history";
-import { isConstantObservation, observationSummary } from "@/components/ward-management/ward-observation";
-import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
-import { edWaitStart, requestMadeAt } from "@/components/ward-management/ward-shared-figures";
 
 const URGENT_FLAG_UNCHOSEN = "Choose why this patient is being flagged urgent first.";
 const CANCEL_TRANSPORT_UNCHOSEN = "Choose why the transport job is being cancelled first.";
@@ -156,16 +72,13 @@ const STEP_BACK_UNCHOSEN = "Choose both the target stage and the reason first.";
 
 export function MovementWorkspaceCockpit({
   movementId,
-  embedded = false,
   role = "coordinator",
 }: {
   movementId: MovementId;
-  embedded?: boolean;
   /** Who is acting in this cockpit — ward embeds must not attribute as coordinator. */
   role?: "ward" | "coordinator";
 }) {
-  const thresholds = useDueSoonThresholds();
-  const { movements, units, patients, referrals, admissions, dayZero } = useWardFlowSelect(
+  const { movements, units, patients, referrals, admissions } = useWardFlowSelect(
     "movements",
     "units",
     "patients",
@@ -180,15 +93,10 @@ export function MovementWorkspaceCockpit({
   const raise = useWardRaise(role === "ward" ? "ward" : routeRole);
   const gate = useRoleGate();
   const deskAccess = useEffectiveWardAccess();
-  const sender = useSenderPresentation();
   const baseId = useId();
   const lock = (type: WardFlowEventType): RoleGate => gate(type);
 
   const patient: Movement | undefined = movements.find((candidate) => candidate.id === movementId);
-  const mastheadInfo = patient ? resolveSubjectPatient(patient, { patients, referrals, movements }) : undefined;
-  const mastheadName = mastheadInfo?.patient ? mastheadInfo.displayName : undefined;
-  // D-39: the masthead names the patient by UMRN, never by the WF journey number.
-  const mastheadUmrn = mastheadInfo?.umrn ?? "UMRN not recorded";
 
   const [blockerDraft, setBlockerDraft] = useState("");
   const blockerSave = useWardFormSave(`movement-blocker:${movementId}`);
@@ -201,7 +109,6 @@ export function MovementWorkspaceCockpit({
       eventLog,
     ),
   );
-  const [showClosedEligibility, setShowClosedEligibility] = useState(false);
   const [withdrawReason, setWithdrawReason] = useState<StepBackReason | undefined>(undefined);
   const [stepBackTo, setStepBackTo] = useState<MovementStage | undefined>(undefined);
   const [stepBackReason, setStepBackReason] = useState<StepBackReason | undefined>(undefined);
@@ -241,357 +148,12 @@ export function MovementWorkspaceCockpit({
     return null;
   }
 
-  const presentation = movementPresentation(patient, sender.movementFor(patient));
-  const progressText = movementProgressText(presentation);
-  const escalations = escalationHistory(patient);
-
   const destination = patient.acceptedUnitId ? units.find((unit) => unit.id === patient.acceptedUnitId) : undefined;
-  const verdict = destination
-    ? withReadyWords(eligibility(patient, destination, now), readyBedsFor(destination, ready))
-    : undefined;
   const open = isOpen(patient);
-  const destinationRestriction = destination ? restrictionNotice(patient, destination) : undefined;
   const blockerIsActive = !BLOCKERS_MEANING_NOTHING_IS_BLOCKING.some((inactive) => inactive === patient.blocker.trim());
   const unitName = (unitId: string) => units.find((unit) => unit.id === unitId)?.name ?? unitId;
-  const originEd = allEmergencyDepartments().find((department) => department.id === patient.originEdId);
-  const service = movementHealthService(patient);
-  const destinationService = destination ? siteByCode(destination.siteCode)?.service : undefined;
-  const attention = attentionItems({
-    movement: patient,
-    units,
-    now,
-    thresholds,
-    destination,
-    open,
-    blockerIsActive,
-    presentation,
-    dayZero,
-  });
-  const reachedIndex = MOVEMENT_STAGES.indexOf(patient.stage);
-
-  const answeredCount = refusalDeclines(patient).length + (patient.acceptedUnitId === undefined ? 0 : 1);
-  const acceptedName = patient.acceptedUnitId === undefined ? undefined : unitName(patient.acceptedUnitId);
-  const referredSub =
-    progressText ??
-    (patient.referredUnitIds.length > 0
-      ? `Waiting on ${patient.referredUnitIds.map((unitId) => unitName(unitId)).join(", ")}.`
-      : answeredCount > 0
-        ? `No referral is open. ${refusalDeclines(patient).length === 0 ? "No ward declined" : `${refusalDeclines(patient).length} ward${refusalDeclines(patient).length === 1 ? "" : "s"} declined`}${acceptedName ? `, and ${acceptedName} accepted.` : " and none accepted."}`
-        : patient.withdrawnReferrals.length > 0
-          ? `No referral is open. ${patient.withdrawnReferrals.length} ${patient.withdrawnReferrals.length === 1 ? "was" : "were"} withdrawn, and no ward has answered.`
-          : "No ward has been asked to take this patient.");
-
-  // Item 2c (D-296): a journey's run time, not an ED wait. With no ED arrival recorded it runs from
-  // when the request was made, so the raise time never poses as an arrival.
-  const ranMinutes = Math.max(
-    (open ? now : (patient.closure?.at ?? now)) - (edWaitStart(patient) ?? requestMadeAt(patient)),
-    0,
-  );
-
-  // Audit H4 (14 Nov 2026): the typed expiry still in force, never an ended form's old time.
-  const deadline = currentLegalDueAt(patient);
-  const deadlineBreached = open && deadline !== undefined && isClockBreached(deadline, now);
-  const pullExpired = open && isTimePassed(patient.pullExpiresAt, now);
-
-  const { flagged, withheldFlags } = urgentFigureFlags({
-    deadlineBreached,
-    declined: presentation.kind === "record" && open && refusalDeclines(patient).length > 0,
-    pullExpired,
-  });
-
-  const changeEvents = [
-    ...patient.statusChanges.map((change) => ({
-      kind: "legal" as const,
-      at: change.at,
-      by: change.by,
-      reasonLabel: changeReasonLabels[change.reason],
-      detail: `${change.from} → ${change.to}`,
-    })),
-    ...patient.urgencyChanges.map((change) => ({
-      kind: "urgency" as const,
-      at: change.at,
-      by: change.by,
-      reasonLabel: changeReasonLabels[change.reason],
-      detail: `Tier ${change.from} → Tier ${change.to}`,
-    })),
-  ].sort((a, b) => a.at - b.at);
-
-  const timeline: Array<{ at: Instant; label: string }> = [
-    { at: patient.openedAt, label: "Movement opened" },
-    ...(patient.pullExpiresAt !== undefined && isTimePassed(patient.pullExpiresAt, now)
-      ? [
-          {
-            at: patient.pullExpiresAt,
-            label: `The pull on the bed${destination ? ` at ${destination.name}` : ""} ran out`,
-          },
-        ]
-      : []),
-    ...(patient.legalForm && deadline !== undefined && isClockBreached(deadline, now)
-      ? [
-          {
-            at: deadline,
-            label: `The end time of the ${legalFormNameLabelFirst(patient.legalForm)} passed`,
-          },
-        ]
-      : []),
-    ...(patient.transportNeed
-      ? [
-          {
-            at: patient.transportNeed.at,
-            label: patient.transportNeed.needed ? "Recorded as needing transport" : "Recorded as needing no transport",
-          },
-        ]
-      : []),
-    ...patient.stageChanges.flatMap((change) => {
-      const reasonLabel = change.reason === undefined ? undefined : stageChangeReasonLabel(change.reason);
-      const suffix = reasonLabel ? ` · ${reasonLabel}` : "";
-      const unwind = patient.unwinds.find(
-        (candidate) =>
-          candidate.at === change.at &&
-          candidate.by === change.by &&
-          (candidate.kind === "acceptance_withdrawn" || candidate.kind === "stage_corrected"),
-      );
-      // A withdrawal is listed once, from its unwind below.
-      if (unwind?.kind === "acceptance_withdrawn") return [];
-      if (unwind?.kind === "stage_corrected") {
-        return [
-          {
-            at: change.at,
-            label:
-              `Stage record corrected to ${stageCopy[change.to].label}, by ${change.by}${suffix} — ` +
-              `no bed released, no transport cancelled, no acceptance undone`,
-          },
-        ];
-      }
-      return [
-        {
-          at: change.at,
-          label: `Stage ${change.from ? `${stageCopy[change.from].label} → ` : ""}${stageCopy[change.to].label}, by ${change.by}${suffix}`,
-        },
-      ];
-    }),
-    // Q16: listed from the unwind so a withdrawal that kept a stepped-back stage, writing no stage
-    // entry, still shows. A release written immediately before it with the same instant, role and
-    // reason was the same act (a separate `RELEASE_PULL` carries a different reason list).
-    ...patient.unwinds.flatMap((unwind, index) => {
-      if (unwind.kind !== "acceptance_withdrawn") return [];
-      const previous = patient.unwinds[index - 1];
-      const bedReleased =
-        previous?.kind === "pull_released" &&
-        previous.at === unwind.at &&
-        previous.by === unwind.by &&
-        previous.reason === unwind.reason;
-      const ward = unwind.unitId === undefined ? "a ward the record does not name" : unitName(unwind.unitId);
-      const reasonLabel = stageChangeReasonLabel(unwind.reason);
-      return [
-        {
-          at: unwind.at,
-          label: `Acceptance by ${ward} withdrawn${bedReleased ? " and its pulled bed released" : ""}, by ${unwind.by}${reasonLabel ? ` · ${reasonLabel}` : ""}`,
-        },
-      ];
-    }),
-    ...patient.statusChanges.map((change) => ({
-      at: change.at,
-      label: `Legal status ${change.from} → ${change.to}, by ${change.by} · ${changeReasonLabels[change.reason]}`,
-    })),
-    ...patient.urgencyChanges.map((change) => ({
-      at: change.at,
-      label: `Urgency Tier ${change.from} → Tier ${change.to}, by ${change.by} · ${changeReasonLabels[change.reason]}`,
-    })),
-    ...patient.declines.map((decline) => ({
-      at: decline.at,
-      label: `${unitName(decline.unitId)} declined · ${decline.reason ? declineReasonLabels[decline.reason] : DECLINE_REASON_NOT_SHARED}`,
-    })),
-    ...patient.withdrawnReferrals.map((withdrawal) => ({
-      at: withdrawal.at,
-      label: `Referral to ${unitName(withdrawal.unitId)} · ${withdrawalReasonLabels[withdrawal.reason]}`,
-    })),
-    ...(patient.examination
-      ? [{ at: patient.examination.at, label: `Examined · ${examinationOutcomeShort(patient.examination.outcome)}` }]
-      : []),
-    ...escalations.map((entry) => ({ at: entry.at, label: `Escalated to ${escalationContactLabel(entry.contact)}` })),
-    ...(patient.acceptedAt !== undefined && patient.acceptedUnitId !== undefined
-      ? [
-          {
-            at: patient.acceptedAt,
-            label: withWardRang(`Accepted by ${unitName(patient.acceptedUnitId)}`, acceptedByPhone(patient)),
-          },
-        ]
-      : []),
-    ...(patient.transport?.acceptedAt !== undefined
-      ? [{ at: patient.transport.acceptedAt, label: `Transport accepted by ${patient.transport.provider}` }]
-      : []),
-    ...(patient.transport?.enRouteAt !== undefined
-      ? [{ at: patient.transport.enRouteAt, label: "Transport on the way to collect" }]
-      : []),
-    ...(patient.transport?.collectedAt !== undefined
-      ? [{ at: patient.transport.collectedAt, label: "Patient collected" }]
-      : []),
-    ...(patient.transport?.arrivedAt !== undefined
-      ? [{ at: patient.transport.arrivedAt, label: "Arrived at destination" }]
-      : []),
-    ...(patient.transport?.cancelledAt !== undefined
-      ? [{ at: patient.transport.cancelledAt, label: "Transport cancelled" }]
-      : []),
-    // R2-15-01: a check-in with fit to travel open is shown with its reason, never only saved.
-    ...(patient.arrivalException
-      ? [
-          {
-            at: patient.arrivalException.at,
-            label: `Checked in with: ${transportExceptionText(patient.arrivalException)}`,
-          },
-        ]
-      : []),
-    ...(patient.closure
-      ? [
-          {
-            at: patient.closure.at,
-            label: patient.closure.outcome === "arrived" ? "Closed — the patient arrived" : "Closed — did not proceed",
-          },
-        ]
-      : []),
-  ].sort((a, b) => a.at - b.at);
-
-  const untimed: string[] = [];
-  if (patient.stageChanges.length === 0 && reachedIndex > 0) {
-    untimed.push(
-      `Reached step ${reachedIndex + 1} of ${MOVEMENT_STAGES.length}, ${stageCopy[patient.stage].label.toLowerCase()}. No step times recorded.`,
-    );
-  }
-  if (patient.acceptedUnitId !== undefined && patient.acceptedAt === undefined) {
-    untimed.push(`${unitName(patient.acceptedUnitId)} accepted this patient.`);
-  }
-  if (patient.pullExpiresAt !== undefined) {
-    untimed.push("A bed was pulled. Only its time limit is recorded.");
-  }
-  if (patient.transport !== undefined && patient.transport.escortRequired) {
-    untimed.push(
-      patient.transport.escortType === undefined
-        ? "An escort is required."
-        : `A ${escortText(patient.transport).toLowerCase()} is required.`,
-    );
-  }
-
-  const stageChipLevel: WardChipLevel = !open
-    ? patient.closure?.outcome === "arrived"
-      ? "accepted"
-      : "cancelled"
-    : "routine";
-  const stageChipText = !open
-    ? patient.closure
-      ? patient.closure.outcome === "arrived"
-        ? "Closed — arrived"
-        : "Closed — did not proceed"
-      : "Arrived"
-    : movementStatusLabel(patient);
-
-  const initials = mastheadName
-    ? mastheadName
-        .split(" ")
-        .map((p: string) => p[0])
-        .slice(0, 2)
-        .join("")
-        .toUpperCase()
-    : patient.id.slice(3, 5);
-
-  /* The eligibility block */
-  const eligibilityBlock = (
-    <div data-testid="ward-console-eligibility-summary" className={styles.operationalColumn}>
-      {!open ? (
-        <p className={styles.actionSay}>
-          <strong>Calculated against the wards right now</strong>, not a record of what was true when this movement
-          closed.
-        </p>
-      ) : null}
-
-      <div className={styles.panelCard}>
-        <div className={styles.panelCardHeader}>
-          <div className={styles.panelTitleGroup}>
-            <Hospital className={styles.readinessCardIcon} size={18} aria-hidden="true" />
-            <h2 className={styles.panelCardTitle}>{destination ? destination.name : "No destination chosen"}</h2>
-          </div>
-          {destination ? (
-            <span className={styles.panelCountBadge}>{verdict?.eligible ? "Eligible" : "Not eligible"}</span>
-          ) : null}
-        </div>
-        <div className={styles.panelCardBody}>
-          {destination ? (
-            <div className={styles.destinationHero}>
-              <div className={styles.destHeroTitle}>{destination.name}</div>
-              <p className={styles.destHeroLede}>{verdict ? candidateReason(verdict) : "Not yet calculated"}</p>
-              {destinationRestriction ? (
-                <p
-                  className={styles.candidateRisk}
-                  data-testid="ward-console-destination-restriction"
-                  data-restriction={destinationRestriction.level}
-                >
-                  {destinationRestriction.text}
-                </p>
-              ) : null}
-              {verdict ? (
-                <ul className={styles.gateList}>
-                  {verdict.gates.map((gate) => (
-                    <li
-                      key={gate.gate}
-                      className={styles.gateItem}
-                      data-pass={gate.pass ? "true" : "false"}
-                      data-mark={gateMark(gate)}
-                    >
-                      {gateMark(gate) === "info" ? (
-                        <Info size={15} aria-hidden="true" />
-                      ) : gate.pass ? (
-                        <CircleCheck className={styles.gatePass} size={15} aria-hidden="true" />
-                      ) : (
-                        <CircleAlert className={styles.gateFail} size={15} aria-hidden="true" />
-                      )}
-                      <span>{gate.detail}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-          ) : (
-            <p className={styles.actionSay}>
-              {progressText ??
-                (patient.referredUnitIds.length > 0
-                  ? `${patient.referredUnitIds.length} ward${patient.referredUnitIds.length === 1 ? "" : "s"} yet to answer.`
-                  : refusalDeclines(patient).length > 0
-                    ? `All ${refusalDeclines(patient).length} wards asked declined.`
-                    : "No ward yet.")}
-            </p>
-          )}
-        </div>
-      </div>
-      {/* Audit 1, Josh 20 Oct (NB-9): the "Other wards, ranked" panel is removed. It ranked wards
-          (never-build item 2) and no route reached it. */}
-    </div>
-  );
-
-  if (embedded) {
-    return (
-      <div className={styles.embeddedActions}>
-        <MovementWorkflowActions movement={patient} />
-        {renderActions(patient)}
-      </div>
-    );
-  }
 
   return (
-    <div className={styles.cockpitRoot} data-testid="ward-patient-workspace">
-      {/* 0. Header Breadcrumb */}
-      <header className={styles.workspaceHeader}>
-        <ContextualBackLink fallbackHref="/bedchart" aria-label="Back to BedChart" className={styles.backLink}>
-          <ArrowLeft size={16} aria-hidden="true" />
-        </ContextualBackLink>
-        <div>
-          <span>BedChart</span>
-          <span className={styles.headerCrumb}>{mastheadUmrn}</span>
-        </div>
-      </header>
-
-      {/* Main Landmark: Exactly one main#main-content */}
-      <main id="main-content" className={styles.cockpitRoot}>
-        {/* =========================================================================
             1. EXECUTIVE CLINICAL MASTHEAD
             ========================================================================= */}
         <section className={styles.mastheadCard} aria-labelledby={`${baseId}-movement-masthead-title`}>
@@ -976,7 +538,11 @@ export function MovementWorkspaceCockpit({
                   <div className={styles.factRow}>
                     <dt className={styles.factLabel}>Escort</dt>
                     <dd className={styles.factValue}>
-                      {patient.transport === undefined ? "No job yet." : `${escortValue(patient.transport)}.`}
+                      {patient.transport === undefined
+                        ? "No job yet."
+                        : patient.transport.escortRequired
+                          ? `${escortValue(patient.transport)}.`
+                          : "Not required."}
                     </dd>
                   </div>
                   <div className={styles.factRow}>
@@ -984,12 +550,6 @@ export function MovementWorkspaceCockpit({
                     <dd className={styles.factValue}>{patient.transport?.formRequired ?? "None recorded."}</dd>
                   </div>
                 </dl>
-                <CrewClashLine
-                  journey={patient}
-                  now={now}
-                  className={styles.factValue}
-                  testId="ward-movement-record-crew-clash"
-                />
               </div>
             </div>
 
@@ -1192,6 +752,10 @@ export function MovementWorkspaceCockpit({
           note="Synthetic prototype only · Eligibility is checked automatically; an authorised human confirms every destination · Not clinical severity"
         />
       </main>
+=======
+    <div className={styles.embeddedActions}>
+      <MovementWorkflowActions movement={patient} />
+      {renderActions(patient)}
     </div>
   );
 

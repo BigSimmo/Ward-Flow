@@ -110,7 +110,7 @@ import {
   type WardShiftView,
   wardActNowCount,
 } from "./ward-home-tab";
-import type { WardBedFilter } from "./ward-telemetry-ribbon";
+import type { WardBedFilter } from "./ward-bed-filter";
 import type { OpenBedAsk, PullAsk } from "./ward-bed-move-reason-form";
 import { pullReasonNeeded } from "@/components/ward-management/ward-pull-reason";
 import { OPEN_BED_MOVE_REASON_REQUIRED } from "@/components/ward-management/ward-bed-move-reason";

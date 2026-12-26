@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { occupiedBeds } from "@/components/ward-management/statistics/statistics-occupancy";
-import { overLineLabel as railOverLine } from "@/components/ward-management/shell/ward-rail-parts";
-import { overLineLabel as nextOverLine } from "@/components/ward-management/shell-next/next-rail-parts";
+import { overLineLabel } from "@/components/ward-management/shell-next/next-rail-parts";
 import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import {
   countWardsAtBedAlertLine,
@@ -29,10 +28,9 @@ describe("wards at or over the bed alert line", () => {
     }).length;
     const pillCount = wardsAtBedAlertLineIn(units, admissions ?? [], bedReleases);
     expect(pillCount).toBe(hero);
-    for (const pill of [railOverLine([], pillCount), nextOverLine([], undefined, pillCount)]) {
-      expect(pill.over).toBe(hero);
-      expect(pill.label).toBe(`${hero === 0 ? "None" : hero} at or over ${BED_ALERT_THRESHOLD_PERCENT}% full`);
-    }
+    const pill = overLineLabel([], undefined, pillCount);
+    expect(pill.over).toBe(hero);
+    expect(pill.label).toBe(`${hero === 0 ? "None" : hero} at or over ${BED_ALERT_THRESHOLD_PERCENT}% full`);
   });
 
   it("says one ward over the line even when no health service row is over it", () => {
@@ -43,7 +41,7 @@ describe("wards at or over the bed alert line", () => {
     ];
     const over = countWardsAtBedAlertLine(wards);
     expect(over).toBe(1);
-    expect(railOverLine([{ key: "metro", name: "Metro", counts: "", percent: 66 }], over).label).toBe(
+    expect(overLineLabel([{ key: "metro", name: "Metro", counts: "", percent: 66 }], undefined, over).label).toBe(
       `1 at or over ${BED_ALERT_THRESHOLD_PERCENT}% full`,
     );
   });
@@ -53,7 +51,6 @@ describe("wards at or over the bed alert line", () => {
     const wardsOver = deskWardsAtBedAlertLine([], admissions ?? [], bedReleases);
     expect(wardsOver).toBeUndefined();
     const metroOver = { key: "metro", name: "Metro", counts: "", percent: BED_ALERT_THRESHOLD_PERCENT };
-    expect(railOverLine([metroOver], wardsOver).over).toBe(1);
-    expect(nextOverLine([metroOver], undefined, wardsOver).over).toBe(1);
+    expect(overLineLabel([metroOver], undefined, wardsOver).over).toBe(1);
   });
 });

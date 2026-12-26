@@ -31,7 +31,7 @@ import { ToastProvider } from "@/components/wf";
 
 /**
  * Audit 24-1 (B-05, B-09) and Audit 24-7 (CT-19 to CT-22): consequential controls name the patient
- * and UMRN, the ED search folds like the header search, the crisis card says it is synthetic, and a
+ * and UMRN, the ED search folds like the header search, the catchment counts print says what it holds, and a
  * double tap on Pull a bed never lands on Release. Synthetic seed data only.
  */
 afterEach(() => {
@@ -223,8 +223,8 @@ describe("ED board search folds like the header search (CT-20)", () => {
   });
 });
 
-describe("community crisis card is labelled synthetic (CT-21)", () => {
-  function renderModal(activeModalType: "crisis" | "handover") {
+describe("community catchment counts dialog (CT-21)", () => {
+  function renderModal(activeModalType: "handover") {
     const view = {
       now: NOW_ANCHOR,
       team: { name: "Synthetic Team" },
@@ -243,17 +243,6 @@ describe("community crisis card is labelled synthetic (CT-21)", () => {
     };
     render(<CommunityScreenNoteModal view={view as never} />);
   }
-
-  it("says synthetic, never live, and uses a fictional 0491 570 number", () => {
-    renderModal("crisis");
-    const dialog = document.getElementById("crisisModal")!;
-    expect(screen.getByTestId("ward-community-crisis-synthetic")).toHaveTextContent("Synthetic example");
-    expect(dialog).not.toHaveTextContent("Active in Field");
-    expect(dialog).not.toHaveTextContent("Current Deployment");
-    expect(dialog).not.toHaveTextContent("En-route");
-    expect(dialog).toHaveTextContent("0491 570 110");
-    expect(dialog).not.toHaveTextContent("0411 902 441");
-  });
 
   it("names the three-count print for what it holds", () => {
     renderModal("handover");

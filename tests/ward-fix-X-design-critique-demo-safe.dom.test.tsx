@@ -13,7 +13,6 @@ import {
   type ReferralContact,
 } from "@/components/ward-management/referrals/referral-submission";
 import { contactFieldErrors } from "@/components/ward-management/referrals/ward-referral-drawer-model";
-import { TodaysReviewScreen } from "@/components/ward-management/review/todays-review-screen";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { DemonstrationChart } from "@/components/ward-management/statistics/statistics-demonstration-chart";
@@ -74,21 +73,6 @@ describe("C06: Help and the tour use today's names", () => {
       (step) => step.title === "The tab bar",
     );
     expect(unknown?.body).toBe("Home, Capacity, Alerts and Tools. Referrals is in the menu.");
-  });
-});
-
-describe("C21: Today's review labels each figure by what it counts", () => {
-  it("keeps Declines for the hero's count and names the chip's lines by ward", () => {
-    render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <TodaysReviewScreen />
-      </WardFlowProvider>,
-    );
-    const review = screen.getByTestId("ward-todays-review");
-    // V3-54 (13 Dec 2026 audit): the list filter is a chip row (pressed buttons), not tabs.
-    expect(within(review).getByRole("button", { name: /^Wards declining/ })).toBeInTheDocument();
-    expect(within(review).queryByRole("button", { name: /^Declines/ })).toBeNull();
-    expect(within(review).getByText("Declines")).toBeInTheDocument();
   });
 });
 

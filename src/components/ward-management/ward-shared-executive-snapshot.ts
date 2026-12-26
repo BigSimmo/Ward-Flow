@@ -2,7 +2,6 @@ import {
   isExecutiveReportingFoundation,
   type ExecutiveReportingFoundation,
 } from "./statistics/executive-statistics-contract";
-import type { SharedSnapshot } from "./ward-shared-client";
 
 /** Disjoint from an operational board. This module loads only for an aggregate response. */
 export type ExecutiveAggregateSnapshot = {
@@ -17,8 +16,6 @@ export type ExecutiveAggregateSnapshot = {
   archiveCutShort?: true;
   demoControls: false;
 };
-
-export type SharedWorkspaceSnapshot = SharedSnapshot | ExecutiveAggregateSnapshot;
 
 const fields = [
   "kind",

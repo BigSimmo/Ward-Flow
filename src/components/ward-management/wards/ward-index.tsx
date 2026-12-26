@@ -131,9 +131,9 @@ export type StatusFilter = "all" | "has-ready" | "full" | "stale";
 export type CohortFilter = "all" | "adult" | "older-adult" | "youth" | "perinatal";
 // D-126 (10 Nov 2026): neutral orders only; no "Most ready" or "Fullest" ranking of wards.
 export type OrderBy = "service" | "a-z";
-export const STATUS_FILTERS: readonly StatusFilter[] = ["all", "has-ready", "full", "stale"];
-export const COHORT_FILTERS: readonly CohortFilter[] = ["all", "adult", "older-adult", "youth", "perinatal"];
-export const ORDERS: readonly OrderBy[] = ["service", "a-z"];
+const STATUS_FILTERS: readonly StatusFilter[] = ["all", "has-ready", "full", "stale"];
+const COHORT_FILTERS: readonly CohortFilter[] = ["all", "adult", "older-adult", "youth", "perinatal"];
+const ORDERS: readonly OrderBy[] = ["service", "a-z"];
 
 /**
  * Area 3 item 1 (mock-up, 26 Nov 2026): Capacity's Wards tab is this directory. Capacity owns the
@@ -1111,31 +1111,6 @@ export function WardIndex({
 
 function slug(service: HealthService): string {
   return service.toLowerCase().split(" ").join("-");
-}
-
-/** The ward's profile: its cohort and security. Side panel and phone sheet. */
-/**
- * The ward profile (cohort, security, beds being made ready) as All wards' panel shows it, for
- * Capacity's own ward panel now that its Wards tab is the directory (area 3 item 1).
- */
-export function WardProfileSection({ unit }: { unit: Unit }) {
-  const { admissions, bedReleases, leaveBeds, movements, referrals } = useWardFlowSelect(
-    "admissions",
-    "bedReleases",
-    "leaveBeds",
-    "movements",
-    "referrals",
-  );
-  const states = useMemo(
-    () => bedStates(unit, admissions, bedReleases, leaveBeds, networkNamedHolds(movements, referrals)),
-    [unit, admissions, bedReleases, leaveBeds, movements, referrals],
-  );
-  return (
-    <section className={styles.drawerProfile} aria-label="Ward profile">
-      <h3 className={styles.drawerProfileTitle}>Ward profile</h3>
-      <WardProfileFacts row={{ unit, pendingPreparation: states.beingMadeReady, specialling: 0 }} />
-    </section>
-  );
 }
 
 function WardProfileFacts({

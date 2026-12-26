@@ -79,7 +79,6 @@ describe("M124 downloads carry the marker", () => {
         "the saved rules file: settings only, no records",
       ],
       ["src/components/ward-management/tools/ward-demo-panel.tsx", "scenario file: its JSON carries the notice"],
-      ["src/components/ward-redesign/pop-demo/demo-panel.tsx", "scenario file: its JSON carries the notice"],
       // The CSV helper itself: its callers name every file (checked above).
       ["src/components/ward-management/ward-csv.ts", "the CSV helper"],
     ]);

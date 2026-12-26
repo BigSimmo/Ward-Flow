@@ -2,7 +2,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HighlightStat } from "@/components/ward-management/movements/movements-stage-row";
 import { StagePipeline } from "@/components/ward-management/movements/stage-pipeline";
 import { useFitDockLabels } from "@/components/ward-management/shell/use-fit-dock-labels";
 import type { JourneyStage } from "@/components/ward-management/movements/movements-derivations";
@@ -10,36 +9,22 @@ import type { JourneyStage } from "@/components/ward-management/movements/moveme
 import { screenHelpFor } from "@/components/ward-management/help/ward-help-content";
 import { SCREEN_TOURS } from "@/components/ward-management/help/ward-help-screen-tours";
 import { tourSteps } from "@/components/ward-management/help/ward-tour-steps";
-import { tourSteps as previewTourSteps } from "@/components/ward-redesign/pop-tour/tour-steps";
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("names the current discharge controls in Help and both tour implementations", () => {
+it("names the current discharge controls in Help and the tour", () => {
   // The bed board address now opens the ward page (its own page help went with the redirect); the
   // bed board's walk-round still names its button.
   expect(screenHelpFor("/bedchart/board/synthetic-ward", [])).toBeUndefined();
   expect(JSON.stringify(SCREEN_TOURS)).toContain("Record held-up reason");
   expect(JSON.stringify(SCREEN_TOURS)).toContain("Held up by reason");
   expect(JSON.stringify(SCREEN_TOURS)).not.toMatch(/Held up by barrier|counted by barrier/u);
-  for (const steps of [tourSteps("ward", "desk", {}), previewTourSteps("ward", "desk", {})]) {
-    expect(JSON.stringify(steps)).toContain("record a held-up reason");
-    expect(JSON.stringify(steps)).not.toContain("record a blocker");
-  }
+  const steps = JSON.stringify(tourSteps("ward", "desk", {}));
+  expect(steps).toContain("record a held-up reason");
+  expect(steps).not.toContain("record a blocker");
 });
 
 describe("people-list triggers", () => {
-  it("exposes the highlighted figure as a dialog trigger and preserves its visual marker", () => {
-    const open = vi.fn();
-    render(<HighlightStat label="Tier 1" value={2} pressed onToggle={open} />);
-    const button = screen.getByRole("button", { name: /^Tier 1\s*2$/u });
-    expect(button).toHaveAttribute("aria-haspopup", "dialog");
-    expect(button).not.toHaveAttribute("aria-pressed");
-    expect(button).toHaveAttribute("data-highlighted", "true");
-    expect(button).toHaveAccessibleDescription("Highlighted in worklist");
-    fireEvent.click(button);
-    expect(open).toHaveBeenCalledOnce();
-  });
-
   it("exposes the selected stage as a pressed highlight toggle", () => {
     const open = vi.fn();
     const stage = {

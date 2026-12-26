@@ -119,8 +119,6 @@ export const BLOCKERS_MEANING_NOTHING_IS_BLOCKING = [
   "None — cleared",
 ] as const;
 
-export type BlockerMeaningNothingIsBlocking = (typeof BLOCKERS_MEANING_NOTHING_IS_BLOCKING)[number];
-
 export const SEXES = ["Female", "Male"] as const;
 export type Sex = (typeof SEXES)[number];
 

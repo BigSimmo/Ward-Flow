@@ -1,6 +1,5 @@
 import { hashAccountId } from "@/components/ward-management/ward-account-hash";
-import { fireEvent, render, screen, within, waitFor } from "@testing-library/react";
-import { useState } from "react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -15,7 +14,6 @@ import {
   LAST_LOOK_STORAGE_KEY,
   parseLastLookSnapshot,
   takeLastLookSnapshot,
-  scopeLastLookWorld,
   type LastLookWorld,
 } from "@/components/ward-management/coordinator/since-last-look";
 import { useSinceLastLook } from "@/components/ward-management/coordinator/since-last-look-panel";
@@ -23,7 +21,7 @@ import {
   SharedAccessContext,
   type SharedAccessApi,
 } from "@/components/ward-management/shell/ward-shared-access-context";
-import { useWardFlow, WardFlowProvider, WardFlowOverride } from "@/components/ward-management/ward-flow-provider";
+import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -238,77 +236,11 @@ describe("actual last-look provider fences", () => {
   });
 });
 
-import { SinceLastLookPill } from "@/components/ward-management/since-last-look-pill";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
 import { EdScreen } from "@/components/ward-management/ed/ed-screen";
 
-function ScopedFixture() {
-  const base = useWardFlow();
-  const [step, setStep] = useState(0);
-  const movement = {
-    ...base.movements[0]!,
-    acceptedUnitId: base.units[0]!.id,
-    stage: step === 0 ? ("accepted_awaiting_bed" as const) : ("arrived" as const),
-    closure: step === 0 ? undefined : { at: NOW, outcome: "arrived" as const, reason: "" },
-  };
-  return (
-    <>
-      <button onClick={() => setStep(1)}>Synthetic arrival</button>
-      <WardFlowOverride value={{ ...base, worldGeneration: 0, movements: [movement], referrals: [], bedReleases: [] }}>
-        <SinceLastLookPill scopeKey={`ward:${base.units[0]!.id}`} />
-        <SinceLastLookPill scopeKey={`ed:${movement.originEdId}`} />
-        <SinceLastLookPill scopeKey="ward:unrelated" />
-      </WardFlowOverride>
-    </>
-  );
-}
-
 describe("scoped Ward and ED last-look sheets", () => {
   beforeEach(() => window.sessionStorage.clear());
-
-  it("captures reviewed rows, isolates acknowledgements, and preserves arrivals while open", async () => {
-    const state = seedWardFlowState();
-    const unitId = state.units[0]!.id;
-    const movement = { ...state.movements[0]!, acceptedUnitId: unitId, stage: "placement_requested" as const };
-    const world = { ...state, movements: [movement], referrals: [], bedReleases: [] };
-    for (const scopeKey of [`ward:${unitId}`, `ed:${movement.originEdId}`]) {
-      const picture = takeLastLookSnapshot(
-        scopeLastLookWorld(world, scopeKey),
-        NOW - 5,
-        DEFAULT_DUE_SOON_THRESHOLDS,
-        scopeKey,
-      );
-      window.sessionStorage.setItem(
-        scopedStorageKey(scopeKey, "local-demo", state.scenario, 0),
-        JSON.stringify(picture),
-      );
-    }
-    render(
-      <WardFlowProvider initialNow={NOW}>
-        <ScopedFixture />
-      </WardFlowProvider>,
-    );
-    const ward = within(screen.getByTestId(`since-last-look-ward:${unitId}`));
-    const ed = within(screen.getByTestId(`since-last-look-ed:${movement.originEdId}`));
-    expect(ward.getByRole("button")).toHaveTextContent("1 update");
-    expect(ed.getByRole("button")).toHaveTextContent("1 update");
-    // Nothing new for this ward: the slot stays, with no "0 updates" button (simplification A4).
-    expect(within(screen.getByTestId("since-last-look-ward:unrelated")).queryByRole("button")).toBeNull();
-    const trigger = ward.getByRole("button");
-    trigger.focus();
-    fireEvent.click(trigger);
-    expect(trigger).toHaveTextContent("0 updates");
-    expect(ed.getByRole("button")).toHaveTextContent("1 update");
-    expect(screen.getByRole("dialog", { name: /^Since / })).toHaveTextContent("1 movement updated");
-    fireEvent.click(screen.getByText("Synthetic arrival"));
-    expect(trigger).toHaveTextContent("1 update");
-    expect(screen.getByRole("dialog")).toHaveTextContent("1 movement updated");
-    fireEvent.keyDown(document, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await waitFor(() => expect(document.activeElement).toBe(trigger));
-    fireEvent.click(trigger);
-    expect(trigger).toHaveTextContent("0 updates");
-  });
 
   it("renders the tracker on both routed Ward and ED headers", () => {
     const state = seedWardFlowState();
@@ -439,58 +371,5 @@ describe("scoped review persistence", () => {
       expect(screen.getByRole("button")).toHaveTextContent("0 unread");
     }
     expect(Object.keys(window.sessionStorage).filter((key) => key.startsWith(LAST_LOOK_STORAGE_KEY))).toHaveLength(4);
-  });
-
-  it("names yesterday in both the header and the review's title when the last look was before midnight", () => {
-    // A look taken at 11:50 pm yesterday, before the fixture's movement was accepted, so the pill has
-    // one update to show (it shows nothing when nothing changed, simplification A4).
-    const seeded = seedWardFlowState();
-    const unitId = seeded.units[0]!.id;
-    const before = { ...seeded.movements[0]!, acceptedUnitId: unitId, stage: "placement_requested" as const };
-    const world = { ...seeded, movements: [before], referrals: [], bedReleases: [] };
-    const scopeKey = `ward:${unitId}`;
-    window.sessionStorage.setItem(
-      scopedStorageKey(scopeKey, "local-demo", seeded.scenario, 0),
-      JSON.stringify(
-        takeLastLookSnapshot(scopeLastLookWorld(world, scopeKey), 1430, DEFAULT_DUE_SOON_THRESHOLDS, scopeKey),
-      ),
-    );
-    render(
-      <WardFlowProvider initialNow={1445}>
-        <ScopedFixture />
-      </WardFlowProvider>,
-    );
-    const trigger = within(screen.getByTestId(`since-last-look-ward:${unitId}`)).getByRole("button");
-    expect(trigger).toHaveTextContent("since 11:50 pm yesterday");
-    fireEvent.click(trigger);
-    // D-687: it counts from the real last look, so no 15-minute window is named.
-    expect(screen.getByRole("dialog", { name: "Since 11:50 pm yesterday" })).not.toHaveTextContent("window");
-  });
-
-  it("returns focus to the header slot after reviewing the last unread update", async () => {
-    // Reviewing the only update empties the slot, so its button is gone when the sheet closes.
-    // Focus must land on the slot, not fall to the page body.
-    const seeded = seedWardFlowState();
-    const unitId = seeded.units[0]!.id;
-    const before = { ...seeded.movements[0]!, acceptedUnitId: unitId, stage: "placement_requested" as const };
-    const world = { ...seeded, movements: [before], referrals: [], bedReleases: [] };
-    const scopeKey = `ward:${unitId}`;
-    window.sessionStorage.setItem(
-      scopedStorageKey(scopeKey, "local-demo", seeded.scenario, 0),
-      JSON.stringify(
-        takeLastLookSnapshot(scopeLastLookWorld(world, scopeKey), 1430, DEFAULT_DUE_SOON_THRESHOLDS, scopeKey),
-      ),
-    );
-    render(
-      <WardFlowProvider initialNow={1445}>
-        <ScopedFixture />
-      </WardFlowProvider>,
-    );
-    const slot = screen.getByTestId(`since-last-look-ward:${unitId}`);
-    fireEvent.click(within(slot).getByRole("button"));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(within(slot).queryByRole("button")).toBeNull();
-    await waitFor(() => expect(slot).toHaveFocus());
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-// Fork of src/components/ward-management/shell/ward-phone-menu.tsx: the mock-ups' phone dock and menu.
+// Fork of the retired ward-phone-menu (removed by SA-20, D-606): the mock-ups' phone dock and menu.
 
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
@@ -271,6 +271,8 @@ function phoneMenuModel(
     dockOptions: options,
   };
 }
+
+export type PhoneMenuModel = ReturnType<typeof phoneMenuModel>;
 
 /**
  * What a dock spot may open on this desk: Alerts (the coordinator's one queue, or the Alerts screen),

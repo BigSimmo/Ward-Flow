@@ -413,8 +413,6 @@ export const PULL_RELEASE_REASONS = [
   "Admission declined",
   "Pulled in error",
 ] as const;
-export type PullReleaseReason = (typeof PULL_RELEASE_REASONS)[number];
-
 /**
  * The permitted values for `dischargeDateSetBy` and `dischargeConfirmedBy` — the ward's own role,
  * one spelling, and the field's entire runtime vocabulary.

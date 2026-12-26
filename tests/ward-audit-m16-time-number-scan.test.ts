@@ -110,18 +110,6 @@ const ALLOWED: readonly Allowed[] = [
   },
   { file: "community/community-elapsed.ts", expr: "days < 7", n: 1, why: "formatting: days rather than weeks" },
   {
-    file: "coordinator/priority-queue.tsx",
-    expr: "toTarget < 60",
-    n: 1,
-    why: "formatting: minutes left under an hour",
-  },
-  {
-    file: "coordinator/priority-queue.tsx",
-    expr: "toTarget <= 60",
-    n: 1,
-    why: "wording: say 'due in' within the last hour; the target itself is a setting",
-  },
-  {
     file: "delays/delays-board.tsx",
     expr: "OVER_8H - row.waited <= 60",
     n: 1,
@@ -622,7 +610,6 @@ describe("M16: hour, minute and day numbers in the ward code", () => {
       "bed-meeting/tv-clinical-views.tsx",
       "ed/ed-handover-board.tsx",
       "ed/ed-lists-desktop.tsx",
-      "delays/delays-derivations.ts",
       "delays/wait-bands.ts",
       "statistics/statistics-ed-waits.ts",
     ];

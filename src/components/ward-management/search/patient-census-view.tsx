@@ -28,7 +28,6 @@ import {
   SlidersHorizontal,
   UserPlus,
   Users,
-  X,
 } from "lucide-react";
 
 import { type ListPrintChoice } from "@/components/ward-management/ward-list-print-menu";
@@ -37,7 +36,6 @@ import { LegalMismatchChip } from "@/components/ward-management/legal-mismatch-b
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { printPage, usePrinting } from "@/components/ward-management/use-printing";
 import {
-  Avatar,
   Button,
   DrawerFootRow,
   FactGrid,
@@ -112,17 +110,6 @@ export function CensusGlyphMark({ glyph, size = 10 }: { glyph: CensusGlyph; size
 function ageSex(row: CensusRow): string {
   const sex = row.sex ? (row.sex === "Female" ? "F" : row.sex === "Male" ? "M" : row.sex) : "Sex not recorded";
   return `${row.age === null ? "Age not recorded" : `${row.age}y`} · ${sex}`;
-}
-
-function initials(name: string): string {
-  // shell-8: rows read "Family, Given", so the given name's initial leads.
-  const [family, given] = name.includes(",") ? name.split(",", 2) : [undefined, name];
-  return `${given} ${family ?? ""}`
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => word[0])
-    .slice(0, 2)
-    .join("");
 }
 
 /** Wraps the typed text where it appears in a name or UMRN, so a reader sees why the row matched. */
@@ -765,15 +752,6 @@ function when(at: Instant, now: Instant): string {
   return days === 1 ? "Yday" : `${days}d`;
 }
 
-export type CensusDetailProps = {
-  row: CensusRow;
-  now: Instant;
-  onClose?: () => void;
-  onNavigate?: () => void;
-  onCopy: (row: CensusRow) => void;
-  copyNote: string | null;
-};
-
 // H-0345: a blocked sessionStorage throws; the bed-link focus marker is only a convenience, so a
 // failed read or write is skipped rather than sending Search detail to the error boundary.
 function readCensusMarker(key: string): string | null {
@@ -949,59 +927,6 @@ function CensusDetailFacts({
         </div>
       ) : null}
     </>
-  );
-}
-
-/** The selected person. Every fact is the record's own; a missing one says so. */
-export function CensusDetail({ row, now, onClose, onNavigate, onCopy, copyNote }: CensusDetailProps) {
-  useCensusBedLinkReturn(row.key);
-  const quiet = row.group === "off";
-  return (
-    <div className={styles.detail}>
-      <div className={styles.detailHead}>
-        <Avatar
-          name={row.name}
-          initials={initials(row.name)}
-          size="lg"
-          decorative
-          className={cx(quiet && styles.avatarQuiet)}
-        />
-        <div className={styles.two}>
-          <h2 className={styles.detailName}>{row.name}</h2>
-          <span>
-            <UmrnOrGap umrn={row.umrn} className={styles.mono} /> · {ageSex(row)}
-          </span>
-        </div>
-        {row.tier !== null ? <TierPill tier={row.tier} /> : null}
-        {onClose ? (
-          <Button variant="ghost" size="sm" icon={X} iconOnly aria-label="Back to this shift" onClick={onClose} />
-        ) : null}
-      </div>
-      <CensusDetailFacts row={row} now={now} />
-      <div className={styles.actions}>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={Copy}
-          iconOnly
-          aria-label="Copy to notes"
-          title="Copy to notes"
-          onClick={() => onCopy(row)}
-        />
-        {copyNote ? (
-          <span className={styles.copyNote} role="status" aria-live="polite">
-            {copyNote}
-          </span>
-        ) : null}
-        <span className={styles.spacer} />
-        <CensusRecordLink row={row} onNavigate={onNavigate} size="sm" />
-        {row.patientRecordId ? (
-          <Link className={buttonClass({ variant: "pri", size: "sm" })} href={patientHref(row.patientRecordId)}>
-            Patient page
-          </Link>
-        ) : null}
-      </div>
-    </div>
   );
 }
 

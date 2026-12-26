@@ -5,189 +5,18 @@
  * open only from a button or a key, so the board loads them after first render.
  */
 import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
-import { ClipboardCopy } from "lucide-react";
 
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { shortcutSectionsForDesk } from "@/components/ward-management/help/ward-help-content";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { WardTable } from "@/components/ward-management/ward-table/ward-table";
-import { Button, Sheet, TierTile, cx } from "@/components/wf";
+import { Sheet } from "@/components/wf";
 
-import {
-  WaitCell,
-  type BedsReadySummary,
-  REFERRAL_SOURCE_WORDS,
-  askingForShort,
-  isOverdue,
-  needWords,
-  waitWords,
-  type MeetingRow,
-} from "./referral-board-parts";
+import { REFERRAL_SOURCE_WORDS, askingForShort, needWords, waitWords } from "./referral-board-parts";
 import styles from "./referral-board.module.css";
 import { UNIDENTIFIED_REFERRAL_PREFIX } from "./referral-inbox";
-import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
-import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
-
-function meetingText(rows: MeetingRow[], now: Instant): string {
-  return rows
-    .map((row, index) => {
-      const { waited, due } = waitWords(row.referral, now);
-      return [
-        `${index + 1}. T${row.referral.urgency} ${row.name}`,
-        `waiting ${waited}, ${due}`,
-        `from ${row.referral.originSiteCode ?? ORIGIN_NOT_RECORDED}`,
-        `asking for ${askingForShort(row.referral)}`,
-        needWords(row.referral).join(", ") || "no bed needs recorded",
-      ].join(" | ");
-    })
-    .join("\n");
-}
-
-/** Copies to the clipboard, then says so on the button and aloud; a refused copy says so too. */
-function CopyButton({ text, label }: { text: string; label: string }) {
-  const owner = useMemo(() => ({ text }), [text]);
-  const current = useRef<object | null>(owner);
-  const [outcome, setOutcome] = useState<{ owner: object; status: "copied" | "failed" }>();
-  useLayoutEffect(() => {
-    current.current = owner;
-    return () => {
-      current.current = null;
-    };
-  }, [owner]);
-  const result = outcome?.owner === owner ? outcome.status : null;
-  const report = (status: "copied" | "failed") => {
-    if (current.current !== owner) return;
-    setOutcome({ owner, status });
-    announceToWardShell(
-      status === "copied" ? "Copied to the clipboard." : "Could not copy. Check clipboard access and try again.",
-    );
-  };
-  return (
-    <Button
-      variant="pri"
-      size="sm"
-      icon={ClipboardCopy}
-      onClick={() => {
-        // The result is said aloud as well as shown (design audit, Josh 1 Nov 2026); a refused copy
-        // shows on the button rather than looking as if nothing happened.
-        void copyTextToClipboard(text).then(
-          () => report("copied"),
-          () => report("failed"),
-        );
-      }}
-    >
-      {result === "copied" ? "Copied" : result === "failed" ? "Could not copy" : label}
-    </Button>
-  );
-}
-
-export function BedMeetingSheet({
-  open,
-  onClose,
-  rows,
-  now,
-  summary,
-}: {
-  open: boolean;
-  onClose: () => void;
-  rows: MeetingRow[];
-  now: Instant;
-  summary: BedsReadySummary;
-}) {
-  const overdue = rows.filter((row) => isOverdue(row.referral, now)).length;
-  const tier1 = rows.filter((row) => row.referral.urgency === 1).length;
-  return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title="Bed meeting list"
-      description="Queue order, longest wait first. Tier breaks ties."
-      contentClassName={styles.meetingSheet}
-      footer={
-        <div className={styles.sheetFoot}>
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            Close
-          </Button>
-          <CopyButton text={meetingText(rows, now)} label="Copy list" />
-        </div>
-      }
-    >
-      <div className={styles.meetingSummary}>
-        <span>
-          <b>{overdue}</b> overdue
-        </span>
-        <span>
-          <b>{tier1}</b> tier 1
-        </span>
-        {summary.cells.slice(0, 3).map((cell) => (
-          <span key={cell.label}>
-            <b>{cell.value}</b> {cell.label.toLowerCase()} beds ready
-          </span>
-        ))}
-      </div>
-      <WardTable
-        className={styles.meetingTable}
-        wrapperClassName={styles.meetingScroll}
-        testId="ward-referral-meeting-table"
-        ariaLabel="Bed meeting list"
-      >
-        <thead>
-          <tr>
-            <th scope="col" className={styles.deskOnly}>
-              #
-            </th>
-            <th scope="col">Tier</th>
-            <th scope="col">Patient</th>
-            <th scope="col">Since referral</th>
-            <th scope="col" className={styles.deskOnly}>
-              From
-            </th>
-            <th scope="col" className={styles.deskOnly}>
-              Asking for
-            </th>
-            <th scope="col" className={styles.deskOnly}>
-              Needs
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => (
-            <tr key={row.referral.id} data-overdue={isOverdue(row.referral, now) ? "true" : undefined}>
-              <td className={cx(styles.mono, styles.deskOnly)}>{index + 1}</td>
-              <td>
-                <TierTile tier={row.referral.urgency} />
-              </td>
-              <td>
-                <span className={styles.who}>
-                  <b>{row.name}</b>
-                  <span>
-                    <span className={styles.mono}>{row.umrn}</span>
-                    <span className={styles.phoneOnly}>
-                      {" "}
-                      · {row.referral.originSiteCode ?? ORIGIN_NOT_RECORDED} to {askingForShort(row.referral)}
-                    </span>
-                  </span>
-                </span>
-              </td>
-              <td>
-                <WaitCell referral={row.referral} now={now} />
-              </td>
-              <td className={cx(styles.mono, styles.deskOnly)} title={siteByCode(row.referral.originSiteCode)?.name}>
-                {row.referral.originSiteCode ?? ORIGIN_NOT_RECORDED}
-              </td>
-              <td className={styles.deskOnly}>{askingForShort(row.referral)}</td>
-              <td className={styles.deskOnly}>{needWords(row.referral).join(", ") || "None recorded"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </WardTable>
-    </Sheet>
-  );
-}
 
 /* ─── Selected referral: alerts, decision clock and ISBAR summary ───────────────────────────── */
 
@@ -273,58 +102,6 @@ export function isbarText(
   return isbarSections(referral, name, umrn, demographics, now, recorded)
     .map(({ heading, paragraphs }) => `${heading}: ${paragraphs.join(" ")}`)
     .join("\n");
-}
-
-export function IsbarSheet({
-  open,
-  onClose,
-  referral,
-  name,
-  umrn,
-  demographics,
-  now,
-  recorded,
-}: {
-  open: boolean;
-  onClose: () => void;
-  referral: Referral;
-  name: string;
-  umrn: string;
-  demographics: string;
-  now: Instant;
-  recorded?: IsbarRecorded;
-}) {
-  const text = isbarText(referral, name, umrn, demographics, now, recorded);
-  const sections = isbarSections(referral, name, umrn, demographics, now, recorded);
-  return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title="Referral summary"
-      description="ISBAR, from the referral record."
-      footer={
-        <div className={styles.sheetFoot}>
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            Close
-          </Button>
-          <CopyButton text={text} label="Copy for handover" />
-        </div>
-      }
-    >
-      <dl className={styles.isbar}>
-        {sections.map(({ heading, paragraphs }) => (
-          <div key={heading}>
-            <dt>{heading}</dt>
-            <dd>
-              {paragraphs.map((paragraph, index) => (
-                <p key={index}>{paragraph}</p>
-              ))}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </Sheet>
-  );
 }
 
 export function ShortcutsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {

@@ -32,7 +32,6 @@ vi.mock("@/components/ward-management/ward-flow-provider", async (importOriginal
 import { NextBar as WardBar } from "@/components/ward-management/shell-next/next-bar";
 // CB-1 (Josh, 6 Nov 2026): the live bar's Activity trigger reads "Activity" alone, with no
 // "synthetic activity" words, so that one case stays on the retired bar until Josh decides.
-import { WardBar as RetiredWardBar } from "@/components/ward-management/shell/ward-bar";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { activeWardNetwork, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -64,15 +63,6 @@ describe("the Activity panel is consistently wired across all screens", () => {
       window.cancelAnimationFrame = ((id: number) =>
         clearTimeout(id as unknown as ReturnType<typeof setTimeout>)) as typeof window.cancelAnimationFrame;
     }
-  });
-
-  it("labels the trigger as synthetic activity without a clock or a tone", () => {
-    currentPathname = "/bedchart/movements";
-    render(<RetiredWardBar />);
-    const trigger = screen.getByTestId("ward-bar-activity-trigger");
-    expect(trigger.querySelector('[data-tone][aria-hidden="true"]')).toBeNull();
-    expect(trigger.textContent).toContain("synthetic activity");
-    expect(trigger).not.toHaveTextContent(/\d{1,2}:\d{2}/u);
   });
 
   it.each([

@@ -121,7 +121,7 @@ describe("first-load imports", () => {
     for (const file of ["components/primitive-recipes/recipes", "lib/cn", "lib/tailwind-merge"]) {
       expect(browser.wfControlRecipes.test.test("/app/src/" + file + ".ts")).toBe(true);
     }
-    expect(browser.wfControlRecipes.test.test("/app/src/components/primitive-recipes/feedback.tsx")).toBe(false);
+    expect(browser.wfControlRecipes.test.test("/app/src/components/primitive-recipes/other.tsx")).toBe(false);
 
     expect(browser.shellIconsAndCompiler.name).toBe("next-client-shared");
     for (const file of [

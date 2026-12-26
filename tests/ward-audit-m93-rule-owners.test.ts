@@ -68,10 +68,6 @@ const KNOWN_LEGAL_STATUS_COPIES = [
   "referrals/ward-referral-drawer-referral-step.tsx",
   "search/patient-search.tsx",
 ].map((f) => `${WM}/${f}`);
-KNOWN_LEGAL_STATUS_COPIES.push(
-  "src/components/ward-redesign/ed-board/ed-screen-desktop.tsx",
-  "src/components/ward-redesign/legal-copies/ed-screen-person-sheet.tsx",
-);
 const code = (source: string) =>
   source
     .split("\n")

@@ -232,7 +232,7 @@ const GENDER_ITEMS: ChoiceItem<GenderChoice>[] = [
  * safety fields block. A value over LONG_TEXT_WARNING characters, typed, pasted or carried in from
  * search, shows a plain warning under the field and still saves.
  */
-export const LONG_TEXT_WARNING = 100;
+const LONG_TEXT_WARNING = 100;
 
 function isLongText(value: string) {
   return value.trim().length > LONG_TEXT_WARNING;
