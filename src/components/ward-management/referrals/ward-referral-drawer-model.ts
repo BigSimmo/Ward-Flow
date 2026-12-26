@@ -27,7 +27,7 @@ import {
 } from "@/components/ward-management/ward-model";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { patientAgeYears, type Patient } from "@/components/ward-management/ward-patients";
+import { patientAgeYears, UMRN_TO_ALLOCATE, type Patient } from "@/components/ward-management/ward-patients";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
 import { edById, siteByCode, siteDirectory } from "@/components/ward-management/ward-sites";
 import { type NotOnSendingWardReason } from "@/components/ward-management/ward-change-reasons";
@@ -302,7 +302,7 @@ export function sampleProfile(
       name: `${registered.familyName}, ${registered.givenName}`,
       age: Number.isFinite(years) && years >= 0 ? String(years) : "",
       gender: sexOrGender ? sexOrGender.charAt(0).toUpperCase() : "",
-      umrn: registered.umrn || NOT_RECORDED,
+      umrn: registered.umrn || UMRN_TO_ALLOCATE,
       dob: registered.dateOfBirth || NOT_RECORDED,
       origin: NOT_RECORDED,
       // A registered person with no ED stay has no legal status on record here; never assume one.

@@ -446,6 +446,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-650](#d-650-asking-wards-undo-in-place-of-a-second-question-and-a-no-bed-answer-from-any-ward-26-december-2026)                                                             | Asking wards: Undo, and a no-bed answer from any ward                                                                      | Active                                           |
 | [D-651](#d-651-ward-answers-by-phone-call-backs-and-what-escalate-says-26-december-2026)                                                                                       | Ward answers by phone, call-backs, and what Escalate says                                                                  | Active                                           |
 | [D-652](#d-652-facts-filled-in-on-new-referral-one-ward-order-and-step-down-for-a-desk-with-several-wards-26-december-2026)                                                    | Facts filled in, one ward order, step-down for several wards                                                               | Active                                           |
+| [D-653](#d-653-a-referral-can-be-sent-before-a-record-number-exists-26-december-2026)                                                                                          | A referral can be sent before a record number exists                                                                       | Active                                           |
 | [D-657](#d-657-community-teams-can-cancel-their-own-referral-and-see-its-result-by-date-only-26-december-2026)                                                                 | Community teams cancel their own referral and see its result by date                                                       | Active                                           |
 
 ---
@@ -4492,6 +4493,13 @@ The next free number is D-493.
   2. Every list for choosing a ward uses the metro-first order of the Decide sheet, with travel time and a "Local" mark. This replaces the A to Z order of D-91. Lists are still not ranked (D-71).
   3. A desk holding several wards can ask for a step-down bed for a patient on one of them. The request comes from the patient's own ward.
 - **Boundary:** legal status, bed security, gender, risk and discharge destination are not filled in by this change. Transport provider and departure time stay blank under the 17 September 2026 ruling.
+
+## D-653. A referral can be sent before a record number exists (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (question 18, as recommended), then 9:33 pm AWST (13:33 UTC), decision card "Approve the 'Not allocated yet' tick on New referral?", answer "Yes, build it". **Decided by:** Josh.
+- **Decision:** adding a new person inside New referral offers the same "Not allocated yet, add it later" tick as Add patient (D-441 item 5). The record and the referral read "UMRN to allocate" until a number is added. The form warns when someone on file has the same name and birth date.
+- **Why:** staff had to type a number to send the referral, and a saved number cannot be changed.
+- **Boundary:** the warning does not block. Two people with no number are never treated as the same person.
 
 ## D-657. Community teams can cancel their own referral, and see its result by date only (26 December 2026)
 

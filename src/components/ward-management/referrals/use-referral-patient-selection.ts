@@ -1,3 +1,4 @@
+import { UMRN_TO_ALLOCATE } from "@/components/ward-management/ward-patients";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { requestConfirm } from "@/components/wf";
 import { fieldsMatchEveryWord } from "../search/search-text";
@@ -88,12 +89,14 @@ export function useReferralPatientSelection({
     const matches = visible.filter((patient) =>
       fieldsMatchEveryWord(query, [patient.name, patient.umrn, patient.dob, patient.origin]),
     );
-    const shown = new Set(visible.map((patient) => patient.umrn));
+    const shown = new Set(
+      visible.map((patient) => (patient.umrn === UMRN_TO_ALLOCATE ? `${patient.name} ${patient.dob}` : patient.umrn)),
+    );
     const records = { movements, patients, referrals, dayZero, admissions, units };
     const more = patients
       .filter(
         (patient) =>
-          !shown.has(patient.umrn) &&
+          !shown.has(patient.umrn || `${patient.familyName}, ${patient.givenName} ${patient.dateOfBirth}`) &&
           fieldsMatchEveryWord(query, [`${patient.givenName} ${patient.familyName}`, patient.umrn]),
       )
       .map((patient) => ({ patient, name: `${patient.familyName}, ${patient.givenName}`, umrn: patient.umrn }));

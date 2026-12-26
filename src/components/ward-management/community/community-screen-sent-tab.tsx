@@ -39,7 +39,7 @@ const TONE_CLASS: Record<SentAnswerTone, string> = {
 };
 
 export function CommunityScreenSentTab({ view }: { view: CommunityScreenView }) {
-  const { activeTab, sentReferrals, team, units, now, identityOf } = view;
+  const { activeTab, sentReferrals, team, now, identityOf } = view;
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const baseId = useId();
   const [filter, setFilter] = useState<SentFilter>("all");

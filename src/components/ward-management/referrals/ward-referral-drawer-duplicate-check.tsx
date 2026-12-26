@@ -9,6 +9,7 @@ import {
   DUPLICATE_MATCH_LABEL,
   orderedDuplicateMatches,
   type PatientIdentityDraft,
+  UMRN_TO_ALLOCATE,
 } from "@/components/ward-management/ward-patients";
 import { patientKeyFor } from "./ward-referral-drawer-model";
 import styles from "./ward-referral-drawer-duplicate-check.module.css";
@@ -68,7 +69,7 @@ export function ReferralDuplicateCheck({
                         {patient.familyName}, {patient.givenName}
                       </strong>
                       <span className={styles.meta}>
-                        <span className={styles.mono}>{patient.umrn}</span> · born{" "}
+                        <span className={styles.mono}>{patient.umrn || UMRN_TO_ALLOCATE}</span> · born{" "}
                         <span className={styles.mono}>{patient.dateOfBirth}</span> · {DUPLICATE_MATCH_LABEL[kind]}
                       </span>
                     </span>

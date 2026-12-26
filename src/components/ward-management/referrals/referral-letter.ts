@@ -5,6 +5,7 @@
  * the clipboard. Synthetic prototype, not a medical device.
  */
 
+import { formatUmrn } from "@/components/ward-management/ward-patients";
 import { SYNTHETIC_COPY_LINE } from "@/components/ward-management/ward-clipboard";
 import { clockZoneLabel, type ClockZoneLabel } from "@/components/ward-management/ward-clock";
 import type { FollowableChartKind, ReferralChart } from "./referral-submission";
@@ -145,7 +146,7 @@ export function referralLetterText(
   const answered = (rows: readonly ReferralLetterRow[]) =>
     rows.filter((item) => !item.missing).map((item) => `${item.label}: ${item.value}`);
   // " · " separators, so the clipboard's UMRN strip leaves a clean line.
-  const person = [model.patient.name, `UMRN ${model.patient.umrn}`, model.patient.ageSex, model.patient.suburb]
+  const person = [model.patient.name, formatUmrn(model.patient.umrn), model.patient.ageSex, model.patient.suburb]
     .filter(Boolean)
     .join(" · ");
   const referrer = [model.referrer.name, model.referrer.role, model.referrer.phone].filter(Boolean).join(", ");
@@ -177,7 +178,7 @@ export function referralIsbarText(
   const charts = chartStatusText(input);
   return [
     SYNTHETIC_COPY_LINE,
-    `I: ${value(input.patientName)}, ${value(input.ageSex)}, UMRN ${value(input.umrn)}. Referral sent ${sent.sentAt} to ${to}.`,
+    `I: ${value(input.patientName)}, ${value(input.ageSex)}, ${formatUmrn(value(input.umrn))}. Referral sent ${sent.sentAt} to ${to}.`,
     `S: ${value(input.urgency)}. ${value(input.legalStatus)}.`,
     `B: ${value(input.history)}`,
     // Walk-through WT-40: the risk and clearance words keep their case ("ECG done", not "ecg done").
