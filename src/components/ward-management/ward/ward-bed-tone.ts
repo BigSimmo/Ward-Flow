@@ -1,4 +1,3 @@
-import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import type { WfTone } from "@/components/wf";
 import type { BedHold } from "@/components/ward-management/ward-bed-hold";
 import { deriveEddDriftBadge } from "@/components/ward-management/ward-discharge-dates";
@@ -185,23 +184,4 @@ export function bedGlyphTone(bed: BedItem): WfTone | null {
   if (bed.status === "incoming" && bed.bedHold?.state === "at-risk") return "warning";
   if (leaving || bed.status === "incoming") return "info";
   return bed.status === "leave" ? "neutral" : null;
-}
-
-/** The bed's plain state word on the ward's bed picture. `delivered`: a pulled person has arrived. */
-export function bedStateWord(bed: BedItem, delivered: boolean): string {
-  return bed.status === "ready"
-    ? bed.preparing === true
-      ? BED_STATE_LABELS.beingMadeReady
-      : "Ready"
-    : bed.status === "leave"
-      ? bed.statusText === "Absent without leave"
-        ? "Absent without leave"
-        : "On leave"
-      : bed.status === "incoming"
-        ? delivered
-          ? "Arrived at ward"
-          : "Pulled"
-        : bed.status === "closed"
-          ? "Closed"
-          : "Occupied";
 }

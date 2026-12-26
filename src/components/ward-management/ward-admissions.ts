@@ -1,6 +1,7 @@
 import type { TransferArrival } from "@/components/ward-management/ward-discharge-still-open";
 import type { BedMeetingAction } from "./bed-meeting/bed-meeting-actions";
 import type { CareJourney } from "./ward-care-journey";
+import type { DepartureCorrection } from "./ward-corrections";
 import type { DischargeDateTrail } from "./ward-discharge-date-trail";
 import type { DischargeChecks, FollowUpReply } from "./ward-discharge-checklist";
 import {
@@ -855,7 +856,7 @@ export type Admission = {
   /** R2-3-6: how a move to another ward was settled. Absent while no arrival is recorded. See `ward-discharge-still-open`. */
   transferArrival?: TransferArrival;
   /** R2-14-7: departures recorded in error and put back, kept and marked Corrected. */
-  departureCorrections?: import("./ward-corrections").DepartureCorrection[];
+  departureCorrections?: DepartureCorrection[];
   /**
    * WHETHER ANYBODY ARRANGED FOLLOW-UP, AND WHETHER ANYBODY SAID.
    *

@@ -63,7 +63,7 @@ export function weekChange(value: string, last: string | undefined, unit?: strin
  * N-40: while this week is still running, last week's figure stands alone as a full week. Part of a
  * week is never compared with seven days, so there is no direction and no change word.
  */
-export function fullLastWeek(last: string | undefined, unit?: string): WeekChange {
+function fullLastWeek(last: string | undefined, unit?: string): WeekChange {
   if (last === undefined) return { direction: "none", words: "No earlier week" };
   const amount = asNumber(last);
   const suffix = unit === "days" && amount !== null ? ` ${amount === 1 ? "day" : "days"}` : "";

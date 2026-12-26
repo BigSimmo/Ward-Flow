@@ -19,7 +19,7 @@ export type CrewJourney = { id: string } & Partial<Pick<Movement, "transport" | 
 type Job = NonNullable<Movement["transport"]>;
 
 /** How long before its ETA a journey not yet under way is taken as busy. A screen setting, not a clinical value. */
-export const CREW_BUSY_BEFORE_ETA_MINUTES = 30;
+const CREW_BUSY_BEFORE_ETA_MINUTES = 30;
 
 /** The dispatch a job names, written one way; undefined when no usable CAD number is recorded. */
 function crewKey(job: Pick<Job, "provider" | "cadNumber">): string | undefined {

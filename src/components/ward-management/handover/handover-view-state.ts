@@ -12,7 +12,7 @@ import type { HandoverChip, HandoverGrouping, HandoverPill, HandoverSort } from 
  * What the Handover page shows, kept in the address as fixed ids (card 30, 26 Dec 2026): Back and a
  * reload keep the tab, and the grouping, order and highlights stay on for the shift.
  */
-export type HandoverTab = "pts" | "beds" | "hist";
+type HandoverTab = "pts" | "beds" | "hist";
 const TABS: readonly HandoverTab[] = ["pts", "beds", "hist"];
 const PILLS: readonly HandoverPill[] = ["act", "urg", "due", "bed", "mov", "new"];
 const CHIPS: readonly HandoverChip[] = ["spec", "form", "dec", "day", "mine", "esc"];

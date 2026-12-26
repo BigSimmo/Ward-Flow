@@ -1,7 +1,7 @@
 import { HIGH_ACUITY_STAFFING_REFUSAL, OVERRIDE_REASON_REQUIRED } from "./ward-flow-reducer";
 
 /** Said when a pull is refused because the ward has nobody left to watch this patient. */
-export const OBSERVATION_STAFF_REFUSAL = "has not enough observation staff left";
+const OBSERVATION_STAFF_REFUSAL = "has not enough observation staff left";
 
 /**
  * PJ-02: what a refused pull of a ward's transfer needs before it can be sent again: a recorded

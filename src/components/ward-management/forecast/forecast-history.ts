@@ -23,7 +23,7 @@ const KIND_IDS: readonly BedKindId[] = ["locked_adult", "open_adult", "older_adu
 
 /** One bed type's gap when the entry was taken, and its likely gap for the next day. */
 export type KindReading = { now: number; likely: number };
-export type KindReadings = Record<BedKindId, KindReading>;
+type KindReadings = Record<BedKindId, KindReading>;
 
 export type ForecastHistoryEntry = {
   day: number;
@@ -113,8 +113,8 @@ export type TrackRecordDay = {
  * the four types together. "high" or "low" needs more than half of the scored days and at least
  * `LEAN_MIN_DAYS` of them; anything else is no clear lean, or too few days to say.
  */
-export type ForecastLean = { kind: "high" | "low" | "none" | "too-few-days"; high: number; low: number };
-export const LEAN_MIN_DAYS = 3;
+type ForecastLean = { kind: "high" | "low" | "none" | "too-few-days"; high: number; low: number };
+const LEAN_MIN_DAYS = 3;
 
 export type TrackRecord = {
   days: TrackRecordDay[];

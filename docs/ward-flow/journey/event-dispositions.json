@@ -5156,7 +5156,7 @@
         {
           "path": "src/components/ward-management/ward-outage-catch-up.ts",
           "line": 78,
-          "sha256": "d3ed723188b2261aced7e0fccd0ea614276641a847674be6ac36eada753cd349"
+          "sha256": "a574115ace3c0cc5ab55a159fc45021bc4af8414816939cc466de9be32223564"
         },
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -5510,8 +5510,8 @@
         },
         {
           "path": "src/components/ward-management/ward-access-scope.ts",
-          "line": 230,
-          "sha256": "a6addb3ab84f68acffd84c1d9bac474a49d199aefbad15c8871c0162d784b7fa"
+          "line": 221,
+          "sha256": "ee7efde6a2439d88b6dd5b5f5fd82bcabc3724892007c393bd413fc51b5f2fa9"
         }
       ],
       "tests": ["tests/ward-new-records-18-dec.dom.test.tsx", "tests/ward-event-permissions.test.ts"]
@@ -5660,7 +5660,7 @@
         {
           "path": "src/components/ward-management/ward-outage-catch-up.ts",
           "line": 104,
-          "sha256": "d3ed723188b2261aced7e0fccd0ea614276641a847674be6ac36eada753cd349"
+          "sha256": "a574115ace3c0cc5ab55a159fc45021bc4af8414816939cc466de9be32223564"
         },
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",

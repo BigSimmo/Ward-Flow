@@ -1016,7 +1016,7 @@
         {
           "path": "src/components/ward-management/capacity/step-down-board.tsx",
           "line": 48,
-          "sha256": "68451a0a206b22efc74aac2a3da47140a2389ba661b2c6d306423a0c7a55c082"
+          "sha256": "791cbfaef0cf18c2df6103fa9c4bfc57d43162804a95fea5cdda4d88b3287b21"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",

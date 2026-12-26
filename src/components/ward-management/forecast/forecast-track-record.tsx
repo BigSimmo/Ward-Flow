@@ -74,7 +74,7 @@ export function dischargeDatesHeldByWard(units: readonly Unit[], admissions: Adm
 }
 
 /** R2-42-03: what counts as kept, how many of the counted dates moved, and any that cannot be judged. */
-export function dischargeDateMovesText(units: readonly Unit[], admissions: Admission[], now: Instant): string {
+function dischargeDateMovesText(units: readonly Unit[], admissions: Admission[], now: Instant): string {
   let late = 0;
   let before = 0;
   let unknown = 0;

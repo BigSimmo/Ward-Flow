@@ -76,7 +76,7 @@ const unitName = (units: readonly Unit[], id: string) => units.find((unit) => un
 const declineReasonText = (reason: string | undefined) =>
   reason ? (DECLINE_REASON_LABELS[reason as keyof typeof DECLINE_REASON_LABELS] ?? reason) : DECLINE_REASON_NOT_SHARED;
 /** "no free bed 2, reason not shared 1", or the one reason alone when every decline gave it. */
-export const declineReasonsText = (reasons: readonly DeclineReasonCount[]): string =>
+const declineReasonsText = (reasons: readonly DeclineReasonCount[]): string =>
   reasons
     .map(({ reason, count }) => `${declineReasonText(reason).toLowerCase()}${reasons.length > 1 ? ` ${count}` : ""}`)
     .join(", ");

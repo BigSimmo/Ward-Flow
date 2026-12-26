@@ -7,7 +7,7 @@ import { edById, siteByCode, unitById } from "./ward-sites";
  * D-76 (21 Oct 2026): a journey from an accepted community referral starts at the referring
  * community team, named without an address. Every other journey starts at an emergency department.
  */
-export function communityOriginLabel(origin: Movement["originCommunity"]): string {
+function communityOriginLabel(origin: Movement["originCommunity"]): string {
   return origin?.teamName ? `${origin.teamName} (community)` : "A community team";
 }
 

@@ -133,10 +133,9 @@ export type OfficerJobDetailContext = {
 };
 
 /** R-MOVE-3: said in place of the main control once a diversion is recorded. */
-export const DIVERTED_END_LINE = "Nothing more for you on this job. The coordinator or ward releases the bed.";
+const DIVERTED_END_LINE = "Nothing more for you on this job. The coordinator or ward releases the bed.";
 /** FE-02: the same, while the new destination is still to be recorded. */
-export const DIVERTED_DESTINATION_LINE =
-  "Add the new destination when you know it. The coordinator or ward releases the bed.";
+const DIVERTED_DESTINATION_LINE = "Add the new destination when you know it. The coordinator or ward releases the bed.";
 /** FE-02: who to ring about the bed, from On call. The day matters: an office line is not known to answer (D-762). */
 function bedDeskLine(now: Instant, dayZero: Date | undefined): string {
   const desk = directoryEntryById("sw-bfc");

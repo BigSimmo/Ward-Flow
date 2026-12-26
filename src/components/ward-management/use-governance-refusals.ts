@@ -17,7 +17,7 @@ const FIRST_READ_PAGES = 5;
 const FIRST_READ_MS = 24 * 60 * 60_000;
 
 /** The refusals in one page of the server's audit rows, each named by its own row. */
-export function refusalsInAudit(events: readonly SharedActivityAuditEvent[]): RefusedLine[] {
+function refusalsInAudit(events: readonly SharedActivityAuditEvent[]): RefusedLine[] {
   return events.flatMap((event) => {
     const line = (event as { changes?: { refusal?: RefusedLine } | null }).changes?.refusal;
     return line?.details?.kind === "history-line" ? [{ ...line, id: `refused-${event.sequence}` }] : [];

@@ -13,7 +13,7 @@ import {
   type DowntimePackPrintRecord,
 } from "@/components/ward-management/ward-downtime-pack-prints";
 
-export { bedsConfirmedSinceOutage, latestOutage, type OutageWindowRecord } from "./ward-outage-records";
+export { latestOutage, type OutageWindowRecord } from "./ward-outage-records";
 
 /**
  * CATCH-UP AFTER AN OUTAGE (Batch 4 item 25, Josh's approved plan, 10 Nov 2026,
@@ -118,7 +118,7 @@ export function reduceOutageEntries<
 }
 
 /** This ward's answers given since the outage ended. An unanswered item is absent: nothing is assumed. */
-export function outageEntriesSince(
+function outageEntriesSince(
   unitId: string,
   outage: OutageWindowRecord,
   entries: readonly OutageEntryRecord[] | undefined,

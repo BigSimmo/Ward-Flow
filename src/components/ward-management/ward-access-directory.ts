@@ -1,7 +1,7 @@
 import type { SharedAccessRequest, SharedMembership } from "./ward-shared-access-types";
 
 /** REG-286: an account the workspace knows, with the last role it held. An id only, never a name. */
-export type SharedKnownAccount = { actorId: string; role: string; scope: unknown };
+type SharedKnownAccount = { actorId: string; role: string; scope: unknown };
 export type SharedAccessDirectory = {
   memberships: SharedMembership[];
   requests: SharedAccessRequest[];

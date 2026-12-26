@@ -125,10 +125,10 @@ const readAccess = (api: SharedAccessApi) => api.listAccess();
 const readCovers = (api: SharedAccessApi) => api.listCovers();
 const readRecordViews = (api: SharedAccessApi) => api.listRecordViews();
 
-export type KnownAccount = { readonly id: string; readonly label: string; readonly access: WardAccess | null };
+type KnownAccount = { readonly id: string; readonly label: string; readonly access: WardAccess | null };
 
 /** Everyone who can be picked for a role: never yourself, and never an id nobody has signed in with. */
-export function knownAccounts(list: SharedAccessDirectory | null, self: string | null): KnownAccount[] {
+function knownAccounts(list: SharedAccessDirectory | null, self: string | null): KnownAccount[] {
   const found = new Map<string, KnownAccount>();
   for (const row of [...(list?.memberships ?? []), ...(list?.requests ?? []), ...(list?.accounts ?? [])])
     if (row.actorId !== self && !found.has(row.actorId))

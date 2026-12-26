@@ -1118,7 +1118,7 @@ Source-contract SHA256: cc28ae5704c8e8ec5c6af257190e999ccf941e535116c5708648a8c9
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:1898; SHA256 4f9c95b0aad5bb9507974161ee87425b820e0cc5d3ffdce33f0266fb61aefdc7
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:367; SHA256 cf22dbdeeaa80714bf7049a26b902fe3bc5442ff0a5dea892698fe4752a5e210
   Reviewed source: src/components/ward-management/loop-checks/movement-loop-checks.tsx:407; SHA256 261829cbfa8b454b0d07423791d2747c64413a5ecbc963fbd218e57a943a1d34
-  Reviewed source: src/components/ward-management/ward-access-scope.ts:230; SHA256 a6addb3ab84f68acffd84c1d9bac474a49d199aefbad15c8871c0162d784b7fa
+  Reviewed source: src/components/ward-management/ward-access-scope.ts:221; SHA256 ee7efde6a2439d88b6dd5b5f5fd82bcabc3724892007c393bd413fc51b5f2fa9
 - RECORD_REFERRED_BY — modelled; event roles: ed, coordinator
   Reviewed command model (item 116, D-490, 19 Dec 2026): marks who referred an ED arrival, picked beside "Brought by"; a fixed choice from REFERRED_BY_KINDS, no typed text.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:370
@@ -2112,7 +2112,7 @@ Source-contract SHA256: cc28ae5704c8e8ec5c6af257190e999ccf941e535116c5708648a8c9
   tests: tests/ward-outage-catch-up-screens.dom.test.tsx
   Reviewed source: src/components/ward-management/ward-flow-pilot-control-events.ts:66; SHA256 286595107873551ac5bde8bd5a8b2d6dddecc98045e7afa33770cf4f55ba3361
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:2320; SHA256 4f9c95b0aad5bb9507974161ee87425b820e0cc5d3ffdce33f0266fb61aefdc7
-  Reviewed source: src/components/ward-management/ward-outage-catch-up.ts:78; SHA256 d3ed723188b2261aced7e0fccd0ea614276641a847674be6ac36eada753cd349
+  Reviewed source: src/components/ward-management/ward-outage-catch-up.ts:78; SHA256 a574115ace3c0cc5ab55a159fc45021bc4af8414816939cc466de9be32223564
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:638; SHA256 cf22dbdeeaa80714bf7049a26b902fe3bc5442ff0a5dea892698fe4752a5e210
 - RECORD_OUTAGE_ENTRIES — modelled; event roles: ward
   Source-reviewed command model (Card 19, R2-50-02): a ward answers Entered or None for each kind of paper change after an outage; nothing is guessed.
@@ -2133,7 +2133,7 @@ Source-contract SHA256: cc28ae5704c8e8ec5c6af257190e999ccf941e535116c5708648a8c9
   tests: tests/ward-outage-catch-up-screens.dom.test.tsx
   Reviewed source: src/components/ward-management/ward-flow-pilot-control-events.ts:68; SHA256 286595107873551ac5bde8bd5a8b2d6dddecc98045e7afa33770cf4f55ba3361
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:2326; SHA256 4f9c95b0aad5bb9507974161ee87425b820e0cc5d3ffdce33f0266fb61aefdc7
-  Reviewed source: src/components/ward-management/ward-outage-catch-up.ts:104; SHA256 d3ed723188b2261aced7e0fccd0ea614276641a847674be6ac36eada753cd349
+  Reviewed source: src/components/ward-management/ward-outage-catch-up.ts:104; SHA256 a574115ace3c0cc5ab55a159fc45021bc4af8414816939cc466de9be32223564
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:645; SHA256 cf22dbdeeaa80714bf7049a26b902fe3bc5442ff0a5dea892698fe4752a5e210
 - HAND_OVER_ITEM — modelled; event roles: coordinator, ward, ed, community
   Reviewed command model: a pending hand-over of one open item, owner unchanged.
