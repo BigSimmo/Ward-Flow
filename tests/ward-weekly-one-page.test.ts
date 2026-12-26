@@ -51,6 +51,20 @@ describe("item 48: one-page weekly print", () => {
     });
     expect(weekChange("2", "1", "days")).toEqual({ direction: "up", words: "Up 1 day", from: "from 1 day last week" });
   });
+  it("N-40: shows last week as a full week, with no change words, until this week ends", () => {
+    const last = { edWaits: 0, outOfAreaDays: 1, delayedDays: 2, occupancy: "64%", declined: 9 };
+    const running = onePageFigures({ ...base, delayedUnknown: true, unfinished: true, last });
+    expect(running.map((f) => f.change)).toEqual([
+      { direction: "none", words: "Last full week 0" },
+      { direction: "none", words: "Last full week 1 day" },
+      { direction: "none", words: "Last full week 2 days" },
+      { direction: "none", words: "Last full week 64%" },
+      { direction: "none", words: "Last full week 9" },
+    ]);
+    expect(JSON.stringify(running)).not.toMatch(/\b(up|down|no change)\b/i);
+    expect(onePageFigures({ ...base, unfinished: true })[0]!.change.words).toBe("No earlier week");
+    expect(onePageFigures({ ...base, unfinished: false, last })[0]!.change.words).toBe("Up 3");
+  });
   it("says the declined split in its sentence, once", () => {
     const declined = onePageFigures({ ...base, declined: 22, declinedSplit: { placement: 7, referral: 15 } })[4]!;
     expect(declined.sentence).toBe("7 placement and 15 referral requests that wards declined.");

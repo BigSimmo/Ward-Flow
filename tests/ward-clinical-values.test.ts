@@ -419,6 +419,11 @@ const NOT_CLINICAL: ReadonlyArray<{ file: string; name: string; why: string }> =
     name: "DEFAULT_BROADCAST_EXTENSION_MINUTES",
     why: "broadcast extension step",
   },
+  {
+    file: "forecast/forecast-history.ts",
+    name: "LEAN_MIN_DAYS",
+    why: "how many scored days before Statistics says the bed forecast usually runs high or low; display only (R2-42-02)",
+  },
   { file: "delays/delays-board-model.ts", name: "CHART_BIN_MINUTES", why: "chart bin width" },
   { file: "discharges/discharge-chart-days.ts", name: "CHART_DAYS_AHEAD", why: "chart window" },
   { file: "legal-forms/legal-forms-screen.tsx", name: "CHART_WINDOW_MINUTES", why: "chart window" },

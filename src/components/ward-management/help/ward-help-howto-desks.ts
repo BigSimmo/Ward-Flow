@@ -437,7 +437,7 @@ export const DESK_JOBS: readonly HowTo[] = [
       {
         target: { sel: '[aria-labelledby="rd-time"]' },
         title: "Where the time goes",
-        body: "The typical time for each step, with the longest step named.",
+        body: "The typical time for each step. The longest is named once at least 4 of the 5 steps have times.",
       },
       {
         target: { sel: '[aria-labelledby="rd-support"]' },

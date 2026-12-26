@@ -493,6 +493,7 @@ function WardDetailView({ model, slots }: { model: WardDetailModel; slots: WardS
   const outcomes = statistics.dischargeDateOutcomes;
   const [metShown = 0, missedShown = 0] = parts([outcomes.met, outcomes.missed]);
   const movedShown = small(outcomes.moved);
+  const notJudged = outcomes.moveTimeUnknown ? `${outcomes.moveTimeUnknown} not judged` : null;
 
   return (
     <StatisticsPage
@@ -648,13 +649,14 @@ function WardDetailView({ model, slots }: { model: WardDetailModel; slots: WardS
                     <div data-testid="ward-stat-discharge-outcomes">
                       <SrOnly>
                         {exact(outcomes.consideredCount) === 0 ? (
-                          <>No resolved discharge dates.</>
+                          <>No discharge outcome can be judged yet.</>
                         ) : (
                           <>
                             Of {small(outcomes.consideredCount)} whose date can be judged, written down and the person
                             has since left, {said(metShown)} met and {said(missedShown)} missed.
                           </>
                         )}{" "}
+                        {notJudged ? <>{notJudged}, as when the date moved is not recorded. </> : null}
                         {exact(outcomes.moved) === 0 ? (
                           <>No admission on this ward has had its discharge date revised.</>
                         ) : (
@@ -670,9 +672,10 @@ function WardDetailView({ model, slots }: { model: WardDetailModel; slots: WardS
                           <span className={styles.tileLabel}>Dates met</span>
                           <span className={styles.tileValue}>
                             {exact(outcomes.consideredCount) === 0
-                              ? "none yet"
+                              ? "none judged"
                               : `${metShown} of ${small(outcomes.consideredCount)}`}
                           </span>
+                          {notJudged ? <span className={styles.tileLabel}>{notJudged}</span> : null}
                         </div>
                         <div className={styles.tile}>
                           <span className={styles.tileLabel}>Revised</span>

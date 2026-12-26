@@ -16,6 +16,7 @@ import { medianOf } from "@/components/ward-management/ward-statistics";
 import { occupiedBeds } from "@/components/ward-management/statistics/statistics-occupancy";
 import { edInpatientWaitEnd, isEdOriginJourney, isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { edWaitStart } from "@/components/ward-management/ward-shared-figures";
+import { endedBedSearches, type EndedBedSearches } from "./ended-bed-searches";
 import { reasonLabel } from "./patient-chronology";
 import { waitlistStands } from "@/components/ward-management/ward-waitlist";
 
@@ -118,6 +119,8 @@ export type WeeklyReport = {
     onWaitListsNow: number;
     acceptedToBed: { medianMinutes: number | null; arrived: number };
   };
+  /** R2-39-05: bed searches that ended in the week without a bed, by grouped reason. */
+  endedSearches: EndedBedSearches;
   occupancy: {
     beds: number;
     occupiedBedDays: number;
@@ -380,6 +383,7 @@ export function weeklyOperationsReport(input: WeeklyReportInput, week: ReportWee
       onWaitListsNow,
       acceptedToBed: { medianMinutes: medianOf(toBedMinutes), arrived: toBedMinutes.length },
     },
+    endedSearches: endedBedSearches(movements, admissions, week, (subject) => resolve(subject).patient?.id),
     occupancy: {
       beds,
       occupiedBedDays: days(occupiedMinutes),

@@ -41,6 +41,7 @@ import {
   historyEntry,
   parseForecastHistory,
   recordForecastHistory,
+  withKindReadings,
 } from "./forecast-history";
 import { blockerGroups, forecastLevers, notYetCounted } from "./forecast-levers";
 import {
@@ -358,7 +359,10 @@ export function useForecastHistory(model: ForecastModel, now: Instant) {
   );
   const stored = useSyncExternalStore(subscribeHistory, () => (localAllowed ? readLocal(key) : null), serverLook);
   const history = useMemo(() => parseForecastHistory(stored), [stored]);
-  const entry = useMemo(() => historyEntry(now, model.tomorrow.total.now, model.tomorrow.total), [now, model.tomorrow]);
+  const entry = useMemo(
+    () => historyEntry(now, model.tomorrow.total.now, model.tomorrow.total, model.tomorrow.kinds),
+    [now, model.tomorrow],
+  );
   const shared = useSharedForecastHistory(worldGeneration);
   const sharedHistory = shared.state.status === "shared" ? shared.state.snapshots : null;
   const { send } = shared;
@@ -377,9 +381,20 @@ export function useForecastHistory(model: ForecastModel, now: Instant) {
       if (held?.identity === identity && (held.pending || (!force && Date.now() - held.at < 120_000))) return;
       const started = { identity, at: Date.now(), pending: true };
       snapshotAttempt.current = started;
-      void send({ snapshot: entry }).then((accepted) => {
+      // The server keeps totals only, so the bed type readings stay in this browser.
+      const { kinds, ...snapshot } = entry;
+      void send({ snapshot }).then((accepted) => {
         started.pending = false;
         if (accepted && snapshotAttempt.current === started) sentDay.current = identity;
+        // Keep this browser's copy the very reading that was sent, so its bed types can be matched.
+        if (!accepted || !kinds || !localAllowed) return;
+        const others = parseForecastHistory(readLocal(key)).filter((existing) => existing.day !== entry.day);
+        try {
+          window.localStorage.setItem(key, JSON.stringify(recordForecastHistory(others, entry)));
+        } catch {
+          return;
+        }
+        window.dispatchEvent(new Event(HISTORY_EVENT));
       });
     };
     const online = () => attempt(true);
@@ -396,7 +411,7 @@ export function useForecastHistory(model: ForecastModel, now: Instant) {
       window.removeEventListener("online", online);
       document.removeEventListener("visibilitychange", shown);
     };
-  }, [sharedHasToday, send, entry, key]);
+  }, [sharedHasToday, send, entry, key, localAllowed]);
   useEffect(() => {
     // Older servers without workspace identity may show shared data, but cannot reuse a durable fallback.
     if (!localAllowed) return;
@@ -411,7 +426,10 @@ export function useForecastHistory(model: ForecastModel, now: Instant) {
     }
     window.dispatchEvent(new Event(HISTORY_EVENT));
   }, [key, entry, localAllowed]);
-  const shown = sharedHistory ?? history;
+  const shown = useMemo(
+    () => (sharedHistory ? withKindReadings(sharedHistory, history) : history),
+    [sharedHistory, history],
+  );
   const stale = shared.state.status === "shared" && shared.state.stale === true;
   return useMemo(() => ({ history: shown, record: forecastTrackRecord(shown), stale }), [shown, stale]);
 }

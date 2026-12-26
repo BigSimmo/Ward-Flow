@@ -75,6 +75,8 @@ export type WeeklyBodyProps = {
   overrides: Decisions;
   /** D-331: operational desks only. `typicalToBed` is the median acceptance-to-arrival time, "—" when none. */
   referralPressure?: { waited: number; onListsNow: number; typicalToBed: string; arrived: number };
+  /** R2-39-05: bed searches that ended without a bed. Operational desks only. */
+  endedSearches?: { total: number; byReason: { reason: string; count: number }[] };
   waitingHref: string;
   /** The phone's week switch (the desktop picker is on the band). */
   week: { value: string; onChange: (value: string) => void };
@@ -383,9 +385,11 @@ export function WeeklyBody(props: WeeklyBodyProps) {
                 <span>
                   Longest step: <b>{longestStep.label.toLowerCase()}</b> ·
                 </span>
-              ) : null}
+              ) : (
+                <span data-testid="ward-pilot-longest-note">{pilot.longestStepNote} ·</span>
+              )}
               <span>
-                {longestStep ? "steps finished in the week" : "Steps finished in the week"}
+                steps finished in the week
                 {pilot.replayedSampleJourneys ? " ·" : null}
               </span>
               {pilot.replayedSampleJourneys ? <span>includes example journeys replayed through the app</span> : null}
@@ -564,6 +568,30 @@ export function WeeklyBody(props: WeeklyBodyProps) {
               </span>
             </li>
           </ul>
+        </StatCardR>
+      ) : null}
+
+      {props.endedSearches ? (
+        <StatCardR
+          id="rd-ended-searches"
+          title="Bed searches ended without a bed"
+          meta={`${props.endedSearches.total} in the week`}
+          foot={<Foot>Leaves out undone pulls and anyone who later reached a bed</Foot>}
+        >
+          {props.endedSearches.total === 0 ? (
+            <p className={s.empty} data-testid="ward-weekly-ended-searches">
+              No bed search ended without a bed in this week.
+            </p>
+          ) : (
+            <ul className={s.support} data-testid="ward-weekly-ended-searches">
+              {props.endedSearches.byReason.map((row) => (
+                <li key={row.reason}>
+                  <span>{row.reason}</span>
+                  <span>{row.count}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </StatCardR>
       ) : null}
 

@@ -65,9 +65,14 @@ const OUT_OF_AREA_META = OUT_OF_AREA_BANDS.map((band) => TRAVEL_BAND_LABELS[band
 const WEEK_OFFSETS = [-1, 0, 1, 2, 3, 4, 5, 6, 7] as const;
 /** A hero label with its people count ("out of area, 3 people"); a held-back count is left out. */
 /** A figure's sub line: its people count ("3 people"); nothing when the count is not a number. */
-function withLast(sub: ReactNode, last: number | string | undefined): ReactNode {
+function withLast(sub: ReactNode, last: number | string | undefined, unfinished: boolean): ReactNode {
   if (last === undefined) return sub;
-  const line = <span data-testid="ward-weekly-last-week">Last week {last}</span>;
+  // N-40: beside a week still running, last week's figure says it is a full week.
+  const line = (
+    <span data-testid="ward-weekly-last-week">
+      {unfinished ? "Last full week" : "Last week"} {last}
+    </span>
+  );
   return sub ? (
     <>
       {sub}
@@ -151,6 +156,8 @@ type WeeklyViewReport = {
   occupancy: WeeklyReport["occupancy"];
   /** Operational desks only: the executive foundation carries no referral figures. */
   referralPressure?: WeeklyReport["referralPressure"];
+  /** R2-39-05: operational desks only, as referral pressure is. */
+  endedSearches?: WeeklyReport["endedSearches"];
 };
 type LastWeek = ReturnType<typeof headlineFigures>;
 
@@ -461,6 +468,7 @@ function WeeklyReportView({
   const printing = usePrinting();
   const figures = usePilotFigures(pilot);
   usePageSettingsConfiguration(configuration);
+  const unfinished = week.countedEnd < week.end;
   const rows = report.edWaits.rows;
   // The phone names each ED by its short name (stats-14); the desktop keeps the full name.
   const edLabel = (movement: NonNullable<typeof rows>[number]["movement"]) => {
@@ -527,6 +535,19 @@ function WeeklyReportView({
             id: "wait-list",
             label: "Put on a wait list",
             value: `${pressure.waitedForBed} ${pressure.waitedForBed === 1 ? "person" : "people"}`,
+          },
+        ]
+      : []),
+    // R2-39-05: the count and its reasons on one line, so the parts add up on paper too.
+    ...(report.endedSearches
+      ? [
+          {
+            id: "ended-searches",
+            label: "Bed searches ended without a bed",
+            value: [
+              String(report.endedSearches.total),
+              ...report.endedSearches.byReason.map((row) => `${row.reason} ${row.count}`),
+            ].join(" · "),
           },
         ]
       : []),
@@ -603,6 +624,7 @@ function WeeklyReportView({
           eyebrow={`Weekly summary${placeLabel ? ` · ${placeLabel}` : ""}`}
           week={weekLabel(week, dayZero)}
           figures={onePageFigures({
+            unfinished,
             hoursText,
             edWaits: report.edWaits.count,
             outOfAreaDays: report.outOfArea.bedDays,
@@ -687,20 +709,20 @@ function WeeklyReportView({
                       value: report.edWaits.count,
                       label: <ShortLabel short={`${hoursText}+ waits`} full={`New ED waits ${hoursText}+`} />,
                       tone: report.edWaits.count === 0 ? undefined : "danger",
-                      sub: withLast(undefined, lastWeek?.edWaits),
+                      sub: withLast(undefined, lastWeek?.edWaits, unfinished),
                     },
                     // Phone review F-26 and F-33: each figure names its unit and what it averages.
                     {
                       id: "out-of-area",
                       value: report.outOfArea.bedDays,
                       label: <ShortLabel short="Out-of-area days" full="Out of area bed days" />,
-                      sub: withLast(undefined, lastWeek?.outOfAreaDays),
+                      sub: withLast(undefined, lastWeek?.outOfAreaDays, unfinished),
                     },
                     {
                       id: "occupancy",
                       value: occupancyText,
                       label: "Occupied bed time",
-                      sub: withLast(undefined, lastWeek?.occupancy),
+                      sub: withLast(undefined, lastWeek?.occupancy, unfinished),
                     },
                   ]}
                 />
@@ -717,14 +739,14 @@ function WeeklyReportView({
                     value: <span data-testid="ward-weekly-ed-count">{report.edWaits.count}</span>,
                     label: `new ED waits over ${hoursText}`,
                     tone: report.edWaits.count === 0 ? undefined : "danger",
-                    sub: withLast(undefined, lastWeek?.edWaits),
+                    sub: withLast(undefined, lastWeek?.edWaits, unfinished),
                   },
                   {
                     id: "out-of-area",
                     value: <span data-testid="ward-weekly-ooa-days">{report.outOfArea.bedDays}</span>,
                     unit: <>&thinsp;days</>,
                     label: "out of area",
-                    sub: withLast(peopleSub(report.outOfArea.people), lastWeek?.outOfAreaDays),
+                    sub: withLast(peopleSub(report.outOfArea.people), lastWeek?.outOfAreaDays, unfinished),
                   },
                   // "not enough history" is said in the label, never set as a big figure.
                   delayedUnknown
@@ -732,14 +754,14 @@ function WeeklyReportView({
                         id: "delayed",
                         value: <span data-testid="ward-weekly-delayed-days">—</span>,
                         label: "delayed discharge",
-                        sub: withLast("not enough history yet", lastWeek?.delayedDays),
+                        sub: withLast("not enough history yet", lastWeek?.delayedDays, unfinished),
                       }
                     : {
                         id: "delayed",
                         value: <span data-testid="ward-weekly-delayed-days">{report.delayedDischarge.bedDays}</span>,
                         unit: <>&thinsp;days</>,
                         label: "delayed discharge",
-                        sub: withLast(peopleSub(report.delayedDischarge.people), lastWeek?.delayedDays),
+                        sub: withLast(peopleSub(report.delayedDischarge.people), lastWeek?.delayedDays, unfinished),
                       },
                   {
                     id: "occupancy",
@@ -748,6 +770,7 @@ function WeeklyReportView({
                     sub: withLast(
                       `${report.occupancy.now.inUse} of ${report.occupancy.now.beds} in use now`,
                       lastWeek?.occupancy,
+                      unfinished,
                     ),
                   },
                 ]}
@@ -803,6 +826,7 @@ function WeeklyReportView({
                 arrived: report.referralPressure.acceptedToBed.arrived,
               }
             }
+            endedSearches={report.endedSearches}
             declines={report.declines}
             overrides={report.overrides}
             waitingHref={WAITING_HREF}
