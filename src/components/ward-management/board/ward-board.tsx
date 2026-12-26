@@ -727,7 +727,7 @@ export function WardBoard({
     const aIdx = tileIndexMap.get(a) ?? 0;
     const bIdx = tileIndexMap.get(b) ?? 0;
     if (bedOrder === "recorded") {
-      // Tiles that carry a bed number (the Ward page's Grid) follow it; the rest keep the record's order.
+      // Tiles that carry a bed number (the Grid on the Ward page) follow it; the rest keep recorded order.
       const aBed = gridBeds?.get(a.key)?.bedNumber ?? Number.POSITIVE_INFINITY;
       const bBed = gridBeds?.get(b.key)?.bedNumber ?? Number.POSITIVE_INFINITY;
       return aBed === bBed ? aIdx - bIdx : aBed - bBed;

@@ -19,7 +19,7 @@ import {
   gateMark,
   wardFacingGateDetail,
 } from "@/components/ward-management/ward-eligibility";
-import { bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
+import { BED_STATE_LABELS, bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
 import { awaitingWardAnswer } from "@/components/ward-management/ward-waitlist";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
@@ -1127,7 +1127,13 @@ export function WardAnswerView({ unitId, initialMovementId, onAcceptAndPull }: W
                                   </div>
                                   <div>
                                     <dt>Bed</dt>
-                                    <dd>{states.ready > 0 ? "Ready now" : "Not ready yet"}</dd>
+                                    <dd>
+                                      {states.ready > 0
+                                        ? "Ready now"
+                                        : states.beingMadeReady > 0
+                                          ? BED_STATE_LABELS.beingMadeReady
+                                          : "Not ready yet"}
+                                    </dd>
                                   </div>
                                 </dl>
                                 <div className={styles.phoneSheetField}>
