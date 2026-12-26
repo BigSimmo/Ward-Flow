@@ -2,7 +2,6 @@ import { bedIsOccupied, type Admission } from "./ward-admissions";
 import { finiteInstant, type AuditDecision } from "./ward-audit";
 import type { CorrectDepartureEvent } from "./ward-corrections";
 import { adjustSexMix, mixSexOf } from "./ward-eligibility";
-import { sameLinkedPatient } from "./ward-flow-bed-events";
 import type { reject as Reject, WardFlowState } from "./ward-flow-reducer";
 import { replaceAdmission, replaceUnit } from "./ward-flow-state-records";
 import type { BedRelease, Unit } from "./ward-model";
@@ -20,7 +19,12 @@ export function reduceDepartureCorrection(
   state: WardFlowState,
   event: CorrectDepartureEvent,
   decision: AuditDecision,
-  helpers: { reject: typeof Reject; bedTakenRefusal: (unit: Unit, admission: Admission) => string | null },
+  helpers: {
+    reject: typeof Reject;
+    bedTakenRefusal: (unit: Unit, admission: Admission) => string | null;
+    /** Passed in, so this file neither reads the patient link nor loads the bed events slice early. */
+    sameLinkedPatient: (a: Admission, b: Admission) => boolean;
+  },
 ): WardFlowState {
   const refuse = (reason: string) => helpers.reject(state, event, reason);
   if (finiteInstant(event.now) === null) return refuse("The correction needs a finite time");
@@ -36,7 +40,7 @@ export function reduceDepartureCorrection(
   if (!unit) return refuse(`no unit found for id ${admission.unitId}`);
   if (
     state.admissions.some(
-      (other) => other.id !== admission.id && sameLinkedPatient(other, admission) && bedIsOccupied(other),
+      (other) => other.id !== admission.id && helpers.sameLinkedPatient(other, admission) && bedIsOccupied(other),
     )
   )
     return refuse("This person is now in another bed or has one pulled, so this cannot be corrected here");

@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { gapRangeWord } from "@/components/ward-management/capacity/capacity-gap-words";
-import { forecastLead, runsShortToSpare } from "@/components/ward-management/forecast/forecast-range";
+import { forecastLead, runsShortToSpare } from "@/components/ward-management/ward-forecast-range";
 import { tomorrowLine } from "@/components/ward-management/ward/ward-coming-and-going";
 
 describe("a range that runs from short to spare", () => {

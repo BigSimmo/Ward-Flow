@@ -26,7 +26,7 @@
 import { useId, type ReactNode } from "react";
 
 import { Badge, cx, SearchField, ShowMoreRow, StatusGlyph, EmptyState } from "@/components/wf";
-import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
+import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { WardIntakeNote } from "@/components/ward-management/ward-intake-note";

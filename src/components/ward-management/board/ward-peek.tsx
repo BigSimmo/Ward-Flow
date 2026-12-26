@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { ArrowUpRight, BedSingle } from "lucide-react";
 import { Button, Popover } from "@/components/wf";
-import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
+import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { bedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { readyBedsNow } from "@/components/ward-management/ward-bed-states";

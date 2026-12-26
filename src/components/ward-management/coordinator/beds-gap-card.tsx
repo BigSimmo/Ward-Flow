@@ -14,7 +14,7 @@ import {
 } from "@/components/ward-management/capacity/capacity-gap-words";
 import { forecastByKind, type KindForecast } from "@/components/ward-management/forecast/forecast-by-kind";
 import { bookingsNotTimedNote } from "@/components/ward-management/ward-admissions";
-import { forecastLead, runsShortToSpare } from "@/components/ward-management/forecast/forecast-range";
+import { forecastLead, runsShortToSpare } from "@/components/ward-management/ward-forecast-range";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { deskServiceOf, gapUnits } from "@/components/ward-management/ward-own-units";

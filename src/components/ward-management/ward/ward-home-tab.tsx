@@ -1,17 +1,13 @@
 "use client";
 
-import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
+import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
 import type { ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
 import { crewArrivalTime } from "@/components/ward-management/ward-crew-arrival-time";
 import { arrivedEvent } from "@/components/ward-management/ward-entered-late";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
-import {
-  bedsPendingPreparation,
-  openBedReleases,
-  stalePreparingReleases,
-} from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparation, openBedReleases, stalePreparingReleases } from "../ward-bed-availability";
 import { useDueSoonThresholds, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import Link from "next/link";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { capacityConfirmer, confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
+import { capacityConfirmer, confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
 import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";

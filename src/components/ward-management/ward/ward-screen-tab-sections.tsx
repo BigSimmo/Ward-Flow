@@ -5,7 +5,7 @@
 
 import { ChevronLeft } from "lucide-react";
 import type { FormEvent } from "react";
-import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
+import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { unitCapacity } from "@/components/ward-management/ward-derivations";
 import type { ReleasePullReason } from "@/components/ward-management/ward-change-reasons";

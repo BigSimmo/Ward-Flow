@@ -1,4 +1,4 @@
-import { capacityConfirmer } from "@/components/ward-management/capacity/capacity-confirmer";
+import { capacityConfirmer } from "@/components/ward-management/ward-capacity-confirmer";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";

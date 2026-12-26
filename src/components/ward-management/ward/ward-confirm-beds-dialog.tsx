@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 
-import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
+import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
 import { BED_STATE_LABELS, networkNamedHolds, type BedStateCounts } from "@/components/ward-management/ward-bed-states";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import type { unitCapacity } from "@/components/ward-management/ward-derivations";

@@ -60,7 +60,7 @@ import {
   type WardTvSheet,
 } from "./tv-derivations";
 import { ForecastBriefPanel } from "@/components/ward-management/forecast/forecast-brief-panel";
-import { forecastLead, runsShortToSpare } from "@/components/ward-management/forecast/forecast-range";
+import { forecastLead, runsShortToSpare } from "@/components/ward-management/ward-forecast-range";
 import type { KindForecast } from "@/components/ward-management/forecast/forecast-by-kind";
 import { FORECAST_METHOD_LINE } from "@/components/ward-management/ward-forecast-method";
 import { useForecastModel } from "@/components/ward-management/forecast/use-forecast-model";

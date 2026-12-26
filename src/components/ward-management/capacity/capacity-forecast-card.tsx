@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 
 import { Badge, Button, Card, CardHead } from "@/components/wf";
-import { forecastLead, runsShortToSpare } from "@/components/ward-management/forecast/forecast-range";
+import { forecastLead, runsShortToSpare } from "@/components/ward-management/ward-forecast-range";
 import { confirmedDueOut, dueOutWords } from "@/components/ward-management/ward-bed-count-words";
 import type { BedKindId } from "./capacity-derivations";
 

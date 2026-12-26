@@ -453,6 +453,7 @@ export function reduceUndoEvent(
     case "CORRECT_DEPARTURE":
       return reduceDepartureCorrection(state, event, decision, {
         reject,
+        sameLinkedPatient,
         bedTakenRefusal: (unit, admission) =>
           admission.bedNumber === undefined
             ? null

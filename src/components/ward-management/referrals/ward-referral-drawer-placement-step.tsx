@@ -1,6 +1,6 @@
 "use client";
 
-import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
+import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { Ambulance, Users, BedSingle } from "lucide-react";
 import { useState } from "react";

@@ -16,7 +16,7 @@ import {
   freeingCellText,
   networkWardRows,
 } from "@/components/ward-management/capacity/capacity-derivations";
-import { capacityConfirmer } from "@/components/ward-management/capacity/capacity-confirmer";
+import { capacityConfirmer } from "@/components/ward-management/ward-capacity-confirmer";
 import { forecastTotalsByKind } from "@/components/ward-management/forecast/forecast-by-kind";
 import { shortNeed } from "@/components/ward-management/capacity/capacity-mismatch-band";
 import { gapWords } from "@/components/ward-management/capacity/capacity-range-line";

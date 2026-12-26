@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, ChevronLeft, ChevronRight, PhoneOutgoing, X } from "lucide-react";
 
 import { Sheet, durMinutes } from "@/components/wf";
-import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
+import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { gapUnits } from "@/components/ward-management/ward-own-units";
 import { accessPlaceLabel } from "@/components/ward-management/shell/ward-access-labels";

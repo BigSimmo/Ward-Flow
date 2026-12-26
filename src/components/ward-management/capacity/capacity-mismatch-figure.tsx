@@ -1,5 +1,5 @@
 import { StatusGlyph } from "@/components/wf";
-import { forecastLead, runsShortToSpare } from "@/components/ward-management/forecast/forecast-range";
+import { forecastLead, runsShortToSpare } from "@/components/ward-management/ward-forecast-range";
 import type { KindForecast } from "@/components/ward-management/forecast/forecast-by-kind";
 
 import { gapWords } from "./capacity-range-line";

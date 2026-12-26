@@ -7,7 +7,7 @@ import { Button, Card, CardHead, Segmented } from "@/components/wf";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { useForecastChange } from "@/components/ward-management/forecast/use-forecast-model";
-import { forecastLead, runsShortToSpare } from "@/components/ward-management/forecast/forecast-range";
+import { forecastLead, runsShortToSpare } from "@/components/ward-management/ward-forecast-range";
 import { BEDS_FORECAST_LIMITS, horizonsNotTimedNote } from "./beds-forecast";
 import { confirmedDueOut, dueOutWords } from "@/components/ward-management/ward-bed-count-words";
 import type { HorizonDay } from "@/components/ward-management/forecast/forecast-horizon";

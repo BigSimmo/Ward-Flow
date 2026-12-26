@@ -5,7 +5,7 @@
 
 import { staffingClosure, staffingClosureText } from "./staffing-closures";
 import { useWardFormSave } from "../use-ward-form-save";
-import { capacityConfirmer } from "./capacity-confirmer";
+import { capacityConfirmer } from "../ward-capacity-confirmer";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
