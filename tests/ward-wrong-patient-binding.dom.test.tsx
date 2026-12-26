@@ -35,6 +35,7 @@ import { WardScreen } from "@/components/ward-management/ward/ward-screen";
 import { patientIdentityLine, resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import { getBedStep } from "./helpers/ward-bed-steps";
+import { finishPullSheet } from "./helpers/ward-pull-sheet";
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 import { wardReferralInboxEntries } from "@/components/ward-management/referrals/referral-inbox";
 import { unitAuthorisation } from "@/components/ward-management/ward-authorisation";
@@ -223,7 +224,7 @@ describe("a bed move stays with the person picked up (Audit 1, #1564)", () => {
 });
 
 describe("numbered placement uses Ready beds for the open-first rule (#1669)", () => {
-  it.each([true, false])("offers and saves the same placement when the open bed is preparing=%s", (preparing) => {
+  it.each([true, false])("offers and saves the same placement when the open bed is preparing=%s", async (preparing) => {
     const unitId = "fsh-adult-secure";
     const seed = seedWardFlowState();
     const [former, occupant] = seed.admissions.filter((stay) => stay.unitId === unitId && stay.state === "occupied");
@@ -278,6 +279,7 @@ describe("numbered placement uses Ready beds for the open-first rule (#1669)", (
         homeRegion: "Perth Metropolitan",
         suburb: { kind: "named", name: "Armadale" },
         source: "community",
+        sendingTeamName: "Midland Community Team",
         urgency: 2,
         originSiteCode: "FSH",
         transportNeeded: false,
@@ -305,16 +307,19 @@ describe("numbered placement uses Ready beds for the open-first rule (#1669)", (
     fireEvent.click(preparing ? locked : open);
     fireEvent.click(screen.getByTestId("ward-board-confirm-send"));
 
+    // P-611: the board accepts, then the Pull the bed sheet takes the same numbered bed.
     const bedNumber = preparing ? 1 : 2;
-    expect(events).toContainEqual(
-      expect.objectContaining({ type: "ACCEPT_REFERRAL", referralId: referral.id, bedNumber }),
-    );
-    const after = wardFlowReducer(
-      state,
-      events.find((event) => event.type === "ACCEPT_REFERRAL")!,
-    );
+    await finishPullSheet();
+    const accept = events.find((event) => event.type === "ACCEPT_REFERRAL");
+    expect(accept).toMatchObject({ referralId: referral.id, unitId });
+    const pull = events.find((event) => event.type === "RAISE_REFERRAL");
+    expect(pull).toMatchObject({ referralId: referral.id, acceptedUnitId: unitId, pullBedNumber: bedNumber });
+    const after = [accept!, pull!].reduce(wardFlowReducer, state);
     expect(after.rejections).toEqual([]);
-    expect(after.referrals[0]!.destinations[0]).toMatchObject({ state: "accepted", heldBedNumber: bedNumber });
+    expect(after.movements).toEqual([
+      expect.objectContaining({ referralId: referral.id, stage: "pulled", acceptedUnitId: unitId }),
+    ]);
+    expect(after.admissions.find((stay) => stay.referralId === referral.id)?.bedNumber).toBe(bedNumber);
   });
 });
 

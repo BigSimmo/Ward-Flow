@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 const routing = vi.hoisted(() => ({
@@ -58,6 +58,7 @@ import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
 import { ToastProvider } from "@/components/wf/toast-provider";
 import { NOW_ANCHOR as now } from "@/components/ward-management/ward-sites";
+import { finishPullSheet } from "./helpers/ward-pull-sheet";
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 const UNIT = "scgh-adult-open";
 afterEach(() => {
@@ -84,6 +85,7 @@ function DirectReferral() {
       homeRegion: "Perth Metropolitan",
       suburb: { kind: "unknown", reason: "not_known" },
       source: "community",
+      sendingTeamName: "Midland Community Team",
       urgency: 2,
       originSiteCode: "SCGH",
       transportNeeded: false,
@@ -107,9 +109,6 @@ function DirectReferral() {
     <>
       <output data-testid="referral-id">{newest?.id}</output>
       <output data-testid="arm">{JSON.stringify(newest?.destinations[0])}</output>
-      <output data-testid="hold-audit">
-        {JSON.stringify(eventLog?.filter((event) => event.type === "HOLD_REFERRAL_BED"))}
-      </output>
       <output data-testid="accept-count">{eventLog?.filter((event) => event.type === "ACCEPT_REFERRAL").length}</output>
     </>
   );
@@ -144,7 +143,7 @@ describe("review caller regressions", () => {
       expect.stringMatching(/^\/bedchart\/referrals\/new\?(patientId=[^&]+&)?site=/),
     );
   });
-  it("opens the operational board and holds an accepted any-ward arm without reaccepting it", () => {
+  it("opens the operational board and pulls the pressed bed for an accepted any-ward arm without reaccepting it", async () => {
     routing.query = "tab=board";
     routing.dispatch.mockClear();
     renderWard(<DirectReferral />);
@@ -161,10 +160,15 @@ describe("review caller regressions", () => {
     expect(free).toBeDefined();
     fireEvent.click(free!);
     fireEvent.click(screen.getByTestId("ward-board-confirm-send"));
-    const after = JSON.parse(screen.getByTestId("arm").textContent!);
-    expect(after).toEqual({ ...before, heldBedNumber: Number(free!.dataset.testid!.replace("ward-board-bed-", "")) });
+    // P-611: pressing the bed names nothing yet; the Pull the bed sheet takes that bed.
+    expect(JSON.parse(screen.getByTestId("arm").textContent!)).toEqual(before);
+    await finishPullSheet();
+    const pressed = Number(free!.dataset.testid!.replace("ward-board-bed-", ""));
+    await waitFor(() => expect(JSON.parse(screen.getByTestId("arm").textContent!).heldBedNumber).toBe(pressed));
+    expect(JSON.parse(screen.getByTestId("arm").textContent!).state).toBe("accepted");
     expect(screen.getByTestId("accept-count")).toHaveTextContent("1");
-    expect(JSON.parse(screen.getByTestId("hold-audit").textContent!)).toHaveLength(1);
+    const pulls = routing.dispatch.mock.calls.filter(([event]) => event.type === "RAISE_REFERRAL");
+    expect(pulls).toEqual([[expect.objectContaining({ pullBed: true, pullBedNumber: pressed })]]);
   });
 });
 
