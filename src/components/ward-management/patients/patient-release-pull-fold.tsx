@@ -9,10 +9,7 @@ import {
   useEndAcceptance,
 } from "@/components/ward-management/end-acceptance-offer";
 import type { useUndoableStep } from "@/components/ward-management/use-undoable-step";
-import {
-  changeReasonLabels,
-  type ReleasePullReason,
-} from "@/components/ward-management/ward-change-reasons";
+import { changeReasonLabels, type ReleasePullReason } from "@/components/ward-management/ward-change-reasons";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 
