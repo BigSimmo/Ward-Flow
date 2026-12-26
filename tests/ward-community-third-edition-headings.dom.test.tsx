@@ -31,7 +31,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 // Locked design (Josh, 1 Nov 2026, design/community-team-2026-11): five section tabs in the ward tab row.
 const SOVEREIGN_TABS = ["Team home", "Caseload", "In hospital", "Referrals", "Clinicians"] as const;
 
-const SOVEREIGN_ACTIONS = ["Refer from team", "Record contact", "Catchment counts"] as const;
+const SOVEREIGN_ACTIONS = ["Refer from team", "Record contact", "Print catchment counts"] as const;
 
 /** Audit two #19 (27 Nov 2026): the More menu is gone; CTO register and How to reach the team only jumped to tabs. */
 const RETIRED_MORE_ITEMS = ["CTO register", "How to reach the team"] as const;

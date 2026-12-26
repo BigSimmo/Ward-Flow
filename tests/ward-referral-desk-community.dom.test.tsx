@@ -155,12 +155,8 @@ describe("the community clinician's Referrals board", () => {
 
   it("opens on History when nothing is waiting on the team", () => {
     expect(QUIET_TEAM).toBeDefined();
-    // Every team page referral answered in this browser, so nothing waits anywhere.
-    const answered = Object.fromEntries(TEAM_REFERRAL_IDS.map((id) => [id, { line: "Accepted", at: 1 }]));
-    window.localStorage.setItem("ward-flow:midland-decisions:v1", JSON.stringify(answered));
     deskAs(teamDesk(QUIET_TEAM!));
     renderBoard();
-    window.localStorage.removeItem("ward-flow:midland-decisions:v1");
     expect(
       screen.getByRole("heading", { name: endsWith(`Nothing waiting on the ${teamWords(QUIET_TEAM!)}`) }),
     ).toBeInTheDocument();
@@ -171,14 +167,14 @@ describe("the community clinician's Referrals board", () => {
     expect(within(decided).queryByTestId("ward-referral-board-decided-note")).not.toBeInTheDocument();
   });
 
-  it("gives the team page's figure as the title when its queue is empty (U2, 30 Nov 2026)", () => {
+  it("never gives another team the Midland demo figure (FE-18, REG-46, N-30)", () => {
     window.localStorage.removeItem("ward-flow:midland-decisions:v1");
     deskAs(teamDesk(QUIET_TEAM!));
     renderBoard();
     expect(
-      screen.getByRole("heading", { name: endsWith(`${TEAM_REFERRAL_IDS.length} to answer on the team page`) }),
+      screen.getByRole("heading", { name: endsWith(`Nothing waiting on the ${teamWords(QUIET_TEAM!)}`) }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: /Nothing waiting/ })).toBeNull();
+    expect(screen.queryByText(/to answer on the team page/)).toBeNull();
   });
 
   it("leaves the coordinator's board as it was", () => {

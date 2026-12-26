@@ -36,6 +36,7 @@ import ward from "@/components/ward-management/ward/ward.module.css";
 import type { CommunityTeamSection } from "../community-screen-hero";
 import { perthClockTime } from "@/components/ward-management/ward-clock";
 import { CLIENTS, DEMO_FIGURES as f } from "./midland-demo";
+import { setMidlandCaseloadFilter } from "./midland-caseload-filter";
 import { useMidlandLiveFigures } from "./midland-live-figures";
 import { todaysMidlandContacts, useMidlandDecisions } from "./midland-decisions";
 import { useMidlandBoardMoment } from "./use-midland-board-moment";
@@ -366,7 +367,10 @@ export function MidlandTop({
                   label: "CTO reviews",
                   value: f.ctoReviewsDue,
                   sub: ctoLine,
-                  onClick: () => open("caseload"),
+                  onClick: () => {
+                    setMidlandCaseloadFilter("ctoDue");
+                    open("caseload");
+                  },
                 },
               ]}
             />
