@@ -233,7 +233,7 @@ describe("Ward Flow Core Engine & Reducer Fixes", () => {
       expect(returnMovement.admissionId).toBeUndefined();
       expect(returnMovement.patientId).toBe(admission.patientId ?? undefined);
       expect(returnMovement.blocker).toContain("Royal Perth Hospital");
-      expect(returnMovement.blocker).toContain("agreed; awaiting destination bed placement");
+      expect(returnMovement.blocker).toContain("agreed; waiting for a bed from");
 
       const targetSite = siteByCode("RPH");
       expect(returnMovement.blocker).toContain(targetSite?.service);

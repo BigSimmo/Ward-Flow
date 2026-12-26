@@ -62,7 +62,7 @@ import {
 import { allEmergencyDepartments, edById, edShortName, siteByCode } from "@/components/ward-management/ward-sites";
 import { waitlistStands } from "@/components/ward-management/ward-waitlist";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
-import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { deliveredAwaitingWard, movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
 
 /**
@@ -143,7 +143,7 @@ function stageText(movement: Movement, label: string, now: Instant): string {
 }
 
 function originLabel(movement: Movement): string {
-  if (movement.originEdId === undefined) return communityOriginLabel(movement.originCommunity);
+  if (movement.originEdId === undefined) return nonEdOriginLabel(movement);
   const ed = edById(movement.originEdId);
   return ed ? edShortName(ed) : movement.originEdId;
 }

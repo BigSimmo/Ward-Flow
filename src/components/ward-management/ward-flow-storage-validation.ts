@@ -546,6 +546,8 @@ const movement = z
     originEdId: z.optional(text),
     // D-76: a journey from an accepted community referral starts at the referring team instead.
     originCommunity: z.optional(z.strictObject({ teamName: z.optional(text), siteCode: text })),
+    // PJ-25: a journey that leaves a ward stay names its sending ward instead of an ED.
+    originUnitId: z.optional(text),
     turnaroundPriority: z.optional(turnaroundPriority),
     cohort: z.enum(COHORTS),
     security: z.enum(["Open", "Secure"]),
@@ -594,6 +596,7 @@ const movement = z
     admissionId: link,
     sourceAdmissionId: link,
     referralSourceAdmissionId: z.optional(id),
+    sendingWardLeftAt: z.optional(finite),
     acceptedUnitId: link,
     pullExpiresAt: z.optional(finite),
     // Feature 11: each Extend hold on the current pull, only as EXTEND_PULL writes it (role, listed amount).
@@ -626,11 +629,11 @@ const movement = z
   // CARE-3: a stay's form Movement ("WF-STAY-<stay id>", `ward-stay-form-movement.ts`) holds a form
   // for a person already on the ward, so it names no origin rather than an invented one.
   .check(
-    z.refine((movement) =>
-      movement.originEdId === undefined && movement.originCommunity === undefined
-        ? movement.id.startsWith("WF-STAY-") && movement.admissionId !== undefined
-        : (movement.originEdId === undefined) !== (movement.originCommunity === undefined),
-    ),
+    z.refine((movement) => {
+      const origins = [movement.originEdId, movement.originCommunity, movement.originUnitId];
+      const named = origins.filter((origin) => origin !== undefined).length;
+      return named === 0 ? movement.id.startsWith("WF-STAY-") && movement.admissionId !== undefined : named === 1;
+    }),
   )
   .check(
     z.refine((movement) => {
@@ -1386,6 +1389,11 @@ function consistent(state: StoredState, value: RecordValue): boolean {
       !reference(movement.sourceAdmissionId, admissionIds) ||
       !reference(movement.referralSourceAdmissionId, admissionIds) ||
       !reference(movement.acceptedUnitId, unitIds) ||
+      !reference(movement.originUnitId, unitIds) ||
+      // The sending ward and the sending stay are one fact.
+      (movement.originUnitId !== undefined &&
+        movement.sourceAdmissionId != null &&
+        admissionById.get(movement.sourceAdmissionId)?.unitId !== movement.originUnitId) ||
       !movement.referredUnitIds.every((unitId) => unitIds.has(unitId))
     )
       return false;

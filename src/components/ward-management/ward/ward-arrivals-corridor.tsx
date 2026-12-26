@@ -56,6 +56,7 @@ import type { BedItem } from "./ward-bed-tone";
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
 import { PULL_NO_LIMIT_RECORDED } from "@/components/ward-management/ward-bed-hold";
 import { observationSummary } from "@/components/ward-management/ward-observation";
+import { leftOnTransfer } from "@/components/ward-management/ward-left-on-transfer";
 import { originPlaceLabel } from "@/components/ward-management/ward-movement-origin";
 import { ReadmissionFlag } from "@/components/ward-management/ward-readmission-flag";
 import { wardCopyReadmission } from "@/components/ward-management/ward-readmission-copy";
@@ -239,18 +240,21 @@ export function WardArrivalsCorridor({
                 (noTransportNeeded && (movement.stage === "pulled" || movement.stage === "handover_ready")));
             const arriveBlocked = movement.transport?.diversion
               ? `${patientInfo.displayName} was diverted; release the pulled bed rather than recording arrival.`
-              : noTransportNeeded
-                ? movement.stage === "pulled" || movement.stage === "handover_ready"
-                  ? undefined
-                  : `${patientInfo.displayName} needs their bed pulled before an arrival can be recorded.`
-                : movement.stage !== "moving" || movement.transport?.collectedAt === undefined
-                  ? `${patientInfo.displayName} cannot be marked arrived before the patient has been collected.`
-                  : undefined;
+              : leftOnTransfer(movement)
+                ? undefined
+                : noTransportNeeded
+                  ? movement.stage === "pulled" || movement.stage === "handover_ready"
+                    ? undefined
+                    : `${patientInfo.displayName} needs their bed pulled before an arrival can be recorded.`
+                  : movement.stage !== "moving" || movement.transport?.collectedAt === undefined
+                    ? `${patientInfo.displayName} cannot be marked arrived before the patient has been collected.`
+                    : undefined;
             const canCancel =
               movement.transport !== undefined &&
               movement.transport.cancelledAt === undefined &&
               movement.transport.collectedAt === undefined &&
-              movement.transport.arrivedAt === undefined;
+              movement.transport.arrivedAt === undefined &&
+              !leftOnTransfer(movement);
             const releaseOpen = releaseOpenFor === movement.id;
 
             // Determine Stepper Stage (0 to 3)
@@ -401,8 +405,10 @@ export function WardArrivalsCorridor({
                             : movement.transport?.diversion !== undefined
                               ? `Diverted at ${formatInstantWithDay(movement.transport.diversion.at, now)}. ${newDestinationLine(movement.transport.diversion)}`
                               : movement.transport?.collectedAt !== undefined
-                                ? `Collected from ED at ${formatInstantWithDay(movement.transport.collectedAt, now)}`
-                                : arrivalTransportFallbackLine(movement)}
+                                ? `Collected from ${movement.originUnitId === undefined ? "ED" : "the sending ward"} at ${formatInstantWithDay(movement.transport.collectedAt, now)}`
+                                : movement.sendingWardLeftAt !== undefined
+                                  ? `Left the sending ward at ${formatInstantWithDay(movement.sendingWardLeftAt, now)}`
+                                  : arrivalTransportFallbackLine(movement)}
                     </span>
                   </div>
                 </div>

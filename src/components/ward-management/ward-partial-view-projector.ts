@@ -146,6 +146,7 @@ function bedManagerSenders(workspace: ScopableWorkspace, access: WardAccess, opt
     referral: (row: Referral) => referrals.has(row.id),
     movement: (row: Movement) =>
       edIn(row.originEdId) ||
+      (row.originUnitId !== undefined && row.sourceAdmissionId === undefined && unitIn(row.originUnitId)) ||
       (row.sourceAdmissionId !== undefined && admissions.has(row.sourceAdmissionId)) ||
       (row.referralId !== undefined && referrals.has(row.referralId)),
   };

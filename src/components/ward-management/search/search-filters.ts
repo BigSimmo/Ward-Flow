@@ -76,10 +76,12 @@ export function matchesService(result: PatientSearchResult, service: string): bo
   if (service === "all") return true;
 
   if (result.kind === "movement") {
-    const { originEdId, originCommunity } = result.movement;
+    const { originEdId, originCommunity, originUnitId } = result.movement;
     const originService = (
       originEdId === undefined
-        ? wardSites.find((site) => site.code === originCommunity?.siteCode)
+        ? originUnitId === undefined
+          ? wardSites.find((site) => site.code === originCommunity?.siteCode)
+          : siteByUnitId.get(originUnitId)
         : siteByEdId.get(originEdId)
     )?.service;
     const destService = result.movement.acceptedUnitId

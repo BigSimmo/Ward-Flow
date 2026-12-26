@@ -93,7 +93,8 @@ export const EVENT_ROLE: Record<WardFlowEvent["type"], readonly WardFlowRole[]> 
   DECLINE: ["ward", "coordinator"],
   // D-80 follow-up to #611: a community team readies the handover of a journey it sent, as an ED
   // does for its own. The reducer and the server check it is the team's own journey.
-  HANDOVER_READY: ["ed", "community", "coordinator"],
+  // R2-3-16 (26 Dec 2026): so does the ward that has the patient, on a journey that leaves its stay.
+  HANDOVER_READY: ["ed", "ward", "community", "coordinator"],
   TRANSPORT_ACCEPTED: ["officer", "coordinator"],
   TRANSPORT_EN_ROUTE: ["officer", "coordinator"],
   PATIENT_COLLECTED: ["officer", "coordinator"],

@@ -56,6 +56,7 @@ import {
   type Unit,
 } from "@/components/ward-management/ward-model";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
+import { originSiteCode } from "@/components/ward-management/ward-movement-origin";
 import { unitHasOpenBeds } from "@/components/ward-management/ward-bed-designation";
 import { authorisationBlocksPlacement } from "@/components/ward-management/ward-authorisation";
 import {
@@ -280,9 +281,9 @@ function getUnitByIdMap(units: readonly Unit[]): Map<string, Unit> {
  * adding one is Phase 2 model work, not a derivation this module can safely invent.
  */
 export function movementHealthService(movement: Movement): HealthService | undefined {
-  // D-76: a journey from a community team takes the service of the location its referral gave.
-  if (movement.originEdId === undefined)
-    return movement.originCommunity && siteByCode(movement.originCommunity.siteCode)?.service;
+  // D-76: a journey from a community team takes the service of the location its referral gave, and
+  // one that starts at a ward stay the sending ward's.
+  if (movement.originEdId === undefined) return siteByCode(originSiteCode(movement))?.service;
   const originEd = edById(movement.originEdId);
   return originEd && siteByCode(originEd.siteCode)?.service;
 }
@@ -828,8 +829,11 @@ export function buildActionInbox(
       });
       continue;
     }
-    const referrer =
-      movement.originEdId === undefined && movement.originCommunity ? "referring community team" : "sending team";
+    const referrer = movement.originUnitId
+      ? "sending ward"
+      : movement.originEdId === undefined && movement.originCommunity
+        ? "referring community team"
+        : "sending team";
     items.push({
       id: `${INBOX_CATEGORIES.arrival_late.idPrefix}${movement.id}`,
       kind: INBOX_CATEGORIES.arrival_late.kind,

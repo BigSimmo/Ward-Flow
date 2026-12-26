@@ -70,6 +70,7 @@ import {
   bedPullUndoFields,
   type BedPullUndoTarget,
   nextPullTarget,
+  startedJourneyPull,
 } from "@/components/ward-management/ward-bed-pull-undo";
 import { useDeskRoleSwitch, useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { roleLimitReason } from "@/components/ward-management/ward-role-permissions";
@@ -621,9 +622,18 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           ? wardCommandUndoSeq(check.outcome, "UNDO_ACCEPT_IN_PRINCIPLE", undo.movementId)
           : undo.kind === "stay"
             ? wardCommandUndoSeq(check.outcome, "UNDO_PLACE_IN_BED", undo.admissionId)
-            : wardCommandUndoSeq(check.outcome, "UNDO_REFERRAL_DECISION", undo.referralId);
+            : undo.kind === "pull"
+              ? undefined
+              : wardCommandUndoSeq(check.outcome, "UNDO_REFERRAL_DECISION", undo.referralId);
+      // PJ-02: the transfer's pull this press made; Undo releases that one pull and no later one.
+      const pull =
+        undo.kind === "pull" ? startedJourneyPull(movements, undo.referralId, undo.before, undo.unitId) : null;
+      if (pull === undefined) {
+        toast.push({ tone: "info", title: check.success });
+        return;
+      }
       const undoLimit =
-        roleLimitReason(routeRole, boardUndoEvent(undo, nowRef.current).type) ??
+        roleLimitReason(routeRole, undo.kind === "pull" ? "RELEASE_PULL" : boardUndoEvent(undo, nowRef.current).type) ??
         (check.outcome && undo.kind === "movement" && recordSeq === undefined
           ? "No Undo record is available for this step."
           : undefined);
@@ -647,6 +657,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
                     ...(recordSeq === undefined ? {} : { recordSeq }),
                     actingUnitId: undo.unitId,
                   });
+                else if (pull) return raise("RELEASE_PULL", bedPullUndoFields({ ...pull, actingUnitId: pull.unitId }));
                 else if (undo.kind === "movement")
                   return dispatch({
                     type: "UNDO_ACCEPT_IN_PRINCIPLE",
@@ -1316,6 +1327,12 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           bed: bedNumber,
           success: stepToastTitle(`Bed ${bedNumberLabel(bedNumber)} pulled`, pick.name),
           who: pick.name,
+          undo: {
+            kind: "pull",
+            referralId: pick.referralId,
+            unitId: boardUnitId,
+            before: new Set(movements.map((movement) => movement.id)),
+          },
         },
       );
     } else {

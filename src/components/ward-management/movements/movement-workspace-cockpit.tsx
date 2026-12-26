@@ -1165,11 +1165,9 @@ export function MovementWorkspaceCockpit({
     const holdingUnitId = role === "ward" ? deskActingWard(deskAccess, movement.acceptedUnitId) : null;
     const bedElsewhere = role === "ward" && holdingUnitId === null;
     const sendingUnitId =
-      (movement.referralId
-        ? referrals.find((referral) => referral.id === movement.referralId)?.originUnitId
-        : undefined) ??
+      movement.originUnitId ??
       admissions.find((admission) => admission.id === movement.sourceAdmissionId)?.unitId ??
-      (movement as { originUnitId?: string }).originUnitId;
+      referrals.find((referral) => referral.id === movement.referralId)?.originUnitId;
     const sendingWard = role === "ward" && sendingUnitId ? { actingUnitId: sendingUnitId } : {};
     // A ward may cancel only the job it booked (TR-D6, WLQ-11), so other wards see why it is off.
     const wardCannotCancel =

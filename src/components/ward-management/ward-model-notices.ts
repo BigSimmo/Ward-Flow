@@ -116,6 +116,9 @@ export type NoticeKind =
   | "transport_stopped_officer"
   // Build plan item 29 (T4a, 2026-09-17) — RECORD_DIVERSION, told to the accepting ward.
   | "diversion_recorded_ward"
+  // PJ-02 (26 Dec 2026) — the sending ward recorded the patient left on an accepted transfer, told to
+  // the receiving ward, which has the bed pulled.
+  | "transfer_on_the_way_ward"
   // Build plan item 29 (T4a, 2026-09-17) — RECORD_DIVERSION, told to the referring ED.
   | "diversion_recorded_ed"
   // Build plan item 29 (T4a, 2026-09-17) — RELEASE_DIVERTED_BED, told to the accepting ward unless

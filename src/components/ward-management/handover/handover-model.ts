@@ -54,7 +54,7 @@ import { resolveSubjectPatient } from "@/components/ward-management/ward-patient
 import { declineReasonLabels } from "@/components/ward-management/movements/movement-workspace-derivations";
 import { bedStates, readyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import { isConstantObservation, observationSummary } from "@/components/ward-management/ward-observation";
-import { communityOriginLabel, sourceWardName } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel, sourceWardName } from "@/components/ward-management/ward-movement-origin";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { hasCurrentLegalMismatch, LEGAL_MISMATCH_WARNING } from "@/components/ward-management/ward-stay-legal";
 import type { SenderMovementPartialView } from "@/components/ward-management/ward-partial-view-contract";
@@ -315,7 +315,7 @@ export function toHandoverRow(
   sender?: SenderMovementPartialView | null,
 ): HandoverRow {
   const identity = resolveSubjectPatient(movement, { patients, referrals });
-  const community = movement.originEdId === undefined ? communityOriginLabel(movement.originCommunity) : undefined;
+  const community = movement.originEdId === undefined ? nonEdOriginLabel(movement) : undefined;
   const sourceName = sourceWardName(movement, admissions, units);
   const ed =
     sourceName !== undefined

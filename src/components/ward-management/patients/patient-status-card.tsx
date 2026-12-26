@@ -502,7 +502,9 @@ function divertedStatus(movement: Movement, ctx: PatientStatusContext): PatientS
   if (diversion === undefined) return undefined;
   const edName = edById(movement.originEdId)?.name;
   const backAtEd = diversion.place === TRANSPORT_WHEREABOUTS[0];
-  const where = backAtEd ? `back to ${edName ?? "the sending ED"}` : `to ${diversion.place.toLowerCase()}`;
+  const where = backAtEd
+    ? `back to ${edName ?? (movement.originUnitId ? "the sending ward" : "the sending ED")}`
+    : `to ${diversion.place.toLowerCase()}`;
   const job = movement.transport;
   return {
     tone: "danger",
@@ -756,14 +758,19 @@ function statusFor(
     return {
       tone: late ? "danger" : "info",
       verdict: ctx.acceptedUnitName ? `Moving to ${ctx.acceptedUnitName}` : "Moving",
-      meta: movement.stage === "moving" ? "Collected and on the way" : "Awaiting collection",
+      meta:
+        movement.stage !== "moving"
+          ? "Awaiting collection"
+          : movement.sendingWardLeftAt !== undefined && job?.collectedAt === undefined
+            ? "Left the sending ward and on the way"
+            : "Collected and on the way",
       cells: [
         {
           key: "collected",
           icon: Ambulance,
           href: ctx.transportHref,
           label: "Collected",
-          owner: "ED nurse in charge",
+          owner: movement.originUnitId === undefined ? "ED nurse in charge" : "Sending ward",
           tone: job?.collectedAt !== undefined ? "success" : "warning",
           // Device audit (11 Oct 2026): a ticked cell counts as clear, so the phone's "N of 3 Clear"
           // agrees with the ticks on this card.

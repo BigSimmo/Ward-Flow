@@ -255,6 +255,7 @@ export const commandFieldSchemas = {
   }),
   HANDOVER_READY: z.looseObject({
     movementId: text,
+    actingUnitId: text.optional(),
     provider: text.optional(),
     exception: transportException.optional(),
   }),
