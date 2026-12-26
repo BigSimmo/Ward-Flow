@@ -275,9 +275,7 @@ export function CapacityHero({
               {counts.confirmed} of {counts.total}
             </b>{" "}
             bed counts confirmed <span className={styles.heroWin}>{countsWindow}</span>
-            {oldestLate
-              ? ` · ${oldestLate.name} ${lastConfirmedText(oldestLate, now)}`
-              : null}
+            {oldestLate ? ` · ${oldestLate.name} ${lastConfirmedText(oldestLate, now)}` : null}
             {askedAt === undefined ? null : `, asked ${formatInstantWithDay(askedAt, now)}`}
           </span>
           <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
