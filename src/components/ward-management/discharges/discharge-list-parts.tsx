@@ -2,6 +2,7 @@
 
 import { kpiCardLabel, WORK_ORDER, type WorkStatus } from "./discharge-board-model";
 import { HELD_UP } from "./discharge-release-actions";
+import releaseList from "./discharge-release-list.module.css";
 import pageStyles from "./discharges-third-edition.module.css";
 
 type Population = "releases" | "records";
@@ -86,4 +87,50 @@ export function nextStepWords(next: {
   if (next.nextKey === null) return `Nothing held up${place}`;
   const noun = next.population === "releases" ? "discharge" : "record";
   return `Nothing held up${place} · ${counts.confirmed} confirmed ${noun}${counts.confirmed === 1 ? "" : "s"} to see out`;
+}
+
+/** The worklist's column headings: Now's desktop columns, or the shorter set for a phone and Recorded. */
+export function DischargeListHead({
+  population,
+  isPhone,
+  ownWard,
+}: {
+  population: Population;
+  isPhone: boolean;
+  ownWard: boolean;
+}) {
+  return population === "releases" && !isPhone ? (
+    <thead>
+      <tr>
+        <th scope="col" className={pageStyles.colPerson}>
+          Person
+        </th>
+        <th scope="col" className={pageStyles.colOut}>
+          Expected out
+        </th>
+        {/* DC2 (Josh, 3 Nov 2026): the group heading already names the stage, so the
+                            Stage column is gone; a held up row says its stage under the hold-up. */}
+        <th scope="col" className={pageStyles.colBlocker}>
+          Held up by
+        </th>
+        <th scope="col" className={releaseList.actionHead}>
+          <span className="sr-only">Next</span>
+        </th>
+      </tr>
+    </thead>
+  ) : (
+    <thead>
+      <tr>
+        <th scope="col">{ownWard ? "Patient" : "Patient / ward"}</th>
+        <th scope="col">{population === "releases" ? "Timing" : "Left"}</th>
+        <th scope="col">{population === "releases" ? "Stage / hold-up" : "Going to"}</th>
+        {population === "records" ? <th scope="col">7 day follow-up</th> : null}
+        {population === "releases" ? (
+          <th scope="col" className={releaseList.actionHead}>
+            <span className="sr-only">Next</span>
+          </th>
+        ) : null}
+      </tr>
+    </thead>
+  );
 }

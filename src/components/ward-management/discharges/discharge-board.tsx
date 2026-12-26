@@ -118,7 +118,12 @@ import * as heldUp from "./discharge-held-up-network-board";
 import { DischargeWeekendReview } from "./discharge-weekend-review-card";
 import { weekendReviewLeads } from "./discharge-weekend-review";
 import { DischargeHeldStayRow } from "./discharge-held-stay-row";
-import { DischargeStatusChips, dischargeListEmptyWords, nextStepWords } from "./discharge-list-parts";
+import {
+  DischargeListHead,
+  DischargeStatusChips,
+  dischargeListEmptyWords,
+  nextStepWords,
+} from "./discharge-list-parts";
 import { DischargeSlippingList } from "./discharge-slipping-list";
 import { DischargeChecklistTag } from "./discharge-checklist-tag";
 import { followUpWithinWindowCheck } from "./discharge-follow-up-check";
@@ -1083,40 +1088,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                       ? "Discharges by bed, held up first. Rows may include identifiers. Completed discharges cover the last 24 hours."
                       : `Discharges recorded in the last ${RECORDED_DAYS} days, newest first. Rows may include identifiers.`}
                   </caption>
-                  {population === "releases" && !isPhone ? (
-                    <thead>
-                      <tr>
-                        <th scope="col" className={pageStyles.colPerson}>
-                          Person
-                        </th>
-                        <th scope="col" className={pageStyles.colOut}>
-                          Expected out
-                        </th>
-                        {/* DC2 (Josh, 3 Nov 2026): the group heading already names the stage, so the
-                            Stage column is gone; a held up row says its stage under the hold-up. */}
-                        <th scope="col" className={pageStyles.colBlocker}>
-                          Held up by
-                        </th>
-                        <th scope="col" className={releaseList.actionHead}>
-                          <span className="sr-only">Next</span>
-                        </th>
-                      </tr>
-                    </thead>
-                  ) : (
-                    <thead>
-                      <tr>
-                        <th scope="col">{ownWard ? "Patient" : "Patient / ward"}</th>
-                        <th scope="col">{population === "releases" ? "Timing" : "Left"}</th>
-                        <th scope="col">{population === "releases" ? "Stage / hold-up" : "Going to"}</th>
-                        {population === "records" ? <th scope="col">7 day follow-up</th> : null}
-                        {population === "releases" ? (
-                          <th scope="col" className={releaseList.actionHead}>
-                            <span className="sr-only">Next</span>
-                          </th>
-                        ) : null}
-                      </tr>
-                    </thead>
-                  )}
+                  <DischargeListHead ownWard={Boolean(ownWard)} {...{ population, isPhone }} />
                   {population === "records" ? (
                     <tbody>
                       {recorded.map((record) => {
