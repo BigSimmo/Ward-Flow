@@ -29,4 +29,26 @@ describe("ward short names", () => {
     expect(find("gry oa")).not.toContain("gry-adult-secure");
     expect(find("rph as")).toContain("rph-adult-secure");
   });
+
+  it("finds a ward by its printed number, and never one of two wards as if it were the only one (R2-30-6)", () => {
+    const seed = seedWardFlowState();
+    const find = (query: string) =>
+      searchWardFlow({
+        query,
+        patients: seed.patients,
+        movements: seed.movements,
+        units: seed.units,
+        referrals: seed.referrals,
+        admissions: seed.admissions,
+        now: NOW_ANCHOR,
+      });
+    const printed = find("ward 4.2");
+    expect(printed.wards.map((result) => result.unit.id)).toEqual(["fre-adult-open"]);
+    // Only the ward's own lines, never a number that happens to hold the digits 42.
+    for (const contact of printed.contacts) expect(JSON.stringify(contact.entry)).toContain("Ward 4.2");
+    // "Freo" is a nickname, not a printed name: no ward, rather than one of the two as if it were the only one.
+    expect(find("freo").wards).toEqual([]);
+    expect(find("fremantle").wards.map((result) => result.unit.id)).toHaveLength(2);
+    expect(find("freoa").wards.map((result) => result.unit.id)).toEqual(["fre-older-adult"]);
+  });
 });

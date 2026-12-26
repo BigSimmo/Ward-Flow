@@ -1,0 +1,45 @@
+.card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--wf-s-4);
+  margin: var(--wf-s-4);
+  padding: var(--wf-s-6);
+  border-radius: var(--wf-r-xl);
+  background: var(--wf-surface);
+  box-shadow: var(--wf-e1);
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid var(--wf-line-2);
+  border-radius: 50%;
+  color: var(--wf-ink-3);
+}
+
+.words {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+  color: var(--wf-ink-2);
+  font: 400 var(--wf-fs-14) / 20px var(--wf-font);
+}
+
+.words strong {
+  display: block;
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-16) / 24px var(--wf-font);
+}
+
+/* Inside a page that has its own side space. */
+.page .card {
+  margin: var(--wf-s-2) 0 0;
+}
+
+.fullHeight.fullHeight {
+  min-block-size: calc(100dvh - 60px);
+}

@@ -2,12 +2,12 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { BedSingle, Check, ChevronDown, ChevronUp } from "lucide-react";
+import { Check, ChevronDown, ChevronUp } from "lucide-react";
 
 import { Icon, Segmented, StatusGlyph, rowDim, tableClasses } from "@/components/wf";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { siteByCode } from "@/components/ward-management/ward-sites";
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import {
   BED_STATE_DETAILS,
   BED_STATE_LABELS,
@@ -115,7 +115,7 @@ export function HospitalCapacityMatrix({
         inUse: unheld.occupied + unheld.pulled,
         occRate,
         ready: states.ready,
-        pendingPreparation: bedsPendingPreparation(u.id, bedReleases),
+        pendingPreparation: bedsPendingPreparationToOffer(u, bedReleases),
         pulled: states.pulled,
         closed: states.closed,
         onLeave: states.onLeave,
@@ -186,7 +186,6 @@ export function HospitalCapacityMatrix({
 
   return (
     <StatCard
-      icon={BedSingle}
       title="Beds by ward"
       aside={
         <span className={styles.muted}>

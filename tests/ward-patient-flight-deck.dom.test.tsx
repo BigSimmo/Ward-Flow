@@ -107,17 +107,14 @@ describe("unified Patient Now clinical flight deck", () => {
       target: { value: "urgent_to_follow" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Mark ready to move, record reason" }));
-    expect(screen.getByRole("button", { name: "Mark moving · patient collected" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+    expect(screen.getByRole("button", { name: "Record collected" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByRole("button", { name: "Provider accepted job" }));
     fireEvent.click(screen.getByRole("button", { name: "On the way to collect" }));
-    fireEvent.click(screen.getByRole("button", { name: "Mark moving · patient collected" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record collected" }));
     // Item 5 (30 Nov 2026 rulings): the arrival identity check comes first at collection.
     fireEvent.click(
       within(screen.getByTestId("ward-patient-collect-identity")).getByRole("button", {
-        name: "Identity checked · collected",
+        name: "Record collected",
       }),
     );
     // Audit S-2 / A4-11 (13 Oct 2026): fit to travel and Form 4A are not recorded on this journey,
@@ -126,14 +123,14 @@ describe("unified Patient Now clinical flight deck", () => {
     expect(check).toHaveTextContent("Fit to travel not recorded");
     expect(check).toHaveTextContent("Transport or transfer order not uploaded");
     // Audit 1 (CS-09, Josh 20 Oct): the dialog names the person and UMRN, never "this patient".
-    expect(check).toHaveTextContent(/Mark moving for .+ · UM\d+\?/);
+    expect(check).toHaveTextContent(/Record collected for .+ · UM\d+\?/);
     expect(screen.getByTestId("live-stage")).toHaveTextContent("handover_ready");
     fireEvent.change(screen.getByTestId("ward-patient-collect-check-reason"), {
       target: { value: "urgent_to_follow" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Mark moving, record reason" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record collected, record reason" }));
     expect(screen.getByTestId("live-stage")).toHaveTextContent("moving");
-    fireEvent.click(screen.getByRole("button", { name: "Confirm arrival · receiving ward" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check in" }));
     expect(screen.getByTestId("live-stage")).toHaveTextContent("moving");
     fireEvent.click(
       within(screen.getByTestId("ward-patient-arrival-identity")).getByRole("button", { name: "Record check-in" }),
@@ -142,7 +139,7 @@ describe("unified Patient Now clinical flight deck", () => {
     expect(screen.getByTestId("ward-patient-live-status")).toHaveAttribute("data-live", "false");
     // PT1 (3 Nov 2026): the state tag reads Inpatient on the ward, with no finer words added.
     expect(screen.getByTestId("ward-patient-mode-pill")).toHaveTextContent(/^Inpatient$/);
-    expect(screen.queryByRole("button", { name: "Confirm arrival · receiving ward" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Check in" })).not.toBeInTheDocument();
   });
   it("requires a step-back reason and preserves the reserved bed when correcting only the stage", () => {
     setup();

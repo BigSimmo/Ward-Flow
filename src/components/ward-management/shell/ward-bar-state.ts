@@ -49,6 +49,7 @@ type WardBarData = ReturnType<
     | "bedReleases"
     | "leaveBeds"
     | "refreshRequests"
+    | "staffRequests"
     | "notices"
     | "dispatch"
     | "plannedAdmissions"
@@ -201,6 +202,7 @@ export function useWardBarActivity({
   admissions,
   leaveBeds,
   refreshRequests,
+  staffRequests,
   notices,
   dispatch,
 }: Pick<
@@ -214,6 +216,7 @@ export function useWardBarActivity({
   | "admissions"
   | "leaveBeds"
   | "refreshRequests"
+  | "staffRequests"
   | "notices"
   | "dispatch"
 > & {
@@ -242,6 +245,7 @@ export function useWardBarActivity({
         admissions,
         leaveBeds,
         refreshRequests,
+        staffRequests,
         now,
         sites: network.sites,
         thresholds,
@@ -256,6 +260,7 @@ export function useWardBarActivity({
       admissions,
       leaveBeds,
       refreshRequests,
+      staffRequests,
       now,
       thresholds,
       network,

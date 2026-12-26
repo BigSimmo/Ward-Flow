@@ -16,6 +16,7 @@ import { deskRoleLabel } from "./settings/workstation-desks";
 import { movementHref } from "./shell/ward-facade";
 import { DOWNTIME_PACK_HREF, PATIENT_CHRONOLOGY_HREF, WEEKLY_REPORT_HREF } from "./reports/report-routes";
 import {
+  InfoTip,
   Badge,
   Button,
   Card,
@@ -67,6 +68,7 @@ import {
 import { type SiteGap } from "./governance-site-gaps";
 import { EverythingTodayGroup } from "./review/todays-review-screen";
 import { AccessLog } from "./settings/access-log";
+import { RoleChangeLog } from "./settings/role-change-log";
 import { useOptionalRouter } from "@/components/ward-management/ward/ward-screen-helpers";
 
 /**
@@ -346,7 +348,7 @@ export function GovernancePhone({
           value={phoneTab}
           onChange={(next) => changeTab(next)}
           items={[
-            { id: "review", label: "Review", count: toReview.length },
+            { id: "review", label: "Review", count: toReview.length + adminRequestsWaiting },
             ...(adminDesk ? [] : [{ id: "gaps" as const, label: "Forms to chase", count: totalGaps }]),
             { id: "audit", label: "Audit trail", ...(reviewedCount > 0 ? { count: reviewedCount } : {}) },
           ]}
@@ -359,7 +361,7 @@ export function GovernancePhone({
               {toReview.some((event) => reviewState(event) === "unreviewed") ? (
                 <>
                   {/* The count is the Review tab's; the head says only the order. */}
-                  <GroupHead title="Waiting" aside="newest first" />
+                  <GroupHead title="Waiting" aside={<InfoTip about="this order">Order: newest first.</InfoTip>} />
                   <ul className={thirdEdition.phoneList}>
                     {toReview.filter((event) => reviewState(event) === "unreviewed").map(phoneEventRow)}
                   </ul>
@@ -382,6 +384,16 @@ export function GovernancePhone({
                   ? accessRequestsWaitingText(adminRequestsWaiting)
                   : "Nothing waiting for review"}
               </h3>
+              {adminDesk ? (
+                <>
+                  <p>Requests for access wait under Staff access.</p>
+                  <p className={eventList.linkLine}>
+                    <Link className={eventList.accessLink} href="/bedchart/settings#access">
+                      Open Staff access
+                    </Link>
+                  </p>
+                </>
+              ) : null}
               <p>
                 {reviewable.length > 0
                   ? "Every recorded event has been reviewed."
@@ -485,7 +497,12 @@ export function GovernancePhone({
         </Card>
       ) : null}
       {/* Audit two #124 (Josh, 28 Nov 2026): the Access log's one home, under the audit trail. */}
-      {phoneTab === "audit" ? <AccessLog /> : null}
+      {phoneTab === "audit" ? (
+        <>
+          <AccessLog />
+          <RoleChangeLog />
+        </>
+      ) : null}
       <p className={thirdEdition.phoneNotice}>
         <Badge variant="plain" tone="neutral">
           Safety incidents not recorded here

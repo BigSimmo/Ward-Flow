@@ -4,8 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 /*
  * The executive desk's own chrome in the new frame (Josh, 31 Oct 2026, 09:54 and 10:34): no
  * "Synthetic prototype" pill and no "?" beside the title, "Search Ward Flow", the Alerts bell with
- * its count, no shift card, the capacity card in the rail and at the top of the phone Menu, and a
- * phone dock of Statistics, Capacity and Activity. The access admin's menu leads with Governance.
+ * its count, no shift card, no capacity card (26 Dec 2026), and a phone dock of Statistics, Capacity and Activity. The access admin's menu leads with Governance.
  * Synthetic report only; the chrome must never reach an operational hook.
  */
 const guard = vi.hoisted(() => ({
@@ -150,13 +149,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** The button's spoken name: its text without the aria-hidden visible parts (the name is screen-reader text, not an aria-label). */
-function spokenName(element: HTMLElement): string {
-  const copy = element.cloneNode(true) as HTMLElement;
-  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
-  return element.getAttribute("aria-label") ?? copy.textContent ?? "";
-}
-
 describe("the executive chrome in the new frame", () => {
   it("labels partial archive coverage before the figures and on the print footer", () => {
     openChrome(true);
@@ -202,27 +194,16 @@ describe("the executive chrome in the new frame", () => {
     expect(guard.raw).not.toHaveBeenCalled();
   });
 
-  it("shows the rail's capacity card with occupancy rows, the count over the line and the ready beds", () => {
+  // Josh, 26 Dec 2026: "Beds nearly full" left the side menu; Capacity shows it.
+  it("has no capacity card in the rail, and still links to Capacity", () => {
     openChrome();
-    const card = screen.getByTestId("ward-rail-capacity-alerts-trigger");
-    expect(card).toHaveTextContent("Beds nearly full");
-    expect(card).toHaveTextContent(/over 95%/);
-    expect(card).toHaveTextContent(`All wards ${report.network.beds.ready} ready`);
-    expect(card).toHaveTextContent("Metro");
-    // A9-26 (F-27): statewide, the rows are the three fullest services and Metro is the foot line,
-    // as on every other network desk, so the count over the line counts services, never Metro.
-    expect(spokenName(card)).toMatch(/^Beds nearly full: (None|\d+) at or over 95% full\. \S.*, Metro /);
-    fireEvent.click(card);
-    const rows = screen.getAllByTestId("ward-rail-bed-alert-row");
-    expect(rows).toHaveLength(report.services.length);
-    // The released ED figure is open ED movements, not people physically waiting (3 Nov 2026).
-    for (const row of rows) {
-      expect(row).toHaveTextContent(/open ED movements/);
-      expect(row).not.toHaveTextContent(/waiting/);
-    }
+    const rail = screen.getByTestId("ward-rail");
+    expect(within(rail).queryByTestId("ward-rail-capacity-alerts-trigger")).toBeNull();
+    expect(rail).not.toHaveTextContent("Beds nearly full");
+    expect(within(rail).getByRole("link", { name: /^Capacity/ })).toHaveAttribute("href", "/bedchart/capacity");
   });
 
-  it("gives the phone a dock of Statistics, Capacity and Activity and opens the Menu on the capacity card", () => {
+  it("gives the phone a dock of Statistics, Capacity and Activity and a Menu with no capacity card", () => {
     guard.phone = true;
     openChrome();
     const dock = screen.getByTestId("ward-phone-dock");
@@ -234,10 +215,7 @@ describe("the executive chrome in the new frame", () => {
     expect(within(dock).getByTestId("ward-phone-menu-activity")).toHaveTextContent("Activity");
     expect(within(dock).queryByText("Tasks")).toBeNull();
     fireEvent.click(screen.getByTestId("ward-bar-phone-menu"));
-    const top = within(screen.getByTestId("ward-phone-menu")).getByTestId("ward-phone-menu-top");
-    expect(top).toHaveTextContent("Beds nearly full");
-    expect(top).toHaveTextContent(`All wards ${report.network.beds.ready} ready`);
-    expect(within(top).getByRole("link")).toHaveAttribute("href", "/bedchart/capacity");
+    expect(screen.getByTestId("ward-phone-menu")).not.toHaveTextContent("Beds nearly full");
     expect(guard.raw).not.toHaveBeenCalled();
   });
 

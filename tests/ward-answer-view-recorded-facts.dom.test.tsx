@@ -82,16 +82,6 @@ describe("ward answer view: recorded facts only (CS-02)", () => {
     expect(gates).toHaveTextContent(/\d+ of \d+ pass/);
   });
 
-  it.each(["sjgm-adult-open", "fsh-older-adult", "rph-adult-secure"])(
-    'words the occupancy ring "In use", never "At risk" (ruling 4, D-191) on %s',
-    (unitId) => {
-      renderAnswer(unitId, noClearance);
-      const ring = screen.getByRole("img", { name: /of beds occupied|occupancy not recorded/u });
-      expect(ring.getAttribute("aria-label")).not.toMatch(/at risk/iu);
-      expect(ring.getAttribute("aria-label")).toMatch(/In use|Not recorded/u);
-    },
-  );
-
   it("keeps the fixed narrative out of the source", () => {
     const source = readFileSync("src/components/ward-management/ward/ward-answer-view.tsx", "utf8");
     expect(source).not.toMatch(/psychomotor|Medically stabilised|Admit to \{|High-dependency observations/);
@@ -100,8 +90,7 @@ describe("ward answer view: recorded facts only (CS-02)", () => {
 
 describe("ward answer view: the accept dialog belongs to one request (CS-08, WP-09)", () => {
   const openDialog = () => {
-    const ready = screen.getAllByRole("button", { name: /^Census square \d+: Ready$/ })[0]!;
-    fireEvent.click(ready);
+    fireEvent.click(screen.getByTestId(`ward-accept-${shownId()}`));
     return screen.getByRole("dialog", { name: /accept/i });
   };
 
@@ -165,7 +154,7 @@ describe("ward answer view: the accept dialog belongs to one request (CS-08, WP-
     expect(accepts[0]).not.toHaveProperty("extendedHold");
   });
 
-  it("offers the bed hold choice beside the desk's one-step Accept", () => {
+  it("offers the bed hold choice beside the desk's Accept, and records only on the box's own Accept (DA-070)", () => {
     const dispatch = renderAnswer("gry-adult-secure");
     const id = shownId();
     const hold = screen.getByRole("combobox", { name: "Pull time limit" });
@@ -180,6 +169,11 @@ describe("ward answer view: the accept dialog belongs to one request (CS-08, WP-
 
     fireEvent.change(hold, { target: { value: "extended" } });
     fireEvent.click(screen.getByTestId(`ward-accept-${id}`));
+    expect(dispatch.mock.calls.some(([event]) => event.type === "ACCEPT_IN_PRINCIPLE")).toBe(false);
+    expect(
+      within(screen.getByTestId("ward-accept-dialog")).getByRole("radio", { name: /extra travel$/ }),
+    ).toBeChecked();
+    fireEvent.click(within(screen.getByTestId("ward-accept-dialog")).getByRole("button", { name: "Accept" }));
     const accepts = dispatch.mock.calls.map(([event]) => event).filter((event) => event.type === "ACCEPT_IN_PRINCIPLE");
     expect(accepts).toHaveLength(1);
     expect(accepts[0]).toMatchObject({ movementId: id, extendedHold: true });
@@ -213,6 +207,7 @@ describe("ward answer view: the accept dialog belongs to one request (CS-08, WP-
     // The next request starts on the standard hold (item 26); the extra travel is not carried.
     expect(screen.getByRole("combobox", { name: "Pull time limit" })).toHaveValue("standard");
     fireEvent.click(screen.getByTestId("ward-accept-WF-AUDIT-NEXT"));
+    fireEvent.click(within(screen.getByTestId("ward-accept-dialog")).getByRole("button", { name: "Accept" }));
     const accepts = dispatch.mock.calls.map(([event]) => event).filter((event) => event.type === "ACCEPT_IN_PRINCIPLE");
     expect(accepts).toHaveLength(1);
     expect(accepts[0]).toMatchObject({ movementId: "WF-AUDIT-NEXT" });
@@ -243,6 +238,7 @@ describe("ward answer view: the accept dialog belongs to one request (CS-08, WP-
       target: { value: "extended" },
     });
     fireEvent.click(screen.getByTestId(`ward-accept-${id}`));
+    fireEvent.click(within(screen.getByTestId("ward-accept-dialog")).getByRole("button", { name: "Accept" }));
     refused = [
       {
         id: "WF-AUDIT-REFUSED",

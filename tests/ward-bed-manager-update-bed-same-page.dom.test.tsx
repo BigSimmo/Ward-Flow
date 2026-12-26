@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// 163: the bed manager's big "Update a bed" button on the page it names must visibly do its job.
+// The bed manager's "Go to Wards" button shows only where it has somewhere to go.
 // Synthetic data only.
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: { children: ReactNode; href: string }) => (
@@ -12,7 +12,7 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-const navigation = vi.hoisted(() => ({ push: vi.fn(), path: "/bedchart/wards" }));
+const navigation = vi.hoisted(() => ({ push: vi.fn(), path: "/bedchart/capacity" }));
 vi.mock("next/navigation", () => ({
   usePathname: () => navigation.path,
   useRouter: () => ({ push: navigation.push, replace: vi.fn(), refresh: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
@@ -32,7 +32,7 @@ afterEach(() => {
   setWardFeatureFlagOnDevice("role-access", null);
   resetWardAccessStoreForTests();
   navigation.push.mockClear();
-  navigation.path = "/bedchart/wards";
+  navigation.path = "/bedchart/capacity";
 });
 
 function renderDesk() {
@@ -49,19 +49,17 @@ function renderDesk() {
   );
 }
 
-describe("163: Go to Wards on the Wards page", () => {
-  it("says where the person is and moves focus to the page, instead of a push that shows nothing", async () => {
+describe("Go to Wards", () => {
+  it.each(["/bedchart/wards", "/bedchart/capacity"])("is left out on %s, which already shows the wards", (path) => {
+    navigation.path = path;
     renderDesk();
-    await userEvent.setup().click(screen.getByTestId("ward-bar-quick-start"));
-    expect(navigation.push).not.toHaveBeenCalled();
-    expect(document.getElementById("main-content")).toHaveFocus();
-    expect(await screen.findByText(/You are on Wards\. Choose a bed to open or close\./u)).toBeInTheDocument();
+    expect(screen.queryByTestId("ward-bar-quick-start")).toBeNull();
   });
 
   it("still goes to the page from anywhere else", async () => {
     navigation.path = "/bedchart";
     renderDesk();
     await userEvent.setup().click(screen.getByTestId("ward-bar-quick-start"));
-    expect(navigation.push).toHaveBeenCalledWith("/bedchart/wards");
+    expect(navigation.push).toHaveBeenCalledWith("/bedchart/capacity#capacity-bed-map");
   });
 });

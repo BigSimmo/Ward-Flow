@@ -98,7 +98,7 @@ function siteWithinScope(context: Pick<Context, "state" | "unitIn">, siteCode: s
 }
 
 /** The desks that may book a planned admission (`BOOK_PLANNED_ADMISSION`), and so see whom they booked. */
-function bookingDesk(role: WardAccess["role"]): boolean {
+export function bookingDesk(role: WardAccess["role"]): boolean {
   return (EVENT_ROLE.BOOK_PLANNED_ADMISSION as readonly string[]).includes(role);
 }
 

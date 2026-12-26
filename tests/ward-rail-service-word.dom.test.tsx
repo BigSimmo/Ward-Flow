@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -175,33 +175,15 @@ describe("rail handover countdown", () => {
 });
 
 describe("rail bed alerts (live figures)", () => {
-  it("shows a free-bed header that equals the sum of derived service rows", async () => {
+  // Josh, 26 Dec 2026: "Beds nearly full" left the side menu; Capacity shows it.
+  it("keeps the card off the live rail, and the total equal to the sum of the service rows", () => {
     setRailOpenPreference(true);
     renderRail();
     const expected = seededBedAlerts();
-    const rowSum = expected.services.reduce((sum, row) => sum + row.freeBeds, 0);
-    expect(expected.totalFreeBeds).toBe(rowSum);
-
-    const trigger = screen.getByTestId("ward-rail-capacity-alerts-trigger");
-    await act(async () => {
-      trigger.click();
-    });
-
-    // Audit 24-4 NA2-08: the header chip reads "N beds ready" (`readyBedsNow`, Capacity's word) and
-    // each service row "N of M ready", in place of v6's "N unoccupied beds" / "N of M free".
-    const header = screen.getByTestId("ward-rail-bed-alerts-free");
-    expect(header).toHaveTextContent(`All wards ${expected.totalFreeBeds} ready`);
-    // R-BEDS-5: the definition sits behind a tap-to-open ⓘ (D-224), not in a sentence.
-    expect(within(header).getByRole("button", { name: "About Ready" })).toBeInTheDocument();
-    expect(header).not.toHaveTextContent("unoccupied");
-
-    const rows = screen.getAllByTestId("ward-rail-bed-alert-row");
-    expect(rows).toHaveLength(expected.services.length);
-    for (const row of expected.services) {
-      const match = rows.find((element) => element.textContent?.includes(row.name));
-      expect(match, `no Beds nearly full row for ${row.name}`).toBeDefined();
-      expect(match).toHaveTextContent(`${row.freeBeds} of ${row.totalBeds} ready`);
-    }
+    expect(expected.totalFreeBeds).toBe(expected.services.reduce((sum, row) => sum + row.freeBeds, 0));
+    expect(screen.queryByTestId("ward-rail-capacity-alerts-trigger")).toBeNull();
+    expect(screen.queryByText("Beds nearly full")).toBeNull();
+    expect(screen.getAllByRole("link", { name: /^Capacity/ })[0]).toHaveAttribute("href", "/bedchart/capacity");
   });
 
   it("labels Metro occupancy from the three metro services only — not a fixed 96.4%", () => {
@@ -228,7 +210,7 @@ function spokenName(element: HTMLElement): string {
 describe("rail bed alert count (#793)", () => {
   it("says it counts services over the bed alert line, never a bare 'N alerts' like the Alerts page", () => {
     setRailOpenPreference(true);
-    renderRail();
+    renderRail(NOW_ANCHOR, RetiredWardRail);
     const trigger = screen.getByTestId("ward-rail-capacity-alerts-trigger");
     const label = spokenName(trigger);
     expect(label).toMatch(/Beds nearly full: (None|\d+) at or over 95% full/u);

@@ -136,7 +136,7 @@ describe("Activity category filter chips", () => {
   it("keeps the chosen chip while another tab is visited", async () => {
     const { user, sheet } = await openRecentActivity();
     await user.click(chip(sheet, "Escalations"));
-    await user.click(within(sheet).getByRole("tab", { name: /Notices/u }));
+    await user.click(within(sheet).getByRole("tab", { name: /Unread notices/u }));
     await user.click(within(sheet).getByRole("tab", { name: /^Recent/u }));
     expect(chip(sheet, "Escalations")).toHaveAttribute("aria-pressed", "true");
     expect(feedRows(sheet)).toHaveLength(2);

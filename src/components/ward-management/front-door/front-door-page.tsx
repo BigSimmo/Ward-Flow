@@ -1,12 +1,12 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { KeyRound } from "lucide-react";
 
 import { DEMO_PASS_HOURS } from "@/lib/front-door-pass";
 
 import { FrontDoor, FrontDoorStatus, publicDemoUrl, type AccountLabel } from "./front-door";
-import { Arrow, DoorBanner, DoorScreen, SessionNote, Spinner } from "./front-door-parts";
+import { Arrow, DoorBanner, DoorScreen, SessionNote, Spinner, useEmptyBox } from "./front-door-parts";
 import { requestFrontDoorPass } from "./front-door-pass-client";
 import { useFrontDoorAuth } from "./use-front-door-auth";
 import styles from "./front-door.module.css";
@@ -75,9 +75,9 @@ function DemoCodeDoor({ next }: { next: string }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ title: string; body: string } | null>(null);
-  const codeRef = useRef<HTMLInputElement>(null);
+  const box = useEmptyBox("Demo code");
   return (
-    <DoorScreen label="BedChart demo" note={problem !== null} focusTarget={codeRef} demo>
+    <DoorScreen label="BedChart demo" note={problem !== null} demo>
       <div className={styles.card}>
         <form
           className={styles.form}
@@ -125,7 +125,6 @@ function DemoCodeDoor({ next }: { next: string }) {
                 <KeyRound aria-hidden="true" />
               </span>
               <input
-                ref={codeRef}
                 className={`${styles.input} ${styles.mono}`}
                 id={`${uid}-code`}
                 type="text"
@@ -133,15 +132,20 @@ function DemoCodeDoor({ next }: { next: string }) {
                 autoCapitalize="characters"
                 spellCheck={false}
                 value={code}
-                onChange={(event) => setCode(event.target.value)}
+                onChange={(event) => {
+                  box.clear();
+                  setCode(event.target.value);
+                }}
+                onInvalid={box.onInvalid}
                 required
                 maxLength={64}
                 disabled={busy}
-                aria-invalid={problem !== null || undefined}
+                aria-invalid={problem !== null || box.empty || undefined}
                 // Live walk 16 Nov 2026: the wrong-code message is the field's description.
-                aria-describedby={problem !== null ? `${uid}-problem` : undefined}
+                aria-describedby={box.empty ? box.id : problem !== null ? `${uid}-problem` : undefined}
               />
             </div>
+            {box.message}
           </div>
           <button type="submit" className={`${styles.btn} ${styles.btnPrimary}`} disabled={busy}>
             {busy ? (

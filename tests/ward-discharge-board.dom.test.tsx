@@ -806,7 +806,7 @@ describe("DischargeBoard", () => {
     expect(after["discharged-today"]).toHaveLength(0);
 
     const completed = screen.getByTestId("ward-discharge-completed-before-today");
-    expectSays(completed, "the completed-before-today count", ["24h+ ago", "more than 24 hours ago"]);
+    expectSays(completed, "the completed-before-today count", ["24 h+ ago", "more than 24 hours ago"]);
     // The COUNT stays pinned to what the derivation actually produces, because a figure is data and
     // a rewording cannot change it — but the figure itself is computed, not typed in: every
     // departed admission has now aged past 24 hours under the same one-day shift.

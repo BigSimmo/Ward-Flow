@@ -718,7 +718,7 @@
    band hero on a mode page paints at its measured place on the first frame and does not jump. */
 .thirdEditionModeShell .modeContent {
   --wf-band-page-top: 0.5rem;
-  --wf-band-page-x: 1.5rem;
+  --wf-band-page-x: var(--wf-s-4);
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -803,7 +803,7 @@
  */
 @media print {
   .modeShell,
-  .modeShell * {
+  .modeShell *:not(:empty) {
     color-scheme: light;
     color: CanvasText !important;
     /*

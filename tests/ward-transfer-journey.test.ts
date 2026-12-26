@@ -3,6 +3,8 @@
 // PJ-02 (26 Dec 2026): an accepted ward to ward transfer gets the normal steps: pull the bed, book
 // transport, leave, arrive. The sending ward keeps its patient until they leave, and the receiving
 // ward's bed is held from the pull to the arrival.
+import { OVERRIDE_REASONS } from "@/components/ward-management/ward-change-reasons";
+import { pullReasonNeeded } from "@/components/ward-management/ward-pull-reason";
 import { describe, expect, it } from "vitest";
 
 import { boardArrivalAllowed } from "@/components/ward-management/board/ward-board-model";
@@ -368,6 +370,26 @@ describe("a transfer saved before journeys existed", () => {
     expect(world.held(RECEIVER).pulled).toBe(start.receiver.pulled + 1);
     world.send({ type: "PATIENT_ARRIVED", role: "ward", movementId: movement.id, actingUnitId: RECEIVER });
     expect(world.held(RECEIVER)).toEqual({ occupied: start.receiver.occupied + 1, pulled: start.receiver.pulled });
+  });
+});
+
+describe("a pull the ward cannot staff", () => {
+  it("is refused with a way on: the reason form's answer pulls the bed and is recorded", () => {
+    const { world, admissionId, referralId } = accepted();
+    const bed = freeBed(world, referralId, RECEIVER);
+    world.state = {
+      ...world.state,
+      units: world.state.units.map((unit) => (unit.id === RECEIVER ? { ...unit, speciallingCapacity: 0 } : unit)),
+      admissions: world.state.admissions.map((stay) =>
+        stay.id === admissionId ? { ...stay, observation: { level: "arms_length" } } : stay,
+      ) as typeof world.state.admissions,
+    };
+    const refusal = world.refused(holdEvent(referralId, RECEIVER, bed));
+    expect(pullReasonNeeded(String(refusal))).toEqual({ nurseUnitManager: false });
+    world.send({ ...holdEvent(referralId, RECEIVER, bed), overrideReason: OVERRIDE_REASONS[0] });
+    expect(world.state.movements.at(-1)).toMatchObject({ referralId, stage: "pulled" });
+    expect(world.state.movements.at(-1)!.overrides.at(-1)).toMatchObject({ reason: OVERRIDE_REASONS[0] });
+    expect(pullReasonNeeded("Bed 4 is taken")).toBeUndefined();
   });
 });
 

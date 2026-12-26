@@ -1112,17 +1112,6 @@
   line-height: var(--co-leading-tight);
 }
 
-/* Same pill convention as `.queueTier` in the priority queue, kept as a distinct rule (rather
-   than composed with it) since the two live in different regions and must be free to diverge. */
-.shortlistTierBadge {
-  border-radius: var(--radius-pill, 9999px);
-  background: var(--sunk);
-  padding: 0 var(--ward-space-8);
-  color: var(--ink);
-  font-size: var(--t-0);
-  font-weight: 650;
-}
-
 /*
  * Review ruling 5: an accepted destination, an outstanding referral, and a merely-suggested
  * candidate are three different facts a coordinator acts on differently, so each gets its own
@@ -2005,7 +1994,7 @@
    * named regions.
    */
   .screen,
-  .screen * {
+  .screen *:not(:empty) {
     color-scheme: light;
     /* `!important`, not a specificity chase: a compound descendant selector such as `.table td`
        (0,1,1) outranks this rule's `.screen *` (0,1,0) on specificity alone, so without

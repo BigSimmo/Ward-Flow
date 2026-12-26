@@ -45,6 +45,7 @@ import { Sheet } from "@/components/wf/sheet";
 import { PhoneSheet } from "@/components/wf/phone";
 
 export { crewLimitFor };
+import own from "./officer-booking-contacts.module.css";
 import styles from "./officer.module.css";
 
 /** The desks that log a booking here (Transport mock-up, Josh, 1 Nov 2026). */
@@ -366,6 +367,12 @@ export function OfficerBookingPanel({
   // Held from opening, so a change by another desk is reported before this booking is accepted.
   useHoldOpenForm(true, movement.id);
   useOfficerPanelHeight("ward-officer-booking", isPhone, movement.id);
+  const who = (
+    <>
+      <strong className={own.who}>{name}</strong>
+      <span className={own.whoLine}>{`${umrn ? `${umrn} · ` : ""}${route}`}</span>
+    </>
+  );
   const callout = (
     <p className={styles.bookingCallout}>
       <Icon icon={Phone} size={16} />
@@ -403,8 +410,8 @@ export function OfficerBookingPanel({
       <Sheet
         open
         onClose={onClose}
-        title={`Record transport booking for ${name}`}
-        description={`${umrn ? `${umrn} · ` : ""}${route}`}
+        title="Record booking"
+        descriptionContent={who}
         closeLabel="Close booking"
         contentClassName={styles.bookingDialog}
         bodyClassName={styles.bookingDialogBody}
@@ -431,8 +438,8 @@ export function OfficerBookingPanel({
     <PhoneSheet
       open
       onClose={onClose}
-      title={`Record transport booking for ${name}`}
-      description={`${umrn ? `${umrn} · ` : ""}${route}`}
+      title="Record booking"
+      description={who}
       closeLabel="Close booking"
       height="tall"
       data-testid="ward-officer-booking"

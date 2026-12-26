@@ -45,6 +45,7 @@ import a from "./referral-board.module.css";
 import { outcomeDetail } from "./referral-ward-names";
 import styles from "./referrals.module.css";
 import { WithdrawReferralAcceptance } from "./withdraw-referral-acceptance";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /**
  * The detail cell's parts, rendered so a coordinator cannot mistake one for another: the outcome
@@ -127,7 +128,7 @@ export function DecidedSection({
   // what an acceptance does is the coordinator's reminder, so both are left out. A long list opens
   // on its first rows, then Show more (owner rule).
   const communityDesk = useEffectiveWardAccess().role === "community";
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
   // RQ7 (Josh, 3 Nov 2026): History is where a decision's next step is taken, not just read.
   // Each row carries its own next step: Pull bed (an accepted ward bed with none pulled yet), Open
   // movement (once a journey exists) and Undo (in the undo window, for the desk allowed to).

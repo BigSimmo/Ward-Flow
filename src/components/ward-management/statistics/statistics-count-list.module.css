@@ -31,6 +31,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.held {
+  margin: 0;
+  padding: var(--wf-s-3) var(--wf-s-4);
+  color: var(--wf-ink-2);
+  font: 400 var(--wf-fs-13) / 20px var(--wf-font);
+}
+
 /* The small number sentence on the phone, under the hero: the desktop notice's box, so the two
    look the same. */
 .note {

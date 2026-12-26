@@ -2,6 +2,7 @@
 // out after 10 pm, and only Tools > Due back called them overdue. Every reader now uses the one rule
 // (`leaveReturnPassed`, the Due back read): the ward's Act now, the bed tile and card, the task row
 // and the shift brief. Typed times only, never a duration (D-93). Synthetic seed only.
+import { leaveRows } from "@/components/ward-management/ward/ward-coming-and-going-rows";
 import { describe, expect, it } from "vitest";
 
 import { notBackFromLeaveLine } from "@/components/ward-management/board/ward-daily-sheet-model";
@@ -16,7 +17,12 @@ import { seedWardFlowState, type WardFlowState } from "@/components/ward-managem
 import { leaveReturnPassed, type LeaveBed, type Movement } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { stayStatus } from "@/components/ward-management/ward/ward-bed-dossier-bits";
-import { bedGlyphTone, NOT_BACK_FROM_LEAVE, type BedItem } from "@/components/ward-management/ward/ward-bed-tone";
+import {
+  bedGlyphTone,
+  NOT_BACK_FROM_LEAVE,
+  leaveStateWord,
+  type BedItem,
+} from "@/components/ward-management/ward/ward-bed-tone";
 import { wardLiveFormAlerts } from "@/components/ward-management/ward/ward-screen-derivations";
 
 const now = NOW_ANCHOR + 600;
@@ -127,6 +133,24 @@ describe("the bed tile and card say Not back from leave", () => {
     expect(status.text).toMatch(/Due back 18:29, as typed by the ward/u);
     expect(status.text).not.toMatch(COUNTDOWN);
     expect(stayStatus(withBack(false, true))).toMatchObject({ word: "On leave" });
+  });
+});
+
+describe("Ward home and Coming and going say the same (R2-46-01, REG-109)", () => {
+  it("words a passed return as Not back from leave, an absence first", () => {
+    const back = { dueBack: "18:29", absentWithoutLeave: false, onOrder: true };
+    expect(leaveStateWord({ statusText: "On leave", leaveBack: { ...back, returnPassed: true } })).toBe(
+      NOT_BACK_FROM_LEAVE,
+    );
+    expect(leaveStateWord({ statusText: "On leave", leaveBack: { ...back, returnPassed: false } })).toBe("On leave");
+    expect(leaveStateWord({ statusText: "Absent without leave" })).toBe("Absent without leave");
+  });
+
+  it("marks only the leave rows whose return time has passed as not back", () => {
+    const state = onLeave("Voluntary");
+    const bed = state.leaveBeds.find((leaveBed) => leaveBed.id === "LB-review")!;
+    expect(leaveRows([bed], [], now)[0]!.notBack).toBe(true);
+    expect(leaveRows([bed], [], bed.expectedReturn - 1)[0]!.notBack).toBe(false);
   });
 });
 

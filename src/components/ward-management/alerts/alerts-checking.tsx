@@ -47,11 +47,14 @@ export function CheckingList({
             <>
               <span className={styles.mono}>{check.n}</span>
               {check.label}
+              {check.href || (check.kind && check.n > 0) ? (
+                <ChevronRight size={16} strokeWidth={1.75} className={styles.checkGo} aria-hidden="true" />
+              ) : null}
             </>
           );
           return (
             <li key={check.key} aria-label={check.label} data-zero={check.n === 0 ? "true" : undefined}>
-              {!check.href && !check.kind ? (
+              {!check.href && (!check.kind || check.n === 0) ? (
                 <span className={styles.check} title={check.scope} aria-describedby={scopeId}>
                   {body}
                 </span>
@@ -114,11 +117,11 @@ export function ChecksCard({
       <Activity size={18} aria-hidden="true" />
       <span className={styles.phoneCardText}>
         <span className={styles.phoneCardTitle}>
-          Checking <span className={styles.mono}>{checks.length}</span> conditions
+          Checking <span className={styles.mono}>{checks.length}</span> kinds of alert
         </span>
         <span className={styles.phoneCardMeta}>
-          <b className={styles.mono}>{checks.filter((check) => check.n > 0).length}</b> flagged · handover sheets not
-          checked
+          <b className={styles.mono}>{checks.filter((check) => check.n > 0).length}</b> have something · handover sheets
+          not checked
         </span>
       </span>
       <ChevronRight size={16} aria-hidden="true" />

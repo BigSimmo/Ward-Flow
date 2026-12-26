@@ -75,7 +75,21 @@ const PROFILES: Partial<Record<WardChromeRole, WorkspaceProfile>> = {
 };
 
 export type ProfileLookup =
-  { status: "available"; profile: WorkspaceProfile } | { status: "unavailable"; reason: string };
+  | { status: "available"; profile: WorkspaceProfile }
+  /** `role` is the desk's own role, which a form may still fill when no person is known. */
+  | { status: "unavailable"; reason: string; role?: string };
+
+/**
+ * REG-208: the demo profiles are invented people, so a signed-in desk never fills a referral from
+ * one. Only its role is known; the person types their own name and phone number.
+ */
+export function signedInProfile(role: WardChromeRole): ProfileLookup {
+  return {
+    status: "unavailable",
+    reason: "Your name and phone number are not held here. Type them.",
+    role: CHROME_ROLE_LABELS[role],
+  };
+}
 
 /** The profile for the role this route gives, or why there is none. */
 export function profileForChromeRole(role: WardChromeRole): ProfileLookup {

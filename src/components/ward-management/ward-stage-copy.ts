@@ -62,6 +62,15 @@ export function movementStatusLabel(movement: Pick<Movement, "stage" | "transpor
 }
 
 /**
+ * REG-17: when a person was collected, for as long as they are on the way. The one test for a line
+ * that says "In transit": a wait on transport or on the bed is over once they have been collected.
+ */
+export function collectedOnTheWayAt(movement: Pick<Movement, "stage" | "transport">): number | undefined {
+  if (movement.transport?.cancelledAt !== undefined || movement.stage === "arrived") return undefined;
+  return movement.transport?.collectedAt;
+}
+
+/**
  * WORDS-1: a list's group heads and Find's Stage filter use the stage strip's own words for every stage
  * (Referred, Review, Accepted, Pulled, Ready to move, Moving), so one stage has one name on one screen.
  * The drawer timeline and the patient page keep every full label (`stageCopy[stage].label`).

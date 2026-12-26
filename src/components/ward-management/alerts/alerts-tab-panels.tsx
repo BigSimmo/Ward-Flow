@@ -15,6 +15,7 @@ import type { TrackAlertCommand } from "./use-alert-command-feedback";
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { withUmrnInPlaceOfMovementIds } from "@/components/ward-management/ward-patient-resolver";
 
+import { groupNotices } from "./alerts-model";
 import { type BroadcastAlert, type getActiveBroadcastAlert } from "./ward-broadcast-model";
 import { directiveAcknowledgeDesk, isAlertLive } from "./global-alert-view";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
@@ -161,6 +162,14 @@ export function AlertsLiveBroadcasts({
   );
 }
 
+/** "ED clinician and nurse in charge": each desk once, a small letter after the first unless initials. */
+function deskNames(group: WardFlowState["notices"]): string {
+  const names = [...new Set(group.map((notice) => WARD_FLOW_ROLE_LABELS[notice.to.role]))];
+  return names
+    .map((name, index) => (index > 0 && /^[A-Z][a-z]/u.test(name) ? name[0]!.toLowerCase() + name.slice(1) : name))
+    .join(" and ");
+}
+
 /** One notice line, as the old Notices tab drew it. */
 function NoticeRows({
   notices,
@@ -173,7 +182,8 @@ function NoticeRows({
 }) {
   return (
     <ul className={styles.historyList}>
-      {notices.map((notice) => {
+      {groupNotices(notices).map((group) => {
+        const notice = group[0]!;
         const isRead = notice.readAt !== undefined;
         return (
           <li key={notice.id}>
@@ -181,7 +191,7 @@ function NoticeRows({
             <StatusGlyph tone={isRead ? "neutral" : "info"} size={9} />
             <span className={styles.historyText}>
               <span className={styles.historyTitle}>{withUmrnInPlaceOfMovementIds(notice.sentence, umrnLookup)}</span>
-              <span className={styles.quiet}>To {WARD_FLOW_ROLE_LABELS[notice.to.role]}</span>
+              <span className={styles.quiet}>To {deskNames(group)}</span>
             </span>
             <span className={styles.quiet}>{isRead ? "Read" : "Unread"}</span>
           </li>
@@ -217,7 +227,7 @@ export function AlertsNoticesGroup({
       {showReminders ? <AlertsRemindersGroup now={now} /> : null}
       {notices.length === 0 || !showNotices ? null : (
         <section className={styles.group} aria-label="Notices" data-testid="ward-alerts-notices">
-          <GroupHead tone="info" label="Notices" count={notices.length} aside="for information" />
+          <GroupHead tone="info" label="Notices" count={groupNotices(notices).length} aside="for information" />
           <NoticeRows notices={notices} now={now} umrnLookup={umrnLookup} />
         </section>
       )}
@@ -253,7 +263,7 @@ export function AlertsClearedPanel({
       ) : null}
       {acted.length > 0 ? (
         <section className={styles.group} aria-label="Acted on">
-          <GroupHead label="Acted on" count={acted.length} aside="this session, newest first" />
+          <GroupHead label="Acted on" count={acted.length} aside="this session" order="newest first" />
           <ul className={styles.historyList} aria-label="Acted on this session">
             {acted.map((entry) => (
               <li key={entry.id}>
@@ -271,7 +281,7 @@ export function AlertsClearedPanel({
       ) : null}
       {readNotices.length > 0 ? (
         <section className={styles.group} aria-label="Notices read">
-          <GroupHead label="Notices read" count={readNotices.length} />
+          <GroupHead label="Notices read" count={groupNotices(readNotices).length} />
           <NoticeRows notices={readNotices} now={now} umrnLookup={umrnLookup} />
         </section>
       ) : null}

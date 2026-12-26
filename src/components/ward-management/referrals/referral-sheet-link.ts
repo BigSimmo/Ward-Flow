@@ -33,6 +33,8 @@ export type ReferralSheetRequest = {
   readonly originSiteCode?: string;
   /** The referring community team's name, resolved from `teamId` against the team pages. */
   readonly sendingTeam?: string;
+  /** The community team chosen to refer to, by name (Tools > Suburb lookup, REG-269). */
+  readonly recipientTeam?: string;
   /** Wards chosen before the slide-out opened, from `units`. The slide-out keeps only wards it lists. */
   readonly unitIds?: readonly string[];
 };

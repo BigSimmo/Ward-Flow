@@ -109,6 +109,27 @@ button.rowName {
   margin-block: -11px;
 }
 
+/* An arrival's name opens the person's record. */
+a.rowName {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 40px;
+  margin-block: -11px;
+}
+
+.rowLink {
+  color: var(--wf-accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+a.rowName:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
 .rowTag {
   flex: none;
 }
@@ -168,6 +189,10 @@ button.rowName:focus-visible {
   color: var(--wf-ink-3);
 }
 
+.emptyBox {
+  margin: var(--wf-s-1) 0 var(--wf-s-2);
+}
+
 .foot {
   padding: var(--wf-s-3) var(--wf-s-4);
   border-top: 1px solid var(--wf-line);
@@ -190,7 +215,7 @@ button.rowName:focus-visible {
 
 .footLinks {
   display: flex;
-  gap: var(--wf-s-4);
+  gap: var(--wf-s-2);
   flex-wrap: wrap;
 }
 
@@ -203,6 +228,26 @@ button.rowName:focus-visible {
 }
 
 .footLink:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+}
+
+.footButton {
+  min-height: 32px;
+  padding: 0 var(--wf-s-3);
+  border: 1px solid var(--wf-line-ctl);
+  border-radius: var(--wf-r-ctl);
+  background: var(--wf-surface);
+  color: var(--wf-ink-1);
+  font: 500 var(--wf-fs-12) / 1 var(--wf-font);
+  cursor: pointer;
+}
+
+.footButton:hover {
+  background: var(--wf-hover);
+}
+
+.footButton:focus-visible {
   outline: 2px solid var(--wf-focus-ring);
   outline-offset: 2px;
 }
@@ -232,6 +277,7 @@ button.rowName:focus-visible {
 
 /* Phone: 40 px buttons with a 48 px cover; Pull the bed is 48 px (the placement exception). */
 .phone .rowAct button,
+.phone .footButton,
 .phone .footLink {
   min-height: 40px;
   position: relative;

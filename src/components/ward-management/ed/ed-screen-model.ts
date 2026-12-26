@@ -87,13 +87,6 @@ export function waitLine(minutes: number): string {
   return minutes % 60 === 0 ? `${minutes / 60} h` : splitDuration(minutes);
 }
 
-/** The status mark for a referral's urgency, in the kit's one shape language (icon audit, 3 Nov 2026). */
-export function urgencyTone(urgency: 1 | 2 | 3): "danger" | "warning" | "success" {
-  if (urgency === 1) return "danger";
-  if (urgency === 2) return "warning";
-  return "success";
-}
-
 /**
  * The two clocks, in the words this hub shows them in. Pure and exported so all three shapes can be
  * asserted directly — including the one the application cannot currently reach on this screen.

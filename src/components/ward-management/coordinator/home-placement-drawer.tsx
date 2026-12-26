@@ -38,6 +38,8 @@ import {
   PanelDrawer,
   StatusGlyph,
   type DrawerPagerProps,
+  TierTile,
+  Units,
 } from "@/components/wf";
 
 import type { AcceptedAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
@@ -207,14 +209,16 @@ export function HomePlacementDrawer({
       ]}
       tag={
         tier !== undefined ? (
-          <span className={d.tier} data-tier={tier} title={`Urgency tier ${tier}`}>
-            <span className="sr-only">Urgency tier </span>
-            <span aria-hidden="true">T</span>
-            {tier}
-          </span>
+          <TierTile
+            tier={tier}
+            label="Urgency tier"
+            className={d.tierTile}
+            data-tier={tier}
+            title={`Urgency tier ${tier}`}
+          />
         ) : undefined
       }
-      closeLabel="Close placement and clear selection"
+      closeLabel="Close placement"
       testId="home-placement-drawer"
       // Tests and journeys find Placement by this region and prove which movement it is for.
       region={{ label: title, testId: "ward-home-placement", "data-subject-movement": movement?.id }}
@@ -292,7 +296,9 @@ function WaitStatus({ movement, now }: { movement: Movement; now: Instant }) {
         <strong>{movement.originUnitId ? "Waiting for a bed" : "Waiting in ED"}</strong>
         <span className={d.spacer} />
         {tone ? <StatusGlyph tone={tone} size={9} /> : null}
-        <span className={d.waitValue}>{waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}</span>
+        <span className={d.waitValue}>
+          <Units>{waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}</Units>
+        </span>
         {waited === undefined && tone !== "danger" ? null : (
           <span className={d.waitWord} data-tone={tone}>
             {tone === "danger" ? "over target" : "waited"}

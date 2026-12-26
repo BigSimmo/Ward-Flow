@@ -17,3 +17,17 @@ export function wardShortNames(unit: { id: string; siteCode: string }): string[]
   const initials = rest.map((word) => word[0]).join("");
   return [`${site} ${initials}`, `${site}${initials}`];
 }
+
+/**
+ * A ward's code and short names, as matched against `query`. Two forms count only when typed whole,
+ * because part of one matches by accident: the run-together short name ("freoa"), and the code read
+ * as one word ("freolderadult", which the search folds from "fre-older-adult"). "freo" is the start
+ * of both, so it showed one of Fremantle's two wards as if it were the only one (R2-30-6).
+ */
+export function wardCodeNames(unit: { id: string; siteCode: string }, query: string): string[] {
+  const typed = new Set(query.toLowerCase().split(/[^a-z0-9]+/u));
+  return [
+    query.includes("-") ? unit.id : unit.id.replaceAll("-", " "),
+    ...wardShortNames(unit).filter((name) => name.includes(" ") || typed.has(name)),
+  ];
+}

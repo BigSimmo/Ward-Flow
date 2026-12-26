@@ -41,7 +41,12 @@ function tabStopIndex<T extends string>(items: ChoiceItem<T>[], value: T): numbe
 }
 
 /** Arrow, Home and End keys move between items and select the one reached (automatic activation). */
-function useRoving<T extends string>(items: ChoiceItem<T>[], value: T, onChange: (id: T) => void) {
+function useRoving<T extends string>(
+  items: ChoiceItem<T>[],
+  value: T,
+  onChange: (id: T) => void,
+  isEmpty: (item: ChoiceItem<T>) => boolean = () => false,
+) {
   const refs = useRef<Array<HTMLElement | null>>([]);
   const onKeyDown = (event: KeyboardEvent) => {
     const count = items.length;
@@ -54,6 +59,8 @@ function useRoving<T extends string>(items: ChoiceItem<T>[], value: T, onChange:
     else if (event.key === "End") next = count - 1;
     if (next === null) return;
     event.preventDefault();
+    const step = event.key === "ArrowLeft" || event.key === "ArrowUp" || event.key === "End" ? count - 1 : 1;
+    for (let tried = 0; isEmpty(items[next]!) && tried < count; tried += 1) next = (next + step) % count;
     refs.current[next]?.focus();
     onChange(items[next]!.id);
   };
@@ -219,6 +226,11 @@ export type SegmentedProps<T extends string> = {
    * as text beside the control, linked by `aria-describedby`.
    */
   disabledReason?: string;
+  /**
+   * REG-132, for options that filter a list: one with a count of 0 goes quiet and cannot be picked, as
+   * an empty `FilterChip` does, and arrow keys pass over it. The chosen option never does.
+   */
+  quietEmpty?: boolean;
   className?: string;
   /**
    * `track` (the default): one switch, options side by side. `answers`: a form answer row (spec item
@@ -247,14 +259,21 @@ export function Segmented<T extends string>({
   size = "sm",
   unavailable = false,
   disabledReason,
+  quietEmpty = false,
   className,
   layout = "track",
 }: SegmentedProps<T>) {
   const reasonId = useId();
   const off = Boolean(disabledReason);
-  const { refs, onKeyDown } = useRoving(items, value, (id) => {
-    if (!off) onChange?.(id);
-  });
+  const isEmpty = (item: ChoiceItem<T>) => quietEmpty && item.count === 0 && item.id !== value;
+  const { refs, onKeyDown } = useRoving(
+    items,
+    value,
+    (id) => {
+      if (!off) onChange?.(id);
+    },
+    isEmpty,
+  );
   const stop = tabStopIndex(items, value);
   const groupClass = cx(
     variant === "hero" ? styles.trk : styles.seg,
@@ -324,11 +343,12 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={checked}
-            aria-disabled={unavailable || off || undefined}
+            aria-disabled={unavailable || off || isEmpty(item) || undefined}
             tabIndex={index === stop ? 0 : -1}
             className={cx(styles.segItem, checked && styles.segOn)}
+            data-dim={isEmpty(item) ? "true" : undefined}
             onClick={() => {
-              if (!off) onChange?.(item.id);
+              if (!off && !isEmpty(item)) onChange?.(item.id);
             }}
           >
             {content(item)}

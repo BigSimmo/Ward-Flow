@@ -91,6 +91,8 @@ describe("Features at this site", () => {
   it("lists the five features only, never a protected one, with the always-on line", () => {
     settingsAs({ role: "admin", scope: { kind: "statewide" } });
     const card = screen.getByTestId("ward-settings-site-features");
+    fireEvent.click(within(card).getByTestId("site-features-site"));
+    fireEvent.click(screen.getByRole("option", { name: /Royal Perth Hospital/u }));
     expect(within(card).getAllByRole("switch")).toHaveLength(SITE_SWITCHABLE_FEATURES.length);
     for (const feature of SITE_SWITCHABLE_FEATURES)
       expect(within(card).getByTestId(`site-feature-${feature}`)).toBeInTheDocument();
@@ -107,9 +109,9 @@ describe("Features at this site", () => {
     settingsAs({ role: "admin", scope: { kind: "statewide" } });
     const card = screen.getByTestId("ward-settings-site-features");
     expect(within(card).getByTestId("site-features-site")).toHaveTextContent("Choose a site");
-    const row = within(card).getByTestId("site-feature-help-ask");
-    expect(row).toHaveTextContent("Choose a site first");
-    fireEvent.click(within(row).getByRole("switch"));
+    // REG-72: a switch with no site chosen read Off, though nothing is known yet.
+    expect(within(card).queryByTestId("site-feature-help-ask")).toBeNull();
+    expect(within(card).queryByRole("switch")).toBeNull();
     expect(switches()).toEqual([]);
   });
 

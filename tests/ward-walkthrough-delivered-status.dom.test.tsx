@@ -51,10 +51,10 @@ describe("one status after Delivered (WT-07)", () => {
     const unit = state.units.find((candidate) => candidate.id === base.acceptedUnitId)!;
     const full: Unit = { ...unit, allocatable: { ...unit.allocatable, value: 0 } };
     const waiting = { ...base, stage: "accepted_awaiting_bed", closure: undefined } as Movement;
-    expect(eligibilityWarning(waiting, full, NOW_ANCHOR)?.text ?? "").toMatch(/allocatable/u);
+    expect(eligibilityWarning(waiting, full, NOW_ANCHOR)?.text ?? "").toMatch(/no bed now/u);
     for (const stage of ["pulled", "handover_ready", "moving"] as const) {
       const holding = { ...waiting, stage } as Movement;
-      expect(eligibilityWarning(holding, full, NOW_ANCHOR)?.text ?? "").not.toMatch(/allocatable/u);
+      expect(eligibilityWarning(holding, full, NOW_ANCHOR)?.text ?? "").not.toMatch(/no bed now/u);
     }
   });
 });

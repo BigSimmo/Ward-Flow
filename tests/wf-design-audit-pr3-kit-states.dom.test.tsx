@@ -211,7 +211,7 @@ describe("W14: the kit typed time box", () => {
     render(<Harness />);
     const box = screen.getByRole("textbox", { name: "Arrival time" });
     expect(box).toHaveAttribute("type", "text");
-    expect(box).toHaveAttribute("placeholder", "HH:MM");
+    expect(box).toHaveAttribute("placeholder", "HH:MM or am/pm");
     fireEvent.change(box, { target: { value: "14" } });
     expect(screen.getByTestId("time-value")).toHaveTextContent(/^$/u);
     expect(box).toHaveValue("14");

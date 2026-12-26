@@ -10,6 +10,7 @@ import { useWardFlow, WardFlowOverride, WardFlowProvider } from "@/components/wa
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { legalNowText } from "@/components/ward-management/ward-transport-checks";
+import { ToastProvider } from "@/components/wf";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**
@@ -112,9 +113,11 @@ describe("Transport desk redesign", () => {
     if (phone) window.history.replaceState(null, "", `/bedchart/transport/officer?job=${job.id}`);
     try {
       render(
-        <WardFlowProvider initialNow={NOW_ANCHOR}>
-          <AwaitingHandover />
-        </WardFlowProvider>,
+        <ToastProvider>
+          <WardFlowProvider initialNow={NOW_ANCHOR}>
+            <AwaitingHandover />
+          </WardFlowProvider>
+        </ToastProvider>,
       );
       const next = screen.getByTestId(`${phone ? "ward-officer-enroute" : "ward-officer-next"}-${job.id}`);
       // Item 8 (D-450): on the list the kit Button carries its own reason (announced through
@@ -130,12 +133,12 @@ describe("Transport desk redesign", () => {
       if (phone) expect(title).toContain("cannot leave to collect");
       expect(next).toHaveAttribute("aria-disabled", "true");
       fireEvent.click(next);
-      const close = screen.getByTestId("ward-officer-toast-close");
+      const toast = screen.getByTestId("toast");
       // The pressed button says why in a toast too, in the same words as the step's own reason.
-      expect(close.parentElement).toHaveTextContent(title ?? "cannot leave to collect");
+      expect(toast).toHaveTextContent(title ?? "cannot leave to collect");
       expect(next).toHaveAttribute("aria-disabled", "true");
-      fireEvent.click(close);
-      expect(screen.queryByTestId("ward-officer-toast-close")).toBeNull();
+      fireEvent.click(within(toast).getByRole("button", { name: /^Dismiss/u }));
+      expect(screen.queryByTestId("toast")).toBeNull();
     } finally {
       if (phone) window.history.replaceState(null, "", "/");
     }

@@ -264,6 +264,8 @@ export const commandFieldSchemas = {
     unitId: text,
     actingUnitId: text,
     bedNumber: number,
+    overrideReason: text.optional(),
+    numConsulted: z.literal(true).optional(),
   }),
   LOG_REFERRAL_CONTACT: z.looseObject({
     referralId: text,
@@ -820,6 +822,8 @@ export const commandFieldSchemas = {
     actingUnitId: text.optional(),
     admissionId: text,
     barrier: text.nullable(),
+    blocker: text.nullable().optional(),
+    readyReason: text.optional(),
   }),
   SET_INTAKE_WINDOW: z.looseObject({
     unitId: text,

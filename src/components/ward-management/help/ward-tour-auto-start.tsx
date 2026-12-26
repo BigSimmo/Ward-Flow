@@ -12,10 +12,13 @@ import { useTourFacts } from "./ward-tour-facts";
 
 // The welcome cards, their words and the tour length they quote load only when the offer shows,
 // so this file (on every signed-in page) stays small.
+const loadWelcome = () => import("./ward-tour-welcome");
 const WardTourWelcome = dynamic(
-  withLoadRetry(() => import("./ward-tour-welcome").then((m) => m.WardTourWelcome)),
+  withLoadRetry(() => loadWelcome().then((m) => m.WardTourWelcome)),
   { ssr: false },
 );
+
+const USE_EVENTS = ["pointerdown", "keydown", "wheel", "touchmove"] as const;
 
 export const TOUR_AUTO_DONE_STORAGE_KEY = "ward_flow_choice_tour_auto_done";
 // Heard by the what's new note (`ward-whats-new.tsx`), written out so neither loads the other: the
@@ -119,17 +122,43 @@ export function WardTourAutoStart({ onStart }: { onStart: () => void }) {
   // The offer remembers the desk and page it was raised on, so a desk switch cannot leave a card
   // open that would start another desk's tour.
   const [offered, setOffered] = useState<{ readonly role: WardTourRole; readonly pathname: string } | null>(null);
+  // Josh, 26 Dec 2026: the welcome opens only on arrival, never over a page someone has tapped, typed
+  // in or scrolled. It then waits for the next fresh visit; Help keeps the tour meanwhile.
+  const shared = useContext(SharedAccessContext) !== null;
+  const inUse = useRef(false);
+  useEffect(() => {
+    const note = () => {
+      inUse.current = true;
+    };
+    for (const type of USE_EVENTS) window.addEventListener(type, note, { capture: true, passive: true });
+    // Use from before this code arrived counts too. Signing in is not use, so a shared desk skips the tap check.
+    if ((!shared && navigator.userActivation?.hasBeenActive) || document.querySelector("[data-wf-scroller]")?.scrollTop)
+      note();
+    return () => {
+      for (const type of USE_EVENTS) window.removeEventListener(type, note, { capture: true });
+    };
+  }, [shared]);
   useEffect(() => {
     if (!memoryLoaded || started.current === role || seen || !home || (pathname !== home && pathname !== deskHome))
       return;
-    const timer = window.setTimeout(() => {
+    let live = true;
+    const offer = () => {
+      if (!live || inUse.current) return;
       started.current = role;
       if (readTourAutoDone() || !markTourAutoDone(role)) return;
       // A first visit gets the tour offer, not the what's new note as well.
       window.dispatchEvent(new Event(TOUR_AUTO_STARTED_EVENT));
       setOffered({ role, pathname });
+    };
+    const timer = window.setTimeout(() => {
+      if (inUse.current || readTourAutoDone()) return;
+      // Its code first, so the cards never arrive late over a page the person has started using.
+      void loadWelcome().then(offer, () => undefined);
     }, TOUR_SETTLE_MS);
-    return () => window.clearTimeout(timer);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
   }, [deskHome, home, memoryLoaded, pathname, role, seen]);
   const showing = Boolean(offered && offered.role === role && offered.pathname === pathname);
   if (!showing) return null;

@@ -7,6 +7,7 @@ import {
   breakdownWithheld,
 } from "../src/components/ward-management/count-breakdown-model";
 import {
+  acceptedNotPulledRows,
   leaveStays,
   movementBreakdownRows,
   releaseStays,
@@ -24,7 +25,15 @@ import { CLINICAL_VALUES } from "../src/components/ward-management/ward-clinical
 import { seedWardFlowState } from "../src/components/ward-management/ward-flow-reducer";
 import { wardNavCounts } from "../src/components/ward-management/ward-nav-counts";
 import { STATEWIDE_COORDINATOR, type WardAccess } from "../src/components/ward-management/ward-role-access";
-import { openEdJourneys, waitingInEds } from "../src/components/ward-management/ward-shared-figures";
+import {
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+} from "../src/components/ward-management/ward-accepted-awaiting-pull";
+import {
+  minutesInEdToDeparture,
+  openEdJourneys,
+  waitingInEds,
+} from "../src/components/ward-management/ward-shared-figures";
 import { NOW_ANCHOR, wardSites } from "../src/components/ward-management/ward-sites";
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "../src/components/ward-management/ward-clock";
 
@@ -43,6 +52,24 @@ describe("count breakdown: the list equals the figure", () => {
     expect(figure.total).toBeGreaterThan(0);
     expect(figure.people.length).toBe(figure.total);
     listOk(figure.total, movementBreakdownRows(figure.people, person, now));
+  });
+
+  it("lists the longest ED wait first, and the accepted people so the list adds up (DA-064, DA-065)", () => {
+    const accepted = acceptedNotPulledInEd(
+      acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements),
+    );
+    const figure = openEdJourneys(state.movements, now, accepted);
+    const waits = new Map<string, number>(
+      figure.people.map((movement) => [movement.id, minutesInEdToDeparture(movement, now) ?? -1]),
+    );
+    const people = movementBreakdownRows(figure.people, person, now);
+    const order = people.map((row) => waits.get(row.id)!);
+    expect(order).toEqual([...order].sort((a, b) => b - a));
+    expect(accepted.length).toBeGreaterThan(0);
+    listOk(figure.total, [...people, ...acceptedNotPulledRows(accepted, person)]);
+    // One ED's own board does not repeat the ED's name.
+    const [first] = figure.people;
+    expect(movementBreakdownRows([first!], () => ({ name: "A", umrn: "UM1" }), now)[0]!.detail).toMatch(/^UM1 · \d/u);
   });
 
   it("Waiting in ED (the badge's figure) is its people", () => {

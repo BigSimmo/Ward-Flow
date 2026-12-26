@@ -621,7 +621,9 @@ describe("the Delays screen", () => {
       const panel = selectPerson(movement.id);
       // Round 8: the Stage line reads "<stage> · held by <owner>".
       expect(panel, `Owner missing for ${movement.id}`).toHaveTextContent(movement.owner);
-      expect(panel, `urgency tier missing for ${movement.id}`).toHaveTextContent(`Urgency tier T${movement.urgency}`);
+      expect(panel, `urgency tier missing for ${movement.id}`).toHaveTextContent(
+        `Urgency tier ${movement.urgency}T${movement.urgency}`,
+      );
     }
   }, 90_000);
 

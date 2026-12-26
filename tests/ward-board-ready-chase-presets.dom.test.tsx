@@ -13,11 +13,13 @@ afterEach(cleanup);
 const DAY_ZERO = perthMidnight(2026, 11, 1);
 const NOW = 10 * MINUTES_PER_DAY + 9 * 60;
 
-function renderForm() {
+const onClear = vi.fn();
+
+function renderForm(reason: string = DELAYED_DISCHARGE_REASONS[0]) {
   const raise = vi.fn(() => ({ ok: true }));
   const occupant = {
     key: "adm-1",
-    clinicallyReady: { since: 8 * MINUTES_PER_DAY, reason: DELAYED_DISCHARGE_REASONS[0] },
+    clinicallyReady: { since: 8 * MINUTES_PER_DAY, reason },
   } as unknown as Occupant;
   render(
     <ClinicallyReadyControl
@@ -30,6 +32,7 @@ function renderForm() {
       dispatchAndReport={(record) => {
         record();
       }}
+      onClear={onClear}
       nameFor={() => "Patient A"}
     />,
   );
@@ -57,5 +60,17 @@ describe("Chase by day presets (item 194)", () => {
       "SET_CLINICALLY_READY",
       expect.objectContaining({ ready: expect.objectContaining({ chaseBy: 11 * MINUTES_PER_DAY }) }),
     );
+  });
+});
+
+describe("Clear ready date (REG-95)", () => {
+  it("is offered on a recorded date and sends the clear, with its Undo, for this person", () => {
+    const raise = renderForm();
+    fireEvent.click(screen.getByRole("button", { name: /^Clear ready date/u }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+    const [record, admissionId, who] = onClear.mock.calls[0]!;
+    expect([admissionId, who]).toEqual(["adm-1", "Patient A"]);
+    record();
+    expect(raise).toHaveBeenCalledWith("SET_CLINICALLY_READY", expect.objectContaining({ ready: null }));
   });
 });

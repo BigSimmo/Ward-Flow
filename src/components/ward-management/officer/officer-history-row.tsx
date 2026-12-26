@@ -8,6 +8,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 import { StatusGlyph } from "@/components/wf";
+import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
 
 import styles from "./officer.module.css";
@@ -25,21 +26,30 @@ export function OfficerDeliveredRow(props: {
   provider: string;
 }) {
   const { movementId, time, name, umrn, destination, provider } = props;
+  // FE-42: a link only for a desk that can open the movement page.
+  const canOpen = useCanOpenHref()(movementHref(movementId));
+  const words = (
+    <span>
+      <span className={styles.mono}>{time}</span> <strong>{name}</strong>{" "}
+      {umrn ? <span className={styles.mono}>{umrn}</span> : null} · {destination}{" "}
+      <span className={styles.muted}>({provider})</span>
+    </span>
+  );
   return (
     <li className={`${styles.plainItem} ${own.row}`}>
       <StatusGlyph tone="success" size={9} />
-      <Link
-        className={own.historyLink}
-        href={movementHref(movementId)}
-        data-testid={`ward-officer-history-${movementId}`}
-      >
-        <span>
-          <span className={styles.mono}>{time}</span> <strong>{name}</strong>{" "}
-          {umrn ? <span className={styles.mono}>{umrn}</span> : null} · {destination}{" "}
-          <span className={styles.muted}>({provider})</span>
-        </span>
-        <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
-      </Link>
+      {canOpen ? (
+        <Link
+          className={own.historyLink}
+          href={movementHref(movementId)}
+          data-testid={`ward-officer-history-${movementId}`}
+        >
+          {words}
+          <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
+        </Link>
+      ) : (
+        words
+      )}
     </li>
   );
 }

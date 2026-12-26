@@ -1,6 +1,6 @@
 "use client";
 
-// Ward page parts a person opens on purpose: the accept dialog, the Decisions jobs strip, the overrides
+// Ward page parts a person opens on purpose: the accept dialog, the overrides
 // register. Each arrives as its own chunk when first shown, so the phone's first load stays inside
 // its script budget (4 Nov 2026, #1360). Nothing here renders before it is asked for.
 
@@ -14,10 +14,6 @@ export const WardAcceptDialog = dynamic(
   {
     ssr: false,
   },
-);
-export const WardScreenDecisionJobs = dynamic(
-  withLoadRetry(() => import("./ward-screen-decision-jobs").then((m) => m.WardScreenDecisionJobs)),
-  { ssr: false },
 );
 // P-611: the Bed board's Pull the bed sheet, loaded when a bed is first pulled from the board.
 export const WardBoardPull = dynamic(

@@ -84,7 +84,7 @@ export function durationSampleText(sampleSize: ReportCount, population: ReportCo
 
 /** A window from the clinical values, in whole hours where it is one ("2h"), never typed here. */
 function windowText(minutes: number): string {
-  return minutes % 60 === 0 ? `${minutes / 60}h` : splitDuration(minutes);
+  return minutes % 60 === 0 ? `${minutes / 60} h` : splitDuration(minutes);
 }
 
 /** A configured time of day on screen ("9:30 am", WORDS-11), from minutes after midnight. */
@@ -117,6 +117,11 @@ type ShownCount = { text: number | string; positive: boolean };
 function shownCount(text: number | string, value: ReportCount): ShownCount {
   const exact = exactCount(value);
   return { text, positive: exact === undefined ? text !== 0 && text !== "0" : exact > 0 };
+}
+
+/** A "now" count for a line of text; a held-back one is left out, never spliced in as "not shown". */
+function nowText(count: number | string): string | undefined {
+  return count === SMALL_NUMBER_NOT_SHOWN ? undefined : String(count);
 }
 
 /**
@@ -195,6 +200,11 @@ export function usePilotFigures(measures: WeeklyPilot) {
       cancelled: reportCount(transport.cancelled),
       legalFormExceptions: reportCount(transport.legalFormExceptions),
       travel: durationFigure(transport.collectedToArrived, "arrivals by transport"),
+    },
+    now: {
+      waitingOver24h: nowText(person(measures.now.waitingOver24h)),
+      pullsExpired: nowText(reportCount(measures.now.pullsExpired)),
+      transportLate: nowText(reportCount(measures.now.transportLate)),
     },
     complete: {
       percent: completePercent === undefined ? "—" : `${completePercent}%`,

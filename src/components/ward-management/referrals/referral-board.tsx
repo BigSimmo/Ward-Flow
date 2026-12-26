@@ -37,7 +37,7 @@ import type { WardCommandDispatch } from "@/components/ward-management/ward-shar
 import { createReadmissionIndex, referralReadmissionFlag } from "@/components/ward-management/ward-readmission";
 import { ReadmissionFlag, useReadmissionFlagVisible } from "@/components/ward-management/ward-readmission-flag";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { queueWaitStartedAt, urgencyTierLabel } from "@/components/ward-management/ward-priority";
+import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { acceptedAddressing, referralClocks } from "@/components/ward-management/ward-referrals";
 import {
@@ -166,7 +166,7 @@ import {
 import { focusAfterDecision, focusQueueFallback, nextQueuedId } from "./referral-focus-fallback";
 import mph from "./referral-match-phone.module.css";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
-import { ListExportButton } from "@/components/ward-management/ward-list-export-button";
+import { ListShareMenu } from "@/components/ward-management/ward-list-share-menu";
 import { movementHref, patientHref } from "@/components/ward-management/shell/ward-facade";
 import { recordIdFromParam } from "@/components/ward-management/shell/ward-record-address";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
@@ -837,7 +837,8 @@ export function ReferralBoard({
     : queued.length + deskOffers.length;
   const deskOldestMinutes = Math.max(
     oldestClocks ? oldestClocks.sinceReferral : -1,
-    deskOffers[0] ? now - queueWaitStartedAt(deskOffers[0]) : -1,
+    // REG-136: only from a recorded referral time (D-210 item 4), never from when the person came to ED.
+    ...deskOffers.map((offer) => (offer.referredAt === undefined ? -1 : now - offer.referredAt)),
   );
   const deskOldest = edDesk
     ? edDeskView.oldestWait
@@ -848,7 +849,7 @@ export function ReferralBoard({
   // Highlights dim queue rows; the ward and community desks keep none (Josh, 31 Oct 2026).
   const deskHighlights = (edDesk && !edQueueEmpty) || (siteManager && !siteEmpty);
   const deskTitle = edDesk
-    ? edDeskView.heroTitle
+    ? edDeskView.heroTitle(queued.length)
     : community
       ? communityQueueTitle(queued.length, community.teamLabel, community.teamToAnswer)
       : wardDesk
@@ -1027,10 +1028,10 @@ export function ReferralBoard({
       ) : null}
     </span>
   );
-  // Export (feature 44, #1559) sits with the queue it exports, after the toolbar note.
-  const exportButton =
+  // Share (feature 44, #1559) sits with the queue it exports and prints, after the toolbar note.
+  const shareButton =
     !phoneLayout && view === "queue" && queued.length > 0 ? (
-      <ListExportButton load={exportQueue} testId="ward-referral-export" />
+      <ListShareMenu load={exportQueue} testId="ward-referral-share" />
     ) : null;
   const phoneSheetNode = (
     <Sheet
@@ -1133,7 +1134,7 @@ export function ReferralBoard({
             tabsAside={
               <>
                 {toolbarNote}
-                {exportButton}
+                {shareButton}
               </>
             }
           >
@@ -1155,7 +1156,7 @@ export function ReferralBoard({
             tabsAside={
               <>
                 {toolbarNote}
-                {exportButton}
+                {shareButton}
               </>
             }
           >
@@ -1202,6 +1203,7 @@ export function ReferralBoard({
                     queued={listedQueued}
                     searchMiss={phoneFiltered && listedQueued.length === 0 && queued.length > 0}
                     filterMiss={phoneFiltered}
+                    readOnly={siteManager}
                     now={now}
                     selectedId={selectedReferralId}
                     onSelect={handleRowPick}
@@ -1410,8 +1412,14 @@ export function ReferralBoard({
                   pager={
                     queued.length < 2
                       ? undefined
-                      : // eslint-disable-next-line react-hooks/refs -- onStep runs on a press, never in render; selecting only records the opener ref
-                        { index: position, total: queued.length, noun: "referral", onStep: selectAt }
+                      : {
+                          index: position,
+                          total: queued.length,
+                          noun: "referral",
+                          list: "in the queue",
+                          // eslint-disable-next-line react-hooks/refs -- onStep runs on a press, never in render; selecting only records the opener ref
+                          onStep: selectAt,
+                        }
                   }
                   closeLabel="Close referral detail (Esc)"
                   tabs={

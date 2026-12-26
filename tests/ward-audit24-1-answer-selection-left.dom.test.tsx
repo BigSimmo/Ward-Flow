@@ -163,6 +163,7 @@ describe("ward answer view: a request that leaves elsewhere is named, not swappe
     const id = shownId();
     choosePullTimeLimit();
     fireEvent.click(screen.getByTestId(`ward-accept-${id}`));
+    fireEvent.click(within(screen.getByTestId("ward-accept-dialog")).getByRole("button", { name: "Accept" }));
     // The engine refused it, then another desk answered the same request.
     refuse = true;
     act(() => view.rerender(tree()));
@@ -202,6 +203,7 @@ describe("ward answer view: a request that leaves elsewhere is named, not swappe
     const view = render(tree());
     choosePullTimeLimit();
     fireEvent.click(screen.getByTestId(`ward-accept-${shownId()}`));
+    fireEvent.click(within(screen.getByTestId("ward-accept-dialog")).getByRole("button", { name: "Accept" }));
     stage = "refused";
     act(() => view.rerender(tree()));
     afterRowTapGuard();
@@ -222,6 +224,7 @@ describe("ward answer view: a request that leaves elsewhere is named, not swappe
     const id = shownId();
     choosePullTimeLimit();
     fireEvent.click(screen.getByTestId(`ward-accept-${id}`));
+    fireEvent.click(within(screen.getByTestId("ward-accept-dialog")).getByRole("button", { name: "Accept" }));
     act(() => setAdjust((movements) => withSecond(movements).filter((movement) => movement.id !== id)));
     expect(screen.queryByTestId("ward-answer-selection-left")).not.toBeInTheDocument();
     expect(shownId()).not.toBe(id);
@@ -235,6 +238,7 @@ describe("ward answer view: the Accept toast names the person (B-08)", () => {
     const name = nameOf(id);
     choosePullTimeLimit();
     fireEvent.click(screen.getByTestId(`ward-accept-${id}`));
+    fireEvent.click(within(screen.getByTestId("ward-accept-dialog")).getByRole("button", { name: "Accept" }));
     expect(await screen.findByText(`Accepted in principle for ${name}`)).toBeInTheDocument();
   });
 });

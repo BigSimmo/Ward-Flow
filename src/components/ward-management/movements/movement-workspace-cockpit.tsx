@@ -561,7 +561,7 @@ export function MovementWorkspaceCockpit({
               </div>
               <div className={styles.identityText}>
                 <div className={styles.eyebrowRow}>
-                  <span>Movement Workspace</span>
+                  <span>Movement workspace</span>
                   <span>·</span>
                   <span>{mastheadUmrn}</span>
                 </div>

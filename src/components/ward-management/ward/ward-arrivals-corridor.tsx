@@ -189,8 +189,8 @@ export function WardArrivalsCorridor({
         ...(arrivalTime === undefined ? {} : { arrivalTime }),
       },
       {
-        success: arrivalRecordedWords(resolvePatientIdentity(movement).displayName, movement, beds),
-        who: resolvePatientIdentity(movement).displayName,
+        success: arrivalRecordedWords(resolvePatientIdentity(movement).formalName, movement, beds),
+        who: resolvePatientIdentity(movement).formalName,
         undo: (at) => ({
           type: "UNDO_TRANSPORT_STEP",
           role: "ward",
@@ -401,7 +401,7 @@ export function WardArrivalsCorridor({
                         : movement.stage === "pulled"
                           ? `Bed pull · ${PULL_NO_LIMIT_RECORDED}` // D-187 (F-46)
                           : deliveredAwaitingWard(movement) && movement.transport?.arrivedAt !== undefined
-                            ? `Arrived at ward at ${formatInstantWithDay(movement.transport.arrivedAt, now)}, confirm arrival`
+                            ? `Arrived at ward at ${formatInstantWithDay(movement.transport.arrivedAt, now)}, check in`
                             : movement.transport?.diversion !== undefined
                               ? `Diverted at ${formatInstantWithDay(movement.transport.diversion.at, now)}. ${newDestinationLine(movement.transport.diversion)}`
                               : movement.transport?.collectedAt !== undefined
@@ -677,7 +677,7 @@ export function WardArrivalsCorridor({
         action="Record check-in"
         gaps={arriveCheckMovement ? arrivalGaps(arriveCheckMovement) : []}
         onClose={() => setArriveCheckId(null)}
-        enteredLate
+        enteredLate={arriveCheckMovement}
         onConfirm={(reason, happenedAt) => {
           setArriveCheckId(null);
           if (arriveCheckMovement)
@@ -692,7 +692,7 @@ export function WardArrivalsCorridor({
         wardName={unit.name}
         comingFrom={arriveConfirmMovement ? originPlaceLabel(arriveConfirmMovement) : undefined}
         onClose={() => setArriveConfirmId(null)}
-        enteredLate
+        enteredLate={arriveConfirmMovement}
         crewArrivedAt={crewArrivalTime(arriveConfirmMovement)}
         onConfirm={(late) => {
           setArriveConfirmId(null);

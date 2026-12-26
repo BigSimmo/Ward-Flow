@@ -18,8 +18,8 @@ function approvedStrings(): Set<string> {
     }
   };
   walk(SCREEN_HELP);
-  // Page-pattern help (for example a ward's answer page) is reached through screenHelpFor.
-  for (const path of ["/bedchart/ward/example/answer", "/bedchart/movements/example"]) walk(screenHelpFor(path, []));
+  // Page-pattern help (for example a ward's page) is reached through screenHelpFor.
+  for (const path of ["/bedchart/ward/example", "/bedchart/movements/example"]) walk(screenHelpFor(path, []));
   return found;
 }
 

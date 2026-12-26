@@ -76,6 +76,7 @@ import {
   ContactDrawer,
   FavouriteButton,
   NumberCell,
+  ServiceAnswering,
   ServiceTag,
   UntilCell,
   contactPager,
@@ -83,6 +84,7 @@ import {
   placeOf,
   type ContactActions,
 } from "./on-call-parts";
+import { ownLineIds, ownLineService } from "./on-call-own-lines";
 import { PhoneDirectory, PhoneSheet } from "./on-call-phone";
 
 import { readFavourites, saveFavourites, subscribeFavourites } from "./on-call-favourites";
@@ -90,6 +92,7 @@ import titles from "@/components/ward-management/page-top-title.module.css";
 import styles from "./on-call.module.css";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { useActionToast } from "@/components/ward-management/use-action-toast";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 export type Highlight = "now" | "due";
 
@@ -221,7 +224,7 @@ export function OnCallScreen() {
   const [favourites, setFavourites] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const [downtimeOpen, setDowntimeOpen] = useState(false);
-  const [allLines, setAllLines] = useState(false);
+  const [allLines, setAllLines] = useShowAll();
   const [sheetId, setSheetId] = useState<string | null>(null);
   const searchId = useId();
   const panelHeadingId = useId();
@@ -400,7 +403,7 @@ export function OnCallScreen() {
         <span className={styles.actLine}>
           <span className={styles.actKey}>{keyLineLabel(stateDesk)}</span>
           <span className={styles.actNumber}>{stateDeskNumber ?? "Not recorded"}</span>
-          {!isPhone && stateDeskUntil ? <span className={styles.actSoft}>{stateDeskUntil}</span> : null}
+          {stateDeskUntil ? <span className={styles.actSoft}>{stateDeskUntil}</span> : null}
         </span>
       }
       action={
@@ -440,11 +443,12 @@ export function OnCallScreen() {
                   type="button"
                   className={heroChipClassName}
                   data-testid="ward-on-call-cover"
-                  aria-label={`Cover at ${coverLabel}`}
+                  aria-label={atLater ? `Cover at ${coverLabel}` : "Cover now"}
                 >
                   <Icon icon={Clock} size={16} />
                   <span>
-                    Cover at <b className={styles.coverValue}>{coverLabel}</b>
+                    {atLater ? "Cover at " : "Cover "}
+                    <b className={styles.coverValue}>{atLater ? coverLabel : "now"}</b>
                   </span>
                   <Icon icon={ChevronDown} size={14} />
                 </button>
@@ -466,7 +470,7 @@ export function OnCallScreen() {
             <button
               type="button"
               className={heroChipClassName}
-              title="Preview until the Downtime page exists"
+              title="Key phone lines and My list, to copy for paper use"
               data-testid="ward-on-call-downtime-open"
               onClick={() => setDowntimeOpen(true)}
             >
@@ -486,9 +490,14 @@ export function OnCallScreen() {
   // Audit three #67 (mock-up): the starred lines lead Key lines, so there is one place to keep numbers
   // close on a desktop; the service lines follow as the defaults. The Mine tab stays on the phone only,
   // where there is no Key lines band.
-  const defaultLines = scopeKey
-    ? [`${scopeKey}-bfc`, `${scopeKey}-scon`, `${scopeKey}-exec`, "sw-mherl"]
-    : KEY_LINE_IDS.filter((id) => id !== "sw-bfc");
+  // REG-49: a community team's desk leads with its own lines, the ones answering now first.
+  const ownService = ownLineService(access);
+  const defaultLines =
+    ownService && access.scope.kind === "team" && (!scope || scope === ownService)
+      ? ownLineIds(access.scope.teamName, SERVICE_META[ownService].short.toLowerCase(), entries, minute)
+      : scopeKey
+        ? [`${scopeKey}-bfc`, `${scopeKey}-scon`, `${scopeKey}-exec`, "sw-mherl"]
+        : KEY_LINE_IDS.filter((id) => id !== "sw-bfc");
   const bandLines = [...favourites, ...defaultLines.filter((id) => !favourites.includes(id))]
     .map((id) => entries.find((entry) => entry.id === id))
     .filter((entry): entry is DirectoryEntry => entry !== undefined);
@@ -501,7 +510,7 @@ export function OnCallScreen() {
         : entry.kind === "bedFlow"
           ? scope
             ? "Bed flow"
-            : SERVICE_META[entry.service].short
+            : SERVICE_META[entry.service].name
           : entry.name;
   const band =
     isPhone || bandLines.length === 0 ? undefined : (
@@ -694,7 +703,7 @@ export function OnCallScreen() {
 
   // OC2 mock-up: one service index in the toolbar replaces the jump pills repeated on every service row.
   const shownRows = showTest ? tabRows.filter((entry) => showTest(entry, minute)) : tabRows;
-  const indexServices = groupRows(entries, shownRows, tab, tab === "hospitals" ? groupBy : "place")
+  const indexServices = groupRows(entries, shownRows, tab, tab === "hospitals" ? groupBy : "place", ownService)
     .map((block) => block.service)
     .filter(
       (service): service is Exclude<DirectoryService, "Statewide"> => service !== null && service !== "Statewide",
@@ -809,6 +818,7 @@ export function OnCallScreen() {
             </div>
           </div>
           <PhoneDirectory
+            firstService={ownService}
             entries={entries}
             rows={tabRows}
             tab={tab}
@@ -855,12 +865,8 @@ export function OnCallScreen() {
             data-testid="ward-on-call-directory"
             className={styles.directory}
           >
-            <div className={styles.dirHead}>
-              <span className={styles.spacer} />
-              {search}
-            </div>
+            <div className={styles.dirHead}>{search}</div>
             <div className={styles.dirHead2} role="group" aria-label="Show and group rows">
-              <span className={styles.chipScope}>Show</span>
               {highlightChips}
               {highlight || query ? (
                 <Button
@@ -879,6 +885,7 @@ export function OnCallScreen() {
               {groupByChip}
             </div>
             <DirectoryTable
+              firstService={ownService}
               entries={entries}
               rows={shownRows}
               tab={tab}
@@ -1048,7 +1055,9 @@ function DirectoryTable({
   onToggleGroup,
   isHighlighted,
   dimming = false,
+  firstService,
 }: {
+  firstService?: DirectoryService;
   entries: readonly DirectoryEntry[];
   rows: readonly DirectoryEntry[];
   tab: DirectoryTab;
@@ -1061,7 +1070,7 @@ function DirectoryTable({
   isHighlighted: (entry: DirectoryEntry) => boolean;
   dimming?: boolean;
 }) {
-  const blocks = groupRows(entries, rows, tab, groupBy);
+  const blocks = groupRows(entries, rows, tab, groupBy, firstService);
   const byRole = tab === "hospitals" && groupBy === "role";
   const scroller = useRef<HTMLDivElement>(null);
   // R4 (5 Dec 2026): as on the phone, one group is open to start: the first, or one holding a match. `collapsed` holds the groups the person has turned the other way.
@@ -1107,21 +1116,15 @@ function DirectoryTable({
                   <th scope="rowgroup" colSpan={5}>
                     <span className={styles.serviceHead}>
                       <ServiceTag service={block.service} label={SERVICE_META[block.service].name} strong />
-                      <span className={styles.cellSub}>
-                        <span className={styles.mono}>
-                          {block.groups.reduce(
-                            (total, group) =>
-                              total + group.rows.filter((entry) => isAnswering(entry, actions.minute)).length,
-                            0,
-                          )}
-                        </span>{" "}
-                        of{" "}
-                        <span className={styles.mono}>
-                          {block.groups.reduce((total, group) => total + group.rows.length, 0)}
-                        </span>{" "}
-                        answering
-                      </span>
                       <span className={styles.spacer} />
+                      <ServiceAnswering
+                        answering={block.groups.reduce(
+                          (total, group) =>
+                            total + group.rows.filter((entry) => isAnswering(entry, actions.minute)).length,
+                          0,
+                        )}
+                        total={block.groups.reduce((total, group) => total + group.rows.length, 0)}
+                      />
                     </span>
                   </th>
                 </tr>
@@ -1166,7 +1169,13 @@ function DirectoryTable({
                               tone={on === group.rows.length ? "success" : on > 0 ? "warning" : "neutral"}
                               size={9}
                             />
-                            <span className={cx(styles.cellSub, styles.groupCount)}>
+                            <span
+                              className={cx(
+                                styles.cellSub,
+                                styles.groupCount,
+                                on < group.rows.length && styles.groupCountShort,
+                              )}
+                            >
                               <span className={styles.mono}>{on}</span> of{" "}
                               <span className={styles.mono}>{group.rows.length}</span> answering
                             </span>
@@ -1297,6 +1306,10 @@ function DirectoryRow({
   );
 }
 
+/** The service as the card writes it: WACHS is known by its letters, so they follow its name. */
+const leadName = (service: DirectoryEntry["service"]) =>
+  service === "WACHS" ? "Country (WACHS)" : SERVICE_META[service].name;
+
 /** Key lines and Mine with every number and its hours, to copy out before a planned outage. */
 function DowntimeCard({
   open,
@@ -1357,13 +1370,20 @@ function DowntimeCard({
           {rows.map(({ entry, item, first }) => (
             <tr key={`${entry.id}-${item.label}`}>
               <td>
-                <span className={styles.roleCell}>
-                  <b>{first ? entry.name : ""}</b>
-                  <span>
-                    {item.label}
-                    {first ? `, ${entry.siteCode ?? SERVICE_META[entry.service].short}` : ""}
-                  </span>
-                </span>
+                {first ? (
+                  <>
+                    <b>{entry.service === "Statewide" ? entry.name : (entry.siteCode ?? leadName(entry.service))}</b>
+                    <span>
+                      {entry.service === "Statewide"
+                        ? `${item.label}, statewide`
+                        : isWardRow(entry)
+                          ? `${entry.name}, ${entry.place}`
+                          : entry.name}
+                    </span>
+                  </>
+                ) : (
+                  <span>{item.label}</span>
+                )}
               </td>
               <td className={styles.number}>{item.number ?? "Not recorded"}</td>
               <td className={styles.mono}>{windowText(item.window, hhmm24)}</td>

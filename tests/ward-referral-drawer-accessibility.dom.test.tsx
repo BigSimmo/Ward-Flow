@@ -96,11 +96,9 @@ describe("referral step recovery and keyboard focus", () => {
     expect(section("Patient")).toHaveAttribute("aria-pressed", "true");
     const ageBand = openAgeBand();
     expect(ageBand).toHaveAttribute("aria-invalid", "true");
-    // Error summary mock-up (24 Oct 2026): focus lands on the step's summary, whose link reaches the field.
-    const summary = screen.getByRole("group", { name: /to fix before the next step/u });
-    await waitFor(() => expect(within(summary).getByRole("heading")).toHaveFocus());
-    fireEvent.click(within(summary).getByRole("link", { name: "Choose the age band" }));
-    expect(ageBand).toHaveFocus();
+    // DA-062: the one missed question takes focus itself, with no summary box above it.
+    await waitFor(() => expect(ageBand).toHaveFocus());
+    expect(screen.queryByRole("group", { name: /to fix before the next step/u })).toBeNull();
     fireEvent.change(ageBand, { target: { value: "Adult" } });
     expect(ageBand).toHaveFocus();
     expect(ageBand).not.toHaveAttribute("aria-invalid");

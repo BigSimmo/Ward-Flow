@@ -168,6 +168,8 @@ export interface PatientStatusContext {
   /** K37 / F-101: takes back a recorded "no transport needed" (records needed), so booking returns. */
   onTransportNeeded?: () => void;
   onArrivalTime: () => void;
+  /** F47: the crew's next step, given only when this desk may take it on Movements and it is due. */
+  onEnRoute?: () => void;
   /** Phone: the booking is updated from the Moving to card, as no separate transport block shows. */
   bookingInCard?: boolean;
   /** D-38: the stay's held bed when on leave or absent, and the actions on it. */
@@ -203,7 +205,13 @@ export interface PatientStatusContext {
    * (accepting pulls no bed and creates no movement). The card says so, and links the ward board
    * where the bed is held, instead of reading "Not active".
    */
-  acceptedReferral?: { unitName: string; boardHref?: string; waiting?: boolean };
+  acceptedReferral?: {
+    unitName: string;
+    boardHref?: string;
+    waiting?: boolean;
+    /** REG-274: opens the ward's bed board to pull the bed; left out for a desk that may not pull there. */
+    onPull?: () => void;
+  };
   /** 16 Nov walk: the desk that recorded the hold-up shown, and when (`holdUpRecorder`). */
   holdUpBy?: { label: string; at: number };
   /**
@@ -477,7 +485,7 @@ function holdUpHead(movement: Movement, ctx: PatientStatusContext): Pick<Patient
   const by = ctx.holdUpBy;
   return {
     meta: by ? `${recorded} · ${by.label}, ${clockOn(by.at, ctx.now)}` : recorded,
-    metaAction: { kind: "button", label: "Change", secondary: true, onClick: ctx.onOpenPlacement },
+    metaAction: { kind: "button", label: "Change hold-up", secondary: true, onClick: ctx.onOpenPlacement },
   };
 }
 
@@ -689,7 +697,7 @@ function statusFor(
         movement.acceptedAt !== undefined ? `Accepted ${formatInstantWithDay(movement.acceptedAt, now)}` : undefined,
       clear: ctx.hasBedHold && !lapsed,
       action: !ctx.hasBedHold
-        ? { kind: "button", label: "Pull the bed", onClick: ctx.onOpenPlacement }
+        ? { kind: "button", label: "Pull the bed", onClick: ctx.onOpenPlacement, event: "PULL_PATIENT" }
         : lapsed
           ? { kind: "button", label: "Move or release", onClick: ctx.onOpenPlacement }
           : undefined,
@@ -755,7 +763,12 @@ function statusFor(
     const timing = arrivalTiming(movement, now);
     const timingWords = arrivalTimingWords(timing, now);
     const late = timing.state === "late";
+    // F47: the same step Movements offers. A phone keeps Update booking on the row and pins this one.
+    const enRoute: StatusAction | undefined = ctx.onEnRoute
+      ? { kind: "button", label: "On the way to collect", icon: Ambulance, onClick: ctx.onEnRoute }
+      : undefined;
     return {
+      ...(enRoute && ctx.bookingInCard ? { next: enRoute } : {}),
       tone: late ? "danger" : "info",
       verdict: ctx.acceptedUnitName ? `Moving to ${ctx.acceptedUnitName}` : "Moving",
       meta:
@@ -789,7 +802,7 @@ function statusFor(
                   },
                   event: "BOOK_TRANSPORT",
                 }
-              : undefined
+              : enRoute
             : movement.stage === "handover_ready"
               ? {
                   kind: "button",
@@ -821,6 +834,7 @@ function statusFor(
           action: {
             kind: "button",
             label: etaAt === undefined ? "Set arrival time" : "Update arrival",
+            secondary: enRoute !== undefined,
             onClick: () => {
               ctx.onArrivalTime();
             },
@@ -1014,6 +1028,9 @@ function statusFor(
           : `Accepted on ${ctx.acceptedReferral.unitName}`,
         sub: ctx.acceptedReferral.waiting ? "On the wait-list, no bed yet" : "Accepted referral, no bed pulled yet",
         href: ctx.acceptedReferral.boardHref,
+        action: ctx.acceptedReferral.onPull
+          ? { kind: "button", label: "Pull the bed", onClick: ctx.acceptedReferral.onPull }
+          : undefined,
       }
     : undefined;
 
@@ -1420,7 +1437,7 @@ export function PatientStatusCard({
               data-clear={cell.clear || undefined}
               // Redesign (1 Nov 2026): the one most urgent gate takes a soft tint over its whole
               // tile, in place of the card's old red side edge (no coloured side edges, Josh 31 Oct).
-              data-hot={(cell.key === primaryKey && cell.tone === "danger") || undefined}
+              data-hot={((cell.key === primaryKey || cell.key === "arrival") && cell.tone === "danger") || undefined}
             >
               {isPhone ? (
                 <>

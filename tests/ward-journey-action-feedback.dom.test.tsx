@@ -29,6 +29,7 @@ import { AlertsScreen } from "@/components/ward-management/alerts/alerts-screen"
 import { DischargeRecordDetail } from "@/components/ward-management/discharges/discharge-detail-panes";
 import { useDischargeWorkspaceState } from "@/components/ward-management/discharges/use-discharge-workspace-state";
 import { DischargePopulationSwitch } from "@/components/ward-management/discharges/discharge-board-filters";
+import { ToastProvider } from "@/components/wf";
 import { openAlertKindGroups } from "./helpers/alerts-kind-groups";
 
 function Override({
@@ -108,7 +109,12 @@ describe("command-specific action feedback", () => {
     async (status) => {
       const command = deferred();
       const dispatch = vi.fn(() => command.promise);
-      renderCommand(<OfficerScreen />, dispatch);
+      renderCommand(
+        <ToastProvider>
+          <OfficerScreen />
+        </ToastProvider>,
+        dispatch,
+      );
       fireEvent.click(screen.getByTestId("ward-officer-select-WF-005"));
       const button = screen.getByTestId("ward-officer-enroute-WF-005");
       fireEvent.click(button);
@@ -136,7 +142,12 @@ describe("command-specific action feedback", () => {
 
   it("handles a transport promise rejection without success", async () => {
     const command = deferred();
-    renderCommand(<OfficerScreen />, () => command.promise);
+    renderCommand(
+      <ToastProvider>
+        <OfficerScreen />
+      </ToastProvider>,
+      () => command.promise,
+    );
     fireEvent.click(screen.getByTestId("ward-officer-select-WF-005"));
     fireEvent.click(screen.getByTestId("ward-officer-enroute-WF-005"));
     await act(async () => command.fail(new Error("Synthetic offline failure")));

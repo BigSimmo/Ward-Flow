@@ -174,8 +174,10 @@ describe("the tablet tour (746px to 1000px, Help and tour extension, 5 Nov 2026)
     }
     const coordinator = tourSteps("coordinator", "tablet", FULL);
     expect(coordinator[0]?.target).toBeUndefined();
-    expect(coordinator.find((step) => step.id === "menu")?.target?.sel).toBe('[data-testid="ward-bar-phone-menu"]');
-    expect(coordinator.find((step) => step.id === "help")?.title).toBe("Help is in the menu");
+    expect(coordinator.find((step) => step.id === "menu")?.target?.sel).toBe(
+      '[data-testid="ward-bar-phone-menu"], [data-testid="ward-phone-dock-menu"]',
+    );
+    expect(coordinator.find((step) => step.id === "help")?.title).toBe("Help is always here");
     expect(coordinator.find((step) => step.id === "search")?.body).toMatch(/^The magnifier finds/);
     expect(tourSteps("ward", "tablet", FULL).find((step) => step.id === "you")?.body).toMatch(
       /^Menu, at the left of the header, opens the side menu/,

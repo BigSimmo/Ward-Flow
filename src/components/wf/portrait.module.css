@@ -116,9 +116,9 @@
 
 .rowButton {
   display: grid;
-  /* KIT-03 / SHELL-12 (layout sweep, 25 Oct 2026): the figure column has one width on every row
-     (wider only for a longer figure), so the next-step column starts at the same place each time. */
-  grid-template-columns: 16px minmax(0, 1.4fr) minmax(8.5rem, max-content) minmax(0, 0.8fr) 16px;
+  /* The figure and next-step columns are fixed (DA-141): each row is its own grid, so a width that
+     followed the words moved both columns from row to row. */
+  grid-template-columns: 16px minmax(0, 1fr) 9.5rem 10rem 16px;
   align-items: center;
   column-gap: var(--wf-s-3);
   width: 100%;

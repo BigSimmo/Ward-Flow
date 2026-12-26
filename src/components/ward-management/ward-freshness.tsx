@@ -1,5 +1,5 @@
 import type { Instant } from "@/components/ward-management/ward-clock";
-import { formatInstant } from "@/components/ward-management/ward-clock";
+import { formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
 
 import styles from "./ward-freshness.module.css";
 
@@ -25,6 +25,9 @@ import styles from "./ward-freshness.module.css";
  * 4. Otherwise → "Never confirmed". This is the floor: a board with nothing to report never
  *    renders a blank or a dash, both of which would be claims this component must not make.
  *
+ * A confirmation from another day says the day ("10:22 am yesterday"), so an old count never reads as
+ * today's (N-35).
+ *
  * Never reads a clock itself — `now` (and `confirmedAt`) always arrive from the caller, per
  * `ward-clock.ts`'s rule that it is the only module permitted to read the wall clock.
  */
@@ -43,9 +46,9 @@ export function WardFreshness({
   const label = derived
     ? `As at ${formatInstant(now)}`
     : confirmedAt != null && confirmedByRole
-      ? `Confirmed ${formatInstant(confirmedAt)} · ${confirmedByRole}`
+      ? `Confirmed ${formatInstantWithDay(confirmedAt, now)} · ${confirmedByRole}`
       : confirmedAt != null
-        ? `Confirmed ${formatInstant(confirmedAt)}`
+        ? `Confirmed ${formatInstantWithDay(confirmedAt, now)}`
         : "Never confirmed";
 
   const tone = derived ? "warn" : confirmedAt != null ? "good" : "neutral";

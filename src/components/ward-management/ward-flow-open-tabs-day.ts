@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from "react";
 import { WARD_FLOW_DEMO_STORAGE_KEY } from "./ward-flow-demo-storage";
-import { demoSaveIsCurrent } from "./ward-flow-demo-save-marker";
+import { demoSaveIsCurrent, markDemoSaveCurrent } from "./ward-flow-demo-save-marker";
 import { broadcastDispatchEvent, getOrCreateBroadcastInstanceId } from "./ward-flow-provider-helpers";
 import { markOtherTabChangedDay } from "./shell/ward-other-tab-day";
 
@@ -36,7 +36,20 @@ export function useOpenTabsDay(
     channel.onmessage = ({ data }) => {
       if (data?.type !== "WARD_FLOW_DISPATCH" || data.senderId === instanceId) return;
       if (data.eventType === "SYNC_SAVED_STATE" && ownsDayRef?.current && typeof data.payload === "string") {
-        if (otherTabDayDiffers(data.payload)) markOtherTabChangedDay();
+        const theirs = data.payload;
+        if (otherTabDayDiffers(theirs))
+          markOtherTabChangedDay(() => {
+            // REG-173: this tab's waiting save goes first, so it cannot land over the day being taken.
+            flushSave?.();
+            try {
+              window.sessionStorage.setItem(WARD_FLOW_DEMO_STORAGE_KEY, theirs);
+              markDayFollowed(true);
+              markDemoSaveCurrent(true);
+            } catch {
+              return; // Storage unwritable: this tab keeps its own day.
+            }
+            window.location.reload();
+          });
         return;
       }
       if (data.eventType !== "REQUEST_SAVED_STATE" || freshSeedRef.current) return;

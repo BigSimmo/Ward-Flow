@@ -1,5 +1,7 @@
 "use client";
 
+import { Fragment, type ReactNode } from "react";
+
 import { Badge, StatusGlyph } from "@/components/wf";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
@@ -7,6 +9,8 @@ import { formatInstantWithDay, keepTimesWhole, type Instant } from "@/components
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Referral } from "@/components/ward-management/ward-model";
 
+import { GENDER_REVIEW_FLAG, referralNeedsGenderReview } from "./referral-board-model";
+import { referralFollowUpLine } from "./referral-owner-and-calls-model";
 import { noReplyLine, referralNoReplyWaits } from "./referral-no-reply";
 import styles from "./referral-opened-line.module.css";
 import {
@@ -21,7 +25,7 @@ import {
  * The "Stuck: no reply" flag on a waiting referral's row (item 17). A highlight only: it never
  * moves the row, and outside a provider it shows nothing.
  */
-export function ReferralNoReplyFlag({
+function ReferralNoReplyFlag({
   referral,
   now,
   className,
@@ -133,6 +137,63 @@ export function ReferralOpenedLine({
   return (
     <span className={className} data-testid={testId}>
       {line}
+    </span>
+  );
+}
+
+/**
+ * A waiting referral's notes, one line: the most important note, then how many others there are.
+ * Order: gender needs review, no reply, not opened, who is chasing it, opened by the ward. The others
+ * stay in the row for a screen reader and are all in the open referral. It never moves the row.
+ */
+export function ReferralRowNotes({
+  referral,
+  now,
+  className,
+  testIdPrefix,
+}: {
+  referral: Referral;
+  now: Instant;
+  className?: string;
+  testIdPrefix: string;
+}) {
+  const flow = useOptionalWardFlowSelect("configuration", "units");
+  const receipts = useOpenedLineShown() && flow !== undefined && flow !== null;
+  const props = { referral, now };
+  const id = (note: string) => `${testIdPrefix}-${note}-${referral.id}`;
+  const followUp = referralFollowUpLine(referral, now);
+  const notes: { key: string; node: ReactNode }[] = [];
+  if (referralNeedsGenderReview(referral))
+    notes.push({
+      key: "review",
+      node: (
+        <span data-testid={id("review")}>
+          <StatusGlyph tone="warning" size={8} /> {GENDER_REVIEW_FLAG}
+        </span>
+      ),
+    });
+  if (flow && noReplyLine(referralNoReplyWaits(referral, now, flow.configuration, flow.units)))
+    notes.push({ key: "no-reply", node: <ReferralNoReplyFlag {...props} testId={id("no-reply")} /> });
+  if (receipts && referralNotOpenedUnitIds(referral, now).length > 0)
+    notes.push({ key: "not-opened", node: <ReferralNotOpenedTag {...props} testId={id("not-opened")} /> });
+  if (followUp) notes.push({ key: "follow-up", node: <span data-testid={id("follow-up")}>{followUp}</span> });
+  if (receipts && referralOpenedReceipts(referral).length > 0)
+    notes.push({ key: "opened", node: <ReferralOpenedLine {...props} testId={id("opened")} /> });
+  const [first, ...others] = notes;
+  if (!first) return null;
+  return (
+    <span className={className}>
+      {first.node}
+      {others.length > 0 ? (
+        <>
+          <span aria-hidden="true" data-testid={id("more-notes")}>{` · ${others.length} more`}</span>
+          <span className="sr-only">
+            {others.map((note) => (
+              <Fragment key={note.key}>. {note.node}</Fragment>
+            ))}
+          </span>
+        </>
+      ) : null}
     </span>
   );
 }

@@ -573,7 +573,7 @@ export function ReturnPlan({
                 <TextInput
                   icon={Clock}
                   inputMode="text"
-                  placeholder="HH:MM"
+                  placeholder="HH:MM or am/pm"
                   className={styles.mono}
                   data-testid="ward-out-of-area-repat-estimated-time"
                   value={draft.estimatedTime}

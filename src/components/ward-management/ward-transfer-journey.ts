@@ -148,6 +148,8 @@ export function startTransferJourney(
     unitId: unit.id,
     ...(event.role === "ward" ? { actingUnitId: event.actingUnitId } : {}),
     ...("desk" in event ? { desk: event.desk } : {}),
+    ...(event.overrideReason === undefined ? {} : { overrideReason: event.overrideReason }),
+    ...(event.numConsulted === true ? { numConsulted: true as const } : {}),
   };
   const pulled = helpers.reduceNested(started, pull);
   const refusal = refusalOf(started, pulled);

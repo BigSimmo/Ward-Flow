@@ -183,7 +183,7 @@ export function FocusPanel({
                   {/* Bug list row 24: a typed time, as Record a form does, never the browser's
                       picker. The same parser reads it (HH:MM, HHMM or am/pm, D-254). */}
                   <TextInput
-                    placeholder="HH:MM"
+                    placeholder="HH:MM or am/pm"
                     inputMode="text"
                     autoComplete="off"
                     icon={Clock}

@@ -5,7 +5,7 @@ import { PrivacyTrackerScreen } from "@/components/ward-management/privacy/priva
 export const metadata: Metadata = {
   title: "Privacy and data — BedChart",
   description:
-    "Where BedChart stands against the Australian and WA rules for patient health data, with an example policy. Not enforced; synthetic data only.",
+    "Where BedChart stands against the Australian and WA rules for patient health data. Not enforced; synthetic data only.",
 };
 
 /** D-260 (Josh, 16 Nov 2026): the privacy and data requirements tracker, under Reports and reference. */

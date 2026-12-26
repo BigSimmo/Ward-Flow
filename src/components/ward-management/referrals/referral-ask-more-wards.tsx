@@ -112,7 +112,7 @@ export function useAskMoreWards({
             const verdict = referralEligibility(referral, { ...template, unitId: unit.id }, unit, now, ready);
             // H8: the shared classifier. A ward whose only failing check is an old bed count can
             // still be asked (ASK_MORE_WARDS agrees); it is listed with its age, never as a misfit.
-            const kind = placementFit(verdict).kind;
+            const { kind, gate } = placementFit(verdict);
             // The engine refuses a ward closed to admissions, so it is never offered as a fit.
             const fit = (kind === "fits" || kind === "stale_count") && !unit.isClosed;
             return {
@@ -123,7 +123,7 @@ export function useAskMoreWards({
               ...(!fit && (kind === "not_suitable" || unit.isClosed) ? { unsuitable: true } : {}),
               // D-328 (Josh, 1 Dec 2026): a full ward the person fits can be ticked and asked.
               ...(!fit && !unit.isClosed && acceptsWaitingForBed(verdict) ? { noBed: true } : {}),
-              reason: unit.isClosed ? "Closed to admissions" : candidateReason(verdict),
+              reason: unit.isClosed ? "Closed to admissions" : (gate?.detail ?? candidateReason(verdict)),
             };
           })
       : [];

@@ -1,7 +1,7 @@
 "use client";
 
 import { waitPlaceWords } from "@/components/ward-management/ward-movement-origin";
-import { DataRow, PhoneListRow, StatusGlyph, cx, tableClasses } from "@/components/wf";
+import { Button, DataRow, PhoneListRow, StatusGlyph, cx, tableClasses } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { usePrintClock } from "@/components/ward-management/use-print-clock";
 import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -119,6 +119,15 @@ export function FormRow({
       : step.action === "end-time" && onAddEndTime
         ? onAddEndTime
         : onSelect;
+  // A form ending within the "soon" setting (3 hours unless changed), or already passed, gets a button.
+  const endsSoon = !progression && hasDue && ["danger", "warning"].includes(STANDING_TONE[standing]);
+  const stepLabel = step.action === "none" ? "" : step.action === "next-form" ? step.title : STEP_LABEL[step.action];
+  const stepPress = {
+    // The name starts with the words shown, so speech and voice control match (axe label-content-name-mismatch).
+    "aria-label": `${stepLabel} for ${name}`,
+    title: step.detail,
+    onClick: () => openStep(movement),
+  };
 
   return (
     <DataRow
@@ -128,7 +137,7 @@ export function FormRow({
       actNow={isActNow(standing)}
       dim={dimmed}
       interactive
-      className={styles.row}
+      className={cx(styles.row, isActNow(standing) && !selected && styles.actRow)}
       data-highlighted={highlighted ? "true" : undefined}
       data-ward-primitive="record-row"
       data-record-key={movement.id}
@@ -202,16 +211,13 @@ export function FormRow({
             {facts.length > 0 ? <StatusGlyph tone="success" size={9} /> : null}
             <span className={styles.sub}>{facts.length > 0 ? "All recorded" : "Nothing due"}</span>
           </span>
+        ) : endsSoon ? (
+          <Button variant="sec" size="sm" className={styles.rowStep} {...stepPress}>
+            {stepLabel}
+          </Button>
         ) : (
-          <button
-            type="button"
-            className={styles.rowLink}
-            // The name starts with the words shown, so speech and voice control match (axe label-content-name-mismatch).
-            aria-label={`${step.action === "next-form" ? step.title : STEP_LABEL[step.action]} for ${name}`}
-            title={step.detail}
-            onClick={() => openStep(movement)}
-          >
-            {step.action === "next-form" ? step.title : STEP_LABEL[step.action]}
+          <button type="button" className={styles.rowLink} {...stepPress}>
+            {stepLabel}
           </button>
         )}
         {facts.length > 0 && done < facts.length ? (
@@ -244,7 +250,7 @@ export function PhoneFormRow({ movement, now, name, umrn, edName, wardName, dimm
   return (
     <PhoneListRow
       as="li"
-      className={styles.phoneRow}
+      className={cx(styles.phoneRow, isActNow(standing) && styles.actRow)}
       data-testid={`ward-legal-phone-row-${movement.id}`}
       {...(dimmed ? { "data-dim": "true" } : {})}
       actNow={isActNow(standing)}

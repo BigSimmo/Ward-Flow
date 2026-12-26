@@ -4,8 +4,6 @@
 // keep that file under its line cap. The redesign (approved 31 Oct 2026) shows the first beds in
 // bed order, then Show more.
 
-import { useState } from "react";
-
 import type { CriteriaLedChip } from "@/components/ward-management/ward-discharge-criteria";
 import { ShowMoreRow, StatusGlyph, type WfTone } from "@/components/wf";
 
@@ -15,6 +13,7 @@ import styles from "./ward-home-tab.module.css";
 import outageTag from "./ward-outage-bed-tag.module.css";
 import { NOT_CONFIRMED_SINCE_OUTAGE } from "@/components/ward-management/use-outage-catch-up";
 import { WalkRoundRowMarks, WalkRoundTick, type WalkRoundMark } from "./ward-walk-round";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** Beds the phone round list shows before Show more. */
 const ROUND_FIRST = 8;
@@ -31,6 +30,8 @@ export type PhoneRoundRow = {
   number: string;
   name: string;
   accessibleName: string;
+  /** The UMRN, when someone else on the ward shares the surname. */
+  sameNameUmrn?: string;
 };
 
 /**
@@ -56,6 +57,9 @@ export function WardPhoneRoundList<Row extends PhoneRoundRow>({
   mark,
   walkFrom,
   isLit,
+  only,
+  onOpenBed,
+  registerTrigger,
   rowLabel,
   outage = false,
 }: {
@@ -64,12 +68,19 @@ export function WardPhoneRoundList<Row extends PhoneRoundRow>({
   mark: (bedNumber: number) => WalkRoundMark;
   walkFrom: (bedNumber: number) => void;
   isLit: (row: Row) => boolean;
+  /** Shows just these beds (a count tapped under the squares). */
+  only?: (row: Row) => boolean;
+  /** An empty bed opens its own panel, never a round card: there is nobody in it to review. */
+  onOpenBed?: (bedNumber: number) => void;
+  registerTrigger?: (bedNumber: number, element: HTMLButtonElement | null) => void;
   rowLabel: (name: string, marks: WalkRoundMark) => string;
   /** Batch 4 item 25 (D-142): every bed reads "Not confirmed since the outage" until the ward confirms. */
   outage?: boolean;
 }) {
-  const [showAll, setShowAll] = useState(false);
-  const ordered = [...rows].sort((left, right) => Number(left.bed.bedNumber) - Number(right.bed.bedNumber));
+  const [showAll, setShowAll] = useShowAll();
+  const ordered = (only ? rows.filter(only) : [...rows]).sort(
+    (left, right) => Number(left.bed.bedNumber) - Number(right.bed.bedNumber),
+  );
   const hidden = showAll ? 0 : Math.max(0, ordered.length - ROUND_FIRST);
   return (
     <>
@@ -80,11 +91,15 @@ export function WardPhoneRoundList<Row extends PhoneRoundRow>({
       >
         {ordered.slice(0, ordered.length - hidden).map((row) => {
           const marks = mark(Number(row.bed.bedNumber));
+          const empty = onOpenBed !== undefined && (row.bed.status === "ready" || row.bed.status === "closed");
           const days = row.days || (row.free && !readyOnce(row) ? "Ready" : "");
           // axe 4.14 (label-content-name-mismatch): no aria-label, so the row is named by the words it
           // shows, in order, and a row cut by the screen's edge still matches its name. The round's own
           // words (and a tag's full phrase) follow for a screen reader only.
-          const spoken = [row.criteriaTag?.phrase ?? "", rowLabel("", { ...marks, changed: false })]
+          const spoken = [
+            row.criteriaTag?.phrase ?? "",
+            empty ? "open the bed" : rowLabel("", { ...marks, changed: false }),
+          ]
             .filter(Boolean)
             .join(", ");
           return (
@@ -95,8 +110,11 @@ export function WardPhoneRoundList<Row extends PhoneRoundRow>({
                 data-act={row.glyph === "danger" ? "true" : undefined}
                 data-dim={isLit(row) ? undefined : "true"}
                 data-reviewed={marks.reviewed ? "true" : undefined}
+                ref={empty ? (element) => registerTrigger?.(Number(row.bed.bedNumber), element) : undefined}
+                aria-haspopup={empty ? "dialog" : undefined}
                 onClick={() => {
-                  walkFrom(Number(row.bed.bedNumber));
+                  if (empty) onOpenBed(Number(row.bed.bedNumber));
+                  else walkFrom(Number(row.bed.bedNumber));
                 }}
               >
                 {/* The spaces keep the words apart; the row is a grid, where they take no room. */}
@@ -125,6 +143,12 @@ export function WardPhoneRoundList<Row extends PhoneRoundRow>({
                       {row.criteriaTag ? <CriteriaLedTag chip={row.criteriaTag} /> : null}
                     </span>
                   )}
+                  {row.sameNameUmrn ? (
+                    <>
+                      {" "}
+                      <span className={styles.phoneRowNote}>Same name · {row.sameNameUmrn}</span>
+                    </>
+                  ) : null}
                   {outage ? (
                     <>
                       {" "}

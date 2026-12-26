@@ -45,7 +45,7 @@ import { sameObservation, journeyObservationWins } from "./ward-observation";
 import type { TransportEventHelpers, WardFlowState } from "./ward-flow-reducer";
 import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-management/ward-examination-hold-up";
 import { crewArrivalTime } from "./ward-crew-arrival-time";
-import { enteredLateRefusal, happenedAtOr } from "./ward-entered-late";
+import { arrivalFloor, enteredLateRefusal, happenedAtOr } from "./ward-entered-late";
 
 /**
  * Handover, transport and arrival: `reduceClinicalEvent`'s cases for these events, moved here
@@ -452,25 +452,14 @@ export function reduceTransportEvent(
       }
       const unit = findUnit(state, movement.acceptedUnitId);
       if (!unit) return reject(state, event, `no unit found for id ${movement.acceptedUnitId}`);
-      // D-339 item 3: an arrival done on paper during a recorded outage may carry its real time. It
+      // D-339 item 3: an arrival entered late may carry its real time. It
       // is the arrival's timeline fact; `event.now` stays the entry time.
-      const lastStepAt = Math.max(
-        ...[
-          movement.openedAt,
-          movement.stageChanges.at(-1)?.at,
-          movement.transport?.collectedAt,
-          movement.transport?.arrivedAt,
-          movementSourceAdmission(state, movement)?.arrivedAt,
-        ].filter((value): value is number => typeof value === "number" && Number.isFinite(value)),
-      );
-      const lateRefusal = enteredLateRefusal(state, event.happenedAt, event.now, {
-        at: Number.isFinite(lastStepAt) ? lastStepAt : undefined,
-        message: "The time they arrived cannot be before the last recorded step of this journey",
-      });
+      const floor = arrivalFloor(movement, movementSourceAdmission(state, movement)?.arrivedAt);
+      const lateRefusal = enteredLateRefusal(state, event.happenedAt, event.now, floor);
       if (lateRefusal) return reject(state, event, lateRefusal);
       // MECH-11 (30 Nov 2026 audit): the entry time itself may not run back past the journey's last step.
-      if (event.happenedAt === undefined && Number.isFinite(lastStepAt) && event.now < lastStepAt) {
-        return reject(state, event, "The time they arrived cannot be before the last recorded step of this journey");
+      if (event.happenedAt === undefined && typeof floor.at === "number" && event.now < floor.at) {
+        return reject(state, event, floor.message);
       }
       // R2-7-17: the crew's recorded arrival is used only when the ward chose it. A typed outage time
       // (D-339 item 3) comes first, and the choice is then not kept.
@@ -484,8 +473,7 @@ export function reduceTransportEvent(
       if (useCrewTime) {
         if (crewArrivedAt === undefined) return reject(state, event, "The crew has not recorded an arrival time");
         if (crewArrivedAt > event.now) return reject(state, event, "The time they arrived cannot be later than now");
-        if (crewArrivedAt < lastStepAt)
-          return reject(state, event, "The time they arrived cannot be before the last recorded step of this journey");
+        if (typeof floor.at === "number" && crewArrivedAt < floor.at) return reject(state, event, floor.message);
       }
       const arrivedAt = useCrewTime && crewArrivedAt !== undefined ? crewArrivedAt : happenedAtOr(event);
       const arrivalTimeCheck: ArrivalTimeCheck | undefined =
@@ -782,7 +770,6 @@ export function reduceTransportEvent(
           gender: movement.gender,
           arrivedAt,
           ...(arrivalBedNumber === undefined ? {} : { bedNumber: arrivalBedNumber }),
-          ...(isBedTurnaround ? { blockReason: "Awaiting clean" } : {}),
         });
         // A4-24: an arrival seated in a bed still being made ready ends that bed's marker.
         withPerson = {
@@ -826,7 +813,7 @@ export function reduceTransportEvent(
           patientId: patientId ?? null,
           sex: movement.sex,
           gender: movement.gender,
-          homeRegion: referral?.homeRegion ?? null,
+          homeRegion: referral?.homeRegion ?? movement.homeRegion ?? null,
           tentativeDiagnosis: movement.tentativeDiagnosis ?? null,
           bedKind: unpulledBedKind,
           ...(unpulledBedNumber === undefined ? {} : { bedNumber: unpulledBedNumber }),
@@ -840,7 +827,8 @@ export function reduceTransportEvent(
           dischargeDateSetBy: null,
           dischargeConfirmedAt: null,
           dischargeConfirmedBy: null,
-          blockReason: isBedTurnaround ? "Awaiting clean" : null,
+          // R2-4-5, D-181 item 6: the bed note stays on the movement; it is no reason for a person not leaving.
+          blockReason: null,
           leavingDestination: null,
           leftAt: null,
           followUp: null,

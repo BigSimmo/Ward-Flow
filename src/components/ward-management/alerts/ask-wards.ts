@@ -1,15 +1,12 @@
-import type { Instant } from "../ward-clock";
 import { ASK_WARDS_MINUTES } from "../ward-operational-defaults";
-import type { BroadcastAlert } from "./ward-broadcast-model";
 import { wardCount } from "../ward-asked-line";
 
 export { askedLine } from "../ward-asked-line";
 
 /**
- * One send path for every "Ask N wards" button (Josh, M6, 3 Nov 2026): Tools Ward updates and the
- * Discharges chase. Each press is ONE advisory directive to just the wards asked, live for four
- * hours. A ward that an active ask with the same title already names is skipped, so a second press
- * inside four hours never nags it again.
+ * One send path for every "Ask N wards" button (Josh, M6, 3 Nov 2026), today Tools' Ward updates. Each press is ONE advisory directive to just the wards asked, live for four
+ * hours. A ward already asked inside four hours, here or from Capacity, is skipped
+ * (`asked-to-confirm.ts`), so a second press never nags it again.
  */
 
 export type WardAsk = { title: string; message: string };
@@ -18,30 +15,6 @@ export const ASK_CONFIRM_BEDS: WardAsk = {
   title: "Please confirm your beds",
   message: "Check your bed numbers, then tap Beds still correct or update them.",
 };
-
-/** The wards an active, unexpired ask with this title already names. */
-function wardsAlreadyAsked(alerts: readonly BroadcastAlert[], title: string, now: Instant): ReadonlySet<string> {
-  const asked = new Set<string>();
-  for (const alert of alerts) {
-    if (alert.title !== title || alert.status !== "active" || alert.expiresAt <= now) continue;
-    for (const id of alert.targetUnitIds ?? []) asked.add(id);
-  }
-  return asked;
-}
-
-/** Split the wards picked into those to ask now and those asked within the last four hours. */
-export function splitAsk(
-  unitIds: readonly string[],
-  alerts: readonly BroadcastAlert[],
-  ask: WardAsk,
-  now: Instant,
-): { send: string[]; skipped: string[] } {
-  const asked = wardsAlreadyAsked(alerts, ask.title, now);
-  return {
-    send: unitIds.filter((id) => !asked.has(id)),
-    skipped: unitIds.filter((id) => asked.has(id)),
-  };
-}
 
 /** The fields of the one DISPATCH_BROADCAST_ALERT an ask raises. */
 export function askWardsFields(ask: WardAsk, unitIds: readonly string[]) {

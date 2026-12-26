@@ -1,0 +1,16 @@
+/* "Talk about first" runs the full width above the lists, two rows side by side. */
+.card {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 64.0625rem) {
+  .card ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: calc(var(--wf-s-4) * 3);
+  }
+
+  .card ul > li:nth-child(2) {
+    border-top: 0;
+  }
+}

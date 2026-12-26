@@ -2,12 +2,12 @@
 
 // The Waiting person drawer's footer (Note 8 issue 7, approved 8 Nov 2026): the Coordinator and ED
 // board buttons open small pop-ups that do the common job on this page, each with a link to the full
-// page. Movement stays a plain link to the full record.
+// page. The Patient page button opens the person.
 import { useMemo } from "react";
 import Link from "next/link";
 import { ArrowUpRight, BedSingle, ChevronDown, Hospital, LayoutDashboard } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Button, Menu, Popover, buttonClass } from "@/components/wf";
+import { Button, Menu, Popover, buttonClass, type MenuItem } from "@/components/wf";
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -32,7 +32,7 @@ export function MovementRecordLink({ movement, onOpen }: { movement: Movement; o
       href={movementHref(movement.id)}
       data-testid={`delays-foot-movement-${movement.id}`}
     >
-      Movement
+      Patient page
     </PatientPeekLink>
   );
 }
@@ -41,8 +41,19 @@ export function MovementRecordLink({ movement, onOpen }: { movement: Movement; o
  * Audit four item 110 (amends D-98 item 3): the Coordinator pop-up is a kit menu called More, with
  * Find a bed and Open on Home. "Wards that could take them" went: the drawer's Wards tab is in view.
  * A desk that cannot find beds gets the one link on its own, never a menu of one.
+ * DA-021: `extra` (the ED board, the urgent flag) joins it, so the foot never has two More menus.
  */
-export function CoordinatorFootMenu({ movement, onOpenHome }: { movement: Movement; onOpenHome: () => void }) {
+export function CoordinatorFootMenu({
+  movement,
+  onOpenHome,
+  extra = [],
+  className,
+}: {
+  movement: Movement;
+  onOpenHome: () => void;
+  extra?: readonly MenuItem[];
+  className?: string;
+}) {
   const role = useEffectiveWardAccess().role;
   const router = useRouter();
   const findsBeds = seesNetworkBedFigures(role);
@@ -50,7 +61,7 @@ export function CoordinatorFootMenu({ movement, onOpenHome }: { movement: Moveme
     onOpenHome();
     router.push("/bedchart");
   };
-  if (!findsBeds) {
+  if (!findsBeds && extra.length === 0) {
     return (
       <Link
         className={secondaryClass}
@@ -64,16 +75,22 @@ export function CoordinatorFootMenu({ movement, onOpenHome }: { movement: Moveme
   }
   return (
     <Menu
+      className={className}
       label="More for this person"
       align="end"
       items={[
-        {
-          id: "find-bed",
-          icon: BedSingle,
-          label: "Find a bed",
-          onSelect: () => requestToolsTool("bed-finder"),
-        },
+        ...(findsBeds
+          ? [
+              {
+                id: "find-bed",
+                icon: BedSingle,
+                label: "Find a bed",
+                onSelect: () => requestToolsTool("bed-finder"),
+              },
+            ]
+          : []),
         { id: "home", icon: LayoutDashboard, label: "Open on Home", onSelect: openHome },
+        ...extra,
       ]}
       trigger={(props) => (
         <Button

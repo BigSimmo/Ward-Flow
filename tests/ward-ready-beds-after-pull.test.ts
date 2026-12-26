@@ -11,6 +11,18 @@ import { bedsReadySummary } from "@/components/ward-management/referrals/referra
 import { WARD_SCENARIOS, scenarioWardNetwork } from "@/components/ward-management/ward-scenarios";
 import { nextEvent, nowFor, seededRandom } from "./helpers/ward-engine-fuzz";
 
+// N-19 (D-338 item 3): at 2 am Handover said 21 expected out today while All wards said 0.
+it("Handover's expected out today runs 7:00 am to 7:00 am", () => {
+  const state = seedWardFlowState();
+  const stay = state.admissions.find((admission) => admission.state === "occupied")!;
+  const unit = state.units.find((candidate) => candidate.id === stay.unitId)!;
+  const twoAm = 1440 + 120;
+  const outToday = (at: number) =>
+    toHandoverWard(unit, [{ ...stay, expectedDischargeAt: at }], twoAm, state.bedReleases).outToday;
+  expect(outToday(1440 + 6 * 60)).toBe(1);
+  expect(outToday(1440 + 10 * 60)).toBe(0);
+});
+
 /**
  * Audit 6 (Josh, 20 Oct 2026): "beds ready" leaves out a bed pulled for an incoming patient, on every
  * screen. The audit's probe found the rail's figure and Home's bed flow apart in 1 state in 11 after

@@ -56,7 +56,7 @@ export const CHANGE_GROUPS: readonly { id: ChangeGroupId; label: string }[] = [
   { id: "acceptances", label: "Acceptances withdrawn" },
   { id: "beds", label: "Beds" },
   { id: "delays", label: "Delays" },
-  { id: "discharges", label: "Discharges" },
+  { id: "discharges", label: "Discharges and dates" },
 ];
 
 export type ChangeLine = {

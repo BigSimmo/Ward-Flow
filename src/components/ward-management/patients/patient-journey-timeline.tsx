@@ -9,7 +9,6 @@
  */
 
 import { diversionHistory } from "@/components/ward-management/ward-diversion-destination";
-import { useState } from "react";
 import { Route } from "lucide-react";
 
 import { Card, CardHead, ShowMoreRow, StatusGlyph, type WfTone } from "@/components/wf";
@@ -21,6 +20,7 @@ import { originName } from "@/components/ward-management/ward-movement-origin";
 import { recordedByWords } from "@/components/ward-management/ward-flow-roles";
 import { STAGES } from "./patient-now-records";
 import styles from "./patient-journey-timeline.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 type JourneyEvent = { at: number; tone: WfTone; text: string };
 
@@ -109,7 +109,7 @@ export function journeyEvents(movement: Movement, unitName: (id: string) => stri
 
 export function PatientJourneyTimeline({ movement, now }: { movement: Movement; now: number }) {
   const { units, dayZero } = useWardFlowSelect("units", "dayZero");
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useShowAll();
   const unitName = (id: string) => units.find((unit) => unit.id === id)?.name;
   const events = journeyEvents(movement, unitName);
   const long = events.length > LONG_LIST;

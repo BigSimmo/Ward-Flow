@@ -1708,6 +1708,9 @@ export type WardFlowEvent =
       unitId: string;
       actingUnitId: string;
       bedNumber: number;
+      /** PJ-02: answers a refused transfer pull, as `PULL_PATIENT`'s own two fields do. */
+      overrideReason?: OverrideReason;
+      numConsulted?: true;
     }
   | {
       /**

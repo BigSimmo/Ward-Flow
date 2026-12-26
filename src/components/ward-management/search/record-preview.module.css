@@ -282,35 +282,15 @@
 }
 
 .tierBadge {
-  font-family: var(--mono);
-  font-size: var(--t-0);
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 4px;
-}
-
-.tierBadge.tier1 {
-  background: var(--danger-soft);
-  color: var(--danger);
-  border: 1px solid var(--danger);
-}
-
-.tierBadge.tier2 {
-  background: var(--warn-soft);
-  color: var(--warn);
-  border: 1px solid var(--warn);
-}
-
-.tierBadge.tier3 {
-  background: var(--surface-2);
-  color: var(--ink-soft);
-  border: 1px solid var(--line-strong);
-}
-
-.tierBadge.discharged {
-  background: var(--sunk);
-  color: var(--muted);
-  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 7px;
+  box-sizing: border-box;
+  border: 1px solid var(--wf-line-3);
+  border-radius: var(--wf-r-pill);
+  font: 600 var(--wf-fs-12) / 1 var(--wf-font);
+  color: var(--wf-ink-2);
 }
 
 .statusPill {

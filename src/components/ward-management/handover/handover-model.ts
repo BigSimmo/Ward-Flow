@@ -27,16 +27,23 @@ import {
   type Instant,
   isTimePassed,
   minuteOfDay,
+  workingDayOf,
   MINUTES_PER_DAY,
 } from "@/components/ward-management/ward-clock";
-import { typedClock, type LegalClockFace } from "@/components/ward-management/ward-legal-time-as-typed";
+import {
+  typedClock,
+  typedTimePhrase,
+  type LegalClockFace,
+} from "@/components/ward-management/ward-legal-time-as-typed";
 import {
   isStoppedTransportAwaitingRelease,
   transportLeg,
   transportLegWord,
 } from "@/components/ward-management/ward-derivations";
+import { arrivalTiming } from "@/components/ward-management/ward-arrival-timing";
+import { transportDelay } from "@/components/ward-management/transport/transport-delay";
 import type { Patient } from "@/components/ward-management/ward-patients";
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
+import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import type {
   BedRelease,
   HealthService,
@@ -281,6 +288,11 @@ export type HandoverRow = {
    * escalation", as the placement drawer does, never "Ask a ward".
    */
   noEligibleWard?: boolean;
+  /**
+   * REG-292: how many people the accepting ward has said yes to who have no bed pulled yet, this
+   * person included (`readyBedsPromised`). Set by the page, which holds every journey and referral.
+   */
+  acceptedAtWard?: number;
 };
 
 /**
@@ -461,6 +473,11 @@ export function groupOf(row: HandoverRow, now: Instant, cutoff: Instant): Handov
   if (isActNow(row, now)) return "act";
   if (isFlaggedUrgent(row, now)) return "urg";
   if (isDueBy(row, now, cutoff)) return "due";
+  return stageGroupOf(row);
+}
+
+/** The group a row's stage alone puts it in, before Act now, Flagged urgent and Due by lift it out. */
+export function stageGroupOf(row: HandoverRow): HandoverGroupId {
   if (isStoppedAwaitingRelease(row)) return "rel";
   if (row.destinationStatus === "accepted" && isWaitingForBed(row)) return "acc";
   if (isWaitingForBed(row)) return "bed";
@@ -468,13 +485,13 @@ export function groupOf(row: HandoverRow, now: Instant, cutoff: Instant): Handov
   return "mov";
 }
 
-export function handoverGroups(cutoff: Instant, now: Instant) {
+export function handoverGroups(cutoff: Instant, now: Instant, face: LegalClockFace = "screen") {
   return [
     { id: "act", title: "Act now", why: "On the act-now alerts" },
     { id: "urg", title: "Flagged urgent", why: "Flagged urgent by a person, not on the act-now alerts" },
     {
       id: "due",
-      title: `Due by ${formatInstantWithDay(cutoff, now)}`,
+      title: `Due by ${holdClock(cutoff, now, face)}`,
       why: "Bed pulls and typed form times before then",
     },
     {
@@ -525,7 +542,7 @@ export function destinationText(row: HandoverRow): string {
   return "No ward yet";
 }
 
-/** A bed hold's end on the reader's clock face: am/pm on screen, 24-hour on a printed sheet (D-254). */
+/** A time on the reader's clock face: am/pm on screen, 24-hour on a printed sheet (D-254). */
 function holdClock(at: Instant, now: Instant, face: LegalClockFace): string {
   return face === "sheet" ? formatClock24WithDay(at, now) : formatInstantWithDay(at, now);
 }
@@ -543,7 +560,7 @@ export function dueShort(
     return hold.state === "lapsed" ? hold.label : `Pull ends ${holdClock(hold.expiresAt, now, face)}`;
   }
   if (row.formDueAt !== undefined)
-    return `${row.formCode ?? "Form"} due ${typedClock(row.formDueAt, now, dayZero, face)}`;
+    return `${row.formCode ?? "Form"} ${typedTimePhrase(row.formDueAt, now, dayZero, face)}`;
   // AR-1: a delivered journey is still `moving` until the ward confirms, but is no longer in transit.
   if (collected && deliveredAwaitingWard(row.movement)) return movementStatusLabel(row.movement);
   if (collected && divertedAwaitingRelease(row.movement)) return "Diverted";
@@ -552,7 +569,7 @@ export function dueShort(
 
 /**
  * The Due cell in two parts: the time or length on its own line, which is never cut, and what it is
- * ("Pull over by", "Pull ends", "1A due"), which may truncate (device audit 11 Oct 2026).
+ * ("Pull over by", "Pull ends", "1A ends"), which may truncate (device audit 11 Oct 2026).
  */
 export function dueParts(
   row: HandoverRow,
@@ -583,7 +600,10 @@ export function dueParts(
     }
   }
   if (row.formDueAt !== undefined)
-    return { when: typedClock(row.formDueAt, now, dayZero, face), what: `${row.formCode ?? "Form"} due` };
+    return {
+      when: typedClock(row.formDueAt, now, dayZero, face),
+      what: `${row.formCode ?? "Form"} ${isTimePassed(row.formDueAt, now) ? "ended" : "ends"}`,
+    };
   // AR-1: the delivered wording, split as movementStatusLabel reads it.
   if (collected && deliveredAwaitingWard(row.movement))
     return { when: "Arrived at ward", what: "Awaiting ward confirmation" };
@@ -606,13 +626,30 @@ export function dueLong(
     );
   }
   if (row.formDueAt !== undefined) {
-    parts.push(
-      isTimePassed(row.formDueAt, now)
-        ? `Form ${row.formCode} time passed`
-        : `Form ${row.formCode} due ${typedClock(row.formDueAt, now, dayZero, face)}`,
-    );
+    parts.push(`Form ${row.formCode} ${typedTimePhrase(row.formDueAt, now, dayZero, face)}`);
   }
   return parts.length ? parts.join(". ") : null;
+}
+
+/** PJ-16: booked, not collected, never accepted, and either late or past the time to accept (feature 25). */
+export function transportNotAccepted(row: HandoverRow, now: Instant): boolean {
+  const job = row.movement.transport;
+  if (!job || job.acceptedAt !== undefined || job.collectedAt !== undefined) return false;
+  return transportDelay(row.movement, now) !== null;
+}
+
+/**
+ * PJ-16 (D-221): the shared late arrival rule and the officer's "not accepted", said ahead of the
+ * step, so a move that failed overnight never reads as an ordinary one. Empty when neither holds.
+ */
+function transportTrouble(row: HandoverRow, now: Instant, face: LegalClockFace): string {
+  const timing = arrivalTiming(row.movement, now);
+  const parts = [
+    ...(timing.state === "late" ? [`late arrival, expected ${holdClock(timing.eta, now, face)}`] : []),
+    ...(transportNotAccepted(row, now) ? ["transport not accepted"] : []),
+  ];
+  const words = parts.join(", ");
+  return words === "" ? "" : `${words[0]!.toUpperCase()}${words.slice(1)}. `;
 }
 
 /** The one next step each journey is waiting on, from its stage and the times it holds. */
@@ -650,7 +687,7 @@ export function nextStep(
     const ready = row.to ? readyBeds(row.to.unitId) : 0;
     text =
       ready > 0
-        ? `Pull the bed, ${row.to!.name} shows ${ready} ready`
+        ? `Pull the bed, ${row.to!.name} shows ${ready} ready${(row.acceptedAtWard ?? 0) > 1 ? `, ${row.acceptedAtWard} people accepted` : ""}`
         : `Wait for a bed at ${row.to?.name ?? "the ward"}`;
   } else if (row.destinationStatus === "accepted") {
     text = "Accepted, await destination details";
@@ -664,10 +701,11 @@ export function nextStep(
   } else if (row.declines.length) {
     text = `Ask another ward, ${row.declines.length} declined${row.escalated ? ", escalated" : ""}`;
   } else if (row.noEligibleWard) {
-    text = row.escalated ? "No ward suits, escalated to state desk" : "Record escalation";
+    text = row.escalated ? "No ward suits, escalated to State bed desk" : "Record escalation";
   } else {
-    text = row.escalated ? "Ask a ward, escalated to state desk" : "Ask a ward";
+    text = row.escalated ? "Ask a ward, escalated to State bed desk" : "Ask a ward";
   }
+  text = `${transportTrouble(row, now, face)}${text}`;
   // Master stress test D1a-E-2 (14 Nov 2026): a recorded legal mismatch leads the step, so "Pull the
   // bed" is never read without it. Words only; the step itself is unchanged (D-16).
   if (hasCurrentLegalMismatch(row.movement)) text = `${LEGAL_MISMATCH_WARNING} ${text}`;
@@ -675,16 +713,16 @@ export function nextStep(
   return { text, tone };
 }
 
-function backgroundLine(row: HandoverRow, now: Instant): string {
+function backgroundLine(row: HandoverRow, now: Instant, face: LegalClockFace): string {
   if (row.declines.length) {
     const last = row.declines[row.declines.length - 1]!;
-    return `${row.declines.length} declined, last ${last.name} ${formatInstantWithDay(last.at, now)}${row.escalated ? ", escalated" : ""}`;
+    return `${row.declines.length} declined, last ${last.name} ${holdClock(last.at, now, face)}${row.escalated ? ", escalated" : ""}`;
   }
   if (row.to) return `Accepted by ${row.to.name}`;
   if (row.destinationStatus && row.destinationStatus !== "not_requested") return destinationText(row);
   if (row.asked.length)
     return `Asked ${row.asked.map((ward) => ward.name).join(", ")}${row.escalated ? ", escalated" : ""}`;
-  return row.escalated ? "Escalated to state desk" : "No ward yet";
+  return row.escalated ? "Escalated to State bed desk" : "No ward yet";
 }
 
 /**
@@ -698,18 +736,18 @@ export function handoverStatusLabel(row: HandoverRow): string {
 }
 
 /** " since <ED arrival>", or ", ED arrival time not recorded" when none is recorded (item 2c). */
-function sinceArrival(row: HandoverRow, now: Instant): string {
+function sinceArrival(row: HandoverRow, now: Instant, face: LegalClockFace): string {
   const start = edWaitStart(row);
-  return start === undefined ? `, ${ED_ARRIVAL_NOT_RECORDED}` : ` since ${formatInstantWithDay(start, now)}`;
+  return start === undefined ? `, ${ED_ARRIVAL_NOT_RECORDED}` : ` since ${holdClock(start, now, face)}`;
 }
 
-export function situationState(row: HandoverRow, now: Instant): string {
+export function situationState(row: HandoverRow, now: Instant, face: LegalClockFace = "screen"): string {
   const to = row.to?.name ?? "the ward";
   if (isStoppedAwaitingRelease(row)) return `Transport stopped, bed pulled at ${to} awaiting release`;
   if (deliveredAwaitingWard(row.movement)) return movementStatusLabel(row.movement);
   const diversion = divertedAwaitingRelease(row.movement) ? row.movement.transport?.diversion : undefined;
   if (diversion) return `Diverted, not going to ${to}. ${newDestinationLine(diversion)}`;
-  if (row.stage === "pulled") return pulledBedText(to, row.pullExpiresAt, now);
+  if (row.stage === "pulled") return pulledBedText(to, row.pullExpiresAt, now, face);
   if (row.stage === "placement_requested" || row.stage === "destination_review") return destinationText(row);
   if (row.stage === "accepted_awaiting_bed") return `Accepted by ${to}, awaiting a bed`;
   if (row.stage === "moving")
@@ -730,8 +768,13 @@ export function riskWords(row: HandoverRow): string {
 }
 
 /** Audit A4-26: the Recommendation is the owner and the one next step, from the same rule as the sheet. */
-function recommendationLine(row: HandoverRow, now: Instant, readyBeds: (unitId: string) => number): string {
-  return `${row.ownerShort}: ${nextStep(row, now, now, readyBeds).text}`;
+function recommendationLine(
+  row: HandoverRow,
+  now: Instant,
+  readyBeds: (unitId: string) => number,
+  face: LegalClockFace,
+): string {
+  return `${row.ownerShort}: ${nextStep(row, now, now, readyBeds, face).text}`;
 }
 
 export type IsbarLine = { key: "I" | "S" | "B" | "A" | "R"; label: string; text: string };
@@ -741,12 +784,13 @@ export function isbarLines(
   now: Instant,
   readyBeds: (unitId: string) => number = () => 0,
   dayZero?: Date,
+  face: LegalClockFace = "screen",
 ): IsbarLine[] {
   const form =
     row.formCode && row.formEnded
       ? `, Form ${row.formCode} ended`
       : row.formCode && row.formDueAt !== undefined
-        ? `, Form ${row.formCode} due ${typedClock(row.formDueAt, now, dayZero)}`
+        ? `, Form ${row.formCode} ${typedTimePhrase(row.formDueAt, now, dayZero, face)}`
         : row.formCode
           ? `, Form ${row.formCode}, no end time recorded`
           : "";
@@ -755,11 +799,11 @@ export function isbarLines(
     {
       key: "S",
       label: "Situation",
-      text: `${row.edShort}${sinceArrival(row, now)}, ${situationState(row, now)}`,
+      text: `${row.edShort}${sinceArrival(row, now, face)}, ${situationState(row, now, face)}`,
     },
-    { key: "B", label: "Background", text: backgroundLine(row, now) },
+    { key: "B", label: "Background", text: backgroundLine(row, now, face) },
     { key: "A", label: "Assessment", text: `${obsLong(row)}${riskWords(row)}${form}` },
-    { key: "R", label: "Recommendation", text: recommendationLine(row, now, readyBeds) },
+    { key: "R", label: "Recommendation", text: recommendationLine(row, now, readyBeds, face) },
   ];
 }
 
@@ -772,7 +816,8 @@ export function isbarText(
   return [
     "Synthetic demonstration · Not approved for clinical use",
     `${row.name} ${row.umrn}`,
-    ...isbarLines(row, now, readyBeds, dayZero).map((line) => `${line.label}: ${line.text}`),
+    // D-262: a copied sheet keeps the 24-hour clock, as print does.
+    ...isbarLines(row, now, readyBeds, dayZero, "sheet").map((line) => `${line.label}: ${line.text}`),
   ].join("\n");
 }
 
@@ -833,7 +878,15 @@ export function sortRows(rows: HandoverRow[], sort: HandoverSort): HandoverRow[]
   return [...rows].sort(compare[sort]);
 }
 
-export type RowGroup = { id: string; title: string; why: string; tone?: HandoverGroupId; rows: HandoverRow[] };
+/** `sheetTitle` is the title on paper or in a copy, where it names a time (24-hour, D-254). */
+export type RowGroup = {
+  id: string;
+  title: string;
+  sheetTitle?: string;
+  why: string;
+  tone?: HandoverGroupId;
+  rows: HandoverRow[];
+};
 
 export function groupRows(
   rows: HandoverRow[],
@@ -844,9 +897,11 @@ export function groupRows(
 ): RowGroup[] {
   if (grouping === "none") return [{ id: "all", title: "All open", why: "", rows: sortRows(rows, sort) }];
   if (grouping === "meet") {
-    return handoverGroups(cutoff, now).map((group) => ({
+    const sheetTitles = handoverGroups(cutoff, now, "sheet").map((group) => group.title);
+    return handoverGroups(cutoff, now).map((group, index) => ({
       id: group.id,
       title: group.title,
+      sheetTitle: sheetTitles[index],
       why: group.why,
       tone: group.id,
       rows: sortRows(
@@ -899,7 +954,6 @@ export function toHandoverWard(
   holds: readonly ReservationReferral[] = [],
 ): HandoverWard {
   const here = admissions.filter((admission) => admission.unitId === unit.id && bedIsOccupied(admission));
-  const dayEnd = now - minuteOfDay(now) + MINUTES_PER_DAY;
   return {
     unit,
     id: unit.id,
@@ -910,8 +964,9 @@ export function toHandoverWard(
     empty: unit.empty.value,
     // Audit 6 (Josh, 20 Oct 2026): the one ready figure, leaving out beds pulled for an incoming patient.
     ready: readyBedsNow(unit, admissions, bedReleases, holds),
-    pendingPreparation: bedsPendingPreparation(unit.id, bedReleases),
-    confirmedAt: unit.empty.confirmedAt,
+    pendingPreparation: bedsPendingPreparationToOffer(unit, bedReleases),
+    // REG-42: the bed count every other screen dates, not the physical empty count beside it.
+    confirmedAt: unit.allocatable.confirmedAt,
     staleAfter: CLINICAL_VALUES.bedCountFresh.value,
     // Audit 24-4 NA2-03: the Pulled box Capacity and Home print, never closed beds.
     held: bedStates(unit, admissions, bedReleases, [], holds).pulled,
@@ -923,7 +978,8 @@ export function toHandoverWard(
       (admission) =>
         admission.expectedDischargeAt !== null &&
         admission.expectedDischargeAt >= now &&
-        admission.expectedDischargeAt < dayEnd,
+        // D-338 item 3: "today" runs 7:00 am to 7:00 am, as All wards counts it.
+        workingDayOf(admission.expectedDischargeAt) === workingDayOf(now),
     ).length,
     holds: here.filter((admission) => admission.blockReason !== null).length,
   };
@@ -943,7 +999,7 @@ export function wardsByService<W extends Pick<HandoverWard, "name" | "service">>
   }));
 }
 
-export const wardIsStale = (ward: HandoverWard, now: Instant) => now - ward.confirmedAt > ward.staleAfter;
+export const wardIsStale = (ward: HandoverWard, now: Instant) => !(now - ward.confirmedAt <= ward.staleAfter);
 
 export type HeldDischarge = {
   admission: Admission;
@@ -991,11 +1047,11 @@ export function summaryText(
 ): string {
   const lines = [
     `Handover sheet, ${scopeLabel}, ${shiftLabel}`,
-    `Taken ${formatInstantWithDay(takenAt, now)} ${zone}. Synthetic data.`,
+    `Taken ${formatClock24WithDay(takenAt, now)} ${zone}. Synthetic data.`,
   ];
   for (const group of groups) {
     if (group.rows.length === 0) continue;
-    lines.push("", `${group.title} (${group.rows.length})`);
+    lines.push("", `${group.sheetTitle ?? group.title} (${group.rows.length})`);
     for (const row of group.rows) {
       // D-254: the handover sheet text is a printed or exported copy, so its legal times are 24-hour.
       const due = dueLong(row, now, dayZero, "sheet");

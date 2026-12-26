@@ -139,7 +139,7 @@ export function enRouteBlockedReason(movement: Movement, who?: string): string |
  * deliberate omission and was silent about an accidental one. See the block above the group. */
 /** Item 5 (30 Nov 2026 rulings): why Collected waits when the identity tick is not yet made. */
 export const COLLECTION_IDENTITY_NEEDED =
-  "Check the name and date of birth with the sending team first, then tick Identity checked.";
+  "Check the name and date of birth with the sending team first, then press Identity checked with the sending team.";
 
 export function collectedBlockedReason(
   movement: Movement,

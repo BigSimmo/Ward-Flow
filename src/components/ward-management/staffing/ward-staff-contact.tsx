@@ -43,18 +43,14 @@ function StaffRequestTag({
 }: {
   record: StaffRequestRecord;
   now: Instant;
-  /** Phone: drops "this shift" so the words and both actions fit one line at 390 px. */
+  /** Phone: drops "this shift" to keep the words short beside the actions. */
   compact?: boolean;
   arrange: (() => void) | null;
   withdraw: (() => void) | null;
 }) {
   return (
     <span className={styles.tag} data-testid="ward-staff-request-tag">
-      <span className={styles.tagText}>
-        {compact
-          ? staffRequestTagText(record, now).replace(/ · (this|next) shift$/u, "")
-          : staffRequestTagText(record, now)}
-      </span>
+      <span className={styles.tagText}>{staffRequestTagText(record, now, compact)}</span>
       <span className={styles.tagActions}>
         {arrange ? (
           <button type="button" className={styles.tagAction} onClick={arrange}>

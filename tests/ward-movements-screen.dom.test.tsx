@@ -21,6 +21,8 @@ import {
 import { departmentLabel, wardLabel } from "@/components/ward-management/ward-absence-labels";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { wardMovements } from "@/components/ward-management/ward-movements";
+import { WAIT_BANDS } from "@/components/ward-management/delays/delays-board-model";
+import { stageWaitCells } from "@/components/ward-management/movements/stage-wait-counts";
 import { stageGroupLabel } from "@/components/ward-management/ward-stage-copy";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { edById, NOW_ANCHOR, allUnits } from "@/components/ward-management/ward-sites";
@@ -101,11 +103,6 @@ function chooseSort(scope: HTMLElement, label: "Stage" | "Transport" | "Longest 
 // r10: closed movements sit on the Resolved today tab, not among the open stages.
 function openResolvedTab() {
   fireEvent.click(screen.getByRole("tab", { name: /^Resolved today/u }));
-}
-
-// Item 77 (19 Dec 2026): the desk's side card shows Shape of the day alone.
-function openShapeOfTheDay(): HTMLElement {
-  return screen.getByRole("region", { name: "Shape of the day" });
 }
 
 // Item 77 (19 Dec 2026): Transport now, the legs grouped by where they stand, is the phone's sheet.
@@ -419,25 +416,44 @@ describe("the Movements screen", () => {
     );
   });
 
-  // Movements redesign (1 Nov 2026): Shape of the day opens on "Where they wait", one heat-map row
-  // per open stage with its total; an empty square is named "none", never a bare 0.
-  it("shows the open-stage summary count for every stage, stating zero in words rather than a bare 0", () => {
+  // SA-02 (Josh): each stage counts its people by waiting time, the counts add up to the stage's own
+  // total, and each count opens exactly those people.
+  it("counts each stage's people by waiting time, adding up to the stage's total, and each count opens its people", () => {
     renderScreen();
-    const panel = openShapeOfTheDay();
-    const heat = within(panel).getByRole("tabpanel", { name: "Where they wait" });
+    const pipeline = screen.getByRole("navigation", { name: "Stages" });
     const openStages = journeyStages(openMovements, NOW, DEFAULT_DUE_SOON_THRESHOLDS).filter(
       (stage) => stage.id !== "arrived",
     );
+    let opened = 0;
     for (const stage of openStages) {
-      const item = within(heat).getByRole("button", { name: stage.label }).closest("tr");
-      expect(item, `no heat-map row for "${stage.label}"`).not.toBeNull();
-      const cells = item!.querySelectorAll("td");
-      expect(cells[cells.length - 1]).toHaveTextContent(String(stage.movements.length));
-      for (const cell of Array.from(cells).slice(0, -1)) {
-        if (cell.textContent === "·") expect(within(cell).getByLabelText("none")).toBeInTheDocument();
-        expect(cell.textContent, `a bare 0 in the "${stage.label}" row`).not.toBe("0");
-      }
+      const label = stageGroupLabel(stage.id);
+      const counts = within(within(pipeline).getByRole("group", { name: `${label}, by waiting time` })).getAllByRole(
+        "button",
+      );
+      expect(counts).toHaveLength(WAIT_BANDS.length);
+      const { cells, untimed } = stageWaitCells(stage.movements, NOW);
+      expect(cells.flat().length + untimed.length).toBe(stage.movements.length);
+      counts.forEach((count, band) => {
+        expect(count).toHaveAccessibleName(`${label}, ${WAIT_BANDS[band]!.toLowerCase()}: ${cells[band]!.length}`);
+        if (cells[band]!.length === 0) {
+          expect(count).toBeDisabled();
+          return;
+        }
+        fireEvent.click(count);
+        const sheet = screen.getByTestId("movement-people-sheet");
+        expect(within(sheet).getAllByRole("button", { name: /^Open /u })).toHaveLength(cells[band]!.length);
+        fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+        opened += 1;
+      });
     }
+    expect(opened).toBeGreaterThan(0);
+  });
+
+  it("counts a person with no ED arrival time apart, never in a waiting time", () => {
+    const [first, second] = openMovements;
+    const waits = stageWaitCells([first!, { ...second!, edArrivalNotRecorded: true }], NOW);
+    expect(waits.cells.flat()).toEqual([first]);
+    expect(waits.untimed.map((movement) => movement.id)).toEqual([second!.id]);
   });
 
   /**
@@ -957,20 +973,15 @@ describe("the movement drawer's one action — the urgent flag", () => {
 
   it("flags an open movement from the reason menu, and the drawer then says the patient is flagged", () => {
     const dialog = openDrawerFor(openUnflagged[0].id);
-    // Simplification (26 Nov 2026): "Flag urgent" is a menu of reasons, so a reason is chosen to flag at all.
-    const toggle = within(dialog).getByTestId("ward-movement-drawer-urgent-toggle");
-    expect(toggle).toHaveTextContent("Flag urgent");
-    expect(toggle).not.toHaveAttribute("data-flagged");
-    fireEvent.click(toggle);
+    // DA-021: the flag's reasons sit in the foot's one More menu, so a reason is chosen to flag at all.
+    expect(dialog).not.toHaveTextContent("Flagged urgent");
+    fireEvent.click(within(dialog).getByTestId("ward-movement-drawer-more"));
     fireEvent.click(screen.getByRole("menuitem", { name: changeReasonLabels.cannot_safely_prevent_leaving }));
 
     expect(
-      within(screen.getByRole("dialog")).getByTestId("ward-movement-drawer-urgent-toggle"),
+      screen.getByRole("dialog"),
       "the reason was chosen but the drawer still reads as unflagged — the click did not reach the record",
-    ).toHaveAttribute("data-flagged", "true");
-    expect(within(screen.getByRole("dialog")).getByTestId("ward-movement-drawer-urgent-toggle")).toHaveTextContent(
-      "Flagged urgent",
-    );
+    ).toHaveTextContent("Flagged urgent");
   });
 
   /**
@@ -980,16 +991,12 @@ describe("the movement drawer's one action — the urgent flag", () => {
    */
   it("clears a flag that was already set, so the seeded one is not permanent", () => {
     const dialog = openDrawerFor(flagged[0].id);
-    const toggle = within(dialog).getByTestId("ward-movement-drawer-urgent-toggle");
-    expect(toggle).toHaveTextContent("Flagged urgent");
-    fireEvent.click(toggle);
+    expect(dialog).toHaveTextContent("Flagged urgent");
+    fireEvent.click(within(dialog).getByTestId("ward-movement-drawer-more"));
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove the urgent flag" }));
 
-    expect(
-      within(screen.getByRole("dialog")).getByTestId("ward-movement-drawer-urgent-toggle"),
-      "the flag survived its own remove item",
-    ).toHaveTextContent("Flag urgent");
+    expect(screen.getByRole("dialog"), "the flag survived its own remove item").not.toHaveTextContent("Flagged urgent");
   });
 
   /**
@@ -1001,7 +1008,7 @@ describe("the movement drawer's one action — the urgent flag", () => {
   // movement has no Flag urgent or Pull now; its closure outcome heads the pop-up instead.
   it("offers no urgent flag on a closed movement", () => {
     const dialog = openDrawerFor(closedUnflagged[0].id, true);
-    expect(within(dialog).queryByRole("button", { name: /urgent/iu })).toBeNull();
+    expect(within(dialog).queryByTestId("ward-movement-drawer-more")).toBeNull();
     expect(within(dialog).getByRole("link", { name: /Patient page/u })).toBeInTheDocument();
   });
 });
@@ -1038,7 +1045,7 @@ describe("the movement drawer resets its urgent-flag reason between patients (P2
     renderScreen();
 
     const wf001Dialog = openDrawerInPlace("WF-001");
-    const wf001Toggle = within(wf001Dialog).getByTestId("ward-movement-drawer-urgent-toggle");
+    const wf001Toggle = within(wf001Dialog).getByTestId("ward-movement-drawer-more");
     fireEvent.click(wf001Toggle);
     // Simplification (26 Nov 2026): a reason is a menu item that flags at once, so no draft reason exists
     // to carry across; the menu offers every reason unchosen.
@@ -1050,8 +1057,8 @@ describe("the movement drawer resets its urgent-flag reason between patients (P2
     expect(screen.queryByRole("dialog"), "the drawer did not actually close").toBeNull();
 
     const wf002Dialog = openDrawerInPlace("WF-002");
-    const wf002Toggle = within(wf002Dialog).getByTestId("ward-movement-drawer-urgent-toggle");
-    expect(wf002Toggle, "WF-002 must open unflagged").not.toHaveAttribute("data-flagged");
+    const wf002Toggle = within(wf002Dialog).getByTestId("ward-movement-drawer-more");
+    expect(wf002Dialog, "WF-002 must open unflagged").not.toHaveTextContent("Flagged urgent");
     fireEvent.click(wf002Toggle);
     expect(
       document.querySelectorAll('[role="menuitem"][aria-checked="true"]'),
@@ -1196,10 +1203,11 @@ describe("M3: the worklist leads and check in lives on Transport (3 Nov 2026)", 
   it("swaps the timeline for the worklist with a Graph or Table switch (Table by default since 20 Nov 2026, D-270)", () => {
     window.localStorage.removeItem("ward-flow-movements-timeline");
     renderScreen();
-    // Simplification (26 Nov 2026): the switch sits on the worklist head; with Table chosen nothing is
-    // drawn in the timeline's place, so there is no traffic bar and no "Table: ..." line.
-    const worklist = screen.getByRole("region", { name: "Movement worklist" });
-    const view = within(worklist).getByRole("radiogroup", { name: "Show today’s traffic as" });
+    // DA-095: the switch sits beside the page's tabs in both views; with Table chosen nothing is drawn in
+    // the timeline's place, so there is no traffic bar and no "Table: ..." line.
+    const view = within(screen.getByTestId("movements-tabs")).getByRole("radiogroup", {
+      name: "Show today’s traffic as",
+    });
     const graph = within(view).getByRole("radio", { name: "Graph" });
     const table = within(view).getByRole("radio", { name: "Table" });
     // The view is remembered for the page's life, so an earlier case may have left Graph on.
@@ -1214,6 +1222,9 @@ describe("M3: the worklist leads and check in lives on Transport (3 Nov 2026)", 
     expect(within(panel).getByRole("heading", { name: "48 hour timeline" })).toBeInTheDocument();
     expect(panel).toHaveTextContent(/\d+ active corridors?/u);
     expect(window.localStorage.getItem("ward-flow-movements-timeline")).toBe("graph");
+    // The day has its own line under each time, and one control hides the graph.
+    expect(within(panel).getAllByText("tomorrow").length).toBeGreaterThan(0);
+    expect(within(panel).getAllByRole("button", { name: /^Hide/u })).toHaveLength(1);
 
     fireEvent.click(within(panel).getByRole("button", { name: "Hide graph" }));
     expect(screen.queryByRole("region", { name: "Today’s traffic" })).toBeNull();

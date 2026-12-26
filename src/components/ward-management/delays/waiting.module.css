@@ -111,7 +111,7 @@
    instead of splitting the duration. Doubled class: beats the board's own phone grid. */
 @media (max-width: 46.4375rem) {
   .phoneTimes.phoneTimes tbody > tr {
-    grid-template-columns: auto minmax(0, 1fr) 7rem;
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
   .phoneTimes.phoneTimes tbody > tr > td[data-ward-type-floor="delays-since"] {
     white-space: nowrap;

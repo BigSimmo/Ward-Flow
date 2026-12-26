@@ -46,6 +46,36 @@ describe("ward TV: the Coming to this ward panel lists everyone the Coming in he
     });
   });
 
+  it("PJ-17: a new referral asking the ward is counted and listed before any journey exists", () => {
+    const template = state.referrals.find((referral) =>
+      referral.destinations.some((arm) => arm.destination.kind === "psychiatric_ward"),
+    )!;
+    const arm = template.destinations.find((each) => each.destination.kind === "psychiatric_ward")!;
+    const unit = state.units[0]!;
+    const asked = (extra: object) =>
+      wardTvSheet({
+        ...state,
+        referrals: [
+          {
+            ...template,
+            id: "RF-NEW-ASK",
+            destinations: [{ ...arm, destination: { ...arm.destination, unitId: unit.id }, state: "queued", ...extra }],
+          } as (typeof state.referrals)[number],
+        ],
+        unit,
+        now: NOW_ANCHOR,
+        thresholds: DEFAULT_DUE_SOON_THRESHOLDS,
+        nameOf: () => "",
+        nameOfReferral: () => "Synthetic, Asked",
+      });
+    const open = { acceptedUnitId: undefined, withdrawnAt: undefined, waitlistedAt: undefined };
+    const before = asked({ ...open, state: "declined" }).askedCount;
+    const sheet = asked(open);
+    expect(sheet.askedCount).toBe(before + 1);
+    expect(sheet.coming.rows.find((row) => row.id === "RF-NEW-ASK")?.name).toBe("Synthetic, Asked");
+    expect(asked({ ...open, waitlistedAt: NOW_ANCHOR }).askedCount).toBe(before);
+  });
+
   it("without a stay name the row still says who it is for, never a blank", () => {
     const stay = state.admissions.find(
       (admission) => admission.state === "waitlisted" && admission.movementId === null,

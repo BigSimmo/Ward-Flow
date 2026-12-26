@@ -5,6 +5,7 @@
 
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { isStayStandIn } from "@/components/ward-management/ward-stay-form-movement";
 import { repeatedAcceptanceIds } from "@/components/ward-management/ward-undone-pull";
 import { isWaitlistReason } from "@/components/ward-management/ward-waitlist";
 import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
@@ -27,6 +28,8 @@ export function wardRecentAnswers(movements: readonly Movement[], unitId: string
   const repeated = repeatedAcceptanceIds(movements, unitId);
   return movements
     .flatMap((movement) => {
+      // REG-211: a form recorded on a stay with no journey makes a stand-in; the ward answered nothing.
+      if (isStayStandIn(movement.id)) return [];
       const answers: WardRecentAnswer[] = [];
       if (movement.acceptedUnitId === unitId && !repeated.has(movement.id)) {
         answers.push({

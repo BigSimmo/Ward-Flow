@@ -108,6 +108,8 @@ export const UNDO_STEP_ACTIONS = {
     "WITHDRAW_REFERRAL",
     // Bug-hunt card 4 (7 Dec 2026): "Escalate to State bed desk" comes back from its toast.
     "RECORD_ESCALATION",
+    // REG-235: a call outcome on "Who to call" is one tap, so a mistaken "No answer" comes back too.
+    "RECORD_ESCALATION_CALL",
     // Item 94 (D-471, signed off by Josh 19 Dec 2026): "Record outcome" keeps its second question and
     // comes back the same exact-or-nothing way as "Withdraw referral". The usual "changed since" rule
     // refuses it once the journey, the pulled bed, a ward's request or the transport job has moved on.
@@ -145,6 +147,8 @@ export const UNDO_STEP_ACTIONS = {
     // "Escalated to" come back from their toast too, each filed against its own stay.
     "MARK_WEEKEND_DISCHARGE_REVIEWED",
     "MARK_STAY_ESCALATED",
+    // REG-95: the clinically ready record, cleared by mistake, comes back from its toast.
+    "SET_CLINICALLY_READY",
   ],
   UNDO_RELEASE_STEP: [
     "RELEASE_PULL",
@@ -184,6 +188,7 @@ export const STAY_STEP_KIND: Readonly<Record<string, string>> = {
   RECORD_RESTRICTIVE_PRACTICE_START: "seclusion-start",
   MARK_WEEKEND_DISCHARGE_REVIEWED: "weekend-review",
   MARK_STAY_ESCALATED: "stay-escalation",
+  SET_CLINICALLY_READY: "clinically-ready",
 };
 const STAY_STEP_KINDS: readonly string[] = [...new Set(Object.values(STAY_STEP_KIND))];
 /** Steps filed against the patient record they change; see `stepUndoSubjectId` (archived D-14 allowlisted). */

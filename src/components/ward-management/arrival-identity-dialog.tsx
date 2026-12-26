@@ -5,6 +5,7 @@ import { Dialog } from "@/components/wf";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { calendarDateOf, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { crewArrivalDiffers, crewArrivalWords } from "@/components/ward-management/ward-crew-arrival-time";
+import { arrivalFloor, type JourneySteps } from "@/components/ward-management/ward-entered-late";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { formatDateOfBirth, patientAgeYears } from "@/components/ward-management/ward-patients";
@@ -41,7 +42,7 @@ export function ArrivalIdentityDialog({
   confirmDisabledReason,
   children,
   step = "arrival",
-  enteredLate = false,
+  enteredLate,
   crewArrivedAt,
 }: {
   open: boolean;
@@ -66,18 +67,18 @@ export function ArrivalIdentityDialog({
    */
   step?: "arrival" | "collection";
   /**
-   * D-339 item 3: offer "It happened earlier (during the outage)" while a recorded outage ended in
-   * the last 24 hours. Only callers that send the typed time on to `PATIENT_ARRIVED` turn it on.
+   * D-339 item 3: the journey checked in, which offers the optional "It happened at" box; a typed
+   * time cannot be before its last recorded step. Only callers that send the typed time on to `PATIENT_ARRIVED` turn it on.
    */
-  enteredLate?: boolean;
+  enteredLate?: JourneySteps;
   /**
    * R2-7-17: the time the crew recorded reaching the ward. When it is more than a few minutes before
    * now, the ward sees both times and picks one; otherwise nothing more is asked.
    */
   crewArrivedAt?: Instant;
 }) {
-  const late = useEnteredLateField(`${testId}-happened-at`, open);
-  const offerLate = enteredLate && step === "arrival" && late.field !== null;
+  const late = useEnteredLateField(`${testId}-happened-at`, open, arrivalFloor(enteredLate));
+  const offerLate = Boolean(enteredLate) && step === "arrival";
   const now = useWardFlowClock(0);
   const timeGroup = useId();
   const [arrivalTime, setArrivalTime] = useState<"crew" | "now" | null>(null);
@@ -112,7 +113,7 @@ export function ArrivalIdentityDialog({
       }
       secondary={[{ label: "Not yet", onAction: onClose }]}
       primary={{
-        label: step === "collection" ? "Identity checked · collected" : "Record check-in",
+        label: step === "collection" ? "Record collected" : "Record check-in",
         onAction: () =>
           onConfirm(
             typedLate !== undefined

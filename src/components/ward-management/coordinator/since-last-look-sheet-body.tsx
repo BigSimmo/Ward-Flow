@@ -1,6 +1,9 @@
 "use client";
 
 import { StatusGlyph, type WfTone } from "@/components/wf";
+import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { plural } from "@/components/ward-management/ward-plural";
 
 import styles from "./home.module.css";
@@ -11,6 +14,7 @@ import {
   dischargeMovedLinks,
   SinceRecordLinks,
   type SinceRecordLink,
+  type SinceRecordNames,
 } from "./since-last-look-links";
 
 // The "Since you last looked" sheet's body, kept apart from `since-last-look-panel.tsx` so a screen
@@ -20,7 +24,7 @@ import {
 /** One group row of the phone sheet: a glyph, a bold count line, and a quiet detail line. */
 type SinceGroup = { key: string; tone: WfTone; title: string; detail?: string; links?: SinceRecordLink[] };
 
-function sinceGroups(changes: ChangesSinceLastLook): SinceGroup[] {
+function sinceGroups(changes: ChangesSinceLastLook, nameOf: SinceRecordNames): SinceGroup[] {
   const groups: SinceGroup[] = [];
   for (const [kind, label] of [
     ["referral", "referral"],
@@ -67,12 +71,12 @@ function sinceGroups(changes: ChangesSinceLastLook): SinceGroup[] {
       detail: "No suitable bed",
     });
   }
-  groups.push(...closingLoopGroups(changes));
+  groups.push(...closingLoopGroups(changes, nameOf));
   return groups;
 }
 
 /** Closing-the-loop (package E): acceptances withdrawn and discharge dates moved, by ward name. */
-function closingLoopGroups(changes: ChangesSinceLastLook): SinceGroup[] {
+function closingLoopGroups(changes: ChangesSinceLastLook, nameOf: SinceRecordNames): SinceGroup[] {
   const groups: SinceGroup[] = [];
   const wards = (rows: readonly { unitName?: string }[]) =>
     [...new Set(rows.flatMap((row) => (row.unitName ? [row.unitName] : [])))].join(", ") || undefined;
@@ -83,7 +87,7 @@ function closingLoopGroups(changes: ChangesSinceLastLook): SinceGroup[] {
       tone: "warning",
       title: plural(withdrawn.length, "acceptance withdrawn", "acceptances withdrawn"),
       detail: wards(withdrawn),
-      links: acceptanceWithdrawnLinks(changes),
+      links: acceptanceWithdrawnLinks(changes, nameOf),
     });
   }
   const moved = changes.dischargeDatesMoved ?? [];
@@ -93,7 +97,7 @@ function closingLoopGroups(changes: ChangesSinceLastLook): SinceGroup[] {
       tone: "info",
       title: plural(moved.length, "discharge date moved", "discharge dates moved"),
       // Audit three #7: the ward rows under the title name the wards, so no detail line repeats them.
-      links: dischargeMovedLinks(changes),
+      links: dischargeMovedLinks(changes, nameOf),
     });
   }
   return groups;
@@ -113,7 +117,21 @@ export function SinceLastLookSheetBody({
   /** Accepted for the band panel's signature; the phone sheet lists counts only. */
   activity?: readonly SinceActivityLine[];
 }) {
-  const groups = changes ? sinceGroups(changes) : [];
+  const flow = useOptionalWardFlowSelect("movements", "admissions");
+  const patientOf = usePatientOf();
+  const nameFor = usePatientNameDisplay();
+  const nameOf: SinceRecordNames = (record) => {
+    const subject =
+      "movementId" in record
+        ? flow?.movements.find((movement) => movement.id === record.movementId)
+        : flow?.admissions.find((admission) => admission.id === record.admissionId);
+    if (!subject) return undefined;
+    const { formalName, umrn } = patientOf(subject);
+    const shown = nameFor(formalName, umrn);
+    // Discreet names already carry the UMRN.
+    return umrn && !shown.includes(umrn) ? `${shown} ${umrn}` : shown;
+  };
+  const groups = changes ? sinceGroups(changes, nameOf) : [];
   const rows: SinceGroup[] =
     groups.length > 0
       ? groups

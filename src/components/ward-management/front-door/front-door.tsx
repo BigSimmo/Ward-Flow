@@ -262,7 +262,7 @@ function SignInDoor({
     void form.signIn(email.trim(), entered);
   };
   return (
-    <DoorScreen label="BedChart sign-in" note={hasMessage} focusTarget={emailRef}>
+    <DoorScreen label="BedChart sign-in" note={hasMessage}>
       <div className={styles.card}>
         <form className={styles.form} onSubmit={submit} aria-busy={busy || undefined}>
           <header className={styles.cardHead}>
@@ -447,7 +447,7 @@ function ForgotDoor({
     );
   const problem = form.message && form.messageKind !== "sent" ? form.message : null;
   return (
-    <DoorScreen label="BedChart sign-in" note={problem !== null} focusTarget={emailRef}>
+    <DoorScreen label="BedChart sign-in" note={problem !== null}>
       <div className={styles.card}>
         <form
           className={styles.form}
@@ -655,7 +655,7 @@ function SignUpDoor({ form, back }: { form: WardCredentialForm; back: () => void
   useDeskFocus(emailRef, true);
   const said = form.message ? frontDoorNotice(form.message) : null;
   return (
-    <DoorScreen label="BedChart sign-in" note={said !== null || mismatch} focusTarget={emailRef}>
+    <DoorScreen label="BedChart sign-in" note={said !== null || mismatch}>
       <div className={styles.card}>
         <form
           className={styles.form}

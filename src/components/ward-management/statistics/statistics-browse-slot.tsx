@@ -32,6 +32,17 @@ export function LeadsBrowse({ children }: { children: ReactNode }) {
   return <BrowseLead.Provider value={embed?.switcher ?? null}>{children}</BrowseLead.Provider>;
 }
 
+const BrowseAside = createContext<ReactNode | null>(null);
+
+/** Short cards for the Wards segment to stack beside its stay chart (executive, counts held back). */
+export function BrowseAsideProvider({ aside, children }: { aside: ReactNode; children: ReactNode }) {
+  return <BrowseAside.Provider value={aside}>{children}</BrowseAside.Provider>;
+}
+
+export function useBrowseAside(): ReactNode | null {
+  return useContext(BrowseAside);
+}
+
 /** True inside a Browse segment. */
 export function useBrowseEmbedded(): boolean {
   return useContext(BrowseEmbedded) !== null;

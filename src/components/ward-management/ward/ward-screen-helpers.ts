@@ -29,6 +29,8 @@ export type BoardCheck = {
     | { kind: "pull"; referralId: string; unitId: string; before: ReadonlySet<string> };
   /** A stay move sent without a reason: a refusal asking for one opens the reason form (audit CS3-12). */
   ask?: { admissionId: string; fromBed: number; bedNumber: number; name: string };
+  /** PJ-02: a transfer's pull; a refusal a reason can answer opens the reason form. */
+  askPull?: { referralId: string; bedNumber: number; name: string };
   /**
    * Audit M2: who the step is for. A refusal names them as the success message does (Josh, 26 Sept
    * 2026), because a shared-board refusal never names the patient (P058).

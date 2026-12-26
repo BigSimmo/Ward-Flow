@@ -26,7 +26,7 @@ export function EdBoardChips({ ctx, className }: { ctx: EdScreenContext; classNa
   const hide = (n: number, id: string) => isPhone && n === 0 && boardFilter !== id;
   const chips = [
     { id: "not_reviewed", label: "Not reviewed", n: notReviewedCount },
-    { id: "under_form", label: "Under a form", n: underFormCount },
+    { id: "under_form", label: "On a form", n: underFormCount },
     { id: "no_destination", label: "No bed yet", n: noDestCount },
     { id: "discharge", label: "For discharge", n: dischargeCount },
     { id: "withdrawn", label: "Withdrawn", n: withdrawnCount },

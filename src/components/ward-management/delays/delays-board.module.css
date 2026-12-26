@@ -523,7 +523,7 @@ button.stat:hover .statV {
 
 .lgQuietLong,
 .quietLong {
-  background: repeating-linear-gradient(135deg, var(--wf-warning) 0 2px, transparent 2px 4px);
+  background: repeating-linear-gradient(135deg, var(--wf-ink-3) 0 2px, transparent 2px 4px);
 }
 
 .tableWrap {
@@ -598,7 +598,7 @@ button.stat:hover .statV {
 }
 
 .colW {
-  width: 7.5rem;
+  width: 10.5rem;
 }
 
 .colT {
@@ -635,10 +635,9 @@ button.stat:hover .statV {
    room Person does not need, and Last update fits "10 h 00 min ago" on one line. Below this width the
    widths above stand. */
 @media (min-width: 74rem) {
-  /* B-7 (5 Dec 2026): Waited is right-aligned, so it only needs the figure and the bar under it; the
-     width it gave up (6rem) goes to Held up by, so the figure sits near the person, not across a gap. */
+  /* LE-08: Waited holds the bar beside the figure; Why waiting takes what the fixed columns leave. */
   .colW {
-    width: 11rem;
+    width: 12.75rem;
   }
 
   .colT {
@@ -646,7 +645,7 @@ button.stat:hover .statV {
   }
 
   .colP {
-    width: 16rem;
+    width: 14rem;
   }
 
   .colB {
@@ -654,22 +653,11 @@ button.stat:hover .statV {
   }
 
   .colL {
-    width: 8.5rem;
+    width: 8.25rem;
   }
 
   .colU {
-    width: 9.5rem;
-  }
-
-  /* Waited reads as the figure and its words, with the wait bar under them, not squeezed beside. */
-  .tbl .cWait .wcell {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 3px;
-  }
-
-  .tbl .cWait .wbw {
-    flex: 0 0 auto;
+    width: 7.5rem;
   }
 }
 
@@ -681,18 +669,28 @@ button.stat:hover .statV {
   }
 }
 
-/* Josh, 5 Dec 2026: duration columns right-align on every screen. Waited and Last update sit against
-   their right edge on the table, as they already do on the phone rows. */
+/* Waited right-aligns on the table, as on the phone rows. Last update reads from the left, beside its
+   own Ask wards column (Josh, 26 Dec 2026, replacing the 5 Dec right edge). */
 @media (min-width: 46.5rem) {
   .tbl thead th:nth-child(3),
-  .tbl thead th:nth-child(6),
-  .tbl .cWait,
-  .tbl .cUpd {
+  .tbl .cWait {
     text-align: right;
   }
 
+  /* LE-08: the bar and the figure share one line; "since referral" runs under both. */
   .tbl .cWait .wcell {
-    justify-content: flex-end;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6rem;
+    align-items: start;
+    gap: 0 var(--wf-s-3);
+  }
+
+  .tbl .cWait .wbw {
+    margin-top: 7px;
+  }
+
+  .tbl .cWait .wbar {
+    height: 6px;
   }
 
   .tbl .cWait .wt {
@@ -920,14 +918,6 @@ button.stat:hover .statV {
   bottom: 0;
   width: 1.5px;
   background: var(--wf-ink-3);
-}
-
-.wbOver {
-  color: var(--wf-ink-1);
-  font-family: var(--wf-mono);
-  font-size: var(--wf-fs-13);
-  font-weight: 700;
-  line-height: 1;
 }
 
 .grpH td {
@@ -2447,11 +2437,12 @@ button.gLaneL:hover {
 
   /* REF-15: one fixed time column so the wait, the update line and the status line up row to row. */
   .tbl .r {
-    grid-template-columns: auto minmax(0, 1fr) 7rem;
+    /* B-14: name, place and update on set lines; the wait keeps the right edge. */
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
     grid-template-areas:
       "tier who wait"
       "tier stat stat";
-    align-items: center;
+    align-items: start;
     gap: 2px 10px;
     padding: var(--wf-s-2) var(--wf-s-3);
   }
@@ -2464,12 +2455,23 @@ button.gLaneL:hover {
     grid-area: tier;
     grid-row: 1 / 3;
     grid-column: 1;
+    padding-top: 3px;
   }
 
   .r .cWait {
     grid-area: wait;
     grid-column: 3;
     justify-self: end;
+    padding-top: 4px;
+  }
+
+  /* The place line runs on under the figure, beside the short "in ED". */
+  .r .who {
+    overflow: visible;
+  }
+
+  .r .whoBtn > span[data-ward-type-floor] {
+    margin-right: -2.75rem;
   }
 
   .r .cUpd {

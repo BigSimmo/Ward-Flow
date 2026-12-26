@@ -16,6 +16,7 @@ import {
   Download,
   Map as MapIcon,
   Search,
+  Printer,
   Share2,
 } from "lucide-react";
 
@@ -59,6 +60,7 @@ import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-l
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
+import { printPage } from "@/components/ward-management/use-printing";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { useUndoableStep, type UndoableStep } from "@/components/ward-management/use-undoable-step";
@@ -102,6 +104,7 @@ import {
   outOfAreaEmptyLine,
 } from "./out-of-area-model";
 import { HomeServiceReturnDrawer } from "./home-service-return-drawer";
+import { OutOfAreaEmpty } from "./out-of-area-empty";
 import { OutOfAreaPhone, type PhonePerson } from "./out-of-area-phone";
 import { homeServiceReturnOf, type HomeServiceReturnRecord } from "./home-service-return";
 import { returnEarlyFlagOf } from "./return-early";
@@ -121,7 +124,7 @@ import {
   isOnOrder,
   stayLegalShort,
   stayLegalStatus,
-  stayLegalStatusesDifferBothRecorded,
+  stayDifferingLegalStatuses,
 } from "@/components/ward-management/ward-stay-legal";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { instantFromEstimatedTimeInputs } from "@/components/ward-management/ward-transport-checks";
@@ -796,6 +799,12 @@ export function OutOfAreaBoard({
           icon: Download,
           onSelect: exportList,
         },
+        {
+          id: "print",
+          label: <span data-testid="ward-out-of-area-print">Print list</span>,
+          icon: Printer,
+          onSelect: () => printPage(),
+        },
       ]}
       trigger={(props) => (
         <button type="button" {...props} className={heroChipClassName} data-testid="ward-out-of-area-share">
@@ -928,6 +937,7 @@ export function OutOfAreaBoard({
             people={phonePeople}
             emptyLine={outOfAreaEmptyLine(notBanded)}
             notBanded={notBanded}
+            returnTimes={repatriations.map((record) => record.at)}
             query={searchQuery}
             onQuery={setSearchQuery}
             anyHighlight={anyHighlight}
@@ -1106,22 +1116,17 @@ export function OutOfAreaBoard({
           // how many have no travel time recorded (D-174).
           // It is the Away now tab's panel, so the tab's aria-controls names a real element.
           <Card
-            className={styles.emptyCard}
             data-testid="ward-out-of-area-empty-state"
             role="tabpanel"
             id="ward-out-of-area-view-panel-now"
             aria-labelledby="ward-out-of-area-view-tab-now"
           >
-            <EmptyState
-              icon={MapIcon}
-              title={notBanded > 0 ? "Nobody is shown as far from home" : "Nobody is in a bed far from home"}
-              meta={
-                <span data-testid="ward-out-of-area-empty">
-                  {notBanded > 0
-                    ? `${notBanded} ${notBanded === 1 ? "person has" : "people have"} no travel time recorded. Checked at ${formatInstant(now)}.`
-                    : `Every record has a travel time. Checked at ${formatInstant(now)}.`}
-                </span>
-              }
+            <OutOfAreaEmpty
+              notBanded={notBanded}
+              returnTimes={repatriations.map((record) => record.at)}
+              now={now}
+              checkedAt
+              countTestId="ward-out-of-area-empty"
               action={
                 repatriations.length > 0 ? (
                   <Button variant="sec" size="sm" onClick={() => setTab("history")}>
@@ -1293,7 +1298,7 @@ export function OutOfAreaBoard({
                                         {/* H-32 (5 Dec 2026): the stay and the patient record disagree. */}
                                         <StatusesDifferChip
                                           id={entry.admission.id}
-                                          differs={stayLegalStatusesDifferBothRecorded(entry.admission, {
+                                          statuses={stayDifferingLegalStatuses(entry.admission, {
                                             movements,
                                             patients,
                                             referrals,

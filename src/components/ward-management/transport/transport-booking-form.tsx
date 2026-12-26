@@ -44,7 +44,7 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
-import { Button, Checkbox, Field, Select, StatusGlyph, TextInput } from "@/components/wf";
+import { Button, Checkbox, DisabledReason, Field, Select, StatusGlyph, TextInput } from "@/components/wf";
 import {
   BED_STILL_HELD_CONFIRM_LABEL,
   BED_STILL_HELD_TICK_REASON,
@@ -572,7 +572,7 @@ export function TransportBookingForm({
               data-testid={tid("time")}
               className={styles.mono}
               inputMode="text"
-              placeholder="HH:MM"
+              placeholder="HH:MM or am/pm"
               autoComplete="off"
               aria-invalid={timeProblem ? true : undefined}
               disabled={pending}
@@ -824,7 +824,6 @@ export function TransportBookingForm({
           data-testid={tid("confirm")}
           aria-disabled={unavailable ? "true" : undefined}
           aria-describedby={blocked ? `${did("confirm")}-blocked` : undefined}
-          title={blocked}
           onClick={() => {
             if (pending) return;
             // Pressed early, Save moves to the first answer still to give instead of doing nothing.
@@ -838,8 +837,8 @@ export function TransportBookingForm({
           Record booking
         </Button>
         {blocked ? (
-          <span id={`${did("confirm")}-blocked`} className="sr-only">
-            {blocked}
+          <span className={styles.blockedReason}>
+            <DisabledReason id={`${did("confirm")}-blocked`}>{blocked}</DisabledReason>
           </span>
         ) : null}
       </div>
