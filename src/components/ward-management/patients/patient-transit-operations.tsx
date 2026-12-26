@@ -7,8 +7,9 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, BedSingle, Check, Hospital, Info, ShieldCheck, Ambulance } from "lucide-react";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { wardRaise } from "../ward-flow-raise";
-import { acceptsWaitingForBed, candidateReason, eligibility, gateMark, placementFit } from "../ward-eligibility";
-import { shortlistVerdict, stageCopy } from "../ward-derivations";
+import { acceptsWaitingForBed, eligibility, gateMark, placementFit } from "../ward-eligibility";
+import { decidingReason, isOwnMovementStep, transitCandidates } from "./patient-transit-candidates";
+import { stageCopy } from "../ward-derivations";
 import { askWardRow } from "./patient-ask-ward-row";
 import { lockedBedsFree } from "@/components/ward-management/ward-bed-designation";
 import { useSharedReadyLookup } from "../use-shared-ready";
@@ -309,9 +310,7 @@ export function PatientTransitOperations({
   // coordinator's shortlist, so a ward with no Ready bed never reads "Fits, bed ready" here, a closed
   // ward never fits, and a ward whose only failing check is an old bed count can still be asked.
   const ready = useSharedReadyLookup();
-  const candidates = units
-    .filter((u) => u.cohort === movement.cohort)
-    .map((unit) => ({ unit, verdict: shortlistVerdict(unit, eligibility(movement, unit, now, ready), ready) }));
+  const candidates = transitCandidates(movement, units, now, ready);
   const fitsNow = (verdict: (typeof candidates)[number]["verdict"]) =>
     verdict.eligible || placementFit(verdict).kind === "fits";
   const eligibleCount = candidates.filter((c) => c.verdict.eligible).length;
@@ -408,7 +407,7 @@ export function PatientTransitOperations({
   const latestAudit = submitted
     ? auditEvents
         .slice(submitted.audit)
-        .filter((e) => e.subject.kind === "movement" && e.subject.movementId === movement.id)
+        .filter((e) => isOwnMovementStep(e, movement.id, routeRole))
         .at(-1)
     : undefined;
 
@@ -591,7 +590,7 @@ export function PatientTransitOperations({
                     <Check size={16} aria-hidden="true" />
                     <span className={ph.who}>
                       <span className={ph.nm}>{unit.name}</span>
-                      <span className={ph.sub}>{candidateReason(verdict)}</span>
+                      <span className={ph.sub}>{decidingReason(verdict)}</span>
                     </span>
                     <span className={ph.lab}>
                       <StatusGlyph tone={accepted ? "success" : "neutral"} size={9} />
@@ -669,6 +668,12 @@ export function PatientTransitOperations({
           />
         </div>
       ) : null}
+      {/* R2-11-1: above the button that raised it, never under the sticky footer. */}
+      {askSave.error ? (
+        <p className={styles.deckHint} role="alert" data-testid="ward-transit-ask-failure">
+          {askSave.error}
+        </p>
+      ) : null}
       {referAllowed ? (
         <div className={cx(styles.cardFooter, styles.askFoot)}>
           <span data-testid="ward-ask-count">
@@ -730,11 +735,6 @@ export function PatientTransitOperations({
             <ArrowRight size={16} aria-hidden="true" />
           </button>
         </div>
-      ) : null}
-      {askSave.error ? (
-        <p className={styles.deckHint} role="alert" data-testid="ward-transit-ask-failure">
-          {askSave.error}
-        </p>
       ) : null}
     </section>
   );
@@ -1461,13 +1461,18 @@ export function PatientTransitOperations({
                       return;
                     }
                     noteAttempt();
-                    dispatch({
-                      type: "WITHDRAW_REFERRAL",
-                      role: "coordinator",
-                      now,
-                      movementId: movement.id,
-                      actingPlaceId: "coordinator",
-                    });
+                    // R2-11-1: a refusal (a ward accepted first) is said on the toast, because this
+                    // section goes once the ward has accepted.
+                    runStep(
+                      {
+                        type: "WITHDRAW_REFERRAL",
+                        role: "coordinator",
+                        now,
+                        movementId: movement.id,
+                        actingPlaceId: "coordinator",
+                      },
+                      { success: "Referral withdrawn", who: patientName },
+                    );
                   }}
                 >
                   Withdraw referral

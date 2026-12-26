@@ -16,15 +16,22 @@ export type DrawerPagerProps = {
   total: number;
   /** What a row is, in the buttons' names: "Previous event", "Next event". */
   noun: string;
+  /** Which list the count steps through, said after it ("2 of 8 in the queue"), when two lists could be meant. */
+  list?: string;
   /** Opens the row `delta` places away (the caller wraps or stops at the ends). */
   onStep: (delta: -1 | 1) => void;
 };
 
 /** Previous, "N of M" and next: the drawer head's pager (audit three #34). */
-export function DrawerPager({ index, total, noun, onStep }: DrawerPagerProps) {
+export function DrawerPager({ index, total, noun, list, onStep }: DrawerPagerProps) {
   const alone = total < 2;
   return (
-    <span className={s.pager} role="group" aria-label={`Move through the ${noun}s`} data-testid="wf-drawer-pager">
+    <span
+      className={s.pager}
+      role="group"
+      aria-label={`Move through the ${noun}s${list ? ` ${list}` : ""}`}
+      data-testid="wf-drawer-pager"
+    >
       <button
         type="button"
         className={buttonClass({ variant: "ghost", size: "sm", iconOnly: true })}
@@ -35,7 +42,8 @@ export function DrawerPager({ index, total, noun, onStep }: DrawerPagerProps) {
         <ChevronLeft size={14} aria-hidden="true" />
       </button>
       <span className={s.pagerCount} role="status">
-        {index < 0 ? `${total} in list` : `${index + 1} of ${total}`}
+        {index < 0 ? `${total} ${list ?? "in list"}` : `${index + 1} of ${total}`}
+        {list && index >= 0 ? <span className={s.pagerList}> {list}</span> : null}
       </span>
       <button
         type="button"

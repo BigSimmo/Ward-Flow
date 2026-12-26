@@ -694,6 +694,7 @@ export function CoordinatorScreen() {
           index: listStepIndex,
           total: listSteps.length,
           noun: "person",
+          list: "in My list",
           onStep: (delta: -1 | 1) => listSteps[(listStepIndex + delta + listSteps.length) % listSteps.length]?.open(),
         };
   const pull = useAcceptedPull();

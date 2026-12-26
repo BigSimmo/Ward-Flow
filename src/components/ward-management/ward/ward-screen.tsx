@@ -1396,6 +1396,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
       reason: declineReason,
       who: declined && resolvePatientIdentity(declined).formalName,
       undoLimit: roleLimitReason(routeRole, "UNDO_WARD_DECLINE"),
+      now,
       say: setToastMessage,
       warn: warnToast,
       onRecorded: () => {

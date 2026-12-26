@@ -3,6 +3,7 @@ import { draftSessionVersion, readSessionDraft, removeSessionDraft, sessionDraft
 import { useWardFlowSelect } from "../ward-flow-provider";
 import { resolveSubjectPatient } from "../ward-patient-resolver";
 import { PATIENT_KEY_PREFIX } from "./referral-patient-key";
+import { isRecoverableReferralDraft } from "./referral-draft-validation";
 import {
   REFERRAL_DRAFT_AUTOSAVE_MS,
   referralDraftSessionVersion,
@@ -210,6 +211,27 @@ export function useReferralDraftAutosave<T>({
   return { keptAt, nowMs, stop, keepNow, sessionSaved };
 }
 
+type SubjectRecords = Parameters<typeof resolveSubjectPatient>[1];
+
+/** The register id behind a form's patient key. A person with an open movement is keyed by the movement. */
+function personIdOfKey(patientKey: string, records: SubjectRecords): string | undefined {
+  if (patientKey.startsWith(PATIENT_KEY_PREFIX)) return patientKey.slice(PATIENT_KEY_PREFIX.length);
+  const movement = (records.movements ?? []).find((entry) => entry.id === patientKey);
+  return movement ? resolveSubjectPatient(movement, records).patient?.id : undefined;
+}
+
+/** R2-28-03: the person's id when this tab holds a draft of theirs that can still be opened. */
+export function keptDraftPersonIdOf(patientKey: string, scope: string, records: SubjectRecords): string | undefined {
+  const personId = personIdOfKey(patientKey, records);
+  const raw = personId === undefined ? null : readSessionDraft(sessionDraftKey(scope, "referral", personId));
+  if (raw === null) return undefined;
+  try {
+    return isRecoverableReferralDraft(JSON.parse(raw)) ? personId : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * L12 (Josh, 4 Nov 2026): one kept draft per person. Once a person from the register is chosen the
  * draft is kept under their own key, so starting another referral never replaces it. The previous
@@ -227,13 +249,7 @@ export function useLiveReferralDraftKey(
     "patients",
     "referrals",
   );
-  // A registered person with an open movement is chosen by the movement id, so resolve it to them.
-  const movement = movements.find((entry) => entry.id === activePatientKey);
-  const personId = activePatientKey.startsWith(PATIENT_KEY_PREFIX)
-    ? activePatientKey.slice(PATIENT_KEY_PREFIX.length)
-    : movement
-      ? resolveSubjectPatient(movement, { movements, patients, referrals }).patient?.id
-      : undefined;
+  const personId = personIdOfKey(activePatientKey, { movements, patients, referrals });
   const liveKey = personId ? sessionDraftKey(`${scenario}/${worldGeneration}`, "referral", personId) : openedKey;
   const previousKey = useRef(liveKey);
   useEffect(() => {

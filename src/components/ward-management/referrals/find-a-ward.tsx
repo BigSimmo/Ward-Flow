@@ -35,7 +35,7 @@ import ph from "./referral-match-phone.module.css";
 
 import styles from "./find-a-ward.module.css";
 
-/** Needs review opens on this many rows, then Show more. */
+/** Needs review and Not suitable open on this many rows, then Show more. */
 const REVIEW_FIRST_ROWS = 3;
 
 export type FindAWardRow = {
@@ -96,6 +96,8 @@ export type FindAWardProps = {
    * ticked and the host asks it with a recorded reason. "Not suitable" and "No bed now" stay unticked.
    */
   reasonTickable?: boolean;
+  /** REG-115: false where the host takes no reason at all, so a misfit never says it can be asked with one. */
+  reasonsTaken?: boolean;
   /** Wards already asked, each with the host's own answer or action, drawn first. */
   asked?: { count: number; rows: ReactNode };
   /** One quiet line at the foot, after "Listed A to Z, never ranked." */
@@ -172,6 +174,7 @@ export function FindAWard({
   canTick,
   disabled = false,
   reasonTickable = false,
+  reasonsTaken = true,
   asked,
   note,
   testIdPrefix,
@@ -180,7 +183,9 @@ export function FindAWard({
   // R-BEDS-1: the clock, so a ready count says how old the ward's count is. None outside the provider.
   const now = useOptionalWardFlowSelect("now")?.now;
   const baseId = useId();
+  const reviewTitle = reasonsTaken ? "Does not fit: ask only with a reason" : "Does not fit";
   const [showAllReview, setShowAllReview] = useState(false);
+  const [showAllUnsuitable, setShowAllUnsuitable] = useState(false);
   const searching = query.trim().length > 0;
   const shown = rows.filter((row) => wardMatchesQuery(query, row.unit));
   const fits = shown.filter((row) => row.fit && row.stale === undefined && !row.locked).sort(byName);
@@ -190,6 +195,7 @@ export function FindAWard({
   const review = shown.filter((row) => !row.fit && !row.unsuitable && !row.noBed).sort(byName);
   const notSuitable = shown.filter((row) => !row.fit && row.unsuitable).sort(byName);
   const reviewShown = showAllReview || searching ? review : review.slice(0, REVIEW_FIRST_ROWS);
+  const unsuitableShown = showAllUnsuitable || searching ? notSuitable : notSuitable.slice(0, REVIEW_FIRST_ROWS);
   const askedCount = asked?.count ?? 0;
 
   const ageOf = (unit: Unit) =>
@@ -257,7 +263,9 @@ export function FindAWard({
               ? "Not suitable"
               : noBed
                 ? "No bed now"
-                : "Needs a recorded reason"}
+                : reasonsTaken
+                  ? "Needs a recorded reason"
+                  : "Does not fit"}
           {/* P17 (D-373): when no ward fits, ticking this row is how its reason is given. */}
           {!fit && !noBed && !unsuitable && askable ? <span className={ph.recordReason}>Record reason</span> : null}
         </span>
@@ -341,14 +349,9 @@ export function FindAWard({
       {review.length > 0 ? (
         <section className={styles.group} aria-labelledby={`${baseId}-review`}>
           <p className={ph.ch} id={`${baseId}-review`}>
-            Does not fit: ask only with a reason <span className={ph.k}>{review.length}</span>
+            {reviewTitle} <span className={ph.k}>{review.length}</span>
           </p>
-          <div
-            className={styles.rows}
-            role="group"
-            aria-label="Does not fit: ask only with a reason"
-            id={`${baseId}-review-rows`}
-          >
+          <div className={styles.rows} role="group" aria-label={reviewTitle} id={`${baseId}-review-rows`}>
             {reviewShown.map(row)}
           </div>
           {!searching && review.length > REVIEW_FIRST_ROWS ? (
@@ -367,9 +370,18 @@ export function FindAWard({
           <p className={ph.ch} id={`${baseId}-unsuitable`}>
             Not suitable <span className={ph.k}>{notSuitable.length}</span>
           </p>
-          <div className={styles.rows} role="group" aria-label="Not suitable">
-            {notSuitable.map(row)}
+          <div className={styles.rows} role="group" aria-label="Not suitable" id={`${baseId}-unsuitable-rows`}>
+            {unsuitableShown.map(row)}
           </div>
+          {!searching && notSuitable.length > REVIEW_FIRST_ROWS ? (
+            <ShowMoreRow
+              onClick={() => setShowAllUnsuitable((all) => !all)}
+              expanded={showAllUnsuitable}
+              controls={`${baseId}-unsuitable-rows`}
+            >
+              {showAllUnsuitable ? "Show fewer" : `Show all ${notSuitable.length}`}
+            </ShowMoreRow>
+          ) : null}
         </section>
       ) : null}
       <p className={styles.note}>

@@ -2,7 +2,6 @@ import { lockedForOpenBedNeed } from "../ward-bed-designation";
 import type { Instant } from "../ward-clock";
 import {
   acceptsWaitingForBed,
-  candidateReason,
   placementFit,
   readyBedsFor,
   staleCountWords,
@@ -12,6 +11,7 @@ import {
 import type { Movement, Unit } from "../ward-model";
 import { DECLINE_REASON_LABELS } from "../ward-referrals";
 import { refusalDeclines } from "../ward-waitlist";
+import { decidingReason } from "./patient-transit-candidates";
 
 /** One ward not yet asked, as the patient page's Ask wards list shows it. */
 export function askWardRow(
@@ -35,7 +35,7 @@ export function askWardRow(
     ...(kind === "no_bed" && !unit.isClosed && acceptsWaitingForBed(verdict) ? { noBed: true } : {}),
     // D-228: a fully locked ward for a movement that needs an open bed reads "Locked", not "Fits".
     ...(lockedForOpenBedNeed(movement, unit) ? { locked: true } : {}),
-    reason: candidateReason(verdict),
+    reason: decidingReason(verdict),
     ...(verdict.gates.some((gate) => gate.gate === "prior_decline" && !gate.pass)
       ? { note: `Already declined this movement${declinedFor ? `: ${declinedFor}` : ""}` }
       : {}),

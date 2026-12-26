@@ -50,7 +50,7 @@ test.describe("@mockup Ward phone scrolling", () => {
 
       const status = page.getByTestId(/^ward-referral-board-card-all-declined-/).first();
       await expect(status).toBeVisible();
-      await expect(status).toHaveText("All asked wards declined");
+      await expect(status).toHaveText(/^(All \d+ asked wards|The asked ward) declined$/);
       await page.evaluate(() => document.fonts.ready);
 
       // The words were present in the DOM even when the route painted an ellipsis.

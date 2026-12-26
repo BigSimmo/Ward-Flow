@@ -27,6 +27,7 @@ import {
   eligibility,
   gateMark,
   wardFacingGateDetail,
+  withReadyWords,
 } from "@/components/ward-management/ward-eligibility";
 import { BED_STATE_LABELS, bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
 import { awaitingWardAnswer } from "@/components/ward-management/ward-waitlist";
@@ -548,7 +549,9 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
     .filter((movement) => edWaitStart(movement) !== undefined)
     .sort((left, right) => left.openedAt - right.openedAt)[0];
 
-  const phoneGatesVerdict = activeMovement ? eligibility(activeMovement, unit, now) : undefined;
+  const phoneGatesVerdict = activeMovement
+    ? withReadyWords(eligibility(activeMovement, unit, now), readyNow)
+    : undefined;
   const identityNote = activeMovement && identityAbsenceNote(resolvePatientIdentity(activeMovement));
   const phoneGates = phoneGatesVerdict
     ? {
@@ -879,8 +882,9 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                 // The kit's phone button (40px, with its 48px invisible cover); the desk keeps the small one.
                 const decisionSize = isPhone ? "md" : "sm";
                 const notice = restrictionNotice(activeMovement, unit);
+                const declineLabel = `Decline for ${resolvePatientIdentity(activeMovement).formalName}`;
                 const eligibilityIssue = eligibilityWarning(activeMovement, unit, now);
-                const eligibilityVerdict = eligibility(activeMovement, unit, now);
+                const eligibilityVerdict = withReadyWords(eligibility(activeMovement, unit, now), readyNow);
                 const failedGateCount = eligibilityVerdict.gates.filter((gate) => !gate.pass).length;
                 // Information-only gates (acuity, specialling) are listed but never counted as passing.
                 const checkedGateCount = checkedGates(eligibilityVerdict.gates).length;
@@ -1300,7 +1304,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                             height="tall"
                             secondary={{ label: "Cancel", onAction: () => toggleDecline(activeMovement.id) }}
                             primary={{
-                              label: declinePending ? "Confirming decline…" : `Decline for ${answerSelection.name}`, // 24-7 CT-19
+                              label: declinePending ? "Confirming decline…" : declineLabel, // 24-7 CT-19
                               disabledReason: declinePending ? "Waiting for confirmation" : undefined,
                               onAction: () => confirmDecline(activeMovement.id),
                             }}
@@ -1529,7 +1533,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                             title={!canSubmitDecline(declineReason) ? DECLINE_SUBMIT_UNAVAILABLE_REASON : undefined}
                             className={`${styles.btn} ${styles.btnDanger}`}
                           >
-                            {declinePending ? "Confirming decline…" : `Decline for ${answerSelection.name}`}
+                            {declinePending ? "Confirming decline…" : declineLabel}
                           </button>
                           {!canSubmitDecline(declineReason) ? (
                             <span id={`ward-decline-submit-reason-${activeMovement.id}`} className="sr-only">

@@ -304,7 +304,7 @@ export function ReferralDeskTop({
 /** ROLE BRANCH (bed_manager): the title carries the site, as the coordinator's carries the count. */
 export function siteDeskTitle(count: number, siteName: string | undefined): string {
   const where = siteName ? ` at ${siteName} wards` : "";
-  return count === 0 ? `Nothing to decide${where}` : `${count} to decide${where}`;
+  return count === 0 ? `Nothing to decide${where}` : `${count} waiting on a ward${where}`;
 }
 
 /** The coordinator's Beds ready band, for a desk that places (the ED desk). */

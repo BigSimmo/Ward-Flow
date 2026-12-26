@@ -4,6 +4,7 @@
  * The referral board's on-demand sheets (bed meeting list, ISBAR summary, keyboard shortcuts). They
  * open only from a button or a key, so the board loads them after first render.
  */
+import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 import { ClipboardCopy } from "lucide-react";
@@ -236,7 +237,7 @@ function isbarSections(
     `Legal status ${legal || "not recorded"}${letterLegal ? ` (on the referral letter: ${letterLegal})` : ""}.`,
   ];
   const flags = intake
-    ? intake.riskFlags.join(", ") || "none selected"
+    ? intake.riskFlags.map(riskFlagLabel).join(", ") || "none selected"
     : "not recorded (raised before the referral form)";
   return [
     { heading: "Identify", paragraphs: [`${name}, ${umrn}, ${demographics}.`] },
