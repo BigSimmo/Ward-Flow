@@ -19,12 +19,15 @@ export function EdFormReceivedForm({
   now,
   dayZero,
   onSave,
+  formRef,
 }: {
   movementId: string;
   patientName: string;
   now: Instant;
   dayZero: Date;
   onSave: (receivedAt: Instant) => void;
+  /** Called with the box as it opens, so the page can bring it into view. */
+  formRef?: (form: HTMLElement | null) => void;
 }) {
   const [date, setDate] = useState(() => perthIsoDay(calendarDateOf(now, dayZero)));
   const [time, setTime] = useState(() => perthClock24(calendarDateOf(now, dayZero)));
@@ -38,6 +41,8 @@ export function EdFormReceivedForm({
   const reasonId = `ed-form-received-reason-${movementId}`;
   return (
     <form
+      ref={formRef}
+      tabIndex={-1}
       className={styles.declineForm}
       onSubmit={(event) => {
         event.preventDefault();

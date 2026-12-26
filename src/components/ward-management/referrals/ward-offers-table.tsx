@@ -13,7 +13,7 @@ import { usePatientNameDisplay } from "@/components/ward-management/settings/dis
 import { offersAwaitingDeskAnswer, wardOffersOutsideQueue } from "./home-ward-offers";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { Button, Count, StateLine, TierTile, cx, durMinutes } from "@/components/wf";
+import { Button, Count, StateLine, TierTile, cx, durMinutes, Units } from "@/components/wf";
 import { edById } from "@/components/ward-management/ward-sites";
 import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { openMeetingAction } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
@@ -154,10 +154,12 @@ export function WardOffersTable({
         </th>
         <td className={styles.offerWait}>
           {waited === undefined ? (
-            <span className={styles.offerSent}>{REFERRAL_TIME_NOT_RECORDED}</span>
+            <span className={cx(styles.offerSent, styles.offerUnrecorded)}>{REFERRAL_TIME_NOT_RECORDED}</span>
           ) : (
             <>
-              <span className={styles.mono}>{durMinutes(waited)}</span>
+              <span className={styles.mono}>
+                <Units>{durMinutes(waited)}</Units>
+              </span>
               <span className={styles.offerBar} aria-hidden="true">
                 <span style={{ width: `${Math.min(100, Math.round((waited / Math.max(1, longest)) * 100))}%` }} />
               </span>
@@ -306,7 +308,10 @@ export function WardOffersTable({
         <span className={styles.offersSummary} data-testid="ward-referral-board-ward-offers-summary">
           {anySent ? (
             <span>
-              Longest <b className={styles.mono}>{durMinutes(longest)}</b>
+              Longest{" "}
+              <b className={styles.mono}>
+                <Units>{durMinutes(longest)}</Units>
+              </b>
             </span>
           ) : null}
           {declinedTotal > 0 ? (

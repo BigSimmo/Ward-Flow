@@ -68,7 +68,7 @@ import {
   groupNotices,
   alertGroupOf,
   alertKindOf,
-  alertsOrderLine,
+  OWNER_ORDER_LINE,
   byOldest,
   escalationAppliesTo,
   effectiveOwner,
@@ -1198,14 +1198,16 @@ function AlertsWorkspace() {
         : null}
     </>
   );
-  const ownerView = owners.map((owner) => {
+  const ownerLists = owners.flatMap((owner) => {
     // Safety rule 3: act now first inside each owner, then the rest in their recorded order.
     const list = lens
       .pick(allEntries.filter((entry) => entry.owner === owner))
       .sort((a, b) => (a.group === "act" ? 0 : 1) - (b.group === "act" ? 0 : 1));
     const yours = ownerShort(owner, coordDesk) === "You";
     const pulls = yours ? pullShown : 0;
-    if (filtered && list.length + pulls === 0) return null;
+    return filtered && list.length + pulls === 0 ? [] : [{ owner, list, yours, pulls }];
+  });
+  const ownerView = ownerLists.map(({ owner, list, yours, pulls }, index) => {
     // A snoozed act-now alert stays listed but is not counted as act now (review on #1238).
     const ownerAct = list.filter((e) => e.group === "act" && !e.snooze).length + pulls;
     return groupSection(
@@ -1218,6 +1220,7 @@ function AlertsWorkspace() {
         label={yours ? `You, ${owner}` : owner}
         count={list.length + pulls}
         aside={ownerAct > 0 ? `${ownerAct} act now` : undefined}
+        order={index === 0 ? OWNER_ORDER_LINE : undefined}
       />,
       undefined,
       { items: groupLinkedAlerts([list]).sections[0] ?? [], shownEarlier: 0, sectionLabels: [owner] },
@@ -1454,17 +1457,11 @@ function AlertsWorkspace() {
                         {filteredNothing ? <FilteredEmpty lens={lens} /> : urgencyView}
                       </div>
                       {filteredNothing ? null : noticesGroup}
-                      {quietWard ? null : <p className={styles.phoneNote}>{alertsOrderLine("urgency")}</p>}
                     </>
                   ) : (
                     <>
                       {filteredNothing ? <FilteredEmpty lens={lens} /> : view === "owner" ? ownerView : urgencyView}
                       {filteredNothing ? null : noticesGroup}
-                      {quietWard && view === "urgency" ? null : (
-                        <p className={styles.orderNote} data-testid="ward-alerts-order-note">
-                          {alertsOrderLine(view)}
-                        </p>
-                      )}
                     </>
                   )}
                 </TabPanel>

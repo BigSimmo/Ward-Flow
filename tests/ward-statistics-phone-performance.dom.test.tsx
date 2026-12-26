@@ -81,7 +81,10 @@ function desktopWork() {
 
 function phoneFigures() {
   // Excludes callbacks; includes every data prop passed to the real phone component.
-  return JSON.parse(JSON.stringify(observed.phone)) as Record<string, unknown>;
+  // `beforeFooter` is drawn cards, not figures.
+  return JSON.parse(
+    JSON.stringify(observed.phone, (key, value) => (key === "beforeFooter" ? undefined : value)),
+  ) as Record<string, unknown>;
 }
 
 function fingerprint(value: unknown): string {

@@ -1222,7 +1222,8 @@ export function WardAnswerView({ unitId, initialMovementId, acceptStep, onAccept
                                 aria-disabled={blocked ? "true" : undefined}
                                 aria-describedby={blocked ? `ward-accept-unavailable-${activeMovement.id}` : undefined}
                                 title={blocked ?? undefined}
-                                className={buttonClass({ variant: "pri", size: decisionSize })}
+                                // DA-076: quiet while the decline reasons are open, as on Ward home.
+                                className={buttonClass({ variant: declineOpen ? "sec" : "pri", size: decisionSize })}
                                 onClick={(event) => {
                                   if (blocked) return;
                                   if (isPhone) {

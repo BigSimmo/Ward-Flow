@@ -115,6 +115,8 @@ describe("Midland community team on a phone (approved design)", () => {
   it("leaves other teams on the generic phone tree", () => {
     renderTeam("albany");
     expect(screen.queryByRole("radiogroup", { name: "Team sections" })).not.toBeInTheDocument();
-    expect(screen.getByRole("radiogroup", { name: "Team lists" })).toBeInTheDocument();
+    // F57: Albany has nothing on record here, so its generic tree shows the one empty card.
+    const phone = screen.getByTestId("ward-community-phone");
+    expect(within(phone).getByTestId("ward-community-empty")).toHaveTextContent("Nothing here for");
   });
 });

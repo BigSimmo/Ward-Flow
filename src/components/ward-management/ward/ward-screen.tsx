@@ -1810,7 +1810,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
   const leaveDecisions = unitLeaveBeds.map((leaveBed) => ({
     id: leaveBed.id,
     title: leaveBed.absentWithoutLeave
-      ? `Bed held · absent without leave since ${formatInstantWithDay(leaveBed.absentWithoutLeave.since, now)}`
+      ? `Bed held · ${bedsList.find((bed) => bed.admissionId === leaveBed.admissionId)?.leaveBack?.voluntary ? "not back from leave" : "absent without leave"} since ${formatInstantWithDay(leaveBed.absentWithoutLeave.since, now)}`
       : `${stayBedLabel(leaveBed.admissionId) ?? "Bed"} on leave · back ${formatInstantWithDay(leaveBed.expectedReturn, now)}`,
   }));
   // The ward answers its own referrals: the site bed manager sees them but has no Accept (D-80).

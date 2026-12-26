@@ -5,7 +5,7 @@ import { currentLegalPosition } from "@/components/ward-management/ward-legal-fo
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { classifyLegalStatus, legalStatusIsOnOrder } from "@/components/ward-management/ward-legal-status";
-import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
+import { isDetained, isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 
 /**
  * A STAY'S LEGAL STATUS, READ ONE WAY (audit A3-1/A3-18, 13 Oct 2026). The movement that brought
@@ -191,6 +191,23 @@ export function stayLegalShort(admission: Admission, source: StayLegalSource): s
   if (kind === "detained")
     return /^detained awaiting examination$/i.test(status.trim()) ? "Awaiting exam" : "Involuntary";
   return "Status unrecognised";
+}
+
+/**
+ * A3-13: "absent without leave" is the term for a person on an order, so a voluntary patient's
+ * recorded absence reads "Not back from leave" (D-493). Either source reading involuntary wins, as in
+ * the reducer's guards. The patient page, Ward home and its arrivals panel all read this. Words only.
+ */
+export function absenceVoluntary(record: Movement | undefined, patient: Patient | undefined): boolean {
+  // A movement that did not proceed is history; an arrival's status stays in force for the stay.
+  const movement = record?.closure && record.closure.outcome !== "arrived" ? undefined : record;
+  const status = movement?.legalStatus ?? patient?.legalStatus ?? "";
+  return /^voluntary\b/i.test(status.trim()) && !isDetained(patient?.legalStatus);
+}
+
+/** `absenceVoluntary` for a stay: its own movement and its patient record. */
+export function stayAbsenceVoluntary(admission: Admission, source: StayLegalSource): boolean {
+  return absenceVoluntary(stayMovement(admission, source), resolveSubjectPatient(admission, source).patient);
 }
 
 /**

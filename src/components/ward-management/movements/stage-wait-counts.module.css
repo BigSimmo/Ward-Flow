@@ -97,20 +97,18 @@
   border-radius: 999px;
 }
 
-.count:disabled,
 .count[data-empty] {
   color: var(--wait-ink-quiet);
   font-weight: 400;
   cursor: default;
 }
 
-.count:disabled i,
 .count[data-empty] i {
   opacity: 0.45;
 }
 
 @media (hover: hover) {
-  .count:hover:not(:disabled) {
+  .count:hover:not([data-empty]) {
     background: color-mix(in srgb, var(--wait-ink) 10%, transparent);
   }
 }
@@ -131,7 +129,7 @@
   cursor: pointer;
 }
 
-.counts[data-hero]:disabled {
+div.counts[data-hero] {
   cursor: default;
 }
 

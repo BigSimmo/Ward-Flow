@@ -177,7 +177,6 @@
 .phoneStart {
   display: grid;
   gap: var(--wf-s-3);
-  padding: 0 var(--wf-s-4);
 }
 
 @media (max-width: 64rem) {

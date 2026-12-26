@@ -305,6 +305,31 @@
   }
 }
 
+/* Phone: both times share one line beside the button. A time with a day in it is longer, so then each
+   takes its own line from the same left edge. */
+@media (max-width: 30rem) {
+  .table td.time {
+    font-size: var(--wf-fs-12);
+  }
+
+  .table tbody tr {
+    grid-template-columns: max-content minmax(0, 1fr) fit-content(50%);
+  }
+
+  .table tbody tr[data-other-day] {
+    grid-template-areas:
+      "person person status"
+      "ward ward ward"
+      "kind kind action"
+      "left left action"
+      "back back action";
+  }
+
+  tr[data-other-day] .back .phoneLabel::before {
+    content: none;
+  }
+}
+
 /* "1:42 pm" stays on one line. */
 .clock {
   white-space: nowrap;

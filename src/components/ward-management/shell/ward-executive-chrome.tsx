@@ -241,7 +241,8 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
     document.addEventListener("keydown", handle);
     return () => document.removeEventListener("keydown", handle);
   }, [preferences.open, canRefer]);
-  const clock = shell ? formatInstantWithDay(shell.now, shell.now) : "";
+  // With no report there is no Board time to show (DA-152).
+  const clock = shell && !shell.unavailable ? formatInstantWithDay(shell.now, shell.now) : "";
   // D-258 (16 Nov 2026): no clock in the header, so the rail and Menu carry it, named as D-194 asks.
   const clockName = useTrainingMode() ? "Training clock" : "Board time";
   useEffect(() => {
@@ -378,13 +379,15 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
               </button>
             </div>
             {/* Josh, 31 Oct 2026: the executive and access admin desks hold no shift, so no shift card. */}
-            <div className={rail.shiftCockpit} data-testid="ward-rail-board-time">
-              <div className={rail.shiftCockpitTop} title={`${clockName} ${clock}`}>
-                <span className={rail.shiftMeta}>
-                  <RailLiveClock clock={clock} shift={clockName} classes={rail} />
-                </span>
+            {clock ? (
+              <div className={rail.shiftCockpit} data-testid="ward-rail-board-time">
+                <div className={rail.shiftCockpitTop} title={`${clockName} ${clock}`}>
+                  <span className={rail.shiftMeta}>
+                    <RailLiveClock clock={clock} shift={clockName} classes={rail} />
+                  </span>
+                </div>
               </div>
-            </div>
+            ) : null}
             <div className={rail.railScroll}>
               <nav className={rail.railNav} aria-label="BedChart views">
                 <section className={rail.railGroup} aria-label="Executive menu" data-testid="ward-rail-role-menu">
@@ -579,18 +582,27 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
           <div className={layout.bannerHolder} data-wf-bar-notes="">
             <WardOfflineBanner />
           </div>
-          <WardAccessGate>
+          {shell.unavailable ? (
+            // Every page needs the report, so each shows the one card, whatever its address.
             <WardGround>
-              {archiveCutShort ? (
-                <p className={layout.executiveArchiveNotice} role="status" data-print-hide>
-                  {EXECUTIVE_ARCHIVE_COVERAGE_NOTICE}
-                </p>
-              ) : null}
-              {children}
+              <main id="main-content">{children}</main>
             </WardGround>
-          </WardAccessGate>
+          ) : (
+            <WardAccessGate>
+              <WardGround>
+                {archiveCutShort ? (
+                  <p className={layout.executiveArchiveNotice} role="status" data-print-hide>
+                    {EXECUTIVE_ARCHIVE_COVERAGE_NOTICE}
+                  </p>
+                ) : null}
+                {children}
+              </WardGround>
+            </WardAccessGate>
+          )}
           <WardDeskPendingClear />
-          <WardPrintFooter reportCoverage={archiveCutShort ? EXECUTIVE_ARCHIVE_COVERAGE_NOTICE : undefined} />
+          {shell.unavailable ? null : (
+            <WardPrintFooter reportCoverage={archiveCutShort ? EXECUTIVE_ARCHIVE_COVERAGE_NOTICE : undefined} />
+          )}
           <WardIdleLock />
           <WardSignInEnding />
         </div>
@@ -673,14 +685,16 @@ export function WardExecutiveChrome({ children }: { children: ReactNode }) {
             }}
           />
         ) : null}
-        <div className={rail.menuContext} data-testid="ward-executive-menu-time">
-          <p className={rail.menuContextCell}>
-            <span className={rail.menuContextLabel}>{clockName}</span>
-            <span className={rail.menuContextValue}>
-              <strong>{clock}</strong>
-            </span>
-          </p>
-        </div>
+        {clock ? (
+          <div className={rail.menuContext} data-testid="ward-executive-menu-time">
+            <p className={rail.menuContextCell}>
+              <span className={rail.menuContextLabel}>{clockName}</span>
+              <span className={rail.menuContextValue}>
+                <strong>{clock}</strong>
+              </span>
+            </p>
+          </div>
+        ) : null}
         {[{ label: "Executive", entries: menu.main }, ...menu.more].map((group) => (
           <section key={group.label}>
             <h2 className={phone.heading}>{group.label}</h2>

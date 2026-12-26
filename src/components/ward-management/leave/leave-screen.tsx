@@ -27,7 +27,7 @@ import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-rol
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { unitInScope } from "@/components/ward-management/ward-role-access";
-import { formatInstant, formatSheetMoment, type Instant } from "@/components/ward-management/ward-clock";
+import { dayOf, formatInstant, formatSheetMoment, type Instant } from "@/components/ward-management/ward-clock";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
@@ -334,6 +334,11 @@ export function LeaveScreen() {
                         key={row.id}
                         data-testid={`ward-leave-row-${row.id}`}
                         data-status={row.status}
+                        data-other-day={
+                          dayOf(row.leftAt) !== dayOf(now) || dayOf(row.expectedReturn) !== dayOf(now)
+                            ? "true"
+                            : undefined
+                        }
                         className={
                           row.status === "absent" || row.status === "overdue" ? tableClasses.actNow : undefined
                         }

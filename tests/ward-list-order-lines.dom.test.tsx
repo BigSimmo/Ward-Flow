@@ -12,7 +12,7 @@ vi.mock("next/link", () => ({
 }));
 
 import { AlertsScreen } from "@/components/ward-management/alerts/alerts-screen";
-import { alertsOrderLine } from "@/components/ward-management/alerts/alerts-model";
+import { OWNER_ORDER_LINE } from "@/components/ward-management/alerts/alerts-model";
 import { DelaysScreen } from "@/components/ward-management/delays/delays-screen";
 import { waitingOrderLine } from "@/components/ward-management/delays/delays-board-model";
 import { DischargeBoard } from "@/components/ward-management/discharges/discharge-board";
@@ -33,8 +33,7 @@ function inProvider(node: ReactNode) {
 const ALL_LINES = [
   waitingOrderLine(true),
   waitingOrderLine(false),
-  alertsOrderLine("urgency"),
-  alertsOrderLine("owner"),
+  OWNER_ORDER_LINE,
   ...(["records", "releases"] as const).flatMap((population) =>
     (["list", "barriers"] as const).flatMap((view) =>
       (["default", "due-first"] as const).flatMap((sortMode) =>
@@ -88,10 +87,13 @@ describe("list order lines", () => {
 
   it("Waiting says its one order, with no order switch (26 Nov 2026)", () => {
     inProvider(<DelaysScreen />);
+    // LE-10 (Josh, 26 Dec 2026): the line sits behind the list's ⓘ, not on the page.
+    expect(screen.queryByTestId("delays-order-note")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "About this list" }));
     const note = screen.getByTestId("delays-order-note");
     // Simplification mock-up (26 Nov 2026): one list, longest wait first. The By hold-up order tab went
     // (the whose-move tiles do its job), so the note names the one order and there is no switch to follow.
-    expect(note).toHaveTextContent(/^Form times first, then longest wait$/u);
+    expect(note).toHaveTextContent(/^Form times first, then longest wait\.$/u);
     expect(screen.queryByRole("tab", { name: "By hold-up" })).toBeNull();
   });
 
@@ -120,18 +122,20 @@ describe("list order lines", () => {
     ).toBeInTheDocument();
   });
 
-  it("Alerts says the desktop Now order for each arrangement (Urgency, Owner)", () => {
+  it("Alerts keeps each arrangement's order behind the ⓘ, not on the page (LE-10)", () => {
     inProvider(<AlertsScreen />);
-    expect(screen.getByTestId("ward-alerts-order-note")).toHaveTextContent(
-      "Act now first, then waiting. Oldest first in each.",
-    );
+    expect(screen.queryByText(/Oldest first in each/iu)).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: "About this order" })[0]!);
+    expect(screen.getByTestId("info-tip-text")).toHaveTextContent(/^Order: .*oldest/u);
     // The Lanes arrangement went (Urgency and Owner remain).
     // V1-23: Group by sits in the More menu.
     fireEvent.click(screen.getByRole("button", { name: "More alert tools" }));
     expect(screen.queryByRole("menuitemradio", { name: /Lanes/u })).toBeNull();
     fireEvent.click(screen.getByRole("menuitemradio", { name: /Owner/u }));
-    expect(screen.getByTestId("ward-alerts-order-note")).toHaveTextContent(
-      "You first, then A to Z by owner. Oldest first in each, snoozed last.",
+    // The first owner's head holds it; the accepted rows under You keep their own.
+    fireEvent.click(screen.getAllByRole("button", { name: "About this order" })[0]!);
+    expect(screen.getByTestId("info-tip-text")).toHaveTextContent(
+      "Order: you first, then A to Z by owner, oldest first in each, snoozed last.",
     );
   });
 });

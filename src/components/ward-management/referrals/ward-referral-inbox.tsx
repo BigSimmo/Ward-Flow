@@ -300,7 +300,7 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
                 const declineRefusal = roleRefusal ?? (!reasons[entry.id] ? "Choose a decline reason" : undefined);
                 return (
                   <Button
-                    variant="sec"
+                    variant="pri"
                     size="sm"
                     disabledReason={declineRefusal}
                     aria-disabled={save.pending ? "true" : undefined}

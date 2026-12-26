@@ -26,7 +26,7 @@ import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward
 import type { Referral } from "@/components/ward-management/ward-model";
 import { referralAddressingStateLabel } from "@/components/ward-management/ward-referrals";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { ToastProvider } from "@/components/wf";
+import { ToastProvider, WF_PHONE_QUERY } from "@/components/wf";
 
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 import { GENERAL_OBSERVATION } from "../src/components/ward-management/ward-observation";
@@ -1507,6 +1507,29 @@ describe("v10 pass 3: Since you looked and Switch team", () => {
       target: { value: COMMUNITY_TEAM_PAGES[1].name },
     });
     expect(within(drawer).getAllByRole("link")[0].textContent).toContain(COMMUNITY_TEAM_PAGES[1].name);
+  });
+});
+
+describe("F57: an empty team on a phone", () => {
+  it("shows the same one card, with no figures or lists of zeros", () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query === WF_PHONE_QUERY,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      renderTeam(COMMUNITY_TEAM_PAGES[0].id, [], []);
+      const phone = screen.getByTestId("ward-community-phone");
+      expect(within(phone).getByTestId("ward-community-empty")).toHaveTextContent("Nothing here for");
+      expect(phone).not.toHaveTextContent("0 on the caseload");
+      expect(within(phone).queryByTestId("ward-community-phone-attention")).toBeNull();
+      expect(within(phone).queryByRole("radiogroup", { name: "Team lists" })).toBeNull();
+      expect(within(phone).getAllByRole("button", { name: "Refer from team" })).toHaveLength(1);
+    } finally {
+      window.matchMedia = original;
+    }
   });
 });
 

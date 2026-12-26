@@ -231,9 +231,10 @@ function EdCard({
         {row.short}
       </h2>
       <Longest row={row} />
-      <p className={styles.meta}>{summary.siteName}</p>
-      <span className={styles.cardNote}>longest wait</span>
       <span className={styles.cardNote}>{summary.service}</span>
+      <span className={styles.cardNote}>longest wait</span>
+      {/* NEW-25: the hospital's name and the trend take the card's full width, so neither is squeezed. */}
+      <p className={styles.meta}>{summary.siteName}</p>
       <CardTrend values={row.trend} now={now} />
       <PeoplePips row={row} highlight={highlight} />
       {/* V2-4 (D-436): the dots' key, in one phrase, beside the dots. */}

@@ -82,6 +82,27 @@ describe("the phone Answered list", () => {
   });
 });
 
+describe("the phone Answered list allocates (F15)", () => {
+  beforeEach(() => window.localStorage.clear());
+  it("opens the same Allocate dialog and shows who has the client", async () => {
+    const { render, screen, fireEvent, cleanup, within } = await import("@testing-library/react");
+    const { MidlandPhone } = await import("@/components/ward-management/community/team-2026/midland-phone");
+    const first = REFERRALS[0]!;
+    recordMidlandDecision(first.id, "Accepted, not allocated yet", Date.now());
+    render(<MidlandPhone section="referrals" open={vi.fn()} onRecordContact={vi.fn()} onReferFromTeam={vi.fn()} />);
+    fireEvent.click(screen.getByRole("radio", { name: /Answered/u }));
+    const row = () => screen.getByText(first.n, { exact: false }).closest("li")!;
+    expect(row()).toHaveTextContent("Accepted, not allocated yet");
+    fireEvent.click(within(row()).getByRole("button", { name: "Allocate" }));
+    const dialog = screen.getByRole("dialog", { name: `Allocate ${first.n}` });
+    fireEvent.click(within(dialog).getByRole("radio", { name: /Kuroki, Hana/u }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Allocate/u }));
+    expect(row()).toHaveTextContent("Accepted. Case manager: Kuroki, Hana");
+    expect(within(row()).queryByRole("button")).toBeNull();
+    cleanup();
+  });
+});
+
 describe("the phone home Act now list", () => {
   beforeEach(() => window.localStorage.clear());
   it("drops the overdue Sallowfield referral once it is answered", async () => {

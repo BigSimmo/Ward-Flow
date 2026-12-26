@@ -119,6 +119,40 @@
 }
 
 /* The menu's heading names the person in sentence case, not the kit's small capitals. */
+/* A small picture of each theme beside its name: a page with a card on it. Bright light is pure white
+   with strong dark lines. Each half takes its own theme's colours from `.day` or `.night`. */
+.themeChoice {
+  display: flex;
+  align-items: center;
+  gap: var(--wf-s-2);
+}
+
+.themePreview {
+  display: flex;
+  flex: none;
+  width: 28px;
+  height: 20px;
+  overflow: hidden;
+  border: 1px solid var(--wf-line-2);
+  border-radius: 4px;
+}
+
+.themePreview > span {
+  flex: 1;
+  background:
+    linear-gradient(var(--wf-ink-3), var(--wf-ink-3)) 4px 6px / calc(100% - 8px) 1px no-repeat,
+    linear-gradient(var(--wf-surface), var(--wf-surface)) 0 10px / 100% 100% no-repeat,
+    var(--wf-canvas);
+}
+
+.themePreview[data-theme-preview="glare"] > span {
+  border: 2px solid var(--wf-ink-1);
+  background:
+    linear-gradient(var(--wf-ink-1), var(--wf-ink-1)) 3px 4px / calc(100% - 6px) 2px no-repeat,
+    linear-gradient(var(--wf-ink-1), var(--wf-ink-1)) 3px 9px / calc(100% - 6px) 2px no-repeat,
+    var(--wf-surface);
+}
+
 .accountHead {
   display: grid;
   gap: 2px;

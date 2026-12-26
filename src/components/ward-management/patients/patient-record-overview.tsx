@@ -15,11 +15,14 @@ type RecordTab = "history" | "community" | "details" | "documents";
 export function PatientRecordOverview({
   patient,
   record,
+  documentCount,
   finishedStays = 0,
   onOpen,
 }: {
   patient?: Patient;
   record: PatientNowRecord;
+  /** The Documents tab's own count, so the tab and this tile never disagree. */
+  documentCount: number;
   /** Ended ward stays the record's presentations do not show (`finishedStaysNotListed`). */
   finishedStays?: number;
   onOpen: (tab: RecordTab) => void;
@@ -29,7 +32,6 @@ export function PatientRecordOverview({
   const extras = recordExtrasFor(patient?.id);
   const episodes = extras?.episodes ?? [];
   const presentations = record.presentations.length + episodes.length + finishedStays;
-  const documents = record.documents.length + (extras?.documents.length ?? 0);
   // The written history's last discharge is not the last one once a ward stay has ended since.
   const lastDischarge =
     finishedStays > 0 ? undefined : episodes.find((episode) => episode.kind === "admission" && episode.end);
@@ -74,8 +76,8 @@ export function PatientRecordOverview({
       tab: "documents",
       icon: FileText,
       label: "Documents",
-      value: documents === 0 ? "0" : String(documents),
-      sub: documents === 0 ? "No documents" : documents === 1 ? "document on record" : "documents on record",
+      value: String(documentCount),
+      sub: documentCount === 0 ? "No documents" : documentCount === 1 ? "document on record" : "documents on record",
     },
   ];
   return (

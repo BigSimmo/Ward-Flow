@@ -19,6 +19,14 @@ export function everyCountHeld(counts: readonly StatisticsCount[]): boolean {
   return counts.some(held) && counts.every((count) => held(count) || exactStatisticsCount(count) === 0);
 }
 
+/** The one sentence for reasons whose every count is held back. It says how many have one, never how large. */
+export function heldReasonsText(counts: readonly StatisticsCount[]): string {
+  const held = counts.filter((count) => exactStatisticsCount(count) !== 0).length;
+  const none = counts.length - held;
+  const some = `${held} of the ${counts.length} reasons ${held === 1 ? "has" : "have"} a count, held back to protect small numbers.`;
+  return none === 0 ? some : `${some} The other ${none} ${none === 1 ? "has" : "have"} none.`;
+}
+
 /** A card whose every count is held back says it in one sentence, in place of an empty chart or list. */
 export function HeldBackLine({ testId, children }: { testId?: string; children: ReactNode }) {
   return (

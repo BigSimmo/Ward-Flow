@@ -209,11 +209,41 @@ describe("the patient-now screen", () => {
     }
   });
 
-  it("declares every figure invented, with the marker bound inside the sentence itself", () => {
+  // A-46 (Josh's approved picture, 26 Dec 2026): one inset notice, always last on the page. The page's
+  // own second sentence went; the shared footer carries the synthetic-data statement.
+  it("declares its data synthetic once, in the shared footer that ends the page", () => {
     renderScreen();
     const root = screen.getByTestId("ward-person-screen");
-    expect(within(root).getByText(/on this screen is invented/i)).toBeInTheDocument();
-    expect(within(root).getByText(/nobody here is a real person/i)).toBeInTheDocument();
+    const footer = within(root).getByTestId("ward-patient-now-governance");
+    expect(footer).toHaveTextContent(/Synthetic data only · Not approved for clinical use/);
+    expect(root.lastElementChild).toBe(footer);
+    expect(within(root).queryByText(/on this screen is invented/i)).toBeNull();
+  });
+
+  // NEW-8: the tile left out the charts attached to the referral, so it said 0 beside a tab saying 2.
+  it("shows the same document count on the Documents tile as on its tab", () => {
+    renderScreen({ patientId: "PT-089" });
+    const tab = screen.getByRole("tab", { name: /Documents/ });
+    const count = tab.textContent!.replace(/\D/g, "");
+    expect(Number(count)).toBeGreaterThan(0);
+    expect(
+      within(screen.getByRole("region", { name: "Patient record" })).getByRole("button", { name: /Documents/ }),
+    ).toHaveTextContent(count);
+  });
+
+  // NEW-6: the pill left out wards that had already declined, so it read "0 fit" above six "Fits" rows.
+  it("counts the same wards in the Ask wards pill as under Fits, bed ready", () => {
+    renderScreen({ movementId: "WF-009" });
+    fireEvent.click(screen.getAllByRole("button", { name: /^Destination/ })[0]!);
+    const region = screen.getByRole("region", { name: "Ask wards" });
+    const listed = () =>
+      within(within(region).getByRole("group", { name: "Fits, bed ready" })).getAllByRole("checkbox").length;
+    expect(listed()).toBeGreaterThan(1);
+    expect(region).toHaveTextContent(`${listed()} fit, bed ready`);
+    // Searching narrows both together.
+    fireEvent.change(within(region).getByRole("searchbox"), { target: { value: "Graylands" } });
+    expect(listed()).toBe(1);
+    expect(region).toHaveTextContent("1 fits, bed ready");
   });
 
   it("switches to WF-004 and displays its explicitly linked identity", () => {

@@ -267,7 +267,14 @@ export function leaveRows(leave: readonly LeaveBed[], beds: readonly BedItem[], 
       bedNumber: bed ? Number(bed.bedNumber) : undefined,
       notBack: Boolean(leaveBed.absentWithoutLeave) || leaveReturnPassed(leaveBed, now),
       lines: [
-        [bedWord(bed), leaveBed.absentWithoutLeave ? "absent without leave" : "on approved leave"]
+        [
+          bedWord(bed),
+          leaveBed.absentWithoutLeave
+            ? bed?.leaveBack?.voluntary
+              ? "not back from leave"
+              : "absent without leave"
+            : "on approved leave",
+        ]
           .filter(Boolean)
           .join(" · "),
         leaveOpenWarning(leaveBed, now),

@@ -15,6 +15,8 @@ import { useWardRaise, type WardRaise } from "@/components/ward-management/ward-
 import { SAVE_NOT_CONFIRMED } from "@/components/ward-management/ward-save-failure";
 import type { WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
 import { ARRIVED_AT_WARD_UNDO_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
+import { arrivalFloor } from "@/components/ward-management/ward-entered-late";
+import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import { undoWindowUntil } from "@/components/ward-management/ward-undo-until";
 import { usePermit } from "@/components/ward-management/shell/use-permit";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
@@ -70,6 +72,8 @@ function ArrivedAtWardControl({
     nowRef.current = now;
   }, [now]);
   const [asking, setAsking] = useState(false);
+  // S5 (26 Dec 2026): the optional "It happened at" box, as every other check-in form has it.
+  const late = useEnteredLateField("alert-arrived-happened-at", asking, arrivalFloor(movement));
   // Item 31 (30 Nov 2026 rulings, Fable S1): only the receiving side records an arrival. A desk the
   // server's place rule would refuse for this journey (the sending side) is not offered the button.
   const routeRole = useRouteRole();
@@ -79,6 +83,7 @@ function ArrivedAtWardControl({
   const ward = placeDisplayName(unitId, units);
 
   function confirm() {
+    const happenedAt = late.happenedAt;
     setAsking(false);
     const movementId = movement.id;
     const toastApi = toast;
@@ -141,9 +146,12 @@ function ArrivedAtWardControl({
         },
       });
     };
-    void Promise.resolve(raiseRef.current("PATIENT_ARRIVED", { movementId })).then(say, () =>
-      toastApi?.push({ tone: "warning", title: SAVE_NOT_CONFIRMED }),
-    );
+    void Promise.resolve(
+      raiseRef.current("PATIENT_ARRIVED", {
+        movementId,
+        ...(happenedAt === undefined ? {} : { happenedAt }),
+      }),
+    ).then(say, () => toastApi?.push({ tone: "warning", title: SAVE_NOT_CONFIRMED }));
   }
 
   if (!asking) {
@@ -156,10 +164,16 @@ function ArrivedAtWardControl({
   return (
     <div role="group" aria-label="Check in at the ward?">
       <p>{`Check in at the ward? ${displayName} at ${ward}; check the wristband first. The pulled bed becomes occupied.`}</p>
+      {late.field}
       <Button variant="sec" onClick={() => setAsking(false)}>
         Not yet
       </Button>
-      <Button variant="pri" disabledReason={disabledReason} reasonDisplay="tooltip" onClick={confirm}>
+      <Button
+        variant="pri"
+        disabledReason={disabledReason ?? late.block}
+        reasonDisplay={disabledReason ? "tooltip" : "inline"}
+        onClick={confirm}
+      >
         Record check-in
       </Button>
     </div>

@@ -112,6 +112,8 @@ describe("triage on the coordinator's phone (D-247)", () => {
       "ward-phone-create-delays",
       "ward-phone-create-wards",
     ]);
+    // DA-006: one line, before the first row that goes to a page.
+    expect(rows.map((row) => row.hasAttribute("data-pages-start"))).toEqual([false, false, true, false]);
     expect(window.localStorage.getItem("ward-flow-create-sheet")).toBeNull();
   });
 });

@@ -14,6 +14,7 @@ import { ChevronRight } from "lucide-react";
 
 import {
   Quiet,
+  Units,
   BarList,
   Card,
   CardHead,
@@ -266,6 +267,7 @@ export function Bars({
 
 /** A nought, a dash or "none" reads quieter than a figure. */
 export function Z({ v }: { v: ReactNode }) {
+  if (typeof v === "string" && /\d (?:d|h|min)\b/u.test(v)) return <Units>{v}</Units>;
   return <Quiet>{v}</Quiet>;
 }
 

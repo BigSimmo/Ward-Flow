@@ -452,6 +452,16 @@
     display: none;
   }
 
+  /* The desktop lip printed as an empty rounded bar under the page's title. */
+  .hero.hero.hero::after {
+    display: none;
+  }
+
+  .hero.hero.hero[data-band],
+  .hero.hero.hero[data-wf-hero="band"]:not([data-band]) {
+    padding-bottom: 2mm;
+  }
+
   .nav.nav {
     margin-top: 0;
   }

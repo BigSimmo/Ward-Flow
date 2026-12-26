@@ -445,10 +445,10 @@
   align-items: center;
   justify-content: center;
   padding: var(--ward-space-8) var(--ward-space-12);
-  border: 0.0625rem solid var(--line);
+  border: 0.0625rem solid var(--accent);
   border-radius: var(--radius-md);
-  background: var(--wf-surface);
-  color: var(--wf-ink-1);
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: var(--t-1);
   font-weight: 600;
   cursor: pointer;

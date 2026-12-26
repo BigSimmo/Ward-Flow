@@ -324,6 +324,7 @@ describe("groupBedMapWardsByService — grouping ward blocks by health service",
       occupied: 0,
       inUse: 0,
       onLeave: 0,
+      absent: 0,
       pendingPreparation: 0,
     };
     expect(() => groupBedMapWardsByService([orphanWard])).toThrow(/no site matches/iu);

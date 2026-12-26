@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { ReactNode, RefObject } from "react";
 import { ChevronDown } from "lucide-react";
 
-import { NOT_BACK_FROM_LEAVE, type BedItem } from "./ward-bed-tone";
+import { leaveStateWord, NOT_BACK_FROM_LEAVE, type BedItem } from "./ward-bed-tone";
 import { Button, ChipGroup, FilterChip, Menu, StatusGlyph, buttonClass, cx, type WfTone } from "@/components/wf";
 
 import { NEXT_FORM_TO_RECORD } from "@/components/ward-management/ward-legal-form-progression";
@@ -285,7 +285,7 @@ export function stayStatus(bedItem: BedItem | undefined): { tone: WfTone; word: 
   // Item 161: a bed held for leave says so here, as its tile does, with when they are due back.
   if (bedItem.leaveBack)
     return bedItem.leaveBack.absentWithoutLeave
-      ? { tone: "danger", word: "Absent", text: `Absent without leave. Due back ${bedItem.leaveBack.dueBack}.` }
+      ? { tone: "danger", word: "Absent", text: `${leaveStateWord(bedItem)}. Due back ${bedItem.leaveBack.dueBack}.` }
       : bedItem.leaveBack.returnPassed
         ? // Live ward desk review (20 Dec 2026): the Tools > Due back rule, words only (D-93).
           {

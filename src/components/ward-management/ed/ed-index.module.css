@@ -222,7 +222,6 @@
 .cardGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: start;
   gap: var(--wf-s-3);
 }
 
@@ -231,6 +230,8 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  /* Cards in a row end level (A-44); a taller neighbour's room goes above the foot. */
+  grid-template-rows: repeat(5, auto) 1fr;
   align-items: baseline;
   gap: 0 var(--wf-s-2);
   min-width: 0;
@@ -316,9 +317,17 @@
   white-space: nowrap;
 }
 
-/* The card's right column: every even child after the cover button is a figure or its words. */
-.edCard > :nth-child(odd):not(.cardOpen, .cardFoot) {
+/* The card's right column holds the longest wait, its words and the dots' key. */
+.edCard > .longest,
+.edCard > .longest + .cardNote + .cardNote,
+.edCard > .pips + .cardNote {
   justify-self: end;
+}
+
+/* NEW-25: the hospital's name and the trend each take the whole line. */
+.edCard > .meta,
+.edCard > .meta + .cardNote {
+  grid-column: 1 / -1;
 }
 
 .edCard > .pips,
@@ -332,6 +341,7 @@
   align-items: center;
   gap: 6px;
   grid-column: 1 / -1;
+  align-self: end;
   margin-top: var(--wf-s-2);
   padding-top: var(--wf-s-2);
   border-top: 1px solid var(--wf-line);

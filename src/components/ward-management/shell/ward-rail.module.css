@@ -78,7 +78,14 @@
 }
 
 /* Toasts are drawn outside the rail, so the desktop rail tells the page how much room it takes
-   (overlay.module.css, .toastRegion). Keep equal to the two widths above. Tablet and phone set nothing. */
+   (overlay.module.css, .toastRegion). Keep equal to the two widths above. From 1001px to 1200px the rail is
+   always the icon rail. Portrait tablet and phone set nothing. */
+@media (min-width: 62.5625rem) and (max-width: 75rem) {
+  :global(html):has(.rail) {
+    --wf-toast-rail-clear: 4rem;
+  }
+}
+
 @media (min-width: 75.0625rem) {
   :global(html):has(.rail) {
     --wf-toast-rail-clear: 17rem;

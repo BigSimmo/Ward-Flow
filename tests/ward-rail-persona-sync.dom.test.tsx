@@ -83,6 +83,9 @@ describe("rail popover and sheets share one Escape", () => {
     await user.click(trigger());
     expect(trigger()).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("menuitemradio", { name: "Dark" })).toBeInTheDocument();
+    // REG-205: Bright light has a preview of its own, and its name stays its words alone.
+    const bright = screen.getByRole("menuitemradio", { name: "Bright light" });
+    expect(bright.querySelector('[data-theme-preview="glare"]')).not.toBeNull();
     await user.keyboard("{Escape}");
     expect(trigger()).toHaveAttribute("aria-expanded", "false");
     expect(trigger()).toHaveFocus();

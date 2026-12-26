@@ -13,11 +13,11 @@ describe("journey place and next step, 8 November 2026 (synthetic records)", () 
     expect(movementNextStep(direct)).toEqual({ label: "Arrival", owner: "Receiving ward", kind: "wait" });
     // Transport needed or not yet answered keeps the sending team's handover.
     expect(movementNextStep({ ...pulled, transportNeed: { needed: true, at: now } })).toMatchObject({
-      label: "Handover",
+      label: "Mark ready to move",
     });
     const { transportNeed: _need, ...unanswered } = pulled;
     void _need;
-    expect(movementNextStep(unanswered as Movement)).toMatchObject({ label: "Handover" });
+    expect(movementNextStep(unanswered as Movement)).toMatchObject({ label: "Mark ready to move" });
   });
 
   it("WF-J03: the referral sheet names a ward-to-ward journey's sending ward as its origin", () => {

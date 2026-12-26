@@ -39,7 +39,7 @@ import type { StatisticsExport } from "./statistics-csv";
 import type { NetworkServiceRow } from "./statistics-network-cards";
 import { setStatisticsSamples, useStatisticsSamples } from "./statistics-samples";
 import { useShareMenuHosted, useShareOutput } from "./statistics-share";
-import { PhoneDotKey } from "./statistics-phone-parts";
+import { PhoneDotKey, PhoneFullBar } from "./statistics-phone-parts";
 import { STATISTICS_SERVICES_HREF } from "./statistics-sections";
 import styles from "./statistics-phone.module.css";
 import topTitle from "../shell/page-top-title.module.css";
@@ -229,6 +229,7 @@ function StatisticsSummaryPhoneView({
   totalBeds,
   services,
   exportFigures,
+  beforeFooter,
 }: {
   ready: number;
   beingMadeReady: number;
@@ -258,6 +259,8 @@ function StatisticsSummaryPhoneView({
   unitFinderOpen?: boolean;
   /** The figures the Export chip downloads, as the desktop's. */
   exportFigures?: StatisticsExport;
+  /** Cards that close the page, drawn above the footer, which always comes last. */
+  beforeFooter?: ReactNode;
 }) {
   const access = useEffectiveWardAccess();
   const zone = useClockZoneLabel();
@@ -327,7 +330,12 @@ function StatisticsSummaryPhoneView({
       key={ward.id}
       as="li"
       name={ward.name}
-      meta={<InUse percent={ward.percent} beds={ward.beds} where={siteDesk ? "" : ward.hospital} />}
+      meta={
+        <>
+          <InUse percent={ward.percent} beds={ward.beds} where={siteDesk ? "" : ward.hospital} />
+          {ward.beds > 0 ? <PhoneFullBar percent={ward.percent} /> : null}
+        </>
+      }
       // The count and its noun on one line, not "4" over "ready".
       value={
         <>
@@ -690,6 +698,7 @@ function StatisticsSummaryPhoneView({
             </Link>
           )}
         </nav>
+        {beforeFooter}
         {/* INV-DISPLAY-060 (14 Nov 2026): the phone page kept no synthetic-data line; the shared footer
             gives it the one every other page carries. */}
         <WardPrototypeFooter testId="ward-statistics-footer" />

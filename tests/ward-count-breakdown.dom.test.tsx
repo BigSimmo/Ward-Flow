@@ -50,6 +50,22 @@ describe("count breakdown", () => {
     expect(button).toHaveFocus();
   });
 
+  it("prints a hero figure's label, and no other figure button (NEW-4, NEW-22)", () => {
+    render(
+      <>
+        <b id="v">3</b>
+        <CountBreakdown value={3} noun="people" countedAt={0} rows={() => rows} id="l" labelledBy="v l" testId="hero">
+          on the board
+        </CountBreakdown>
+        <CountBreakdown value={3} noun="people" countedAt={0} rows={() => rows} testId="plain">
+          3 people
+        </CountBreakdown>
+      </>,
+    );
+    expect(screen.getByTestId("hero")).toHaveAttribute("data-print-show");
+    expect(screen.getByTestId("plain")).not.toHaveAttribute("data-print-show");
+  });
+
   it("links straight to the one place when every bed is in it (D12)", () => {
     const one: BreakdownRow[] = [{ id: "u-1", label: "Synthetic ward", count: 3, href: "/bedchart/ward/u-1" }];
     render(

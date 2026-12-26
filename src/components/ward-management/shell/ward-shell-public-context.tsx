@@ -53,6 +53,8 @@ export type WardShellPublicModel = {
   switchRole?: () => void;
   /** Current authenticated actor/role/context/epoch identity; never a report revision or invented token. */
   accessLifetime?: string;
+  /** The first executive report could not be made: the frame draws with no figures and no Board time (`now` is unset, 0). */
+  unavailable?: boolean;
 };
 const WardShellPublicContext = createContext<WardShellPublicModel | null>(null);
 export function WardShellPublicProvider({ value, children }: { value: WardShellPublicModel; children: ReactNode }) {

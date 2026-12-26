@@ -63,7 +63,7 @@ export function EdReviewPhoneList({ ctx }: { ctx: EdScreenContext }) {
                 <span className={styles.lstMain}>
                   <span className={styles.lstTitle}>
                     <button type="button" className={styles.nameBtn} onClick={() => setSelectedPatientId(m.id)}>
-                      {patientInfo.displayName}
+                      {patientInfo.formalName}
                     </button>
                   </span>
                   <span className={styles.meta}>
@@ -118,7 +118,7 @@ export function EdClearedPhoneList({ ctx }: { ctx: EdScreenContext }) {
                 <span className={styles.lstMain}>
                   <span className={styles.lstTitle}>
                     <button type="button" className={styles.nameBtn} onClick={() => setSelectedPatientId(m.id)}>
-                      {patientInfo.displayName}
+                      {patientInfo.formalName}
                     </button>
                   </span>
                   <span className={styles.meta}>
@@ -261,7 +261,7 @@ export function EdFormsPhoneList({ ctx }: { ctx: EdScreenContext }) {
                 <span className={styles.lstMain}>
                   <span className={styles.lstTitle}>
                     <button type="button" className={styles.nameBtn} onClick={() => setSelectedPatientId(m.id)}>
-                      {patientInfo.displayName}
+                      {patientInfo.formalName}
                     </button>
                   </span>
                   <span className={styles.meta}>

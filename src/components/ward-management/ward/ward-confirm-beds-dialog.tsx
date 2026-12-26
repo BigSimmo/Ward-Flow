@@ -138,7 +138,7 @@ export function WardConfirmBedsDialog({
     {
       label: "Ready",
       value: String(states.ready),
-      sub: states.beingMadeReady > 0 ? `${states.beingMadeReady} still being made ready` : "free to offer",
+      sub: states.beingMadeReady > 0 ? `${states.beingMadeReady} still being made ready` : "ready to offer",
     },
     { label: BED_STATE_LABELS.closed, value: String(states.closed), sub: "not offered" },
   ];

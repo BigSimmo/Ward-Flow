@@ -29,17 +29,7 @@ import { announceToWardShell } from "@/components/ward-management/shell/ward-liv
 import { REFERRAL_SOURCE_WORDS, askingForShort, waitWords } from "./referral-board-parts";
 import { isbarText, type IsbarRecorded } from "./referral-board-sheets";
 import { UNIDENTIFIED_REFERRAL_PREFIX } from "./referral-inbox";
-import {
-  Button,
-  DrawerFootRow,
-  PanelDrawer,
-  StatusGlyph,
-  StatusPill,
-  TierTile,
-  buttonClass,
-  cx,
-  type WfTone,
-} from "@/components/wf";
+import { Button, DrawerFootRow, PanelDrawer, StatusGlyph, TierTile, buttonClass, cx } from "@/components/wf";
 
 import { ReferralDocuments } from "./referral-documents";
 import { needTags } from "./referral-panel-tabs";
@@ -55,11 +45,6 @@ function patientStory(referral: Referral): string {
   const lines = referral.history.split("\n");
   const body = lines[0]?.trim().startsWith(UNIDENTIFIED_REFERRAL_PREFIX) ? lines.slice(1) : lines;
   return body.join(" ").replace(/\s+/g, " ").trim();
-}
-
-/** The tier's tone on the head tag: Tier 1 acts now, Tier 2 needs a look, the rest are quiet. */
-function tierTone(tier: number): WfTone {
-  return tier === 1 ? "danger" : tier === 2 ? "warning" : "neutral";
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -175,7 +160,7 @@ export function ReferralSummarySheet({
       }}
       eyebrow="Referral"
       title={name}
-      tag={<StatusPill tone={tierTone(referral.urgency)}>Tier {referral.urgency}</StatusPill>}
+      tag={<TierTile tier={referral.urgency} />}
       tagBelow
       subtitle={[
         <span key="umrn" className={s.mono}>

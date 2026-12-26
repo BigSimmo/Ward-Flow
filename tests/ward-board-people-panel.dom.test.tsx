@@ -6,6 +6,7 @@ import {
   admissionsForUnit,
   bedIsOccupied,
   daysInBed,
+  stayDayNumber,
   isPastExpectedDischarge,
   type Admission,
 } from "@/components/ward-management/ward-admissions";
@@ -168,9 +169,11 @@ describe("ward board people panel — what each person's entry states", () => {
     const expected = arrived
       .map((admission) => {
         const days = daysInBed(admission, WARD_ADMISSIONS_ANCHOR);
-        return `${days} day${days === 1 ? "" : "s"}`;
+        // REG-211: someone who arrived today reads "Today", never "0 days".
+        return stayDayNumber(admission, WARD_ADMISSIONS_ANCHOR) === 1 ? "Today" : `${days} day${days === 1 ? "" : "s"}`;
       })
       .sort();
+    expect(rendered).toContain("Today");
     expect(rendered).toEqual(expected);
 
     // And the panel and the grid agree, which is the whole reason both are scoped by the same

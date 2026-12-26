@@ -98,7 +98,7 @@ import {
 } from "@/components/wf";
 import { MissingValue } from "@/components/wf/missing-value";
 import { WardRequestLeftNotice } from "./ward-request-left-notice";
-import { bedGlyphTone, namedBedWord, stayWord, type BedItem } from "./ward-bed-tone";
+import { bedGlyphTone, namedBedWord, NOT_BACK_FROM_LEAVE, stayWord, type BedItem } from "./ward-bed-tone";
 import { CriteriaLedTag } from "./ward-criteria-led-tag";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { useWalkRound, WardWalkRound, bedStripWord, walkRoundBeds, type WalkRoundMark } from "./ward-walk-round";
@@ -388,7 +388,11 @@ export function WardHomeTab({
       key: `leave-${leaveBed.id}`,
       at: leaveBed.confirmedAt,
       timeLabel: formatInstantWithDay(leaveBed.confirmedAt, now),
-      title: leaveBed.absentWithoutLeave ? "Absent without leave" : "Approved leave",
+      title: leaveBed.absentWithoutLeave
+        ? bedsList?.find((bed) => bed.admissionId === leaveBed.admissionId)?.leaveBack?.voluntary
+          ? NOT_BACK_FROM_LEAVE
+          : "Absent without leave"
+        : "Approved leave",
       detail: leaveBed.absentWithoutLeave
         ? `Since ${formatInstantWithDay(leaveBed.absentWithoutLeave.since, now)}`
         : `Expected back ${formatInstantWithDay(leaveBed.expectedReturn, now)}`,

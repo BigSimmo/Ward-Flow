@@ -79,6 +79,19 @@ export function bedStates(
 }
 
 /**
+ * Inside `occupied`: beds held for somebody recorded absent, beside `onLeave` and never in it
+ * (D-332 item 10), capped as the statistics journey caps it. For a ward card's note only.
+ */
+export function absentBeds(
+  unitId: string,
+  leaveBeds: readonly LeaveBed[],
+  states: Pick<BedStateCounts, "occupied" | "onLeave">,
+): number {
+  const absent = leaveBeds.filter((bed) => bed.unitId === unitId && bed.absentWithoutLeave).length;
+  return Math.min(absent, states.occupied - states.onLeave);
+}
+
+/**
  * **BEDS READY NOW: the one figure every screen prints** (Audit 6, Josh 20 Oct 2026). Ready from
  * `bedStates`, so a bed pulled for an incoming patient is never offered twice: the rail, Home, the
  * bed board, Handover and Statistics read this, and the bed flow, Capacity and the TV read the same

@@ -12,7 +12,16 @@ import { usePatientNameDisplay } from "@/components/ward-management/settings/dis
 import { edReferralStatus, edStageLabel } from "@/components/ward-management/ed/ed-referral-status";
 import { openWardReferralFor, referredToLabel } from "@/components/ward-management/ed/ed-bed-search-step";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
-import { Card, ShowMoreRow, StatusGlyph, TierTile, buttonClass, durMinutes, EmptyState } from "@/components/wf";
+import {
+  Card,
+  InfoTip,
+  ShowMoreRow,
+  StatusGlyph,
+  TierTile,
+  buttonClass,
+  durMinutes,
+  EmptyState,
+} from "@/components/wf";
 
 import type { EdDeskView } from "./referral-ed-desk";
 import { ReferralRecordButton } from "./referral-sheet-button";
@@ -75,7 +84,9 @@ export function ReferralEdRaisedSection({
         <h2 id={titleId} className={styles.title}>
           {/* The page title already counts what this ED raised, so the card names the list. */}
           Open referrals<span className="sr-only"> from {departmentName}</span>
-          <span className={styles.note}>Longest wait first</span>
+          <span className={styles.note}>
+            <InfoTip about="this order">Order: longest wait first.</InfoTip>
+          </span>
         </h2>
         {raised.length === 0 ? (
           <EmptyState title="Nothing raised from this ED is open." />

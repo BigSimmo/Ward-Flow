@@ -1128,6 +1128,8 @@ describe("Form 1A receipt handling (T2r fix round, finding 10: renamed — the s
     const received = screen.getByTestId("ed-form-received-WF-001");
     const time = within(received).getByTestId("ed-form-received-time-WF-001");
     expect(time).not.toHaveValue("");
+    // NEW-10: the box takes the cursor as it opens, so the press never looks as if it did nothing.
+    expect(received.contains(document.activeElement)).toBe(true);
     // A time after now is refused with its reason; one before midnight is kept as yesterday's.
     fireEvent.change(time, { target: { value: "23:59" } });
     expect(screen.getByTestId("ed-form-received-save-WF-001")).toHaveAttribute("aria-disabled", "true");

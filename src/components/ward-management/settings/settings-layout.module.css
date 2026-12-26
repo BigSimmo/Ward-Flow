@@ -512,6 +512,7 @@
 
 .heroCell {
   display: grid;
+  align-content: start;
   gap: 2px;
   min-inline-size: 0;
 }
@@ -530,6 +531,8 @@
 .heroCell dd {
   display: flex;
   flex-wrap: wrap;
+  /* The hero's foot keeps one line; a longer save line wraps here instead of being cut. */
+  white-space: normal;
   align-items: center;
   gap: 0 6px;
   margin: 0;

@@ -743,7 +743,7 @@
 
   .thirdEditionModeShell .modeContent {
     display: grid;
-    padding: 0.5rem 0.875rem 0.875rem;
+    padding: 0.5rem var(--wf-s-4) 0.875rem;
   }
 }
 

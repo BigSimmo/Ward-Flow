@@ -17,13 +17,13 @@
   background: var(--wf-surface);
   overflow: hidden;
 }
-.oneNotice > * {
+.oneNotice.oneNotice > * {
   margin: 0;
   border: 0;
   border-radius: 0;
   box-shadow: none;
 }
-.oneNotice > * + * {
+.oneNotice.oneNotice > * + * {
   border-top: 1px solid var(--wf-line);
 }
 

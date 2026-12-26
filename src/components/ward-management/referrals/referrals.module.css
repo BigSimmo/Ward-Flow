@@ -3366,7 +3366,7 @@
   font-size: var(--wf-fs-12);
 }
 
-/* v10: Decline and Withdraw read neutral (red means act now only). Greyed until a reason is
+/* v10: Withdraw reads neutral, and so does Decline until its reason is chosen (red means act now only). Greyed until a reason is
    chosen: a dashed edge and the dim ink, never opacity. */
 .screen[data-ward-design="v6"] .declineButton {
   color: var(--wf-ink-1);
@@ -3415,6 +3415,13 @@
   grid-column: 1;
   width: 100%;
   border-radius: var(--wf-r-ctl);
+}
+
+/* REG-113: the button that records the decline is a solid main button once its reason is chosen. */
+.v10AskActions .declineButton:not([aria-disabled="true"]) {
+  border-color: var(--wf-pri-edge);
+  background: linear-gradient(180deg, var(--wf-pri-1), var(--wf-pri-2));
+  color: var(--wf-on-accent);
 }
 
 .v10AskActions > .matchRowTop {
