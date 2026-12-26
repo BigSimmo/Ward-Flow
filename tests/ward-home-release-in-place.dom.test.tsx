@@ -56,6 +56,8 @@ describe("Home Release bed releases in place", () => {
     fireEvent.click(submit());
     expect(latest!.eventLog?.length ?? 0).toBe(logBefore);
 
+    // REG-254 (D-700): this pull's limit has passed, so the true reason is on the list.
+    expect(within(sheet).getByRole("option", { name: "Pull time ran out" })).toBeInTheDocument();
     fireEvent.change(within(sheet).getByRole("combobox", { name: "Reason for release" }), {
       target: { value: RELEASE_PULL_REASONS[0] },
     });

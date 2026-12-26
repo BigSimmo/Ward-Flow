@@ -18,11 +18,7 @@ import type {
   TransportExceptionReason,
 } from "@/components/ward-management/ward-model";
 import { legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
-import {
-  RELEASE_PULL_REASONS,
-  changeReasonLabels,
-  type ReleasePullReason,
-} from "@/components/ward-management/ward-change-reasons";
+import { changeReasonLabels, type ReleasePullReason } from "@/components/ward-management/ward-change-reasons";
 import {
   formatInstantWithDay,
   formatRemaining,
@@ -53,7 +49,7 @@ import { pullBlockedReason } from "./ward-pull-blocked";
 import { arrivalRecordedWords } from "./ward-coming-and-going-rows";
 import type { BedItem } from "./ward-bed-tone";
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
-import { PULL_NO_LIMIT_RECORDED } from "@/components/ward-management/ward-bed-hold";
+import { PULL_NO_LIMIT_RECORDED, releasePullReasonsFor } from "@/components/ward-management/ward-bed-hold";
 import { observationSummary } from "@/components/ward-management/ward-observation";
 import { originPlaceLabel } from "@/components/ward-management/ward-movement-origin";
 import { ReadmissionFlag } from "@/components/ward-management/ward-readmission-flag";
@@ -538,7 +534,7 @@ export function WardArrivalsCorridor({
                         <option value="" disabled>
                           Choose a reason
                         </option>
-                        {RELEASE_PULL_REASONS.map((reason) => (
+                        {releasePullReasonsFor(movement, now).map((reason) => (
                           <option key={reason} value={reason}>
                             {changeReasonLabels[reason]}
                           </option>

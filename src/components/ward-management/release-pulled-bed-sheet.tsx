@@ -3,11 +3,8 @@
 import { useState } from "react";
 
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
-import {
-  RELEASE_PULL_REASONS,
-  changeReasonLabels,
-  type ReleasePullReason,
-} from "@/components/ward-management/ward-change-reasons";
+import { releasePullReasonsFor } from "@/components/ward-management/ward-bed-hold";
+import { changeReasonLabels, type ReleasePullReason } from "@/components/ward-management/ward-change-reasons";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -70,12 +67,13 @@ export function ReleasePulledBedSheet({
   onClose: () => void;
   testId?: string;
 }) {
-  const { dispatch, rejections } = useWardFlowSelect("dispatch", "rejections");
+  const { dispatch, rejections, movements } = useWardFlowSelect("dispatch", "rejections", "movements");
   const now = useWardFlowClock();
   const [reason, setReason] = useState<ReleasePullReason | "">("");
   const { run } = useUndoableStep({ dispatch, rejections, now, routeRole: role });
   if (!target) return null;
   const { movementId, kind, displayName, umrn, context } = target;
+  const movement = movements.find((candidate) => candidate.id === movementId);
   const acting = role === "ward" && actingUnitId ? { actingUnitId } : {};
   const close = () => {
     setReason("");
@@ -104,7 +102,7 @@ export function ReleasePulledBedSheet({
           <Field label="Reason for release" id={`${testId}-${movementId}`}>
             <Select value={reason} onChange={(event) => setReason(event.target.value as ReleasePullReason | "")}>
               <option value="">Choose a reason</option>
-              {RELEASE_PULL_REASONS.map((option) => (
+              {releasePullReasonsFor(movement, now).map((option) => (
                 <option key={option} value={option}>
                   {changeReasonLabels[option]}
                 </option>

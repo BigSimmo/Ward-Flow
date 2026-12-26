@@ -56,6 +56,9 @@ export const RELEASE_PULL_REASONS = [
   "bed_needed_for_another_patient",
   "ward_withdrew_the_bed",
   "pull_made_in_error",
+  // REG-254 (D-700): offered and accepted only once the pull's own limit has passed. Screens list
+  // `releasePullReasonsFor` (`ward-bed-hold.ts`), never this whole list.
+  "pull_time_ran_out",
 ] as const;
 export type ReleasePullReason = (typeof RELEASE_PULL_REASONS)[number];
 
@@ -743,6 +746,7 @@ export const changeReasonLabels: Record<
   bed_needed_for_another_patient: "Bed needed elsewhere",
   ward_withdrew_the_bed: "Ward withdrew the bed",
   pull_made_in_error: "Pull made in error",
+  pull_time_ran_out: "Pull time ran out",
   provider_unavailable: "Provider unavailable",
   patient_not_ready: "Not yet ready",
   destination_changed: "Destination changed",

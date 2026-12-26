@@ -8,6 +8,7 @@ import type { FormEvent } from "react";
 import { shiftEndInstant } from "@/components/ward-management/ward-board-time-features";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { unitCapacity } from "@/components/ward-management/ward-derivations";
+import type { ReleasePullReason } from "@/components/ward-management/ward-change-reasons";
 import { isBedCountStale } from "@/components/ward-management/ward-clinical-values";
 import type { Rejection } from "@/components/ward-management/ward-model";
 import { buttonClass } from "@/components/wf";
@@ -50,21 +51,8 @@ type WardScreenTabSectionsProps = {
   resolvePatientIdentity: (subject: PatientResolutionSubject) => ResolvedPatientInfo;
   releaseOpenFor: string | undefined;
   toggleRelease: (movementId: string) => void;
-  releaseReason:
-    | "patient_no_longer_coming"
-    | "bed_needed_for_another_patient"
-    | "ward_withdrew_the_bed"
-    | "pull_made_in_error"
-    | undefined;
-  setReleaseReason: Dispatch<
-    SetStateAction<
-      | "patient_no_longer_coming"
-      | "bed_needed_for_another_patient"
-      | "ward_withdrew_the_bed"
-      | "pull_made_in_error"
-      | undefined
-    >
-  >;
+  releaseReason: ReleasePullReason | undefined;
+  setReleaseReason: Dispatch<SetStateAction<ReleasePullReason | undefined>>;
   submitRelease: (event: FormEvent<HTMLFormElement>, movementId: string) => void;
   lastActionRejection: Rejection | undefined;
   dispatch: WardCommandDispatch;

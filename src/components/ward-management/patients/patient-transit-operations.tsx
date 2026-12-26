@@ -41,7 +41,6 @@ import {
   type GenderPlacementReason,
   OVERRIDE_REASONS,
   type OverrideReason,
-  RELEASE_PULL_REASONS,
   type ReleasePullReason,
   CANCEL_TRANSPORT_REASONS,
   type CancelTransportReason,
@@ -96,7 +95,7 @@ import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold
 import { ReleaseCancelControls } from "@/components/ward-management/ward-release-cancel-controls";
 import { useDeskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
 import { calendarDateOf, type Instant } from "@/components/ward-management/ward-clock";
-import { pullHoldStatusLine, pullHoldSummary } from "@/components/ward-management/ward-bed-hold";
+import { pullHoldStatusLine, pullHoldSummary, releasePullReasonsFor } from "@/components/ward-management/ward-bed-hold";
 import { canExtendPullAtStage } from "@/components/ward-management/ward-bed-hold-extension";
 import { historyLineWording } from "@/components/ward-management/ward-history-lines";
 import { observationEditingToken } from "@/components/ward-management/ward-flow-observation-events";
@@ -1326,7 +1325,7 @@ export function PatientTransitOperations({
                   Release reason
                   <select value={releaseReason} onChange={(e) => setReleaseReason(e.target.value as ReleasePullReason)}>
                     <option value="">Choose reason</option>
-                    {RELEASE_PULL_REASONS.map((r) => (
+                    {releasePullReasonsFor(movement, now).map((r) => (
                       <option value={r} key={r}>
                         {changeReasonLabels[r]}
                       </option>

@@ -4,10 +4,11 @@ import { useId, useState } from "react";
 
 import { Button, buttonClass } from "@/components/wf";
 import { useUndoableStep, type UndoableStepOptions } from "@/components/ward-management/use-undoable-step";
+import { releasePullReasonsFor } from "@/components/ward-management/ward-bed-hold";
 import {
   CANCEL_TRANSPORT_REASONS,
-  RELEASE_PULL_REASONS,
   changeReasonLabels,
+  type ReleasePullReason,
 } from "@/components/ward-management/ward-change-reasons";
 import { useDeskActingWard } from "@/components/ward-management/ward-desk-acting-ward";
 import type { Movement } from "@/components/ward-management/ward-model";
@@ -58,7 +59,7 @@ export function ReleaseCancelControls({
   };
   const reasons =
     open === "release"
-      ? RELEASE_PULL_REASONS.map((reason) => ({ id: reason, label: changeReasonLabels[reason] }))
+      ? releasePullReasonsFor(movement, now).map((reason) => ({ id: reason, label: changeReasonLabels[reason] }))
       : CANCEL_TRANSPORT_REASONS.map((reason) => ({ id: reason, label: changeReasonLabels[reason] }));
 
   const choose = (reasonId: string) => {
@@ -71,7 +72,7 @@ export function ReleaseCancelControls({
           role: routeRole,
           now,
           movementId: movement.id,
-          reason: reasonId as (typeof RELEASE_PULL_REASONS)[number],
+          reason: reasonId as ReleasePullReason,
           ...acting,
         },
         {

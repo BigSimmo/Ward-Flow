@@ -9,6 +9,7 @@ import { useRoleGate, useRouteRole } from "../ward-role-gate";
 import { useDeskActingWard } from "../ward-desk-acting-ward";
 import type { Movement } from "../ward-model";
 import { countryExtensionEligible } from "../ward-legal-forms";
+import { releasePullReasonsFor } from "../ward-bed-hold";
 import { RELEASE_PULL_REASONS, changeReasonLabels, type ReleasePullReason } from "../ward-change-reasons";
 import { CONTINUATION_FORM_CODES, isLegalClockFormCode, leaveBedNeedsOpenWarning } from "../ward-legal-clock";
 import { perthDateTimeLocal } from "../ward-clock";
@@ -251,7 +252,7 @@ export function MovementWorkflowActions({ movement }: { movement: Movement }) {
               required
             >
               <option value="">Choose reason</option>
-              {RELEASE_PULL_REASONS.map((r) => (
+              {releasePullReasonsFor(movement, now).map((r) => (
                 <option key={r} value={r}>
                   {changeReasonLabels[r]}
                 </option>
