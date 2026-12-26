@@ -2103,7 +2103,7 @@
 }
 
 .screen[data-referral-view="register"] .registerDetail .matchHeadingName {
-  font-size: 1.0625rem;
+  font-size: var(--wf-fs-16);
   font-weight: 700;
   color: var(--ink);
 }
@@ -3493,7 +3493,7 @@
 /* Moved from inline styles (styles cleanup, 16 Oct 2026). */
 .decidedPatientName {
   display: block;
-  font-size: 0.82rem;
+  font-size: var(--wf-fs-13);
   margin-top: 0.2rem;
 }
 
