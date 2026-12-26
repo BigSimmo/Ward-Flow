@@ -177,8 +177,16 @@
 }
 
 /* A sideways phone: the app's 40px control floor stretched each 24px mark into an overlapping oval.
-   The mark stays round and the reach grows around it (36 x 40px alone) without covering a neighbour. */
+   The mark stays round and the reach grows around it (36 x 40px); stacks step 40px so none overlap. */
 @media (pointer: coarse) and (max-height: 500px) and (min-width: 46.5rem) {
+  .lanes {
+    --alerts-row: 40px;
+  }
+
+  .track {
+    height: 86px;
+  }
+
   .mark.mark.mark.mark {
     min-height: 0 !important;
   }
@@ -186,11 +194,7 @@
   .mark::before {
     content: "";
     position: absolute;
-    inset: -1px -6px;
-  }
-
-  .mark[data-top]::before {
-    top: -15px;
+    inset: -8px -6px;
   }
 
   .earlierMarks {

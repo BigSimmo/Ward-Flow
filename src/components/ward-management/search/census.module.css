@@ -308,6 +308,31 @@
   border-left: 1px solid var(--wf-line-2);
 }
 
+/* Below a wide page the name or next time goes under its figure, so This shift stays one row. */
+@container patient-search (max-width: 72rem) {
+  .shiftList {
+    flex-wrap: nowrap;
+  }
+
+  .shiftList > li:last-child {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .shiftList .summaryItem {
+    display: block;
+  }
+
+  .shiftList .summaryItem > svg {
+    margin-right: 7px;
+    vertical-align: -1px;
+  }
+
+  .shiftList .summaryItem > span {
+    display: block;
+  }
+}
+
 /* #86: a Highlight chip's hover text sits on this wrapper, which draws no box of its own. */
 .chipHint {
   display: contents;

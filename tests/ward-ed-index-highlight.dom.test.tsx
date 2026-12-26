@@ -129,7 +129,7 @@ describe("All EDs — v10 pass 3: RowSpark, preview and service bars", () => {
     const card = screen.getByTestId("ed-index-card-arm-ed");
     // DA-061 and D-37: the change is said against a clock time, under the longest wait at the top right.
     expect(card).toHaveTextContent(/longest wait/u);
-    expect(within(card).getByText(/^(?:(?:Up|Down) \d+ since|Same as) 10:42 pm$/u)).toBeInTheDocument();
+    expect(within(card).getByText(/^(?:(?:Up|Down) \d+ since|Same as) 10:42 pm yesterday$/u)).toBeInTheDocument();
   });
 
   it("opens a preview of who is waiting, with Enter pinned, and steps to the next ED", async () => {

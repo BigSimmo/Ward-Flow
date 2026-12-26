@@ -20,10 +20,10 @@ import styles from "./alerts-today-band.module.css";
 const SPAN = 6 * 60;
 /** Now sits about this far across the window. */
 const NOW_AT = 0.8;
-/** 24px marks with a 2px gap, so each mark meets the 24px target size and spacing (WCAG 2.5.8). */
-const ROW_HEIGHT = 26;
-/** The track's resting height: two rows above a 5px foot (Josh, 4 Nov 2026: shorter). Matches `.track` in the CSS. */
-const TRACK_HEIGHT = 58;
+/** The step between stacked marks; a sideways phone sets 40px, so each keeps a
+ * full tap area. 26px is a 24px mark with a 2px gap (WCAG 2.5.8 target size and spacing). */
+const ROW = "var(--alerts-row, 26px)";
+/** The rows the resting track holds, above a 5px foot (Josh, 4 Nov 2026: shorter). `.track` in the CSS sets that height. */
 const ROWS = 2;
 /** The least minutes between two marks on one row. */
 const MIN_GAP = 10;
@@ -228,7 +228,7 @@ export function TodayBand({
           className={styles.track}
           role="group"
           aria-label="Alerts raised and acted on today"
-          style={extraRows > 0 ? { height: `${TRACK_HEIGHT + extraRows * ROW_HEIGHT}px` } : undefined}
+          style={extraRows > 0 ? { height: `calc(6px + ${extraRows + ROWS} * ${ROW})` } : undefined}
         >
           <span className={styles.future} style={{ left: pct(now) }} />
           {hours.slice(1, -1).map((hour) => (
@@ -236,7 +236,7 @@ export function TodayBand({
           ))}
           <span className={styles.nowLine} style={{ left: pct(now) }} />
           {marks.map((mark) =>
-            drawMark(mark, { left: pct(mark.drawnAt), bottom: `${5 + mark.row * ROW_HEIGHT}px` }, mark.top),
+            drawMark(mark, { left: pct(mark.drawnAt), bottom: `calc(5px + ${mark.row} * ${ROW})` }, mark.top),
           )}
         </div>
       </div>

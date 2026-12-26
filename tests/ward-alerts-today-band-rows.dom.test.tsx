@@ -17,7 +17,7 @@ describe("Today band rows", () => {
     const bottoms = raised.map((point) => screen.getByRole("button", { name: point.title }).style.bottom);
     expect(new Set(bottoms).size).toBe(raised.length);
     const track = screen.getByRole("group", { name: "Alerts raised and acted on today" });
-    expect(track.style.height).toBe(`${84 + 2 * 26}px`);
+    expect(track.style.height).toBe("calc(6px + 5 * var(--alerts-row, 26px))");
   });
 
   it("puts marks from before the window in the labelled Earlier lane, never at the first hour (V1-25)", () => {

@@ -569,4 +569,40 @@ button.actLine {
   .heroTop.heroTop.heroTop [data-wf-hero-figure] button::after {
     inset: -24px -4px -4px;
   }
+
+  /* DA-052 (Josh, 26 Dec 2026): a sideways phone gets one line, the figures, then the next step, then
+     the demo chip. The quick controls are in Tools; the page name is in the bar above. */
+  .hero.hero.hero {
+    position: relative;
+  }
+
+  .hero.hero.hero > :first-child {
+    position: absolute;
+    top: var(--wf-s-4);
+    right: var(--wf-s-4);
+    z-index: 1;
+    width: auto;
+  }
+
+  .hero [data-wf-hero-title-line] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .heroTop.heroTop > div:has(> [data-wf-hero-next]) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+    padding-right: 104px;
+  }
+
+  .heroTop.heroTop [data-wf-hero-next] p + p,
+  .heroTop [data-testid="ward-quick-bar"],
+  .edHead {
+    display: none;
+  }
 }

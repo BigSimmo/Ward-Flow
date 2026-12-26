@@ -8,7 +8,7 @@ import { Eye } from "lucide-react";
 import { BarList, Button, Card, PhoneSheet, RowTrend, SrOnly, StatusGlyph, buttonClass, cx } from "@/components/wf";
 import type { HealthService } from "@/components/ward-management/ward-model";
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
-import { formatInstant, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import { edHref } from "@/components/ward-management/shell/ward-facade";
 
 import {
@@ -248,10 +248,10 @@ function EdCard({
   );
 }
 
-/** DA-061: the card's trend against a clock time, "Up 7 since 10:42 pm". */
+/** DA-061: the card's trend against a clock time, "Up 7 since 10:42 pm yesterday". */
 function CardTrend({ values, now }: { values: readonly number[]; now: Instant }) {
   const change = values.length < 2 ? 0 : values[values.length - 1] - values[0];
-  const since = formatInstant(now - trendSpanHours * 60);
+  const since = formatInstantWithDay(now - trendSpanHours * 60, now);
   return (
     <span className={styles.cardNote}>
       {change === 0 ? `Same as ${since}` : `${change > 0 ? "Up" : "Down"} ${Math.abs(change)} since ${since}`}
