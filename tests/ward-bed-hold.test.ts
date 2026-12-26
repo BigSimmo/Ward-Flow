@@ -8,7 +8,13 @@ import {
   buildPatientStatus,
   type PatientStatusContext,
 } from "@/components/ward-management/patients/patient-status-card";
-import { dueParts, isActNow, nextStep, type HandoverRow } from "@/components/ward-management/handover/handover-model";
+import {
+  dueParts,
+  groupRows,
+  isActNow,
+  nextStep,
+  type HandoverRow,
+} from "@/components/ward-management/handover/handover-model";
 import { bedGlyphTone, type BedItem } from "@/components/ward-management/ward/ward-beds-matrix";
 import { wardActNowCount } from "@/components/ward-management/ward/ward-home-tab";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
@@ -111,8 +117,17 @@ describe("Handover (A4-3, A4-4)", () => {
 
   it("marks a hold ending within the hour at risk without promoting it to Act now", () => {
     expect(isActNow(row(NOW + 20), NOW)).toBe(false);
-    expect(dueParts(row(NOW + 20), NOW)).toMatchObject({ what: "Pull ends", atRisk: true });
+    expect(dueParts(row(NOW + 20), NOW)).toMatchObject({ what: "Pull ends soon", atRisk: true });
     expect(dueParts(row(NOW + 200), NOW)?.atRisk).toBeUndefined();
+  });
+
+  it("puts a pull about to run out at the top of Due by, and leaves the rest in the chosen order (REG-14)", () => {
+    const waiting = (pullExpiresAt: number, openedAt: number) => ({ ...row(pullExpiresAt), openedAt }) as HandoverRow;
+    const oldest = waiting(NOW + 200, NOW - 500);
+    const older = waiting(NOW + 150, NOW - 400);
+    const soon = waiting(NOW + 15, NOW - 100);
+    const due = groupRows([older, soon, oldest], "meet", "wait", NOW, NOW + 300).find((group) => group.id === "due");
+    expect(due?.rows).toEqual([soon, oldest, older]);
   });
 });
 

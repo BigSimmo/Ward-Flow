@@ -96,7 +96,7 @@ describe("M19: a note in the last minutes of a shift reaches the next shift", ()
           join(process.cwd(), "src/components/ward-management/handover/handover-page.tsx"),
           "utf8",
         );
-        expect(page).toMatch(/groupRows\(rows, grouping, sort, now, cutoff\)/);
+        expect(page).toMatch(/groupRows\(rows, grouping, sort, now, cutoff, thresholds\)/);
         expect(page).toMatch(/data-highlighted=\{isHighlighted\(row\) \? "true" : undefined\}/);
         const { rows, note } = sheet(noteAt);
         const { cutoff, newSince } = incomingView(readAt);
