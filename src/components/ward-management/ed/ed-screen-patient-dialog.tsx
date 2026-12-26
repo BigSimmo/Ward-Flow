@@ -262,7 +262,7 @@ export function EdPatientDialog({ ctx, selectedPatient }: { ctx: EdScreenContext
                 {selectedPatientJourneyEvents.map((e, index) => (
                   <li key={index} className={styles.tlRow} data-tone={e.tone ?? "quiet"}>
                     <span className={styles.tlAt}>
-                      <b>{formatInstantWithDay(e.min, now)}</b>
+                      <b>{e.timeNotRecorded ? "Time not recorded" : formatInstantWithDay(e.min, now)}</b>
                     </span>
                     <span className={styles.tlMark} aria-hidden="true">
                       <span className={styles.tick} data-tone={e.tone ?? "quiet"}>

@@ -19,6 +19,7 @@ export function edScreenActions({
   submitLegalFormExpiry,
   recordSave,
   panels,
+  onTransportBooked,
 }: {
   raise: WardRaise;
   now: Instant;
@@ -37,6 +38,8 @@ export function edScreenActions({
     "submitUrgencyChange" | "submitLegalStatusChange" | "submitReceiptCorrection"
   >;
   panels: ReturnType<typeof useEdRowPanels>;
+  /** FE-33: says a transport booking saved, naming the person. */
+  onTransportBooked?: (movementId: string) => void;
 }) {
   const { setWithdrawOpenFor, closeTransportDialog } = panels;
 
@@ -52,7 +55,13 @@ export function edScreenActions({
   // A34: the shared booking form hands over a complete booking only. The popup stays open with its
   // answers until the save is accepted (audit 24-3 SV-2), and says why when it is not.
   function submitBookTransport(movementId: string, booking: TransportBookingSubmission, save: WardFormSave["submit"]) {
-    save(() => raise("BOOK_TRANSPORT", { movementId, ...booking }), closeTransportDialog);
+    save(
+      () => raise("BOOK_TRANSPORT", { movementId, ...booking }),
+      () => {
+        closeTransportDialog();
+        onTransportBooked?.(movementId);
+      },
+    );
   }
 
   return {

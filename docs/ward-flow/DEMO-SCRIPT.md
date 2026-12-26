@@ -187,7 +187,7 @@ first: Form 3B is still shown as recorded, with the next form to record. Then po
 below it (Referral sent, Dabakarn accepted, Bed pulled for this patient: No bed yet, Transport: Not booked yet). Press
 **Esc** to close the panel. Then point to **Flint, Oona**'s form column on the same
 board (the row just below Keira's):
-"Form 1A", "Time not entered".
+"Form 1A", "Written time not entered".
 
 **Say:**
 
@@ -198,7 +198,7 @@ board (the row just below Keira's):
 > that it ended, and it is prompting for the next form to be recorded. A person records it; the app
 > does not. That rule still needs legal review.
 >
-> Now look at this patient's form: 'Time not entered'. BedChart never works out when a form
+> Now look at this patient's form: 'Written time not entered'. BedChart never works out when a form
 > expires. If a time is shown, it is the one typed from the paper form. If it wasn't written, the
 > app says so rather than guessing."
 

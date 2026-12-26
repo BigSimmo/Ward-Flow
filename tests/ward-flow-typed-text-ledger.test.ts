@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { SAVED_ED_ARRIVAL_MODES } from "@/components/ward-management/referrals/referral-submission";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { WARD_FLOW_TYPED_TEXT_EVENT_TYPES } from "@/components/ward-management/ward-flow-persistence-classification";
 import {
@@ -45,6 +46,14 @@ describe("typed-text ledger", () => {
       purpose: "follow_up",
     });
     expect(values).toEqual([]);
+  });
+
+  it("does not treat how someone is coming to ED as typed (FE-13)", () => {
+    // A ledger holding the word refused every later save in the tab that used the same word.
+    for (const comingBy of SAVED_ED_ARRIVAL_MODES) {
+      const event = { type: "RECEIVE_REFERRAL", role: "ed", now: 0, referral: { edNeeds: { comingBy } } };
+      expect(typedTextOf(event as unknown as WardFlowEvent)).toEqual([]);
+    }
   });
 
   it("reads nested typed text, such as a new unreviewed field inside a typed event", () => {
