@@ -6,7 +6,7 @@ import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward
 import { nextRouteTitle } from "@/components/ward-management/shell-next/next-route-title";
 import dynamic from "next/dynamic";
 import { WardBarFrame } from "@/components/ward-management/shell/ward-chrome-frame";
-import { ChevronDown, Wrench } from "lucide-react";
+import { Wrench } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   startTransition,

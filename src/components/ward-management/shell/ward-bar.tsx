@@ -3,7 +3,7 @@
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import dynamic from "next/dynamic";
 import { WardBarFrame } from "./ward-chrome-frame";
-import { ChevronDown, Wrench } from "lucide-react";
+import { Wrench } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 

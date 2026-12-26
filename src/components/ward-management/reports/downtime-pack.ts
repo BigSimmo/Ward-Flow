@@ -14,7 +14,11 @@ import { currentLegalPosition } from "@/components/ward-management/ward-legal-fo
 import { legalFormOrdered } from "@/components/ward-management/legal-forms/legal-forms-derivations";
 import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { observationSummary } from "@/components/ward-management/ward-observation";
-import { latestOutage, bedsConfirmedSinceOutage, type OutageWindowRecord } from "@/components/ward-management/ward-outage-records";
+import {
+  latestOutage,
+  bedsConfirmedSinceOutage,
+  type OutageWindowRecord,
+} from "@/components/ward-management/ward-outage-records";
 import type { BedListRow } from "@/components/ward-management/ward-bed-list-rows";
 
 /**

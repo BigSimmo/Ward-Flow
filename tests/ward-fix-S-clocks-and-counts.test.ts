@@ -15,7 +15,6 @@ import {
   formatElapsed,
   formatSince,
   perthIsoDay,
-  perthMidnight,
   splitDuration,
 } from "@/components/ward-management/ward-clock";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
