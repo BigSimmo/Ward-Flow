@@ -617,6 +617,7 @@ function WeeklyReportView({
           week={weekLabel(week, dayZero)}
           figures={onePageFigures({
             hoursText,
+            waitingNow,
             edWaits: report.edWaits.count,
             outOfAreaDays: report.outOfArea.bedDays,
             delayedDays: report.delayedDischarge.bedDays,

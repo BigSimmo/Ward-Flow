@@ -353,7 +353,7 @@ export function DowntimePackScreen() {
     : `Frozen ${formatSheetMoment(pack.generatedAt, dayZero, { includeYearAndZone: true, zone })}`;
   // R2-50-05: the printed copy says when BedChart was down and whose beds are still from before it.
   const outageLine = pack.outage
-    ? `BedChart was down from ${formatSheetMoment(pack.outage.from, dayZero)} to ${formatSheetMoment(pack.outage.to, dayZero)}. Beds not confirmed since: ${pack.outage.notCaughtUp.join(", ")}.`
+    ? `BedChart was down from ${formatSheetMoment(pack.outage.from, dayZero)} to ${formatSheetMoment(pack.outage.to, dayZero)}. ${pack.outage.notCaughtUp.length > 0 ? `Beds not confirmed since: ${pack.outage.notCaughtUp.join(", ")}` : "Check facts from before then"}.`
     : null;
   const ageMinutes = syncedAt === null ? Infinity : Math.max(0, now - syncedAt);
   const stale = ageMinutes >= STALE_AFTER_MINUTES;
