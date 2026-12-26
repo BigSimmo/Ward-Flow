@@ -52,7 +52,7 @@ import { StatCard, StatisticsPage, useStatisticsLive } from "./statistics-hero";
 import { HeldBackLine, everyCountHeld } from "./statistics-count-list";
 import { STATISTICS_COMPARE_HREF, statisticsSectionById } from "./statistics-sections";
 import { ServiceDot } from "./statistics-services-index";
-import { PhoneBody, PhoneDotKey, PhoneList, phoneBodyStyles as phone } from "./statistics-phone-parts";
+import { PhoneBody, PhoneDotKey, PhoneFullBar, PhoneList, phoneBodyStyles as phone } from "./statistics-phone-parts";
 import styles from "./statistics-v6.module.css";
 import index from "./statistics-index.module.css";
 import list from "./statistics-wards-list.module.css";
@@ -551,12 +551,7 @@ function WardsIndexView({
                           ]
                             .filter(Boolean)
                             .join(" · ")}
-                          <span className={list.fullBar} aria-hidden="true">
-                            <span
-                              data-hot={row.rate >= BED_ALERT_THRESHOLD_PERCENT || undefined}
-                              style={{ width: `${Math.min(100, row.rate)}%` }}
-                            />
-                          </span>
+                          <PhoneFullBar percent={row.rate} />
                         </>
                       }
                       value={

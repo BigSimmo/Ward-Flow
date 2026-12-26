@@ -1119,6 +1119,12 @@
     border-bottom: 0.5pt solid var(--wf-print-line) !important;
   }
 
+  /* A row's own heading is the person's name: the size and rule of the rest of its row. */
+  [data-testid="ward-referral-board-screen"] table tbody th[scope="row"] {
+    font-size: 13px !important;
+    border-bottom: 0.5pt solid var(--wf-print-line) !important;
+  }
+
   [data-testid="ward-referral-board-screen"] table tr,
   [data-testid="ward-delays-page"] table tr,
   [data-testid="ward-delays-page"] table .r {

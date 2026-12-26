@@ -250,9 +250,11 @@ export function WardBoardDetailPanel({
         ) : (
           <span key="stay">
             <span className={redesign.mono} data-testid={`ward-board-selected-person-${selectedOccupant.key}-days`}>
-              {selectedOccupant.days} day{selectedOccupant.days === 1 ? "" : "s"}
-            </span>{" "}
-            here
+              {selectedOccupant.dayNumber === 1
+                ? "Arrived today"
+                : `${selectedOccupant.days} day${selectedOccupant.days === 1 ? "" : "s"}`}
+            </span>
+            {selectedOccupant.dayNumber === 1 ? null : " here"}
           </span>
         ),
       ])

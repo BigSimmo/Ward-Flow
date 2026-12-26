@@ -8,7 +8,7 @@ import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-av
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useWardSharedSave } from "../shell/ward-shared-save-context";
 import { Button, StatusGlyph, cx, type WfTone } from "@/components/wf";
-import { bedGlyphTone, eddMovedBadge, namedBedWord, stayWord, type BedItem } from "./ward-bed-tone";
+import { bedGlyphTone, eddMovedBadge, namedBedWord, leaveStateWord, stayWord, type BedItem } from "./ward-bed-tone";
 import { observationRatio, observationSummary } from "@/components/ward-management/ward-observation";
 import { plural } from "@/components/ward-management/ward-plural";
 import { whyNotLeavingWord } from "@/components/ward-management/ward-why-not-leaving";
@@ -28,7 +28,9 @@ interface WardBedsMatrixProps {
 }
 
 function formatBedAriaLabel(bed: BedItem, eddMoved: string | null = null): string {
-  const parts: string[] = [`${bed.bedLabel} ${namedBedWord(bed) ?? bed.statusText}`];
+  const parts: string[] = [
+    `${bed.bedLabel} ${namedBedWord(bed) ?? (bed.status === "leave" ? leaveStateWord(bed) : bed.statusText)}`,
+  ];
   if (bed.heldFor) parts.push(`For ${bed.heldFor}`);
   if (bed.patientAlias) parts.push(bed.patientAlias);
   if (bed.closedReview) parts.push(bed.closedReview); // Item 7: a closed bed's review prompt, overdue or due.
@@ -129,6 +131,8 @@ function areBedCardPropsEqual(prev: WardBedCardProps, next: WardBedCardProps): b
     p.bedLabel === n.bedLabel &&
     p.status === n.status &&
     p.statusText === n.statusText &&
+    p.leaveBack?.returnPassed === n.leaveBack?.returnPassed &&
+    p.leaveBack?.voluntary === n.leaveBack?.voluntary &&
     p.preparing === n.preparing &&
     p.patientAlias === n.patientAlias &&
     p.stayDays === n.stayDays &&
@@ -482,7 +486,7 @@ export function WardBedsMatrix({
           id: "ready",
           label: "Ready",
           count: ready.length,
-          note: preparing > 0 ? `${preparing} being made ready` : "Free to offer now",
+          note: preparing > 0 ? `${preparing} being made ready` : "Ready to offer now",
           tone: ready.length > 0 ? "success" : null,
         },
         {

@@ -25,7 +25,7 @@ import {
   referralClocks,
   referralDestinationLabel,
 } from "@/components/ward-management/ward-referrals";
-import { StatusGlyph, cx, durMinutes } from "@/components/wf";
+import { StatusGlyph, cx, durMinutes, Units } from "@/components/wf";
 
 import { getReferralPriority } from "./referral-priority";
 import { referralInformationNeedLabel } from "./referral-information-needs";
@@ -401,7 +401,10 @@ export function BedsReady({ summary, compact = false }: { summary: BedsReadySumm
         ) : null}
         {summary.oldestUpdateMinutes !== undefined ? (
           <span className={styles.bandKey} title="Oldest ward bed confirmation">
-            oldest update <span className={styles.mono}>{durMinutes(summary.oldestUpdateMinutes)}</span>
+            oldest update{" "}
+            <span className={styles.mono}>
+              <Units>{durMinutes(summary.oldestUpdateMinutes)}</Units>
+            </span>
           </span>
         ) : null}
       </div>
@@ -468,11 +471,13 @@ export function WaitCell({ referral, now }: { referral: Referral; now: Instant }
   const { waited, due, overdue } = waitWords(referral, now, sender.referralFor(referral));
   return (
     <span className={cx(styles.wait, overdue && styles.waitOver)}>
-      <b>{waited}</b>
+      <b>
+        <Units>{waited}</Units>
+      </b>
       <span>
         {overdue ? <StatusGlyph tone="danger" size={12} /> : null}
         {/* D-338 item 4: past 72 hours the row says what it needs, not only how late it is. */}
-        {getReferralPriority(referral, now) === "needs_decision" ? "Needs a decision" : due}
+        {getReferralPriority(referral, now) === "needs_decision" ? "Needs a decision" : <Units>{due}</Units>}
       </span>
     </span>
   );
@@ -498,7 +503,10 @@ export function DecisionClock({ referral, now }: { referral: Referral; now: Inst
     >
       <div className={styles.clockTop}>
         <span>
-          <b className={styles.mono}>{durMinutes(clocks.sinceReferral)}</b> waiting
+          <b className={styles.mono}>
+            <Units>{durMinutes(clocks.sinceReferral)}</Units>
+          </b>{" "}
+          waiting
         </span>
         <span className={styles.clockLeft}>
           {!clocks.sinceReferralRunning ? (
@@ -506,13 +514,18 @@ export function DecisionClock({ referral, now }: { referral: Referral; now: Inst
           ) : overdue ? (
             <>
               <StatusGlyph tone="danger" size={12} />
-              <b className={styles.mono}>{durMinutes(now - dueAt)}</b> overdue
+              <b className={styles.mono}>
+                <Units>{durMinutes(now - dueAt)}</Units>
+              </b>{" "}
+              overdue
             </>
           ) : (
             <>
               {near ? <StatusGlyph tone="warning" size={9} /> : null}
-              <b className={styles.mono}>{durMinutes(dueAt - now)}</b> left · due{" "}
-              <span className={styles.mono}>{formatInstantWithDay(dueAt, now)}</span>
+              <b className={styles.mono}>
+                <Units>{durMinutes(dueAt - now)}</Units>
+              </b>{" "}
+              left · due <span className={styles.mono}>{formatInstantWithDay(dueAt, now)}</span>
             </>
           )}
         </span>
@@ -696,7 +709,10 @@ export function ReferralTimeline({
             <span className={styles.timelineAt}>{formatInstantWithDay(now, now)}</span>
             <span className={styles.nowDot} aria-hidden="true" />
             <span>
-              Now, waiting <span className={styles.mono}>{durMinutes(clocks?.sinceReferral ?? 0)}</span>
+              Now, waiting{" "}
+              <span className={styles.mono}>
+                <Units>{durMinutes(clocks?.sinceReferral ?? 0)}</Units>
+              </span>
             </span>
           </li>
         ) : null}

@@ -17,6 +17,11 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+/* The kit spreads an odd last figure over a row of its own; three across, it keeps its own cell. */
+.figures.figures > :last-child {
+  grid-column: auto;
+}
+
 .figures dd {
   font: 600 var(--wf-fs-20) / var(--wf-lh-20) var(--wf-font);
   font-variant-numeric: tabular-nums;

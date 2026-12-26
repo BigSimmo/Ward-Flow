@@ -27,8 +27,6 @@ export type DischargeDay = {
   week?: string;
 };
 
-const GRID_LINES = 4;
-
 /** From 80rem (1280px) the side column has room, so the folded chart opens by default there. */
 const WIDE_QUERY = "(min-width: 80rem)";
 function subscribeWide(notify: () => void) {
@@ -76,8 +74,7 @@ export function DischargeDayChart({
   const ahead = days.filter((day) => day.key !== "past");
   const mean = ahead.length ? ahead.reduce((sum, day) => sum + day.expected + day.blocked, 0) / ahead.length : 0;
   // Headroom above the tallest column leaves space for its value label.
-  const step = Math.max(1, Math.ceil((Math.max(4, ...totals) * 1.15) / GRID_LINES));
-  const top = step * GRID_LINES;
+  const top = Math.max(4, ...totals) * 1.15;
   const pct = (value: number) => `${(value / top) * 100}%`;
   const rowMax = Math.max(1, ...totals);
   const overdueTotal = totals[days.findIndex((day) => day.key === "past")] ?? 0;
@@ -203,14 +200,6 @@ export function DischargeDayChart({
               aria-label={`Discharges, past dates and next ${ahead.length} days`}
             >
               <div className={styles.grid} aria-hidden="true">
-                {Array.from({ length: GRID_LINES }, (_, index) => {
-                  const value = step * (index + 1);
-                  return (
-                    <span key={value} className={styles.gridLine} style={{ bottom: pct(value) }}>
-                      <span className={styles.gridValue}>{value}</span>
-                    </span>
-                  );
-                })}
                 <span className={styles.meanLine} style={{ bottom: pct(mean) }} />
               </div>
               {days.map((day, index) => {

@@ -4,6 +4,7 @@
 // both clocks, medical clearance, raise and decline. Split out of `ed-screen.tsx` unchanged (fix
 // list 2.5 and 9.6, 15 Oct 2026).
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
+import { InfoTip } from "@/components/wf";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { ED_DECLINE_REASONS, type ReferralDeclineReason } from "@/components/ward-management/ward-model";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
@@ -51,9 +52,9 @@ export function EdInboxReferrals({ ctx }: { ctx: EdScreenContext }) {
   return (
     <section aria-label="Referrals" className={styles.inboxSection} data-testid="ward-ed-inbox">
       <h3 className={styles.inboxSubheading}>
-        Referrals &middot; {inbox.length} patient{inbox.length === 1 ? "" : "s"}
+        Referrals &middot; {inbox.length} patient{inbox.length === 1 ? "" : "s"}{" "}
+        <InfoTip about="this order">Order: oldest first.</InfoTip>
       </h3>
-      <p className={styles.inboxMeta}>Oldest first</p>
       {inbox.length === 0 ? (
         <p className={styles.placeholder} data-testid="ward-ed-inbox-empty">
           No referral for psychiatric review is addressed to {department.name}.
@@ -81,7 +82,7 @@ export function EdInboxReferrals({ ctx }: { ctx: EdScreenContext }) {
                 data-minutes-in-department={clocks.inDepartment}
               >
                 <header className={styles.inboxItemHeader}>
-                  <span className={styles.inboxName}>{referralPatient.displayName}</span>
+                  <span className={styles.inboxName}>{referralPatient.formalName}</span>
                   <span className={styles.umrnNote}>
                     (UMRN: <strong>{referralPatient.umrn}</strong>)
                   </span>

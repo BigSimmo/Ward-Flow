@@ -76,12 +76,20 @@ export function pendingDepartureLogRows(
 }
 
 /** The shift log's leave rows, one per bed held for somebody on leave or absent. */
-export function leaveLogRows(leaveBeds: readonly LeaveBed[], now: Instant): WardShiftLogRow[] {
+export function leaveLogRows(
+  leaveBeds: readonly LeaveBed[],
+  now: Instant,
+  beds: readonly { admissionId?: string; leaveBack?: { voluntary?: boolean } }[] = [],
+): WardShiftLogRow[] {
   return leaveBeds.map((leaveBed) => ({
     key: `leave-${leaveBed.id}`,
     at: leaveBed.confirmedAt,
     timeLabel: formatInstantWithDay(leaveBed.confirmedAt, now),
-    title: leaveStateWords(leaveBed, now),
+    title: leaveStateWords(
+      leaveBed,
+      now,
+      beds.find((bed) => bed.admissionId === leaveBed.admissionId)?.leaveBack?.voluntary,
+    ),
     detail: leaveBed.absentWithoutLeave
       ? `Since ${formatInstantWithDay(leaveBed.absentWithoutLeave.since, now)}`
       : `${leaveBed.returnTimeNotKnown ? "Check by" : "Expected back"} ${formatInstantWithDay(leaveBed.expectedReturn, now)}`,

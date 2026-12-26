@@ -1,7 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
-
 import { CardBody, tableClasses } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -25,8 +23,6 @@ type TrendsProps = {
   showTotal?: boolean;
   /** As a tile of the Network page's Also recorded strip (redesign approved 1 Nov 2026, Q135). */
   tile?: boolean | "row";
-  /** Wraps the card where it needs its own landmark; not drawn when the card is left out. */
-  frame?: (card: ReactNode) => ReactNode;
 };
 type PublicTrends = {
   hours: Instant[];
@@ -38,7 +34,7 @@ type PublicTrends = {
  * "This session" on Statistics (fix plan item 6, session-only first step): what was recorded hour by
  * hour in this browser session. Says plainly that it covers this session only.
  */
-export function StatisticsSessionTrendsCard({ frame = (card) => card, ...props }: TrendsProps) {
+export function StatisticsSessionTrendsCard(props: TrendsProps) {
   const access = useEffectiveWardAccess();
   const control = useExecutiveStatisticsControl();
   const data = useExecutiveStatistics();
@@ -50,17 +46,17 @@ export function StatisticsSessionTrendsCard({ frame = (card) => card, ...props }
     // REG-285: the executive report carries no session events, so once it has loaded there is nothing
     // this tile can ever show and nothing a refresh would change. It is left out.
     if (data && !trends) return null;
-    return frame(
+    return (
       <SessionTrendsView
         now={data?.network.asAt.now ?? props.now}
         hours={props.hours}
         showTotal={props.showTotal}
         tile={props.tile}
         trends={trends}
-      />,
+      />
     );
   }
-  return frame(<OperationalSessionTrends {...props} />);
+  return <OperationalSessionTrends {...props} />;
 }
 
 function OperationalSessionTrends({ now, hours, showTotal, tile, eventLog }: TrendsProps) {

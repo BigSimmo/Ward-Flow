@@ -73,7 +73,14 @@ import { BrowseInitial, StatisticsBrowse, type BrowseSegment } from "./statistic
 import { arrivalBandsFor } from "./statistics-bands";
 import { median, shortSiteName, type EdSortKey } from "./statistics-screen-parts";
 import { HeldUpContextLine, heldUpContext } from "./statistics-held-up-context";
-import { HeldBackLine, ReasonCounts, SmallNumberNote, everyCountHeld, noCountReleased } from "./statistics-count-list";
+import {
+  HeldBackLine,
+  ReasonCounts,
+  SmallNumberNote,
+  everyCountHeld,
+  heldReasonsText,
+  noCountReleased,
+} from "./statistics-count-list";
 import { StatisticsUnavailablePage } from "./statistics-unavailable-page";
 import { StatisticsMoreFigures } from "./statistics-more-figures";
 import { StatisticsSampleFigures } from "./statistics-sample-figures-lazy";
@@ -127,7 +134,6 @@ import { StatisticsHero, useStatisticsLive } from "./statistics-hero";
 import type { StatisticsExport } from "./statistics-csv";
 import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import { StatisticsSessionTrendsCard } from "./statistics-session-trends-card";
-import trendStyles from "./statistics-session-trends.module.css";
 import { StatisticsSummaryPhone } from "./statistics-summary-phone";
 import {
   NetworkOverviewCards,
@@ -831,8 +837,6 @@ function StatisticsSummaryView({
     </Tile>
   );
   const reasonsHeld = executive && everyCountHeld(blocked.tallies.map((tally) => tally.count));
-  const reasonsWith = blocked.tallies.filter((tally) => exactStatisticsCount(tally.count) !== 0).length;
-  const reasonsWithout = blocked.tallies.length - reasonsWith;
   const heldUpCard = (
     <StatCardR
       id="held-up"
@@ -853,8 +857,7 @@ function StatisticsSummaryView({
     >
       {reasonsHeld ? (
         <HeldBackLine testId="ward-statistics-blocked-discharges-by-reason-held">
-          {`${reasonsWith} of the ${blocked.tallies.length} reasons ${reasonsWith === 1 ? "has a count" : "have a count"}, held back to protect small numbers.`}
-          {reasonsWithout === 0 ? null : ` The other ${reasonsWithout} ${reasonsWithout === 1 ? "has" : "have"} none.`}
+          {heldReasonsText(blocked.tallies.map((tally) => tally.count))}
         </HeldBackLine>
       ) : (
         <div className={redesign.bars} data-testid="ward-statistics-blocked-discharges-by-reason-list">
@@ -936,6 +939,10 @@ function StatisticsSummaryView({
           <p className={styles.notice} data-testid="ward-statistics-declines-by-reason-unavailable">
             {declinesReadout.statement}
           </p>
+        ) : executive && everyCountHeld(declinesReadout.value.tallies.map((tally) => tally.count)) ? (
+          <HeldBackLine testId="ward-statistics-declines-by-reason-held">
+            {heldReasonsText(declinesReadout.value.tallies.map((tally) => tally.count))}
+          </HeldBackLine>
         ) : executive && noCountReleased(declinesReadout.value.tallies.map((tally) => tally.count)) ? (
           // Role view (executive): as Discharges held up, words instead of an empty chart.
           <ReasonCounts
@@ -1058,19 +1065,13 @@ function StatisticsSummaryView({
           onTogglePause={togglePause ?? undefined}
           services={model.services}
           exportFigures={exportFigures}
-        />
-        {/* The phone summary closes the page's main landmark, so this card is its own landmark. Three
-            hours and no total fit a phone's width without a sideways scroll. */}
-        <StatisticsSessionTrendsCard
-          now={now}
-          eventLog={eventLog}
-          hours={3}
-          showTotal={false}
-          frame={(card) => (
-            <aside className={trendStyles.phoneSlot} aria-label="This session">
-              {card}
-            </aside>
-          )}
+          beforeFooter={
+            <>
+              {/* Three hours and no total fit a phone's width without a sideways scroll. */}
+              <StatisticsSessionTrendsCard now={now} eventLog={eventLog} hours={3} showTotal={false} />
+              <StatisticsSampleFigures />
+            </>
+          }
         />
       </>
     );

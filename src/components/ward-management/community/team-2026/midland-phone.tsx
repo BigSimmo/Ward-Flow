@@ -18,7 +18,7 @@ import {
   StatusGlyph,
   EmptyState,
 } from "@/components/wf";
-import { perthClockTime, perthWeekdayTime } from "@/components/ward-management/ward-clock";
+import { perthClockTime } from "@/components/ward-management/ward-clock";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import phone from "../community-team-phone.module.css";
 import type { CommunityTeamSection } from "../community-screen-hero";
@@ -33,6 +33,7 @@ import {
 import { setMidlandFollowUpTarget } from "./midland-follow-up-target";
 import { ctoWords, NOT_SEEN_WORDS } from "./parts";
 import { ReferralPage, useAnswer } from "./team-referrals";
+import { useAllocateDialog, useAnsweredRows } from "./team-answered";
 import { openReferrals, useMidlandDecisions } from "./midland-decisions";
 import { useRegisterWardBarPlaceSwitch } from "@/components/ward-management/shell/ward-bar-place-switch";
 import { useRecordFollowUpContact } from "./use-record-follow-up-contact";
@@ -447,8 +448,10 @@ function HospitalSection({ onRecord }: { onRecord: () => void }) {
 }
 
 function ReferralsSection({ open }: { open: (index: number) => void }) {
-  const { REFERRALS, ANSWERED } = useMidlandDemo();
+  const { REFERRALS } = useMidlandDemo();
   const decisions = useMidlandDecisions();
+  const answered = useAnsweredRows();
+  const { openAllocate, allocateDialog } = useAllocateDialog(answered);
   const [pane, setPane] = useState<"q" | "s" | "h">("q");
   return (
     <>
@@ -511,32 +514,37 @@ function ReferralsSection({ open }: { open: (index: number) => void }) {
       ) : (
         <Card>
           <ul className={p.rows}>
-            {(pane === "s"
-              ? SENT.map((s) => ({ n: s.n, u: s.u, meta: s.to, value: s.state, time: s.when }))
-              : [
-                  // Answers saved on this device lead the list, as on the desktop view.
-                  ...REFERRALS.filter((r) => decisions[r.id]).map((r) => ({
-                    n: r.n,
-                    u: r.u,
-                    meta: `${r.ask} · You`,
-                    value: decisions[r.id]!.line,
-                    time: perthWeekdayTime(new Date(decisions[r.id]!.at)),
-                  })),
-                  ...ANSWERED.map((a) => ({ n: a.n, u: a.u, meta: `${a.ask} · ${a.by}`, value: a.ans, time: a.when })),
-                ]
-            ).map((row) => (
-              <PhoneListRow
-                key={row.u}
-                as="li"
-                name={<Name n={row.n} u={row.u} />}
-                meta={row.meta}
-                value={row.value}
-                time={row.time}
-              />
-            ))}
+            {pane === "s"
+              ? SENT.map((s) => (
+                  <PhoneListRow
+                    key={s.u}
+                    as="li"
+                    name={<Name n={s.n} u={s.u} />}
+                    meta={s.to}
+                    value={s.state}
+                    time={s.when}
+                  />
+                ))
+              : // Answers saved on this device lead the list, as on the desktop view.
+                answered.map((row) => (
+                  <PhoneListRow
+                    key={row.key}
+                    as="li"
+                    name={<Name n={row.n} u={row.u} />}
+                    meta={`${row.ask} · ${row.by}`}
+                    value={row.line}
+                    time={row.when}
+                    action={
+                      row.accepted && row.to === null
+                        ? { label: "Allocate", onAction: () => openAllocate(row.key) }
+                        : undefined
+                    }
+                  />
+                ))}
           </ul>
         </Card>
       )}
+      {allocateDialog}
     </>
   );
 }

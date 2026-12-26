@@ -181,9 +181,7 @@ function Journey({ stage }: { stage: MovementStage }) {
             <span className={styles.node} aria-hidden="true">
               {state === "done" ? <Check size={10} strokeWidth={1.75} aria-hidden="true" /> : index + 1}
             </span>
-            <span className={styles.stepLabel} title={stageCopy[step].shortLabel}>
-              {stageCopy[step].shortLabel}
-            </span>
+            <span className={styles.stepLabel}>{stageCopy[step].shortLabel}</span>
           </li>
         );
       })}

@@ -51,6 +51,9 @@ describe("Record gender in the ED row sheet", () => {
       expect(select.value).toBe("");
       const submit = within(sheet).getByTestId(`ward-ed-sheet-record-gender-submit-${id}`);
       expect(submit).toHaveAttribute("aria-disabled", "true");
+      // F37: the last choice reads "Another term"; the saved word is unchanged.
+      expect([...select.options].map((option) => option.textContent)).toContain("Another term");
+      expect(select).not.toHaveTextContent("Different term");
       fireEvent.change(select, { target: { value: select.options[1]!.value } });
       fireEvent.click(submit);
       expect(read().find((entry) => entry.id === id)?.gender).toBe(select.options[1]!.value);

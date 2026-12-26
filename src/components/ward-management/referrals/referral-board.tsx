@@ -59,6 +59,7 @@ import {
   durMinutes,
   type HeroChipItem,
   type HeroFigureItem,
+  Units,
 } from "@/components/wf";
 
 import { ReferralHistoryAndCorrections } from "./referral-history-corrections-lazy";
@@ -1250,7 +1251,11 @@ export function ReferralBoard({
                 <HistoryCutShortNote />
                 {medianDecision === undefined ? null : (
                   <p className={a.historyMedian} data-testid="ward-referral-history-median">
-                    Decided in <b>{durMinutes(medianDecision)}</b> (median)
+                    Decided in{" "}
+                    <b>
+                      <Units>{durMinutes(medianDecision)}</Units>
+                    </b>{" "}
+                    (median)
                   </p>
                 )}
                 {historyOpened ? (

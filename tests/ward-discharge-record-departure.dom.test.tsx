@@ -127,6 +127,50 @@ describe("Record departure from the release sheet", () => {
     expect(screen.getByText(/^Undone: .+ is back in their bed$/u)).toBeInTheDocument();
   });
 
+  it("says where the bed goes, and a ticked Bed ready now skips Being made ready (FE-50)", () => {
+    function BedProbe() {
+      const { bedReleases } = useWardFlow();
+      return (
+        <output data-testid="bed-probe">
+          {bedReleases
+            .filter((release) => release.state === "discharged")
+            .map((release) => `${release.id}:${release.preparing === true}`)
+            .join(",")}
+        </output>
+      );
+    }
+    const recordOne = (tick: boolean) => {
+      const view = render(
+        <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <BedProbe />
+          <DischargeBoard />
+        </WardFlowProvider>,
+      );
+      const before = screen.getByTestId("bed-probe").textContent!.split(",");
+      fireEvent.click(firstRecordRow(screen.getByTestId("ward-discharge-group-confirmed"))!);
+      const bed = screen.getByTestId("ward-discharge-departure-bed");
+      expect(bed).toHaveTextContent("The bed goes to Being made ready.");
+      const box = within(bed).getByRole("checkbox", { name: "Bed ready now" });
+      expect(box).not.toBeChecked();
+      if (tick) {
+        fireEvent.click(box);
+        expect(bed).toHaveTextContent("The bed is ready.");
+      }
+      fireEvent.change(screen.getByTestId("ward-discharge-departure-destination"), {
+        target: { value: "transferred-to-a-general-hospital" },
+      });
+      fireEvent.click(screen.getByTestId("ward-discharge-record-departure"));
+      const added = screen
+        .getByTestId("bed-probe")
+        .textContent!.split(",")
+        .filter((entry) => !before.includes(entry));
+      view.unmount();
+      return added.map((entry) => entry.split(":")[1]);
+    };
+    expect(recordOne(false)).toEqual(["true"]);
+    expect(recordOne(true)).toEqual(["false"]);
+  });
+
   it("does not offer Record departure on an expected release", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>

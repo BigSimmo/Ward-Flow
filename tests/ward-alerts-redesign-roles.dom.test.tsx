@@ -178,7 +178,7 @@ describe("Alerts redesign: nurse in charge (ROLE BRANCH ward)", () => {
     expect(screen.queryByRole("menuitemradio", { name: /Owner/u })).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Highlight by owner" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Today" })).not.toBeInTheDocument();
-    expect(screen.queryByTestId("ward-alerts-order-note")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "About this order" })).not.toBeInTheDocument();
   });
 
   it("keeps the queue and Today for a ward with alerts, without the arrange-by lens", () => {

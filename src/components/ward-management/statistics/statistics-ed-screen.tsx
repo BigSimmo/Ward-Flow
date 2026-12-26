@@ -29,6 +29,7 @@ import {
   tableClasses,
   useIsPhone,
   type HeroFigureItem,
+  Units,
 } from "@/components/wf";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { useCanOpenHref, useStatisticsCounts } from "@/components/ward-management/shell/ward-access";
@@ -58,6 +59,7 @@ import type { EmergencyDepartment, Movement } from "@/components/ward-management
 import { LONG_WAIT_MINUTES, VERY_LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { allEmergencyDepartments, edById, siteByCode } from "@/components/ward-management/ward-sites";
 
+import { EdName } from "./statistics-ed-name";
 import { StatisticsEdSwarm, edSwarmShownRows } from "./statistics-ed-swarm";
 import {
   PeopleNotListed,
@@ -321,10 +323,14 @@ function OperationalStatisticsEdScreen({
                     <Link href={movementHref(movement.id)} className={detail.crossName}>
                       {nameOf(movement)}
                     </Link>
-                    <span className={detail.secondary}>{durMinutes(waitMinutes)} waiting</span>
+                    <span className={detail.secondary}>
+                      <Units>{durMinutes(waitMinutes)}</Units> waiting
+                    </span>
                   </span>
                   <span className={detail.crossDue}>
-                    <b>in {durMinutes(LONG_WAIT_MINUTES - waitMinutes)}</b>
+                    <b>
+                      in <Units>{durMinutes(LONG_WAIT_MINUTES - waitMinutes)}</Units>
+                    </b>
                     <span className={detail.secondary}>to {longHours} h</span>
                   </span>
                 </li>
@@ -811,12 +817,11 @@ function EdPresentation({
                           className={here ? detail.currentRow : undefined}
                         >
                           <th scope="row">
-                            <span className={styles.codeLead}>{each.siteCode}</span>
                             {here || !departments.some((item) => item.id === each.id) ? (
-                              each.name
+                              <EdName ed={each} />
                             ) : (
                               <Link href={edStatisticsHref(each.id)} className={styles.rowLink}>
-                                {each.name}
+                                <EdName ed={each} />
                               </Link>
                             )}
                             {here ? <span className={styles.code}>this page</span> : null}
@@ -833,9 +838,11 @@ function EdPresentation({
                             }
                             data-testid={`ward-stat-ed-comparison-longest-${each.id}`}
                           >
-                            {figures.longestWaitMinutes !== null
-                              ? splitDuration(figures.longestWaitMinutes)
-                              : "none waiting"}
+                            <Units>
+                              {figures.longestWaitMinutes !== null
+                                ? splitDuration(figures.longestWaitMinutes)
+                                : "none waiting"}
+                            </Units>
                           </td>
                           <td
                             className={breached === 0 ? `${styles.num} ${styles.muted}` : styles.num}
@@ -930,7 +937,10 @@ function EdPhone({
           <span className={phone.nextText}>
             <b>{`Next to cross ${longHours} h`}</b>
             <span>
-              <b>{splitDuration(LONG_WAIT_MINUTES - next.waitMinutes)}</b> left
+              <b>
+                <Units>{splitDuration(LONG_WAIT_MINUTES - next.waitMinutes)}</Units>
+              </b>{" "}
+              left
             </span>
           </span>
         </div>
@@ -977,7 +987,9 @@ function EdPhone({
                         {movement.acceptedUnitId === undefined ? "No ward yet" : wardName(movement.acceptedUnitId)}
                       </span>
                     }
-                    value={waitMinutes === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waitMinutes)}
+                    value={
+                      <Units>{waitMinutes === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waitMinutes)}</Units>
+                    }
                     time={waitMinutes === undefined ? undefined : "waited"}
                     href={movementHref(movement.id)}
                     data-testid={`ward-stat-ed-phone-row-${movement.id}`}
@@ -1216,7 +1228,13 @@ function Waits({
                           )}
                         </td>
                         <td className={styles.num}>
-                          {notRecorded ? ED_ARRIVAL_NOT_RECORDED : <b>{splitDuration(waitMinutes)}</b>}
+                          {notRecorded ? (
+                            ED_ARRIVAL_NOT_RECORDED
+                          ) : (
+                            <b>
+                              <Units>{splitDuration(waitMinutes)}</Units>
+                            </b>
+                          )}
                         </td>
                       </tr>
                     );

@@ -201,6 +201,11 @@
   border-top: 1px solid var(--wf-line);
 }
 
+/* New: the line between making something new and going to a page, stronger than the row lines. */
+.list > li[data-pages-start] {
+  border-top-color: var(--wf-line-3);
+}
+
 .row {
   display: flex;
   align-items: center;

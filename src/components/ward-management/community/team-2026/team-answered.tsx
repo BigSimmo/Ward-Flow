@@ -38,6 +38,9 @@ type AnsweredRow = {
   ask: string;
   accepted: boolean;
   by: string;
+  when: string;
+  /** The answer in one line, as the phone row reads it. */
+  line: string;
   /** Who has the client, or why the referral was declined; null while nobody does. */
   to: string | null;
   /** Writes the allocation; false when this browser could not store it. */
@@ -52,7 +55,7 @@ function answerOf(decision: MidlandDecision): Pick<AnsweredRow, "accepted" | "to
   return { accepted: true, to: decision.line.replace(/^Accepted\. [^:]+:\s*/, "") };
 }
 
-function useAnsweredRows(): AnsweredRow[] {
+export function useAnsweredRows(): AnsweredRow[] {
   const { REFERRALS, ANSWERED } = useMidlandDemo();
   const decisions = useMidlandDecisions();
   return [
@@ -65,7 +68,9 @@ function useAnsweredRows(): AnsweredRow[] {
         u: r.u,
         ask: r.ask,
         ...answerOf(decision),
-        by: `You · ${perthWeekdayTime(new Date(decision.at))}`,
+        by: "You",
+        when: perthWeekdayTime(new Date(decision.at)),
+        line: decision.line,
         allocate: (caseManager: string) =>
           recordMidlandDecision(r.id, `Accepted. Case manager: ${caseManager}`, decision.at),
         undo: () => void recordMidlandDecision(r.id, decision.line, decision.at),
@@ -73,14 +78,18 @@ function useAnsweredRows(): AnsweredRow[] {
     }),
     ...ANSWERED.map((s, index) => {
       const id = `allocated:${index}`;
+      const allocatedTo = decisions[id]?.line;
+      const waiting = s.to === NOT_ALLOCATED;
       return {
         key: s.u,
         n: s.n,
         u: s.u,
         ask: s.ask,
         accepted: s.ans === "Accepted",
-        by: `${s.by} · ${s.when}`,
-        to: s.to === NOT_ALLOCATED ? (decisions[id]?.line ?? null) : s.to,
+        by: s.by,
+        when: s.when,
+        to: waiting ? (allocatedTo ?? null) : s.to,
+        line: !waiting ? s.ans : allocatedTo ? `Accepted. Case manager: ${allocatedTo}` : ACCEPTED_NOT_ALLOCATED,
         allocate: (caseManager: string, now: number | undefined) => recordMidlandDecision(id, caseManager, now),
         undo: () => undoMidlandDecision(id),
       };
@@ -141,10 +150,19 @@ function AllocateDialog({ row, onClose }: { row: AnsweredRow; onClose: () => voi
   );
 }
 
-export function TeamAnswered() {
-  const rows = useAnsweredRows();
+/** The Allocate dialog for one of these rows, and the way to open it. Shared by the table and the phone list. */
+export function useAllocateDialog(rows: AnsweredRow[]) {
   const [allocating, setAllocating] = useState<string | null>(null);
   const chosen = rows.find((row) => row.key === allocating && row.accepted && row.to === null);
+  return {
+    openAllocate: setAllocating,
+    allocateDialog: chosen ? <AllocateDialog row={chosen} onClose={() => setAllocating(null)} /> : null,
+  };
+}
+
+export function TeamAnswered() {
+  const rows = useAnsweredRows();
+  const { openAllocate, allocateDialog } = useAllocateDialog(rows);
   return (
     <>
       <div className={`${wt.tableScroll} ${t.tableWrap}`}>
@@ -166,13 +184,15 @@ export function TeamAnswered() {
                 <td>{row.ask}</td>
                 <td>
                   <Tag tone={row.accepted ? "success" : "neutral"}>{row.accepted ? "Accepted" : "Declined"}</Tag>
-                  <span className={t.sub}>{row.by}</span>
+                  <span className={t.sub}>
+                    {row.by} · {row.when}
+                  </span>
                 </td>
                 <td>
                   {row.to === null ? (
                     <span className={t.allocateCell}>
                       Not yet
-                      <Button size="sm" onClick={() => setAllocating(row.key)}>
+                      <Button size="sm" onClick={() => openAllocate(row.key)}>
                         Allocate<SrOnly> {row.n}</SrOnly>
                       </Button>
                     </span>
@@ -185,7 +205,7 @@ export function TeamAnswered() {
           </tbody>
         </table>
       </div>
-      {chosen ? <AllocateDialog row={chosen} onClose={() => setAllocating(null)} /> : null}
+      {allocateDialog}
     </>
   );
 }

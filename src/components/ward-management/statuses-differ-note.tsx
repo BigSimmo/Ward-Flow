@@ -69,6 +69,8 @@ export function StatusesDifferNote({
         ref={button}
         type="button"
         className={styles.trigger}
+        // A legal warning, so it prints as plain text (globals.css hides every other button on paper).
+        data-print-show=""
         aria-expanded={open}
         aria-controls={open ? noteId : undefined}
         onClick={(event) => {

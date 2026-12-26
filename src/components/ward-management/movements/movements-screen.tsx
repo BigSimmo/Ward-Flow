@@ -821,6 +821,7 @@ export function MovementsScreen() {
       marked={isMarked(movement)}
       selected={detailId === movement.id}
       sameName={sameNames.has(movement.id)}
+      outlined={movement.id === myQueue[0]?.id}
       onCheckIn={setCheckInId}
     />
   );

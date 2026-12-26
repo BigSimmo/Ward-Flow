@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
-import { Button, StatusGlyph } from "@/components/wf";
+import { Button, StatusGlyph, Units } from "@/components/wf";
 import { splitDuration } from "@/components/ward-management/ward-clock";
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
@@ -448,7 +448,7 @@ export function EdClinicalTvView({
             // The time column is narrow and does not wrap, so the missing-arrival note wraps on its own line.
             <span className={styles.waitUnrecorded}>{ED_ARRIVAL_NOT_RECORDED}</span>
           ) : (
-            splitDuration(row.waitMinutes)
+            <Units>{splitDuration(row.waitMinutes)}</Units>
           )}
         </td>
         <td className={styles.bed}>{row.bay || "Not recorded"}</td>

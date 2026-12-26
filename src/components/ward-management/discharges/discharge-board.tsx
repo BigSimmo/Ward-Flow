@@ -471,7 +471,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
       destination,
       s.releaseActor.role === "coordinator" ? "coordinator" : "ward",
       // D-339 item 3: the typed real time, when one was typed.
-      { awaitingTransport, ...departure.late },
+      { awaitingTransport, bedReadyNow: !awaitingTransport && departure.bedReadyNow, ...departure.late },
     );
     // The completion carries this command's accepted Undo record, including shared saves.
     offerDeparture(

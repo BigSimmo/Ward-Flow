@@ -157,6 +157,11 @@ export function askTargets(
   return { reasonTickable, selectedTargets, askWithReason: reasonTickable && selectedTargets.some(needsReason) };
 }
 
+/** The wards under "Fits, bed ready": a fit with a current count, outside the locked group. */
+export function fitsBedReady(row: Pick<FindAWardRow, "fit" | "stale" | "locked">): boolean {
+  return row.fit && row.stale === undefined && !row.locked;
+}
+
 const byName = (a: FindAWardRow, b: FindAWardRow) => a.unit.name.localeCompare(b.unit.name);
 
 /** Every typed word is found in the ward name or its hospital. A host filters its own asked rows with it. */
@@ -190,7 +195,7 @@ export function FindAWard({
   const [showAllUnsuitable, setShowAllUnsuitable] = useShowAll();
   const searching = query.trim().length > 0;
   const shown = rows.filter((row) => wardMatchesQuery(query, row.unit));
-  const fits = shown.filter((row) => row.fit && row.stale === undefined && !row.locked).sort(byName);
+  const fits = shown.filter(fitsBedReady).sort(byName);
   const lockedRows = shown.filter((row) => row.fit && row.locked).sort(byName);
   const staleRows = shown.filter((row) => row.fit && row.stale !== undefined && !row.locked).sort(byName);
   const noBedRows = shown.filter((row) => !row.fit && !row.unsuitable && row.noBed).sort(byName);

@@ -341,7 +341,7 @@ export function WardReferralDetail({
               <div>
                 {fit.patientIssues.length === 0 ? (
                   <>
-                    <strong>Passes the {fit.patientTotal} bed checks.</strong>
+                    <strong>Passes the {fit.patientTotal} patient checks.</strong>
                   </>
                 ) : (
                   <>

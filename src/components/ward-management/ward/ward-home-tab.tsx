@@ -387,7 +387,7 @@ export function WardHomeTab({
       status: "Clean",
     });
   }
-  logRows.push(...leaveLogRows(unitLeaveBeds, now));
+  logRows.push(...leaveLogRows(unitLeaveBeds, now, bedsList));
   if (accepted.length > 0) {
     logRows.push({
       key: "inbound",
@@ -640,8 +640,7 @@ export function WardHomeTab({
   const needsALook = needsALookRows(pendingBedReleases, bedsList ?? [], now, rowDate);
   const dischargesToday = dischargeTodayRows(pendingBedReleases, bedsList ?? [], now, rowDate);
 
-  // This shift: one to do list, sorted into act now, later today and done. Every row is a recorded
-  // fact or one of the ward's own reminder ticks, which are listed but never counted as to do.
+  // This shift: act now, later today and done. The ward's own reminder ticks are never counted as to do.
   type TodoRow = {
     key: string;
     title: string;
@@ -1711,8 +1710,7 @@ export function WardHomeTab({
         {phoneSheets && !bedArea && !walkingOnPhone ? (
           <details className={styles.phoneFigures} data-testid="ward-phone-figures">
             <summary>
-              {/* Audit 11 Oct 2026: the bed counts here repeated the hero and the group headings, so
-                  the fold keeps only the ward's details and what is not checked. */}
+              {/* Audit 11 Oct 2026: no bed counts here; the hero and group headings have them. */}
               <span className={styles.phoneFiguresTitle}>Checks and ward details</span>
               {phoneFiguresSummary ? <span className={styles.phoneFiguresLine}>{phoneFiguresSummary}</span> : null}
             </summary>

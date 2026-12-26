@@ -1778,13 +1778,6 @@
   color: var(--muted);
 }
 
-.inboxMeta {
-  margin: 0 12px 6px;
-  font-size: var(--t-0, 12px);
-  color: var(--muted);
-  line-height: 1.35;
-}
-
 .card {
   display: grid;
   min-width: 0;
@@ -3311,11 +3304,6 @@
 }
 .inboxSection {
   padding: 0 14px 12px;
-}
-.inboxMeta {
-  margin: 0 0 8px;
-  font-size: 12px;
-  line-height: 1.5;
 }
 .inboxSubheading {
   font: 550 12px var(--body);
@@ -5185,6 +5173,12 @@
   gap: var(--wf-s-1);
 }
 
+/* R2-23-5: words in this cell wrap inside their column, so "Pull expired" is never cut off. */
+.a2Next > .a2Quiet {
+  min-width: 0;
+  white-space: normal;
+}
+
 .a2Next > button:first-child,
 .a2Next > button:not([data-compact="true"]) {
   flex: none;
@@ -5804,6 +5798,12 @@
    buttons, so paper showed the UMRN alone. The printed sheet keeps the name beside the UMRN, as the
    New referral row already does. */
 @media print {
+  /* NEW-4: search and sort mean nothing on paper. */
+  .patientSearch.patientSearch,
+  .patientSort {
+    display: none;
+  }
+
   .a2Name {
     display: inline !important;
     cursor: auto;

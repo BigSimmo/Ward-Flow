@@ -2,7 +2,7 @@
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { observationSummary } from "@/components/ward-management/ward-observation";
-import { NOT_BACK_FROM_LEAVE, type BedItem } from "./ward-bed-tone";
+import { leaveStateWord, type BedItem } from "./ward-bed-tone";
 
 export function bedStateWord(
   bed: BedItem,
@@ -13,12 +13,7 @@ export function bedStateWord(
       ? BED_STATE_LABELS.beingMadeReady
       : "Ready"
     : bed.status === "leave"
-      ? bed.statusText === "Absent without leave"
-        ? "Absent without leave"
-        : // MR-05: absent, late back or on leave, from the one leave rule.
-          bed.leaveBack?.returnPassed || bed.statusText === NOT_BACK_FROM_LEAVE
-          ? NOT_BACK_FROM_LEAVE
-          : "On leave"
+      ? leaveStateWord(bed)
       : bed.status === "incoming"
         ? delivered
           ? "Arrived at ward"

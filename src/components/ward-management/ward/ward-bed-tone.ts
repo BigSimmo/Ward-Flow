@@ -123,6 +123,7 @@ export interface BedItem {
     onOrder?: boolean;
     /** Q22 (26 Dec 2026): `dueBack` is the "Check by" time; nobody knew the return time. */
     returnTimeNotKnown?: true;
+    voluntary?: boolean;
   };
   /** The ward's own expected leaving time, already worded for this moment. */
   expectedDischargeLabel?: string | null;
@@ -161,7 +162,8 @@ export function namedBedWord(bed: { heldFor?: string; heldNotPulled?: boolean })
 
 /** Ward home's word for a bed whose person is on leave, the same three words as the tile and the card (R2-46-01). */
 export function leaveStateWord(bed: Pick<BedItem, "statusText" | "leaveBack">): string {
-  if (bed.statusText === "Absent without leave") return "Absent without leave";
+  if (bed.statusText === "Absent without leave")
+    return bed.leaveBack?.voluntary ? NOT_BACK_FROM_LEAVE : "Absent without leave";
   return bed.leaveBack?.returnPassed ? NOT_BACK_FROM_LEAVE : "On leave";
 }
 

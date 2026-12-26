@@ -271,7 +271,7 @@ export function arrivalRows({
 export function leaveRows(leave: readonly LeaveBed[], beds: readonly BedItem[], now: Instant): ComingRow[] {
   return leave.map((leaveBed): ComingRow => {
     const bed = beds.find((item) => item.admissionId === leaveBed.admissionId);
-    const state = leaveStateWords(leaveBed, now);
+    const state = leaveStateWords(leaveBed, now, bed?.leaveBack?.voluntary);
     return {
       key: `leave-${leaveBed.id}`,
       leaveBedId: leaveBed.id,

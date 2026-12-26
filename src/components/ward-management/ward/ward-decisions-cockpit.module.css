@@ -28,7 +28,8 @@
 /* Window steps: a pill track of four pill buttons. */
 .steps {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Each window takes the room its words need, so the hours are never cut at 1280. */
+  grid-template-columns: repeat(4, auto);
   gap: 6px;
   padding: 6px;
   border: 1px solid var(--wf-line);
@@ -43,7 +44,7 @@
   gap: var(--wf-s-2);
   min-width: 0;
   height: var(--wf-h-lg);
-  padding: 0 14px;
+  padding: 0 10px;
   border: 0;
   border-radius: var(--wf-r-seg-item);
   background: transparent;
@@ -407,16 +408,14 @@
   font-family: var(--wf-mono);
 }
 
-@media (max-width: 720px) {
+/* A tablet has no room for four in a row with their hours: two by two. */
+@media (max-width: 64rem) {
   .steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-radius: var(--wf-r-lg);
   }
+}
 
-  .windowStep {
-    padding: 0 10px;
-  }
-
+@media (max-width: 720px) {
   .hideNarrow {
     display: none;
   }

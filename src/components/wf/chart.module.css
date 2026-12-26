@@ -1,6 +1,6 @@
 /*
- * v6 charts (v3 rules): status colours only, direct labels, rounded bar ends, at most four faint
- * gridlines, mono numbers, one dashed mean or target line. Plain HTML and SVG, no chart library.
+ * v6 charts (v3 rules): status colours only, direct labels, rounded bar ends, no scale
+ * or gridlines (B-53), mono numbers, one dashed mean or target line. Plain HTML and SVG, no chart library.
  */
 
 .chart {
@@ -233,14 +233,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.hGrid {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--wf-line);
 }
 
 .target {

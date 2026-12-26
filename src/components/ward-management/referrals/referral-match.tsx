@@ -10,7 +10,7 @@ import {
 } from "@/components/ward-management/ward-ready-bed-promises";
 import { ReferralIntakeSummary } from "./referral-intake-summary";
 import { ReferralAlternativesFacts } from "./referral-alternatives-facts";
-import { useRef, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import {
@@ -797,7 +797,7 @@ export function ReferralMatchView({
             ))}
           </Select>
           <Button
-            variant="sec"
+            variant="pri"
             size="md"
             data-placement-action="decline"
             disabledReason={communityDeclineReason === undefined ? DECLINE_REASON_UNCHOSEN_COMMUNITY : undefined}
@@ -884,7 +884,7 @@ export function ReferralMatchView({
               ))}
             </Select>
             <Button
-              variant="sec"
+              variant="pri"
               size="md"
               data-placement-action="decline"
               disabledReason={edDeclineReason === undefined ? DECLINE_REASON_UNCHOSEN_ED : undefined}
@@ -1039,6 +1039,27 @@ export function ReferralMatchView({
     );
   };
 
+  // REG-26, Q27c (clinical sitting 26 Dec 2026): the approved under 18 notice, before the choice.
+  const under18Notice =
+    pick && referral.ageBand === "Youth" && pick.unit.cohort !== "Youth" ? (
+      <p className={ph.note} data-testid="ward-referral-match-under-18">
+        {UNDER_18_ADULT_WARD_NOTICE}
+      </p>
+    ) : null;
+  const pickForm =
+    pick && (pickGenderForm || overrideOpen) ? (
+      <ul className={ph.pickForm}>
+        <MatchRow
+          key={pick.unit.id}
+          candidate={pick}
+          bandText={bandOf.get(pick.unit.id) ?? NOT_RECORDED_LABEL}
+          onAccept={handleAccept}
+          needsGenderPlacement={needsGenderPlacement(pick.unit.id)}
+          now={now}
+        />
+      </ul>
+    ) : null;
+
   const group = (
     title: string,
     list: ReferralCandidate[],
@@ -1053,7 +1074,14 @@ export function ReferralMatchView({
           {title} <span className={ph.k}>{list.length}</span>
         </p>
         <RadioGroup className={ph.cands} aria-label={title}>
-          {(kind === "yes" ? fitsShown : rows).map((c) => candRow(c, kind))}
+          {(kind === "yes" ? fitsShown : rows).map((c) => (
+            <Fragment key={c.unit.id}>
+              {candRow(c, kind)}
+              {/* The reason form sits under the ward it is for, as in Home's placement sheet. */}
+              {c === pick ? under18Notice : null}
+              {c === pick ? pickForm : null}
+            </Fragment>
+          ))}
         </RadioGroup>
         {list.length > firstRows ? (
           <ShowMoreRow onClick={() => setShowAllUnsuitable((all) => !all)} expanded={showAllUnsuitable}>
@@ -1328,24 +1356,6 @@ export function ReferralMatchView({
             {group("Does not fit: ask only with a reason", reasonCandidates, "review")}
             {group("Not suitable", unsuitableCandidates, "review", UNSUITABLE_FIRST_ROWS)}
             <AskMoreWardsCard ask={askMore} />
-            {/* REG-26, Q27c (clinical sitting 26 Dec 2026): the approved under 18 notice, before the choice. */}
-            {pick && referral.ageBand === "Youth" && pick.unit.cohort !== "Youth" ? (
-              <p className={ph.note} data-testid="ward-referral-match-under-18">
-                {UNDER_18_ADULT_WARD_NOTICE}
-              </p>
-            ) : null}
-            {pick && (pickGenderForm || overrideOpen) ? (
-              <ul className={ph.pickForm}>
-                <MatchRow
-                  key={pick.unit.id}
-                  candidate={pick}
-                  bandText={bandOf.get(pick.unit.id) ?? NOT_RECORDED_LABEL}
-                  onAccept={handleAccept}
-                  needsGenderPlacement={needsGenderPlacement(pick.unit.id)}
-                  now={now}
-                />
-              </ul>
-            ) : null}
             {pickPromised && pick ? (
               <p className={ph.note} role="status" data-testid="ward-referral-match-ready-promised">
                 {readyBedsPromisedSentence(pick.unit.name, pickPromised)}

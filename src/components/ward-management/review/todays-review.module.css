@@ -91,7 +91,7 @@
 /* ---------- Everything today ---------- */
 /* V3-54 (13 Dec 2026 audit): the kit chip row (ChipGroup and FilterChip). */
 .filterRow {
-  padding: 0 var(--wf-s-4) var(--wf-s-3);
+  padding: var(--wf-s-3) var(--wf-s-4);
   border-bottom: 1px solid var(--wf-line);
 }
 

@@ -964,6 +964,12 @@
   min-width: 0;
 }
 
+.departBedLine {
+  margin: 0;
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}
+
 /* In the drawer the "Going to" field sits between the facts and Milestones; give it room. */
 .detailDrawerBody .departDest {
   margin-block: var(--wf-s-2) var(--wf-s-3);

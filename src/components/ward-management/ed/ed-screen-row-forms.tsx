@@ -39,7 +39,7 @@ import { EdFormReceivedForm } from "./ed-form-received-form";
 import { EdConfirmedStep, recordEdFormReceived } from "./ed-screen-row-menu";
 import { renderEdTransportDialog } from "./ed-screen-transport-dialog";
 import styles from "./ed.module.css";
-import { focusFirstField } from "./ed-focus-first-field";
+import { focusFirstField, showOpenedForm } from "./ed-focus-first-field";
 import { COMMUNITY_REFERRAL_PURPOSES } from "@/components/ward-management/ward-model-referral-parts";
 import { communityReferralPurposeLabel } from "@/components/ward-management/ward-referrals";
 
@@ -62,12 +62,6 @@ const OTHER_ED_ENDINGS: readonly {
 const OUTCOME_CONSEQUENCE =
   "This ends the bed search: live ward requests are withdrawn, a pulled bed is released and uncollected transport is cancelled. You can undo this for 5 minutes, unless another desk changes it first.";
 
-/**
- * Search and forms review (31 Oct 2026): on a larger screen a row's form opens with the cursor in
- * its first field, ready to answer. A phone keeps the page still, as Add a patient does, because
- * the keyboard would rise over the form. A stable function, so React calls it once as the form
- * opens, not every render.
- */
 /** Every panel a row can open. Each renders only while it is the open one. */
 export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): ReactNode {
   const {
@@ -497,6 +491,7 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
 
       {formReceivedOpen ? (
         <EdFormReceivedForm
+          formRef={showOpenedForm}
           movementId={movement.id}
           patientName={patientInfo.displayName}
           now={ctx.now}

@@ -123,6 +123,10 @@
     margin: 0.75rem 0.875rem 0;
     padding: 0.75rem;
   }
+  /* On a phone the row sits in the page's own column, which already spaces it. */
+  .sampleFold {
+    margin: 0;
+  }
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -13,6 +13,7 @@ import { useOptionalToast } from "@/components/wf";
 import { undoneToastTitle } from "@/components/ward-management/use-undoable-step";
 import { UNDO_WINDOW_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
 import { undoWindowUntil } from "@/components/ward-management/ward-undo-until";
+import type { BedItem } from "./ward-bed-tone";
 import type { DecisionReport } from "./ward-decisions-cockpit";
 import { undoableToast } from "./ward-undo-toast";
 import { morningDischargeCounts, notDueTodayWords } from "./ward-morning-discharges";
@@ -24,6 +25,8 @@ interface WardDischargesMatrixProps {
   unit: Unit;
   releasesCountedToday: BedRelease[];
   unitLeaveBeds: LeaveBed[];
+  /** The ward's beds, for the one word a voluntary patient's absence reads (D-493). */
+  bedsList?: readonly BedItem[];
   blockedReleases: BedRelease[];
   now: Instant;
   confirmBedRelease: (id: string, report?: DecisionReport) => void;
@@ -37,6 +40,7 @@ export function WardDischargesMatrix({
   unit,
   releasesCountedToday,
   unitLeaveBeds,
+  bedsList,
   blockedReleases,
   now,
   confirmBedRelease,
@@ -82,6 +86,12 @@ export function WardDischargesMatrix({
       );
     });
   }
+
+  const leaveCardWords = (leaveBed: LeaveBed) => {
+    const voluntary = bedsList?.find((bed) => bed.admissionId === leaveBed.admissionId)?.leaveBack?.voluntary;
+    const words = leaveStateWords(leaveBed, now, voluntary);
+    return words === "On leave" ? "Bed on leave" : words;
+  };
 
   return (
     <div className={styles.dischargesWrap}>
@@ -215,9 +225,7 @@ export function WardDischargesMatrix({
                 <div className={styles.dischargeLeft}>
                   {personLine(leaveBed.admissionId)}
                   <div className={styles.dischargePatientTitle}>
-                    <span>
-                      {leaveStateWords(leaveBed, now) === "On leave" ? "Bed on leave" : leaveStateWords(leaveBed, now)}
-                    </span>
+                    <span>{leaveCardWords(leaveBed)}</span>
                     <span className={styles.metaMuted}>
                       {leaveBed.absentWithoutLeave
                         ? `Absent since ${formatInstantWithDay(leaveBed.absentWithoutLeave.since, now)}`

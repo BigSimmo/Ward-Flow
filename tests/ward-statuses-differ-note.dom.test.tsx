@@ -21,6 +21,8 @@ describe("the Statuses differ note", () => {
     );
     const button = screen.getByRole("button", { name: /^Statuses differ/ });
     expect(button).toHaveAttribute("aria-expanded", "false");
+    // REG-83: a legal warning still prints, though globals.css hides every unmarked button on paper.
+    expect(button).toHaveAttribute("data-print-show");
 
     fireEvent.click(button);
     const note = document.querySelector('[role="note"]');

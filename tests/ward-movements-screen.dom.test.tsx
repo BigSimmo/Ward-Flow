@@ -424,18 +424,21 @@ describe("the Movements screen", () => {
     let opened = 0;
     for (const stage of openStages) {
       const label = stageGroupLabel(stage.id);
-      const counts = within(within(pipeline).getByRole("group", { name: `${label}, by waiting time` })).getAllByRole(
-        "button",
-      );
+      const group = within(pipeline).getByRole("group", { name: `${label}, by waiting time` });
+      const counts = [...group.children] as HTMLElement[];
       expect(counts).toHaveLength(WAIT_BANDS.length);
       const { cells, untimed } = stageWaitCells(stage.movements, NOW);
       expect(cells.flat().length + untimed.length).toBe(stage.movements.length);
       counts.forEach((count, band) => {
-        expect(count).toHaveAccessibleName(`${label}, ${WAIT_BANDS[band]!.toLowerCase()}: ${cells[band]!.length}`);
+        const words = `${label}, ${WAIT_BANDS[band]!.toLowerCase()}: ${cells[band]!.length}`;
+        // Nobody to list: a plain figure with the same words, never a button that does nothing.
         if (cells[band]!.length === 0) {
-          expect(count).toBeDisabled();
+          expect(count.tagName).toBe("SPAN");
+          expect(count).toHaveTextContent(words);
           return;
         }
+        expect(count.tagName).toBe("BUTTON");
+        expect(count).toHaveAccessibleName(words);
         fireEvent.click(count);
         const sheet = screen.getByTestId("movement-people-sheet");
         expect(within(sheet).getAllByRole("button", { name: /^Open /u })).toHaveLength(cells[band]!.length);

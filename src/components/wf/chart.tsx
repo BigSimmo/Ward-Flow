@@ -23,28 +23,6 @@ function fillVar(fill: WfFill = "data-1"): string {
 
 const pct = (value: number, max: number) => (max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0);
 
-/**
- * Zero plus at most four ticks on a round step. The last tick reaches or passes `max`, so an
- * auto-scaled axis never ends below the largest value (which would draw it at full width, level
- * with a smaller one). A fixed scale passes `cap` to drop ticks beyond it.
- */
-function niceTicks(max: number, count = 4, cap?: number, whole = false): number[] {
-  if (max <= 0) return [0];
-  // Visual review (13 Dec 2026): a count axis never ticks at 0.5 or 1.5, so whole data steps by 1 or more.
-  const rough = whole ? Math.max(1, max / count) : max / count;
-  const mag = 10 ** Math.floor(Math.log10(rough));
-  // A count axis steps by 1, 2, 5 or 10 only, so it never reads 2.5 or 7.5.
-  const step = (whole ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map((m) => m * mag).find((s) => s >= rough) ?? rough;
-  const ticks: number[] = [];
-  for (let index = 0; index <= count; index += 1) {
-    const tick = Number((index * step).toFixed(6));
-    if (cap != null && tick > cap + 1e-9) break;
-    ticks.push(tick);
-    if (tick >= max - 1e-9) break;
-  }
-  return ticks;
-}
-
 export type BarListRow = {
   id: string;
   label: ReactNode;
@@ -258,8 +236,6 @@ export type ColumnChartProps = {
   max?: number;
   /** One dashed target or mean line. */
   target?: { value: number; label: string };
-  /** Faint horizontal gridlines (at most four). */
-  gridlines?: boolean;
   /** Plot height in px, excluding labels. */
   height?: number;
   /** Accessible name. */
@@ -268,34 +244,13 @@ export type ColumnChartProps = {
 };
 
 /** Vertical columns with direct value labels, category labels under, an optional dashed target. */
-export function ColumnChart({
-  columns,
-  max: maxProp,
-  target,
-  gridlines = false,
-  height = 120,
-  label,
-  className,
-}: ColumnChartProps) {
+export function ColumnChart({ columns, max: maxProp, target, height = 120, label, className }: ColumnChartProps) {
   const dataMax = Math.max(1, ...columns.map((c) => c.value), target?.value ?? 0);
-  const ticks = gridlines
-    ? niceTicks(
-        maxProp ?? dataMax,
-        4,
-        maxProp,
-        columns.every((c) => Number.isInteger(c.value)),
-      )
-    : [];
-  const max = maxProp ?? (gridlines ? ticks[ticks.length - 1]! : dataMax * 1.12);
+  const max = maxProp ?? dataMax * 1.12;
   return (
     <figure className={cx(styles.chart, styles.chartFlush, className)}>
       <div aria-hidden="true">
         <div className={styles.columns} style={{ height }}>
-          {ticks
-            .filter((t) => t > 0)
-            .map((t) => (
-              <span key={t} className={styles.hGrid} style={{ bottom: `${pct(t, max)}%` }} />
-            ))}
           {target ? (
             <span className={styles.target} style={{ bottom: `${pct(target.value, max)}%` }}>
               <span className={styles.targetLabel}>{target.label}</span>

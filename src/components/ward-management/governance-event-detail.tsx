@@ -136,17 +136,14 @@ export function EventTable({
               >
                 <span className={thirdEdition.eventTime}>{when(event.at, now)}</span>
                 <span className={thirdEdition.stack}>
-                  <strong className={local.wrap}>
-                    {actionLabels[event.action]}
-                    {hideReview && state === "follow-up-required" ? (
-                      <>
-                        {" "}
-                        <Badge tone="warning" size="sm">
-                          Follow-up required
-                        </Badge>
-                      </>
-                    ) : null}
-                  </strong>
+                  <strong className={local.wrap}>{actionLabels[event.action]}</strong>
+                  {/* B-29: a mark and plain words, as outcomes read; only repeat emergency access keeps a tag. */}
+                  {hideReview && state === "follow-up-required" ? (
+                    <span className={thirdEdition.statusText}>
+                      <StatusGlyph tone="warning" size={9} />
+                      {reviewLabels[state]}
+                    </span>
+                  ) : null}
                   <span className={cx(thirdEdition.quietText, local.wrap)}>
                     {glass
                       ? reasonLabel(glass.reason)

@@ -402,7 +402,7 @@
 
 .cStay {
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
   gap: var(--wf-s-2);
 }
@@ -412,6 +412,9 @@
   font: 600 var(--wf-fs-13) / 1 var(--wf-mono);
   font-variant-numeric: tabular-nums;
   text-align: right;
+  /* Three-digit stays ("Day 211") keep one line; the floor keeps short stays in step with them. */
+  min-width: 3.75rem;
+  white-space: nowrap;
 }
 
 /* A neutral bar: four months fills it, so a long stay reads long at a glance. */

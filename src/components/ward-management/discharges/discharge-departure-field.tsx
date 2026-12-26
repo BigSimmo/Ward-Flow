@@ -10,7 +10,7 @@ import { departureNeedsPaperAuthority, type DepartureEntry } from "@/components/
 import { PAPER_FIRST_ELSEWHERE } from "@/components/ward-management/ward/ward-already-left-choice";
 import { asksReceivingWard, useDepartureChoice } from "@/components/ward-management/ward/ward-departure-choice";
 import { useState } from "react";
-import { Button, Field, Menu, Segmented, Select } from "@/components/wf";
+import { Button, Checkbox, Field, Menu, Segmented, Select } from "@/components/wf";
 import { LEAVING_DESTINATIONS, type LeavingDestination } from "@/components/ward-management/ward-admissions";
 import type { BedRelease } from "@/components/ward-management/ward-model-bed-release";
 import {
@@ -38,6 +38,9 @@ export function useDischargeDepartureField(
   setDeparture: (choice: { releaseId: string; destination: LeavingDestination }) => void,
 ) {
   const [answer, setAnswer] = useState<{ releaseId: string; waiting: boolean } | null>(null);
+  // FE-50: "Bed ready now" (Q5, D-330), as in the ward's own box: unticked for each person and each opening.
+  const [readyFor, setReadyFor] = useState<string | null>(null);
+  if (readyFor !== null && readyFor !== release?.id) setReadyFor(null);
   const { admissions, patients, movements, plannedAdmissions } = useWardFlowSelect(
     "admissions",
     "patients",
@@ -57,6 +60,7 @@ export function useDischargeDepartureField(
       field: null,
       unanswered: false,
       awaitingTransport: false,
+      bedReadyNow: false,
       asksFor: () => false,
       late: {} as DepartureEntry,
       needsPaperFor: () => false,
@@ -66,6 +70,7 @@ export function useDischargeDepartureField(
   // F-45: nothing is asked about transport until a destination is chosen.
   const asks = pending && destination !== "" && leftWardAllowedFor(destination);
   const waiting = asks && answer?.releaseId === release.id ? answer.waiting : undefined;
+  const bedReadyNow = waiting !== true && readyFor === release.id;
   const field = (
     <>
       <Field label="Going to" className={pageStyles.departDest}>
@@ -99,6 +104,23 @@ export function useDischargeDepartureField(
       ) : null}
       {leaving.field ? <div className={pageStyles.departDest}>{leaving.field}</div> : null}
       <div className={pageStyles.departDest}>{late.field}</div>
+      <div className={pageStyles.departDest} data-testid="ward-discharge-departure-bed">
+        {waiting === true ? null : (
+          <Checkbox
+            label="Bed ready now"
+            aria-describedby="ward-discharge-departure-bed-line"
+            checked={bedReadyNow}
+            onChange={(event) => setReadyFor(event.target.checked ? release.id : null)}
+          />
+        )}
+        <p id="ward-discharge-departure-bed-line" className={pageStyles.departBedLine}>
+          {waiting === true
+            ? "The bed is ready now."
+            : bedReadyNow
+              ? "The bed is ready."
+              : "The bed goes to Being made ready."}
+        </p>
+      </div>
     </>
   );
   return {
@@ -108,6 +130,7 @@ export function useDischargeDepartureField(
     needsPaperFor,
     unanswered: destination === "" || (asks && waiting === undefined),
     awaitingTransport: waiting === true,
+    bedReadyNow,
     /** Audit three #32: whether choosing `next` would still leave the transport question to answer. */
     asksFor: (next: LeavingDestination) => (pending && leftWardAllowedFor(next)) || asksReceivingWard(next),
   };

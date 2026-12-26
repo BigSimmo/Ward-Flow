@@ -952,7 +952,7 @@ function BelowMap({
         <FlushRow layout="halves" id="map-below" data-testid="ward-statistics-map-below">
           <StatCard title="Expected discharges" aside="Next 7 days">
             <CardBody>
-              <ColumnChart columns={columns} gridlines label="Expected discharges across the network, next 7 days" />
+              <ColumnChart columns={columns} label="Expected discharges across the network, next 7 days" />
             </CardBody>
           </StatCard>
           <StatCard title="Discharges held up" aside={`${statisticsCountText(blocked.total)} not yet discharged`}>
@@ -992,7 +992,7 @@ function BelowMap({
       <FlushRow layout="halves" id="map-below" data-testid="ward-statistics-map-below">
         <StatCard title="Expected discharges" aside="Next 7 days">
           <CardBody>
-            <ColumnChart columns={columns} gridlines label="Expected discharges across the network, next 7 days" />
+            <ColumnChart columns={columns} label="Expected discharges across the network, next 7 days" />
           </CardBody>
         </StatCard>
         <StatCard title="Discharges held up" aside={`${blocked.totalCount} not yet discharged`}>

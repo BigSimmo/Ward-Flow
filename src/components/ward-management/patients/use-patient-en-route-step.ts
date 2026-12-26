@@ -21,11 +21,16 @@ export function usePatientEnRouteStep(role: WardChromeRole, runStep: ReturnType<
   const canOpenHref = useCanOpenHref();
   const access = useEffectiveWardAccess();
   const now = useWardFlowClock();
-  return (movement: Movement | undefined, who: string): (() => void) | undefined => {
-    if (!movement?.transport || movement.transport.cancelledAt !== undefined) return undefined;
+  /** This desk records the crew's steps for this person, whether or not one is due now. */
+  const takesCrewSteps = (movement: Movement | undefined): boolean =>
+    movement?.transport !== undefined &&
+    movement.transport.cancelledAt === undefined &&
+    permitFor({ type: "TRANSPORT_EN_ROUTE", role, movementId: movement.id }).kind === "allow" &&
+    crewLimitFor(access) === undefined &&
+    canOpenHref("/bedchart/transport/officer");
+  const enRouteStepFor = (movement: Movement | undefined, who: string): (() => void) | undefined => {
+    if (movement === undefined || !takesCrewSteps(movement)) return undefined;
     const movementId = movement.id;
-    if (permitFor({ type: "TRANSPORT_EN_ROUTE", role, movementId }).kind !== "allow") return undefined;
-    if (crewLimitFor(access) !== undefined || !canOpenHref("/bedchart/transport/officer")) return undefined;
     if (enRouteBlockedReason(movement) !== undefined) return undefined;
     return () => {
       runStep(
@@ -39,4 +44,5 @@ export function usePatientEnRouteStep(role: WardChromeRole, runStep: ReturnType<
       focusAfterAction(() => statusCardFocusTargets(null));
     };
   };
+  return { takesCrewSteps, enRouteStepFor };
 }

@@ -17,6 +17,7 @@ import {
   durMinutes,
   tableClasses,
   useIsPhone,
+  Units,
 } from "@/components/wf";
 import { useStatisticsCounts } from "@/components/ward-management/shell/ward-access";
 import { SMALL_NUMBER_NOT_SHOWN } from "@/components/ward-management/ward-access-scope";
@@ -1115,7 +1116,9 @@ function OperationalOutOfAreaTable({
                 {entry.admission.homeRegion ?? "Not recorded"}
               </td>
               <td>{TRAVEL_BAND_LABELS[entry.band]}</td>
-              <td className={styles.num}>{durMinutes(Math.max(0, entry.sinceArrival))}</td>
+              <td className={styles.num}>
+                <Units>{durMinutes(Math.max(0, entry.sinceArrival))}</Units>
+              </td>
             </tr>
           ))}
         </tbody>

@@ -75,7 +75,8 @@ export function EdPhonePanes({ ctx }: { ctx: EdScreenContext }) {
  * only, where they apply. Wider screens end the row with Enlarge (the handover view).
  */
 export function EdBoardTabs({ ctx }: { ctx: EdScreenContext }) {
-  const { phonePane, setPhonePane, patients, boardFilter, isPhone, fullscreenBoard, setFullscreenBoard } = ctx;
+  const { phonePane, setPhonePane, patients, acceptedNotPulled, boardFilter, isPhone, fullscreenBoard } = ctx;
+  const { setFullscreenBoard } = ctx;
   // Batch 1 item 14 (26 Nov 2026): Lists joined My list, so a stale "lists" pane reads as My list.
   const pane = phonePane === "lists" ? "needs" : phonePane;
   return (
@@ -125,7 +126,7 @@ export function EdBoardTabs({ ctx }: { ctx: EdScreenContext }) {
         value={pane}
         onChange={setPhonePane}
         items={[
-          { id: "board" as const, label: "Board", count: patients.length },
+          { id: "board" as const, label: "Board", count: patients.length + acceptedNotPulled.length },
           { id: "needs" as const, label: "My list", count: edMyListCount(ctx) },
         ]}
       />

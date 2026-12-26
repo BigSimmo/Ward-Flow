@@ -127,6 +127,10 @@ describe("Summary's executive aggregate view", () => {
     data.networkDetails.blocked.byReason.forEach((entry, index) => {
       entry.count = index < 7 ? held : { kind: "exact", value: 0 };
     });
+    data.networkDetails.declines.total = held;
+    data.networkDetails.declines.byReason.forEach((entry, index) => {
+      entry.count = index === 0 ? held : { kind: "exact", value: 0 };
+    });
     for (const band of data.networkDetails.arrivalBands) band.count = held;
     const first = summary(data);
     expect(screen.getByTestId("ward-statistics-referrals-for-bed")).toHaveTextContent(
@@ -136,6 +140,12 @@ describe("Summary's executive aggregate view", () => {
     expect(screen.getByTestId("ward-statistics-blocked-discharges-by-reason-held")).toHaveTextContent(
       `7 of the ${total} reasons have a count, held back to protect small numbers. The other ${total - 7} have none.`,
     );
+    const declines = screen.getByTestId("ward-statistics-declines-by-reason");
+    const reasons = data.networkDetails.declines.byReason.length;
+    expect(within(declines).getByTestId("ward-statistics-declines-by-reason-held")).toHaveTextContent(
+      `1 of the ${reasons} reasons has a count, held back to protect small numbers. The other ${reasons - 1} have none.`,
+    );
+    expect(declines).not.toHaveTextContent("not shown");
     const pull = screen.getByTestId("ward-statistics-pull-to-arrival");
     expect(pull).toHaveTextContent("Counts in each time band are held back to protect small numbers.");
     expect(pull.querySelector("figure")).toBeNull();

@@ -309,9 +309,8 @@
 .siteName {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding-block: var(--wf-s-1);
+  overflow-wrap: break-word;
   text-align: left;
   font-weight: 600;
   color: var(--wf-ink-1);

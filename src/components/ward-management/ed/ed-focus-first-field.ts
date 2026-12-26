@@ -10,3 +10,14 @@ export function focusFirstField(form: HTMLElement | null) {
     )
     ?.focus();
 }
+
+/**
+ * NEW-10: the Form 1A box opens part way down a long sheet, so it is brought into view. A phone
+ * focuses the box itself, not a field, so the keyboard does not rise over it.
+ */
+export function showOpenedForm(form: HTMLElement | null) {
+  if (!form) return;
+  form.scrollIntoView?.({ block: "center" });
+  if (isPhoneWidth()) form.focus({ preventScroll: true });
+  else focusFirstField(form);
+}

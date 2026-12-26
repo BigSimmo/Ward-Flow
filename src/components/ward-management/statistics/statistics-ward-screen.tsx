@@ -19,6 +19,7 @@ import {
   ShowMoreRow,
   tableClasses,
   useIsPhone,
+  Units,
 } from "@/components/wf";
 import { useCanOpenHref, useStatisticsCounts } from "@/components/ward-management/shell/ward-access";
 import {
@@ -585,7 +586,10 @@ function WardDetailView({ model, slots }: { model: WardDetailModel; slots: WardS
                         Oldest pulled bed
                       </span>
                       <span>
-                        <b>{durMinutes(model.oldestPulled)}</b> not arrived
+                        <b>
+                          <Units>{durMinutes(model.oldestPulled)}</Units>
+                        </b>{" "}
+                        not arrived
                       </span>
                     </p>
                   )}

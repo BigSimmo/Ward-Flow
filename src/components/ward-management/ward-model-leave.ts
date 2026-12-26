@@ -238,8 +238,10 @@ export const NOT_BACK_FROM_LEAVE = "Not back from leave";
 export function leaveStateWords(
   leave: Pick<LeaveBed, "expectedReturn" | "absentWithoutLeave">,
   now: Instant,
+  /** D-493: a voluntary patient's absence reads "Not back from leave", as on the patient page. */
+  voluntary = false,
 ): "Absent without leave" | typeof NOT_BACK_FROM_LEAVE | "On leave" {
-  if (leave.absentWithoutLeave) return "Absent without leave";
+  if (leave.absentWithoutLeave) return voluntary ? NOT_BACK_FROM_LEAVE : "Absent without leave";
   return leaveReturnPassed(leave, now) ? NOT_BACK_FROM_LEAVE : "On leave";
 }
 

@@ -173,6 +173,7 @@ function DeclineButton({ onDecline }: { onDecline: (line: string) => void }) {
       ))}
       <div className={t.dRow}>
         <Button
+          variant="pri"
           disabledReason={reason ? undefined : "Choose a reason first"}
           onClick={() => {
             if (!reason) return;
@@ -606,11 +607,6 @@ export function ReferralPage({ index, go, back }: { index: number; go: (index: n
                     <span className={t.ckT}>{title}</span>
                     <span className={t.sub}>{detail}</span>
                   </span>
-                  {title === "Interpreter" ? (
-                    <Button size="sm" onClick={() => say("Book an interpreter opens the interpreter booking")}>
-                      Book
-                    </Button>
-                  ) : null}
                 </li>
               ))}
             </ul>

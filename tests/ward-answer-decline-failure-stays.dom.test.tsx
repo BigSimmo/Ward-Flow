@@ -41,7 +41,12 @@ describe("Ward answer decline failure (A-2)", () => {
         </WithDispatch>
       </WardFlowProvider>,
     );
-    fireEvent.click(screen.getByTestId("ward-decline-toggle-WF-002"));
+    // DA-076: Accept takes Decline's quiet style while the reasons are open.
+    const decline = screen.getByTestId("ward-decline-toggle-WF-002");
+    const accept = screen.getByTestId("ward-accept-WF-002");
+    expect(accept.className).not.toBe(decline.className);
+    fireEvent.click(decline);
+    expect(accept.className).toBe(decline.className);
     const form = screen.getByTestId("ward-decline-form-WF-002");
     fireEvent.click(within(form).getByRole("radio", { name: "Capability mismatch" }));
     vi.useFakeTimers();

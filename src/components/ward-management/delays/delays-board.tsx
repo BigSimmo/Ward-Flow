@@ -1373,11 +1373,11 @@ export function DelaysBoard({
                         : ""
                     }.`}
                   </span>
+                  <span className={polish.tipLead} data-testid="delays-order-note">
+                    {`${waitingOrderLine(true)}.`}
+                  </span>
                   <WaitingKeys />
                 </InfoTip>
-                <span className={`${styles.meta} ${polish.orderNote}`} data-testid="delays-order-note">
-                  {waitingOrderLine(true)}
-                </span>
                 <span className={styles.sp} />
                 {/* Today's follow-up (Escalated, Done today, Longest quiet) opens beside the list from
                     the Filter menu's first item (U27). The phone and the tablet keep their own card. */}

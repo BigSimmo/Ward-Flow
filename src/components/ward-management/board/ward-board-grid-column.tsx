@@ -371,8 +371,14 @@ export function WardBoardGridColumn({
                         className={`${styles.days} ${styles.stayLine}`}
                         data-testid={`ward-board-bed-${index + 1}-days`}
                       >
-                        {tile.days}
-                        <span className={styles.daysUnit}> day{tile.days === 1 ? "" : "s"}</span>
+                        {tileOccupant?.dayNumber === 1 ? (
+                          "Today"
+                        ) : (
+                          <>
+                            {tile.days}
+                            <span className={styles.daysUnit}> day{tile.days === 1 ? "" : "s"}</span>
+                          </>
+                        )}
                       </span>{" "}
                       {tileOccupant !== undefined && (
                         <span className={styles.bedWho}>

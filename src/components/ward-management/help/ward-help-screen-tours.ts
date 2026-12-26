@@ -1066,7 +1066,7 @@ const AROUND: readonly Around[] = [
         title: "Notices",
         body: "For information only, such as an arrival running late.",
       }),
-      step(id("ward-alerts-order-note"), {
+      step(named("About this order", "button"), {
         device: "desk",
         title: "The order",
         body: "How the list is ordered: act now first, then waiting, oldest first in each.",

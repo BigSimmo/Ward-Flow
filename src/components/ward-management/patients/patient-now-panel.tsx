@@ -18,7 +18,8 @@ import { PatientRecordOverview } from "./patient-record-overview";
 import { callRows, type CallTarget } from "./patient-call-list";
 import { PatientNowLayout, PatientSheetRow, PatientSheetRows } from "./patient-now-layouts";
 import { type Patient } from "@/components/ward-management/ward-patients";
-import { absenceVoluntary, type PatientStatusContext } from "./patient-status-card";
+import { absenceVoluntary } from "../ward-stay-legal";
+import type { PatientStatusContext } from "./patient-status-card";
 import type { RecordLeave, WardChangeForm } from "./patient-ward-change-card";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import {
@@ -438,6 +439,7 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
             <PatientRecordOverview
               patient={livePatient}
               record={record}
+              documentCount={tabs.find((tab) => tab.key === "documents")?.count ?? 0}
               finishedStays={finishedStaysNotListed(resolved)}
               onOpen={openTab}
             />

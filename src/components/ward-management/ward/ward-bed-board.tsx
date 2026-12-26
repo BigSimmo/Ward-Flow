@@ -22,7 +22,7 @@ import {
   nameParts,
 } from "./ward-bed-board-logic";
 import { BED_BOARD_CHIP_WAIT_WARNING_MINUTES } from "../ward-operational-defaults";
-import { bedGlyphTone, NOT_BACK_FROM_LEAVE, stayWord, type BedItem } from "./ward-bed-tone";
+import { bedGlyphTone, leaveStateWord, stayWord, type BedItem } from "./ward-bed-tone";
 import { isLeavingToday } from "@/components/ward-management/ward-releases-expected-to-free";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { morningDischargeCounts, notDueTodayWords } from "./ward-morning-discharges";
@@ -213,9 +213,10 @@ function cellSub(bed: BedItem): string {
   if (bed.status === "occupied" && bed.inUse) return bed.inUse.title;
   const days = stayWord(bed);
   // Live ward desk review (20 Dec 2026): past the typed return time, as Tools > Due back says.
-  if (bed.status === "leave" && bed.leaveBack?.returnPassed && !bed.leaveBack.absentWithoutLeave)
-    return NOT_BACK_FROM_LEAVE;
-  if (bed.status === "leave") return days ? `On leave · ${days}` : "On leave";
+  if (bed.status === "leave") {
+    const word = leaveStateWord(bed);
+    return word === "On leave" && days ? `${word} · ${days}` : word;
+  }
   return days ?? "In bed";
 }
 

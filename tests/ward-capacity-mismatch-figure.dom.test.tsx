@@ -33,6 +33,21 @@ describe("Mismatch drawer figure", () => {
     expect(dots).toHaveLength(13);
   });
 
+  it("is never green when nothing is spare, now or tomorrow (REG-86)", () => {
+    const { container } = render(
+      <MismatchFigure
+        gap={0}
+        waiting={2}
+        bedsThatFit={2}
+        freeingToday={0}
+        tomorrow={{ low: -1, likely: 0, high: 1 }}
+      />,
+    );
+    expect(screen.getByTestId("capacity-mismatch-figure")).toHaveTextContent("exactly enough");
+    expect(container.querySelector('[data-tone="success"], [class*="okInk"]')).toBeNull();
+    expect(container.querySelector('[data-tone="neutral"]')).not.toBeNull();
+  });
+
   it("shows spare beds as their own dots and never a freeing dot when the type has enough", () => {
     const { container } = render(
       <MismatchFigure gap={1} waiting={0} bedsThatFit={1} freeingToday={2} tomorrow={undefined} />,

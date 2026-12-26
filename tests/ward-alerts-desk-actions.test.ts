@@ -8,6 +8,7 @@ import { INBOX_CATEGORIES } from "@/components/ward-management/ward-flow-reducer
 import type { Movement } from "@/components/ward-management/ward-model";
 import type { Notice } from "@/components/ward-management/ward-model-notices";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
+import { canDispatch } from "@/components/ward-management/ward-role-permissions";
 
 const subject = { displayName: "Synthetic, Person", umrn: "UM1", from: "ED", patientHref: "/bedchart/patients/P1" };
 const movement = { id: "WF-004", acceptedUnitId: "ward-a" } as unknown as Movement;
@@ -40,6 +41,24 @@ describe("deskActionFor", () => {
     expect(label(expired, ward("ward-a"))).toBe("Release pulled bed");
     expect(label(pull, ward("ward-a"))).toBe("Pull the bed");
     expect(label(expired, ward("ward-b"))).toBe("Patient page");
+  });
+});
+
+describe("Find a bed on a declined request", () => {
+  const declined = item(
+    Object.values(INBOX_CATEGORIES).find((category) => alertKindOf(`${category.idPrefix}WF-004`) === "declines")!
+      .idPrefix,
+  );
+
+  it("is offered only to a desk that may ask more wards; the rest get the Patient page", () => {
+    const roles = ["coordinator", "bed_manager", "ed", "community", "executive"] as const;
+    for (const role of roles) {
+      const offered = label(declined, { role, scope: { kind: "statewide" } });
+      expect(offered, role).toBe(canDispatch(role, "ASK_MORE_WARDS") ? "Find a bed" : "Patient page");
+    }
+    expect(label(declined, { role: "coordinator", scope: { kind: "statewide" } })).toBe("Find a bed");
+    expect(label(declined, { role: "bed_manager", scope: { kind: "statewide" } })).toBe("Patient page");
+    expect(label(declined, ward("ward-a"))).toBe("Patient page");
   });
 });
 

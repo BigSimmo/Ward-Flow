@@ -307,6 +307,10 @@
 .offersTable.offersTable .answerTime.answerTime * {
   white-space: nowrap;
 }
+/* DA-063: words, not a time, so they wrap inside the column instead of printing over From. */
+.offersTable.offersTable .offerWait.offerWait .offerUnrecorded {
+  white-space: normal;
+}
 .offerChased {
   padding: 2px var(--wf-s-2);
   border-radius: 999px;
@@ -511,10 +515,29 @@
 .offersTable .offerFrom {
   white-space: nowrap;
 }
-/* Below a desktop-wide list the tier and hospital step out (the open movement names both), and the
-   buttons keep one line: the row itself opens the movement, so its chevron goes too. */
+/* DA-063: with no answer time to show, its column goes to the ward's name; with one, a list too
+   narrow for all three puts the name on its own line above its answer and time. */
+@container ward-offers (max-width: 72rem) {
+  .answer:not(:has(.answerTime)) {
+    grid-template-columns: minmax(0, 1fr) 60px;
+  }
+}
+@media (min-width: 46.5rem) {
+  @container ward-offers (max-width: 72rem) {
+    .answer:has(.answerTime) {
+      grid-template-columns: 60px minmax(0, 1fr);
+    }
+    .answer:has(.answerTime) .answerWard {
+      grid-column: 1 / -1;
+    }
+    .answer .answerTime {
+      justify-self: start;
+    }
+  }
+}
+/* Below a desktop-wide list the hospital steps out (the open movement names it), and the buttons
+   keep one line: the row itself opens the movement, so its chevron goes too. */
 @container ward-offers (max-width: 56rem) {
-  .offersTable .offerTier,
   .offersTable .offerFrom {
     display: none;
   }
@@ -524,14 +547,21 @@
     .offersTable .offerChevron {
       display: none;
     }
-    .offersTable tr > :nth-child(2):not([colspan]) {
-      padding-inline-start: 14px;
-    }
+    /* The To decide table's own tablet widths, so tier, patient and wait line up down the page. */
     .offersTable col:nth-child(2) {
-      width: 21%;
+      width: 27%;
     }
     .offersTable col:nth-child(3) {
-      width: 108px;
+      width: 124px;
+    }
+    /* Name, then answer and time; a time with no room beside the answer takes the next line. */
+    .answer.answer {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .answer .answerWard,
+    .answer .answerNote {
+      flex: 0 0 100%;
     }
     .colActions {
       width: 196px;
@@ -548,5 +578,11 @@
       flex-basis: 100%;
       justify-content: flex-end;
     }
+  }
+}
+
+@media print {
+  .offersTable .offerChevron {
+    display: none;
   }
 }

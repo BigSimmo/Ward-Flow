@@ -17,6 +17,7 @@ import { StatisticsCompareScreen } from "@/components/ward-management/statistics
 import { StatisticsEdScreen } from "@/components/ward-management/statistics/statistics-ed-screen";
 import { StatisticsEdsIndexScreen } from "@/components/ward-management/statistics/statistics-eds-index";
 import { StatisticsOverviewScreen } from "@/components/ward-management/statistics/statistics-overview-screen";
+import { setStatisticsSamples } from "@/components/ward-management/statistics/statistics-samples";
 import { StatisticsScreen } from "@/components/ward-management/statistics/statistics-screen";
 import { StatisticsServicesIndexScreen } from "@/components/ward-management/statistics/statistics-services-index";
 import { StatisticsWardScreen } from "@/components/ward-management/statistics/statistics-ward-screen";
@@ -61,6 +62,24 @@ function renderInProvider(node: ReactNode) {
 }
 
 describe("Statistics hub on a phone", () => {
+  it("keeps This session and the example trend above the footer, which closes the page (DA-117)", async () => {
+    asPhone();
+    setStatisticsSamples(true);
+    try {
+      renderInProvider(<StatisticsScreen />);
+      const footer = screen.getByTestId("ward-statistics-footer");
+      const cards = [
+        screen.getByTestId("ward-statistics-session-trends"),
+        ...(await screen.findAllByTestId("statistics-sample-figures")),
+      ];
+      expect(cards).toHaveLength(2);
+      for (const card of cards)
+        expect(card.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    } finally {
+      setStatisticsSamples(false);
+    }
+  });
+
   it("links each ED in the waits sheet to its statistics page (stats-4)", () => {
     asPhone();
     renderInProvider(<StatisticsScreen />);
@@ -95,6 +114,19 @@ describe("Statistics hub on a phone", () => {
       expect(dialog).toHaveTextContent(`No ward is at or over ${BED_ALERT_THRESHOLD_PERCENT}%.`);
     for (const percent of percents) expect(percent).toBeGreaterThanOrEqual(BED_ALERT_THRESHOLD_PERCENT);
     expect(percents).toEqual([...percents].sort((a, b) => b - a));
+  });
+
+  it("gives each ward row a bar as long as its share in use (C-50)", () => {
+    asPhone();
+    renderInProvider(<StatisticsScreen />);
+    fireEvent.click(screen.getByRole("radio", { name: /ward/iu }));
+    const rows = screen.getAllByRole("listitem").filter((row) => /\d+% in use/u.test(row.textContent ?? ""));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      const percent = Number(/(\d+)% in use/u.exec(row.textContent ?? "")![1]);
+      const bar = row.querySelector<HTMLElement>('[class*="fullBar"] > span');
+      expect(bar?.style.width).toBe(`${Math.min(100, percent)}%`);
+    }
   });
 
   it.each([

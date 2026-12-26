@@ -6,7 +6,17 @@ import type { BedMeetingSheet } from "@/components/ward-management/capacity/bed-
 import { heldUpBeside } from "@/components/ward-management/ward-releases-expected-to-free";
 import { splitDuration } from "@/components/ward-management/ward-clock";
 import { LONG_WAIT_TEXT } from "@/components/ward-management/ward-operational-defaults";
-import { Hero, HeroAct, HeroFigures, HeroQuickChips, HeroTop, SrOnly, cx, type HeroChipItem } from "@/components/wf";
+import {
+  Hero,
+  HeroAct,
+  HeroFigures,
+  HeroQuickChips,
+  HeroTop,
+  SrOnly,
+  cx,
+  type HeroChipItem,
+  Units,
+} from "@/components/wf";
 import { LocalSettingsNote } from "@/components/ward-management/shell/local-settings-note-on-change";
 import pageTop from "../page-top-title.module.css";
 import styles from "./bed-meeting-tv-top.module.css";
@@ -170,7 +180,7 @@ export function MeetingTvTop({
                   <span className={styles.actRight} data-testid="bed-meeting-tv-longest">
                     {longest ? (
                       <>
-                        longest {splitDuration(longest.waitMinutes ?? 0)}
+                        longest <Units>{splitDuration(longest.waitMinutes ?? 0)}</Units>
                         {longestPlace ? <span className={styles.wideOnly}> · {longestPlace}</span> : null}
                       </>
                     ) : ed.longestWaits.length > 0 ? (

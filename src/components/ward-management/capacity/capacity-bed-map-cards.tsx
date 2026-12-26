@@ -512,6 +512,7 @@ export function wardNotes(
     prep: ward.pendingPreparation,
     closed: ward.closed,
     onLeave: ward.onLeave,
+    absent: ward.absent,
     staffRequested,
     extra: [
       ...(sameShifts >= UNCHANGED_SHIFTS_LISTED

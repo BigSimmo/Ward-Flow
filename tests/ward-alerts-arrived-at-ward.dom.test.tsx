@@ -67,6 +67,7 @@ function Harness({ movementId, steps }: { movementId: string; steps: WardFlowEve
   return (
     <>
       <span data-testid="stage">{movement.stage}</span>
+      <span data-testid="happened-at">{movement.closure?.at}</span>
       <AlertArrivedAtWard movement={movement} displayName="Synthetic patient" />
     </>
   );
@@ -109,6 +110,34 @@ describe("Arrived at ward on a pulled-bed alert (P069)", () => {
     expect(toast).toHaveTextContent(/ · Undo until \d{2}:\d{2}/u);
     expect(toast).not.toHaveTextContent("min left");
     expect(screen.getByRole("button", { name: /Undo/ })).toBeInTheDocument();
+  });
+
+  it("offers the optional It happened at box, and will not record a time it cannot read (S5)", async () => {
+    renderFor(false);
+    fireEvent.click(screen.getByRole("button", { name: "Check in" }));
+    const box = screen.getByRole("textbox", { name: /It happened at/u });
+    fireEvent.change(box, { target: { value: "soon" } });
+    const record = screen.getByRole("button", { name: /Record check-in/u });
+    expect(record).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(record);
+    expect(screen.getByTestId("stage")).toHaveTextContent("pulled");
+  });
+
+  it("records a late check-in at the typed time, not at now (S5)", async () => {
+    renderFor(false);
+    fireEvent.click(screen.getByRole("button", { name: "Check in" }));
+    // The bed was pulled 2 minutes after the anchor; the clock reads 10 minutes after it.
+    const at = NOW + 5;
+    const minutes = ((at % 1440) + 1440) % 1440;
+    const text = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+    const box = screen.getByRole("textbox", { name: /It happened at/u });
+    fireEvent.change(box, { target: { value: text } });
+    fireEvent.blur(box);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Record check-in" }));
+    });
+    expect(screen.getByTestId("stage")).not.toHaveTextContent("pulled");
+    expect(screen.getByTestId("happened-at")).toHaveTextContent(String(at));
   });
 
   it("Not yet records nothing", () => {
