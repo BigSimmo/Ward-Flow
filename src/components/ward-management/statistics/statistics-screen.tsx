@@ -770,7 +770,8 @@ function StatisticsSummaryView({
           </span>
           {" · "}
           <span data-testid="ward-statistics-arrival-incoherent">{small(arrivals.incoherentCount)}</span> excluded ·{" "}
-          <span data-testid="ward-statistics-preparing-count">{preparingCount}</span> pending
+          <span data-testid="ward-statistics-preparing-count">{preparingCount}</span>{" "}
+          {preparingCount === 1 ? "bed" : "beds"} being made ready
         </>
       }
     >
