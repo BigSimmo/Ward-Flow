@@ -223,7 +223,6 @@ interface UnifiedCaseloadPatient {
   stage: string;
   transportNeeded: boolean;
   transportStatus: string;
-  nurseEscort: boolean;
   presence: "live" | "community" | "scheduled" | "past";
   presenceLabel: string;
   presenceDetail: string;
@@ -592,7 +591,6 @@ export function PatientSearchPage({
           stage: stageCopy[m.stage].label,
           transportNeeded: Boolean(m.transport),
           transportStatus: operational.transportStatus,
-          nurseEscort: Boolean(m.transport?.escortRequired),
           presence: "live",
           presenceLabel: "On this board",
           presenceDetail: `${operational.setting === "transit" ? "Collected from" : "Origin"} ${originText} · ${operational.holdStatus}`,
@@ -645,7 +643,6 @@ export function PatientSearchPage({
           stage: "Referred",
           transportNeeded: !isComm,
           transportStatus: isComm ? "Not required" : "Pending allocation",
-          nurseEscort: false,
           presence: isComm ? "community" : "live",
           presenceLabel: isComm ? "Not in Hospital" : "On this board",
           presenceDetail: isComm

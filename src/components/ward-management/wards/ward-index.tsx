@@ -52,7 +52,7 @@ import {
 } from "@/components/ward-management/ward-bed-designation";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
 import type { Instant } from "@/components/ward-management/ward-clock";
-import { wardServiceOrder } from "@/components/ward-management/ward-derivations";
+import { isOpen, wardServiceOrder } from "@/components/ward-management/ward-derivations";
 import {
   BED_ALERT_THRESHOLD_PERCENT,
   BED_MARKER_TICK_PERCENT,
@@ -302,6 +302,8 @@ export function WardIndex({
         const breakdown = capacityBreakdown(unit, bedReleases, leaveBeds, now);
         const incoming = movements.filter(
           (movement) =>
+            // N-12: a closed journey (arrived, stopped, or a pull undone) is not on its way in.
+            isOpen(movement) &&
             (movement.stage === "moving" || movement.stage === "accepted_awaiting_bed") &&
             movement.acceptedUnitId === unit.id,
         ).length;
