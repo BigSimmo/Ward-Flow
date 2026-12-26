@@ -598,10 +598,10 @@ const JOBS: readonly HowTo[] = [
   {
     id: "log-call",
     topic: "Beds and referrals",
-    title: "Log a call",
-    keywords: "phone rang contact follow up callback",
+    title: "Record a call",
+    keywords: "log phone rang follow up callback",
     answer:
-      "Open the referral. Under Log a call, choose Who was rung and What they said, then press Log a call. The next person sees who was called and when. A call does not answer the referral; the decision time keeps running.",
+      "Open the referral. Under Record a call, choose Who was rung and What they said, then press Record a call. The next person sees who was called and when. A call does not answer the referral; the decision time keeps running.",
     desks: ["coordinator"],
     acts: ["LOG_REFERRAL_CONTACT"],
     go: "referrals",
@@ -612,7 +612,7 @@ const JOBS: readonly HowTo[] = [
           { sel: '[data-testid^="ward-referral-board-card-select-"]' },
         ],
         title: "Open the referral",
-        body: "Log a call is in the referral's panel, with the desk that owns it.",
+        body: "Record a call is in the referral's panel, with the desk that owns it.",
       },
       {
         target: tidStart("ward-referral-assign-"),
@@ -631,7 +631,7 @@ const JOBS: readonly HowTo[] = [
       },
       {
         target: tidStart("ward-referral-call-log-"),
-        title: "Log a call",
+        title: "Record a call",
         body: "Records the call with the time. It does not answer the referral; the decision time keeps running.",
       },
       {

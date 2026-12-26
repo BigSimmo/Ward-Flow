@@ -436,7 +436,7 @@ export function DelaysBoard({
         : `${queuedReferrals} ${queuedReferrals === 1 ? "referral" : "referrals"} awaiting ${wardDesk ? "your ward's" : "a"} decision, not yet on this list.`}{" "}
       {acceptedWaiting > 0 ? `${acceptedNotPulledNote(acceptedWaiting)} ` : null}
       <Link href="/bedchart/referrals" className={styles.lnk}>
-        {wardDesk ? "Open Referrals to answer" : "Open Referrals"}
+        Open Referrals
       </Link>
     </p>
   );

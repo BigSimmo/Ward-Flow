@@ -1015,15 +1015,15 @@ export const DESK_JOBS: readonly HowTo[] = [
     // The same job as the coordinator's "log-call", for the desks that follow their own referrals.
     id: "log-call-desk",
     topic: "Beds and referrals",
-    title: "Log a call",
-    keywords: "phone rang rung follow up callback",
+    title: "Record a call",
+    keywords: "log phone rang rung follow up callback",
     answer:
-      "Open the referral on Referrals, then its Patient tab (on a phone, Show patient details) and Owner and calls. Under Log a call, choose who was rung and what they said, then press Log a call. The call is listed, newest first. A call does not answer the referral: the decision time keeps running.",
+      "Open the referral on Referrals, then its Patient tab (on a phone, Show patient details) and Owner and calls. Under Record a call, choose who was rung and what they said, then press Record a call. The call is listed, newest first. A call does not answer the referral: the decision time keeps running.",
     desks: ["ed", "community"],
     acts: ["LOG_REFERRAL_CONTACT"],
     go: "referrals",
     showMe: [
-      { target: REFERRAL_ROW, title: "Open the referral", body: "Log a call is in the referral's panel." },
+      { target: REFERRAL_ROW, title: "Open the referral", body: "Record a call is in the referral's panel." },
       {
         target: [
           { sel: '[role="tablist"][aria-label="Referral detail"] [role="tab"]', text: "Patient" },
@@ -1049,8 +1049,8 @@ export const DESK_JOBS: readonly HowTo[] = [
       },
       {
         target: { sel: '[data-testid^="ward-referral-call-log-"]' },
-        title: "Log a call",
-        body: "Choose who was rung and what they said, then Log a call.",
+        title: "Record a call",
+        body: "Choose who was rung and what they said, then Record a call.",
       },
       {
         target: { sel: '[data-testid^="ward-referral-calls-"]' },

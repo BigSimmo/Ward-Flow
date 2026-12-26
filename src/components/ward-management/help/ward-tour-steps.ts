@@ -534,7 +534,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "next",
           { sel: '[data-testid^="ward-officer-next-"]' },
           "Record the next step",
-          "Next is the one step to record now, such as En route or Arrived at ward. It is recorded with the time.",
+          "Next is the one step to record now, such as Mark en route or Check in. It is recorded with the time.",
         ),
         step(
           "Your daily work",
@@ -731,9 +731,9 @@ function networkToday(f: TourFacts): string {
 const PHONE_HELP = step(
   "Finding your way",
   "help",
-  PHONE_MENU,
-  "Help is in the menu",
-  `${HELP_BODY} Replay this tour from there or from Settings.`,
+  RAIL_HELP,
+  "Help is always here",
+  `${HELP_BODY} Replay this tour from Help or Settings.`,
 );
 
 function phoneCreate(things: string): TourStep {
@@ -792,7 +792,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
         ),
         phoneCreate("New referral, New triage, Go to Waiting, Go to Wards and Add patient"),
         phoneDock(
-          `Home, Capacity, Alerts and Tools. Referrals${f.referralsWaiting === undefined ? "" : `, with ${f.referralsWaiting} awaiting a decision,`} is in the menu.`,
+          `Home, Waiting, Alerts and Menu. Referrals${f.referralsWaiting === undefined ? "" : `, with ${f.referralsWaiting} awaiting a decision,`} is in the menu.`,
         ),
         step(
           "Finding your way",
@@ -1051,11 +1051,7 @@ const TABLET_WORDS: Readonly<
     body: `${TABLET_MENU}. Handover there opens the sheet you pass to the next shift.`,
     tryIt: "Open Menu, then Handover.",
   },
-  you: { title: "Your side menu", body: `${TABLET_MENU}: your screens, Help, and your name and role at its foot.` },
-  help: {
-    title: "Help is in the menu",
-    body: `${HELP_BODY} ${TABLET_MENU}. Replay this tour from Help or Settings.`,
-  },
+  you: { title: "Your side menu", body: `${TABLET_MENU}: your screens, and your name and role at its foot.` },
   search: { body: TABLET_SEARCH_BODY, tryIt: "Tap the magnifier and type the name of a ward." },
   "more-search": { body: `${TABLET_SEARCH_BODY} Type a question and Help's answers show too.` },
 };

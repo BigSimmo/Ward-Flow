@@ -252,7 +252,7 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
       {
         question: "How do I hand over to the next shift?",
         answer:
-          "Read Act now first, then what is due before the next handover. Work through Before you sign, then choose Sign off. Use More to print the sheet or present it at the meeting.",
+          "Read Act now first, then what is due before the next handover. Work through Before you sign, then choose Sign off. Print handover is under Share, and Open on TV shows the sheet at the meeting.",
       },
       {
         question: "What are ward promises?",
@@ -319,12 +319,12 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
     purpose: "The transport officer's jobs: who is moving, where and when.",
     actions: [
       "Open a job to see the pickup, the destination and the booking.",
-      "Each job's button is its next stage, such as En route, Collected or Arrived at ward.",
+      "Each job's button is its next stage, such as Mark en route, Record collected or Check in.",
       "Record booking records a booking already made by phone, with its CAD number.",
     ],
     phoneActions: [
       "Next action at the top is the job to do now. Tap a job for the pickup, destination and booking.",
-      "Each job's button is its next stage, such as En route, Collected or Arrived at ward.",
+      "Each job's button is its next stage, such as Mark en route, Record collected or Check in.",
       "Record booking records a booking already made by phone, with its CAD number.",
     ],
     questions: [

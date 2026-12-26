@@ -152,7 +152,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     title: "Change a patient's urgency or legal status",
     keywords: "urgency tier change legal status voluntary involuntary update reason retier",
     answer:
-      "Press Change urgency or Change legal status: in the placement panel, an ED row's actions, a ward bed or a community team's Sent tab. Choose the new tier or status, give a reason and press Record urgency change or Record legal status change. The history shows the old and new.",
+      "Press Change urgency or Change legal status: in the placement panel, an ED row's actions, a ward bed or a community team's Sent by team list (Sent on a phone). Choose the new tier or status, give a reason and press Record urgency change or Record legal status change. The history shows the old and new.",
     desks: ["coordinator", "ed", "ward", "community"],
     acts: ["CHANGE_URGENCY", "CHANGE_LEGAL_STATUS"],
     go: ["home", "ed"],
