@@ -16,7 +16,7 @@ import { formatWardOccupancy, type OccupancyFigure } from "@/components/ward-man
 import { plural } from "@/components/ward-management/ward-plural";
 import { offeredForReady, readyIfOffered } from "@/components/ward-management/ward-shared-ready";
 import { wardBoardHref } from "@/components/ward-management/shell/ward-facade";
-import { Button, Dialog } from "@/components/wf";
+import { Button, Dialog, StateLine } from "@/components/wf";
 
 import styles from "./ward-confirm-beds-dialog.module.css";
 import { useOptionalRouter } from "./ward-screen-helpers";
@@ -217,9 +217,9 @@ export function WardConfirmBedsDialog({
             </span>
           </div>
           {triedBadFigure ? (
-            <p id="ward-capacity-problem" className={styles.now} role="alert">
-              Enter a whole number from 0 to {unit.beds} beds.
-            </p>
+            <div id="ward-capacity-problem">
+              <StateLine kind="error" compact title={`Enter a whole number from 0 to ${unit.beds} beds.`} />
+            </div>
           ) : null}
           <p id="ward-capacity-now" className={styles.now}>
             {states.ready} ready now, last confirmed at {formatInstantWithDay(unit.allocatable.confirmedAt, now)}.

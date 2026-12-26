@@ -1,5 +1,5 @@
 // src/components/ward-management/ward-priority.ts
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 import {
   clockState,
   type DueSoonThresholds,

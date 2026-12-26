@@ -465,7 +465,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     title: "Mark a legal form received, or correct it",
     keywords: "form received paperwork arrived 1A mark received correct receipt wrong",
     answer:
-      "On Legal forms, choose the form, type the time received if known and press Mark Form received; the button names the form. The ED board has it in a row's actions and asks for the date and time, filled with now. To fix a receipt, press Correct receipt on the ED row, choose a reason and Save correction. Undo shows after marking.",
+      "On Legal forms, choose the form, type the time received if known and press Mark Form received; it names the form. The ED board has it in a row's actions and asks for the date and time, filled with now. To fix a receipt, press Correct receipt on the ED row, choose a reason and Save correction. Undo shows after marking.",
     desks: ["ed", "ward", "community", "coordinator"],
     acts: ["RECORD_LEGAL_FORM_RECEIVED", "CORRECT_LEGAL_FORM_RECEIPT"],
     go: ["legal-forms", "ed"],

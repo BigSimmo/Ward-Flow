@@ -1802,7 +1802,7 @@
       {
         "path": "src/components/ward-management/ward-derivations.ts",
         "line": 1,
-        "sha256": "6cb817a1a6b1bd2bacbb88a6df232e161134a5266df509faec285b9cbc1aed9d"
+        "sha256": "503d23a5a4b46f6ad89d35c80f5c72693bab4d0af5767221dfc4ce8c33ecdd8f"
       },
       {
         "path": "src/components/ward-management/ward-duplicate-bed-requests.ts",
@@ -1846,8 +1846,8 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-record-events.ts",
-        "line": 611,
-        "sha256": "3180ed0c93a64e85202e17a44ff41fb57c622264c7db7b2ee63f1a9d0c7afb8b"
+        "line": 615,
+        "sha256": "84f3b14e6231e034abcdfc5025afe318fb9fa6505e9346cf40ca22b3fa741d3d"
       },
       {
         "path": "src/components/ward-management/ward-flow-record-legal-events.ts",

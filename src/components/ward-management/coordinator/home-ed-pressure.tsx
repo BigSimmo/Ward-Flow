@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
-import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 
 import { Card, StatusGlyph, durMinutes, useIsPhone, type WfTone } from "@/components/wf";
 import { edOpenSummaries, isUnderAForm } from "@/components/ward-management/ed/ed-home-derivations";

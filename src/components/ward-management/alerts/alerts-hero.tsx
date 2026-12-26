@@ -347,7 +347,10 @@ export function AlertsHero({
                 value: today.raised,
                 sub: today.raisedEarlier > 0 ? `${today.raisedEarlier} earlier` : undefined,
                 onClick: isPhone ? onToday : undefined,
-                ariaLabel: isPhone ? `Raised ${today.raised}, open the Today timeline` : undefined,
+                // Repeats the cell's own words first, so voice control finds it (WCAG 2.5.3).
+                ariaLabel: isPhone
+                  ? `Raised ${today.raised}${today.raisedEarlier > 0 ? ` ${today.raisedEarlier} earlier` : ""}, open the Today timeline`
+                  : undefined,
               },
               {
                 id: "acted",
@@ -377,7 +380,7 @@ export function AlertsHero({
                       ),
                       onClick: onChecking,
                       // REG-323: the figure counts kinds of check, never alerts, and says so.
-                      ariaLabel: `Checking: ${flagged} of ${checks.length} kinds of check have something`,
+                      ariaLabel: `Checking ${flagged} of ${checks.length} kinds flagged (kinds of check, not alerts)`,
                       testId: "ward-alerts-checking",
                     },
                   ]

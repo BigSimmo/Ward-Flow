@@ -23,7 +23,7 @@ import { rowReason } from "./delays-board-stores";
 import { ShowMoreRow } from "@/components/wf";
 import { useWaitingDeskWords } from "./waiting-desk-words";
 import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
-import { legalEndMissing, NO_END_TIME_RECORDED } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { legalEndMissing, NO_END_TIME_RECORDED } from "@/components/ward-management/ward-legal-form-progression";
 import styles from "./waiting-polish.module.css";
 
 type Crossing = {

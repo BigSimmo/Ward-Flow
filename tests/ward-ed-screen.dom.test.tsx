@@ -1131,7 +1131,7 @@ describe("Form 1A receipt handling (T2r fix round, finding 10: renamed — the s
     // A time after now is refused with its reason; one before midnight is kept as yesterday's.
     fireEvent.change(time, { target: { value: "23:59" } });
     expect(screen.getByTestId("ed-form-received-save-WF-001")).toHaveAttribute("aria-disabled", "true");
-    expect(received).toHaveTextContent("The time received can't be later than now.");
+    expect(received).toHaveTextContent("The time received can't be later than now. Check the date and time.");
     const date = within(received).getByTestId<HTMLInputElement>("ed-form-received-date-WF-001");
     const [day, month, year] = date.value.split("/").map(Number);
     typeDate(date, new Date(Date.UTC(year!, month! - 1, day! - 1)).toISOString().slice(0, 10));

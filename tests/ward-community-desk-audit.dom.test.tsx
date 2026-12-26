@@ -14,7 +14,7 @@ vi.mock("next/link", () => ({
 import { CommunityScreen } from "@/components/ward-management/community/community-screen";
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
 import { ALL_TEAMS_HREF } from "@/components/ward-management/community/community-screen-helpers";
-import { registerDateLabel } from "@/components/ward-management/reference/register-date-label";
+import { registerDateLabel } from "@/components/ward-management/ward-register-date-label";
 import { useMidlandDemoReferrals } from "@/components/ward-management/use-desk-nav-counts";
 import { WardAccessScope } from "@/components/ward-management/shell/ward-access";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";

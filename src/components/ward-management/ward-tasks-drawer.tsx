@@ -30,7 +30,7 @@ import { acceptedPullReferralId, isAcceptedPullRow } from "@/components/ward-man
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { StatusGlyph, buttonClass, durMinutes, useOptionalToast, type WfTone } from "@/components/wf";
 import { typedClock } from "@/components/ward-management/legal-forms/legal-time-as-typed";
-import { currentLegalPosition } from "@/components/ward-management/legal-forms/legal-form-progression";
+import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { callRows, type CallRow, type CallTarget } from "./patients/patient-call-list";
 import { edHealthService } from "./ward-service-scope";
 import { resolveSubjectPatient } from "./ward-patient-resolver";

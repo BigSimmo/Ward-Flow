@@ -44,7 +44,9 @@ function mapModel(state: MapState): CapacityModel {
 
 function renderMap(state: MapState, onSelectWard: (unitId: string) => void = vi.fn()) {
   return render(
-    <BedMapCards model={mapModel(state)} onSelectWard={onSelectWard} highlight={null} onHighlight={vi.fn()} />,
+    <WardFlowProvider initialNow={NOW_ANCHOR}>
+      <BedMapCards model={mapModel(state)} onSelectWard={onSelectWard} highlight={null} onHighlight={vi.fn()} />
+    </WardFlowProvider>,
   );
 }
 
