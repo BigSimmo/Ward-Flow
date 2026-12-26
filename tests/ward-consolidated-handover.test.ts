@@ -53,6 +53,20 @@ it("tells the next shift to record an escalation, not ask a ward, when no ward s
     /Record escalation$/,
   );
   expect(
-    nextStep({ ...waiting, noEligibleWard: true, escalated: true }, NOW_ANCHOR, NOW_ANCHOR + 30, () => 0).text,
-  ).toMatch(/No ward suits, escalated to State bed desk$/);
+    nextStep(
+      {
+        ...waiting,
+        // R2-7-08: the contact chosen, not always the State bed desk, and never as if they were told.
+        movement: {
+          ...waiting.movement,
+          escalation: { at: NOW_ANCHOR, triedUnitIds: [], contact: "Duty psychiatrist" },
+        },
+        noEligibleWard: true,
+        escalated: true,
+      },
+      NOW_ANCHOR,
+      NOW_ANCHOR + 30,
+      () => 0,
+    ).text,
+  ).toMatch(/No ward suits\. Escalation to Duty psychiatrist recorded only, someone still needs to ring$/);
 });
