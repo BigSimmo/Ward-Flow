@@ -934,11 +934,7 @@ export function MovementWorkspaceCockpit({
                   <div className={styles.factRow}>
                     <dt className={styles.factLabel}>Escort</dt>
                     <dd className={styles.factValue}>
-                      {patient.transport === undefined
-                        ? "No job yet."
-                        : patient.transport.escortRequired
-                          ? `${escortValue(patient.transport)}.`
-                          : "Not required."}
+                      {patient.transport === undefined ? "No job yet." : `${escortValue(patient.transport)}.`}
                     </dd>
                   </div>
                   <div className={styles.factRow}>

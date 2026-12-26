@@ -889,7 +889,7 @@ export function MovementDrawer({
             <Section title="Transport leg">
               <p className={d.text}>
                 {leg.provider}
-                {leg.escortRequired ? ` · ${escortText(leg).toLowerCase()}` : ""}
+                {` · ${escortText(leg).toLowerCase()}`}
                 {leg.formRequired ? " · a form is required" : ""}
                 {leg.acceptedAt === undefined ? "" : ` · accepted ${formatInstantWithDay(leg.acceptedAt, now)}`}
                 {/* Closing-the-loop package B (24 Oct 2026): how long ago the transport was confirmed, and who booked it. */}

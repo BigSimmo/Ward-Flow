@@ -697,7 +697,7 @@ export function OfficerScreen() {
   const copyHandover = () => {
     const lines = sortedJobs.map((movement) => {
       const transport = movement.transport!;
-      const job = `${transport.provider}${transport.escortRequired ? ", escort" : ""}`;
+      const job = `${transport.provider}, ${escortText(transport).toLowerCase()}`;
       const forms = packRequired(movement) ? `forms ${packCount(movement)} of ${PACK_SLOTS.length}` : "no forms needed";
       const diverted = transport.diversion;
       if (diverted)
@@ -1114,7 +1114,9 @@ export function OfficerScreen() {
                 {packOutstanding(topJob) ? <StatusGlyph tone="warning" size={9} /> : null}
                 Forms {packCount(topJob)} of {PACK_SLOTS.length}
               </span>
-            ) : null}
+            ) : (
+              <span className={styles.nextCardLine}>Forms: not needed</span>
+            )}
             <div className={styles.nextCardActions}>
               <Button variant="sec" size="lg" onClick={() => openJob(topJob.id)}>
                 Open
@@ -1308,12 +1310,10 @@ export function OfficerScreen() {
                                 )}
                                 <span className={styles.jobMeta}>
                                   {transport.provider.replace(/ service$/, "")}
-                                  {transport.escortRequired ? ` · ${escortText(transport).toLowerCase()}` : ""}
+                                  {` · ${escortText(transport).toLowerCase()}`}
                                   {transport.transportLegalStatus === "voluntary" ? " · voluntary" : ""}
                                 </span>
-                                {transport.escortRequired ? (
-                                  <span className={styles.jobEscort}>{escortBadge(transport)}</span>
-                                ) : null}
+                                <span className={styles.jobEscort}>{escortBadge(transport)}</span>
                               </td>
                               <td>
                                 {leg && stepStatusText ? (

@@ -150,9 +150,7 @@ export function TransportFeed({
                     <span className={tr.when}>{durMinutes(leg.minutesSinceBooked)}</span>
                     <span className="sr-only">
                       {`, ${legStateWord(leg.movement, leg.state)} via ${leg.provider}, booked ${durMinutes(leg.minutesSinceBooked)} ago`}
-                      {leg.movement.transport?.escortRequired
-                        ? `, ${escortText(leg.movement.transport).toLowerCase()}`
-                        : ""}
+                      {leg.movement.transport ? `, ${escortText(leg.movement.transport).toLowerCase()}` : ""}
                     </span>
                   </button>
                   {next && transportOpen ? (

@@ -579,7 +579,7 @@ function transportRows(
     recordedAt: null,
     who: whoLabel(job.bookedBy?.role ?? job.bookedByRole),
     action: "Transport booked",
-    after: `${job.provider}${job.escortRequired ? `, ${escortText(job).toLowerCase()}` : ""}${legal}${eta}`,
+    after: `${job.provider}, ${escortText(job).toLowerCase()}${legal}${eta}`,
   });
   // The ward's own arrival also stamps arrivedAt when no officer pressed Delivered; that instant is the
   // closure itself, so only a different instant is the officer's delivery.

@@ -292,7 +292,7 @@ export function StageRow({
   if (leg && legState) {
     const stateLabel =
       legState === "Requested" ? "Requested" : (legStateWord(movement, legState as MovementLegState) ?? legState);
-    routeSub = `${stateLabel}, ${leg.provider}${leg.escortRequired ? ` · ${escortBadge(leg).toLowerCase()}` : ""}`;
+    routeSub = `${stateLabel}, ${leg.provider} · ${escortBadge(leg).toLowerCase()}`;
   } else if (movement.acceptedUnitId) {
     routeSub =
       movement.stage === "accepted_awaiting_bed"

@@ -93,7 +93,7 @@ export function OfficerJobPanel({ job, name, umrn, dob, context, tools, onClose,
     ) : (
       <span key="umrn">{UMRN_NOT_SHOWN}</span>
     ),
-    transport.escortRequired ? <span key="escort">{escortBadge(transport)}</span> : null,
+    <span key="escort">{escortBadge(transport)}</span>,
   ]
     .filter(Boolean)
     .flatMap((part, index) =>

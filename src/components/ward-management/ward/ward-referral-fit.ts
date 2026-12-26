@@ -120,7 +120,9 @@ export function fitToCheck(
       ? "Not recorded"
       : movement.transport.escortRequired
         ? escortValue(movement.transport)
-        : "No";
+        : movement.transport.escortRequired === false
+          ? "No"
+          : "Not recorded";
   const clearance = movement.medicalClearance
     ? movement.medicalClearance.cleared
       ? `Cleared at ${formatInstantWithDay(movement.medicalClearance.at, now)}`

@@ -210,25 +210,30 @@ export const ESCORT_TYPE_LABELS: Record<EscortType, string> = {
   police: "Police",
 };
 
+const ESCORT_NOT_RECORDED = "Escort not recorded";
+
 /**
  * The escort in words, for every place that showed yes or no. A booking made before the picker
  * existed has `escortRequired: true` and no type: it reads "Escort required" (the type was never
- * recorded, and is not guessed). No type and not required is "No escort".
+ * recorded, and is not guessed). "No escort" only when the booking answered none (R2-23-9, Josh,
+ * 26 Dec 2026); with no answer recorded it is "Escort not recorded".
  */
 export function escortText(job: { escortRequired?: boolean; escortType?: EscortType } | undefined): string {
-  if (job?.escortRequired !== true) return "No escort";
+  if (job?.escortRequired === undefined) return ESCORT_NOT_RECORDED;
+  if (!job.escortRequired) return "No escort";
   return job.escortType === undefined ? "Escort required" : `${ESCORT_TYPE_LABELS[job.escortType]} escort`;
 }
 
 /** The escort as a value beside the label "Escort": Not required, Required (old booking), Nurse, Police... */
 export function escortValue(job: { escortRequired?: boolean; escortType?: EscortType } | undefined): string {
-  if (job?.escortRequired !== true) return "Not required";
+  if (job?.escortRequired === undefined) return "Not recorded";
+  if (!job.escortRequired) return "Not required";
   return job.escortType === undefined ? "Required" : ESCORT_TYPE_LABELS[job.escortType];
 }
 
-/** A short tag for a job row: "Escort" for an old booking, otherwise "Nurse escort", "Police escort"... */
+/** A short tag for a job row: "Escort" for an old booking, otherwise the same words as `escortText`. */
 export function escortBadge(job: { escortRequired?: boolean; escortType?: EscortType } | undefined): string {
-  return job?.escortRequired === true && job.escortType !== undefined ? escortText(job) : "Escort";
+  return job?.escortRequired === true && job.escortType === undefined ? "Escort" : escortText(job);
 }
 
 export type TransportJob = {
