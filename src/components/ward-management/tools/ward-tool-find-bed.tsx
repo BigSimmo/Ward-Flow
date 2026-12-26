@@ -138,7 +138,7 @@ type FoundRow = {
 
 /**
  * L11-2 (approved 1 Dec 2026): opened for one patient, the finder starts at their age group and
- * recorded gender ("Any" when none is recorded). Legal status is never carried over (D-309), and one
+ * recorded gender ("Any" when none is recorded). Legal status is never carried over, and one
  * remembered from someone else is cleared, so it is asked afresh for this patient.
  */
 export function bedFinderStartFilters(stored: Filters | null, preset: BedFinderPreset | undefined): Filters {

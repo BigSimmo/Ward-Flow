@@ -250,7 +250,7 @@ describe("Find a bed (Q317)", () => {
 });
 
 describe("Find a bed opened for a patient (L11-2)", () => {
-  it("starts at the patient's age group and gender, never their legal status (D-309)", () => {
+  it("starts at the patient's age group and gender, never their legal status", () => {
     window.localStorage.setItem(
       "wf-tools-find-bed",
       JSON.stringify({ cohort: "Adult", bed: "locked", sex: "Male", legalStatus: "involuntary" }),
