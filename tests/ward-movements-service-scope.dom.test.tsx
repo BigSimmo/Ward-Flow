@@ -309,11 +309,12 @@ describe("empty-worklist sentences name the chosen service (R2 item 5)", () => {
     const WACHS_SERVICE = "WACHS" as const;
     setServiceScope(WACHS_SERVICE);
     renderScreen();
+    // REG-224: the empty stages share one line, with no section of their own.
     expect(
-      screen.queryByText(`No movements at this stage in ${WACHS_SERVICE}.`),
-      "precondition: at least one stage must be empty once scoped to WACHS, or this proves nothing",
-    ).not.toBeNull();
-    expect(screen.queryByText("No movements at this stage.")).toBeNull();
+      screen.getByTestId("ward-movements-empty-stages"),
+      "at least one stage must be empty once scoped to WACHS, or this proves nothing",
+    ).toHaveTextContent(new RegExp(`^Nothing at: .+ in ${WACHS_SERVICE}\\.$`));
+    expect(screen.queryByText(/No movements at this stage/)).toBeNull();
   });
 
   it("the transport-group empty sentence names East Metro when scoped, and stays bare when not", () => {

@@ -74,6 +74,8 @@ export type FindAWardRow = {
    * tickable, with no reason needed.
    */
   locked?: boolean;
+  /** R2-1-6: a fact about this ward and this person that does not change the fit ("Already declined this movement: Acuity mix"). */
+  note?: string;
 };
 
 export type FindAWardProps = {
@@ -194,7 +196,7 @@ export function FindAWard({
     now !== undefined && unit.allocatable
       ? ` (${bedCountMarker(unit.allocatable.confirmedAt, now).toLowerCase()})`
       : "";
-  const row = ({ unit, fit, reason, ready, stale, unsuitable, noBed, locked }: FindAWardRow) => {
+  const row = ({ unit, fit, reason, ready, stale, unsuitable, noBed, locked, note: fact }: FindAWardRow) => {
     const checked = chosen.includes(unit.id);
     const site = siteByCode(unit.siteCode)?.name;
     const askable = fit || (noBed && !unsuitable) || (reasonTickable && !unsuitable);
@@ -230,7 +232,11 @@ export function FindAWard({
         <span className={ph.who}>
           <span className={cx(ph.nm, styles.wrap)}>{unit.name}</span>
           <span className={cx(ph.sub, styles.wrap)} id={`${baseId}-sub-${unit.id}`}>
-            {[site, fit ? (stale ?? `${ready} ready${ageOf(unit)}`) : noBed ? `${ready} ready${ageOf(unit)}` : reason]
+            {[
+              site,
+              fit ? (stale ?? `${ready} ready${ageOf(unit)}`) : noBed ? `${ready} ready${ageOf(unit)}` : reason,
+              fact === reason ? undefined : fact,
+            ]
               .filter(Boolean)
               .join(" · ")}
           </span>

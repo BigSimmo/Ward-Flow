@@ -7,17 +7,10 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, BedSingle, Check, Hospital, Info, ShieldCheck, Ambulance } from "lucide-react";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { wardRaise } from "../ward-flow-raise";
-import {
-  acceptsWaitingForBed,
-  candidateReason,
-  eligibility,
-  gateMark,
-  placementFit,
-  readyBedsFor,
-  staleCountWords,
-} from "../ward-eligibility";
+import { acceptsWaitingForBed, candidateReason, eligibility, gateMark, placementFit } from "../ward-eligibility";
 import { shortlistVerdict, stageCopy } from "../ward-derivations";
-import { lockedBedsFree, lockedForOpenBedNeed } from "@/components/ward-management/ward-bed-designation";
+import { askWardRow } from "./patient-ask-ward-row";
+import { lockedBedsFree } from "@/components/ward-management/ward-bed-designation";
 import { useSharedReadyLookup } from "../use-shared-ready";
 import { legalFormName } from "../ward-legal-forms";
 import { chooseFactsLine, pullAsksLegalForm } from "../pull-bed-facts";
@@ -319,6 +312,8 @@ export function PatientTransitOperations({
   const candidates = units
     .filter((u) => u.cohort === movement.cohort)
     .map((unit) => ({ unit, verdict: shortlistVerdict(unit, eligibility(movement, unit, now, ready), ready) }));
+  const fitsNow = (verdict: (typeof candidates)[number]["verdict"]) =>
+    verdict.eligible || placementFit(verdict).kind === "fits";
   const eligibleCount = candidates.filter((c) => c.verdict.eligible).length;
   // D-77 (Josh, 21 Oct 2026): one Ask wards list. Wards already asked come first, then the wards that
   // fit, then the rest to review, three at a time. D-91: the list is the one Find a ward list, A to Z,
@@ -328,20 +323,7 @@ export function PatientTransitOperations({
     .sort((a, b) => a.unit.name.localeCompare(b.unit.name));
   const notAskedRows = candidates
     .filter((c) => !movement.referredUnitIds.includes(c.unit.id))
-    .map(({ unit, verdict }) => {
-      const kind = placementFit(verdict).kind;
-      return {
-        unit,
-        fit: kind === "fits" || kind === "stale_count",
-        ready: readyBedsFor(unit, ready),
-        ...(kind === "stale_count" ? { stale: staleCountWords(unit, now) } : {}),
-        ...(kind === "not_suitable" ? { unsuitable: true } : {}),
-        ...(kind === "no_bed" && !unit.isClosed && acceptsWaitingForBed(verdict) ? { noBed: true } : {}),
-        // D-228: a fully locked ward for a movement that needs an open bed reads "Locked", not "Fits".
-        ...(lockedForOpenBedNeed(movement, unit) ? { locked: true } : {}),
-        reason: candidateReason(verdict),
-      };
-    });
+    .map(({ unit, verdict }) => askWardRow(movement, unit, verdict, now, ready));
   // F-108 (A14-14): asking wards and withdrawing the bed search are the coordinator's
   // (`EVENT_ROLE.REFER_TO_UNITS`). Both are raised as the coordinator below, so a desk that may never
   // ask (a ward desk) is not offered them at all: no Ask button and no Withdraw referral.
@@ -408,7 +390,8 @@ export function PatientTransitOperations({
   const { reasonTickable, selectedTargets, askWithReason } = askTargets(selected, notAskedRows, {
     noFitLine,
     alreadyAsked: movement.referredUnitIds,
-    eligible: (id) => candidates.some((c) => c.unit.id === id && c.verdict.eligible),
+    // An earlier no is information, never a bar (`placementFit`), so a fitting ward's tick holds.
+    eligible: (id) => candidates.some((c) => c.unit.id === id && fitsNow(c.verdict)),
   });
   // Finding 188 (Josh, 27 Oct 2026): the cap is a warning everywhere. More wards than the usual
   // limit, counting wards already asked, may still be asked, and the screen says so.
@@ -599,6 +582,9 @@ export function PatientTransitOperations({
             rows: askedRows.map(({ unit, verdict }) => {
               const accepted = destination?.id === unit.id;
               const acceptGate = gate("ACCEPT_IN_PRINCIPLE", unit.id);
+              // RR-02 (D-328): a full ward that fits can say yes and wait for a bed; a closed ward cannot.
+              const waitsForBed = !unit.isClosed && acceptsWaitingForBed(verdict);
+              const canAccept = acceptGate.allowed && (waitsForBed || fitsNow(verdict));
               return (
                 <div key={unit.id} role="listitem" className={styles.askedRow} data-testid={`ward-ask-ward-${unit.id}`}>
                   <div className={ph.cand} data-kind={verdict.eligible ? "yes" : "review"}>
@@ -617,10 +603,10 @@ export function PatientTransitOperations({
                       <button
                         type="button"
                         className={styles.secondary}
-                        aria-disabled={!verdict.eligible || !acceptGate.allowed ? "true" : undefined}
+                        aria-disabled={canAccept ? undefined : "true"}
                         aria-describedby={acceptGate.buttonProps["aria-describedby"]}
                         onClick={(e) => {
-                          if (!verdict.eligible || !acceptGate.allowed) {
+                          if (!canAccept) {
                             ignoreUnavailableActivation(e);
                             return;
                           }
@@ -636,7 +622,8 @@ export function PatientTransitOperations({
                           });
                         }}
                       >
-                        Accept at {unit.name} <ArrowRight size={15} aria-hidden="true" />
+                        {waitsForBed ? `Accept at ${unit.name}, wait for a bed` : `Accept at ${unit.name}`}{" "}
+                        <ArrowRight size={15} aria-hidden="true" />
                       </button>
                       {acceptGate.note}
                     </>
@@ -795,7 +782,8 @@ export function PatientTransitOperations({
               to its toast, which offers Undo like every other move. Undo releases the pull as made in
               error, the engine's own audited reverse. Task 7 wording (Josh, 21 Oct 2026): "Pull the bed",
               because a hold is a bed kept while a patient is on leave. */}
-          {open && movement.stage === "accepted_awaiting_bed" && destination && (
+          {/* R2-12-07 (D-223 item 3): a desk that can never pull a bed is not offered the pull or its questions. */}
+          {open && movement.stage === "accepted_awaiting_bed" && destination && !holdGate.never && (
             <>
               <PullBedLegalFacts
                 movement={movement}
@@ -1259,10 +1247,7 @@ export function PatientTransitOperations({
       {open && (
         <section className={styles.card} aria-labelledby="correction-title">
           <div className={styles.cardHeader}>
-            <div>
-              <span className={styles.eyebrow}>REVIEW & CORRECTIONS</span>
-              <h3 id="correction-title">Review & corrections</h3>
-            </div>
+            <h3 id="correction-title">Review and corrections</h3>
           </div>
           <div className={styles.cardBody}>
             {canCancelTransport && (

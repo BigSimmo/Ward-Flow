@@ -47,6 +47,7 @@ import {
   type CulturalSupportRequest,
   type TribunalOutcome,
 } from "../ward-patient-care-plans";
+import { useDirtyStateGuard } from "../use-dirty-state-guard";
 import type { UploadedFileType } from "../ward-model-vocabulary";
 import { useWardFlowSelect } from "../ward-flow-provider";
 import type { Admission } from "../ward-admissions";
@@ -155,6 +156,15 @@ export function PatientCarePlansCard({
   // The chosen file stays in this browser only so it can be previewed; the plan keeps its type and size.
   const [chosenFile, setChosenFile] = useState<File | null>(null);
   const [attachProblem, setAttachProblem] = useState<string | null>(null);
+  // R2-25-04: leaving with typed details asks first. Memory only; nothing typed is kept (D-18, D-67).
+  const typed = JSON.stringify([draft, reviewOnText, hearingDate, hearingTime, hearingTimeText]);
+  useDirtyStateGuard({
+    isDirty:
+      (form === "plan" && (JSON.stringify(draft) !== JSON.stringify(BLANK) || reviewOnText !== "")) ||
+      (form === "hearing" && (hearingDate !== "" || hearingTimeText !== "")),
+    value: typed,
+    confirmMessage: "You have details typed that are not saved. Leave without saving them?",
+  });
   const plan = currentCarePlan(patient.carePlans);
   const superseded = (patient.carePlans ?? []).filter((item) => item.status === "Superseded").length;
   const hearing = patient.tribunalHearing;

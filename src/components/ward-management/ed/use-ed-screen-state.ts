@@ -154,6 +154,8 @@ export function useEdRowPanels() {
   const [receiptCorrectionReasonDraft, setReceiptCorrectionReasonDraft] = useState<
     LegalFormReceiptCorrectionReason | undefined
   >(undefined);
+  // REG-5: the time received is asked before a Form 1A receipt is saved.
+  const [formReceivedOpenFor, setFormReceivedOpenFor] = useState<string | undefined>(undefined);
   const [communityReferralOpenFor, setCommunityReferralOpenFor] = useState<string | undefined>(undefined);
   const [communityTeamChoice, setCommunityTeamChoice] = useState<string>("");
   // D-74: what the community referral is for. Unset until the clinician chooses.
@@ -239,6 +241,8 @@ export function useEdRowPanels() {
     setReceiptCorrectionOpenFor,
     receiptCorrectionReasonDraft,
     setReceiptCorrectionReasonDraft,
+    formReceivedOpenFor,
+    setFormReceivedOpenFor,
     communityReferralOpenFor,
     setCommunityReferralOpenFor,
     communityTeamChoice,

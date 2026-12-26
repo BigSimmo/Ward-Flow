@@ -23,7 +23,11 @@ import {
   minuteOfDay,
   MINUTES_PER_DAY,
 } from "@/components/ward-management/ward-clock";
-import { typedClock, type LegalClockFace } from "@/components/ward-management/ward-legal-time-as-typed";
+import {
+  typedClock,
+  typedTimePhrase,
+  type LegalClockFace,
+} from "@/components/ward-management/ward-legal-time-as-typed";
 import { isStoppedTransportAwaitingRelease, transportLeg } from "@/components/ward-management/ward-derivations";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
@@ -533,7 +537,7 @@ export function dueShort(
     return hold.state === "lapsed" ? hold.label : `Pull ends ${holdClock(hold.expiresAt, now, face)}`;
   }
   if (row.formDueAt !== undefined)
-    return `${row.formCode ?? "Form"} due ${typedClock(row.formDueAt, now, dayZero, face)}`;
+    return `${row.formCode ?? "Form"} ${typedTimePhrase(row.formDueAt, now, dayZero, face)}`;
   // AR-1: a delivered journey is still `moving` until the ward confirms, but is no longer in transit.
   if (collected && deliveredAwaitingWard(row.movement)) return movementStatusLabel(row.movement);
   return collected ? "In transit" : null;
@@ -541,7 +545,7 @@ export function dueShort(
 
 /**
  * The Due cell in two parts: the time or length on its own line, which is never cut, and what it is
- * ("Pull over by", "Pull ends", "1A due"), which may truncate (device audit 11 Oct 2026).
+ * ("Pull over by", "Pull ends", "1A ends"), which may truncate (device audit 11 Oct 2026).
  */
 export function dueParts(
   row: HandoverRow,
@@ -572,7 +576,10 @@ export function dueParts(
     }
   }
   if (row.formDueAt !== undefined)
-    return { when: typedClock(row.formDueAt, now, dayZero, face), what: `${row.formCode ?? "Form"} due` };
+    return {
+      when: typedClock(row.formDueAt, now, dayZero, face),
+      what: `${row.formCode ?? "Form"} ${isTimePassed(row.formDueAt, now) ? "ended" : "ends"}`,
+    };
   // AR-1: the delivered wording, split as movementStatusLabel reads it.
   if (collected && deliveredAwaitingWard(row.movement))
     return { when: "Arrived at ward", what: "Awaiting ward confirmation" };
@@ -594,11 +601,7 @@ export function dueLong(
     );
   }
   if (row.formDueAt !== undefined) {
-    parts.push(
-      isTimePassed(row.formDueAt, now)
-        ? `Form ${row.formCode} time passed`
-        : `Form ${row.formCode} due ${typedClock(row.formDueAt, now, dayZero, face)}`,
-    );
+    parts.push(`Form ${row.formCode} ${typedTimePhrase(row.formDueAt, now, dayZero, face)}`);
   }
   return parts.length ? parts.join(". ") : null;
 }
@@ -730,7 +733,7 @@ export function isbarLines(
     row.formCode && row.formEnded
       ? `, Form ${row.formCode} ended`
       : row.formCode && row.formDueAt !== undefined
-        ? `, Form ${row.formCode} due ${typedClock(row.formDueAt, now, dayZero)}`
+        ? `, Form ${row.formCode} ${typedTimePhrase(row.formDueAt, now, dayZero)}`
         : row.formCode
           ? `, Form ${row.formCode}, no end time recorded`
           : "";

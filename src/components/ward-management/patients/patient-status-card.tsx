@@ -202,7 +202,13 @@ export interface PatientStatusContext {
    * (accepting pulls no bed and creates no movement). The card says so, and links the ward board
    * where the bed is held, instead of reading "Not active".
    */
-  acceptedReferral?: { unitName: string; boardHref?: string; waiting?: boolean };
+  acceptedReferral?: {
+    unitName: string;
+    boardHref?: string;
+    waiting?: boolean;
+    /** REG-274: opens the ward's bed board to pull the bed; left out for a desk that may not pull there. */
+    onPull?: () => void;
+  };
   /** 16 Nov walk: the desk that recorded the hold-up shown, and when (`holdUpRecorder`). */
   holdUpBy?: { label: string; at: number };
   /**
@@ -686,7 +692,7 @@ function statusFor(
         movement.acceptedAt !== undefined ? `Accepted ${formatInstantWithDay(movement.acceptedAt, now)}` : undefined,
       clear: ctx.hasBedHold && !lapsed,
       action: !ctx.hasBedHold
-        ? { kind: "button", label: "Pull the bed", onClick: ctx.onOpenPlacement }
+        ? { kind: "button", label: "Pull the bed", onClick: ctx.onOpenPlacement, event: "PULL_PATIENT" }
         : lapsed
           ? { kind: "button", label: "Move or release", onClick: ctx.onOpenPlacement }
           : undefined,
@@ -1006,6 +1012,9 @@ function statusFor(
           : `Accepted on ${ctx.acceptedReferral.unitName}`,
         sub: ctx.acceptedReferral.waiting ? "On the wait-list, no bed yet" : "Accepted referral, no bed pulled yet",
         href: ctx.acceptedReferral.boardHref,
+        action: ctx.acceptedReferral.onPull
+          ? { kind: "button", label: "Pull the bed", onClick: ctx.acceptedReferral.onPull }
+          : undefined,
       }
     : undefined;
 

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ToastInput } from "@/components/wf";
 import { useUndoableStep } from "./use-undoable-step";
 import { useWardFlowClock, useWardFlowSelect } from "./ward-flow-provider";
 import type { WardFlowRole } from "./ward-flow-roles";
@@ -28,6 +29,7 @@ export function useStayStepUndo(routeRole: WardFlowRole) {
     admissionId: string,
     actingUnitId: string | undefined,
     completion: ReturnType<WardCommandDispatch>,
+    nextStep?: ToastInput["nextStep"],
   ) => {
     const who = patientOf(admissions.find((stay) => stay.id === admissionId)).formalName;
     offer(
@@ -43,6 +45,7 @@ export function useStayStepUndo(routeRole: WardFlowRole) {
           ...(routeRole === "ward" && actingUnitId ? { actingUnitId } : {}),
         }),
         undone: `${STAY_STEP_WORDS[stayStep].undone} for ${who}`,
+        ...(nextStep ? { nextStep } : {}),
       },
       { completion },
     );

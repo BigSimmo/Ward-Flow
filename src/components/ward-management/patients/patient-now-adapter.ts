@@ -23,7 +23,9 @@ import type { Admission } from "@/components/ward-management/ward-admissions";
 import { leavingDestinationLabel } from "@/components/ward-management/community/community-derivations";
 import { movementHasBedHold } from "@/components/ward-management/ward-movement-bed-hold";
 import { originName } from "@/components/ward-management/ward-movement-origin";
-import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
+import { DECLINE_REASON_LABELS, referralQueueOrder } from "@/components/ward-management/ward-referrals";
+import { acceptedWardOf, acceptedWardReferralFor } from "@/components/ward-management/referrals/accepted-ward-referral";
+import { originPlace } from "@/components/ward-management/origin-place";
 import { currentLegalPosition, FORM_RECORDED_ENDED } from "@/components/ward-management/ward-legal-form-progression";
 import { patientMode } from "./patient-mode";
 
@@ -46,6 +48,8 @@ export interface ResolvedPatientNow {
   livePatient?: Patient;
   liveReferral?: Referral;
   liveAdmission?: Admission;
+  /** PJ-08: the stay the journey in focus ended in, once the person has left and no stay is open. */
+  departedAdmission?: Admission;
   /** Every ward stay linked to this person, oldest first, for History. Read here because this is
    *  the one patient file allowed to follow the patient link (archived D-14). */
   stays?: Admission[];
@@ -157,7 +161,7 @@ function patientCurrentRecords(
 }
 
 /** The recorded departure as an event: a community discharge stays "Discharge"; a transfer or death keeps its own name. */
-function departureEventLabel(destination: Admission["leavingDestination"] | null): string | undefined {
+export function departureEventLabel(destination: Admission["leavingDestination"] | null): string | undefined {
   if (destination === "discharged-to-the-community") return "Discharge";
   return leavingDestinationLabel(destination) ?? undefined;
 }
@@ -643,11 +647,23 @@ export function resolvePatientNowRecord(
       referrals,
       admissions,
     );
-    const legalNow = patientLegalNow({ liveMovement: activeMovement, admission: activeAdmission, patient, movements });
     const linkedReferral = referrals.find((r) => r.id === (activeMovement?.referralId ?? activeAdmission?.referralId));
     const departedAdmission = activeAdmission
       ? undefined
-      : [...patientAdmissions].reverse().find((a) => a.state === "departed" && a.movementId === activeMovement?.id);
+      : [...patientAdmissions]
+          .reverse()
+          .find(
+            (a) =>
+              a.state === "departed" &&
+              activeMovement !== undefined &&
+              (a.movementId === activeMovement.id || a.id === activeMovement.admissionId),
+          );
+    const legalNow = patientLegalNow({
+      liveMovement: activeMovement,
+      admission: activeAdmission ?? departedAdmission,
+      patient,
+      movements,
+    });
     const latestDeparture = departedAdmission !== undefined;
     const departureLabel = departureEventLabel(departedAdmission?.leavingDestination ?? null);
 
@@ -796,6 +812,7 @@ export function resolvePatientNowRecord(
         livePatient: patient,
         liveReferral: linkedReferral,
         liveAdmission: activeAdmission,
+        departedAdmission,
         stays: patientAdmissions,
         displayName: patientDisplayName(patient),
         preferredName: patient.preferredName,
@@ -910,6 +927,13 @@ export function resolvePatientNowRecord(
       };
     }
 
+    // REG-188: a person with no journey and no stay may still have a referral open or accepted. It is
+    // their current presentation, so History, its count and the page's "where" line read it.
+    const currentReferral =
+      acceptedWardReferralFor(patient.id, referrals, units, { movements, admissions })?.referral ??
+      referralQueueOrder(referrals.filter((r) => r.patientId === patient.id)).at(-1);
+    const acceptedWard = currentReferral && acceptedWardOf(currentReferral, units);
+
     // A patient identity alone does not establish current care or a clinical plan.
     const communityRecord: PatientNowRecord = {
       id: patient.id,
@@ -937,7 +961,28 @@ export function resolvePatientNowRecord(
       next: [],
       transport: [["Transport", "No linked transport record displayed"]],
       transportNote: "Transport needs are not established by this patient identity record.",
-      presentations: [],
+      presentations: currentReferral
+        ? [
+            {
+              date: "Current presentation",
+              year: 2026.62,
+              current: true,
+              where: originPlace(currentReferral),
+              to: acceptedWard?.unitName ?? "Awaiting answer",
+              los: formatSince(currentReferral.raisedAt, now),
+              losFull: `${formatSince(currentReferral.raisedAt, now)} since referred`,
+              source: originPlace(currentReferral),
+              route: "Not recorded",
+              tier: currentReferral.urgency,
+              legal: currentReferral.intake?.legalStatus || patient.legalStatus || "Not recorded",
+              forms: [],
+              asked: [],
+              outcome: acceptedWard ? `Accepted by ${acceptedWard.unitName}` : "Referred",
+              team: patient.catchmentCommunityTeam ?? "Team not recorded here",
+              story: null,
+            },
+          ]
+        : [],
       presentationsAbsent: "None recorded.",
       community: {
         teams: patient.catchmentCommunityTeam
@@ -958,6 +1003,7 @@ export function resolvePatientNowRecord(
     return {
       record: communityRecord,
       livePatient: patient,
+      liveReferral: currentReferral,
       stays: patientAdmissions,
       displayName: patientDisplayName(patient),
       preferredName: patient.preferredName,

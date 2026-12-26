@@ -36,6 +36,7 @@ import {
   markNotYetIdentified,
   openRaiseIntoMovementForm,
 } from "./helpers/ed-raise-into-movement";
+import { typeDate } from "./helpers/type-date-time";
 import { chooseTransportLegal } from "./helpers/transport-legal-choice";
 
 /**
@@ -1121,8 +1122,21 @@ describe("Form 1A receipt handling (T2r fix round, finding 10: renamed — the s
     expect(expiryLine.textContent ?? "").not.toMatch(/\b(72|24)h\b|remaining \(/);
     expect(screen.queryByTestId("ward-ed-form-expiry-warning-WF-001")).not.toBeInTheDocument();
 
-    // Click mark received
+    // REG-5: the press asks when it was received, filled with now, and saves nothing yet.
     fireEvent.click(markReceivedBtn);
+    expect(screen.getAllByTestId("ed-mark-form-received-WF-001").length).toBeGreaterThan(0);
+    const received = screen.getByTestId("ed-form-received-WF-001");
+    const time = within(received).getByTestId("ed-form-received-time-WF-001");
+    expect(time).not.toHaveValue("");
+    // A time after now is refused with its reason; one before midnight is kept as yesterday's.
+    fireEvent.change(time, { target: { value: "23:59" } });
+    expect(screen.getByTestId("ed-form-received-save-WF-001")).toHaveAttribute("aria-disabled", "true");
+    expect(received).toHaveTextContent("The time received can't be later than now.");
+    const date = within(received).getByTestId<HTMLInputElement>("ed-form-received-date-WF-001");
+    const [day, month, year] = date.value.split("/").map(Number);
+    typeDate(date, new Date(Date.UTC(year!, month! - 1, day! - 1)).toISOString().slice(0, 10));
+    expect(screen.getByTestId("ed-form-received-save-WF-001")).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(screen.getByTestId("ed-form-received-save-WF-001"));
 
     // Button disappears once marked received
     expect(screen.queryByTestId("ed-mark-form-received-WF-001")).not.toBeInTheDocument();

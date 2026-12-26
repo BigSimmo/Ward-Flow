@@ -123,7 +123,7 @@ describe("Patients Print menu", () => {
     expect(rows[0]!.textContent).toMatch(/UM\d+/u);
     expect(sheet.querySelector("[data-census-short-time]")?.textContent).not.toMatch(/waiting/u);
     // 24-hour on every print (D-254): the sheet is stamped "10:42", so no row says "5:22 pm".
-    expect(sheet.textContent).toMatch(/Due (\w{3} \d{1,2} \w{3} )?\d{2}:\d{2}/u);
+    expect(sheet.textContent).toMatch(/(?:Ends|Ended) (\w{3} \d{1,2} \w{3} )?\d{2}:\d{2}/u);
     // The sheet's own "printed by" footer reads am/pm (4-5 Dec 2026 audit: print footers), so the rows are checked without it.
     const rowsText = [...sheet.querySelectorAll("[data-census-print-group]")]
       .map((group) => group.textContent)
@@ -156,7 +156,7 @@ describe("Patients Print menu", () => {
     expect(console.querySelector("[data-census-print-title]")).toHaveTextContent(
       /Printed \w{3} \d{1,2} \w{3} \d{4}, \d{2}:\d{2}/u,
     );
-    expect(console.textContent).toMatch(/Due (\w{3} \d{1,2} \w{3} )?\d{2}:\d{2}/u);
+    expect(console.textContent).toMatch(/(?:Ends|Ended) (\w{3} \d{1,2} \w{3} )?\d{2}:\d{2}/u);
     expect(console.textContent).not.toMatch(/\d{1,2}:\d{2} ?(am|pm)/iu);
 
     act(() => window.dispatchEvent(new Event("afterprint")));

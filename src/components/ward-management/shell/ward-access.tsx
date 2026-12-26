@@ -120,6 +120,7 @@ import {
   useWardPartialView,
 } from "../ward-partial-view";
 import { allEmergencyDepartments } from "../ward-sites";
+import { returnEarlyNoticesFor } from "../out-of-area/return-early";
 import { retainSharedSenderReadCollection } from "../ward-sender-read-collection";
 import { useTrainingMode } from "@/components/ward-management/demo-reset/ward-training-mode";
 
@@ -511,6 +512,16 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
       awaitingBooking: baseScoped.officerAwaitingBooking,
       scoped: {
         ...rest,
+        // R2-3-13: a desk that cannot see a stay flagged early still hears it without the name. The
+        // signed-in copy arrives with these worked out; the demo and a preview work them out here.
+        returnEarlyNotices: context.returnEarlyNotices?.length
+          ? context.returnEarlyNotices
+          : returnEarlyNoticesFor(context.returnEarlyFlags, context.admissions, {
+              role: access.role,
+              seesSite: (siteCode) => context.units.some((unit) => unit.siteCode === siteCode && unitIn(unit.id)),
+              seesStay: (admissionId) =>
+                admissionIds.has(admissionId) && !scoped.datesOnlyAdmissionIds.has(admissionId),
+            }),
         dispatch,
         readDischargeRecords: (actor, unitId) => {
           const read = context.readDischargeRecords(actor, unitId);
