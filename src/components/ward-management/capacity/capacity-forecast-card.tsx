@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 
 import { Badge, Button, Card, CardHead } from "@/components/wf";
+import { forecastLead, runsShortToSpare } from "@/components/ward-management/forecast/forecast-range";
 import type { BedKindId } from "./capacity-derivations";
 
 import { helpItems, tagText } from "./capacity-forecast-help";
@@ -55,11 +56,7 @@ export function ForecastCard({
   const firmOut = days.reduce((sum, day, index) => sum + (day.offset < 2 ? (week.total.out[index] ?? 0) : 0), 0);
   const byKind = tomorrowByKind.kinds
     .map((kind) =>
-      kind.likely < 0
-        ? `${KIND_SHORT[kind.id]} ${-kind.likely} short`
-        : kind.likely > 0
-          ? `${KIND_SHORT[kind.id]} ${kind.likely} spare`
-          : "",
+      kind.likely !== 0 || runsShortToSpare(kind) ? `${KIND_SHORT[kind.id]} ${forecastLead(kind, gapShortWords)}` : "",
     )
     .filter(Boolean)
     .join(" · ");
@@ -91,8 +88,10 @@ export function ForecastCard({
               <span className={styles.railName}>Tomorrow</span>
               <span className={styles.railSub}>{byKind || "Every bed type has enough"}</span>
             </span>
-            <span className={`${styles.railValue}${tomorrow.likely < 0 ? ` ${styles.warnInk}` : ""}`}>
-              {gapShortWords(tomorrow.likely)}
+            <span
+              className={`${styles.railValue}${tomorrow.likely < 0 && !runsShortToSpare(tomorrow) ? ` ${styles.warnInk}` : ""}`}
+            >
+              {forecastLead(tomorrow, gapShortWords)}
             </span>
           </li>
         ) : null}
@@ -104,15 +103,13 @@ export function ForecastCard({
                 In {index + 2} days
               </span>
               <span className={styles.railSub}>
-                Range {gapShortWords(day.low)} to {gapShortWords(day.high)} · may move
+                {/* FE-60 (D-710): a range from short to spare is the figure itself, so it is not said twice. */}
+                {runsShortToSpare(day)
+                  ? "May move"
+                  : `Range ${gapShortWords(day.low)} to ${gapShortWords(day.high)} · may move`}
               </span>
             </span>
-            {/* V5-34 (D-436): a range that spans zero is the headline; the single figure is "about" and softer. */}
-            {day.low < 0 && day.high > 0 ? (
-              <span className={`${styles.railValue} ${styles.railValueSoft}`}>about {gapShortWords(day.likely)}</span>
-            ) : (
-              <span className={styles.railValue}>{gapShortWords(day.likely)}</span>
-            )}
+            <span className={styles.railValue}>{forecastLead(day, gapShortWords)}</span>
           </li>
         ))}
         <li className={styles.railRow}>

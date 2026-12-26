@@ -40,6 +40,7 @@ import { MismatchPopup } from "./capacity-mismatch-popup";
 import type { CapacityModel } from "./capacity-model";
 import { waitingHref } from "../delays/waiting-href";
 import type { SiteEdWaiting } from "./capacity-site-ed";
+import { forecastLead } from "@/components/ward-management/forecast/forecast-range";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import styles from "./capacity-page.module.css";
 import pageTop from "@/components/ward-management/page-top-title.module.css";
@@ -368,11 +369,11 @@ export function CapacityHero({
               testId="capacity-mismatch"
               cells={typeRows.map((row) => {
                 const title = shortNeed(row.need);
-                const likely = byId.get(row.id)?.likely;
+                const next = byId.get(row.id);
                 const short = row.gap < 0;
                 // Wave 4: "13 waiting · 7 fit"; tomorrow is the Forecast card's, not repeated here.
                 const fit = `${row.bedsThatFit} fit`;
-                const tomorrow = likely === undefined ? "" : `, tomorrow ${gapShort(likely)}`;
+                const tomorrow = next === undefined ? "" : `, tomorrow ${forecastLead(next, gapShort)}`;
                 return {
                   id: row.id,
                   label: title,

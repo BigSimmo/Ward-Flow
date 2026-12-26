@@ -58,6 +58,7 @@ import {
   type WardTvSheet,
 } from "./tv-derivations";
 import { ForecastBriefPanel } from "@/components/ward-management/forecast/forecast-brief-panel";
+import { forecastLead, runsShortToSpare } from "@/components/ward-management/forecast/forecast-range";
 import type { KindForecast } from "@/components/ward-management/forecast/forecast-by-kind";
 import { FORECAST_METHOD_LINE } from "@/components/ward-management/ward-forecast-method";
 import { useForecastModel } from "@/components/ward-management/forecast/use-forecast-model";
@@ -420,7 +421,9 @@ function BedsThatFit({ gaps, tomorrow }: { gaps: BedKindGap[]; tomorrow?: readon
                 {gapText(row.gap)}
               </td>
               {tomorrow ? (
-                <td className={styles.num}>{tomorrowText(tomorrow.find((kind) => kind.id === row.id))}</td>
+                <td className={`${styles.num} ${styles.numRange}`}>
+                  {tomorrowText(tomorrow.find((kind) => kind.id === row.id))}
+                </td>
               ) : null}
             </tr>
           ))}
@@ -435,9 +438,13 @@ function BedsThatFit({ gaps, tomorrow }: { gaps: BedKindGap[]; tomorrow?: readon
   );
 }
 
-/** Forecasting build (23 Oct 2026): tomorrow's likely figure for the bed type, network-wide. */
+/** Forecasting build (23 Oct 2026): tomorrow's figure for the bed type, network-wide. */
 function tomorrowText(kind: KindForecast | undefined): string {
-  return kind ? gapText(kind.likely) : "";
+  if (!kind) return "";
+  // FE-60 (D-710): "Short 4 to spare 2" when the range runs from short to spare.
+  return runsShortToSpare(kind)
+    ? `${gapText(kind.low)} to ${gapText(kind.high).toLowerCase()}`
+    : forecastLead(kind, gapText);
 }
 
 function ServiceTable({ rows }: { rows: MeetingTvExtras["services"] }) {

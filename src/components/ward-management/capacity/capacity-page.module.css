@@ -2729,6 +2729,10 @@ button.helpLink {
     line-height: 26px;
   }
 }
+/* FE-60: a range from short to spare is two figures, so it wraps between them. */
+.fcStrip .fcFigValue.fcFigValue.fcFigRange {
+  white-space: normal;
+}
 /* The phone sheet's two-column strip: an odd last tile takes the full row, not half of it. */
 .fcStacked .fcStrip .fcFig:last-child:nth-child(odd) {
   grid-column: 1 / -1;
@@ -3316,10 +3320,6 @@ a.railRow:focus-visible,
 /* Tomorrow "N short" in warning ink (wave 4 mock-up); `.warnInk` alone loses to `.railValue` above. */
 .railValue.warnInk {
   color: var(--wf-warning-ink);
-}
-/* V5-34: the single figure under a range that spans zero reads softer than the range. */
-.railValue.railValueSoft {
-  color: var(--wf-ink-3);
 }
 .railHatch {
   display: inline-block;
