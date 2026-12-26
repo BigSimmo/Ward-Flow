@@ -694,6 +694,16 @@
   .countFigure {
     font-size: var(--wf-fs-20);
   }
+
+  /* Both buttons fit inside the card: they start at its left edge, and the line above them wraps. */
+  .hActions {
+    grid-column: 1 / -1;
+  }
+
+  .hDesc {
+    overflow: visible;
+    white-space: normal;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

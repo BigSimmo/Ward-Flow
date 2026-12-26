@@ -5,7 +5,6 @@ import type { WardFlowTab, WardShiftView } from "./ward-home-tab-model";
 export type WardScreenProps = {
   departurePlanning?: boolean;
   unitId: string;
-  presentation?: "overview" | "answer";
 };
 
 /**

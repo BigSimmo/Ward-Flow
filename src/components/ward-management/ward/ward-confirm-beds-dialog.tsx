@@ -14,6 +14,7 @@ import type { Unit } from "@/components/ward-management/ward-model";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { formatWardOccupancy, type OccupancyFigure } from "@/components/ward-management/ward-occupancy";
 import { plural } from "@/components/ward-management/ward-plural";
+import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
 import { offeredForReady, readyIfOffered } from "@/components/ward-management/ward-shared-ready";
 import { wardBoardHref } from "@/components/ward-management/shell/ward-facade";
 import { Button, Dialog } from "@/components/wf";
@@ -93,6 +94,8 @@ export function WardConfirmBedsDialog({
     setTyped(next);
     setCapacityValue(toOffered(next));
   };
+  // Kept from the Ward answer page (F69): leaving the page with a changed count asks first.
+  useDirtyStateGuard({ isDirty: shownValue !== String(states.ready) });
   const openVacant = Math.max(0, unit.beds - capacity.occupied - states.closed);
   const parsedValue = parseInt(shownValue, 10);
   const change = (() => {

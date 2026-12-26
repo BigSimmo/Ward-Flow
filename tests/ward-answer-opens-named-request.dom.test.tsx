@@ -1,7 +1,7 @@
 // Codex P1 on #585 (22 Oct 2026): a Notices "Open request" link names its request in `?movement=`, and
 // the Answer view opens on that request, not on the oldest one waiting. Synthetic seed data only.
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -47,18 +47,20 @@ function Harness({ children }: { children: ReactNode }) {
 }
 
 function renderAnswerAt(search: string) {
-  window.history.replaceState(null, "", `/bedchart/ward/${UNIT_ID}/answer${search}`);
+  window.history.replaceState(null, "", `/bedchart/ward/${UNIT_ID}?tab=referrals${search}`);
   render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
       <Harness>
-        <WardScreen unitId={UNIT_ID} presentation="answer" />
+        <WardScreen unitId={UNIT_ID} />
       </Harness>
     </WardFlowProvider>,
   );
 }
 
 const shownId = async () =>
-  (await screen.findByTestId(/^ward-incoming-/)).dataset.testid!.replace("ward-incoming-", "");
+  within(await screen.findByTestId("ward-referrals-answer"))
+    .getByTestId(/^ward-incoming-/)
+    .dataset.testid!.replace("ward-incoming-", "");
 
 describe("ward answer view opens the request a link names", () => {
   it("lands on the oldest request when no request is named", async () => {
@@ -67,15 +69,15 @@ describe("ward answer view opens the request a link names", () => {
   });
 
   it("opens the named request rather than the oldest", async () => {
-    renderAnswerAt(`?movement=${encodeURIComponent(encodeRecordAddress(LATER))}`);
+    renderAnswerAt(`&movement=${encodeURIComponent(encodeRecordAddress(LATER))}`);
     expect(await shownId()).toBe(LATER);
   });
 
   // Simplification 26 Nov 2026 (REPAIR 1): a named request that is not waiting here says so and never
   // swaps for another person's request, even when others are waiting.
   it("says so, and never swaps in another request, when the name is not a request waiting here", async () => {
-    renderAnswerAt("?movement=not-a-record");
+    renderAnswerAt("&movement=not-a-record");
     expect(await screen.findByTestId("ward-answer-selection-left")).toBeInTheDocument();
-    expect(screen.queryByTestId(/^ward-incoming-/)).toBeNull();
+    expect(within(screen.getByTestId("ward-referrals-answer")).queryByTestId(/^ward-incoming-/)).toBeNull();
   });
 });

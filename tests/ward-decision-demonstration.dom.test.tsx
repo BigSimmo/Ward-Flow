@@ -20,9 +20,6 @@ const props: ComponentProps<typeof WardHomeTab> = {
   now: NOW_ANCHOR,
   // WH2 (3 Nov 2026): To do lives in the This shift sheet, open here.
   shiftSheetOpen: true,
-  presentation: "overview",
-  activeAnswerIndex: 0,
-  setAnswerIndex: vi.fn(),
   visibleIncoming: [],
   declineOpenFor: null,
   toggleDecline: vi.fn(),

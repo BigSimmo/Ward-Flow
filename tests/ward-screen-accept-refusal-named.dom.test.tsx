@@ -86,8 +86,8 @@ describe("a refused Accept on the ward screen (D-125)", () => {
         <WardAnswerView unitId="gry-adult-secure" />
       </WardFlowProvider>,
     );
-    // The answer view's own accept: a READY census square opens the named dialog.
-    fireEvent.click(screen.getAllByRole("button", { name: /^Census square \d+: Ready$/u })[0]!);
+    // The answer view's own Accept opens the named dialog.
+    fireEvent.click(document.querySelector<HTMLElement>('[data-testid^="ward-accept-"][data-placement-action]')!);
     const dialog = screen.getByRole("dialog", { name: /accept/iu });
     const name = dialog.querySelector("#ward-answer-allocating-movement strong")?.textContent ?? "";
     expect(name).toMatch(/^[^,]+, [^,]+$/u);

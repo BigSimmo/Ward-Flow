@@ -60,8 +60,8 @@ function renderAnswer(adjust: (movements: Movement[]) => Movement[] = withoutReq
   );
 }
 
-describe("ward answer: the Bed request panel and the census reason follow whether a request is open", () => {
-  it("with nothing to answer, shows one line and keeps the census reason for screen readers only", () => {
+describe("ward answer: the Bed request panel follows whether a request is open", () => {
+  it("with nothing to answer, draws no request panel", () => {
     renderAnswer();
     const unit = unitById(WARD_ID)!;
     expect(screen.queryByTestId(/^ward-incoming-/)).not.toBeInTheDocument();
@@ -69,38 +69,12 @@ describe("ward answer: the Bed request panel and the census reason follow whethe
     // Round 2 (audit four): the page title says "Nothing to answer"; the all-answered block holds only
     // a decline note, if any, so no request panel competes with it.
     expect(line).toBeInTheDocument();
-    expect(document.body).toHaveTextContent("Nothing to answer");
     expect(screen.queryByRole("heading", { name: "Bed request" })).not.toBeInTheDocument();
-
-    const reason = document.getElementById(`ward-answer-bed-reason-${WARD_ID}`)!;
-    expect(reason).toHaveTextContent(REASON);
-    expect(reason.tagName).toBe("SPAN");
-    expect(reason.className).toMatch(/srOnly/);
-
-    // The safeguard line names this ward only.
-    expect(document.body).toHaveTextContent(`Changes ${unit.name} only.`);
   });
 
-  it("with a request open, shows the census reason under the squares", () => {
+  it("with a request open, draws it", () => {
     renderAnswer((movements) => withRequestHere(withoutRequestHere(movements)));
     expect(screen.getByTestId(`ward-incoming-${SYNTHETIC_ID}`)).toBeInTheDocument();
     expect(screen.queryByTestId("ward-answer-all-answered")).not.toBeInTheDocument();
-
-    const reason = document.getElementById(`ward-answer-bed-reason-${WARD_ID}`)!;
-    expect(reason).toHaveTextContent(REASON);
-    expect(reason.tagName).toBe("P");
-    expect(reason.className).not.toMatch(/srOnly/);
-  });
-
-  it("keys the census squares by state with the same counts", () => {
-    renderAnswer();
-    const key = screen.getByRole("list", { name: "Census key" });
-    const items = within(key).getAllByRole("listitem");
-    expect(items).toHaveLength(4);
-    const counted = items.reduce((total, item) => total + Number(item.querySelector("b")?.textContent ?? 0), 0);
-    // Controls document 13 (26 Nov 2026): with no request open a square is a plain figure (role img),
-    // not a button.
-    expect(counted).toBe(screen.getAllByRole("img", { name: /^Census square \d+: / }).length);
-    expect(screen.queryAllByRole("button", { name: /^Census square \d+: / })).toHaveLength(0);
   });
 });

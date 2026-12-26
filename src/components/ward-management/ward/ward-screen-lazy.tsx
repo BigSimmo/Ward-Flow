@@ -47,20 +47,6 @@ export const WardNotificationCenter = dynamic(
   withLoadRetry(() => import("./ward-notification-center").then((m) => m.WardNotificationCenter)),
   { ssr: false },
 );
-const WardAnswerView = dynamic(
-  withLoadRetry(() => import("./ward-answer-view").then((m) => m.WardAnswerView)),
-  {
-    ssr: false,
-    // The loading state keeps the page's one main landmark and one h1; the loaded view replaces it
-    // wholesale, so neither is ever duplicated.
-    loading: () => (
-      <main id="main-content" data-testid="ward-answer-screen">
-        <h1>Ward answer</h1>
-        <StateLine kind="loading" title="Loading ward answer" />
-      </main>
-    ),
-  },
-);
 export const WardDecisionsCockpit = dynamic(
   withLoadRetry(() => import("./ward-decisions-cockpit").then((m) => m.WardDecisionsCockpit)),
   {
@@ -173,20 +159,21 @@ function WardAnswerLoading() {
   );
 }
 
-/** Notices option A (22 Oct 2026): a Notices row names its request in `?movement=`, so the Answer view
- * opens on that patient, not the oldest. Read on the ward page, which already reads its query. */
 /** Simplification 26 Nov 2026 (area 3, item 2): the same answer, drawn in the Referrals tab. */
 const WardAnswerEmbedded = dynamic(
   withLoadRetry(() => import("./ward-answer-view").then((m) => m.WardAnswerView)),
   { ssr: false, loading: () => <WardAnswerLoading /> },
 );
-export function WardAnswerInReferrals({ unitId, movementId }: { unitId: string; movementId?: string }) {
-  return <WardAnswerEmbedded unitId={unitId} initialMovementId={movementId} embedded />;
-}
-
-export function WardAnswerFromLink({ unitId }: { unitId: string }) {
-  const named = recordIdFromParam(useOptionalSearchParams()?.get("movement"));
-  return <WardAnswerView unitId={unitId} initialMovementId={named ?? undefined} />;
+export function WardAnswerInReferrals({
+  unitId,
+  movementId,
+  onAcceptAndPull,
+}: {
+  unitId: string;
+  movementId?: string;
+  onAcceptAndPull: (movementId: string, unitId: string, extendedHold: boolean) => void;
+}) {
+  return <WardAnswerEmbedded unitId={unitId} initialMovementId={movementId} onAcceptAndPull={onAcceptAndPull} />;
 }
 
 export const WardPlannedAdmissionsPanel = dynamic(

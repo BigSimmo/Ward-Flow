@@ -41,69 +41,21 @@ afterEach(() => {
 describe("Phase 4 Accessibility & Tablet/Mobile Ergonomics DOM and CSS Contracts", () => {
   const seed = seedWardFlowState();
 
-  describe("1. WardAnswerView bed cells accessibility", () => {
-    it("renders the dynamic WardAnswerView loading fallback with a single main landmark and h1 while pending", () => {
-      setForceDynamicLoading(true);
+  describe("1. WardAnswerView accept box accessibility", () => {
+    it("opens the Accept referral box from Accept", () => {
       render(
         <WardFlowProvider initialNow={NOW_ANCHOR}>
-          <WardScreen unitId="gry-adult-secure" presentation="answer" />
+          <WardAnswerView unitId="gry-adult-secure" />
         </WardFlowProvider>,
       );
-
-      const mains = screen.getAllByRole("main");
-      expect(mains).toHaveLength(1);
-      const main = mains[0]!;
-      expect(main).toHaveAttribute("id", "main-content");
-      expect(within(main).getAllByRole("heading", { level: 1 })).toHaveLength(1);
-      expect(within(main).getByRole("heading", { level: 1, name: "Ward answer" })).toBeInTheDocument();
-      expect(within(main).getByRole("status")).toHaveTextContent("Loading ward answer");
-    });
-
-    it("renders bed cells as native buttons with aria-label, enabled when vacant, disabled when occupied", () => {
-      const unit = unitById("gry-adult-secure")!;
-      render(
-        <WardFlowProvider initialNow={NOW_ANCHOR}>
-          <WardAnswerView unitId={unit.id} />
-        </WardFlowProvider>,
-      );
-
-      const bedButtons = screen.getAllByRole("button", {
-        name: /^Census square \d+: (Ready|Pulled|Closed|Occupied)$/,
-      });
-      expect(bedButtons.length).toBe(unit.beds);
-
-      for (const btn of bedButtons) {
-        expect(btn).toHaveAttribute("type", "button");
-      }
-
-      const readyBeds = bedButtons.filter((btn) => btn.getAttribute("aria-label")?.includes(": Ready"));
-      const nonReadyBeds = bedButtons.filter((btn) => !btn.getAttribute("aria-label")?.includes(": Ready"));
-
-      expect(readyBeds.length).toBeGreaterThan(0);
-      for (const readyBed of readyBeds) {
-        expect(readyBed).toBeEnabled();
-      }
-
-      expect(nonReadyBeds.length).toBeGreaterThan(0);
-      for (const nonReadyBed of nonReadyBeds) {
-        expect(nonReadyBed).not.toBeDisabled();
-        expect(nonReadyBed).toHaveAttribute("aria-disabled", "true");
-        expect(nonReadyBed).toHaveAttribute("aria-describedby", `ward-answer-bed-reason-${unit.id}`);
-      }
-
-      // Clicking a non-ready bed must not open the modal (guarded by ignoreUnavailableActivation)
-      fireEvent.click(nonReadyBeds[0]);
-      expect(screen.queryByRole("dialog", { name: /accept/i })).not.toBeInTheDocument();
-
-      // Clicking a vacant bed with an active incoming referral triggers accept in principle modal
-      const firstReady = readyBeds[0];
-      fireEvent.click(firstReady);
+      const accept = document.querySelector<HTMLElement>('[data-testid^="ward-accept-"][data-placement-action]')!;
+      fireEvent.click(accept);
       expect(screen.getByRole("dialog", { name: /accept/i })).toBeInTheDocument();
 
       // Pressing Escape dismisses the modal and restores focus to the opener
       fireEvent.keyDown(window, { key: "Escape" });
       expect(screen.queryByRole("dialog", { name: /accept/i })).not.toBeInTheDocument();
-      expect(document.activeElement).toBe(firstReady);
+      expect(document.activeElement).toBe(accept);
     });
   });
 

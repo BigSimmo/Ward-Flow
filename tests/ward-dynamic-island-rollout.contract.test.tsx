@@ -98,10 +98,7 @@ describe("Track B: Integration Readiness & Non-Degradation Guardrails", () => {
   });
 
   it("Integration Screen 5: Ward bed board preserves unit status telemetry", () => {
-    const source = readFileSync(
-      resolve(process.cwd(), "src/components/ward-management/ward/ward-answer-view.tsx"),
-      "utf8",
-    );
+    const source = readFileSync(resolve(process.cwd(), "src/components/ward-management/ward/ward-screen.tsx"), "utf8");
     expect(source).toContain("ward-unit-screen");
   });
 

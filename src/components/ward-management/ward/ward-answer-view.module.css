@@ -67,131 +67,12 @@
   --on-accent: var(--wf-on-accent);
 }
 
-/* Phone sheet: the ward's own Confirm is a full pill beside the stepper, as in the v10 sheet. */
-.phoneSheetScope .capacityForm .capacitySubmit {
-  flex: 1 1 auto;
-  min-height: var(--wf-touch);
-  border-radius: var(--wf-r-ctl);
-}
-
-/* Prototype Governance Banner (FF8) */
-.governanceBanner {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.625rem 1.25rem;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-size: var(--t-0);
-  line-height: 1.3;
-}
-
-.governanceBanner p {
-  margin: 0;
-  color: var(--muted);
-}
-
-.prototypeBadge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--wf-r-tag);
-  background: var(--sunk);
-  color: var(--muted);
-  border: 1px solid var(--line);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: var(--t-0);
-  white-space: nowrap;
-}
-
-/* Screen landmark heading */
-.screenName {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.headerLeft {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.headerTitle {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  font-size: var(--t-3);
-  font-weight: 600;
-  color: var(--ink);
-  margin: 0;
-}
-
-.headerTitle h1 {
-  margin: 0;
-  font-size: inherit;
-  font-weight: inherit;
-  line-height: inherit;
-  color: inherit;
-}
-
-.headerRight {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-}
-
 /* Workspace container */
 .workspace {
   padding: 1rem clamp(0.75rem, 2vw, 1.5rem) 2rem;
   display: grid;
   gap: 1rem;
   min-width: 0;
-}
-
-/* KPI Telemetry Cards Strip */
-.kpiStrip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.875rem;
-  min-width: 0;
-}
-
-.kpiCard {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-bottom-color: var(--line-strong);
-  border-radius: var(--r2);
-  padding: 0.75rem 0.875rem;
-  display: grid;
-  gap: 0.25rem;
-  min-width: 0;
-  box-shadow: none;
-}
-
-.kpiLabel {
-  font-size: var(--t-0);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
-
-.kpiSub {
-  font-size: var(--t-0);
-  color: var(--muted);
-  font-family: var(--mono);
-  line-height: 1.25;
 }
 
 /* Two-column Answer Grid */
@@ -210,12 +91,6 @@
 
 .answerGrid > .panel[data-empty="true"] .sbarCard {
   padding-block: 0.875rem;
-}
-
-.rightColumn {
-  display: grid;
-  gap: 1rem;
-  min-width: 0;
 }
 
 /* Panels */
@@ -550,16 +425,6 @@
   cursor: not-allowed;
 }
 
-.btnPrimary {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-color: var(--accent);
-}
-
-.btnPrimary:hover:not(:disabled):not([aria-disabled="true"]) {
-  background: var(--accent-ink);
-}
-
 .btnGood {
   background: var(--good);
   color: var(--on-accent);
@@ -580,12 +445,6 @@
 .btnDanger:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--danger);
   opacity: 0.92;
-}
-
-.btnSm {
-  min-height: 28px;
-  padding: 0 8px;
-  font-size: var(--t-0);
 }
 
 /* Badges & Pills */
@@ -663,303 +522,6 @@
   margin: 0.25rem 0 0;
 }
 
-/* Bed Matrix Grid */
-.bedGrid {
-  padding: 1rem;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
-  gap: 0.5rem;
-  background: var(--surface);
-}
-
-/* Why the greyed beds cannot be pressed (site review U1, 12 Oct 2026). */
-.bedGridReason {
-  margin: 0;
-  padding: 0 1rem 0.5rem;
-  font-size: var(--t-0, 0.75rem);
-  color: var(--muted);
-}
-
-.bedCell {
-  border: 1px solid var(--line);
-  border-radius: var(--r2);
-  background: var(--surface-2);
-  padding: 0.5rem 0.25rem;
-  text-align: center;
-  display: grid;
-  gap: 0.125rem;
-  font-size: var(--t-0);
-  font-family: inherit;
-  color: inherit;
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 2.5rem;
-  align-content: center;
-  justify-content: center;
-}
-
-.bedCell:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.bedCell.occupied {
-  /* Recedes by colour, never opacity (v10 dim rule). */
-  color: var(--wf-ink-2);
-}
-
-/* Closed: physically empty, not offered (`ward-bed-states.ts`). */
-.bedCell.closed {
-  border: 1px dashed var(--warn);
-  background: var(--warn-soft);
-  color: var(--warn-ink);
-}
-
-/* Pulled: allocated to a named patient who has not arrived yet. */
-.bedCell.pulled {
-  border: 1px solid var(--accent);
-}
-
-.bedCell.vacant {
-  border: 2px solid var(--good);
-  background: var(--good-soft);
-  cursor: pointer;
-  color: var(--good);
-  font-weight: 700;
-  transition: transform 0.1s ease;
-}
-
-.bedCell.vacant:hover {
-  transform: scale(1.02);
-}
-
-/* Controls document 13 (26 Nov 2026): with no request open the squares are plain figures. */
-span.bedCell.vacant {
-  cursor: default;
-  transition: none;
-}
-
-span.bedCell.vacant:hover {
-  transform: none;
-}
-
-.bedNum {
-  font-family: var(--mono);
-  font-weight: 700;
-  color: var(--ink);
-}
-
-/* Milieu & Staffing Section */
-.milieuList {
-  padding: 0.875rem 1.125rem;
-  font-size: var(--t-1);
-  display: grid;
-  gap: 0.5rem;
-  background: var(--surface);
-}
-
-.milieuRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.milieuLabel {
-  color: var(--muted);
-  font-size: var(--t-1);
-}
-
-.milieuValue {
-  font-family: var(--mono);
-  color: var(--ink);
-}
-
-/* Capacity Section inside Answer */
-.capacityPanelBody {
-  padding: 1rem 1.125rem;
-  display: grid;
-  gap: 0.875rem;
-}
-
-.capacityFacts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
-  margin: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r2);
-  overflow: hidden;
-  background: var(--surface);
-}
-
-.capacityFacts > div {
-  display: grid;
-  min-width: 0;
-  gap: 0.25rem;
-  border-inline-end: 1px solid var(--line);
-  padding: 0.625rem 0.75rem;
-  overflow-wrap: normal;
-}
-
-.capacityFacts > div:last-child {
-  border-inline-end: 0;
-}
-
-.capacityFacts dt {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--t-0);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  line-height: 1.35;
-}
-
-.capacityFacts dd {
-  margin: 0;
-  color: var(--ink);
-  font-family: var(--mono);
-  font-size: var(--t-4);
-  font-weight: 700;
-}
-
-/*
- * Owner ruling 2026-09-05, carried here: the "Ready now" figure above must not lurch as cleaning
- * starts and stops, so it is not reduced for a bed still being made ready. This sentence carries
- * that qualifier as its own statement rather than a claim baked into the figure, matching the
- * wording used on ward-screen.tsx and ed-screen.tsx.
- */
-.bedsPendingPreparation {
-  margin: 0;
-  max-width: var(--container-reading, 60ch);
-  color: var(--muted);
-  font-size: var(--t-0);
-  line-height: 1.5;
-}
-
-.bedsPendingPreparation strong {
-  color: var(--ink);
-  font-weight: 700;
-}
-
-/* History Ledger Section */
-.historyPanelBody {
-  padding: 1rem 1.125rem;
-  display: grid;
-  gap: 0.75rem;
-}
-
-/* Gate r10 (2 upgrade 3): with nothing recorded the card shows the kit empty state, centred in the
-   height the row gives it. */
-.historyPanelBody:has(> .historyEmpty) {
-  flex: 1 1 auto;
-  align-content: center;
-}
-
-.historyEmpty {
-  justify-content: center;
-}
-
-.historyList {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.historyList li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: var(--r2);
-  padding: 0.625rem 0.75rem;
-  color: var(--ink-soft);
-  font-size: var(--t-0);
-  background: var(--surface-2);
-}
-
-.historyList li strong {
-  color: var(--ink);
-}
-
-.historyList li > span:last-child {
-  grid-column: 1 / -1;
-}
-
-.historyTime {
-  justify-self: end;
-}
-
-.historyList time {
-  color: var(--muted);
-  white-space: nowrap;
-  font-family: var(--mono);
-}
-
-/* Modals */
-.modalOverlay {
-  position: fixed;
-  inset: 0;
-  background: var(--scrim);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: var(--z-modal);
-  padding: 1rem;
-}
-
-.modalDialog {
-  width: min(92vw, 500px);
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r1);
-  box-shadow: var(--lift);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  max-height: 90vh;
-}
-
-.modalHead {
-  padding: 0.75rem 1rem;
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--line);
-  border-top-left-radius: var(--r1i);
-  border-top-right-radius: var(--r1i);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.modalHead h3 {
-  margin: 0;
-  font-size: var(--t-3);
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.modalBody {
-  padding: 1rem;
-  display: grid;
-  gap: 0.875rem;
-  overflow-y: auto;
-}
-
-.formGroup {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.formNote {
-  margin: 0;
-  font-size: var(--t-0);
-  color: var(--muted);
-}
-
 .formLabel {
   font-size: var(--t-0);
   font-weight: 600;
@@ -968,9 +530,7 @@ span.bedCell.vacant:hover {
   color: var(--muted);
 }
 
-.formInput,
-.formSelect,
-.formTextarea {
+.formSelect {
   width: 100%;
   border-radius: var(--r2);
   border: 1px solid var(--line-strong);
@@ -981,26 +541,8 @@ span.bedCell.vacant:hover {
   font-size: var(--t-1);
 }
 
-.formInput[readonly] {
-  background: var(--surface-2);
-}
-
 .formSelect {
   min-height: 38px;
-}
-
-.formTextarea {
-  min-height: 70px;
-  resize: vertical;
-}
-
-.modalFoot {
-  padding: 0.75rem 1rem;
-  background: var(--surface-2);
-  border-top: 1px solid var(--line);
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
 }
 
 /* Decline Inline Form (for tests and card) */
@@ -1031,11 +573,6 @@ span.bedCell.vacant:hover {
   color: var(--ink);
   cursor: pointer;
   min-height: 32px;
-}
-
-.declineSubmit {
-  margin-top: 0.5rem;
-  align-self: flex-start;
 }
 
 /* Toast. P35: bottom right on desktop and tablet, the same place as the shared toasts, not centred
@@ -1074,16 +611,6 @@ span.bedCell.vacant:hover {
   cursor: pointer;
 }
 
-.notice {
-  display: block;
-  border-radius: var(--r2);
-  border: 1px solid var(--line-strong);
-  padding: 0.5rem 0.75rem;
-  background: var(--surface-2);
-  color: var(--ink-soft);
-  font-size: var(--t-1);
-}
-
 .noticeProminent {
   display: block;
   border-radius: var(--r2);
@@ -1095,38 +622,10 @@ span.bedCell.vacant:hover {
   font-weight: 600;
 }
 
-.placeholder {
-  margin: 0;
-  padding: 1.5rem;
-  text-align: center;
-  color: var(--muted);
-  font-size: var(--t-1);
-  background: var(--surface);
-  border-radius: var(--r2);
-  border: 1px solid var(--line);
-}
-
-.mono {
-  font-family: var(--mono);
-  font-variant-numeric: tabular-nums;
-}
-
 /* Responsive Overrides */
 @media (max-width: 1000px) {
   .answerGrid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .kpiStrip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .capacityFacts {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .bedGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -1134,27 +633,6 @@ span.bedCell.vacant:hover {
   .workspace {
     padding: 0.75rem;
     gap: 0.75rem;
-  }
-
-  .kpiStrip {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .bedGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .capacityFacts {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .capacityFacts > div {
-    border-inline-end: 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .historyList li {
-    gap: 0.25rem;
   }
 
   .answerFacts {
@@ -1183,10 +661,6 @@ span.bedCell.vacant:hover {
 
 /* v6 (design/pages-v6/Ward_answer.png): the ward's hero band on top, sentence-case card heads. */
 @media screen {
-  .answerTop {
-    padding: var(--wf-s-3) clamp(0.75rem, 2vw, 1.5rem) 0;
-  }
-
   .panelTitle {
     font-size: var(--wf-fs-14);
     letter-spacing: 0;
@@ -1505,103 +979,6 @@ span.bedCell.vacant:hover {
     flex-wrap: wrap;
   }
 
-  /* Lower row: three equal cards. */
-  .lowerRow {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--wf-s-3);
-    /* Gate r10 (2 upgrade 3): the three cards share one height, so the row has a level bottom edge. */
-    align-items: stretch;
-    /* A4 (device sweep, 24 Oct 2026): the three cards span the page as Bed request does above
-       them; the column's start alignment had shrunk the row to its content. */
-    align-self: stretch;
-    min-width: 0;
-  }
-
-  .bedGrid {
-    grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr));
-    gap: 4px;
-    padding: var(--wf-s-3) var(--wf-s-4) var(--wf-s-2);
-  }
-
-  .bedCell {
-    min-height: 2rem;
-    padding: 0;
-    border: 1px solid var(--wf-line);
-    border-radius: var(--wf-r-xs);
-    background: var(--wf-surface-2);
-    color: var(--wf-ink-2);
-    opacity: 1;
-  }
-
-  .bedCell > span:not(.bedNum) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-  }
-
-  .bedCell .bedNum {
-    font-size: var(--wf-fs-11);
-    font-weight: 600;
-    color: var(--wf-ink-2);
-  }
-
-  .bedCell.closed {
-    border: 1px dashed var(--wf-line-ctl);
-    background: transparent;
-  }
-
-  .bedCell.pulled {
-    border-color: var(--wf-info);
-  }
-
-  .bedCell.vacant {
-    border: 1px solid var(--wf-success);
-    background: var(--wf-surface);
-  }
-
-  .bedCell.vacant .bedNum {
-    color: var(--wf-success-ink);
-  }
-
-  .bedCell.vacant:hover {
-    transform: none;
-    background: var(--wf-hover);
-  }
-
-  .milieuList {
-    gap: var(--wf-s-1);
-    padding: var(--wf-s-2) var(--wf-s-4) var(--wf-s-3);
-    background: transparent;
-  }
-
-  .milieuLabel {
-    font-size: var(--wf-fs-12);
-    color: var(--wf-ink-2);
-    white-space: nowrap;
-  }
-
-  .milieuValue {
-    font-family: var(--wf-mono);
-    font-size: var(--wf-fs-12);
-    color: var(--wf-ink-1);
-    white-space: nowrap;
-  }
-
-  .capacityPanelBody,
-  .historyPanelBody {
-    padding: var(--wf-s-3) var(--wf-s-4);
-  }
-
-  .capacityFacts {
-    grid-template-columns: minmax(0, 1fr);
-    border: 0;
-    border-radius: 0;
-  }
-
   .patientDossierBadges .badge {
     padding: 1px 6px;
     border: 1px solid var(--wf-line-ctl);
@@ -1621,111 +998,6 @@ span.bedCell.vacant:hover {
 
   .answerFacts > div:nth-last-child(-n + 2) dd {
     font-weight: 400;
-  }
-
-  .capacityForm {
-    display: flex;
-    flex-direction: column;
-    gap: var(--wf-s-2);
-  }
-
-  .capacityLabel {
-    font-size: var(--wf-fs-12);
-    font-weight: 600;
-    color: var(--wf-ink-1);
-  }
-
-  .capacityRow {
-    display: flex;
-    align-items: center;
-    gap: var(--wf-s-2);
-  }
-
-  .capacityInput {
-    width: 5rem;
-    min-height: var(--wf-h-sm);
-    padding: 0 var(--wf-s-2);
-    border: 1px solid var(--wf-line-ctl);
-    border-radius: var(--wf-r-sm);
-    background: var(--wf-surface);
-    color: var(--wf-ink-1);
-    font-family: var(--wf-mono);
-    font-size: max(1rem, 16px);
-    text-align: center;
-  }
-
-  .capacityInput:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 1px;
-  }
-
-  .capacityRow .btn {
-    min-height: var(--wf-h-sm);
-    margin-left: auto;
-    font-size: var(--wf-fs-12);
-  }
-
-  .capacityConfirmed {
-    margin: 0;
-    font-size: var(--wf-fs-12);
-    color: var(--wf-ink-3);
-  }
-
-  .historyList {
-    gap: 0;
-  }
-
-  .historyList li {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px var(--wf-s-2);
-    padding: var(--wf-s-2) 0;
-    border: 0;
-    border-bottom: 1px solid var(--wf-line);
-    border-radius: 0;
-    background: transparent;
-    font-size: var(--wf-fs-12);
-    color: var(--wf-ink-2);
-  }
-
-  .historyList li > span:last-child {
-    color: var(--wf-ink-3);
-  }
-
-  .historyTime {
-    font-family: var(--wf-mono);
-  }
-
-  .historyList li strong {
-    color: var(--wf-ink-1);
-  }
-
-  .capacityFacts > div {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
-    padding: 6px 0;
-    border-inline-end: 0;
-    border-bottom: 1px solid var(--wf-line);
-  }
-
-  .capacityFacts dt {
-    font-size: var(--wf-fs-12);
-    font-weight: 400;
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--wf-ink-2);
-  }
-
-  .capacityFacts dd {
-    font-family: var(--wf-mono);
-    font-size: var(--wf-fs-13);
-    font-weight: 600;
-    color: var(--wf-ink-1);
-  }
-}
-
-@media screen and (max-width: 75rem) {
-  .lowerRow {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1747,20 +1019,6 @@ span.bedCell.vacant:hover {
 @media screen and (max-width: 46.4375rem) {
   .gatesCard .declineFieldset {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* Kit phone size (Josh, 31 Oct 2026: "no 48px controls"): the bed squares are drawn 40px, and an
-     invisible cover above and below keeps the 48px tap floor, as the kit's phone pills do. Accept
-     and Decline take the kit's phone button size from the component. */
-  .bedCell {
-    position: relative;
-    min-height: var(--wf-phone-pill-h);
-  }
-
-  .bedCell::after {
-    content: "";
-    position: absolute;
-    inset: calc(-1 * var(--wf-phone-pill-hit)) 0;
   }
 }
 
@@ -1835,21 +1093,6 @@ span.bedCell.vacant:hover {
     flex: 0 1 auto;
     min-width: 0;
   }
-
-  .capacityRow {
-    gap: var(--wf-s-2);
-  }
-
-  .capacityInput {
-    flex: 1 1 auto;
-    min-width: 0;
-    /* The kit's phone field height (44px), not 48px. */
-    min-height: var(--wf-touch, 2.75rem);
-  }
-
-  .capacityRow > button {
-    flex: 0 0 auto;
-  }
 }
 
 /* Phone polish (8 Oct 2026): the answer band is title, then one row with Accept in principle on the
@@ -1877,49 +1120,14 @@ span.bedCell.vacant:hover {
   color: var(--wf-hero-ink-2);
 }
 
-.heroNavPos b,
-.heroFootMeta b {
+.heroNavPos b {
   font-family: var(--wf-mono);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: var(--wf-hero-ink);
 }
 
-.heroChips {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: var(--wf-s-2);
-  min-width: 0;
-}
-
-.heroFoot {
-  display: flex;
-  align-items: center;
-  gap: var(--wf-s-3);
-  min-width: 0;
-  white-space: nowrap;
-}
-
-.heroFootMeta {
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--wf-fs-13);
-  color: var(--wf-hero-ink-2);
-  text-overflow: ellipsis;
-}
-
 @media (max-width: 46.4375rem) {
-  .heroChips {
-    max-width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-  }
-
-  .heroChips > * {
-    flex: none;
-  }
-
   .heroNav button {
     min-height: var(--wf-touch, 44px);
   }
@@ -1955,8 +1163,7 @@ span.bedCell.vacant:hover {
   border-bottom: 1px solid var(--wf-line);
 }
 
-.phoneGates,
-.phoneFold {
+.phoneGates {
   display: flex;
   align-items: center;
   gap: var(--wf-s-3);
@@ -1974,8 +1181,7 @@ span.bedCell.vacant:hover {
   overflow: hidden;
 }
 
-.phoneGates > summary,
-.phoneFold > summary {
+.phoneGates > summary {
   display: flex;
   align-items: center;
   gap: var(--wf-s-3);
@@ -1985,8 +1191,7 @@ span.bedCell.vacant:hover {
   cursor: pointer;
 }
 
-.phoneGates > summary::-webkit-details-marker,
-.phoneFold > summary::-webkit-details-marker {
+.phoneGates > summary::-webkit-details-marker {
   display: none;
 }
 
@@ -2011,13 +1216,6 @@ span.bedCell.vacant:hover {
   white-space: nowrap;
 }
 
-.phoneFoldCount {
-  flex: none;
-  font: 700 var(--wf-fs-15) / 1 var(--wf-mono);
-  font-variant-numeric: tabular-nums;
-  color: var(--wf-ink-1);
-}
-
 .phoneFoldChevron {
   flex: none;
   color: var(--wf-ink-3);
@@ -2037,14 +1235,12 @@ details[open] > summary > .phoneFoldChevron {
   color: var(--wf-ink-1);
 }
 
-.phoneGates:focus-visible,
-.phoneFold:focus-visible {
+.phoneGates:focus-visible {
   outline: 2px solid var(--wf-focus-ring);
   outline-offset: 2px;
 }
 
 /* Inside the phone sheet the panel is one solid card; the sheet title replaces its heading. */
-.phoneFoldBody > section,
 .phoneSheetGates > section {
   margin: 0;
   border: 1px solid var(--wf-line);
@@ -2057,34 +1253,12 @@ details[open] > summary > .phoneFoldChevron {
   display: none;
 }
 
-.phoneFoldBody > section > :first-child {
-  display: none;
-}
-
 @media (max-width: 46.4375rem) {
-  .answerTop .heroNav {
-    display: flex;
-    flex: 1 1 100%;
-    gap: var(--wf-s-2);
-  }
-
-  .answerTop .heroNav > button {
-    flex: 1 1 0;
-    justify-content: center;
-    min-height: var(--wf-touch);
-    border-radius: var(--wf-r-ctl);
-  }
-
-  .answerTop .heroNavPos {
-    display: none;
-  }
-
   .workspace {
     padding-bottom: calc(var(--wf-touch) + var(--wf-s-6, 24px));
   }
 
-  .answerGrid,
-  .lowerRow {
+  .answerGrid {
     display: flex;
     flex-direction: column;
     gap: var(--wf-s-3);
@@ -2092,26 +1266,6 @@ details[open] > summary > .phoneFoldChevron {
 
   .answerGrid {
     align-items: stretch;
-  }
-
-  .lowerRow {
-    align-items: stretch;
-    gap: 0;
-    border: 1px solid var(--wf-line);
-    border-radius: var(--wf-r-md);
-    background: var(--wf-surface);
-    box-shadow: var(--wf-e1);
-    overflow: hidden;
-  }
-
-  .lowerRow > .phoneFold {
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-  }
-
-  .lowerRow > .phoneFold + .phoneFold {
-    border-top: 1px solid var(--wf-line);
   }
 
   /* The request: no panel heading, the patient card is the first thing. */
@@ -2505,17 +1659,6 @@ details[open] > summary > .phoneFoldChevron {
   font-weight: 600;
 }
 
-.phoneSheetInput {
-  /* The kit's phone field height (44px), not 48px. */
-  min-height: var(--wf-touch, 2.75rem);
-  padding: 0 var(--wf-s-3);
-  border: 1px solid var(--wf-line-2);
-  border-radius: var(--wf-r-md);
-  background: var(--wf-surface);
-  color: var(--wf-ink-1);
-  font: 500 var(--wf-fs-15) / 1 var(--wf-font);
-}
-
 .phoneSheetNote {
   display: flex;
   align-items: flex-start;
@@ -2641,11 +1784,6 @@ details[open] > summary > .phoneFoldChevron {
 }
 
 /* iPad portrait: the Census bed strip fits a 20-bed ward on one row (bed 19 no longer wraps). */
-@media screen and (min-width: 46.5rem) and (max-width: 64rem) {
-  .bedGrid {
-    grid-template-columns: repeat(auto-fill, minmax(2rem, 1fr));
-  }
-}
 
 /* DR-05: Accept, Decline and Confirm decline keep the 48 px tap floor on any touch screen, touch
  * tablets included, through an invisible cover; none is drawn 48px (Josh, 31 Oct 2026: "no 48px
@@ -2691,127 +1829,6 @@ details[open] > summary > .phoneFoldChevron {
   margin: 0;
 }
 
-.allAnsweredLine {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--wf-s-1) var(--wf-s-2);
-  color: var(--wf-ink-2);
-  font-size: var(--wf-fs-13);
-}
-
-/* Census squares filled by state. The words stay in each square's name for screen readers. Doubled
- * classes outrank the `.bedCell.vacant` style rules above on every width. Borders stay neutral and
- * the tinted fill carries the state (no side edges or tone borders, Josh, 31 Oct 2026). */
-.cell.cell.fillReady {
-  border: 1px solid var(--wf-line);
-  background: color-mix(in srgb, var(--wf-success) 30%, var(--wf-surface));
-}
-
-/* One meaning for the hatch (DESIGN-SYSTEM §2 Data: "the hatch means may move"): a pulled bed is
- * hatched here as on All wards, and a closed bed takes the closed data fill (design audit 4, B15). */
-.cell.cell.fillPulled {
-  border: 1px solid var(--wf-line);
-  background: var(--wf-hatch), var(--wf-surface);
-}
-
-/* Gate r10 (2 FIX 1): closed reads as the Ward grid's closed bed, a sunken neutral with a dashed edge,
-   so it can never be taken for an occupied bed. */
-.cell.cell.fillClosed {
-  border: 1px dashed var(--wf-line-ctl);
-  background: var(--wf-track);
-}
-
-/* D-179 item 8: empty but still being made ready, so not Ready. Hollow, edged in the ready colour. */
-.cell.cell.fillPreparing,
-.swatch.fillPreparing {
-  border: 1px dashed var(--wf-success);
-  background: var(--wf-surface);
-}
-
-/* Audit four 91: occupied beds take the In use colour the Capacity bed strips use, as a quiet tint
-   so the ready beds (a success tint) still stand out. */
-/* Gate r10 (2 FIX 1, flip of call 91): at 32% it landed on the Closed colour; at 58% it reads as the
-   In use square on the Capacity strips. */
-.cell.cell.fillOccupied {
-  border: 1px solid color-mix(in srgb, var(--wf-data-1) 70%, var(--wf-surface));
-  background: color-mix(in srgb, var(--wf-data-1) 58%, var(--wf-surface));
-}
-
-.cell.cell > span:first-child {
-  color: var(--wf-ink-1);
-  font-size: var(--wf-fs-12);
-}
-
-.cell.cell.fillReady > span:first-child {
-  color: var(--wf-success-ink);
-}
-
-.cell.cell.fillPulled > span:first-child {
-  color: var(--wf-ink-1);
-}
-
-.cell.cell.fillClosed > span:first-child {
-  color: var(--wf-ink-3);
-}
-
-.cell.cell.fillOccupied > span:first-child {
-  color: var(--wf-ink-1);
-}
-
-/* The census key: a swatch per state with its count. */
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wf-s-1) var(--wf-s-4);
-  margin: 0;
-  padding: 0 var(--wf-s-4) var(--wf-s-2);
-  list-style: none;
-  color: var(--wf-ink-2);
-  font-size: var(--wf-fs-12);
-}
-
-.legendItem {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-
-.legendCount {
-  color: var(--wf-ink-1);
-  font-family: var(--wf-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.swatch {
-  display: inline-block;
-  width: var(--wf-s-3);
-  height: var(--wf-s-3);
-  border-radius: calc(var(--wf-r-xs) / 2);
-  box-sizing: border-box;
-}
-
-.swatch.fillReady {
-  border: 1px solid var(--wf-line);
-  background: color-mix(in srgb, var(--wf-success) 30%, var(--wf-surface));
-}
-
-.swatch.fillPulled {
-  border: 1px solid var(--wf-line);
-  background: var(--wf-hatch), var(--wf-surface);
-}
-
-.swatch.fillClosed {
-  border: 1px dashed var(--wf-line-ctl);
-  background: var(--wf-track);
-}
-
-.swatch.fillOccupied {
-  border: 1px solid color-mix(in srgb, var(--wf-data-1) 70%, var(--wf-surface));
-  background: color-mix(in srgb, var(--wf-data-1) 58%, var(--wf-surface));
-}
-
 /* Simplification 26 Nov 2026 (area 3, item 2): the answer drawn inside the Ward page's Referrals tab.
    The page already pads, heads and foots it, so the view keeps only its request panel. */
 .answerScreen[data-embedded="true"] {
@@ -2827,33 +1844,17 @@ details[open] > summary > .phoneFoldChevron {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.embeddedHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--wf-s-2) var(--wf-s-3);
-  min-width: 0;
-}
-
-.embeddedTitle {
-  margin: 0;
-  color: var(--wf-ink-1);
-  font-size: var(--wf-fs-14);
-  line-height: var(--wf-lh-14);
-  font-weight: 600;
-}
-
-.embeddedHead .heroNavPos {
-  color: var(--wf-ink-2);
-}
-
-.embeddedHead .heroNavPos b {
-  color: var(--wf-ink-1);
-}
-
 /* Audit two #60: the pager in the referral panel's head. Two ghost icon buttons either side of
    "2 of 5", on the head's row beside the title. */
+/* Phone: the card's name and its pager sit above the person, where the card head is on a wider screen. */
+.phoneRequestHead {
+  display: flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wf-s-2);
+}
+
 .panelNav {
   display: inline-flex;
   align-items: center;

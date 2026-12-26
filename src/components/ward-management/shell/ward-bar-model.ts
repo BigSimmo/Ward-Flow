@@ -236,12 +236,10 @@ export function wardBarRouteTitle(pathname: string, place: WardPlace | undefined
               ]
             : /^\/bedchart\/statistics\/weekly\/?$/u.test(pathname)
               ? "Weekly"
-              : place?.kind === "ward" && /\/answer\/?$/u.test(pathname)
-                ? "Ward answer"
-                : place?.kind === "ed"
-                  ? // The short name ("RPH ED") fits the lean bar; the full name is in the hero.
-                    edShortName(edById(wardPlaceIdFor(pathname) ?? "")) || place.name
-                  : undefined;
+              : place?.kind === "ed"
+                ? // The short name ("RPH ED") fits the lean bar; the full name is in the hero.
+                  edShortName(edById(wardPlaceIdFor(pathname) ?? "")) || place.name
+                : undefined;
   const routeTitle =
     phoneRouteTitle ??
     (/^\/bedchart\/statistics\/ward\//u.test(pathname) ? "Ward statistics" : undefined) ??
@@ -267,7 +265,6 @@ export function wardBarRouteTitle(pathname: string, place: WardPlace | undefined
     // Triage and risk (built 7 Nov 2026): the form and Start a triage name the page on every width.
     (/^\/bedchart\/people\/[^/]+\/triage\/?$/u.test(pathname) ? "Triage and risk" : undefined) ??
     (/^\/bedchart\/triage\/new\/?$/u.test(pathname) ? "Start a triage" : undefined) ??
-    (place?.kind === "ward" && /\/answer\/?$/u.test(pathname) ? "Ward answer" : undefined) ??
     (/^\/bedchart\/board\//u.test(pathname) ? (place?.name ?? "Bed board") : undefined) ??
     place?.name ??
     [...WARD_VIEWS, ...WARD_NAV].find((entry) => entry.href === pathname)?.label ??

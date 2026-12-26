@@ -21,6 +21,8 @@ export type DecisionReport = (recorded?: boolean, undo?: (report: DecisionReport
 
 export interface DepartureDecision {
   id: string;
+  /** The stay, so its Before handover line and buttons can join this row (each person once). */
+  admissionId?: string;
   title: string;
   badge: "Ready" | "Blocked" | "Done";
   /** UMRN and date of birth, shown under the name before a bulk sign-off (Q93). */
@@ -44,17 +46,6 @@ export interface IntakeDecision {
   onAccept?: (report: DecisionReport) => void;
 }
 
-/**
- * Bed projection for the Departures window. Shown only when the screen supplies it: the cockpit
- * never works out a bed figure of its own.
- */
-export interface DecisionBedProjection {
-  freeNow: number;
-  freeBy: number;
-  /** Clock time the second figure is for, such as "14:00". */
-  byLabel: string;
-}
-
 export interface WardDecisionsCockpitProps {
   unit: Unit;
   demonstration?: boolean;
@@ -68,9 +59,12 @@ export interface WardDecisionsCockpitProps {
   intakes?: IntakeDecision[];
   departures?: DepartureDecision[];
   leaves?: LeaveDecision[];
-  projection?: DecisionBedProjection;
+  /** Told where each person's row can take their Before handover line and buttons, or null when it goes. */
+  onJoinSlot?: ReportJoinSlot;
   children?: ReactNode;
 }
+
+type ReportJoinSlot = (admissionId: string, slot: { line: HTMLElement; acts: HTMLElement } | null) => void;
 
 type WindowId = "staffing" | "intake" | "departures" | "leave";
 type Group = "act" | "wait" | "ready" | "done";
@@ -79,6 +73,8 @@ type ActionKind = "sign" | "clear" | "accept" | "unsign";
 
 interface DecisionItem {
   id: string;
+  /** The stay whose Before handover line and buttons join this row. */
+  joinId?: string;
   group: Group;
   tone: WfTone;
   title: string;
@@ -101,13 +97,15 @@ interface WindowSpec {
   id: WindowId;
   title: string;
   hours: string;
+  /** The same hours beside a phone heading. */
+  phoneHours: string;
 }
 
 const WINDOWS: readonly WindowSpec[] = [
-  { id: "staffing", title: "Staffing", hours: "07:00–09:30" },
-  { id: "intake", title: "Intake", hours: "09:30–13:00" },
-  { id: "departures", title: "Discharges", hours: "11:00–14:00" },
-  { id: "leave", title: "Leave", hours: "14:00–18:00" },
+  { id: "staffing", title: "Staffing", hours: "07:00–09:30", phoneHours: "7:00 am to 9:30 am" },
+  { id: "intake", title: "Intake", hours: "09:30–13:00", phoneHours: "9:30 am to 1:00 pm" },
+  { id: "departures", title: "Discharges", hours: "11:00–14:00", phoneHours: "11:00 am to 2:00 pm" },
+  { id: "leave", title: "Leave", hours: "14:00–18:00", phoneHours: "2:00 pm to 6:00 pm" },
 ];
 
 const GROUP_ORDER: readonly Group[] = ["act", "wait", "ready", "done"];
@@ -169,16 +167,15 @@ export function WardDecisionsCockpit({
   intakes = [],
   departures = [],
   leaves = [],
-  projection,
+  onJoinSlot,
   children,
 }: WardDecisionsCockpitProps) {
-  // A screen that supplies the rollup action or the bed projection is wired, even on a quiet ward
+  // A screen that supplies the rollup action is wired, even on a quiet ward
   // with nothing to decide yet.
   const live =
     demonstration ||
     children != null ||
     onConfirmRollup !== undefined ||
-    projection !== undefined ||
     intakes.length > 0 ||
     departures.length > 0 ||
     leaves.length > 0;
@@ -198,7 +195,7 @@ export function WardDecisionsCockpit({
       intakes={intakes}
       departures={departures}
       leaves={leaves}
-      projection={projection}
+      onJoinSlot={onJoinSlot}
     >
       {children}
     </Queue>
@@ -217,7 +214,7 @@ function Queue({
   intakes,
   departures,
   leaves,
-  projection,
+  onJoinSlot,
   children,
 }: {
   unitName: string;
@@ -231,7 +228,7 @@ function Queue({
   intakes: IntakeDecision[];
   departures: DepartureDecision[];
   leaves: LeaveDecision[];
-  projection?: DecisionBedProjection;
+  onJoinSlot?: ReportJoinSlot;
   children?: ReactNode;
 }) {
   const baseId = useId();
@@ -405,6 +402,7 @@ function Queue({
     const { onConfirm, onClear } = row;
     items.departures.push({
       id: row.id,
+      joinId: row.admissionId,
       group: "act",
       tone: "danger",
       title: name,
@@ -444,6 +442,7 @@ function Queue({
     const { onConfirm } = row;
     items.departures.push({
       id: row.id,
+      joinId: row.admissionId,
       group: "ready",
       tone: "warning",
       title: name,
@@ -527,15 +526,7 @@ function Queue({
 
   const spec = WINDOWS.find((entry) => entry.id === chosen) ?? WINDOWS[0];
   const here = itemsOf(chosen);
-  const open = openCount(chosen);
-  const decidable = here.filter((item) => !item.info).length;
-  const decided = decidable - open;
   const showBulk = chosen === "departures" && signable.length > 0;
-  // Polish (1 Nov 2026): the side card sums the whole shift and lists only the other windows that
-  // still need a decision; the track above already shows which windows are clear.
-  const shiftDecidable = WINDOWS.reduce((sum, entry) => sum + itemsOf(entry.id).filter((item) => !item.info).length, 0);
-  const shiftDecided = shiftDecidable - WINDOWS.reduce((sum, entry) => sum + openCount(entry.id), 0);
-
   function choose(id: WindowId) {
     setChosen(id);
     setShowDone(false);
@@ -753,13 +744,18 @@ function Queue({
             return (
               <div key={section.id} className={styles.phoneGroup} role="group" aria-labelledby={headingId}>
                 <h3 id={headingId} className={styles.phoneHead}>
-                  <span>{section.label}</span>
+                  <span className={styles.phoneHeadWords}>
+                    <span>{section.label}</span>{" "}
+                    <span className={styles.phoneHours}>
+                      {WINDOWS.find((entry) => entry.id === section.id)?.phoneHours}
+                    </span>
+                  </span>
                   <span className={styles.phoneCount}>{list.length}</span>
                 </h3>
                 {list.length > 0 ? (
                   <ul className={styles.rows}>
                     {list.map((item) => (
-                      <DecisionRow key={item.id} item={item} phone />
+                      <DecisionRow key={item.id} item={item} phone onJoinSlot={onJoinSlot} />
                     ))}
                   </ul>
                 ) : null}
@@ -833,162 +829,134 @@ function Queue({
         })}
       </div>
 
-      <div className={styles.split}>
-        <section className={styles.card} aria-label={spec.title} id={`gate-${chosen}`}>
-          <header className={styles.head}>
-            <Icon icon={CalendarClock} size={16} className={styles.headIcon} />
-            <h3 className={styles.headTitle}>{spec.title}</h3>
-            {/* Audit two #58 (P56): the head keeps the window's time; the strip cell above and the group
+      <section className={styles.card} aria-label={spec.title} id={`gate-${chosen}`}>
+        <header className={styles.head}>
+          <Icon icon={CalendarClock} size={16} className={styles.headIcon} />
+          <h3 className={styles.headTitle}>{spec.title}</h3>
+          {/* Audit two #58 (P56): the head keeps the window's time; the strip cell above and the group
                 heads below already count what is left to decide. */}
-            <span className={cx(styles.headHours, styles.hideNarrow)}>{spec.hours}</span>
-          </header>
-          {/* The staffing fact shows once: here, unless a row below already carries it. */}
-          {chosen === "staffing" && staffingFact && !here.some((item) => item.sub?.includes(staffingFact)) ? (
-            <p className={styles.headNote}>{staffingFact}</p>
-          ) : null}
+          <span className={cx(styles.headHours, styles.hideNarrow)}>{spec.hours}</span>
+        </header>
+        {/* The staffing fact shows once: here, unless a row below already carries it. */}
+        {chosen === "staffing" && staffingFact && !here.some((item) => item.sub?.includes(staffingFact)) ? (
+          <p className={styles.headNote}>{staffingFact}</p>
+        ) : null}
 
-          <p className={styles.notice} role="status" aria-live="polite">
-            {noticeBody}
-          </p>
+        <p className={styles.notice} role="status" aria-live="polite">
+          {noticeBody}
+        </p>
 
-          {here.length === 0 && chosen !== "staffing" ? (
-            <ul className={styles.rows}>
-              <DecisionRow
-                item={{
-                  id: "none",
-                  group: "done",
-                  tone: "success",
-                  title: "Nothing due",
-                  sub: "Clear for this window",
-                }}
-              />
-            </ul>
-          ) : null}
+        {here.length === 0 && chosen !== "staffing" ? (
+          <ul className={styles.rows}>
+            <DecisionRow
+              item={{
+                id: "none",
+                group: "done",
+                tone: "success",
+                title: "Nothing due",
+                sub: "Clear for this window",
+              }}
+            />
+          </ul>
+        ) : null}
 
-          {GROUP_ORDER.map((group) => {
-            const list = here.filter((item) => item.group === group);
-            if (list.length === 0) return null;
-            const collapsible = group === "done" && list.length > 2;
-            const hidden = collapsible && !showDone;
-            const listId = `${baseId}-${chosen}-${group}`;
-            return (
-              <div key={group} className={styles.group}>
-                <div className={styles.sec}>
-                  <StatusGlyph tone={GROUP_TONE.get(group) ?? "neutral"} />
-                  <h4 className={styles.secTitle}>{groupLabel.get(group)}</h4>
-                  <CountBubble n={list.length} className={cx(group === "act" && styles.countAct)} />
-                  {collapsible ? (
-                    <button
-                      type="button"
-                      className={cx(buttonClass({ variant: "ghost", size: "sm" }), styles.pill, styles.secToggle)}
-                      aria-expanded={showDone}
-                      aria-controls={listId}
-                      onClick={() => {
-                        setShowDone((value) => !value);
-                      }}
-                    >
-                      {showDone ? "Hide" : "Show"}
-                    </button>
-                  ) : null}
-                </div>
-                {hidden ? null : (
-                  <ul id={listId} className={cx(styles.rows, (group === "ready" || group === "done") && styles.grid2)}>
-                    {list.map((item) => (
-                      <DecisionRow key={item.id} item={item} />
-                    ))}
-                  </ul>
-                )}
-              </div>
-            );
-          })}
-
-          {chosen === "staffing" ? (
-            <div className={styles.staffingBody}>
-              {here.length === 0 ? (
-                <ul className={styles.rows}>
-                  <DecisionRow
-                    item={{
-                      id: "none",
-                      group: "done",
-                      tone: "success",
-                      title: "Nothing due",
-                      sub: staffingFact ?? unitName,
+        {GROUP_ORDER.map((group) => {
+          const list = here.filter((item) => item.group === group);
+          if (list.length === 0) return null;
+          const collapsible = group === "done" && list.length > 2;
+          const hidden = collapsible && !showDone;
+          const listId = `${baseId}-${chosen}-${group}`;
+          return (
+            <div key={group} className={styles.group}>
+              <div className={styles.sec}>
+                <StatusGlyph tone={GROUP_TONE.get(group) ?? "neutral"} />
+                <h4 className={styles.secTitle}>{groupLabel.get(group)}</h4>
+                <CountBubble n={list.length} className={cx(group === "act" && styles.countAct)} />
+                {collapsible ? (
+                  <button
+                    type="button"
+                    className={cx(buttonClass({ variant: "ghost", size: "sm" }), styles.pill, styles.secToggle)}
+                    aria-expanded={showDone}
+                    aria-controls={listId}
+                    onClick={() => {
+                      setShowDone((value) => !value);
                     }}
-                  />
+                  >
+                    {showDone ? "Hide" : "Show"}
+                  </button>
+                ) : null}
+              </div>
+              {hidden ? null : (
+                <ul id={listId} className={cx(styles.rows, (group === "ready" || group === "done") && styles.grid2)}>
+                  {list.map((item) => (
+                    <DecisionRow key={item.id} item={item} onJoinSlot={onJoinSlot} />
+                  ))}
                 </ul>
-              ) : null}
-              {children}
+              )}
             </div>
-          ) : null}
+          );
+        })}
 
-          {showBulk ? (
-            <div className={styles.bulk} data-wf-foot-bar="">
-              <span className={styles.bulkMeta}>
-                <b>{signable.length}</b> ready to sign off
-              </span>
-              <button
-                type="button"
-                className={cx(buttonClass({ variant: "pri", size: "lg" }), styles.pill)}
-                aria-haspopup="dialog"
-                onClick={openBulk}
-              >
-                Sign off {signable.length}
-              </button>
-            </div>
-          ) : null}
-        </section>
+        {chosen === "staffing" ? (
+          <div className={styles.staffingBody}>
+            {here.length === 0 ? (
+              <ul className={styles.rows}>
+                <DecisionRow
+                  item={{
+                    id: "none",
+                    group: "done",
+                    tone: "success",
+                    title: "Nothing due",
+                    sub: staffingFact ?? unitName,
+                  }}
+                />
+              </ul>
+            ) : null}
+            {children}
+          </div>
+        ) : null}
 
-        <aside className={styles.card} aria-label="Window progress">
-          <div className={styles.head}>
-            <Icon icon={CalendarClock} size={16} className={styles.headIcon} />
-            <span className={styles.headTitle}>Progress</span>
-            <span className={styles.headMeta}>
-              {shiftDecidable > 0 ? `${shiftDecided} of ${shiftDecidable} this shift` : "Nothing due this shift"}
+        {showBulk ? (
+          <div className={styles.bulk} data-wf-foot-bar="">
+            <span className={styles.bulkMeta}>
+              <b>{signable.length}</b> ready to sign off
             </span>
+            <button
+              type="button"
+              className={cx(buttonClass({ variant: "pri", size: "lg" }), styles.pill)}
+              aria-haspopup="dialog"
+              onClick={openBulk}
+            >
+              Sign off {signable.length}
+            </button>
           </div>
-          <div className={styles.progress}>
-            <div className={styles.prow}>
-              <b>{spec.title}</b>
-              <span>{decidable > 0 ? `${decided} of ${decidable} decided` : "Nothing due"}</span>
-            </div>
-            {decidable > 0 ? (
-              <div
-                className={styles.bar}
-                role="progressbar"
-                aria-label={`${spec.title} decided`}
-                aria-valuemin={0}
-                aria-valuemax={decidable}
-                aria-valuenow={decided}
-              >
-                <i style={{ width: `${(decided / decidable) * 100}%` }} />
-              </div>
-            ) : null}
-            {chosen === "departures" && projection ? (
-              <div className={styles.proj}>
-                <div>
-                  <b>{projection.freeNow}</b>
-                  <span>Ready beds now</span>
-                </div>
-                <div>
-                  <b>{projection.freeBy}</b>
-                  <span>Ready by {projection.byLabel}</span>
-                </div>
-              </div>
-            ) : null}
-          </div>
-          {/* Audit two #58 (P55): the other windows are the phase strip's cells above, so the card
-              ends on its bar (and the free beds projection on Discharges). */}
-        </aside>
-      </div>
+        ) : null}
+      </section>
       {bulkDialog}
     </div>
   );
 }
 
-function DecisionRow({ item, phone = false }: { item: DecisionItem; phone?: boolean }) {
+function DecisionRow({
+  item,
+  phone = false,
+  onJoinSlot,
+}: {
+  item: DecisionItem;
+  phone?: boolean;
+  onJoinSlot?: ReportJoinSlot;
+}) {
   const title = phone ? (item.phoneTitle ?? (item.kind ? `${item.kind} · ${item.title}` : item.title)) : item.title;
   const sub = phone && (item.kind || item.phoneTitle) ? item.detail : item.sub;
   const tone = phone ? (item.phoneTone ?? item.tone) : item.tone;
+  const lineRef = useRef<HTMLSpanElement>(null);
+  const actsRef = useRef<HTMLSpanElement>(null);
+  const joinId = onJoinSlot ? item.joinId : undefined;
+  useEffect(() => {
+    if (!onJoinSlot || !joinId || !lineRef.current || !actsRef.current) return;
+    onJoinSlot(joinId, { line: lineRef.current, acts: actsRef.current });
+    return () => onJoinSlot(joinId, null);
+  }, [onJoinSlot, joinId]);
   return (
     <li
       className={cx(styles.row, phone && styles.phoneRow)}
@@ -999,8 +967,10 @@ function DecisionRow({ item, phone = false }: { item: DecisionItem; phone?: bool
       <span className={styles.rowText}>
         <span className={styles.rowTitle}>{title}</span>
         {sub ? <span className={styles.rowSub}>{sub}</span> : null}
+        {joinId ? <span ref={lineRef} className={cx(styles.rowSub, styles.joinedLine)} /> : null}
       </span>
       {item.actions ? <span className={styles.rowActions}>{item.actions}</span> : null}
+      {joinId ? <span ref={actsRef} className={styles.joinedActs} /> : null}
     </li>
   );
 }

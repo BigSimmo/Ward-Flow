@@ -57,7 +57,7 @@ const PAGE_WALK_PATHS: Readonly<Record<string, string>> = {
   "ed-board": "/bedchart/ed/fsh-ed",
   patient: "/bedchart/movements/m1",
   "add-patient": "/bedchart/people/new",
-  "ward-answer": "/bedchart/ward/fsh-adult-secure/answer",
+  "ward-answer": "/bedchart/ward/fsh-adult-secure",
   catchments: "/bedchart/hub/catchments",
   "community-team": "/bedchart/community/armadale",
   settings: "/bedchart/settings",
@@ -123,7 +123,7 @@ describe("Show me around: the walk-rounds", () => {
     for (const [screen, path] of Object.entries(PAGE_WALK_PATHS)) {
       const tour = SCREEN_TOURS.find((each) => each.around === screen);
       expect(tour, screen).toBeDefined();
-      expect(screenHelpFor(path, [])?.id, path).toBe(screen === "board" ? "ward" : screen);
+      expect(screenHelpFor(path, [])?.id, path).toBe(screen === "board" || screen === "ward-answer" ? "ward" : screen);
       expect(walkPlaysHere(tour!, path), path).toBe(true);
       expect(walkPlaysHere(tour!, "/bedchart/alerts"), screen).toBe(false);
     }
