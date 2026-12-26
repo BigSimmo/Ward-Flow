@@ -110,7 +110,7 @@ describe("the team that sent a referral hears the answer (REG-48)", () => {
     fireEvent.click(screen.getByRole("button", { name: "decline" }));
     expect(within(home).queryByText(/^Sent, waiting/)).toBeNull();
     const notices = within(home).getByTestId("ward-community-notices");
-    expect(notices).toHaveTextContent("psychiatric ward declined this referral");
+    expect(notices).toHaveTextContent("This referral was declined.");
     expect(notices).not.toHaveTextContent(/RF-/);
   });
 });

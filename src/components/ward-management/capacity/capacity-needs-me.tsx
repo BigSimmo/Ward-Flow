@@ -12,7 +12,7 @@ import { ChevronRight } from "lucide-react";
 
 import { Card, CardHead, StatusGlyph } from "@/components/wf";
 import { activeTaskItems, inboxItemsForRole } from "@/components/ward-management/ward-act-now-items";
-import { admissionIdOfInboxId } from "@/components/ward-management/alerts/alerts-model";
+import { admissionIdOfInboxId } from "@/components/ward-management/alerts/inbox-row-admission";
 import { edArrivalElapsedMinutes, edHomeSummaries } from "@/components/ward-management/ed/ed-home-derivations";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";

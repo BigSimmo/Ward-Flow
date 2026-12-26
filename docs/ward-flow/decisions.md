@@ -4405,9 +4405,9 @@ The next free number is D-493.
 - **Choices made while building, for Josh to change if they are wrong:**
   1. One pick for why a person is not leaving saves the delay reason and the hold-up together, with one Undo.
   2. A bed held for a move reads "Held" or "Not yet pulled" on the board. GP, crisis and inter-hospital holds still read "Pulled" (D-181 item 12).
-  3. The overdue list opens by itself while something is overdue. This changes Josh's 8 November note that it stays shut until opened.
+  3. The overdue list opens by itself while something is overdue. This changes Josh's 8 November note that it stays shut until opened; he confirmed it as question 107.
   4. All EDs counts people ready to move, and people accepted with no bed pulled, as Accepted.
-  5. The sending team sees the ward's answer to its own referral, and the reason if it was declined.
+  5. A community team is told when a referral it sent is accepted, declined or put back to waiting, with the date only: no decline reason and no ward name. Josh confirmed this as question 26 on 26 December.
   6. Search matches printed ward names and codes, so the nickname "Freo" finds no ward.
   7. "Form 1A received" asks for a date as well as a time. No clock is started from it (D-70).
   8. Where the older sample data holds no referral time, the reply timer does not run rather than guess one (D-210 item 4).
