@@ -313,6 +313,7 @@ problem this policy exists to prevent.
 | 2026-09-25 | `care-plan`                        | None — retired with PsychSift    | Owner decision 2026-09-25 (Josh): the Care Plan, Caring Contacts and developer hub prototypes are retired with PsychSift, so only Ward Flow remains on this line. |
 | 2026-09-25 | `caring-contacts`                  | None — retired with PsychSift    | As above.                                                                                                                                                         |
 | 2026-09-25 | `development`                      | None — retired with PsychSift    | As above.                                                                                                                                                         |
+| 2026-12-26 | `ward-flow-redesign`               | The live BedChart screens        | D-606 (Josh, 26 December 2026): the redesign shipped in the live screens, so the viewer and its copies went.                                                      |
 
 Their shared component folder `favourites-page-mockups/` went with them on 2026-08-27. That
 retirement — a named written successor **and** a confirmed import search — is the precedent the

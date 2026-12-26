@@ -449,6 +449,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-603](#d-603-a-coordinator-gives-a-reason-for-each-record-and-history-shows-the-reasons-26-december-2026)                                                                    | A coordinator gives a reason for each record, and History shows the reasons                                                | Active                                                                               |
 | [D-604](#d-604-one-person-covering-several-desks-and-forms-that-ask-before-typing-is-lost-26-december-2026)                                                                    | One person covering several desks, and forms that ask before typing is lost                                                | Active                                                                               |
 | [D-605](#d-605-one-set-of-ward-labels-sounds-and-dead-controls-removed-and-the-rule-book-corrected-26-december-2026)                                                           | One set of ward labels, sounds and dead controls removed, and the rule book corrected                                      | Active                                                                               |
+| [D-606](#d-606-one-clean-up-of-code-no-screen-can-reach-26-december-2026)                                                                                                      | One clean-up of code no screen can reach                                                                                   | Active                                                                               |
 | [D-640](#d-640-quick-unlock-after-the-idle-lock-passkey-chosen-then-left-as-it-is-26-december-2026)                                                                            | Quick unlock: passkey chosen, then left as it is                                                                           | Active                                                                               |
 | [D-641](#d-641-the-november-clinical-changes-are-reviewed-ten-stay-two-change-26-december-2026)                                                                                | The November clinical changes are reviewed: ten stay, two change                                                           | Active; items 3 and 5 wait for the held clinical update                              |
 | [D-780](#d-780-the-live-branch-gets-its-last-protection-after-the-27-december-release-26-december-2026)                                                                        | Live branch: last protection waits for a safe route                                                                        | Deferred by D-787                                                                    |
@@ -4595,6 +4596,12 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
   4. The demo no longer stops at 1,000 saved lines (this changes D-162 item 3).
   5. The rule book follows D-218 and D-223: a page never says whose job something is. The status table above now shows which older rulings were changed.
 - **Boundary:** the wording for Locked is signed separately. Who owns each open job waits for staff to correct the draft list.
+
+## D-606. One clean-up of code no screen can reach (26 December 2026)
+
+- **Date:** 26 December 2026, 1:30 am AWST (25 December, 17:30 UTC), remove or merge question 11. **Decided by:** Josh: yes, one clean-up, including the old mock-up files.
+- **Decision:** remove code and styles that no screen can reach, and the old mock-up files. The two public mock-up pages stay.
+- **Boundary:** nothing a person can see or do changes. Everything removed can be brought back from Git.
 
 ## D-640. Quick unlock after the idle lock: passkey chosen, then left as it is (26 December 2026)
 
