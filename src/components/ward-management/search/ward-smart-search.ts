@@ -8,7 +8,7 @@
  * - Wards (`allUnits` from `ward-sites.ts`) - name, siteCode, site name, ready bed count
  * - Emergency Departments (`allEmergencyDepartments` from `ward-sites.ts`) - name, siteCode
  * - Community Teams (`COMMUNITY_TEAM_PAGES` from `community/community-derivations.ts`) - name
- * - Legal Forms (`SELECTABLE_LEGAL_FORMS` from `ward-legal-forms.ts`) - code, official title via `legalFormName`
+ * - Legal Forms (`SEARCHABLE_LEGAL_FORMS` from `ward-legal-forms.ts`) - code, official title via `legalFormName`
  * - Core Views/Tools (`CORE_SEARCH_VIEWS`) - navigation routes and tool pages
  * - Action Inbox Tasks (`buildActionInbox(movements.filter(isOpen), now ?? 0, units)`) - task summary, title, keyword "task"
  * - Queued referrals still awaiting an answer - the patient's name and UMRN, referral id, origin and region
@@ -32,7 +32,7 @@ import {
   type InboxItem,
   type MovementSearchQuery,
 } from "@/components/ward-management/ward-derivations";
-import { SELECTABLE_LEGAL_FORMS, legalFormName } from "@/components/ward-management/ward-legal-forms";
+import { SEARCHABLE_LEGAL_FORMS, legalFormName } from "@/components/ward-management/ward-legal-forms";
 import { readyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type {
@@ -49,6 +49,7 @@ import {
   foldPatientSearchHaystack,
   foldPatientSearchText,
   patientDisplayName,
+  patientGoesBy,
   type Patient,
 } from "@/components/ward-management/ward-patients";
 import { isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
@@ -64,7 +65,8 @@ import {
   serviceStatisticsHref,
 } from "../shell/ward-facade";
 import type { ExecutiveReportingFoundation } from "../statistics/executive-statistics-contract";
-import { isReadyBedQuery, searchBeds, type BedSearchResult } from "./search-places";
+import { everyWordIsWhole, readPatientQuery } from "@/components/ward-management/ward-patient-query";
+import { isBedNumberQuery, isReadyBedQuery, searchBeds, type BedSearchResult } from "./search-places";
 import { searchContacts, searchSuburbs, type ContactSearchResult, type SuburbSearchResult } from "./search-directory";
 import { fieldsMatchEveryWord, fieldsNearlyMatch } from "./search-text";
 import { wardShortNames } from "./ward-short-names";
@@ -362,7 +364,7 @@ function searchLegalForms(query: string, nearly: boolean): LegalFormSearchResult
     needle === "legal form" ||
     needle === "legal forms";
 
-  const exact = SELECTABLE_LEGAL_FORMS.filter((form) => {
+  const exact = SEARCHABLE_LEGAL_FORMS.filter((form) => {
     if (isFormKeyword) return true;
     const code = form.code.toLowerCase();
     const formTitle = legalFormName(form).toLowerCase();
@@ -379,7 +381,7 @@ function searchLegalForms(query: string, nearly: boolean): LegalFormSearchResult
       matchesSearchWords(query, [code, formTitle], ["form", "forms"])
     );
   });
-  return withNearSpellings(nearly, SELECTABLE_LEGAL_FORMS, exact, query, (form) => [legalFormName(form)], [
+  return withNearSpellings(nearly, SEARCHABLE_LEGAL_FORMS, exact, query, (form) => [legalFormName(form)], [
     "form",
     "forms",
   ]).map((form) => ({
@@ -761,7 +763,7 @@ function searchReferrals(
       ),
     );
     const identifierMatch = info.umrn.replace(/\s+/gu, "").toLowerCase() === needle.replace(/\s+/gu, "");
-    return words.includes(needle) || identifierMatch
+    return words.includes(needle) || identifierMatch || everyWordIsWhole(needle, words)
       ? [{ referral, formalName: info.formalName, umrn: info.umrn }]
       : [];
   });
@@ -815,6 +817,8 @@ export type SmartSearchInput = {
   precomputedTasks?: readonly InboxItem[];
   /** The board's day 0, so a task's typed legal time on another day prints its date (D1, D-93). */
   dayZero?: Date;
+  /** The desk's own wards, so "bed 4" with no ward named finds that bed on them. */
+  deskUnitIds?: readonly string[];
 };
 
 export type SmartSearchResults = {
@@ -908,7 +912,7 @@ export function shouldDeriveSearchTasks(query: string): boolean {
 export function searchWardFlow(input: SmartSearchInput): SmartSearchResults {
   // The "Surname, Given" rewrite is for matching people (and movements by their name) only; places,
   // forms, views and tasks keep the query as typed, so "Ward A, Bed" is not read as "Bed Ward A".
-  const trimmed = normaliseCommaNameQuery(input.query);
+  const trimmed = normaliseCommaNameQuery(readPatientQuery(input.query));
   const typed = input.query.trim();
   const intent = detectSearchIntent(trimmed);
   if (trimmed.length === 0) {
@@ -969,6 +973,7 @@ export function searchWardFlow(input: SmartSearchInput): SmartSearchResults {
     patientDisplayName(patient),
     patient.givenName,
     patient.familyName,
+    patientGoesBy(patient),
     patient.umrn,
     patient.id,
   ]);
@@ -976,7 +981,8 @@ export function searchWardFlow(input: SmartSearchInput): SmartSearchResults {
   const movementQuery: MovementSearchQuery = { text: trimmed, patientDisplayNames: names };
   const movements = rankGroup(
     "movements",
-    searchMovements(input.movements, input.units, movementQuery),
+    // A bed number is a place question: "bed 4" is never matched against stage or journey words.
+    isBedNumberQuery(typed) ? [] : searchMovements(input.movements, input.units, movementQuery),
     trimmed,
     (movement) => {
       const destination = destinationUnit(movement, input.units);
@@ -1011,7 +1017,7 @@ export function searchWardFlow(input: SmartSearchInput): SmartSearchResults {
   // name never pulls in a ward or a contact that happens to be one letter away.
   const nearly = people.length === 0 && movements.length === 0 && referrals.length === 0;
   const readyBedsOnly = isReadyBedQuery(typed);
-  const allBeds = searchBeds(typed, input.units);
+  const allBeds = searchBeds(typed, input.units, input.deskUnitIds);
   if (allBeds.length > limit) truncatedGroups.push("beds");
   const beds = allBeds.slice(0, limit);
   const wardsFor = (query: string, similar: boolean) =>

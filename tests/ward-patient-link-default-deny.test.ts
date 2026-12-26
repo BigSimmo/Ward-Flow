@@ -680,13 +680,8 @@ describe("D-14 default-deny: the patient link is read only where explicitly perm
   // D-122 item 7: patient search reads patient links through the resolver's `recordLinksPatient`
   // helper, where this guard can see them. The helper itself reads `.patientId` inside an
   // allowlisted file, so a new caller would otherwise slip past the text scan above. Each caller
-  // is named here; a new one needs the same owner permission as a new allowlist entry.
-  const RECORD_LINKS_PATIENT_CALLERS: ReadonlyArray<{ file: string; reason: string }> = [
-    {
-      file: "search/patient-search-model.ts",
-      reason: "D-122 item 7: patient search finds one person's own open movement and queued referral.",
-    },
-  ];
+  // is named here (none since card 9, 26 Dec 2026, removed the hidden filters); a new one needs the same owner permission as a new allowlist entry.
+  const RECORD_LINKS_PATIENT_CALLERS: ReadonlyArray<{ file: string; reason: string }> = [];
 
   it("refuses any recordLinksPatient caller not named with its permission", () => {
     const resolver = resolve(WARD_DIR, "ward-patient-resolver.ts");

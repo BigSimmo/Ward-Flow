@@ -62,13 +62,11 @@ const openCount = movements.filter(isOpen).length;
 const queuedReferrals = seedWardFlowState().referrals.filter((referral) => referralState(referral) === "queued");
 
 describe("PatientSearchPage", () => {
-  it("renders the root, the three labelled fields, and the results section", () => {
+  it("renders the root, the labelled search field, and the results section", () => {
     renderSearch();
 
     expect(screen.getByTestId("ward-patient-search")).toBeInTheDocument();
     expect(screen.getByLabelText(SEARCH_LABEL)).toBeInTheDocument();
-    expect(screen.getByLabelText("Stage")).toBeInTheDocument();
-    expect(screen.getByLabelText("Department")).toBeInTheDocument();
     expect(screen.getByTestId("ward-patient-search-results-console")).toBeInTheDocument();
   });
 
@@ -136,9 +134,11 @@ describe("PatientSearchPage", () => {
     // because a person referred and not yet accepted has no movement at all. Stated as a sum with
     // both halves named, never copied out of what the page now prints.
     expect(queuedReferrals.length, "no queued referral seeded — this assertion would prove nothing").toBeGreaterThan(0);
-    expect(screen.getByTestId("ward-patient-search-yield-total")).toHaveTextContent(
-      String(openCount + queuedReferrals.length),
-    );
+    const rows = Number(screen.getByTestId("ward-patient-search-count").textContent?.replace(/\D/gu, ""));
+    expect(rows).toBeGreaterThanOrEqual(openCount + queuedReferrals.length);
+    // Card 9 (26 Dec 2026): no filter a sighted reader cannot see, and one hidden count line.
+    expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+    expect(screen.queryByRole("group", { name: "Quick queries" })).toBeNull();
   });
 
   it("narrows to the matching movement when searching by id, and links to its movement page", () => {
@@ -148,7 +148,7 @@ describe("PatientSearchPage", () => {
     fireEvent.change(screen.getByLabelText(SEARCH_LABEL), { target: { value: "wf-003" } });
 
     const results = screen.getByTestId(`ward-patient-search-case-WF-003`);
-    expect(screen.getByTestId("ward-patient-search-yield-total")).toHaveTextContent("1");
+    expect(screen.getByTestId("ward-patient-search-count")).toHaveTextContent("1 person shown");
 
     // Owner, 26 Sept 2026: the row shows the patient's name, never the WF journey number.
     const seedForName = seedWardFlowState();
@@ -171,7 +171,7 @@ describe("PatientSearchPage", () => {
 
     expect(screen.getByTestId("ward-patient-search-results-console")).toHaveTextContent("No patient matches");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    expect(screen.getByTestId("ward-patient-search-yield-total")).toHaveTextContent("0");
+    expect(screen.getByTestId("ward-patient-search-count")).toHaveTextContent("0 people shown");
     // S11: zero is not counted a third time in the foot line.
     expect(screen.queryByText(/found across/u)).not.toBeInTheDocument();
   });
@@ -187,27 +187,6 @@ describe("PatientSearchPage", () => {
 
     expect(screen.getByTestId("ward-patient-search-results-console")).toHaveTextContent("No patient matches");
     expect(screen.queryByText("WF-007")).not.toBeInTheDocument();
-  });
-
-  it("narrows by the stage select alone", () => {
-    renderSearch();
-
-    fireEvent.change(screen.getByLabelText("Stage"), { target: { value: "pulled" } });
-
-    // Measured (tests/ward-patient-search.test.ts): exactly seven OPEN movements are "pulled".
-    // 7 → 9: the 17 Sept sample-data addition, WF-024/WF-029 (both stage "pulled").
-    // 9 → 8: WF-024 removed (40-60 range), 17 Sept
-    expect(screen.getByTestId("ward-patient-search-yield-total")).toHaveTextContent("8");
-    expect(document.querySelectorAll('[data-testid^="ward-patient-search-case-"]')).toHaveLength(8);
-  });
-
-  it("narrows by the department select alone", () => {
-    renderSearch();
-
-    fireEvent.change(screen.getByLabelText("Department"), { target: { value: "arm-ed" } });
-
-    const armEdCount = movements.filter((m) => isOpen(m) && m.originEdId === "arm-ed").length;
-    expect(screen.getByTestId("ward-patient-search-yield-total")).toHaveTextContent(String(armEdCount));
   });
 
   // This board is deliberately live, like the escalation board and unlike the frozen shift
@@ -823,77 +802,7 @@ describe("a refused search never also claims nobody matched", () => {
   });
 });
 
-describe("Third Edition dropdown filters and yield strip", () => {
-  it("renders the 4 dropdown filters with labels and default 'all' selection", () => {
-    renderSearch();
-
-    expect(screen.getByLabelText("Service")).toBeInTheDocument();
-    expect(screen.getByLabelText("Setting")).toBeInTheDocument();
-    expect(screen.getByLabelText("Legal status")).toBeInTheDocument();
-    expect(screen.getByLabelText("Wait band")).toBeInTheDocument();
-
-    expect(screen.getByLabelText("Service")).toHaveValue("all");
-    expect(screen.getByLabelText("Setting")).toHaveValue("all");
-    expect(screen.getByLabelText("Legal status")).toHaveValue("all");
-    expect(screen.getByLabelText("Wait band")).toHaveValue("all");
-  });
-
-  it("renders the yield summary strip with all 5 metric cards", () => {
-    renderSearch();
-
-    expect(screen.getByTestId("ward-patient-search-yield-strip")).toBeInTheDocument();
-    expect(screen.getByTestId("ward-patient-search-yield-total")).toBeInTheDocument();
-    expect(screen.getByTestId("ward-patient-search-yield-unplaced")).toBeInTheDocument();
-    expect(screen.getByTestId("ward-patient-search-yield-holds")).toBeInTheDocument();
-    expect(screen.getByTestId("ward-patient-search-yield-transit")).toBeInTheDocument();
-    expect(screen.getByTestId("ward-patient-search-yield-breaches")).toBeInTheDocument();
-
-    const total = Number(screen.getByTestId("ward-patient-search-yield-total").textContent);
-    expect(total).toBe(openCount + queuedReferrals.length);
-  });
-
-  // D-24 item 1 (docs/ward-flow/decisions.md): the 24-hour wait card is Josh's own labelled
-  // default, never a legal breach — worded "Waiting over 24 hours", captioned as his default, and
-  // the word "Breach" must not appear anywhere on the page.
-  it("labels the 24-hour wait card as Josh's default, never a breach", () => {
-    renderSearch();
-
-    const card = document.getElementById("kpi-breaches");
-    expect(card).toHaveTextContent("Waiting over 24 hours");
-    expect(card).toHaveTextContent("Your default");
-    expect(card).not.toHaveTextContent("legal limit");
-    expect(document.body.textContent).not.toMatch(/breach/i);
-  });
-
-  it("narrows results when selecting a Service dropdown filter", () => {
-    renderSearch();
-
-    fireEvent.change(screen.getByLabelText("Service"), { target: { value: "East Metro" } });
-
-    const total = Number(screen.getByTestId("ward-patient-search-yield-total").textContent);
-    expect(total).toBeLessThan(openCount + queuedReferrals.length);
-    expect(total).toBeGreaterThan(0);
-  });
-
-  it("narrows results when selecting a Setting dropdown filter", () => {
-    renderSearch();
-
-    fireEvent.change(screen.getByLabelText("Setting"), { target: { value: "transit" } });
-
-    const transitCard = screen.getByTestId("ward-patient-search-yield-transit");
-    const total = Number(screen.getByTestId("ward-patient-search-yield-total").textContent);
-    expect(total).toBe(Number(transitCard.textContent));
-  });
-
-  it("narrows results when selecting a Legal status dropdown filter", () => {
-    renderSearch();
-
-    fireEvent.change(screen.getByLabelText("Legal status"), { target: { value: "Form 1A" } });
-
-    const total = Number(screen.getByTestId("ward-patient-search-yield-total").textContent);
-    expect(total).toBeGreaterThan(0);
-  });
-
+describe("the search box and its hidden count line", () => {
   it("finds a row by the patient name the table shows, not only by the record's own fields", () => {
     const seed = seedWardFlowState();
     const movement = seed.movements.filter(isOpen)[0];
@@ -904,7 +813,7 @@ describe("Third Edition dropdown filters and yield strip", () => {
     fireEvent.change(screen.getByLabelText(SEARCH_LABEL), { target: { value: familyName.slice(0, 5).toLowerCase() } });
 
     expect(screen.getByTestId(`ward-patient-search-case-${movement.id}`)).toBeInTheDocument();
-    expect(Number(screen.getByTestId("ward-patient-search-yield-total").textContent)).toBeGreaterThan(0);
+    expect(screen.getByTestId("ward-patient-search-count")).not.toHaveTextContent("0 people shown");
   });
 
   it("finds a row by its record number", () => {
@@ -918,105 +827,6 @@ describe("Third Edition dropdown filters and yield strip", () => {
     expect(screen.getByTestId(`ward-patient-search-case-${movement.id}`)).toBeInTheDocument();
   });
 
-  it("narrows to the chosen tier when selecting the Tier dropdown filter", () => {
-    const seed = seedWardFlowState();
-    const urgencyById = new Map<string, number>([
-      ...seed.movements.map((m) => [m.id, m.urgency] as [string, number]),
-      ...seed.referrals.map((r) => [r.id, r.urgency] as [string, number]),
-    ]);
-    renderSearch();
-    const before = Number(screen.getByTestId("ward-patient-search-yield-total").textContent);
-
-    fireEvent.change(screen.getByLabelText("Acuity tier"), { target: { value: "Tier 1" } });
-
-    const total = Number(screen.getByTestId("ward-patient-search-yield-total").textContent);
-    expect(total).toBeGreaterThan(0);
-    expect(total).toBeLessThan(before);
-    const rows = document.querySelectorAll<HTMLElement>('[data-testid^="ward-patient-search-case-"]');
-    expect(rows.length).toBe(total);
-    for (const row of rows) expect(urgencyById.get(row.dataset.id ?? "")).toBe(1);
-  });
-
-  it("narrows results when selecting a Wait Band dropdown filter", () => {
-    renderSearch();
-
-    fireEvent.change(screen.getByLabelText("Wait band"), { target: { value: "over24" } });
-
-    const total = Number(screen.getByTestId("ward-patient-search-yield-total").textContent);
-    expect(total).toBeGreaterThan(0);
-  });
-
-  it("applies a quick query chip and updates the search box", () => {
-    renderSearch();
-
-    const chip = screen.getByRole("button", { name: /Form 1A/i });
-    fireEvent.click(chip);
-
-    expect(screen.getByLabelText(SEARCH_LABEL)).toHaveValue("Form 1A");
-  });
-
-  it("resets all dropdowns and search text when clicking 'Reset filters'", () => {
-    renderSearch();
-
-    fireEvent.change(screen.getByLabelText(SEARCH_LABEL), { target: { value: "WF-003" } });
-    fireEvent.change(screen.getByLabelText("Service"), { target: { value: "East Metro" } });
-    fireEvent.change(screen.getByLabelText("Setting"), { target: { value: "transit" } });
-    fireEvent.change(screen.getByLabelText("Legal status"), { target: { value: "Voluntary" } });
-    fireEvent.change(screen.getByLabelText("Wait band"), { target: { value: "under6" } });
-
-    const resetBtn = screen.getByTestId("ward-patient-search-reset-filters");
-    // Spec item 9 (13 Nov 2026): the accessible name starts with the visible words.
-    expect(resetBtn.getAttribute("aria-label")).toMatch(/^Reset \(\d+\), /u);
-    expect(resetBtn.getAttribute("aria-label")?.startsWith(resetBtn.textContent ?? "")).toBe(true);
-    fireEvent.click(resetBtn);
-
-    expect(screen.getByLabelText(SEARCH_LABEL)).toHaveValue("");
-    expect(screen.getByLabelText("Service")).toHaveValue("all");
-    expect(screen.getByLabelText("Setting")).toHaveValue("all");
-    expect(screen.getByLabelText("Legal status")).toHaveValue("all");
-    expect(screen.getByLabelText("Wait band")).toHaveValue("all");
-    expect(Number(screen.getByTestId("ward-patient-search-yield-total").textContent)).toBe(
-      openCount + queuedReferrals.length,
-    );
-  });
-
-  /**
-   * 2026-09-14. The legal filter once read "Form 1A (ED 24h)" and "Form 5A (Involuntary)": the first
-   * attached the ED access target to a legal form, the second mislabelled a Community Treatment
-   * Order and offered a form Ward Flow cannot record. This pins what a clinician actually reads.
-   */
-  it("names every legal option by status or by the register's own form title, with no duration and no Form 5A", async () => {
-    const { SELECTABLE_LEGAL_FORMS, legalFormName } =
-      await import("../src/components/ward-management/ward-legal-forms");
-    renderSearch();
-
-    const optionLabels = Array.from(
-      (screen.getByLabelText("Legal status") as HTMLSelectElement).options,
-      (option) => option.textContent?.replace(/\s*\(\d+\)\s*$/, "") ?? "",
-    );
-    expect(optionLabels).toEqual([
-      "All legal statuses",
-      "Voluntary",
-      "Involuntary",
-      ...SELECTABLE_LEGAL_FORMS.map((form) => legalFormName(form)),
-    ]);
-    for (const label of optionLabels) {
-      expect(label, `a legal option carries a duration: ${label}`).not.toMatch(
-        /\d+\s*(h|hrs?|hours?|mins?|minutes?|days?)\b/i,
-      );
-      expect(label).not.toContain("Form 5A (Involuntary)");
-    }
-
-    // v6 (Patients.png): each result row is itself a button carrying its own recorded due time, so
-    // the chip check reads every button except the result rows.
-    const chipNames = screen
-      .getAllByRole("button")
-      .filter((button) => !button.getAttribute("data-testid")?.startsWith("ward-patient-search-case-"))
-      .map((button) => button.textContent ?? "");
-    expect(chipNames.filter((name) => /Form \d[A-Z]/.test(name) && /\d+\s*h\b|Involuntary/i.test(name))).toEqual([]);
-    expect(chipNames.some((name) => name.includes("Form 5A"))).toBe(false);
-  });
-
   it("focuses search input when pressing '/' key outside inputs", () => {
     renderSearch();
     const searchInput = screen.getByLabelText(SEARCH_LABEL);
@@ -1024,18 +834,6 @@ describe("Third Edition dropdown filters and yield strip", () => {
 
     fireEvent.keyDown(window, { key: "/" });
     expect(document.activeElement).toBe(searchInput);
-  });
-
-  it("yields matching live caseload when clicking quick query chips", () => {
-    renderSearch();
-    const liveChip = screen.getByRole("button", { name: "On this board" });
-    fireEvent.click(liveChip);
-
-    const yieldTotal = Number(screen.getByTestId("ward-patient-search-yield-total").textContent);
-    expect(yieldTotal).toBeGreaterThan(0);
-
-    const resetBtn = screen.getByTestId("ward-patient-search-reset-filters");
-    expect(resetBtn.textContent).toContain("(1)");
   });
 });
 

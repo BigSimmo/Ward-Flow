@@ -1,3 +1,5 @@
+import { everyWordIsWhole, readPatientQuery } from "@/components/ward-management/ward-patient-query";
+import { TYPED_TEXT_NOT_KEPT } from "@/components/ward-management/ward-flow-demo-storage-constants";
 import { calendarDateOf, perthCalendarDay, type Instant } from "@/components/ward-management/ward-clock";
 import {
   OLDER_ADULT_AGE_BAND_FROM_YEARS,
@@ -527,10 +529,20 @@ function getPatientOptionalField(
   return undefined;
 }
 
+/**
+ * The recorded preferred name, shown on search rows as "Goes by" (Josh, card 27, 26 Dec 2026), or
+ * `undefined` when none is recorded, this device did not keep it, or it is the given name anyway.
+ */
+export function patientGoesBy(patient: Pick<Patient, "givenName" | "preferredName"> | undefined): string | undefined {
+  const name = patient?.preferredName?.trim();
+  return !name || name === TYPED_TEXT_NOT_KEPT || name === patient?.givenName ? undefined : name;
+}
+
 // The context argument is part of the public signature that search callers already pass; matching is
 // currently patient-record-only, so it is accepted and deliberately unused.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function findPatients(patients: readonly Patient[], query: string, _context?: PatientSearchContext): Patient[] {
+export function findPatients(patients: readonly Patient[], typed: string, _context?: PatientSearchContext): Patient[] {
+  const query = readPatientQuery(typed);
   const needle = fold(commaNameAsGivenFamily(query));
   if (needle.length === 0) return [];
   // "UM 100001" is the same UMRN as "UM100001".
@@ -545,6 +557,10 @@ export function findPatients(patients: readonly Patient[], query: string, _conte
     ) {
       return true;
     }
+    // Card 27 (26 Dec 2026): surname and first name in either order, and the recorded preferred
+    // name, by whole words only.
+    const spokenName = `${patientDisplayName(patient)} ${patientGoesBy(patient) ?? ""}`;
+    if (everyWordIsWhole(needle, foldPatientSearchHaystack(spokenName))) return true;
 
     // 2. Date of birth matching (supports DD/MM/YYYY, YYYY-MM-DD, D/M/YYYY, etc.)
     if (matchDateOfBirth(patient.dateOfBirth, query)) {

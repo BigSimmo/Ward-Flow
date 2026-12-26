@@ -330,7 +330,9 @@ export function WardGlobalSearch({
   const router = useRouter();
   const deskSwitch = useDeskRoleSwitch();
   // Search audit, 8 Nov 2026: the desk's role leads with its own kind of place (`searchGroupOrder`).
-  const deskRole = useEffectiveWardAccess().role;
+  const deskAccess = useEffectiveWardAccess();
+  const deskRole = deskAccess.role;
+  const deskUnitIds = deskAccess.scope.kind === "ward" ? deskAccess.scope.unitIds : undefined;
   const nameFor = usePatientNameDisplay();
   const wardFlow = useOptionalWardFlow();
   const demoOff = wardFlow?.demoControlsAvailable === false;
@@ -380,6 +382,7 @@ export function WardGlobalSearch({
             admissions: wardFlow?.admissions,
             bedReleases: wardFlow?.bedReleases,
             dayZero: wardFlow?.dayZero,
+            deskUnitIds,
           }),
     [
       trimmed,
@@ -392,6 +395,7 @@ export function WardGlobalSearch({
       wardFlow?.admissions,
       wardFlow?.bedReleases,
       wardFlow?.dayZero,
+      deskUnitIds,
     ],
   );
 

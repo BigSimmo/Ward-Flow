@@ -50,8 +50,6 @@ const ROUTED_SCREENS = [
   "ed/ed-screen-row-menu.tsx",
   "ed/ed-export.ts",
   "ward-transport-checks.ts",
-  "search/patient-search.tsx",
-  "search/search-filters.ts",
   "search/record-preview.tsx",
   "search/global-search-preview.tsx",
   "search/patient-census.ts",
