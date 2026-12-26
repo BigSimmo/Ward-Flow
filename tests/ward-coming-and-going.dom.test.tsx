@@ -250,7 +250,7 @@ describe("Checking words in the ward's checks card (UX review, D-270)", () => {
     expect(text).toContain(BED_RELEASE_BLOCKED_FIGURE_LABEL);
     // Audit V5-7 (13 Dec 2026): Past expected date left the counts; Needs a look names those beds.
     expect(text).not.toContain("Past expected date");
-    expect(text).toMatch(/Obs not recorded ?\d+/u);
+    expect(text).toMatch(/Obs not recorded, including pulled beds ?\d+/u);
     expect(screen.queryByTestId("ward-hero-checking")).toBeNull();
   });
 });

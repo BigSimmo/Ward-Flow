@@ -82,7 +82,7 @@ describe("the referral inbox answers as the route's role (B1)", () => {
 
   it("gives the coordinator a working Accept for a transfer from another hospital, recorded as the coordinator", () => {
     const inbox = setup("psychiatric_ward");
-    const accept = inbox.getByRole("button", { name: "Accept referral" });
+    const accept = inbox.getByRole("button", { name: "Accept" });
     expect(accept).toBeEnabled();
     fireEvent.click(accept);
     expect(screen.getByTestId("decided")).toHaveTextContent("accepted|Bed coordinator");
@@ -91,7 +91,7 @@ describe("the referral inbox answers as the route's role (B1)", () => {
   it("greys the receiving ward's Accept for that transfer, with the reason", () => {
     pathname = `/bedchart/ward/${ELSEWHERE.id}`;
     const inbox = setup("psychiatric_ward");
-    const accept = inbox.getByRole("button", { name: "Accept referral" });
+    const accept = inbox.getByRole("button", { name: "Accept" });
     expect(accept).not.toBeDisabled();
     expect(accept).toHaveAttribute("aria-disabled", "true");
     expect(accept).toHaveAccessibleDescription("Coordinator accepts transfers from another hospital");
@@ -102,14 +102,14 @@ describe("the referral inbox answers as the route's role (B1)", () => {
   it("lets the ward answer its own referral, recorded as the ward", () => {
     pathname = `/bedchart/ward/${ELSEWHERE.id}`;
     const inbox = setup("community");
-    fireEvent.click(inbox.getByRole("button", { name: "Accept referral" }));
+    fireEvent.click(inbox.getByRole("button", { name: "Accept" }));
     expect(screen.getByTestId("decided")).toHaveTextContent("accepted|Nurse in charge");
   });
 
   it("greys every answer on another ward's route and on a role with no ward seat", () => {
     pathname = `/bedchart/ward/${OTHER_WARD.id}`;
     const inbox = setup("community");
-    expect(inbox.getByRole("button", { name: "Accept referral" })).toHaveAccessibleDescription(
+    expect(inbox.getByRole("button", { name: "Accept" })).toHaveAccessibleDescription(
       `${ELSEWHERE.name} or coordinator only`,
     );
     const waitlist = inbox.getByRole("button", { name: "Waiting list" });
@@ -121,7 +121,7 @@ describe("the referral inbox answers as the route's role (B1)", () => {
 
   it("lets the coordinator accept a gender placement once it records the reason and the ward check", () => {
     const inbox = setup("community", "Non-binary");
-    const accept = inbox.getByRole("button", { name: "Accept referral" });
+    const accept = inbox.getByRole("button", { name: "Accept" });
     fireEvent.click(accept);
     expect(screen.getByTestId("decided")).toHaveTextContent("queued|");
     expect(inbox.getByText("Choose a placement reason and tick the ward check first.")).toBeInTheDocument();

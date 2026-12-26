@@ -1,5 +1,5 @@
 /** Whole hours, as a short label ("4h"). */
-export const hoursLabel = (minutes: number) => `${Math.round(minutes / 60)}h`;
+export const hoursLabel = (minutes: number) => `${Math.round(minutes / 60)} h`;
 
 /**
  * Pull to arrival, banded against the configured pull hold rather than typed hours: under half the

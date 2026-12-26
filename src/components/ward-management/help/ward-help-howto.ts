@@ -1112,7 +1112,7 @@ const JOBS: readonly HowTo[] = [
     title: "See alerts for my desk",
     keywords: "alerts tasks notifications bell to do",
     answer:
-      "Press Alerts in the header. Shift+T opens it on a keyboard. Each alert opens the record it is about. Open alerts at the foot of the panel goes to the full Alerts page. An alert in Needs attention leaves when it is no longer true; a commitment leaves when it is marked done.",
+      "Press Alerts in the header. Shift+T opens it on a keyboard. Each alert opens the record it is about. Open alerts at the foot of the panel goes to the full Alerts page. An alert in Act now leaves when it is no longer true; a commitment leaves when it is marked done.",
     desks: EVERY_DESK,
     needs: "alerts",
     showMe: [

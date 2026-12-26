@@ -203,7 +203,7 @@ export function CommunityScreenDrawer({ view }: { view: CommunityScreenView }) {
           else setAcceptanceError("Referral is unavailable. No acceptance was recorded.");
         }}
       >
-        Accept referral
+        Accept
       </Button>
     </div>
   ) : undefined;

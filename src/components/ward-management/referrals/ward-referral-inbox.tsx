@@ -241,7 +241,7 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
                 );
               }}
             >
-              Accept referral
+              Accept
             </Button>
             {promised ? (
               <p

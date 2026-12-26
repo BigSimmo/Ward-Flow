@@ -301,7 +301,7 @@ function OperationalStatisticsEdScreen({
           {countsOnly ? (
             <PeopleNotListed testId="ward-statistics-ed-next-not-listed" />
           ) : nextToCross.length === 0 ? (
-            <p className={styles.muted}>Nobody is waiting under {longHours}h</p>
+            <p className={styles.muted}>Nobody is waiting under {longHours} h</p>
           ) : (
             <ul className={detail.crossList}>
               {nextToCross.map(({ movement, waitMinutes }) => (
@@ -314,7 +314,7 @@ function OperationalStatisticsEdScreen({
                   </span>
                   <span className={detail.crossDue}>
                     <b>in {durMinutes(LONG_WAIT_MINUTES - waitMinutes)}</b>
-                    <span className={detail.secondary}>to {longHours}h</span>
+                    <span className={detail.secondary}>to {longHours} h</span>
                   </span>
                 </li>
               ))}
@@ -611,7 +611,7 @@ function EdPresentation({
       {
         id: "over-24",
         value: small(over24h),
-        label: `over ${longHours}h`,
+        label: `over ${longHours} h`,
         tone: edCountsDesk && exactStatisticsCount(over24h) !== 0 ? "warning" : undefined,
       },
     ],
@@ -683,7 +683,7 @@ function EdPresentation({
           ["Longest wait", longestWaitMinutes !== null ? splitDuration(longestWaitMinutes) : "none"],
           ["Median wait", median === null ? "none" : splitDuration(Math.round(median))],
           ["Flagged urgent", small(urgent)],
-          [`Over ${longHours}h`, small(over24h)],
+          [`Over ${longHours} h`, small(over24h)],
           ["No ward yet", small(unplaced)],
           ...(model.clearance
             ? [["Median time to medical clearance", clearanceMedianText(model.clearance)] as [string, string]]
@@ -791,7 +791,7 @@ function EdPresentation({
                         Due passed
                       </th>
                       <th scope="col" className={styles.num}>
-                        {`${longHours}h+`}
+                        {`${longHours} h+`}
                       </th>
                     </tr>
                   </thead>
@@ -873,7 +873,7 @@ function EdPresentation({
         </>
       )}
       <SrOnly>
-        Over {longHours}h and over {veryLongHours}h are operational defaults.
+        Over {longHours} h and over {veryLongHours} h are operational defaults.
       </SrOnly>
     </StatisticsPage>
   );
@@ -921,7 +921,7 @@ function EdPhone({
         <div className={phone.next} data-testid="ward-statistics-ed-phone-next">
           <span className={phone.ring0} aria-hidden="true" />
           <span className={phone.nextText}>
-            <b>{`Next to cross ${longHours}h`}</b>
+            <b>{`Next to cross ${longHours} h`}</b>
             <span>
               <b>{splitDuration(LONG_WAIT_MINUTES - next.waitMinutes)}</b> left
             </span>
@@ -941,7 +941,7 @@ function EdPhone({
             items={[
               { id: "all", label: "All", count: counts.all },
               { id: "unplaced", label: "No ward", count: counts.unplaced },
-              { id: "long", label: `Over ${longHours}h`, count: counts.long },
+              { id: "long", label: `Over ${longHours} h`, count: counts.long },
             ]}
           />
           {shown.length === 0 ? (
@@ -1004,12 +1004,12 @@ const shortName = (name: string) =>
 
 const slug = (label: string) => label.replace(/\s+/gu, "-").toLowerCase();
 
-/** "<4h", "4-8h" … "24h+": a column label built from the band's own floor and the next one's. */
+/** "<4 h", "4-8 h" … "24 h+": a column label built from the band's own floor and the next one's. */
 function bandShortLabel(index: number): string {
   const from = ED_WAIT_BANDS[index]!.fromMinutes / 60;
   const next = ED_WAIT_BANDS[index + 1];
-  if (index === 0 && next) return `<${next.fromMinutes / 60}h`;
-  return next ? `${from}-${next.fromMinutes / 60}h` : `${from}h+`;
+  if (index === 0 && next) return `<${next.fromMinutes / 60} h`;
+  return next ? `${from}-${next.fromMinutes / 60} h` : `${from} h+`;
 }
 
 type WaitFilter = "all" | "urgent" | "unplaced";
@@ -1205,7 +1205,7 @@ function Waits({
                                 className={cx(styles.code, ed.nextCountdown)}
                                 data-testid={`ward-stat-ed-next-${movement.id}`}
                               >
-                                {`${longHours}h in ${durMinutes(LONG_WAIT_MINUTES - waitMinutes)}`}
+                                {`${longHours} h in ${durMinutes(LONG_WAIT_MINUTES - waitMinutes)}`}
                               </span>
                             ) : null}
                           </span>
@@ -1240,14 +1240,14 @@ function Waits({
             <CardFoot
               meta={
                 <span className={detail.legendLine}>
-                  <span>Tick at {longHours}h, your default</span>
+                  <span>Tick at {longHours} h, your default</span>
                   <span data-testid="ward-stat-ed-wait-threshold-24h" className={styles.flagged}>
                     <StatusGlyph tone="warning" size={9} />
-                    {`${longHours}h`}
+                    {`${longHours} h`}
                   </span>
                   <span data-testid="ward-stat-ed-wait-threshold-48h" className={styles.flagged}>
                     <StatusGlyph tone="danger" size={9} />
-                    {`${veryLongHours}h`}
+                    {`${veryLongHours} h`}
                   </span>
                 </span>
               }
@@ -1286,7 +1286,7 @@ function EdSwarmFold({
       />
       <p className={detail.note}>
         {`${subjectName} is the first row, highlighted. `}
-        {LONG_WAIT_MINUTES / 60}h and {VERY_LONG_WAIT_MINUTES / 60}h lines are your defaults.
+        {LONG_WAIT_MINUTES / 60} h and {VERY_LONG_WAIT_MINUTES / 60} h lines are your defaults.
       </p>
       {folded || all ? (
         <Button size="sm" variant="ghost" aria-expanded={all} onClick={() => setAll((open) => !open)}>
