@@ -294,9 +294,6 @@ export function HandoverSiteSignOff({
           {/* FE-38 (D-717): no note box; the desk is told where a note goes instead. */}
           <p className={styles.status}>Keep notes for the next shift outside BedChart.</p>
           <div className={styles.foot}>
-            <span className={styles.count}>
-              {openCount > 0 ? `${openCount} ${openCount === 1 ? "item" : "items"} open` : null}
-            </span>
             {record ? (
               <GatedButton permit={undoPermit} onPress={undoSignOff} data-testid="ward-handover-site-undo">
                 Undo sign-off
@@ -309,7 +306,9 @@ export function HandoverSiteSignOff({
                 onPress={signOff}
                 data-testid="ward-handover-site-sign-off-button"
               >
+                {/* FE-69: what is still open is said on the button that signs. It never blocks (Q63). */}
                 Sign off at {formatInstantWithDay(now, now)}
+                {openCount > 0 ? ` · ${openCount} ${openCount === 1 ? "item" : "items"} open` : null}
               </GatedButton>
             )}
           </div>

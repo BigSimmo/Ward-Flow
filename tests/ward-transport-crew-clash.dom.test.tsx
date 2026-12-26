@@ -39,8 +39,12 @@ describe("one crew on two journeys (FR-26)", () => {
     expect(clash({ estimatedAt: NOW + 30 }, { estimatedAt: NOW + 30, cadNumber: "cad 4471" })).toBe("b");
   });
 
+  it("asks about two pick-ups booked less than 30 minutes apart", () => {
+    expect(clash({ estimatedAt: NOW + 30 }, { estimatedAt: NOW + 45 })).toBe("b");
+  });
+
   it("claims nothing when the times do not meet or are not recorded", () => {
-    expect(clash({ estimatedAt: NOW + 30 }, { estimatedAt: NOW + 31 })).toBeUndefined();
+    expect(clash({ estimatedAt: NOW + 30 }, { estimatedAt: NOW + 61 })).toBeUndefined();
     expect(clash({ enRouteAt: NOW - 20 }, {})).toBeUndefined();
     expect(clash({}, {})).toBeUndefined();
   });

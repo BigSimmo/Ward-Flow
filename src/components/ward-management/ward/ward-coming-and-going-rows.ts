@@ -340,7 +340,12 @@ export function needsALookRows(
     };
   });
   const allPast = beds.filter((bed) => bed.pastDate === true);
-  const past = allPast.filter((bed) => !seen.has(String(bed.bedNumber)));
+  // R2-10-10: the most overdue date first; a bed with no readable date keeps its place at the end.
+  const dueAt = (bed: BedItem) =>
+    typeof bed.expectedDischargeAt === "number" ? bed.expectedDischargeAt : Number.POSITIVE_INFINITY;
+  const past = allPast
+    .filter((bed) => !seen.has(String(bed.bedNumber)))
+    .sort((left, right) => (dueAt(left) === dueAt(right) ? 0 : dueAt(left) - dueAt(right)));
   for (const bed of past) {
     const expectedAt = typeof bed.expectedDischargeAt === "number" ? bed.expectedDischargeAt : undefined;
     const when = expectedAt !== undefined ? dateOf(expectedAt) : (bed.expectedDischargeLabel ?? undefined);

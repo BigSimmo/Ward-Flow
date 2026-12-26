@@ -4,8 +4,9 @@
  * No crew and no named escort is recorded anywhere (an escort is only a kind: nurse, security, police),
  * so the one recorded thing that ties a journey to a crew is the provider's CAD number for that
  * dispatch. Two journeys clash only when both hold the same provider and CAD number and their recorded
- * times meet. A journey runs from setting off to its recorded ETA; before it sets off only the ETA is
- * known. No journey length is assumed, so with a time missing nothing is claimed.
+ * times meet. A journey runs from setting off to its recorded ETA. Before it sets off only the ETA is
+ * known, so the half hour before that ETA is taken as busy: two bookings on one dispatch due minutes
+ * apart are one crew twice. With a time missing nothing is claimed.
  */
 import { TYPED_TEXT_NOT_KEPT } from "@/components/ward-management/ward-flow-demo-storage-constants";
 import { cadNumberProblem } from "@/components/ward-management/ward-cad-number";
@@ -16,6 +17,9 @@ import type { Movement } from "@/components/ward-management/ward-model";
 export type CrewJourney = { id: string } & Partial<Pick<Movement, "transport" | "arrivalDetails" | "closure">>;
 
 type Job = NonNullable<Movement["transport"]>;
+
+/** How long before its ETA a journey not yet under way is taken as busy. A screen setting, not a clinical value. */
+export const CREW_BUSY_BEFORE_ETA_MINUTES = 30;
 
 /** The dispatch a job names, written one way; undefined when no usable CAD number is recorded. */
 function crewKey(job: Pick<Job, "provider" | "cadNumber">): string | undefined {
@@ -35,7 +39,7 @@ function crewSpan(journey: CrewJourney, now: Instant): { from: Instant; to: Inst
   const eta = job.diversion ? undefined : (journey.arrivalDetails?.estimatedArrivalAt ?? job.estimatedAt);
   const setOff = job.enRouteAt ?? job.collectedAt;
   if (setOff !== undefined) return { from: setOff, to: Math.max(now, eta ?? now) };
-  return eta === undefined ? undefined : { from: eta, to: eta };
+  return eta === undefined ? undefined : { from: eta - CREW_BUSY_BEFORE_ETA_MINUTES, to: eta };
 }
 
 /** The first other journey this one's crew is also on at an overlapping recorded time. */

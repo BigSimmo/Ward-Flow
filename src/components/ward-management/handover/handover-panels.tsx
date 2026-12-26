@@ -5,6 +5,7 @@
  * for one journey) and the sign-off sheet, which is what the panel shows when no patient is picked
  * (Josh, 9 Oct 2026: "the placeholder on the right is a sign off sheet for the handover").
  */
+import { ESCALATION_RECORDED_ONLY } from "@/components/ward-management/ward-change-reasons";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import Link from "next/link";
 import { ESCALATION_RECORDED_ONLY, escalationContactLabel } from "@/components/ward-management/ward-change-reasons";

@@ -7,6 +7,7 @@ import { seedWardFlowState } from "@/components/ward-management/ward-flow-reduce
 import {
   ESCALATION_RECORDED_ONLY,
   ESCALATION_CONTACTS,
+  ESCALATION_RECORDED_ONLY,
   CANCEL_TRANSPORT_REASONS,
   changeReasonLabels,
 } from "@/components/ward-management/ward-change-reasons";

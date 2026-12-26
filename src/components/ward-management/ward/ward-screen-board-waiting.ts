@@ -32,7 +32,7 @@ export function boardWaitingReferrals({
   now: Instant;
   resolvePatientIdentity: (subject: Parameters<typeof resolveSubjectPatient>[0]) => ResolvedPatientInfo;
 }): WaitingReferral[] {
-  return [
+  const waiting: WaitingReferral[] = [
     ...inboxEntries
       .filter(
         (entry) =>
@@ -76,4 +76,6 @@ export function boardWaitingReferrals({
       secureBedNeeded: movement.security === "Secure",
     })),
   ];
+  // R2-10-15: longest wait first (D-71 item 3, D-602 item 2), and the list says so.
+  return waiting.sort((a, b) => b.waitedMinutes - a.waitedMinutes);
 }

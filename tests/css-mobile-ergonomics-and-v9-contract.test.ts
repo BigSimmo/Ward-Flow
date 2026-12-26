@@ -662,7 +662,7 @@ describe("F14: short text links reach a 44px tap area on a phone without moving 
     const name = selector.replace(".", "\\.");
     expect(source).toMatch(
       new RegExp(
-        `${TOUCH}\\s*${name} \\{\\s*position: relative;\\s*\\}\\s*${name}::after \\{\\s*content: "";\\s*position: absolute;\\s*inset: ${inset};`,
+        `${TOUCH}\\s*${name} \\{\\s*position: relative;\\s*(?:z-index: 1;\\s*)?\\}\\s*${name}::after \\{\\s*content: "";\\s*position: absolute;\\s*inset: ${inset};`,
         "u",
       ),
     );

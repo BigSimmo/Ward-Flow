@@ -4,14 +4,21 @@
 // spoken order.
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/wf";
-import { REFERRAL_CAP_REASONS, type ReferralCapReason } from "@/components/ward-management/ward-change-reasons";
+import {
+  GENDER_PLACEMENT_REFUSAL,
+  REFERRAL_CAP_REASONS,
+  type ReferralCapReason,
+} from "@/components/ward-management/ward-change-reasons";
+import { referToUnitsUndoStep } from "@/components/ward-management/coordinator/shortlist-release-undo";
+import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
+import { referralBlockedReason } from "@/components/ward-management/ward-derivations";
+import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import type { Movement } from "@/components/ward-management/ward-model";
-import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
+import { genderReviewNeeded, securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { wardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { LocalMark } from "@/components/ward-management/ward-local-mark";
@@ -20,12 +27,24 @@ import { useUndoableStep } from "@/components/ward-management/use-undoable-step"
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import type { StepDownBoardRow } from "@/components/ward-management/ward-step-down";
+import { travelTimeGap, useStayHome, WardNearHome } from "@/components/ward-management/referrals/ward-near-home";
 import styles from "@/components/ward-management/capacity/step-down-board.module.css";
 import {
   StepDownRequestButton,
   useStepDownRequestGate,
   useStepDownTravel,
 } from "@/components/ward-management/referrals/step-down-request";
+
+/**
+ * REG-114: why this person cannot be referred to this ward from here, checked before the press as
+ * Placement's Refer checks it: the journey's stage, then a gender placement review not yet recorded.
+ */
+function referBlockedReason(movement: Movement, unitId: string): string | undefined {
+  const stage = referralBlockedReason(movement);
+  if (stage) return stage;
+  const reviewed = (movement.genderPlacements ?? []).some((record) => record.unitIds.includes(unitId));
+  return genderReviewNeeded(movement.gender, movement.sex) && !reviewed ? GENDER_PLACEMENT_REFUSAL : undefined;
+}
 
 /**
  * The bed coordinator's refer step for the Step down board, shared by the board and Capacity's
@@ -42,10 +61,10 @@ export function useStepDownRefer(now: Instant) {
   const patientOf = usePatientOf();
   // Item 2's cap warns and asks for a reason, never blocks: one reason per stay at the limit.
   const [capReasons, setCapReasons] = useState<Record<string, ReferralCapReason | "">>({});
-  // Fix list 1.5: raise by name. One REFER_TO_UNITS construction site for every Refer on this board,
+  // REG-114: the same Undo on its toast as every other Refer. One REFER_TO_UNITS construction site for every Refer on this board,
   // sending the cap reason only when that movement is at the limit and a reason was chosen. Without
   // one the refer still goes (finding 188).
-  const raise = useMemo(() => wardRaise(dispatch, "coordinator", now), [dispatch, now]);
+  const { run } = useUndoableStep({ dispatch, rejections, now, routeRole: useRouteRole() });
   // Referring is the bed coordinator's (EVENT_ROLE REFER_TO_UNITS). Another desk that can open
   // Capacity, such as a bed manager, sees the board read-only rather than raising as coordinator.
   const canRefer = useEffectiveWardAccess().role === "coordinator";
@@ -147,9 +166,11 @@ export function StepDownRowDetail({
                   variant="sec"
                   disabled={row.transferMovement.referredUnitIds.includes(ward.unit.id)}
                   disabledReason={
-                    !canRefer && !row.transferMovement.referredUnitIds.includes(ward.unit.id)
-                      ? NOT_COORDINATOR
-                      : undefined
+                    row.transferMovement.referredUnitIds.includes(ward.unit.id)
+                      ? undefined
+                      : canRefer
+                        ? referBlockedReason(row.transferMovement, ward.unit.id)
+                        : NOT_COORDINATOR
                   }
                   onClick={() => {
                     const movement = row.transferMovement;
@@ -222,7 +243,7 @@ export function StepDownRowDetail({
                               ? NOT_COORDINATOR
                               : incomingAtCap
                                 ? "Choose a reason above to ask more wards than the usual limit."
-                                : undefined
+                                : referBlockedReason(incoming, row.fromUnit.id)
                         }
                         onClick={() => {
                           if (!incomingReferred) refer(incoming, row.fromUnit.id, capReasons[incoming.id]);

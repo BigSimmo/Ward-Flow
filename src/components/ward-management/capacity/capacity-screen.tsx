@@ -21,6 +21,7 @@ import {
 import { useDueSoonThresholds, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { sheetPatientLabel } from "@/components/ward-management/ward-patient-resolver";
+import { deskServiceOf, gapUnits } from "@/components/ward-management/ward-own-units";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { WardServiceScopeBar } from "@/components/ward-management/shell/ward-service-scope-bar";
@@ -233,6 +234,8 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
             thresholds,
             service: sheetSite?.service ?? service,
             ...(sheetSite ? { scopeName: sheetSite.name } : {}),
+            // REG-41 (D-672): a service desk's gap sets its own people against its own wards.
+            ...(deskServiceOf(access) ? { gapUnits: gapUnits(access, units), gapScope: deskServiceOf(access) } : {}),
             // M103 (Josh, 10 Nov 2026): the printed sheet shows initials and UMRN only.
             nameOf: (movement) => sheetPatientLabel(patientOf(movement)),
             referrals,
@@ -240,6 +243,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
           })
         : null,
     [
+      access,
       popup,
       sheetSite,
       units,

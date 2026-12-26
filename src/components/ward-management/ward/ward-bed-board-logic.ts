@@ -137,7 +137,7 @@ export function bedNumberLabel(bed: number | string): string {
 export function pickedUpSay(pick: BoardPick, fits: number): string {
   const who = pick.kind === "stay" ? `${pick.name} from bed ${bedNumberLabel(pick.fromBed)}` : pick.name;
   if (fits === 0)
-    return `Picked up ${who}. No free bed fits. Put down${pick.kind === "stay" ? "" : ", then use the Movements card"}.`;
+    return `Picked up ${who}. No free bed fits. Put down${pick.kind === "stay" ? "" : ", then use Coming and going"}.`;
   return `Picked up ${who}. ${fits} ${fits === 1 ? "bed fits" : "beds fit"}. Choose a lit bed, then confirm, or Put down.`;
 }
 

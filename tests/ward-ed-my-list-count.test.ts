@@ -56,4 +56,9 @@ describe("edMyListCount", () => {
     expect(edMyListCount(context({ awaitingReviewPatients: [first!], inbox }))).toBe(2);
     expect(edMyListCount(context({}))).toBe(0);
   });
+
+  it("leaves out an answered review, which is finished", () => {
+    const answeredAll = [{ referral }] as unknown as EdScreenContext["answeredAll"];
+    expect(edMyListCount(context({ awaitingReviewPatients: [first!], answeredAll }))).toBe(1);
+  });
 });

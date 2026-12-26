@@ -100,7 +100,15 @@ export function BedMeetingSheetDialog({
       // D11 (friction challenge): one short line, the spare beds and the network note on a second line.
       sub: [
         `${short.waiting} need a bed`,
-        [...(sheet.service === null || sheet.scopeName !== undefined ? [] : ["Network-wide"]), ...spare].join(" · "),
+        [
+          // REG-41: a service desk's gap is over its own wards, so it names the service instead.
+          ...(short.scope
+            ? [short.scope]
+            : sheet.service === null || sheet.scopeName !== undefined
+              ? []
+              : ["Network-wide"]),
+          ...spare,
+        ].join(" · "),
       ],
     },
     {

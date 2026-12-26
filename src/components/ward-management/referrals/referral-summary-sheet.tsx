@@ -64,7 +64,9 @@ function tierTone(tier: number): WfTone {
 }
 
 function CopyButton({ text }: { text: string }) {
-  const [result, setResult] = useState<"copied" | "failed" | null>(null);
+  // The result belongs to the text it copied, so a changed summary offers the copy again.
+  const [copied, setCopied] = useState<{ text: string; result: "copied" | "failed" } | null>(null);
+  const result = copied?.text === text ? copied.result : null;
   return (
     <Button
       variant="pri"
@@ -75,11 +77,11 @@ function CopyButton({ text }: { text: string }) {
         // shows on the button rather than looking as if nothing happened.
         void copyTextToClipboard(text).then(
           () => {
-            setResult("copied");
+            setCopied({ text, result: "copied" });
             announceToWardShell("Copied to the clipboard.");
           },
           () => {
-            setResult("failed");
+            setCopied({ text, result: "failed" });
             announceToWardShell("Could not copy. Check clipboard access and try again.");
           },
         );

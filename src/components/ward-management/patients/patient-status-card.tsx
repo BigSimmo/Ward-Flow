@@ -318,7 +318,7 @@ function transportCell(
       value: job.provider,
       // Audit round 2, A4-19: a number recorded as "CAD-11111" is not prefixed again.
       sub: job.cadNumber ? cadNumberLine(job.cadNumber) : "CAD to follow",
-      time: job.estimatedAt !== undefined ? `ETA ${clockOn(job.estimatedAt, now)}, typed by the booker` : undefined,
+      time: job.estimatedAt !== undefined ? `Booking estimate ${clockOn(job.estimatedAt, now)}` : undefined,
       clear: true,
       action: bookingInCard
         ? {

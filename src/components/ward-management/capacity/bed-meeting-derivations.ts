@@ -124,6 +124,8 @@ type BedMeetingHeldUpRow = { id: string; ward: string; reason: string; dueAt: In
  * the sheet says the same number. Network-wide, as Capacity's own band is.
  */
 type BedMeetingShort = {
+  /** REG-41: the one health service the gap is counted over, when it is not the whole network. */
+  scope?: HealthService;
   /** `bedsThatFit - waiting` over every bed type; negative is short. */
   gap: number;
   /** People still needing a bed ("Need a bed"). */
@@ -225,6 +227,12 @@ export type BedMeetingInput = {
   scopeName?: string;
   /** INV-FIX-029: a site desk's own EDs, so its ED figures match its Capacity page, not the whole service. */
   edIds?: readonly string[];
+  /**
+   * REG-41 (D-672): the wards a service desk may set against its own people waiting, and the name to
+   * put on the figure. Left out for a whole-network desk, whose gap is over every ward.
+   */
+  gapUnits?: readonly Unit[];
+  gapScope?: HealthService | null;
   /** Resolves a movement to the patient's display name — the screen's own resolver. */
   nameOf: (movement: Movement) => string;
   /** Waiting referrals and the "Referral decision" time limit; both or neither. */
@@ -381,7 +389,7 @@ export function bedMeetingSheet(input: BedMeetingInput): BedMeetingSheet {
   // M15: a group filter narrows the people lists, never this figure.
   const kinds = bedKindGaps(
     input.wholeLists?.movements ?? movements,
-    units,
+    input.gapUnits ? [...input.gapUnits] : units,
     now,
     admissions,
     input.wholeLists?.referrals ?? input.referrals ?? [],
@@ -389,6 +397,7 @@ export function bedMeetingSheet(input: BedMeetingInput): BedMeetingSheet {
   );
   const kindTotals = bedKindTotals(kinds);
   const short: BedMeetingShort = {
+    ...(input.gapScope ? { scope: input.gapScope } : {}),
     gap: kindTotals.gap,
     waiting: kindTotals.waiting,
     spare: kinds.filter((kind) => kind.gap > 0).map((kind) => ({ id: kind.id, need: kind.need, count: kind.gap })),

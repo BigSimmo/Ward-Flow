@@ -3,6 +3,7 @@
 // The facts a captured audit event carries, as the governance detail panel lists them. Split out
 // of `governance-registers.tsx` (18 October 2026) to keep that file under the line cap.
 
+import { WARD_RANG_LABEL } from "@/components/ward-management/ward-rang";
 import { observationSummary, type Observation } from "./ward-observation";
 import type { ReactNode } from "react";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
@@ -201,6 +202,7 @@ export function EventFacts({ event, units, now }: { event: AuditEvent; units: Un
             facts={[
               ["Reason supplied", display(event.details.reason)],
               ["Override fact recorded", display(event.details.overrideFactRecorded)],
+              ...(event.details.wardRang ? ([["How it came", WARD_RANG_LABEL]] as [string, string][]) : []),
               ...(event.details.secondSignOff
                 ? ([
                     [
