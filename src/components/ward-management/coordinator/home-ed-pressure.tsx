@@ -197,9 +197,12 @@ export function HomeEdPressure({
         // sideways strip cuts the last tile short (axe label-in-name).
         const shownService = serviceAcronym && !isPhone && !onHero ? ` ${serviceAcronym}` : "";
         const waitingWords = `${row.waiting} waiting`;
+        // A phone hides the forms line when no form is due (home-hero.module.css), so it is not in the name's
+        // opening words; the full form words still follow below.
+        const heroDeadline = isPhone && !outline ? "" : shownDeadline;
         const visibleSummary = (
           onHero
-            ? [row.ed.siteCode, waitText, shownDeadline, waitingWords]
+            ? [row.ed.siteCode, waitText, heroDeadline, waitingWords]
             : [`${row.ed.siteCode}${shownService}`, waitingWords, waitText, shownDeadline]
         )
           .filter(Boolean)

@@ -97,8 +97,9 @@ export function WardConfirmBedsDialog({
     setTyped(next);
     setCapacityValue(toOffered(next));
   };
-  // Kept from the Ward answer page (F69): leaving the page with a changed count asks first.
-  useDirtyStateGuard({ isDirty: shownValue !== String(states.ready) });
+  // Kept from the Ward answer page (F69): leaving the page with a changed count asks first. Only a count the
+  // person typed while this is open: the figures also move when a bed is pulled or someone leaves.
+  useDirtyStateGuard({ isDirty: open && typed !== undefined && shownValue !== String(states.ready) });
   const openVacant = Math.max(0, unit.beds - capacity.occupied - states.closed);
   const parsedValue = parseInt(shownValue, 10);
   const change = (() => {
