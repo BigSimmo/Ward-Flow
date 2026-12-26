@@ -20,7 +20,7 @@
   gap: var(--wf-s-2);
   min-height: 44px;
   padding: var(--wf-s-2) var(--wf-s-3);
-  color: var(--wf-ink);
+  color: var(--wf-ink-1);
   font-size: var(--wf-fs-13);
   text-decoration: none;
 }

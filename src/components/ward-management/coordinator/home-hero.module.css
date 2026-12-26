@@ -237,7 +237,8 @@
 
 .edClearCodes {
   font: 600 var(--wf-fs-13) / 24px var(--wf-font);
-  white-space: nowrap;
+  /* A long "not in your view" list wraps between codes instead of running off the page. */
+  white-space: normal;
   color: var(--wf-hero-ink-3);
 }
 
@@ -253,6 +254,22 @@
   /* The hero's title block (it holds the title line). With no eyebrow it would drop a line under the pill. */
   .hero.hero.hero.hero.hero div:has(> div > h2) {
     padding-top: 6px;
+  }
+
+  /* A service desk's "Ready · network-wide, 7 in East Metro" wraps, so all three figures stay on
+     screen (D-672). */
+  .hero.hero [data-testid="home-figure-beds"],
+  .hero.hero [data-testid="home-figure-occupancy"] {
+    max-width: 7.5rem;
+  }
+
+  .hero.hero [data-testid="home-figure-occupancy"] {
+    max-width: 6.5rem;
+  }
+
+  .hero.hero [data-testid="home-figure-beds"] *,
+  .hero.hero [data-testid="home-figure-occupancy"] * {
+    white-space: normal;
   }
 
   .edStrip {
@@ -301,6 +318,11 @@
 
   .edClear {
     padding: 0;
+  }
+
+  /* One line: the strip itself scrolls sideways here. */
+  .edClearCodes {
+    white-space: nowrap;
   }
 
   .edWaiting {

@@ -630,7 +630,7 @@ button.runwayCardRow:focus-visible {
 /* The first four columns are shared with Offered to wards (ward-offers-table.tsx), so a wait and a
    hospital sit in one line down the page. "Asking for" takes what is left. */
 .colTier {
-  width: 46px;
+  width: 54px;
 }
 
 .colPatient {
