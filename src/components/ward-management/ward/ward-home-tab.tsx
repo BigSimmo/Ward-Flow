@@ -44,6 +44,9 @@ import { useAddressTab } from "@/components/ward-management/ward-url-state";
 import { useAlsoOnWardFigures, type AlsoOnWardFigure } from "../board/ward-board-also-on-ward";
 import { waitingForTransport } from "@/components/ward-management/ward-left-ward";
 import { collectedStep } from "../board/ward-board-collected-step";
+import type { GridBed } from "../board/ward-board-grid-beds";
+import { patientHref } from "../shell/ward-patient-href";
+import { lookAlikeKeys, nameParts } from "./ward-bed-board-logic";
 import { WardPlaceOrMove } from "./ward-place-or-move";
 import { pulledTileNote, tileShortNote, tileStateLine, WardHomeTileText } from "./ward-home-tab-today";
 import { WardComingAndGoing } from "./ward-coming-and-going";
@@ -62,8 +65,20 @@ import { WardMakeReadyList } from "./ward-make-ready-list";
 import { WardDeskChecks } from "./ward-desk-checks";
 import { makeReadyListProps } from "./ward-make-ready-model";
 import { useMakeReadyFilter } from "./ward-make-ready-print";
-import { WardEverySquares, bedSquareFor, squareCounts } from "./ward-every-bed-squares";
-import { BedSquare, BedSquaresKey, bedSquaresNotes, bedSquaresTag } from "@/components/ward-management/bed-squares";
+import {
+  PHONE_BED_CHIPS,
+  WardEverySquares,
+  type PhoneBedChip,
+  bedSquareFor,
+  squareCounts,
+} from "./ward-every-bed-squares";
+import {
+  BedSquare,
+  BedSquaresKey,
+  BedSquaresStrip,
+  bedSquaresNotes,
+  bedSquaresTag,
+} from "@/components/ward-management/bed-squares";
 import { useWardTomorrowOutlook } from "./ward-home-outlook";
 import {
   Button,
@@ -85,7 +100,7 @@ import {
   type WfTone,
 } from "@/components/wf";
 import { MissingValue } from "@/components/wf/missing-value";
-import { bedGlyphTone, type BedItem } from "./ward-bed-tone";
+import { bedGlyphTone, NOT_BACK_FROM_LEAVE, type BedItem } from "./ward-bed-tone";
 import { CriteriaLedTag } from "./ward-criteria-led-tag";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { useWalkRound, WardWalkRound, bedStripWord, walkRoundBeds, type WalkRoundMark } from "./ward-walk-round";
@@ -404,6 +419,8 @@ export function WardHomeTab({
   // Expected to leave card, Capacity and the TV count (`wardDischargesDueToday`, planned for today),
   // never a past date or a confirmed discharge on a later day.
   const leavingToday = new Set(wardDischargesDueToday(pendingBedReleases, now).map((release) => release.admissionId));
+  // H-23: people on this ward who share a surname, by the Bed board's own rule (`lookAlikeKeys`).
+  const lookAlikes = lookAlikeKeys(bedsList ?? []);
   const bedRows = (bedsList ?? []).map((bed) => {
     // A bed still being made ready is not free to offer, matching the Bed Board.
     const preparing = bed.status === "ready" && bed.preparing === true;
@@ -424,7 +441,9 @@ export function WardHomeTab({
         : bed.status === "leave"
           ? bed.statusText === "Absent without leave"
             ? "Absent without leave"
-            : "On leave"
+            : bed.leaveBack?.returnPassed
+              ? NOT_BACK_FROM_LEAVE
+              : "On leave"
           : bed.status === "incoming"
             ? delivered
               ? "Arrived at ward"
@@ -476,6 +495,11 @@ export function WardHomeTab({
     const criteriaTag = bed.criteriaLedChip && note !== bed.criteriaLedChip.label ? bed.criteriaLedChip : null;
     const number = String(bed.bedNumber).padStart(2, "0");
     const name = free ? "Ready" : (bed.patientAlias ?? stateWord);
+    const split = bed.status === "occupied" || bed.status === "leave" ? nameParts(bed.patientAlias ?? "") : null;
+    const sameNameUmrn =
+      split && lookAlikes.has(`${split.last.toLowerCase()}|${split.given.toLowerCase()}`)
+        ? (bed.umrn ?? "UMRN not recorded")
+        : undefined;
     // The occupant's name is shown on the tile, so a screen reader hears it too.
     const spokenState = [
       stateWord,
@@ -505,7 +529,8 @@ export function WardHomeTab({
     const tileName = [
       bed.bedLabel,
       bareTag ? (criteriaTag?.short.split(" ")[0] ?? "") : (criteriaTag?.label ?? ""),
-      pulledFor ? `For ${name}` : name,
+      sameNameUmrn ? "Same name" : "",
+      pulledFor ? `For ${name}` : sameNameUmrn ? `${name} · ${sameNameUmrn}` : name,
       tileStateLine(shownNote, days),
       // A pulled tile's shown line already says "Pulled · …": don't read the state twice.
       ...(pulledFor ? [] : spokenState),
@@ -518,6 +543,7 @@ export function WardHomeTab({
       free,
       shownNote,
       pulledFor,
+      sameNameUmrn,
       tileName,
       bareTag,
       // Q7 (4 Nov 2026): the Ready chip and hero pill count as the hero and board do (`boardReadyCounts`).
@@ -576,6 +602,17 @@ export function WardHomeTab({
   const alsoIds = alsoOn ? alsoFigures.find((figure) => figure.key === alsoOn)?.ids : undefined;
   const matchesAlso = (row: (typeof bedRows)[number]) =>
     !alsoIds || (row.bed.admissionId !== undefined && alsoIds.has(row.bed.admissionId));
+  // D-191 item 5 (Josh, 13 Nov 2026): held up is due by tomorrow, as everywhere but Discharges.
+  const heldUp = heldUpDueByTomorrow(pendingBedReleases, now);
+  // Phone: each count under the squares (Held up, Closed, On leave) shows just its own beds in the list.
+  const [phoneChip, setPhoneChip] = useState<PhoneBedChip | null>(null);
+  const heldUpStays = new Set(heldUp.map((release) => release.admissionId));
+  const leaveStays = new Set(approvedLeaveBeds.map((leaveBed) => leaveBed.admissionId));
+  const matchesChip = (row: (typeof bedRows)[number], chip: PhoneBedChip) =>
+    chip === "closed"
+      ? row.bed.status === "closed"
+      : row.bed.admissionId !== undefined && (chip === "heldUp" ? heldUpStays : leaveStays).has(row.bed.admissionId);
+  const listOnly = phoneSheets && bedFilter === "all" ? phoneChip : null;
   const highlighting = bedFilter !== "all" || query !== "" || alsoOn !== null;
   const isLit = (row: (typeof bedRows)[number]) => matchesFilter(row) && matchesQuery(row) && matchesAlso(row);
   const litCount = bedRows.filter(isLit).length;
@@ -621,6 +658,9 @@ export function WardHomeTab({
       mark={mark}
       walkFrom={walkFrom}
       isLit={isLit}
+      only={listOnly ? (row) => matchesChip(row, listOnly) : undefined}
+      onOpenBed={onSelectBed}
+      registerTrigger={registerBedTrigger}
       rowLabel={walkRowLabel}
       outage={outageTags}
     />
@@ -645,6 +685,10 @@ export function WardHomeTab({
     unit,
     now,
     nameOf,
+    hrefOf: (movement) => {
+      const person = resolvePatientIdentity(movement).patient;
+      return person ? patientHref(person.id) : undefined;
+    },
     desk: deskRole,
     thresholds,
   });
@@ -656,8 +700,6 @@ export function WardHomeTab({
 
   // This shift: one to do list, sorted into act now, later today and done. Every row is a recorded
   // fact or one of the ward's own reminder ticks, which are listed but never counted as to do.
-  // D-191 item 5 (Josh, 13 Nov 2026): held up is due by tomorrow, as everywhere but Discharges.
-  const heldUp = heldUpDueByTomorrow(pendingBedReleases, now);
   type TodoRow = {
     key: string;
     title: string;
@@ -1021,10 +1063,18 @@ export function WardHomeTab({
     <WardEverySquares
       unit={unit}
       squares={bedRows.map((row) => squareOf(row.bed))}
-      heldUp={heldUp.length}
       pulled={bedTally.pulled}
       onLeave={approvedLeaveBeds}
       after={squaresAfter}
+      chips={PHONE_BED_CHIPS.map((chip) => ({
+        ...chip,
+        count: bedRows.filter((row) => matchesChip(row, chip.id)).length,
+        pressed: listOnly === chip.id,
+        onPressedChange: (on: boolean) => {
+          setBedFilter("all");
+          setPhoneChip(on ? chip.id : null);
+        },
+      }))}
     />
   );
 
@@ -1043,8 +1093,14 @@ export function WardHomeTab({
 
   const bedKeyBlock = (
     <div className={styles.bedKey}>
-      {/* Wave 4 (D-191): the squares' key, then the row glyphs, in one line at the card foot. */}
+      {/* Two labelled groups: what a square means, then what a mark means. */}
+      <span className={styles.keyTitle} aria-hidden="true">
+        Bed squares
+      </span>
       <BedSquaresKey className={styles.squaresKey} />
+      <span className={styles.keyTitle} aria-hidden="true">
+        Bed marks
+      </span>
       <span className={styles.keyItems} role="group" aria-label="Symbol key">
         <span>
           <StatusGlyph tone="danger" size={9} />
@@ -1212,7 +1268,8 @@ export function WardHomeTab({
                             Decline
                           </Button>
                           <Button
-                            variant="pri"
+                            // Quiet while the decline reasons are open, so Accept is not the brightest thing.
+                            variant={declineOpen ? "sec" : "pri"}
                             size="md"
                             data-placement-action
                             disabledReason={blocked}
@@ -1265,8 +1322,11 @@ export function WardHomeTab({
                 </ul>
               )}
             </section>
-            {incoming.length > 0 ? (
-              <Link className={styles.keyLink} href={`/bedchart/ward/${encodeURIComponent(unit.id)}?tab=referrals`}>
+            {incoming.length > 1 ? (
+              <Link
+                className={`${styles.keyLink} ${styles.answerEach}`}
+                href={`/bedchart/ward/${encodeURIComponent(unit.id)}?tab=referrals`}
+              >
                 Answer one by one
               </Link>
             ) : null}
@@ -1380,35 +1440,24 @@ export function WardHomeTab({
     );
   }
 
-  // The grid's tile handlers: a stay opens its bed; an empty, closed or pulled tile names no bed, so it
-  // opens the ward's bed of the same state, in the same place among those beds (batch 3, A).
-  const gridOpeners: {
-    onOpenStay: (admissionId: string) => boolean;
-    onOpenTile: (tile: { kind: string; preparing: boolean; ordinal: number }) => boolean;
-  } = {
-    onOpenStay: (admissionId) => {
-      const bed = (bedsList ?? []).find((item) => item.admissionId === admissionId);
-      if (!bed || !onSelectBed) return false;
-      onSelectBed(Number(bed.bedNumber));
-      return true;
-    },
-    onOpenTile: ({ kind, preparing, ordinal }) => {
-      const beds = bedsList ?? [];
-      const same = beds.filter((bed) =>
-        kind === "empty"
-          ? bed.status === "ready" && (bed.preparing === true) === preparing
-          : kind === "closed" || kind === "blocked"
-            ? bed.status === "closed"
-            : kind === "waiting"
-              ? bed.status === "incoming"
-              : bed.status === "occupied" || bed.status === "leave",
-      );
-      const bed = same[ordinal] ?? same[0];
-      if (!bed || !onSelectBed) return false;
-      onSelectBed(Number(bed.bedNumber));
-      return true;
-    },
-  };
+  // Every bed as the Grid draws it: the Picture's own rows, so the two views always say the same.
+  const gridBeds = bedRows.map((row): GridBed => ({
+    bedNumber: Number(row.bed.bedNumber),
+    number: row.number,
+    status: row.bed.status as GridBed["status"],
+    stayId: row.bed.stayAdmissionId ?? row.bed.admissionId,
+    preparing: row.bed.preparing === true,
+    named: row.bed.heldFor !== undefined,
+    square: squareOf(row.bed),
+    glyph: row.glyph,
+    criteriaTag: row.criteriaTag,
+    bareTag: row.bareTag,
+    note: row.free || row.shownNote === BED_STATE_LABELS.occupied ? "" : row.shownNote,
+    look: row.look,
+    pulledFor: row.pulledFor ? row.name : undefined,
+    sameNameUmrn: row.sameNameUmrn,
+  }));
+  const gridEmbed = { beds: gridBeds, onOpenBed: onSelectBed };
 
   // Phone: the place or move line sits above the round while someone is waiting for a bed.
   const phoneBoardHint =
@@ -1457,7 +1506,7 @@ export function WardHomeTab({
           </div>
           {bedView === "grid" ? (
             <section className={styles.phoneGrid} aria-label={`Beds at ${unit.name}, in a grid`}>
-              <WardBoardGrid unitId={unit.id} embedded={{ controlsSlot: null, ...gridOpeners }} />
+              <WardBoardGrid unitId={unit.id} embedded={{ controlsSlot: null, ...gridEmbed }} />
             </section>
           ) : (
             <section className={styles.phoneSquares} aria-label={`Beds at ${unit.name}, in squares`}>
@@ -1512,34 +1561,6 @@ export function WardHomeTab({
               action={
                 <span className={styles.headTools}>
                   <WardPlaceOrMove variant="head" waiting={boardWaitingCount} onOpen={onOpenBoard} />
-                  {bedView === "grid" ? null : (
-                    <Segmented
-                      className={styles.bedHighlight}
-                      label="Highlight beds"
-                      items={[
-                        { id: "all", label: "All", count: bedRows.length },
-                        { id: "look", label: "To check", count: bedRows.filter((row) => row.look).length },
-                        {
-                          id: "leaving",
-                          // Clearer label, no longer than the old (controls document, 26 Nov 2026).
-                          label: "Due out today",
-                          count: bedRows.filter((row) => row.leaving).length,
-                        },
-                        { id: "free", label: "Ready", count: bedRows.filter((row) => row.readyNow).length },
-                        { id: "making", label: "Being made ready", count: makeReady.rows.length },
-                        // The hero's Occupied figure sets a filter this group does not list, so it joins
-                        // the group while on and a radio is always checked.
-                        ...(bedFilter === "occupied"
-                          ? [{ id: "occupied" as const, label: "Occupied", count: bedTally.occupied }]
-                          : []),
-                      ]}
-                      value={bedFilter}
-                      onChange={(next) => {
-                        setAlsoOn(null);
-                        setBedFilter(next);
-                      }}
-                    />
-                  )}
                   {/* Audit V5-5 (13 Dec 2026): Full bed list sits with the other views, not in the key. */}
                   {onOpenBeds && bedView !== "grid" ? (
                     <button type="button" className={styles.keyLink} onClick={onOpenBeds}>
@@ -1547,7 +1568,6 @@ export function WardHomeTab({
                     </button>
                   ) : null}
                   <Segmented<BedView>
-                    className={styles.viewSwitchSeg}
                     label="Bed view"
                     items={[
                       { id: "picture", label: "Picture" },
@@ -1559,6 +1579,38 @@ export function WardHomeTab({
                 </span>
               }
             />
+          )}
+          {/* Two tidy rows: the title with its buttons, then the filters under the ward's strip of squares. */}
+          {phoneSheets || bedView === "grid" ? null : (
+            <div className={styles.bedFilterRow}>
+              <BedSquaresStrip counts={squareTally} className={styles.deskStrip} />
+              <Segmented
+                className={styles.bedHighlight}
+                label="Highlight beds"
+                items={[
+                  { id: "all", label: "All", count: bedRows.length },
+                  { id: "look", label: "To check", count: bedRows.filter((row) => row.look).length },
+                  {
+                    id: "leaving",
+                    // Clearer label, no longer than the old (controls document, 26 Nov 2026).
+                    label: "Due out today",
+                    count: bedRows.filter((row) => row.leaving).length,
+                  },
+                  { id: "free", label: "Ready", count: bedRows.filter((row) => row.readyNow).length },
+                  { id: "making", label: "Being made ready", count: makeReady.rows.length },
+                  // The hero's Occupied figure sets a filter this group does not list, so it joins
+                  // the group while on and a radio is always checked.
+                  ...(bedFilter === "occupied"
+                    ? [{ id: "occupied" as const, label: "Occupied", count: bedTally.occupied }]
+                    : []),
+                ]}
+                value={bedFilter}
+                onChange={(next) => {
+                  setAlsoOn(null);
+                  setBedFilter(next);
+                }}
+              />
+            </div>
           )}
           {/* Fable re-review: in Grid, Place or move and Picture/Grid share the title row, and the
               grid's Show and Order controls take the row under it. */}
@@ -1590,6 +1642,17 @@ export function WardHomeTab({
               )}
             </p>
           ) : null}
+          {listOnly ? (
+            <p className={styles.highlightNote} data-testid="ward-phone-bed-filter-note">
+              <span>
+                Showing <b>{bedRows.filter((row) => matchesChip(row, listOnly)).length}</b> of <b>{bedRows.length}</b>{" "}
+                beds.
+              </span>
+              <button type="button" className={styles.keyLink} onClick={() => setPhoneChip(null)}>
+                Show all beds
+              </button>
+            </p>
+          ) : null}
           {bedRows.length === 0 ? (
             <p className={styles.v6Empty}>No beds are recorded for {unit.name}.</p>
           ) : bedFilter === "making" && bedView !== "grid" ? (
@@ -1611,13 +1674,7 @@ export function WardHomeTab({
               renderList={phoneRoundList}
             />
           ) : bedView === "grid" ? (
-            <WardBoardGrid
-              unitId={unit.id}
-              embedded={{
-                controlsSlot: gridControls,
-                ...gridOpeners,
-              }}
-            />
+            <WardBoardGrid unitId={unit.id} embedded={{ controlsSlot: gridControls, ...gridEmbed }} />
           ) : (
             <ul className={styles.bedTiles} aria-label={`Beds at ${unit.name}`} {...bedGrid.listProps}>
               {bedRows.map((row) => (
@@ -1653,6 +1710,7 @@ export function WardHomeTab({
                           className={styles.bedTileTag}
                         />
                       ) : null}
+                      {row.sameNameUmrn ? <span className={styles.sameName}>Same name</span> : null}
                       {row.glyph ? <StatusGlyph tone={row.glyph} size={10} /> : null}
                     </span>{" "}
                     <WardHomeTileText
@@ -1662,6 +1720,7 @@ export function WardHomeTab({
                       days={row.days}
                       outage={outageTags}
                       pulledFor={row.pulledFor}
+                      umrn={row.sameNameUmrn}
                     />
                   </button>
                 </li>

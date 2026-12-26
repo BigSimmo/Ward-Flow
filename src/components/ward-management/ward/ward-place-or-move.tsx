@@ -7,8 +7,8 @@ import styles from "./ward-home-tab.module.css";
 /**
  * Opens placing and moving (the bed board) inside Ward home. Josh, 27 Oct 2026: the Ward page has
  * two views, Ward home and Decisions. Bed board is no longer a tab, as Every bed already shows the
- * beds, so the board opens from here: a button in the Every bed head on desktop, and a line by the
- * round on a phone. Both carry the `ward-open-bed-board` test id; only one renders at a time.
+ * beds, so the board opens from here: a button in the Every bed head on desktop, and a full-width button
+ * by the round on a phone. Both carry the `ward-open-bed-board` test id; only one renders at a time.
  */
 export function WardPlaceOrMove({
   variant,
@@ -47,12 +47,20 @@ export function WardPlaceOrMove({
   }
   if (variant === "phone") {
     return (
-      <p className={styles.phoneBoardHint}>
-        {waiting > 0 ? `${waiting} waiting for a bed.` : "Need a different bed?"}{" "}
-        <button type="button" className={styles.phoneBoardLink} data-testid="ward-open-bed-board" onClick={onOpen}>
-          Place or move beds
-        </button>
-      </p>
+      <button
+        type="button"
+        className={styles.phoneBoardButton}
+        aria-label={waiting > 0 ? `Place or move beds, ${waiting} waiting to be placed in a bed` : undefined}
+        data-testid="ward-open-bed-board"
+        onClick={onOpen}
+      >
+        Place or move beds{" "}
+        {waiting > 0 ? (
+          <span className={styles.placeCount} aria-hidden="true">
+            {waiting}
+          </span>
+        ) : null}
+      </button>
     );
   }
   return (

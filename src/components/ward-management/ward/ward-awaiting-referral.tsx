@@ -6,7 +6,7 @@ import { createContext, useContext, type ComponentProps } from "react";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
 import type { ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
-import { Drawer, durMinutes } from "@/components/wf";
+import { Badge, Drawer, StatusGlyph, durMinutes } from "@/components/wf";
 import { patientFitLine, type ReferralFit } from "./ward-referral-fit";
 import styles from "./ward-home-tab.module.css";
 import { ED_ARRIVAL_NOT_RECORDED, inEdWaitText, minutesInEd } from "@/components/ward-management/ward-shared-figures";
@@ -73,27 +73,28 @@ export function AwaitingIdentity({
   const originName = movementOriginName(movement);
   return (
     <div className={styles.awaitingIdentity}>
-      {/* Audit V1-38 (13 Dec 2026): the tier reads "T2", the pill Movements and the Agenda use. */}
-      <span className={styles.awaitingTier} title={`Tier ${movement.urgency}`} aria-hidden="true">
-        T{movement.urgency}
+      <span className={styles.awaitingGlyph}>
+        <StatusGlyph tone="neutral" size={9} />
       </span>
-      <button
-        type="button"
-        className={styles.awaitingNameButton}
-        data-testid={`ward-incoming-open-${movement.id}`}
-        aria-haspopup="dialog"
-        onClick={onOpen}
-      >
-        {person.formalName}
-        <span className={styles.awaitingNameHint}>Open referral</span>
-      </button>
+      <span className={styles.awaitingNameLine}>
+        <button
+          type="button"
+          className={styles.awaitingNameButton}
+          data-testid={`ward-incoming-open-${movement.id}`}
+          aria-haspopup="dialog"
+          onClick={onOpen}
+        >
+          {person.formalName}
+        </button>
+        {/* Audit V1-38 (13 Dec 2026): the tier reads "T2", as Movements and the Agenda; the line below says it in words. */}
+        <Badge variant="tag" size="sm" aria-hidden="true">
+          T{movement.urgency}
+        </Badge>
+      </span>
       <span className={styles.awaitingMeta}>
-        {[person.umrn, movement.sex, movement.legalStatus, `Tier ${movement.urgency}`].filter(Boolean).join(" · ")}
+        {[`Tier ${movement.urgency}`, person.umrn, movement.sex, movement.legalStatus].filter(Boolean).join(" · ")}
       </span>
-      <span
-        className={`${styles.awaitingMeta} ${styles.awaitingSummary}`}
-        data-testid={`ward-incoming-summary-${movement.id}`}
-      >
+      <span className={styles.awaitingMeta} data-testid={`ward-incoming-summary-${movement.id}`}>
         {[
           movement.cohort,
           `${securityWord(movement.security)} ward`,
@@ -138,7 +139,7 @@ export function AwaitingFitLines({
           className={`${styles.fitDot} ${fit.patientIssues.length === 0 ? styles.fitDotOk : styles.fitDotWarn}`}
           aria-hidden="true"
         />
-        <span>{patientFitLine(fit)}</span>
+        <span>{patientFitLine(fit, true)}</span>
       </span>
       {wardLine ? (
         <span className={styles.fitLine}>

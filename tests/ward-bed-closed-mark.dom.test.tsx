@@ -118,11 +118,13 @@ describe("closing a bed with a review time (item 6)", () => {
     const bed = Math.min(...ready);
     fireEvent.click(card(bed));
     // Nothing is chosen for the person beyond "Not known", which leaves the time out.
+    // "Review in" shows only once Close this bed is pressed.
+    expect(screen.queryByTestId("ward-drawer-close-bed-review")).toBeNull();
+    fireEvent.click(screen.getByTestId("ward-drawer-close-bed"));
     const choice = screen.getByTestId("ward-drawer-close-bed-review");
     expect(choice).toHaveAttribute("data-value", "");
     fireEvent.click(screen.getByRole("button", { name: "In 4 hours" }));
     expect(choice).toHaveAttribute("data-value", "4");
-    fireEvent.click(screen.getByTestId("ward-drawer-close-bed"));
     fireEvent.click(screen.getByTestId("ward-drawer-close-reason-not-given"));
 
     const now = flow!.now;
@@ -147,9 +149,9 @@ describe("closing a bed with a review time (item 6)", () => {
     );
     const bed = Math.min(...bedsIn("ready"));
     fireEvent.click(card(bed));
-    fireEvent.click(screen.getByRole("button", { name: "In 4 hours" }));
     const before = flow!.units.find((unit) => unit.id === UNIT)!.closedBeds?.length ?? 0;
     fireEvent.click(screen.getByTestId("ward-drawer-close-bed"));
+    fireEvent.click(screen.getByRole("button", { name: "In 4 hours" }));
     // Item 189: the reasons open in place as a choice list under the button.
     const menu = screen.getByRole("group", { name: "Why is this bed closing?" });
     expect(

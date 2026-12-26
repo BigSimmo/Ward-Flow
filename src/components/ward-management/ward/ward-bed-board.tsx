@@ -18,6 +18,7 @@ import {
   placeQuestion,
   BOARD_RESTING_SAY,
   type BoardPick,
+  lookAlikeKeys,
   nameParts,
 } from "./ward-bed-board-logic";
 import { BED_BOARD_CHIP_WAIT_WARNING_MINUTES } from "../ward-operational-defaults";
@@ -101,33 +102,6 @@ function occupantParts(
     return { surname: last, given: `${given}${umrnTail}` };
   }
   return { surname: last, given };
-}
-
-/**
- * The "surname|given" keys of occupants who look alike on this board: the same surname, or (Audit 1,
- * Josh 20 Oct, CS-16) one surname the start of the other, as Kestrel and Kestrelworth. H-23 (5 Dec
- * 2026): the given name no longer has to match. Each of them then shows the UMRN's last two digits after the given name.
- */
-export function lookAlikeKeys(beds: readonly BedItem[]): Set<string> {
-  const occupants: { key: string; last: string; given: string }[] = [];
-  for (const bed of beds) {
-    if (bed.status === "ready" || bed.status === "closed" || bed.status === "incoming") continue;
-    const split = bed.patientAlias ? nameParts(bed.patientAlias) : null;
-    if (split === null) continue;
-    const last = split.last.toLowerCase();
-    const given = split.given.toLowerCase();
-    occupants.push({ key: `${last}|${given}`, last, given });
-  }
-  const set = new Set<string>();
-  occupants.forEach((one, index) => {
-    for (const other of occupants.slice(index + 1)) {
-      // Clinical hazard H-23 (5 Dec 2026): any two occupants of the ward with one surname look alike,
-      // whatever their given names, so the given-name test is gone.
-      if (!one.last.startsWith(other.last) && !other.last.startsWith(one.last)) continue;
-      set.add(one.key).add(other.key);
-    }
-  });
-  return set;
 }
 
 function CellWord({ bed, collidingPairs }: { bed: BedItem; collidingPairs?: ReadonlySet<string> }) {

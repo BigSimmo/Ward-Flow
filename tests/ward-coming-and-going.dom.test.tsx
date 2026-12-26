@@ -176,10 +176,26 @@ describe("Coming and going (wave 4)", () => {
     const group = screen.getByRole("heading", { name: /0 Arrivals\s*today/u }).closest("section")!;
     expect(group).toHaveTextContent("Nobody expected today.");
     expect(group).not.toHaveTextContent("Nobody is accepted, pulled or on the way.");
-    const later = within(group).getByTestId("ward-coming-later");
-    expect(later).toHaveTextContent(/^2 more on later days · All arrivals/u);
-    fireEvent.click(within(later).getByRole("button", { name: /^All arrivals/u }));
+    expect(within(group).getByTestId("ward-coming-later")).toHaveTextContent("2 more on later days.");
+    fireEvent.click(within(group).getByRole("button", { name: /^All arrivals/u }));
     expect(props.onOpenArrivals).toHaveBeenCalledTimes(1);
+  });
+
+  it("links an arrival's name to the person's record", () => {
+    renderPart({
+      arrivals: [
+        {
+          key: "M-1",
+          movementId: "M-1",
+          name: "Testperson, Alex",
+          personHref: "/bedchart/people/x",
+          action: null,
+          lines: [],
+          tone: "info",
+        },
+      ],
+    });
+    expect(screen.getByRole("link", { name: "Testperson, Alex" })).toHaveAttribute("href", "/bedchart/people/x");
   });
 
   it("shows no later-day line when everyone accepted is expected today", () => {
