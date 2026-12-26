@@ -186,6 +186,12 @@ describe.each(["arrival", "document"] as const)("%s accepted-completion gating",
   });
 });
 
+/** An extension needs an end time already recorded; with none the sheet reads "Add the end time" (P-251). */
+const withEndTime = (target: Movement): Movement => ({
+  ...target,
+  legalForm: { ...(target.legalForm ?? { code: "1A" }), dueAt: NOW_ANCHOR + 60 } as Movement["legalForm"],
+});
+
 function extensionTree(
   target: Movement,
   onExtendForm: (movement: Movement, dueAt: number) => boolean | Promise<boolean>,
@@ -194,7 +200,7 @@ function extensionTree(
   return (
     <WardFlowProvider initialNow={NOW_ANCHOR}>
       <ExtendSheet
-        target={target}
+        target={withEndTime(target)}
         label="Synthetic movement"
         now={NOW_ANCHOR}
         dayZero={EXTENSION_DAY_ZERO}
