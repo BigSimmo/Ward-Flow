@@ -35,6 +35,7 @@ import {
 
 import {
   alertActionFor,
+  officerAlertAction,
   alertDetail,
   alertGroupOf,
   alertKindOf,
@@ -54,7 +55,6 @@ import { AlertArrivedAtWard } from "./alert-arrived-at-ward";
 import { AlertPlannedArrival, usePlannedArrivalOffered } from "./alert-planned-arrival";
 import { AlertMoreMenu, PullNowSentLine } from "./alert-more-menu";
 import { ReleaseOwnershipButton } from "./alert-release-ownership";
-import { officerHref } from "@/components/ward-management/shell/ward-facade";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import styles from "./alerts.module.css";
 import rd from "./alert-detail-redesign.module.css";
@@ -138,7 +138,7 @@ export function AlertDetail({
   // open, so every alert's one action opens the officer's job list instead, and Patient is left out.
   const officerDesk = useEffectiveWardAccess().role === "officer";
   const action: ReturnType<typeof alertActionFor> = officerDesk
-    ? { kind: "link", label: "Open my jobs", href: officerHref() }
+    ? officerAlertAction(item)
     : alertActionFor(item, subject);
   // P085 (27 Oct 2026): when the action already opens the patient, one link to them is enough. A
   // snoozed alert shows no action, so it keeps the Patient link.

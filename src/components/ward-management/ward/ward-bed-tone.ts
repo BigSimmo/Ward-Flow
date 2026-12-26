@@ -128,6 +128,12 @@ export interface BedItem {
 /** The tile and the bed card's word once `leaveBack.returnPassed` (live ward desk review, 20 Dec 2026). */
 export const NOT_BACK_FROM_LEAVE = "Not back from leave";
 
+/** Ward home's word for a bed whose person is on leave, the same three words as the tile and the card (R2-46-01). */
+export function leaveStateWord(bed: Pick<BedItem, "statusText" | "leaveBack">): string {
+  if (bed.statusText === "Absent without leave") return "Absent without leave";
+  return bed.leaveBack?.returnPassed ? NOT_BACK_FROM_LEAVE : "On leave";
+}
+
 /**
  * One shape per tone for a bed, shared by the Every bed tile and the bed drawer badge so the two
  * always agree: act now only for a held-up discharge, at risk for a bed past its date, away at an

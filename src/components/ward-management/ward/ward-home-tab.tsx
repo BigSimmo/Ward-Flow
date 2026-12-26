@@ -85,7 +85,7 @@ import {
   type WfTone,
 } from "@/components/wf";
 import { MissingValue } from "@/components/wf/missing-value";
-import { bedGlyphTone, type BedItem } from "./ward-bed-tone";
+import { bedGlyphTone, leaveStateWord, type BedItem } from "./ward-bed-tone";
 import { CriteriaLedTag } from "./ward-criteria-led-tag";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import { useWalkRound, WardWalkRound, bedStripWord, walkRoundBeds, type WalkRoundMark } from "./ward-walk-round";
@@ -422,9 +422,7 @@ export function WardHomeTab({
           ? BED_STATE_LABELS.beingMadeReady
           : "Ready"
         : bed.status === "leave"
-          ? bed.statusText === "Absent without leave"
-            ? "Absent without leave"
-            : "On leave"
+          ? leaveStateWord(bed)
           : bed.status === "incoming"
             ? delivered
               ? "Arrived at ward"
@@ -442,7 +440,7 @@ export function WardHomeTab({
         : hold
           ? hold.label
           : delivered
-            ? `Arrived at ward ${formatInstantWithDay(bed.deliveredAt as Instant, now)}, confirm arrival`
+            ? `Arrived at ward ${formatInstantWithDay(bed.deliveredAt as Instant, now)}, check in`
             : awayAtEd
               ? `Away at an ED ${bed.awayAtEdHours} h`
               : bed.blockReason

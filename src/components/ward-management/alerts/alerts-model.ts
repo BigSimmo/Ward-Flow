@@ -16,6 +16,7 @@ import { resolveSubjectPatient } from "@/components/ward-management/ward-patient
 import {
   dischargeHref,
   movementHref,
+  officerHref,
   unitHref,
   patientHref as personHref,
 } from "@/components/ward-management/shell/ward-facade";
@@ -323,6 +324,19 @@ export function resolveAlertSubject(
 export type AlertAction =
   /** `bookingsUnitId`: an "Open bookings" link, which opens that ward's bookings in a pop-up (item 6b). */
   { kind: "link"; label: string; href: string; bookingsUnitId?: string } | { kind: "release"; label: string };
+
+/**
+ * REG-284: the transport officer's desk opens only its own jobs (ROLE_SCREENS), so an alert's one
+ * action there, in the row and in the side panel, opens that job on the officer's own page.
+ */
+export function officerAlertAction(item: InboxItem): AlertAction & { kind: "link" } {
+  const job = alertKindOf(item.id) === "transport" ? item.movementId : undefined;
+  return {
+    kind: "link",
+    label: "Open my jobs",
+    href: job ? `${officerHref()}?job=${encodeURIComponent(job)}` : officerHref(),
+  };
+}
 
 export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAction {
   const patientHref = subject.patientHref ?? "/bedchart/movements";

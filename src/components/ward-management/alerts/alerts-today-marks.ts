@@ -1,11 +1,21 @@
 // The Today marks (Alerts redesign, 1 Nov 2026): what the Today track and the phone Today chart
 // draw, read once for both. Kept out of `alerts-screen.tsx` so the screen stays under its line cap.
-import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { dayOf, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 
 import type { HistoryEntry } from "./alerts-history";
 import type { QueueEntry } from "./alerts-queue";
 import type { TodayPoint, TodaySpan } from "./alerts-visuals";
 import type { BroadcastAlert } from "./ward-broadcast-model";
+
+/** REG-305: open alerts raised today, and those raised on an earlier day, so "today" counts only today. */
+export function raisedCounts(
+  entries: readonly Pick<QueueEntry, "raised">[],
+  now: Instant,
+): { raised: number; raisedEarlier: number } {
+  const times = entries.flatMap(({ raised }) => (raised === undefined ? [] : [raised]));
+  const raised = times.filter((at) => dayOf(at) === dayOf(now)).length;
+  return { raised, raisedEarlier: times.length - raised };
+}
 
 export function todayMarks(
   entries: readonly QueueEntry[],

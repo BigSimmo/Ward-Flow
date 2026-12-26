@@ -1,5 +1,11 @@
 import type { WfTone } from "@/components/wf";
-import type { BedRelease, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
+import {
+  leaveReturnPassed,
+  type BedRelease,
+  type LeaveBed,
+  type Movement,
+  type Unit,
+} from "@/components/ward-management/ward-model";
 import {
   dayOf,
   type DueSoonThresholds,
@@ -43,6 +49,8 @@ export type ComingRow = {
   alsoArrive?: boolean;
   /** The bed this row opens (needs a look, back from leave). */
   bedNumber?: number;
+  /** Leave rows: absent, or past the return time typed for them with no return recorded (D-493). */
+  notBack?: boolean;
   lines: string[];
   /** A quiet last line in ink-3 ("Date not recorded"). */
   quietLine?: string;
@@ -225,9 +233,13 @@ export function leaveRows(leave: readonly LeaveBed[], beds: readonly BedItem[], 
       key: `leave-${leaveBed.id}`,
       name: bed?.patientAlias ?? bed?.bedLabel ?? "Bed on leave",
       bedNumber: bed ? Number(bed.bedNumber) : undefined,
-      lines: [[bedWord(bed), "on approved leave"].filter(Boolean).join(" · "), leaveOpenWarning(leaveBed, now)].filter(
-        (line): line is string => Boolean(line),
-      ),
+      notBack: Boolean(leaveBed.absentWithoutLeave) || leaveReturnPassed(leaveBed, now),
+      lines: [
+        [bedWord(bed), leaveBed.absentWithoutLeave ? "absent without leave" : "on approved leave"]
+          .filter(Boolean)
+          .join(" · "),
+        leaveOpenWarning(leaveBed, now),
+      ].filter((line): line is string => Boolean(line)),
       when: formatInstantWithDay(leaveBed.expectedReturn, now),
       tone: "neutral",
       action: null,

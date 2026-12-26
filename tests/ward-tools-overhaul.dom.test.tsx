@@ -163,7 +163,7 @@ describe("Due back (Q326)", () => {
     expect(first).toHaveLength(2);
     // Earliest first: the overdue bed leads its ward.
     expect(first[0]).toHaveTextContent("Overdue");
-    expect(first[1]).toHaveTextContent("Back");
+    expect(first[1]).toHaveTextContent("Due back");
     expect(within(wards[1]!).getAllByRole("listitem")).toHaveLength(1);
   });
 
