@@ -45,6 +45,7 @@ import { createReviewAuthority } from "./workspace-review-authority.mjs";
 import { accessStore, createViewer } from "./workspace-access.mjs";
 import { createArchiveReader } from "./workspace-archive.mjs";
 import { createCommandAuthority } from "./workspace-command-authority.mjs";
+import { wardDetailsStore } from "./workspace-ward-details.mjs";
 import { recordViewsStore } from "./workspace-record-views.mjs";
 import { storedAuditChanges, warmBoardAfterSave } from "./workspace-save-aftercare.mjs";
 
@@ -1183,6 +1184,18 @@ export function createWorkspaceStore(
     recordsInPlace,
   });
   const store = {
+    ...wardDetailsStore({
+      pool,
+      workspaceId,
+      engine,
+      clock,
+      schemaVersion,
+      transaction,
+      lock,
+      readWorld,
+      saveWorld,
+      audit,
+    }),
     pushEnabled: !!push,
     async ready() {
       const { rows } = await pool.query("SELECT max(version) AS version FROM ward_flow.migrations");

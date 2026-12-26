@@ -116,6 +116,8 @@ const ASKABLE: readonly WardAccessRole[] = WARD_ACCESS_ROLES.filter(
 
 /** The server's reason for a role it will not open: an officer role naming no health service. */
 export const ROLE_NEEDS_SERVICE = "role-needs-service";
+/** D-688: the server's reason for an account that held a role and no longer does. */
+const ROLE_ENDED = "no-role-ended";
 
 export function WardAskForAccess({
   canRequest,
@@ -127,7 +129,7 @@ export function WardAskForAccess({
 }: {
   canRequest: boolean;
   api: RequestApi | null;
-  /** The server's refusal code. `role-needs-service` says what to ask the access admin for. */
+  /** The server's refusal code: `role-needs-service` says what to ask for, `no-role-ended` that a role was lost. */
   reason?: string | null;
   onRetry: () => void;
   accountEmail?: string | null;
@@ -245,7 +247,14 @@ export function WardAskForAccess({
               </>
             ) : (
               <>
-                <h1>No BedChart role yet</h1>
+                {reason === ROLE_ENDED ? (
+                  <>
+                    <h1>Your BedChart role has ended.</h1>
+                    <p>Unsaved work was not kept.</p>
+                  </>
+                ) : (
+                  <h1>No BedChart role yet</h1>
+                )}
                 {/* Third visual review (13 Dec 2026): who gives roles is said once, here, and the form
                     below has no heading of its own, so "Ask for access" names only the button. */}
                 <p>

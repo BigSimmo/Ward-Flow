@@ -60,7 +60,7 @@ export type SharedView = {
   workingAs?: string | null;
   /** With `choose-role`: the roles to choose from. */
   choices?: readonly SharedRoleChoice[];
-  /** With `no-role`: whether this server takes requests for access, and its refusal code (`role-needs-service`). */
+  /** With `no-role`: whether this server takes requests for access, and its refusal code (`role-needs-service`, `no-role-ended`). */
   canRequest?: boolean;
   noRoleReason?: string;
   /** The signed-in account's id, to say "You" in the access lists. */
