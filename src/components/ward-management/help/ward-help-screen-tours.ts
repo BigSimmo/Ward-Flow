@@ -1124,7 +1124,7 @@ const AROUND: readonly Around[] = [
         body: "Ready, pulled, closed and occupied beds, with when the ward last confirmed them.",
       }),
       step(id("ward-coming-and-going"), {
-        title: "Movements",
+        title: "Coming and going",
         body: "Arrivals today and the patients due to leave, past their date first.",
       }),
       step(id("ward-walk-round"), {
