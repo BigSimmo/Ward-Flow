@@ -108,7 +108,9 @@ describe("the discharge board's KPI captions no longer assert what the count doe
     expect(within(screen.getByTestId("ward-discharge-kpi-expected")).getByText("Expected")).toBeInTheDocument();
     // Reused verbatim from the status-filter button, which already renders this exact phrase for
     // the same releases/departed pair.
-    expect(within(screen.getByTestId("ward-discharge-kpi-departed")).getByText("Discharged · 24 h")).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("ward-discharge-kpi-departed")).getByText("Discharged · 24 h"),
+    ).toBeInTheDocument();
   });
 
   it("hides the KPI cards in Recorded, so no releases caption describes recorded discharges", () => {
