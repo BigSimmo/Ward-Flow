@@ -2,7 +2,7 @@ import type { Instant } from "../ward-clock";
 import type { CapacityRefreshRequest, Unit } from "../ward-model";
 import { ASK_WARDS_MINUTES } from "../ward-operational-defaults";
 import { capacityRequestIsOpen } from "../ward/ward-buzz-keys";
-import { ASK_CONFIRM_BEDS } from "./ask-wards";
+import { ASK_CONFIRM_BEDS } from "./ask-confirm-beds";
 import type { BroadcastAlert } from "./ward-broadcast-model";
 
 /**

@@ -1,6 +1,6 @@
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 
-import { lastCountedWords } from "../capacity/bed-count-words";
+import { lastCountedWords } from "@/components/ward-management/ward-bed-count-words";
 
 import type { TvBedCountAge } from "./tv-derivations";
 

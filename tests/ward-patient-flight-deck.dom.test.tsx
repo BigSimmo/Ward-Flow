@@ -109,7 +109,7 @@ describe("unified Patient Now clinical flight deck", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mark ready to move, record reason" }));
     expect(screen.getByRole("button", { name: "Record collected" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByRole("button", { name: "Provider accepted job" }));
-    fireEvent.click(screen.getByRole("button", { name: "On the way to collect" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "On the way to collect" }));
     fireEvent.click(screen.getByRole("button", { name: "Record collected" }));
     // Item 5 (30 Nov 2026 rulings): the arrival identity check comes first at collection.
     fireEvent.click(

@@ -4,7 +4,7 @@ import {
   latestOutage,
   standingOutages,
   type OutageWindowRecord,
-} from "@/components/ward-management/ward-outage-catch-up";
+} from "@/components/ward-management/ward-outage-records";
 import type { Movement } from "@/components/ward-management/ward-model";
 
 /**

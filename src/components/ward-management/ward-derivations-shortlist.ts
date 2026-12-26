@@ -400,6 +400,8 @@ export function shortlistVerdict(
     gate.gate === "allocatable_bed"
       ? {
           ...gate,
+          // The list asks for a bed now, so this is a real check here, not `readyWords`' information.
+          info: undefined,
           pass: readyNow > 0 && !noLockedBed,
           detail: `${readyNow} ready (${unit.allocatable.value} allocatable)${noLockedBed ? ", no locked bed free" : ""}`,
         }
@@ -418,7 +420,7 @@ export function closureAwareVerdict(
     eligible: false,
     gates: verdict.gates.map((gate) =>
       gate.gate === "allocatable_bed"
-        ? { ...gate, pass: false, detail: `${unit.name} is closed; a new bed cannot be pulled there` }
+        ? { ...gate, info: undefined, pass: false, detail: `${unit.name} is closed; a new bed cannot be pulled there` }
         : gate,
     ),
   };

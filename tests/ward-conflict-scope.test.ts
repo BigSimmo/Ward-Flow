@@ -6,6 +6,7 @@ import {
 } from "../src/components/ward-management/ward-shared-client";
 import type { WardFlowEvent } from "../src/components/ward-management/ward-flow-events";
 import { seedWardFlowStateAt } from "../src/components/ward-management/ward-flow-reducer";
+import { movedValuesText } from "@/components/ward-management/ward-conflict-words";
 
 // P058: a "changed first" refusal cancels only the queued actions on the record it clashed on.
 const state = JSON.parse(JSON.stringify(seedWardFlowStateAt(0))) as SharedSnapshot["payload"]["state"];
@@ -277,6 +278,20 @@ describe("P1: a clash message says who, when and what", () => {
         "u",
       ),
     );
+  });
+
+  it("says the old and new value when the record the desk was looking at moved", async () => {
+    const leave = state.leaveBeds[0]!;
+    const now = 642;
+    const moved = {
+      ...state,
+      leaveBeds: state.leaveBeds.map((bed) => (bed.id === leave.id ? { ...bed, expectedReturn: 870 } : bed)),
+    };
+    const event = { type: "END_LEAVE_BED", role: "ward", leaveBedId: leave.id } as unknown as WardFlowEvent;
+    const seen = { ...state, leaveBeds: state.leaveBeds.map((bed) => ({ ...bed, expectedReturn: 822 })) };
+    expect(movedValuesText(seen, moved, event, now)).toBe("The return time was 1:42 pm and is now 2:30 pm.");
+    expect(movedValuesText(moved, moved, event, now)).toBeNull();
+    expect(movedValuesText({ ...seen, worldGeneration: seen.worldGeneration + 1 }, moved, event, now)).toBeNull();
   });
 
   it("names nobody when the board only shows another record, a refusal or an older change", async () => {

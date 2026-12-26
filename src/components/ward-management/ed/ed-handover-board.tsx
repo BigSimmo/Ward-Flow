@@ -18,7 +18,7 @@ import { formatInstantWithDay, formatSheetMoment, splitDuration } from "@/compon
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { movementUmrn } from "@/components/ward-management/ward-patient-resolver";
 import { edStageLabel } from "./ed-referral-status";
-import { ListShareMenu } from "../ward-list-share-menu";
+import { ListShareMenu } from "../ward-list-share-menu-lazy";
 import { renderEdBoardRow } from "./ed-screen-board-row";
 import { TierKeyTip } from "../tier-key";
 import { patientAgeText } from "@/components/ward-management/ward-patients";

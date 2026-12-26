@@ -56,6 +56,7 @@ export type AlertKind =
 export type { AlertGroup };
 // Q260: the Alerts screen reads its Act now and Now figures from the shared module, as the bell does.
 export { alertsNowFigures };
+export { admissionIdOfInboxId } from "./inbox-row-admission";
 
 const KIND_PREFIXES: [AlertKind, string][] = [
   // Audit A3-1 (13 Oct 2026): a person on an order absent without leave. Its remainder is a stay.
@@ -182,18 +183,6 @@ export function alertGroupOf(item: InboxItem): AlertGroup {
 }
 
 /** The movement an inbox id names, for the categories whose remainder is a movement id. */
-/** The stay a discharge notification or absence row names, read from its id. */
-export function admissionIdOfInboxId(id: string): string | undefined {
-  for (const prefix of [
-    INBOX_CATEGORIES.support_notification_discharge.idPrefix,
-    INBOX_CATEGORIES.absent_without_leave.idPrefix,
-    INBOX_CATEGORIES.leave_return_passed.idPrefix,
-    INBOX_CATEGORIES.home_return_review.idPrefix,
-  ])
-    if (id.startsWith(prefix)) return id.slice(prefix.length) || undefined;
-  return undefined;
-}
-
 /** The person a duplicate bed request row names, read from its id (audit F-19). */
 export function personIdOfInboxId(id: string): string | undefined {
   const prefix = INBOX_CATEGORIES.duplicate_bed_request.idPrefix;

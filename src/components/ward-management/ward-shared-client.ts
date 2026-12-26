@@ -1190,8 +1190,7 @@ export class SharedWorkspaceClient {
         const epoch = this.roleEpoch;
         this.saveAnswered = false;
         const { response, value } = await this.request("/v1/workspace/commands", command);
-        const clash =
-          response.status === 409 && (await this.clash.for(value, command, this.view.eventLog, this.pendingOffline));
+        const clash = response.status === 409 && (await this.clash.for(value, command, this.view, this.pendingOffline));
         // An ended role is this command's own definitive answer, though it also bumps the generation.
         if (generation !== this.viewGeneration && value?.code !== "role-ended") return;
         if (

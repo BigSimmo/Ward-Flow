@@ -66,8 +66,10 @@ const namedConflict = (value: unknown): boolean =>
 type ClashSnapshot = {
   revision: number;
   now: Instant;
-  payload: { state: Pick<WardFlowState, "auditSequence" | "auditEvents" | "units" | "worldGeneration"> };
+  payload: { state: WardFlowState };
 };
+/** This desk's own view: what it was looking at, and its own saves. */
+type ClashView = { eventLog?: readonly EventLogEntry[]; snapshot: ClashSnapshot | null };
 type ClashCommand = { event: WardFlowEvent; expectedRevision: number };
 const BOARDS_REMEMBERED = 100;
 
@@ -85,7 +87,7 @@ export class ClashText {
     this.seen = [...kept, { revision, sequence: payload.state.auditSequence }].slice(-BOARDS_REMEMBERED);
   }
   /** `offline`: the save waited offline (audit M10). */
-  async for(value: unknown, command: ClashCommand, own: readonly EventLogEntry[] = [], offline = false) {
+  async for(value: unknown, command: ClashCommand, { eventLog = [], snapshot: held }: ClashView, offline = false) {
     const type = conflictRecordType(value);
     const generic = `${conflictDesk(value)} changed this ${type} while you were ${offline ? "offline" : "looking"}.`;
     const next = "Check the latest details, then try again.";
@@ -93,8 +95,9 @@ export class ClashText {
       const words = await import("./ward-conflict-words");
       const snapshot = (value as { snapshot?: ClashSnapshot } | null)?.snapshot;
       const since = this.seen.findLast((each) => each.revision <= command.expectedRevision)?.sequence;
-      const who = words.whoChangedText(snapshot?.payload.state, type, command.event, since, own, snapshot?.now);
-      return `${who ?? generic} ${words.notSavedText(command.event)} ${next}`;
+      const who = words.whoChangedText(snapshot?.payload.state, type, command.event, since, eventLog, snapshot?.now);
+      const moved = words.movedValuesText(held?.payload.state, snapshot?.payload.state, command.event, snapshot?.now);
+      return `${who ?? generic} ${moved ? `${moved} ` : ""}${words.notSavedText(command.event)}`;
     } catch {
       return `${generic} Your action was not applied. ${next}`;
     }
