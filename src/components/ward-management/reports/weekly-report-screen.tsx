@@ -156,6 +156,8 @@ type WeeklyViewReport = {
   occupancy: WeeklyReport["occupancy"];
   /** Operational desks only: the executive foundation carries no referral figures. */
   referralPressure?: WeeklyReport["referralPressure"];
+  /** R2-39-05: operational desks only, as referral pressure is. */
+  endedSearches?: WeeklyReport["endedSearches"];
 };
 type LastWeek = ReturnType<typeof headlineFigures>;
 
@@ -536,6 +538,19 @@ function WeeklyReportView({
           },
         ]
       : []),
+    // R2-39-05: the count and its reasons on one line, so the parts add up on paper too.
+    ...(report.endedSearches
+      ? [
+          {
+            id: "ended-searches",
+            label: "Bed searches ended without a bed",
+            value: [
+              String(report.endedSearches.total),
+              ...report.endedSearches.byReason.map((row) => `${row.reason} ${row.count}`),
+            ].join(" · "),
+          },
+        ]
+      : []),
   ];
   // Final look (26 Nov 2026): Share at the end of the tabs row, as on Network, Compare and a ward's
   // page. Print the report is its item, so the hero's own Print button closes up. A phone keeps its
@@ -811,6 +826,7 @@ function WeeklyReportView({
                 arrived: report.referralPressure.acceptedToBed.arrived,
               }
             }
+            endedSearches={report.endedSearches}
             declines={report.declines}
             overrides={report.overrides}
             waitingHref={WAITING_HREF}

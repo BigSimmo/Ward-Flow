@@ -140,3 +140,12 @@ it("N-40: this week so far shows last week as a full week, with no change words 
   chooseWeek(0);
   expect(screen.getByTestId("ward-weekly-one-page")).not.toHaveTextContent(/Last full week \d/);
 });
+
+it("R2-39-05: shows bed searches that ended without a bed by reason, on screen and on the print", () => {
+  report();
+  chooseWeek(-1);
+  const list = screen.getByTestId("ward-weekly-ended-searches");
+  // The seed's one search that did not proceed today carries words from no fixed list.
+  expect(list).toHaveTextContent(/^Other1$/);
+  expect(screen.getByTestId("ward-weekly-one-page")).toHaveTextContent("Bed searches ended without a bed1 · Other 1");
+});
