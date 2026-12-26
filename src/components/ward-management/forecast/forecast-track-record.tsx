@@ -58,7 +58,9 @@ export function trackRecordMissText(record: TrackRecord): string {
 /** R2-42-04: the time between a day's two readings, which can be far from the 24 hours forecast. */
 export function readingGapText(day: Pick<TrackRecordDay, "forecastAt" | "actualAt">): string {
   const hours = Math.round((day.actualAt - day.forecastAt) / 60);
-  return hours < 1 ? "Less than an hour between readings" : `${hours} ${hours === 1 ? "hour" : "hours"} between readings`;
+  return hours < 1
+    ? "Less than an hour between readings"
+    : `${hours} ${hours === 1 ? "hour" : "hours"} between readings`;
 }
 
 /**
