@@ -961,11 +961,12 @@ export function searchWardFlow(input: SmartSearchInput): SmartSearchResults {
     ...(view.view.keywords ?? []),
   ]);
 
-  const contacts = rankGroup("contacts", searchContacts(typed, input.now, undefined, nearly), typed, (contact) => [
-    contact.entry.name,
-    contact.entry.place,
-    contact.entry.groupTitle,
-  ]);
+  const contacts = rankGroup(
+    "contacts",
+    searchContacts(typed, input.now, undefined, nearly, input.dayZero),
+    typed,
+    (contact) => [contact.entry.name, contact.entry.place, contact.entry.groupTitle],
+  );
   let wards = wardsFor(typed, nearly);
   let emergencyDepartments = edsFor(typed, nearly);
   let legalForms = formsFor(typed, nearly);

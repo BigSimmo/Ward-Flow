@@ -548,6 +548,16 @@ describe("On-call on a weekend or public holiday (R2-24-2, D-762)", () => {
     atDate(dayZero);
     expect(screen.getAllByText(text).length).toBeGreaterThan(0);
   });
+  it("counts fewer lines as answering in each service's heading on a Saturday than on a Wednesday", () => {
+    const answering = (dayZero: Date) => {
+      const view = atDate(dayZero);
+      const heads = [...view.container.querySelectorAll('tr[id^="ward-on-call-svc-"]')].map((row) => row.textContent);
+      view.unmount();
+      expect(heads.length).toBeGreaterThan(1);
+      return heads.reduce((sum, text) => sum + Number(/(\d+) of \d+/u.exec(text ?? "")?.[1] ?? NaN), 0);
+    };
+    expect(answering(perthMidnight(2027, 0, 23))).toBeLessThan(answering(perthMidnight(2027, 0, 27)));
+  });
   it("says nothing of the kind on a Wednesday", () => {
     atDate(perthMidnight(2027, 0, 27));
     expect(screen.queryByText(/hours not confirmed/u)).toBeNull();

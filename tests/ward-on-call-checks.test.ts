@@ -3,6 +3,8 @@
 // and a check recorded now replaces the synthetic one. Contacts stay mocks.
 import { describe, expect, it } from "vitest";
 
+import { ownLineIds } from "@/components/ward-management/on-call/on-call-own-lines";
+import { searchContacts } from "@/components/ward-management/search/search-directory";
 import {
   checkIsDue,
   lastCheckOf,
@@ -116,6 +118,24 @@ describe("weekend and public holiday hours (R2-24-2, D-762)", () => {
     expect(hoursText([480, 1020], saturday)).toBe("Weekend hours not confirmed");
     expect(hoursText([480, 1020], holiday)).toBe("Holiday hours not confirmed");
     expect(hoursText([480, 1020], monday)).toBe(windowText([480, 1020]));
+  });
+
+  it("reaches a team's own lines and contact search too", () => {
+    const listed = [
+      { ...office, id: "wachs-bfc" },
+      { ...allDay, id: "wachs-exec" },
+    ];
+    expect(ownLineIds("No such team", "wachs", listed, 600, on(5))[0]).toBe("wachs-bfc");
+    expect(ownLineIds("No such team", "wachs", listed, 600, saturday)[0]).toBe("wachs-exec");
+    // Overnight cover listed first, so it is the number to show once office hours are not known to hold.
+    const both = entry([
+      { label: "On-call phone", number: "08 5550 0001", window: [1020, 480] },
+      { label: "Office", number: "08 5550 0002", window: [480, 1020] },
+    ]);
+    const found = (day: number) =>
+      searchContacts(both.name, day * MINUTES_PER_DAY + 600, [both], true, dayZero)[0]?.number;
+    expect(found(5)).toBe("08 5550 0002");
+    expect(found(1)).toBe("08 5550 0001");
   });
 
   it("does not promise a Saturday opening on Friday evening, or lose Monday's on Monday morning", () => {
