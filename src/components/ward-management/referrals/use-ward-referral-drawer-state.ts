@@ -1151,7 +1151,7 @@ export function useWardReferralDrawerState({
       state: patientRecord || unidentifiedName ? "done" : "needed",
     },
     catchmentReadyRow(catchmentAnswer),
-    { label: "From", value: originLabel || "Needed", state: originValid ? "done" : "needed" },
+    { label: "From", value: (originValid && originLabel) || "Needed", state: originValid ? "done" : "needed" },
     ...(community ? [communityPurposeRow(communityPurpose)] : []),
     {
       label: "Legal status",

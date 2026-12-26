@@ -544,16 +544,18 @@ export function documentationItems(draft: DocumentationDraft): number {
  */
 export function contactFieldErrors(contact: ReferralContact): Partial<Record<keyof ReferralContact, string>> {
   const errors: Partial<Record<keyof ReferralContact, string>> = {};
-  if (!contact.name.trim()) errors.name = "Name not recorded. You can still send.";
   // C14: a typed number Send refuses says so in Send's own words; only a short one is a warning.
   const phoneRefused = referrerPhoneError(contact.phone);
+  // REG-175: while Send refuses that number, no other field says you can still send.
+  const gap = (words: string) => (phoneRefused ? words : `${words} You can still send.`);
+  if (!contact.name.trim()) errors.name = gap("Name not recorded.");
   if (phoneRefused) errors.phone = phoneRefused;
   else if (!/^[+\d\s().-]+$/.test(contact.phone) || contact.phone.replace(/\D/g, "").length < 8)
     errors.phone = contact.phone.trim()
       ? "This phone number cannot be rung. You can still send."
       : "Phone number not recorded. You can still send.";
-  if (!contact.role.trim()) errors.role = "Role not recorded. You can still send.";
-  if (!contact.location.trim()) errors.location = "Location or service not recorded. You can still send.";
+  if (!contact.role.trim()) errors.role = gap("Role not recorded.");
+  if (!contact.location.trim()) errors.location = gap("Location or service not recorded.");
   return errors;
 }
 
@@ -700,7 +702,8 @@ export function referralOriginLabel(from: {
   sendingTeam: string;
 }): string {
   if (from.sendingWard) return from.sendingWard.name;
-  if (!from.originValid) return "";
+  // REG-175: the team is known before its location is chosen, so From names it straight away.
+  if (!from.originValid) return from.sourceKind === "community" ? from.sendingTeam.trim() : "";
   const site = siteDirectory.find((listed) => listed.code === from.originSiteCode);
   if (from.sourceKind === "ed") return site?.emergencyDepartment?.name ?? from.originSiteCode;
   // REG-175: a community referral comes from its team; the location is where the team works.
