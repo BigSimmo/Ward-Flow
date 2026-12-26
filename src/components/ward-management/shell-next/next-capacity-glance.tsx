@@ -16,7 +16,7 @@ import {
   bedKindTotals,
   bedsFreeingTodayTotal,
 } from "@/components/ward-management/capacity/capacity-derivations";
-import { shiftConfirmations } from "@/components/ward-management/capacity/shift-confirmations";
+import { freshBedCounts } from "@/components/ward-management/ward-bed-count-words";
 import {
   FREE_THE_RIGHT_BED_NOTE,
   dischargesThatFree,
@@ -96,7 +96,7 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
   const totals = bedKindTotals(rows);
   const short = rows.reduce((sum, row) => sum + Math.max(0, -row.gap), 0);
   const freeing = bedsFreeingTodayTotal(bedReleases, now) ?? 0;
-  const confirm = useMemo(() => shiftConfirmations(units, now), [units, now]);
+  const confirm = useMemo(() => freshBedCounts(units, now), [units, now]);
 
   // Planned discharges today, grouped by the hour they are expected: the wards and bed types freeing.
   const timeline = useMemo(() => {
@@ -125,7 +125,7 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
 
   const quiet = rows.filter((row) => row.waiting === 0);
   const placing = rows.filter((row) => row.waiting > 0);
-  const chase = confirm.waiting[0];
+  const chase = confirm.outOfDate[0];
   // Free the right bed (Josh, 8 Nov 2026): a short bed type opens today's discharges that free one.
   const [plan, setPlan] = useState<BedKindId | null>(null);
   // The control that was tapped leaves the page as the view swaps, so focus moves on with it: into
@@ -237,9 +237,9 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
             <dt>short now</dt>
             <dd>{short}</dd>
           </div>
-          <div data-tone={confirm.waiting.length > 0 ? "warning" : undefined}>
+          <div data-tone={confirm.outOfDate.length > 0 ? "warning" : undefined}>
             <dt>to confirm</dt>
-            <dd>{confirm.waiting.length}</dd>
+            <dd>{confirm.outOfDate.length}</dd>
           </div>
         </dl>
       </header>
@@ -362,7 +362,7 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
             ) : (
               "Never confirmed"
             )}
-            {confirm.waiting.length > 1 ? ` · ${confirm.waiting.length - 1} more` : ""}
+            {confirm.outOfDate.length > 1 ? ` · ${confirm.outOfDate.length - 1} more` : ""}
           </span>
           <button
             type="button"

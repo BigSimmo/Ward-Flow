@@ -213,6 +213,7 @@ const bandName = (name: string) => name.replace(/ Metro$/u, "").replace(/^Countr
 
 function StatisticsSummaryPhoneView({
   ready,
+  readyCountMarker,
   occupied,
   occupiedPct,
   waitingInEd,
@@ -231,6 +232,8 @@ function StatisticsSummaryPhoneView({
   exportFigures,
 }: {
   ready: number;
+  /** REG-282: how old the ready count is, as the desktop hero says it. */
+  readyCountMarker?: string;
   beingMadeReady: number;
   /** Beds in use: Occupied + Pulled, the one occupancy count (`ward-occupancy.ts`). */
   occupied: number;
@@ -428,7 +431,7 @@ function StatisticsSummaryPhoneView({
                     unit: totalBeds === undefined ? undefined : <> / {totalBeds}</>,
                     label: `in use, ${occupancyShare(occupiedPct)}`,
                   },
-                  { id: "ready", value: ready, label: ready === 1 ? "bed ready" : "beds ready" },
+                  { id: "ready", value: ready, label: ready === 1 ? "bed ready" : "beds ready", sub: readyCountMarker },
                   ...(held(waitingInEd)
                     ? []
                     : [

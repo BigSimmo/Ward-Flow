@@ -59,7 +59,7 @@ export function OtherSitesCounts({ model, focusUnitId }: { model: CapacityModel;
           const groupReady = group.wards.reduce((sum, ward) => sum + ward.ready, 0);
           const groupClosed = group.wards.reduce((sum, ward) => sum + ward.closed, 0);
           const groupBeds = group.wards.reduce((sum, ward) => sum + ward.unit.beds, 0);
-          const groupInUse = group.wards.reduce((sum, ward) => sum + ward.occupied + ward.pulled, 0);
+          const groupInUse = group.wards.reduce((sum, ward) => sum + ward.inUse, 0);
           // A ward chosen from Ready beds by road time opens its service and is marked.
           const isOpen = open.has(group.service);
           const panelId = `bm-other-${group.service.replace(/\W+/g, "-").toLowerCase()}`;
@@ -112,7 +112,7 @@ export function OtherSitesCounts({ model, focusUnitId }: { model: CapacityModel;
                       </th>
                       <td>{ward.ready}</td>
                       <td>{ward.unit.beds}</td>
-                      <td>{percent(ward.occupied + ward.pulled, ward.unit.beds)}</td>
+                      <td>{percent(ward.inUse, ward.unit.beds)}</td>
                     </tr>
                   ))}
                 </tbody>
