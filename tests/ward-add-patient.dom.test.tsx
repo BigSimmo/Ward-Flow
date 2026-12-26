@@ -689,11 +689,8 @@ describe("AddPatientForm — Q004 registration workspace", () => {
       `Checks all ${count} patient records`,
     );
     expect(screen.getByTestId("ward-add-patient-duplicate-unchecked")).toBeInTheDocument();
-    // RF3 (Josh, 3 Nov 2026): a plain Cancel in the head goes back to Patient search.
-    expect(screen.getByRole("link", { name: "Cancel and go back to patient search" })).toHaveAttribute(
-      "href",
-      "/bedchart/search",
-    );
+    // RF3 (Josh, 3 Nov 2026): a plain Cancel in the head goes back; Patient search is where it lands with no page behind it.
+    expect(screen.getByRole("link", { name: "Cancel and go back" })).toHaveAttribute("href", "/bedchart/search");
     expect(screen.queryByTestId("ward-add-patient-board-list")).not.toBeInTheDocument();
   });
 });

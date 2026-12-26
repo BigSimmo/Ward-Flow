@@ -56,6 +56,7 @@ const notRecorded = <span className={styles.nr}>Not recorded</span>;
 export function PatientWhyCard({
   title,
   chip,
+  reason,
   history,
   fallback,
   movement,
@@ -63,6 +64,8 @@ export function PatientWhyCard({
 }: {
   title: string;
   chip?: string;
+  /** R2-13-08: the sender's own reason for referral, shown first; the story then takes its own label. */
+  reason?: string;
   history?: string;
   fallback: string;
   movement?: Movement;
@@ -79,7 +82,9 @@ export function PatientWhyCard({
   // and the catchment lives in Details unless it came only from the referral.
   const isPhone = useIsPhone();
   const [expanded, setExpanded] = useState(false);
-  const text = history?.trim() ? history : fallback;
+  const why = reason?.trim();
+  const story = history?.trim() ? history : undefined;
+  const text = story ?? (why ? "" : fallback);
   const long = text.length > 165;
   const showNeeds = movement !== undefined && isPhone;
   const catchmentFromReferral = !patient?.catchmentCommunityTeam && referralCatchment ? referralCatchment : undefined;
@@ -91,21 +96,25 @@ export function PatientWhyCard({
         title={title}
         aside={chip ? <span className={styles.chip}>{chip}</span> : null}
       />
-      <div className={styles.whyBody}>
-        <p className={styles.para} data-clamp={long && !expanded ? "true" : undefined}>
-          {text}
-        </p>
-        {long ? (
-          <button
-            type="button"
-            className={styles.more}
-            aria-expanded={expanded}
-            onClick={() => setExpanded((open) => !open)}
-          >
-            {expanded ? "Less" : "More"}
-          </button>
-        ) : null}
-      </div>
+      {why ? <p className={styles.para}>{why}</p> : null}
+      {text ? (
+        <div className={styles.whyBody}>
+          <p className={styles.para} data-clamp={long && !expanded ? "true" : undefined}>
+            {why ? <span className={styles.k}>Patient story: </span> : null}
+            {text}
+          </p>
+          {long ? (
+            <button
+              type="button"
+              className={styles.more}
+              aria-expanded={expanded}
+              onClick={() => setExpanded((open) => !open)}
+            >
+              {expanded ? "Less" : "More"}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {showNeeds || catchmentFromReferral ? (
         <div className={styles.rows}>
           {showNeeds && movement ? (
