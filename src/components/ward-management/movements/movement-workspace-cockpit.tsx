@@ -12,7 +12,7 @@ import { diversionDestinationWords } from "@/components/ward-management/ward-div
 import {
   DiversionDestinationEdit,
   DiversionDestinationField,
-} from "@/components/ward-management/transport/diversion-destination";
+} from "@/components/ward-management/ward-diversion-destination-field";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { MovementWorkflowActions } from "./movement-workflow-actions";
@@ -78,7 +78,7 @@ import {
   type StepBackReason,
   DECLINE_REASON_NOT_SHARED,
 } from "@/components/ward-management/ward-model";
-import { CrewClashLine } from "@/components/ward-management/transport/crew-clash-line";
+import { CrewClashLine } from "@/components/ward-management/ward-crew-clash-line";
 import { escortText, escortValue } from "@/components/ward-management/ward-model-movement-parts";
 import {
   CANCEL_TRANSPORT_REASONS,

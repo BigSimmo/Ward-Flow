@@ -4,7 +4,7 @@ import { StatusGlyph } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Movement } from "@/components/ward-management/ward-model";
-import { crewClashWith, crewClashWords, type CrewJourney } from "./crew-clash";
+import { crewClashWith, crewClashWords, type CrewJourney } from "./ward-crew-clash";
 
 /** FR-26: the one line that says a crew looks booked twice. Renders nothing when no clash can be shown. */
 export function CrewClashLine({

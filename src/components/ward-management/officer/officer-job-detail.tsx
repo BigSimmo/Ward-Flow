@@ -38,12 +38,12 @@ import {
 } from "@/components/ward-management/ward-arrival-timing";
 import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-am-pm";
 
-import { CrewClashLine } from "@/components/ward-management/transport/crew-clash-line";
+import { CrewClashLine } from "@/components/ward-management/ward-crew-clash-line";
 import { diversionHistory, newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import {
   DiversionDestinationEdit,
   DiversionDestinationField,
-} from "@/components/ward-management/transport/diversion-destination";
+} from "@/components/ward-management/ward-diversion-destination-field";
 import { FormsPack, PACK_SLOTS, packCount, packRequired } from "./officer-forms-pack";
 import { OfficerOnly, crewLimitFor } from "./officer-crew-only";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";

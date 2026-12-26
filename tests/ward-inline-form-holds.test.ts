@@ -104,7 +104,7 @@ const REGISTER: Record<string, { cover: Cover; why?: string; formIn?: string }> 
   "movements/movement-workspace-cockpit.tsx": { cover: "held" },
   "movements/sent-journey-changes.tsx": { cover: "held" },
   "movements/support-notification-checklist.tsx": { cover: "held" },
-  "transport/diversion-destination.tsx": {
+  "ward-diversion-destination-field.tsx": {
     cover: "held",
     why: "Holds the board while the new destination of a diverted journey is being changed (FE-02).",
   },

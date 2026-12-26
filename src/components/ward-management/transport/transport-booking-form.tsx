@@ -50,7 +50,7 @@ import {
   BED_STILL_HELD_TICK_REASON,
   bedHoldLapsed,
 } from "@/components/ward-management/ward-bed-hold";
-import { CrewClashLine } from "@/components/ward-management/transport/crew-clash-line";
+import { CrewClashLine } from "@/components/ward-management/ward-crew-clash-line";
 import { cadNumberProblem, CAD_INPUT_PROPS } from "@/components/ward-management/ward-cad-number";
 import { dayOf, formatInstantWithDay, minuteOfDay, type Instant } from "@/components/ward-management/ward-clock";
 import {

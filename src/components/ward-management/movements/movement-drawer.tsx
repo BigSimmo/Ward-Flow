@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client-types";
 import type { Rejection } from "@/components/ward-management/ward-model";
-import { CrewClashLine } from "@/components/ward-management/transport/crew-clash-line";
+import { CrewClashLine } from "@/components/ward-management/ward-crew-clash-line";
 import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import {
   BedSingle,

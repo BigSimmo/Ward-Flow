@@ -7,8 +7,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TransportBookingForm } from "@/components/ward-management/transport/transport-booking-form";
-import { crewClashWith, type CrewJourney } from "@/components/ward-management/transport/crew-clash";
-import { CrewClashLine } from "@/components/ward-management/transport/crew-clash-line";
+import { crewClashWith, type CrewJourney } from "@/components/ward-management/ward-crew-clash";
+import { CrewClashLine } from "@/components/ward-management/ward-crew-clash-line";
 import { TYPED_TEXT_NOT_KEPT } from "@/components/ward-management/ward-flow-demo-storage-constants";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement, TransportJob } from "@/components/ward-management/ward-model";
