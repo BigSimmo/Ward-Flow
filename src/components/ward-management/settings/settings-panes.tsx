@@ -1,29 +1,16 @@
 "use client";
 
-import { BellRing, Play } from "lucide-react";
+import { BellRing } from "lucide-react";
 
 import type { NotificationSupport } from "@/components/ward-management/shell/ward-act-now-notifications";
 import { phonePushRow, type PhonePushState } from "@/components/ward-management/shell/ward-phone-push";
 import type { WardAppearance } from "@/components/ward-management/shell/ward-shell-types";
-import { Card, CardHead, SrOnly, Switch, buttonClass } from "@/components/wf";
+import { Card, CardHead, SrOnly, Switch } from "@/components/wf";
 
 import { SettingsInstallHint } from "./settings-install-hint";
 import { ScopeLine, SettingRow } from "./settings-rows";
 
 import styles from "./settings.module.css";
-
-/** A switch with its name read from the row beside it. */
-function RowSwitch({
-  name,
-  checked,
-  onCheckedChange,
-}: {
-  name: string;
-  checked: boolean;
-  onCheckedChange: (next: boolean) => void;
-}) {
-  return <Switch checked={checked} onCheckedChange={onCheckedChange} label={<SrOnly>{name}</SrOnly>} />;
-}
 
 /* Alerts ------------------------------------------------------------------------------------ */
 
@@ -99,9 +86,6 @@ export function AlertsPane({
   notificationPermission = "default",
   phonePush = "local",
   onAlertsChange = () => {},
-  buzz,
-  onBuzzChange,
-  onTestBuzz,
 }: {
   /** Stream A, 9 Oct 2026: opt-in browser notifications for new act-now alerts in this tab. */
   notifications?: boolean;
@@ -110,9 +94,6 @@ export function AlertsPane({
   phonePush?: PhonePushState;
   /** The one Alerts switch (S7, 3 Nov 2026): turns browser and phone alerts on or off together. */
   onAlertsChange?: (next: boolean) => void;
-  buzz: boolean;
-  onBuzzChange: (next: boolean) => void;
-  onTestBuzz: () => void;
 }) {
   return (
     <>
@@ -128,18 +109,6 @@ export function AlertsPane({
               onChange={onAlertsChange}
             />
             <SettingsInstallHint />
-            <SettingRow setting="buzz" title="Buzz sound" sub="Chime on an urgent buzz" testId="setting-buzz-alert-row">
-              <button
-                type="button"
-                className={buttonClass({ variant: "sec", size: "sm", className: styles.pill })}
-                onClick={onTestBuzz}
-              >
-                <Play size={14} aria-hidden="true" />
-                {/* Review 5 Nov 2026: "Test" read as a second test alert beside "Send a test alert". */}
-                Play sound
-              </button>
-              <RowSwitch name="Buzz sound" checked={buzz} onCheckedChange={onBuzzChange} />
-            </SettingRow>
           </Card>
         </div>
       </div>

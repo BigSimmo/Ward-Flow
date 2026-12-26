@@ -1,5 +1,5 @@
 /**
- * Audit 24-7 (CT-11, CT-12, CT-13): print stamps, filtered exports and the buzz chime. Synthetic data only.
+ * Audit 24-7 (CT-11, CT-12): print stamps and filtered exports. Synthetic data only.
  */
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState, type ReactNode } from "react";
@@ -9,15 +9,9 @@ vi.mock("next/link", () => ({
   default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/bedchart/reports/chronology" }));
-vi.mock("@/components/ward-management/shell/ward-sound-store", async (original) => ({
-  ...(await original<typeof import("@/components/ward-management/shell/ward-sound-store")>()),
-  triggerUrgentBuzzAlert: vi.fn(),
-}));
 
 import { DEFAULT_PRINT_OPTIONS, HandoverPrintSheet } from "@/components/ward-management/handover/handover-print-sheet";
 import { PatientChronologyScreen } from "@/components/ward-management/reports/patient-chronology-screen";
-import { triggerUrgentBuzzAlert } from "@/components/ward-management/shell/ward-sound-store";
-import { WardNotificationCenter } from "@/components/ward-management/ward/ward-notification-center";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { perthMidnight, type Instant } from "@/components/ward-management/ward-clock";
@@ -26,7 +20,6 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  vi.mocked(triggerUrgentBuzzAlert).mockClear();
 });
 
 it("CT-11: a browser print (Ctrl+P) stamps the copy with the current time, not an older Print press", () => {
@@ -114,24 +107,4 @@ it("CT-12: the chronology CSV and printed copy name the filter, never the typed 
   // D-122 (extends D-102): the file says whose chronology it is by UMRN, never by the synthetic name.
   expect(lines).toContain('"UMRN","UM100013"');
   expect(csv).not.toMatch(/Marrowvale|Gianna/u);
-});
-
-it("CT-13: acknowledging an urgent buzz does not play the chime again", () => {
-  const onDismissBuzz = vi.fn();
-  render(
-    <WardNotificationCenter
-      unitId="ward-alpha"
-      unitName="Ward Alpha"
-      now={700}
-      movements={[]}
-      notices={[]}
-      refreshRequests={[{ unitId: "ward-alpha", at: 540, byRole: "coordinator", message: "Synthetic", urgent: true }]}
-      onDismissBuzz={onDismissBuzz}
-    />,
-  );
-  // The chime plays once when the urgent buzz arrives.
-  expect(triggerUrgentBuzzAlert).toHaveBeenCalledTimes(1);
-  fireEvent.click(screen.getByRole("button", { name: "Acknowledge" }));
-  expect(onDismissBuzz).toHaveBeenCalledTimes(1);
-  expect(triggerUrgentBuzzAlert).toHaveBeenCalledTimes(1);
 });

@@ -615,7 +615,7 @@ export const MORE_PAGES: readonly Around[] = [
         device: "desk",
         target: [id("ward-settings-alerts-check"), id("ward-settings-jump-alerts")],
         title: "Will alerts reach you",
-        body: "Alerts lists each way an alert can reach this device and which are ready, with quiet hours and the buzz sound.",
+        body: "Alerts lists each way an alert can reach this device and which are ready, with quiet hours.",
       },
       {
         target: [
