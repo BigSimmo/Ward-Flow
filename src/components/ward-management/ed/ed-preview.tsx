@@ -75,7 +75,7 @@ export function EdPreview({
       </section>
       <section className={styles.previewSection} aria-labelledby="ed-preview-people">
         <h3 id="ed-preview-people" className={styles.eyebrow}>
-          Waiting, longest first
+          Waiting, longest in ED first
         </h3>
         {row.people.length === 0 ? (
           <p className={styles.previewEmpty}>
