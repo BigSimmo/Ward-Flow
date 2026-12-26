@@ -8,6 +8,7 @@
  * patient-history-tab.tsx); nothing is inferred between them and no time is computed from them.
  */
 
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
 import { useState } from "react";
 import { Route } from "lucide-react";
 
@@ -51,7 +52,10 @@ export function journeyEvents(movement: Movement, unitName: (id: string) => stri
     events.push({
       at: movement.acceptedAt,
       tone: "success",
-      text: `Accepted by ${unitName(movement.acceptedUnitId) ?? movement.acceptedUnitId}`,
+      text: withWardRang(
+        `Accepted by ${unitName(movement.acceptedUnitId) ?? movement.acceptedUnitId}`,
+        acceptedByPhone(movement),
+      ),
     });
   if (movement.medicalClearance)
     events.push({

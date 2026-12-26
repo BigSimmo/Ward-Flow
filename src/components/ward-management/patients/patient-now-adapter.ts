@@ -1,3 +1,4 @@
+import { WARD_RANG_LABEL, acceptedByPhone } from "@/components/ward-management/ward-rang";
 import {
   clockZoneLabel,
   formatInstant,
@@ -392,7 +393,12 @@ function presentationAnswers(
     )
       answers.push({ ward: ward(withdrawn.unitId), outcome: "Withdrawn", why: "" });
   }
-  if (movement.acceptedUnitId) answers.push({ ward: ward(movement.acceptedUnitId), outcome: "Accepted", why: "" });
+  if (movement.acceptedUnitId)
+    answers.push({
+      ward: ward(movement.acceptedUnitId),
+      outcome: "Accepted",
+      why: acceptedByPhone(movement) ? WARD_RANG_LABEL : "",
+    });
   for (const id of movement.referredUnitIds)
     if (id !== movement.acceptedUnitId && !movement.waitlistedUnitIds?.includes(id))
       answers.push({ ward: ward(id), outcome: "Referred — awaiting response", why: "" });

@@ -214,7 +214,7 @@ const JOBS: readonly HowTo[] = [
     title: "Accept or decline a referral",
     keywords: "decide answer approve reject refuse referral",
     answer:
-      "Press Decide on the referral and read it, with the destination's own checks. Then press Accept or choose a reason and Decline referral. A decline needs a reason. Only the ward or team it was sent to can answer for itself.",
+      "Press Decide on the referral and read it, with the destination's own checks. Then press Accept or choose a reason and Decline referral. A decline needs a reason. A coordinator answering for a ward can tick Ward rang. Only the ward or team it was sent to can answer for itself.",
     desks: ["coordinator", "ward", "community"],
     acts: ["ACCEPT_REFERRAL", "DECLINE_REFERRAL"],
     go: "home",

@@ -1,3 +1,4 @@
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
 import {
   observationSummary,
   sameObservation,
@@ -418,7 +419,7 @@ function movementRows(movement: Movement, units: readonly Unit[], dayZero: Date,
       recordedAt: finite(movement.acceptedAt),
       who: NOT_RECORDED,
       action: "Accepted",
-      after: unitName(movement.acceptedUnitId),
+      after: withWardRang(unitName(movement.acceptedUnitId), acceptedByPhone(movement)),
     });
   }
   for (const unwind of movement.unwinds) {
@@ -637,7 +638,7 @@ function referralRows(referral: Referral, units: readonly Unit[]): RowDraft[] {
         recordedAt: finite(addressing.decidedAt),
         who: whoLabel(addressing.decidedBy),
         action: addressing.state === "accepted" ? "Referral accepted" : "Referral declined",
-        after: place,
+        after: withWardRang(place, addressing.wardRang),
         reason:
           addressing.state === "accepted"
             ? (addressing.acceptOverrideReason ?? "")

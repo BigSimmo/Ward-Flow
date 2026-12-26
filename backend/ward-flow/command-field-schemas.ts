@@ -59,6 +59,7 @@ export const commandFieldSchemas = {
     overrideSignOff: overrideSignOff.optional(),
     bedNumber: number.optional(),
     extendedHold: flag.optional(),
+    wardRang: z.literal(true).optional(),
     actingUnitId: text.optional(),
   }),
   ACKNOWLEDGE_BROADCAST_ALERT: z.looseObject({

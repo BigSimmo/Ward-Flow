@@ -1,5 +1,6 @@
 "use client";
 
+import { withWardRang } from "@/components/ward-management/ward-rang";
 import { placementFit, wardAddressing, type ReadyBedsLookup } from "@/components/ward-management/ward-eligibility";
 import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
@@ -600,12 +601,16 @@ export function referralTimeline(
     if (arm.decidedAt === undefined) continue;
     if (arm.state === "accepted") {
       const unit = units.find((candidate) => candidate.id === arm.acceptedUnitId);
-      entries.push({ at: arm.decidedAt, tone: "success", text: `${where} accepted${unit ? ` at ${unit.name}` : ""}` });
+      entries.push({
+        at: arm.decidedAt,
+        tone: "success",
+        text: withWardRang(`${where} accepted${unit ? ` at ${unit.name}` : ""}`, arm.wardRang),
+      });
     } else if (arm.state === "declined") {
       entries.push({
         at: arm.decidedAt,
         tone: "closed",
-        text: `${where} refused: ${declineReasonWords(arm.declineReason)}`,
+        text: withWardRang(`${where} refused: ${declineReasonWords(arm.declineReason)}`, arm.wardRang),
       });
     } else if (arm.state === "cancelled") {
       entries.push({ at: arm.decidedAt, tone: "closed", text: `${where} cancelled, accepted elsewhere` });

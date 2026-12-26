@@ -2,6 +2,7 @@
 // the counts, the Needs you items and the hero chips. Split out of `ed-screen.tsx` unchanged (fix
 // list 2.5 and 9.6, 15 Oct 2026). A plain function, not a hook: `EdScreen` calls it after its early
 // return, exactly where this code used to run.
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
 import { arrivalTiming, arrivalTimingPhrase } from "@/components/ward-management/ward-arrival-timing";
 import { currentLegalDueAt, currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { edHasNoBedYet } from "@/components/ward-management/ed/ed-no-bed";
@@ -640,7 +641,10 @@ export function deriveEdScreen({
       events.push({
         min: subject.acceptedAt,
         tone: "good",
-        what: `${units.find((u) => u.id === subject.acceptedUnitId)?.name ?? subject.acceptedUnitId} accepted`,
+        what: withWardRang(
+          `${units.find((u) => u.id === subject.acceptedUnitId)?.name ?? subject.acceptedUnitId} accepted`,
+          acceptedByPhone(subject),
+        ),
         by: null,
       });
     }

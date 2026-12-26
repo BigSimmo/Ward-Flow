@@ -465,6 +465,8 @@ export type WardFlowEvent =
    */
   | {
       type: "ACCEPT_IN_PRINCIPLE";
+      /** FE-66: the ward rang with this answer. Kept only from a coordinator answering for a ward. */
+      wardRang?: true;
       role: WardFlowRole;
       now: Instant;
       movementId: string;
@@ -1708,6 +1710,8 @@ export type WardFlowEvent =
     }
   | {
       type: "ACCEPT_REFERRAL";
+      /** FE-66: the ward rang with this answer. Kept only from a coordinator answering for a ward. */
+      wardRang?: true;
       role: WardFlowRole;
       now: Instant;
       /** The referral being decided. */
@@ -1780,6 +1784,8 @@ export type WardFlowEvent =
     }
   | {
       type: "DECLINE_REFERRAL";
+      /** FE-66: the ward rang with this answer. Kept only from a coordinator answering for a ward. */
+      wardRang?: true;
       /** Keep a targeted ward request live when explicitly waitlisting for a bed. */
       waitlist?: boolean;
       /** Required to answer one of several explicitly addressed wards. */

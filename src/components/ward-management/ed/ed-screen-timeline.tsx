@@ -1,5 +1,6 @@
 // The department's recorded events, as timeline rows. Split out of `ed-screen.tsx` unchanged (fix
 // list 2.5 and 9.6, 15 Oct 2026).
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
 import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { splitDuration } from "@/components/ward-management/ward-clock";
@@ -238,7 +239,7 @@ export function edDepartmentTimelineEvents({
         badgeText: "Bed Accepted",
         badgeTone: "good",
         unitName,
-        primaryText: `Bed offer accepted by ${unitName}`,
+        primaryText: withWardRang(`Bed offer accepted by ${unitName}`, acceptedByPhone(m)),
         by: null,
         isOpenMovement: isMovementOpen,
         what: (

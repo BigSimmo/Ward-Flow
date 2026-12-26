@@ -986,6 +986,11 @@ export type Movement = MovementBase & {
    * carries it. `undefined` when the standard hold applies.
    */
   extendedHoldAt?: Instant;
+  /**
+   * FE-66: the `acceptedAt` of the acceptance the coordinator recorded because the ward rang, so a
+   * withdrawn or replaced acceptance never carries it. Absent: nobody said how the answer came.
+   */
+  wardRangAt?: Instant;
   /** Smart features idea 5: actions the bed meeting agreed for this request. Absent when none. */
   meetingActions?: BedMeetingAction[];
   /** Closing the loop D1 and D2: a cancelled move's checklist marks; the accepting ward's conditions (display only). */
@@ -1394,6 +1399,8 @@ export type ReferralAddressing = {
   /** A ROLE, never a person — see `WARD_FLOW_ROLE_LABELS`. Absent on a `cancelled` addressing,
    *  because nobody decided it: it is a consequence of an acceptance, not an act. */
   decidedBy?: string;
+  /** FE-66: the coordinator recorded this ward's answer because the ward rang. Absent: not said. */
+  wardRang?: true;
   /**
    * Only on a `declined` addressing. From `REFERRAL_DECLINE_REASONS` when `destination.kind` is
    * `psychiatric_ward` or `emergency_department` (the latter further narrowed to

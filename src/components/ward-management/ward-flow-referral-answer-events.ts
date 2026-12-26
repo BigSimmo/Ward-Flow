@@ -226,6 +226,8 @@ export function reduceReferralAnswerEvent(
         acceptedAt: event.now,
         // D-72: the extra-travel bed hold belongs to this acceptance only. See `Movement.extendedHoldAt`.
         extendedHoldAt: event.extendedHold === true ? event.now : undefined,
+        // FE-66: only the coordinator answering for a ward can say the ward rang.
+        wardRangAt: event.role === "coordinator" && event.wardRang === true ? event.now : undefined,
         stage: "accepted_awaiting_bed",
         referredUnitIds: [],
         withdrawnReferrals: [...movement.withdrawnReferrals, ...withdrawn],
@@ -1122,6 +1124,8 @@ export function reduceReferralAnswerEvent(
           acceptedUnitId: unit.id,
           decidedAt: event.now,
           decidedBy: WARD_FLOW_ROLE_LABELS[event.role],
+          // FE-66: only the coordinator answering for a ward can say the ward rang.
+          wardRang: event.role === "coordinator" && event.wardRang === true ? true : undefined,
           // Written unconditionally, so `...addressing` cannot carry an old reason onto a clean
           // acceptance.
           declineReason: undefined,
@@ -1363,6 +1367,11 @@ export function reduceReferralAnswerEvent(
               declineReason: event.reason,
               decidedAt: event.now,
               decidedBy: WARD_FLOW_ROLE_LABELS[event.role],
+              ...(event.role === "coordinator" &&
+              event.wardRang === true &&
+              candidate.destination.kind === "psychiatric_ward"
+                ? { wardRang: true as const }
+                : {}),
             }
           : candidate,
       );
@@ -1664,6 +1673,7 @@ function withReferralAcceptanceReopened(state: WardFlowState, movement: Movement
       acceptedUnitId: _ward,
       decidedAt: _decidedAt,
       decidedBy: _decidedBy,
+      wardRang: _wardRang,
       acceptOverrideReason: _reason,
       heldBedNumber: _bed,
       declineReason: _decline,
@@ -1671,7 +1681,7 @@ function withReferralAcceptanceReopened(state: WardFlowState, movement: Movement
       waitlistedAt: _waitlistedAt,
       ...rest
     } = arm;
-    void [_ward, _decidedAt, _decidedBy, _reason, _bed, _decline, _openedAt, _waitlistedAt];
+    void [_ward, _decidedAt, _decidedBy, _wardRang, _reason, _bed, _decline, _openedAt, _waitlistedAt];
     return { ...rest, state: "queued", referredAt: now };
   });
   if (!changed) return state;

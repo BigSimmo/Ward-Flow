@@ -13,6 +13,7 @@ export function reopenedWardArm(arm: ReferralAddressing, now: Instant): Referral
     acceptedUnitId: _ward,
     decidedAt: _decidedAt,
     decidedBy: _decidedBy,
+    wardRang: _wardRang,
     acceptOverrideReason: _reason,
     heldBedNumber: _bed,
     declineReason: _decline,
@@ -20,7 +21,7 @@ export function reopenedWardArm(arm: ReferralAddressing, now: Instant): Referral
     waitlistedAt: _waitlistedAt,
     ...rest
   } = arm;
-  void [_ward, _decidedAt, _decidedBy, _reason, _bed, _decline, _openedAt, _waitlistedAt];
+  void [_ward, _decidedAt, _decidedBy, _wardRang, _reason, _bed, _decline, _openedAt, _waitlistedAt];
   return { ...rest, state: "queued", referredAt: now };
 }
 

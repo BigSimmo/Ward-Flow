@@ -592,6 +592,7 @@ const movement = z
       ),
     ),
     extendedHoldAt: z.optional(finite),
+    wardRangAt: z.optional(finite),
     closure: z.optional(closureRule),
     // D-74: the community purpose that closed this record is one of the two listed values, or absent.
     communityPurpose: z.optional(z.custom(isCommunityReferralPurpose)),
@@ -809,6 +810,7 @@ const referral = z.looseObject({
       destination: referralDestination,
       state: z.enum(REFERRAL_ADDRESSING_STATES),
       acceptedUnitId: link,
+      wardRang: z.optional(z.literal(true)),
       openedAt: z.optional(finite),
       informationNeeds: z.optional(z.array(informationNeed)),
       commitments: z.optional(z.array(referralCommitmentEntry)),

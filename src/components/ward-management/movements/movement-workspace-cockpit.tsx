@@ -8,6 +8,7 @@
  */
 
 "use client";
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { MovementWorkflowActions } from "./movement-workflow-actions";
@@ -376,7 +377,12 @@ export function MovementWorkspaceCockpit({
       : []),
     ...escalations.map((entry) => ({ at: entry.at, label: `Escalated to ${escalationContactLabel(entry.contact)}` })),
     ...(patient.acceptedAt !== undefined && patient.acceptedUnitId !== undefined
-      ? [{ at: patient.acceptedAt, label: `Accepted by ${unitName(patient.acceptedUnitId)}` }]
+      ? [
+          {
+            at: patient.acceptedAt,
+            label: withWardRang(`Accepted by ${unitName(patient.acceptedUnitId)}`, acceptedByPhone(patient)),
+          },
+        ]
       : []),
     ...(patient.transport?.acceptedAt !== undefined
       ? [{ at: patient.transport.acceptedAt, label: `Transport accepted by ${patient.transport.provider}` }]

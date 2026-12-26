@@ -8,6 +8,7 @@
 // inference, no risk scoring, no diagnoses. Forked from `PatientHistoryTab` in
 // `patient-dossier-tabs.tsx` (removed 1 November 2026, Q141).
 
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -265,7 +266,10 @@ function movementEvents(movement: Movement, unitName: (id: string) => string | u
     events.push({
       at: movement.acceptedAt,
       tone: "success",
-      text: `Accepted by ${unitName(movement.acceptedUnitId) ?? movement.acceptedUnitId}`,
+      text: withWardRang(
+        `Accepted by ${unitName(movement.acceptedUnitId) ?? movement.acceptedUnitId}`,
+        acceptedByPhone(movement),
+      ),
     });
   if (movement.medicalClearance)
     events.push({

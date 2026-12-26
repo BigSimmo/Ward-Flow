@@ -1,3 +1,4 @@
+import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { leaveSpanOf } from "@/components/ward-management/ward-model-leave";
 import { recordedByWords } from "@/components/ward-management/ward-flow-roles";
@@ -683,7 +684,9 @@ function statusFor(
           : `Bed pulled · ${PULL_NO_LIMIT_RECORDED}`
         : "Accepted, no bed pulled yet",
       time:
-        movement.acceptedAt !== undefined ? `Accepted ${formatInstantWithDay(movement.acceptedAt, now)}` : undefined,
+        movement.acceptedAt !== undefined
+          ? withWardRang(`Accepted ${formatInstantWithDay(movement.acceptedAt, now)}`, acceptedByPhone(movement))
+          : undefined,
       clear: ctx.hasBedHold && !lapsed,
       action: !ctx.hasBedHold
         ? { kind: "button", label: "Pull the bed", onClick: ctx.onOpenPlacement }

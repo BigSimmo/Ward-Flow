@@ -459,6 +459,7 @@ export function reduceReferralSendEvent(
           ? {
               acceptedUnitId: event.acceptedUnitId,
               acceptedAt,
+              ...(continuedAcceptance.wardRang ? { wardRangAt: acceptedAt } : {}),
               genderPlacements: raisedFrom?.genderPlacements,
               ...(continuedAcceptance.heldBedNumber === undefined
                 ? {}

@@ -3,6 +3,7 @@
 import { usePermit } from "@/components/ward-management/shell/use-permit";
 import type { Change } from "@/components/ward-management/ward-permit";
 import { journeySentByKind } from "@/components/ward-management/ward-journey-sender";
+import { AskedWardAnswer } from "@/components/ward-management/patients/patient-asked-ward-answer";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, BedSingle, Check, Hospital, Info, ShieldCheck, Ambulance } from "lucide-react";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
@@ -307,6 +308,10 @@ export function PatientTransitOperations({
       nextActionRef.current?.focus({ preventScroll: true });
     }
   }, [workflowCheckpoint]);
+  // FE-66: the asked ward whose answer the coordinator says came by phone.
+  const [wardRangUnitId, setWardRangUnitId] = useState<string>();
+  const wardRangField = (unitId: string) =>
+    routeRole === "coordinator" && wardRangUnitId === unitId ? { wardRang: true as const } : {};
   const formRef = useRef<HTMLFormElement>(null);
   const bookTriggerRef = useRef<HTMLButtonElement>(null);
   const open = !movement.closure && movement.stage !== "arrived";
@@ -499,6 +504,7 @@ export function PatientTransitOperations({
                       movementId: movement.id,
                       unitId,
                       ...(routeRole === "ward" ? { actingUnitId: unitId } : {}),
+                      ...wardRangField(unitId),
                       overrideReason: reason,
                     });
                   }
@@ -599,9 +605,6 @@ export function PatientTransitOperations({
             rows: askedRows.map(({ unit, verdict }) => {
               const accepted = destination?.id === unit.id;
               const acceptGate = gate("ACCEPT_IN_PRINCIPLE", unit.id);
-              // D-328: a full ward the person fits can say yes and wait for a bed, as the engine allows.
-              const waitsForBed = acceptsWaitingForBed(verdict);
-              const canAccept = verdict.eligible || waitsForBed;
               return (
                 <div key={unit.id} role="listitem" className={styles.askedRow} data-testid={`ward-ask-ward-${unit.id}`}>
                   <div className={ph.cand} data-kind={verdict.eligible ? "yes" : "review"}>
@@ -616,36 +619,28 @@ export function PatientTransitOperations({
                     </span>
                   </div>
                   {open && movement.stage === "destination_review" && (
-                    <>
-                      <button
-                        type="button"
-                        className={buttonClass({ variant: "ghost", size: "sm" })}
-                        aria-disabled={!canAccept || !acceptGate.allowed ? "true" : undefined}
-                        aria-describedby={acceptGate.buttonProps["aria-describedby"]}
-                        onClick={(e) => {
-                          if (!canAccept || !acceptGate.allowed) {
-                            ignoreUnavailableActivation(e);
-                            return;
-                          }
-                          setOverrideUnitId(unit.id);
-                          noteAttempt();
-                          dispatch({
-                            type: "ACCEPT_IN_PRINCIPLE",
-                            role: routeRole,
-                            now,
-                            movementId: movement.id,
-                            unitId: unit.id,
-                            ...(routeRole === "ward" ? { actingUnitId: unit.id } : {}),
-                          });
-                        }}
-                      >
-                        {/* FE-26: the desk records the ward's answer, so it never reads as asking the ward. */}
-                        {`${routeRole === "ward" ? `Accept at ${unit.name}` : `Record that ${unit.name} said yes`}${
-                          waitsForBed ? ", wait for a bed" : ""
-                        }`}
-                      </button>
-                      {acceptGate.note}
-                    </>
+                    <AskedWardAnswer
+                      unit={unit}
+                      role={routeRole}
+                      fits={verdict.eligible}
+                      waitsForBed={acceptsWaitingForBed(verdict)}
+                      gate={acceptGate}
+                      wardRang={wardRangUnitId === unit.id}
+                      onWardRang={(rang) => setWardRangUnitId(rang ? unit.id : undefined)}
+                      onRecord={() => {
+                        setOverrideUnitId(unit.id);
+                        noteAttempt();
+                        dispatch({
+                          type: "ACCEPT_IN_PRINCIPLE",
+                          role: routeRole,
+                          now,
+                          movementId: movement.id,
+                          unitId: unit.id,
+                          ...(routeRole === "ward" ? { actingUnitId: unit.id } : {}),
+                          ...wardRangField(unit.id),
+                        });
+                      }}
+                    />
                   )}
                 </div>
               );

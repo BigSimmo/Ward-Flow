@@ -2,6 +2,8 @@
 // Copied from src/components/ward-management/referrals/referral-match.tsx (Referrals redesign).
 // Final round (31 Oct 2026): reason and recipient choices use the kit Select, same options, nothing pre-chosen (D-71).
 
+import { withWardRang } from "@/components/ward-management/ward-rang";
+import { WardRangTick } from "@/components/ward-management/ward-rang-tick";
 import {
   acceptedReferralIdsAt,
   readyBedsAllPromised,
@@ -188,6 +190,16 @@ export function ReferralMatchView({
         : unitId;
   const s = useReferralMatchState({ referral, rejections, dispatch, now });
   const localBedFocus = useRef(false);
+  // FE-66: which answer the coordinator ticked "Ward rang" on: a ward's id, or the decline step.
+  const [wardRangOn, setWardRangOn] = useState<string>();
+  const wardRangTick = (answer: string) =>
+    deskRole === "coordinator" ? (
+      <WardRangTick
+        checked={wardRangOn === answer}
+        onChange={(on) => setWardRangOn(on ? answer : undefined)}
+        testId="ward-referral-match-ward-rang"
+      />
+    ) : null;
   // F-57 (A9-28): where focus goes once Decline opens its reasons ("reasons") or Back closes them ("open").
   const declineFocus = useRef<"reasons" | "open" | null>(null);
   // Fix plan item 16 (D-76): asking more wards about an open community referral.
@@ -448,6 +460,7 @@ export function ReferralMatchView({
       overrideReason,
       genderPlacementReason,
       genderPlacementChecked,
+      ...(deskRole === "coordinator" && wardRangOn === unitId ? { wardRang: true as const } : {}),
     });
     setCheckToken((token) => token + 1);
     onDecision?.(`Accepted at ${units.find((unit) => unit.id === unitId)?.name ?? "the ward"}`, completion);
@@ -491,6 +504,9 @@ export function ReferralMatchView({
       unitId: destinationKind === "psychiatric_ward" ? ward?.destination.unitId : undefined,
       actingUnitId: actingUnitId(ward?.destination.unitId),
       reason,
+      ...(deskRole === "coordinator" && destinationKind === "psychiatric_ward" && wardRangOn === "decline"
+        ? { wardRang: true as const }
+        : {}),
     });
     setCheckToken((token) => token + 1);
     // F-109 (A14-18): one destination said no, and the referral's other destinations may still be
@@ -664,7 +680,9 @@ export function ReferralMatchView({
                     "Accepted — unit not recorded."
                 : referralAddressingStateLabel(ward)}
             </b>
-            {ward.decidedAt !== undefined ? <span>Recorded {formatInstantWithDay(ward.decidedAt, now)}</span> : null}
+            {ward.decidedAt !== undefined ? (
+              <span>{withWardRang(`Recorded ${formatInstantWithDay(ward.decidedAt, now)}`, ward.wardRang)}</span>
+            ) : null}
           </div>
         </div>
         {/* Every ward declining leaves a community referral open, so the coordinator can still ask more (D-76). */}
@@ -1193,6 +1211,7 @@ export function ReferralMatchView({
               </button>
             ))}
           </RadioGroup>
+          {wardRangTick("decline")}
           <p className={ph.matchHint} id="ward-referral-match-decline-blocked">
             {declineReason === undefined ? "Choose a reason to decline." : "Decline records this reason."}
           </p>
@@ -1288,6 +1307,7 @@ export function ReferralMatchView({
             {group("Does not fit: ask only with a reason", reasonCandidates, "review")}
             {group("Not suitable", unsuitableCandidates, "review")}
             <AskMoreWardsCard ask={askMore} />
+            {pick && !pickOverrideRefused ? wardRangTick(pick.unit.id) : null}
             {pick && (pickGenderForm || overrideOpen) ? (
               <ul className={ph.pickForm}>
                 <MatchRow
