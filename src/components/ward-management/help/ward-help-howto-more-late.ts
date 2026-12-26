@@ -215,12 +215,16 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     title: "Flag a patient as urgent, or remove the flag",
     keywords: "urgent flag ahead of tier 1 lead the queue priority remove flag",
     answer:
-      "Open the movement, choose why it is urgent and press Flag this patient as urgent. It then leads the queue ahead of every tier. Remove the urgent flag puts it back in order by tier, then wait.",
+      "Open the movement, press More in its panel and choose why it is urgent. It then leads the queue ahead of every tier. Remove the urgent flag puts it back in order by tier, then wait.",
     desks: ["coordinator", "ed"],
     acts: ["FLAG_MOVEMENT_URGENT", "CLEAR_MOVEMENT_URGENT_FLAG"],
     go: "movements",
     showMe: [
-      { target: MOVEMENT_ROW, title: "Open the movement", body: "The flag is in its drawer and on its page." },
+      {
+        target: MOVEMENT_ROW,
+        title: "Open the movement",
+        body: "The flag is under More in its panel, and on its page.",
+      },
       {
         target: MOVEMENT_DRAWER_OPEN,
         title: "The movement's panel",
@@ -228,24 +232,20 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
       },
       {
         target: [
-          { sel: '[data-testid="ward-movement-drawer-urgent-toggle"]' },
+          { sel: '[data-testid="ward-movement-drawer-more"]' },
           { sel: '[data-testid="ward-console-urgent-flag-toggle"]' },
         ],
         title: "Urgent flag",
-        body: "Needs a reason. The same control removes it.",
+        body: "In the panel, press More. Needs a reason. The same menu removes it.",
       },
       {
-        target: [
-          { sel: '[data-testid="ward-console-urgent-flag-reason"]' },
-          { sel: '[role="menuitem"]' },
-          { sel: '[data-testid="ward-movement-drawer-urgent-toggle"]' },
-        ],
+        target: [{ sel: '[data-testid="ward-console-urgent-flag-reason"]' }, { sel: '[role="menuitem"]' }],
         title: "Why it is urgent",
-        body: "Choose the reason. Flag this patient as urgent stays greyed until you do.",
+        body: "In More, choosing the reason flags the patient. On the page, choose it, then press Flag this patient as urgent.",
       },
       {
         target: [
-          { sel: '[data-testid="ward-movement-drawer-urgent-toggle"]' },
+          { sel: '[data-testid="ward-movement-drawer-more"]' },
           { sel: '[data-testid="ward-console-urgent-flag-toggle"]' },
         ],
         title: "Flag this patient as urgent",

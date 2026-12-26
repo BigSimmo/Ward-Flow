@@ -235,3 +235,17 @@ html .toolsTitle {
     gap: 0;
   }
 }
+
+/* REG-197: the bar at the bottom already has Menu, so the header leaves its own out. It stays while the
+   keyboard or a sheet under the live header hides the bottom bar, and on a desk whose bar has no Menu. */
+@media (max-width: 46.4375rem) {
+  :global(html:not([data-wf-keyboard]) body):has(:global([data-testid="ward-phone-dock-menu"]))
+    .topMenu.topMenu:not([data-sheet-inert-skip]) {
+    display: none;
+  }
+
+  :global(html:not([data-wf-keyboard]) body):has(:global([data-testid="ward-phone-dock-menu"]))
+    .barEven:not(:has([data-back-replaced], .topMenu[data-sheet-inert-skip])) {
+    padding-inline-start: var(--wf-s-3);
+  }
+}

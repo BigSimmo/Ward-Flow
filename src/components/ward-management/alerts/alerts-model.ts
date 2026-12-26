@@ -16,12 +16,16 @@ import { resolveSubjectPatient } from "@/components/ward-management/ward-patient
 import {
   dischargeHref,
   movementHref,
+  officerHref,
   unitHref,
   patientHref as personHref,
 } from "@/components/ward-management/shell/ward-facade";
 import { plannedInitialsLabel } from "@/components/ward-management/ward-flow-demo-storage-constants";
 import { originName } from "@/components/ward-management/ward-movement-origin";
 import { askWardsHref } from "@/components/ward-management/movements/movement-next-step";
+import type { WardAccess } from "@/components/ward-management/ward-role-access";
+import { canDispatch } from "@/components/ward-management/ward-role-permissions";
+import type { Notice } from "@/components/ward-management/ward-model-notices";
 
 /**
  * Alerts, Command queue (9 Oct 2026, round 2 option A). What each inbox row is, where it sits in
@@ -390,6 +394,39 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
       }
       return { kind: "link", label: "Patient page", href: patientHref };
   }
+}
+
+/**
+ * REG-308: the row's one action as this desk may use it. A transport officer's one page is its jobs.
+ * Releasing or pulling a bed stays with the coordinator and the ward holding it (`EVENT_ROLE`); any
+ * other desk gets the Patient page, never a button it may not use.
+ */
+export function deskActionFor(
+  item: InboxItem,
+  subject: AlertSubject,
+  access: WardAccess,
+  movement: Movement | undefined,
+): AlertAction {
+  if (access.role === "officer") return { kind: "link", label: "Open my jobs", href: officerHref() };
+  const action = alertActionFor(item, subject);
+  const event =
+    action.kind === "release" ? "RELEASE_PULL" : action.label === "Pull the bed" ? "PULL_PATIENT" : undefined;
+  if (!event) return action;
+  const ownBed =
+    access.role !== "ward" ||
+    (access.scope.kind === "ward" && access.scope.unitIds.includes(movement?.acceptedUnitId ?? ""));
+  if (access.role !== "admin" && canDispatch(access.role, event) && ownBed) return action;
+  return { kind: "link", label: "Patient page", href: subject.patientHref ?? "/bedchart/movements" };
+}
+
+/** F46: one line for a notice sent to several desks: the same words about the same move at the same minute. */
+export function groupNotices(notices: readonly Notice[]): Notice[][] {
+  const groups = new Map<string, Notice[]>();
+  for (const notice of notices) {
+    const key = JSON.stringify([notice.raisedAt, notice.about.movementId, notice.sentence]);
+    groups.set(key, [...(groups.get(key) ?? []), notice]);
+  }
+  return [...groups.values()];
 }
 
 /**

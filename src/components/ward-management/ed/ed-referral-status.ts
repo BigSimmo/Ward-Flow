@@ -159,8 +159,8 @@ export function edReferralStatus(
     line: `Accepted, ${accepted}${heldTail}`,
     tone: hold?.state === "lapsed" ? "danger" : diverted ? "warn" : done >= 3 ? "good" : "quiet",
     hold,
-    // The ward's full name, never a first word ("Mental accepted"); a lapsed hold says so here too.
-    phone: `${ward ? `${ward} accepted` : "Accepted"}, ${accepted}${hold?.state === "lapsed" ? `, ${hold.short.toLowerCase()}` : ""}`,
+    // The ward's full name, never a first word ("Mental accepted"); and the time left on a pulled bed.
+    phone: `${ward ? `${ward} accepted` : "Accepted"}, ${accepted}${hold ? `, ${hold.short.toLowerCase()}` : ""}`,
     steps,
   };
 }

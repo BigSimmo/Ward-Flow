@@ -224,7 +224,7 @@ const PHONE_MENU_ROWS: Readonly<Record<string, string>> = {
   "ward-bar-activity-trigger": "ward-phone-menu-activity-row",
   "ward-bar-tools-trigger": "ward-phone-menu-tools",
 };
-const PHONE_MENU: readonly [string, string, string] = ["ward-bar-phone-menu", "ward-phone-menu", "the phone Menu"];
+const PHONE_MENU: readonly [string, string, string] = ["ward-phone-dock-menu", "ward-phone-menu", "the phone Menu"];
 
 test.describe("@mockup phone navigation preparation", () => {
   test.use({
@@ -255,7 +255,7 @@ test.describe("@mockup phone navigation preparation", () => {
       });
       await page.goto("/bedchart", { waitUntil: "domcontentloaded" });
       await expect(page.locator("html")).toHaveAttribute("data-wf-bar-ready", "");
-      await page.getByTestId("ward-bar-phone-menu").tap();
+      await page.getByTestId("ward-phone-dock-menu").tap();
       await expect(page.getByTestId("ward-phone-menu")).toBeVisible();
       await expect
         .poll(() => pageCodeRequested, {
@@ -432,7 +432,7 @@ test.describe("@mockup Ward shell bar", () => {
           width === 375
             ? EXACTLY_ONE.map(([testId, label]) =>
                 testId === "ward-rail"
-                  ? (["ward-bar-phone-menu", "the phone Menu"] as const)
+                  ? (["ward-phone-dock-menu", "the phone Menu"] as const)
                   : ([testId, label] as const),
               )
             : EXACTLY_ONE;

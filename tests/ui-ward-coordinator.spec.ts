@@ -281,7 +281,7 @@ test.describe("@mockup BedChart coordinator screen", () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(2);
-    await expect(page.getByRole("button", { name: "More for this list" })).toBeVisible();
+    await expect(page.getByTestId("ward-home-review")).toBeVisible();
   });
 
   test("orders by longest wait only and shows no score", async ({ page }) => {
@@ -1134,7 +1134,7 @@ test.describe("@mockup BedChart coordinator screen", () => {
 
     // The refusal is visible, with its own real content — not merely the word "refus" surviving
     // from an empty-state placeholder. Home notes 4, issue 4 (Josh, 9 Nov 2026): the Registers'
-    // Refused tab became "Stopped by the app" on Today's review, opened from Home's More menu once
+    // Refused tab became "Stopped by the app" on Today's review, opened from Home's link once
     // the placement drawer over the page is closed (H7).
     await closePlacement(page);
     await openTodaysReview(page);

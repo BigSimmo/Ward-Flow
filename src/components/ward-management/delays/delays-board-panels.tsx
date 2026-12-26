@@ -9,7 +9,8 @@
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Ban, CircleCheck, Flag, MoonStar, ChevronRight, Stethoscope, TriangleAlert } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Ban, CircleCheck, Flag, Hospital, MoonStar, ChevronRight, Stethoscope, TriangleAlert } from "lucide-react";
 import { DrawerFootRow, PanelDrawer, ShowMoreRow, buttonClass, type DrawerPagerProps } from "@/components/wf";
 import { formatInstantWithDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
@@ -94,6 +95,7 @@ export function PersonPanel({
   // DA-09: a link this desk cannot open is not offered (the ED desk has no coordinator screen, the
   // ward desk no ED board), so none leads to "Not part of your role".
   const canOpen = useCanOpenHref();
+  const router = useRouter();
   const { movement, cause } = row;
   const typedEnd = movement.legalForm === undefined ? undefined : currentLegalDueAt(movement);
   const thresholds = useDueSoonThresholds();
@@ -156,6 +158,9 @@ export function PersonPanel({
       <span className="sr-only"> to State bed desk</span>
     </button>
   );
+  // DA-021: with a More menu in the foot the ED board sits inside it; the ED desk, with none, keeps its button.
+  const hasMore = !wardDesk && canOpen("/bedchart");
+  const edBoard = movement.originEdId && canOpen(edHref(movement.originEdId)) ? edHref(movement.originEdId) : undefined;
   const canEscalate = !wardDesk && !escalationGate.never;
 
   // Drawer review (6 Nov 2026): one filled primary in the drawer foot. Escalate leads; once escalated
@@ -237,14 +242,21 @@ export function PersonPanel({
             <MovementRecordLink movement={movement} onOpen={onClose} />
             {/* Role views: the coordinator screen is the coordinator's tool. Audit four item 110: its
                 actions sit under More (Find a bed, Open on Home); the Wards tab is already in view. */}
-            {wardDesk || !canOpen("/bedchart") ? null : (
-              <CoordinatorFootMenu movement={movement} onOpenHome={() => setFocusMovementId(movement.id)} />
-            )}
-            {movement.originEdId && canOpen(edHref(movement.originEdId)) ? (
+            {hasMore ? (
+              <CoordinatorFootMenu
+                movement={movement}
+                onOpenHome={() => setFocusMovementId(movement.id)}
+                extra={
+                  edBoard
+                    ? [{ id: "ed-board", icon: Hospital, label: "ED board", onSelect: () => router.push(edBoard) }]
+                    : []
+                }
+              />
+            ) : edBoard ? (
               <EdBoardFootPeek movement={movement} now={now} />
             ) : null}
             {/* No "Record" link here: archived D-14 keeps the patient link default-deny, and this panel is not on
-                its allowlist. "Movement" opens the movement, whose drawer names the person (O-16.3). */}
+                its allowlist. "Patient page" opens the movement, whose drawer names the person (O-16.3). */}
           </DrawerFootRow>
         </>
       }

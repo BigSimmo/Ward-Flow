@@ -85,7 +85,7 @@ const HERO_SEL = "#main-content section[aria-labelledby]";
 const HERO: TourTarget = { sel: HERO_SEL };
 const DOCK: TourTarget = { sel: '[data-testid="ward-phone-dock"]' };
 const PLUS: TourTarget = { sel: '[data-testid="ward-phone-create"]' };
-const PHONE_MENU: TourTarget = { sel: '[data-testid="ward-bar-phone-menu"]' };
+const PHONE_MENU: TourTarget = { sel: '[data-testid="ward-bar-phone-menu"], [data-testid="ward-phone-dock-menu"]' };
 const ED_PRESSURE: TourTarget = { sel: '[data-testid="ward-home-ed-pressure"]' };
 // Josh's notes 4 (9 Nov 2026): Placement opens only once someone is chosen, so its step points at
 // the Needs you list it opens from.
@@ -385,8 +385,8 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           ed
             ? `${count(ed.waiting, "person is", "people are")} waiting in your ED.${
                 ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours}h access target.` : ""
-              } The card also counts everyone on the board, who has no bed yet and who is under a form.`
-            : "Who is waiting, who has no bed yet, who is under a form and the longest wait against the access target.",
+              } The card also counts everyone on the board, who has no bed yet and who is on a form.`
+            : "Who is waiting, who has no bed yet, who is on a form and the longest wait against the access target.",
         ),
         step(
           "Your daily work",
@@ -871,8 +871,8 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           ed
             ? `${count(ed.waiting, "person is", "people are")} waiting in your ED.${
                 ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours}h target.` : ""
-              } The card also counts who has no bed yet and who is under a form.`
-            : "Who is waiting, who has no bed yet, who is under a form and the longest wait against the target.",
+              } The card also counts who has no bed yet and who is on a form.`
+            : "Who is waiting, who has no bed yet, who is on a form and the longest wait against the target.",
         ),
         step(
           "Your daily work",

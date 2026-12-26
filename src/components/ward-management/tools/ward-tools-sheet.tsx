@@ -47,13 +47,7 @@ import {
 } from "lucide-react";
 import { useUnconfirmedWards, WardUpdatesRequest } from "./ward-tools-quick-actions";
 
-import {
-  useDueSoonThresholds,
-  useWardFlowClock,
-  useWardFlowSelect,
-} from "@/components/ward-management/ward-flow-provider";
-import { legalFormPopulation } from "@/components/ward-management/legal-forms/legal-forms-derivations";
-import { clockStanding, isActNow } from "@/components/ward-management/legal-forms/legal-forms-view";
+import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { contactForTeam } from "@/components/ward-management/community/community-team-contact-mapping";
 import { DOWNTIME_PACK_HREF, PATIENT_CHRONOLOGY_HREF } from "@/components/ward-management/reports/report-routes";
 import { handoverHref } from "@/components/ward-management/shell/ward-facade";
@@ -76,7 +70,7 @@ import { useExecutiveStatisticsControl } from "@/components/ward-management/stat
 // D-91: the one suburb lookup card, shared with Community and the ward's Discharges tab.
 import { SuburbLookupCard } from "@/components/ward-management/community/community-suburb-lookup-card";
 import { openWardHelp } from "@/components/ward-management/help/ward-help-events";
-import { buttonClass, Count, SearchField, SrOnly, StateLine } from "@/components/wf";
+import { buttonClass, Count, SearchField, StateLine } from "@/components/wf";
 
 import { ToolFeed, ReceiveNextFeedMessage, useFeedWaitingCount } from "./ward-tool-feed";
 import { ToolFigures } from "./ward-tool-figures";
@@ -291,8 +285,7 @@ type Suggestion = {
   detail: string;
   n: number;
   tone: "danger" | "warning" | "info";
-  tool?: ToolsSheetToolId;
-  href?: string;
+  tool: ToolsSheetToolId;
 };
 
 function rowName(entry: Entry, end: string): string {
@@ -386,19 +379,9 @@ type SheetCounts = {
   reminders?: number;
   leave?: number;
   unconfirmed?: number;
-  /** Open legal forms whose typed end time has passed or is close (the Legal forms "act now"). */
-  formsActNow?: number;
   /** Item 52 (D-491): "Last printed 18 Dec, 6:10 pm" or "Never printed", for the Downtime pack row. */
   packPrinted?: string;
 };
-
-/** Open forms at "act now" on the Legal forms page: the same rule, read from the typed time only. */
-function useFormsActNow(): number {
-  const { movements } = useWardFlowSelect("movements");
-  const now = useWardFlowClock();
-  const thresholds = useDueSoonThresholds();
-  return legalFormPopulation(movements).filter((movement) => isActNow(clockStanding(movement, now, thresholds))).length;
-}
 
 /** Item 52 (D-491): when this desk last printed its wards' downtime pack, as the pack page reads it. */
 function usePackPrintedWords(): string {
@@ -425,13 +408,12 @@ function OperationalToolsSheet(props: WardToolsSheetProps) {
   const reminders = useReminderCount();
   const leave = useLeaveDueCount();
   const unconfirmed = useUnconfirmedWards().waiting.length;
-  const formsActNow = useFormsActNow();
   const packPrinted = usePackPrintedWords();
   return (
     <ToolsSheetView
       {...props}
       executive={false}
-      counts={{ bedsReady: counts.capacity?.value, feed, reminders, leave, unconfirmed, formsActNow, packPrinted }}
+      counts={{ bedsReady: counts.capacity?.value, feed, reminders, leave, unconfirmed, packPrinted }}
     />
   );
 }
@@ -901,14 +883,6 @@ function ToolsSheetView({
     ? []
     : [
         {
-          key: "forms",
-          title: "Forms to act on",
-          detail: "Form end time has passed or is near",
-          n: counts.formsActNow ?? 0,
-          tone: "danger" as const,
-          href: `${root}/legal-forms`,
-        },
-        {
           key: "leave",
           title: "Due back from leave",
           detail: "Today, by ward",
@@ -1068,24 +1042,15 @@ function ToolsSheetView({
                       <span className={styles.suggestValue} data-tone={item.tone}>
                         {item.n}
                       </span>
-                      {item.href ? <SrOnly>, opens its page</SrOnly> : null}
-                      {item.href ? (
-                        <ArrowUpRight className={styles.rowEnd} aria-hidden="true" strokeWidth={1.75} />
-                      ) : (
-                        <ChevronRight className={styles.rowEnd} aria-hidden="true" strokeWidth={1.75} />
-                      )}
+                      <ChevronRight className={styles.rowEnd} aria-hidden="true" strokeWidth={1.75} />
                     </>
                   );
-                  return item.href ? (
-                    <Link key={item.key} href={item.href} className={styles.row} onClick={onNavigate}>
-                      {face}
-                    </Link>
-                  ) : (
+                  return (
                     <button
                       key={item.key}
                       type="button"
                       className={styles.row}
-                      onClick={() => openTool(item.tool!)}
+                      onClick={() => openTool(item.tool)}
                       data-testid={`ward-tools-suggest-${item.key}`}
                     >
                       {face}

@@ -57,7 +57,7 @@ import {
   type RowGroup,
 } from "./handover-model";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { handoverDeskOf, peopleToHandOver } from "./handover-desk";
+import { handoverDeskOf, movesToHandOver } from "./handover-desk";
 import styles from "./handover-phone.module.css";
 import pageTop from "../page-top-title.module.css";
 import { HandoverShiftMenu, HandoverSinceLine } from "./handover-glance";
@@ -390,13 +390,7 @@ export function HandoverPhone({
         className={cx(pageTop.hero, folderTabClasses.hero, styles.heroShiftEnd)}
         // A4-29 (audit round 2): the title counts every row listed under Act now, Urgent and Due, so it
         // agrees with the figures beneath it.
-        title={
-          <>
-            {ownWard
-              ? peopleToHandOver(actCount + urgentCount + dueCount)
-              : `${actCount + urgentCount + dueCount} to hand over`}
-          </>
-        }
+        title={movesToHandOver(actCount + urgentCount + dueCount, ownWard ? undefined : rows.length)}
         aside={
           // Locked A28: one menu for Which handover, the desktop's pill (it replaces the sheet and its chip).
           <HandoverShiftMenu

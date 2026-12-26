@@ -5,6 +5,9 @@
   gap: 4px;
   min-width: 0;
   margin-top: 2px;
+  /* The board table keeps its cells on one line; a risk warning is always read in full. */
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .when {

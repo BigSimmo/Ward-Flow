@@ -54,7 +54,7 @@ import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 import { useDeskRoleLabel, useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import type { WardChromeRole } from "@/components/ward-management/ward-chrome-role";
 import { decisionTargetReading } from "./ward-decision-targets";
-import { alertActionFor, alertGroupOf, resolveAlertSubject } from "./alerts/alerts-model";
+import { deskActionFor, alertGroupOf, resolveAlertSubject } from "./alerts/alerts-model";
 import { DUE_SORT_OPTIONS, sortDueFirst, type DueSortMode } from "./ward-due-sort";
 import { inboxItemIsActNow, inboxItemSnoozeCapsAtShiftEnd } from "./ward-inbox-reducer";
 import {
@@ -778,7 +778,7 @@ export function WardTasksDrawer({
   /**
    * Change 7 (D-77, 21 Oct 2026): on the bed coordinator's desktop the Alerts drawer is a short
    * preview. Each row offers the one action that clears it, the same one the Alerts screen's row
-   * offers (`alertActionFor`), beside Open. Acknowledge, Take, Snooze, calls and Escalate stay on
+   * offers (`deskActionFor`), beside Open. Acknowledge, Take, Snooze, calls and Escalate stay on
    * the Alerts screen. A bed release needs its reason, so Release bed opens that alert there.
    */
   function renderOneAction(item: InboxItem, movement: Movement | undefined) {
@@ -792,7 +792,7 @@ export function WardTasksDrawer({
       admission,
       item.personId,
     );
-    const action = alertActionFor(item, subject);
+    const action = deskActionFor(item, subject, access, movement);
     return (
       <Link
         href={

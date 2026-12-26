@@ -124,15 +124,11 @@ export async function openPlacementFromWaiting(page: Page, movementId: string): 
 }
 
 /**
- * Opens Today's review from Home's "More for this list" menu (Home notes 4: it replaced Registers).
- * Batch 3 (one Handover, r10): it is Governance's Review tab now, so the menu goes there.
+ * Opens Today's review from its link at the end of Home's list tabs (Home notes 4: it replaced Registers).
+ * Batch 3 (one Handover, r10): it is Governance's Review tab now, so the link goes there.
  */
 export async function openTodaysReview(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "More for this list" }).click();
-  await page
-    .getByRole("menu", { name: "More for this list" })
-    .getByRole("menuitem", { name: "Today's review" })
-    .click();
+  await page.getByTestId("ward-home-review").click();
   await page.waitForURL((url) => url.pathname === "/bedchart/governance" && url.searchParams.get("tab") === "review");
   await page.getByTestId("ward-mode-governance").waitFor();
 }

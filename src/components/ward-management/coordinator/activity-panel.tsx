@@ -56,6 +56,7 @@ import { useWardNavCounts } from "@/components/ward-management/use-ward-nav-coun
 import { CHANGE_GROUPS, type ChangeLine, changesHandoverText, useExplicitReview } from "./activity-changes";
 import { shiftLookLabel } from "@/components/ward-management/shift-first-look";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
+import scan from "./activity-panel.module.css";
 import styles from "./home-activity.module.css";
 
 export type ActivityTab = ActivityPanelTab;
@@ -484,7 +485,7 @@ function ChangeGroupSection({
   const listId = `home-change-list-${id}`;
   const shown = open ? lines : lines.slice(0, foldLimit(lines.length, CHANGE_GROUP_FIRST));
   return (
-    <section className={styles.changeGroup} aria-labelledby={`home-change-${id}`}>
+    <section className={`${styles.changeGroup} ${scan.group}`} aria-labelledby={`home-change-${id}`}>
       <h3 id={`home-change-${id}`}>
         {label} <span className={styles.groupCount}>{lines.length}</span>
       </h3>
@@ -497,6 +498,21 @@ function ChangeGroupSection({
         <ShowMoreRow expanded={open} controls={listId} total={lines.length} onClick={() => setOpen((was) => !was)} />
       ) : null}
     </section>
+  );
+}
+
+/** The words that repeat down a section, greyed so what differs (the hospital, the ward) stands out. */
+const REPEATED =
+  /^(new referral from|journey opened at|expected discharge date moved ·|escalated to|transferred to another psychiatric ward, from) /u;
+
+function changeText(text: string) {
+  const lead = REPEATED.exec(text)?.[0];
+  if (!lead) return text;
+  return (
+    <>
+      <span className={scan.lead}>{lead}</span>
+      <span className={scan.rest}>{text.slice(lead.length)}</span>
+    </>
   );
 }
 
@@ -516,7 +532,7 @@ function ChangeRow({ line, now, links }: { line: ChangeLine; now: Instant; links
       </span>
       {line.at !== undefined ? <time className={styles.rowTime}>{formatInstantWithDay(line.at, now)}</time> : null}
       <span className={styles.rowWhat}>
-        {line.text}
+        {changeText(line.text)}
         {line.alsoInAlerts ? (
           <span className={styles.alertTag} title="Marking it seen here does not acknowledge the alert">
             Also in Alerts
@@ -555,7 +571,7 @@ function ReviewFoot({ review, now }: { review: Review; now: Instant }) {
         <>
           {/* Psychology audit P27 (group C, 30 Nov 2026 mock-up): the button names the serious items it
               clears, at the moment of dismissal. The one press is kept. */}
-          <Button variant="pri" onClick={review.markReviewed}>
+          <Button variant="sec" onClick={review.markReviewed}>
             {escalations > 0
               ? `Mark these ${count} seen, including ${plural(escalations, "escalation", "escalations")}`
               : `Mark these ${count} seen`}

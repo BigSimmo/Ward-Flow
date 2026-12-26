@@ -5,7 +5,7 @@
  * whose-move tag. The round 4 header bar (next past 8h) is now a hero chip on the page top
  * (page tops, 9 Nov 2026; delays-board.tsx).
  */
-import { SILENT_MINUTES, ownerName, type BoardRow } from "./delays-board-model";
+import { H8, SILENT_MINUTES, ownerName, type BoardRow } from "./delays-board-model";
 import { URGENCY_LEVELS } from "@/components/ward-management/ward-model-vocabulary";
 import { TIER_QUALIFIER } from "@/components/ward-management/ward-priority";
 import board from "./delays-board.module.css";
@@ -49,5 +49,25 @@ export function WaitingKeys() {
         </span>
       </span>
     </span>
+  );
+}
+
+/** FE-45: what the wait bar's fill, stripes and mark mean, in one line above the list. */
+export function WaitingBarKey() {
+  return (
+    <p className={styles.barKey} data-testid="delays-bar-key">
+      <span>
+        <i className={board.lgAct} aria-hidden="true" />
+        Updates recorded
+      </span>
+      <span>
+        <i className={board.lgQuietLong} aria-hidden="true" />
+        {`Nothing recorded for ${SILENT_MINUTES / 60} h or more`}
+      </span>
+      <span>
+        <b aria-hidden="true" />
+        {`${H8} mark`}
+      </span>
+    </p>
   );
 }

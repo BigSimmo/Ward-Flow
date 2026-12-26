@@ -87,12 +87,17 @@
   }
 }
 
-/* 152 (friction, 18 Dec 2026): on a phone no tap target is under 40px. These links keep their drawn size and
-   spacing: 12px of padding above and below, taken back by the same negative margin. */
+/* On a phone each ward is its own 40px row under a rule, so a thumb cannot open the ward next to it. */
 @media (max-width: 46.4375rem) {
+  .wards {
+    gap: 0;
+  }
+
+  .wards > li + li {
+    border-top: 1px solid var(--wf-line);
+  }
+
   .wardRow {
-    min-height: 0;
-    margin-block: -12px;
-    padding-block: 12px;
+    min-block-size: 40px;
   }
 }

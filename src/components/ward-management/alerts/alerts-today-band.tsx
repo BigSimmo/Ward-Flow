@@ -5,7 +5,7 @@
 // the at-a-glance line under it became the shared Today band (`HeroBand`, alerts-hero.tsx). The
 // window starts an hour before the first alert's hour (at most three whole hours before now's hour)
 // and ends so now sits near 80% across, so the marks spread. The future is hatched, a now line and
-// one mark per alert; marks stack in rows so none overlap.
+// one mark per alert; marks stack in 15-minute columns so none overlap (C-7).
 
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Radio } from "lucide-react";
@@ -20,12 +20,12 @@ import styles from "./alerts-today-band.module.css";
 const SPAN = 6 * 60;
 /** Now sits about this far across the window. */
 const NOW_AT = 0.8;
-/** 24px marks with a 2px gap, so each mark meets the 24px target size and spacing (WCAG 2.5.8). */
-const ROW_HEIGHT = 26;
-/** The track's resting height: two rows above a 5px foot (Josh, 4 Nov 2026: shorter). Matches `.track` in the CSS. */
-const TRACK_HEIGHT = 58;
+/** The step between stacked marks; a sideways phone sets 40px, so each keeps a
+ * full tap area. 26px is a 24px mark with a 2px gap (WCAG 2.5.8 target size and spacing). */
+const ROW = "var(--alerts-row, 26px)";
+/** The rows the resting track holds, above a 5px foot (Josh, 4 Nov 2026: shorter). `.track` in the CSS sets that height. */
 const ROWS = 2;
-/** Marks closer than this many minutes go on the next row. */
+/** The least minutes between two marks on one row. */
 const MIN_GAP = 10;
 /** A mark's 24px plus the 2px gap: the least distance between two marks on one row (WCAG 2.5.8). */
 const MARK_PITCH = 26;
@@ -55,8 +55,9 @@ function todayWindow(now: Instant, markTimes: readonly Instant[]): { from: numbe
   const span = Math.max(60, Math.ceil((now - from) / NOW_AT / 30) * 30);
   return { from, to: from + Math.min(SPAN, span) };
 }
-/** Hour labels this close to now are hidden so the now label stays readable. */
+/** Hour labels this close to now, in minutes and in pixels, are hidden so the now label stays readable. */
 const NEAR_NOW = 25;
+const NEAR_NOW_PX = 92;
 
 const TONE: Record<TodayPoint["shape"], WfTone> = {
   act: "danger",
@@ -67,22 +68,24 @@ const TONE: Record<TodayPoint["shape"], WfTone> = {
 
 type BandMark = { id: string; at: Instant; tone: WfTone; title: string; pick: boolean; broadcast?: boolean };
 
-/**
- * Rows for each mark, by where it is drawn, so marks close together stack instead of overlapping.
- * A mark before or after the six hours is drawn at that edge, so it is stacked there too.
- */
-function stackRows(marks: BandMark[], from: number, to: number, minGap: number): (BandMark & { row: number })[] {
-  const drawnAt = (mark: BandMark) => Math.min(to, Math.max(from, mark.at));
-  const lastIn = Array.from({ length: ROWS }, () => -Infinity);
-  return [...marks]
-    .sort((a, b) => drawnAt(a) - drawnAt(b))
-    .map((mark) => {
-      let row = lastIn.findIndex((at) => drawnAt(mark) - at >= minGap);
-      // Every row is taken near this minute: open another row rather than draw over a mark.
-      if (row < 0) row = lastIn.push(-Infinity) - 1;
-      lastIn[row] = drawnAt(mark);
-      return { ...mark, row };
-    });
+/** One column for each 15 minutes (C-7); a wider step only when a mark would not fit in it. */
+const COLUMN = 15;
+
+/** Marks stacked by column, oldest at the foot; each is drawn at the middle of its column. */
+function stackColumns(marks: BandMark[], step: number): (BandMark & { row: number; drawnAt: Instant; top: boolean })[] {
+  const columns = new Map<number, BandMark[]>();
+  for (const mark of [...marks].sort((a, b) => a.at - b.at)) {
+    const column = Math.floor(mark.at / step) * step;
+    columns.set(column, [...(columns.get(column) ?? []), mark]);
+  }
+  return [...columns].flatMap(([column, inColumn]) =>
+    inColumn.map((mark, row) => ({
+      ...mark,
+      row,
+      drawnAt: (column + step / 2) as Instant,
+      top: row === inColumn.length - 1,
+    })),
+  );
 }
 
 export function TodayBand({
@@ -151,14 +154,12 @@ export function TodayBand({
   // V1-25: a mark from before the window sits in its own labelled "Earlier" lane at the left, so a
   // clamped mark never reads as plotted at the window's first hour. Alerts with no time are counted there.
   const earlier = allMarks.filter((mark) => mark.at < from);
-  const marks = stackRows(
+  const marks = stackColumns(
     allMarks.filter((mark) => mark.at >= from),
-    from,
-    to,
-    markGapMinutes(trackWidth, span),
+    COLUMN * Math.ceil(markGapMinutes(trackWidth, span) / COLUMN),
   );
   const lane = earlier.length > 0 || noTimeCount > 0;
-  const drawMark = (mark: BandMark, style?: CSSProperties) => {
+  const drawMark = (mark: BandMark, style?: CSSProperties, top?: boolean) => {
     const inner = mark.broadcast ? <Radio size={14} aria-hidden="true" /> : <StatusGlyph tone={mark.tone} size={12} />;
     return mark.pick ? (
       <button
@@ -166,6 +167,7 @@ export function TodayBand({
         type="button"
         className={styles.mark}
         data-tone={mark.tone}
+        data-top={top || undefined}
         style={style}
         aria-label={mark.title}
         title={mark.title}
@@ -190,6 +192,7 @@ export function TodayBand({
     );
   };
   const extraRows = Math.max(0, ...marks.map((mark) => mark.row + 1)) - ROWS;
+  const nearNow = Math.max(NEAR_NOW, trackWidth > 0 ? (NEAR_NOW_PX / trackWidth) * span : 0);
   const anyBroadcast = broadcasts.length > 0;
   return (
     <section className={styles.band} aria-label="Today">
@@ -216,9 +219,8 @@ export function TodayBand({
       <div className={styles.lanes} data-lane={lane || undefined}>
         {lane ? (
           <div className={styles.earlier} role="group" aria-label="Earlier today, and alerts with no time">
-            <span className={styles.earlierLabel}>Earlier</span>
-            <span className={styles.earlierMarks}>{earlier.map((mark) => drawMark(mark))}</span>
             {noTimeCount > 0 ? <span className={styles.earlierLabel}>{`${noTimeCount} no time`}</span> : null}
+            <span className={styles.earlierMarks}>{earlier.map((mark) => drawMark(mark))}</span>
           </div>
         ) : null}
         <div
@@ -226,19 +228,22 @@ export function TodayBand({
           className={styles.track}
           role="group"
           aria-label="Alerts raised and acted on today"
-          style={extraRows > 0 ? { height: `${TRACK_HEIGHT + extraRows * ROW_HEIGHT}px` } : undefined}
+          style={extraRows > 0 ? { height: `calc(6px + ${extraRows + ROWS} * ${ROW})` } : undefined}
         >
           <span className={styles.future} style={{ left: pct(now) }} />
           {hours.slice(1, -1).map((hour) => (
             <span key={hour} className={styles.hour} style={{ left: pct(hour) }} />
           ))}
           <span className={styles.nowLine} style={{ left: pct(now) }} />
-          {marks.map((mark) => drawMark(mark, { left: pct(mark.at), bottom: `${5 + mark.row * ROW_HEIGHT}px` }))}
+          {marks.map((mark) =>
+            drawMark(mark, { left: pct(mark.drawnAt), bottom: `calc(5px + ${mark.row} * ${ROW})` }, mark.top),
+          )}
         </div>
       </div>
       <div className={styles.axis} data-lane={lane || undefined} aria-hidden="true">
+        {earlier.length > 0 ? <span className={styles.axisEarlier}>Earlier</span> : null}
         {hours
-          .filter((hour) => Math.abs(hour - now) > NEAR_NOW)
+          .filter((hour) => Math.abs(hour - now) > nearNow)
           .map((hour) => (
             <span
               key={hour}
@@ -249,7 +254,7 @@ export function TodayBand({
             </span>
           ))}
         <span className={styles.axisNow} style={{ left: pct(now) }}>
-          {formatInstantWithDay(now, now)}
+          Now {formatInstantWithDay(now, now)}
         </span>
       </div>
     </section>
