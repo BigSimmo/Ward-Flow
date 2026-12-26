@@ -1,11 +1,12 @@
 "use client";
 
 import { useContext, type RefObject } from "react";
-import { ChevronsUpDown, LogOut, Repeat, Settings } from "lucide-react";
+import { ChevronsUpDown, LogOut, Repeat, RotateCcw, Settings } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Menu, type MenuItem } from "@/components/wf";
 import { useCanLeaveDemo, useLeaveDemo } from "@/components/ward-management/shell/leave-demo";
+import { useResetDemo } from "@/components/ward-management/demo-reset/ward-reset-demo";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { personaRoleLine } from "@/components/ward-management/shell/ward-desk-personas";
 import { settingsHref } from "@/components/ward-management/shell/ward-facade";
@@ -51,6 +52,8 @@ export function RailAccountMenu({
   const router = useRouter();
   const canLeaveDemo = useCanLeaveDemo();
   const leave = useLeaveDemo();
+  // The sheet that holds the menu stays until the reset is confirmed: closing it would drop the question.
+  const resetDemo = useResetDemo(onLeave);
   const act = (run: () => void) => () => {
     onLeave?.();
     run();
@@ -92,67 +95,69 @@ export function RailAccountMenu({
       onSelect: () => chooseAppearance(choice.id),
     })),
   );
+  if (session || canLeaveDemo || resetDemo.offered) items.push({ kind: "separator", id: "sep" });
+  if (resetDemo.offered) {
+    // D-693: beside Leave the demo, in demo workspaces only. It asks first.
+    items.push({ id: "reset-demo", label: "Reset demo", icon: RotateCcw, onSelect: resetDemo.ask });
+  }
   if (session) {
-    items.push(
-      { kind: "separator", id: "sep" },
-      { id: "sign-out", label: "Sign out", icon: LogOut, onSelect: act(() => session.signOut()) },
-    );
+    items.push({ id: "sign-out", label: "Sign out", icon: LogOut, onSelect: act(() => session.signOut()) });
   } else if (canLeaveDemo) {
     // Live audit item 22: the public demo's way out (`shell/leave-demo.ts`).
-    items.push(
-      { kind: "separator", id: "sep" },
-      {
-        id: "leave-demo",
-        // Audit two (#43): the label says what leaving does, in 12 ink-3 under the label.
-        label: (
-          <span className={parts.accountHead}>
-            <span>Leave the demo</span>
-            <span className={parts.accountRole}>Clears this demo and ends the demo code</span>
-          </span>
-        ),
-        icon: LogOut,
-        onSelect: act(leave),
-      },
-    );
+    items.push({
+      id: "leave-demo",
+      // Audit two (#43): the label says what leaving does, in 12 ink-3 under the label.
+      label: (
+        <span className={parts.accountHead}>
+          <span>Leave the demo</span>
+          <span className={parts.accountRole}>Clears this demo and ends the demo code</span>
+        </span>
+      ),
+      icon: LogOut,
+      onSelect: act(leave),
+    });
   }
   const sheet = variant === "sheet";
   return (
-    <Menu
-      label="Account"
-      items={items}
-      className={parts.accountAnchor}
-      trigger={({ ref, ...props }) => (
-        <button
-          type="button"
-          {...props}
-          ref={(node) => {
-            ref.current = node;
-            if (triggerRef) triggerRef.current = node;
-          }}
-          data-testid={sheet ? "ward-rail-sheet-persona-trigger" : "ward-rail-persona-trigger"}
-          className={
-            sheet
-              ? `${rail.moreFootPerson} ${rail.moreFootPersonBtn}`
-              : `${rail.userProfileCard} ${rail.userProfileCardBtn}`
-          }
-          aria-label={`${persona.name}${cardRole ? `, ${cardRole}` : ""}.${viewing ? ` ${viewing}.` : ""} Account menu`}
-          title={cardRole ? `${persona.name} · ${cardRole}` : persona.name}
-        >
-          {/* CB-3 (axe 4.14 label-content-name-mismatch): the initials are drawn from the attribute,
+    <>
+      <Menu
+        label="Account"
+        items={items}
+        className={parts.accountAnchor}
+        trigger={({ ref, ...props }) => (
+          <button
+            type="button"
+            {...props}
+            ref={(node) => {
+              ref.current = node;
+              if (triggerRef) triggerRef.current = node;
+            }}
+            data-testid={sheet ? "ward-rail-sheet-persona-trigger" : "ward-rail-persona-trigger"}
+            className={
+              sheet
+                ? `${rail.moreFootPerson} ${rail.moreFootPersonBtn}`
+                : `${rail.userProfileCard} ${rail.userProfileCardBtn}`
+            }
+            aria-label={`${persona.name}${cardRole ? `, ${cardRole}` : ""}.${viewing ? ` ${viewing}.` : ""} Account menu`}
+            title={cardRole ? `${persona.name} · ${cardRole}` : persona.name}
+          >
+            {/* CB-3 (axe 4.14 label-content-name-mismatch): the initials are drawn from the attribute,
               so the visible words the name must contain are the name and role alone. */}
-          <span className={rail.userAvatar} aria-hidden="true" data-initials={persona.initials} />
-          <span className={rail.userMeta}>
-            <span className={rail.userName}>{persona.name}</span>
-            {cardRole ? (
-              <>
-                {" "}
-                <span className={rail.userRole}>{cardRole}</span>
-              </>
-            ) : null}
-          </span>
-          <ChevronsUpDown aria-hidden="true" className={rail.userChevron} strokeWidth={1.75} />
-        </button>
-      )}
-    />
+            <span className={rail.userAvatar} aria-hidden="true" data-initials={persona.initials} />
+            <span className={rail.userMeta}>
+              <span className={rail.userName}>{persona.name}</span>
+              {cardRole ? (
+                <>
+                  {" "}
+                  <span className={rail.userRole}>{cardRole}</span>
+                </>
+              ) : null}
+            </span>
+            <ChevronsUpDown aria-hidden="true" className={rail.userChevron} strokeWidth={1.75} />
+          </button>
+        )}
+      />
+      {resetDemo.confirm}
+    </>
   );
 }

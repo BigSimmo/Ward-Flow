@@ -9,13 +9,17 @@
  *     network's own order: it is not a ranking and nothing in it is a "best match".
  *   - "Graylands bed 4", "4B bed 12": one bed on one ward, opened on the ward screen through the
  *     same `?bed=` address the Patients page's "Ward bed" button uses. A bed number the ward does not
- *     have is not offered. Who is in the bed is left to the ward screen, which owns that layout.
+ *     have is not offered.
+ *   - "bed 14" or "14" (D-682): that bed on every ward the desk may open, each named with its ward. A
+ *     bed whose patient this desk holds leads to the patient; any other bed leads to its ward.
  *
  * Pure functions over the records the caller already holds. No provider calls, no storage.
  */
 import type { Unit } from "@/components/ward-management/ward-model";
+import type { Admission } from "@/components/ward-management/ward-admissions";
+import { bedNumbersInUse } from "@/components/ward-management/ward-bed-numbers";
 import { siteByCode } from "@/components/ward-management/ward-sites";
-import { unitHref } from "../shell/ward-facade";
+import { patientHref, unitHref } from "../shell/ward-facade";
 import { wardShortNames } from "./ward-short-names";
 
 const READY_BED_QUERY =
@@ -33,12 +37,11 @@ export type BedQuery = { wardText: string; bedNumber: number };
 
 /**
  * "Graylands bed 4", "bed 4 Graylands", "who is in bed 12 on 4B". `undefined` when the query names
- * no bed, or names a bed but no ward: a bare "bed 4" exists on every ward, and listing them all
- * would bury the one that was meant.
+ * no bed. A bare "bed 14" or "14" names a bed on no particular ward, so `wardText` is empty (D-682).
  */
 export function parseBedQuery(query: string): BedQuery | undefined {
   const text = query.trim().toLowerCase();
-  const match = /\bbed\s*(?:no\.?|number|#)?\s*(\d{1,3})\b/.exec(text);
+  const match = /\bbed\s*(?:no\.?|number|#)?\s*(\d{1,3})\b/.exec(text) ?? /^(\d{1,3})$/.exec(text);
   if (!match) return undefined;
   const bedNumber = Number.parseInt(match[1]!, 10);
   if (!Number.isFinite(bedNumber) || bedNumber < 1) return undefined;
@@ -46,7 +49,6 @@ export function parseBedQuery(query: string): BedQuery | undefined {
   const words = rest
     .split(/[^a-z0-9]+/)
     .filter((word) => word.length > 0 && !BED_FILLER.has(word.replace(/['’]/g, "")));
-  if (words.length === 0) return undefined;
   return { wardText: words.join(" "), bedNumber };
 }
 
@@ -54,26 +56,46 @@ export type BedSearchResult = {
   unit: Unit;
   bedNumber: number;
   siteName: string;
+  /** A patient this desk holds is in the bed, and `href` opens them. Absent makes no claim: it never says "empty". */
+  occupied: boolean;
   href: string;
 };
 
+/** What a caller must hold for an occupied bed to lead to its patient. Without it, beds lead to wards. */
+export type BedSearchScope = {
+  /** The desk's own scoped records: a stay it is not sent is never named or hinted at. */
+  admissions: readonly Admission[];
+  patientIdFor: (admission: Admission) => string | undefined;
+  /** The desk's route permission (`useCanOpenHref`). A ward it may not open offers no beds at all. */
+  canOpenHref: (href: string) => boolean;
+};
+
 /** The beds a bed question names: every ward matching all its words that has that bed number. */
-export function searchBeds(query: string, units: readonly Unit[]): BedSearchResult[] {
+export function searchBeds(query: string, units: readonly Unit[], scope?: BedSearchScope): BedSearchResult[] {
   const parsed = parseBedQuery(query);
   if (!parsed) return [];
-  const tokens = parsed.wardText.split(" ");
+  const tokens = parsed.wardText === "" ? [] : parsed.wardText.split(" ");
   return units.flatMap((unit) => {
     if (parsed.bedNumber > unit.beds) return [];
     const siteName = siteByCode(unit.siteCode)?.name ?? unit.siteCode;
     const haystack =
       `${unit.name} ${unit.siteCode} ${unit.id} ${siteName} ${unit.cohort} ${wardShortNames(unit).join(" ")}`.toLowerCase();
     if (!tokens.every((token) => haystack.includes(token))) return [];
+    const wardBedHref = `${unitHref(unit.id)}?bed=${parsed.bedNumber}`;
+    if (scope && !scope.canOpenHref(wardBedHref)) return [];
+    const stayId = scope && bedNumbersInUse(unit, scope.admissions).get(parsed.bedNumber);
+    const stay = stayId && scope.admissions.find((admission) => admission.id === stayId);
+    // A bed only held for someone still on their way opens the ward, where the hold is shown.
+    const patientId = stay && stay.state === "occupied" ? scope.patientIdFor(stay) : undefined;
+    const patient = patientId === undefined ? undefined : patientHref(patientId);
+    const occupied = patient !== undefined && scope !== undefined && scope.canOpenHref(patient);
     return [
       {
         unit,
         bedNumber: parsed.bedNumber,
         siteName,
-        href: `${unitHref(unit.id)}?bed=${parsed.bedNumber}`,
+        occupied,
+        href: occupied ? patient : wardBedHref,
       },
     ];
   });

@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useMemo, useState } from "react";
 import { PhoneCall, X } from "lucide-react";
 
@@ -113,7 +114,7 @@ export function ToolCallLog() {
         .filter((referral) =>
           referral.destinations.some((arm) => arm.destination.kind === "psychiatric_ward" && isAwaitingAnswer(arm)),
         )
-        .sort((left, right) => left.raisedAt - right.raisedAt)
+        .sort((left, right) => left.raisedAt - right.raisedAt || byRecordOrder(left, right))
         .map((referral) => {
           const info = resolveSubjectPatient(referral, resolver);
           return { referral, name: nameFor(info.formalName, info.umrn) };

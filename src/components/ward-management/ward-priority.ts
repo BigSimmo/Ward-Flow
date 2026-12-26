@@ -1,4 +1,5 @@
 // src/components/ward-management/ward-priority.ts
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
 import {
   clockState,
@@ -232,7 +233,5 @@ export function queueWaitStartedAt(movement: Pick<Movement, "referredAt" | "open
  */
 export function queueOrder(movements: Movement[], now: Instant): Movement[] {
   void now; // Kept so existing callers compile; the order reads no clock.
-  return movements
-    .filter(isOpen)
-    .sort((a, b) => queueWaitStartedAt(a) - queueWaitStartedAt(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return movements.filter(isOpen).sort((a, b) => queueWaitStartedAt(a) - queueWaitStartedAt(b) || byRecordOrder(a, b));
 }

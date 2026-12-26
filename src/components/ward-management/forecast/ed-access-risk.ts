@@ -9,6 +9,7 @@
 // risk when the bed their place in the line reaches is due after they pass the target, or when the
 // line runs out. New referrals, new releases and clinical priority are not modelled, so the card
 // says what this is: the earliest release on record, not a bed for this person.
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import {
   bedKindBreakdown,
   bedKindGaps,
@@ -107,7 +108,7 @@ export function edAccessRisk(
   // release the card names may count it.
   const lineSupply = pending.filter((entry) => entry.release.blocker === null);
 
-  const waiting = movements.filter(isWaitingForBed).sort((a, b) => a.openedAt - b.openedAt || a.id.localeCompare(b.id));
+  const waiting = movements.filter(isWaitingForBed).sort((a, b) => a.openedAt - b.openedAt || byRecordOrder(a, b));
   const slotOf = new Map<string, Instant | null>();
   const aheadOf = new Map<string, number>();
   for (const gap of gaps) {

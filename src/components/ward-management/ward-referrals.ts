@@ -1,3 +1,4 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { formatElapsed, minutesUntil, type Instant } from "@/components/ward-management/ward-clock";
 import { lookupCatchment } from "@/components/ward-management/ward-catchment";
 import {
@@ -540,7 +541,7 @@ export function edExpectsFor(
       expects.push({ referral, addressing, destination });
     }
   }
-  return expects.sort((a, b) => a.referral.raisedAt - b.referral.raisedAt);
+  return expects.sort((a, b) => a.referral.raisedAt - b.referral.raisedAt || byRecordOrder(a.referral, b.referral));
 }
 
 /**
@@ -581,7 +582,7 @@ export function edArrivedFor(
       here.push({ referral, addressing, destination });
     }
   }
-  return here.sort((a, b) => a.referral.raisedAt - b.referral.raisedAt);
+  return here.sort((a, b) => a.referral.raisedAt - b.referral.raisedAt || byRecordOrder(a.referral, b.referral));
 }
 
 export function edReferralsFor(
@@ -602,7 +603,7 @@ export function edReferralsFor(
       addressed.push({ referral, addressing, destination });
     }
   }
-  return addressed.sort((a, b) => a.referral.raisedAt - b.referral.raisedAt);
+  return addressed.sort((a, b) => a.referral.raisedAt - b.referral.raisedAt || byRecordOrder(a.referral, b.referral));
 }
 
 /**
@@ -812,7 +813,7 @@ export function referralQueueOrder(referrals: Referral[]): Referral[] {
         // is still genuinely awaiting an answer.
         referralState(referral) === "queued" && referral.destinations.some(isAwaitingAnswer),
     )
-    .sort((a, b) => a.raisedAt - b.raisedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    .sort((a, b) => a.raisedAt - b.raisedAt || byRecordOrder(a, b));
 }
 
 /**
@@ -822,7 +823,7 @@ export function referralQueueOrder(referrals: Referral[]): Referral[] {
  */
 export function coordinatorReferralQueue(referrals: Referral[]): Referral[] {
   return [...referralQueueOrder(referrals), ...referrals.filter(referralAllWardsDeclined)].sort(
-    (a, b) => a.raisedAt - b.raisedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    (a, b) => a.raisedAt - b.raisedAt || byRecordOrder(a, b),
   );
 }
 

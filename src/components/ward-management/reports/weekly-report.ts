@@ -1,3 +1,4 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { bedIsOccupied, type Admission } from "@/components/ward-management/ward-admissions";
 import { MINUTES_PER_DAY, perthCalendarDay, type Instant } from "@/components/ward-management/ward-clock";
 import { OUT_OF_AREA_BANDS, travelBand } from "@/components/ward-management/ward-distance";
@@ -236,7 +237,7 @@ export function weeklyOperationsReport(input: WeeklyReportInput, week: ReportWee
       return { movement, waitedMinutes, stillWaiting: isWaitingInEd(movement) };
     })
     .filter((row): row is NonNullable<typeof row> => row !== null)
-    .sort((a, b) => b.waitedMinutes - a.waitedMinutes);
+    .sort((a, b) => b.waitedMinutes - a.waitedMinutes || byRecordOrder(a.movement, b.movement));
 
   // Stays: arrival to departure (or now), for admissions that reached a bed.
   const stays = admissions

@@ -7,6 +7,7 @@
  * here invents a time limit or a status. The 8, 12 and 24 hour bands are the same named waits the
  * rest of the screen uses (see `delays-view-model.ts`), not new clinical limits.
  */
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import { minutesInEd, minutesSinceReferral } from "@/components/ward-management/ward-shared-figures";
@@ -322,7 +323,9 @@ export function isOver8hInEd(row: BoardRow): boolean {
 
 /** Item 76: people still in an ED and under 8h, the next to pass it first (the hero's "next" chip). */
 export function under8hInEd(rows: readonly BoardRow[]): BoardRow[] {
-  return rows.filter((row) => isWaitingInEd(row.movement) && row.waited < OVER_8H).sort((x, y) => y.waited - x.waited);
+  return rows
+    .filter((row) => isWaitingInEd(row.movement) && row.waited < OVER_8H)
+    .sort((x, y) => y.waited - x.waited || byRecordOrder(x.movement, y.movement));
 }
 
 function rowMatchesFilters(

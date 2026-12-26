@@ -10,6 +10,8 @@ import { WardGlobalSearch } from "@/components/ward-management/ward-global-searc
 import { DEMO_CONTROLS_OFF } from "@/components/ward-management/ward-flow-raise";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
+import { ResetDemoButton } from "./helpers/ward-reset-demo-button";
+
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: { children: ReactNode; href: string }) => (
     <a href={href} {...rest}>
@@ -57,11 +59,11 @@ describe("demo controls when the shared workspace switches them off", () => {
     expect(screen.queryByText(DEMO_CONTROLS_OFF)).toBeNull();
   });
 
-  it("the Tools demo panel disables its scenario, clock and reset controls and says why", () => {
+  it("the Tools demo panel disables its scenario and clock controls and says why", () => {
     renderOff(<WardDemoPanel />);
     const note = screen.getByTestId("ward-tools-demo-off");
     expect(note).toHaveTextContent(DEMO_CONTROLS_OFF);
-    for (const name of ["+15 min", "+1 hour", "Reset demo", "Load from file"]) {
+    for (const name of ["+15 min", "+1 hour", "Load from file"]) {
       const button = screen.getByRole("button", { name });
       expect(button, name).toBeDisabled();
       expect(button.getAttribute("aria-describedby"), name).toBe(note.id);
@@ -69,6 +71,11 @@ describe("demo controls when the shared workspace switches them off", () => {
     for (const radio of within(screen.getByRole("group", { name: "Demo scenario" })).getAllByRole("button")) {
       expect(radio).toBeDisabled();
     }
+  });
+
+  it("Reset demo is not offered while demo controls are off (D-693)", () => {
+    renderOff(<ResetDemoButton />);
+    expect(screen.queryByTestId("reset-demo")).toBeNull();
   });
 
   it("the Tools demo panel says why once, and its demo reset points at that one note", () => {

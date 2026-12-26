@@ -30,7 +30,7 @@ export function SinceLastLookPill({ scopeKey }: { scopeKey: string }) {
     () => ({ scenario, referrals, movements, units, bedReleases, worldGeneration }),
     [scenario, referrals, movements, units, bedReleases, worldGeneration],
   );
-  const { changes, markSeen } = useSinceLastLook(world, now, { scopeKey, windowMinutes: 15 });
+  const { changes, markSeen } = useSinceLastLook(world, now, { scopeKey });
   const boundary = `${scopeKey}:${userId}:${worldGeneration}:${scenario}`;
   return <ScopedReview key={boundary} scopeKey={scopeKey} changes={changes} markSeen={markSeen} now={now} />;
 }
@@ -91,7 +91,7 @@ function ScopedReview({
         open={open}
         onClose={() => setReview(null)}
         title="Since you last looked"
-        description={`Updates since ${formatInstantWithDay(review?.since ?? changes.since, now)} · 15-minute window`}
+        description={`Updates since ${formatInstantWithDay(review?.since ?? changes.since, now)}`}
         resolveReturnFocusTarget={returnFocusTarget}
       >
         <SinceLastLookSheetBody changes={open ? review : undefined} />

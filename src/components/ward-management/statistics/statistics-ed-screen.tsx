@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
 import { edJourneySummaries } from "@/components/ward-management/ed/ed-home-derivations";
 import {
@@ -233,7 +234,7 @@ function OperationalStatisticsEdScreen({
   const longHours = LONG_WAIT_MINUTES / 60;
   const nextToCross = waitingMovements
     .filter((entry) => entry.waitMinutes < LONG_WAIT_MINUTES)
-    .sort((a, b) => b.waitMinutes - a.waitMinutes)
+    .sort((a, b) => b.waitMinutes - a.waitMinutes || byRecordOrder(a.movement, b.movement))
     .slice(0, 3);
 
   return (
@@ -913,7 +914,7 @@ function EdPhone({
           : true,
     )
     .slice()
-    .sort((a, b) => b.sortMinutes - a.sortMinutes);
+    .sort((a, b) => b.sortMinutes - a.sortMinutes || byRecordOrder(a.movement, b.movement));
 
   return (
     <PhoneBody testId="ward-statistics-ed-phone">
@@ -1064,10 +1065,11 @@ function Waits({
           ? movement.acceptedUnitId === undefined
           : true,
     )
-    .sort((a, b) =>
-      sort === "name"
-        ? a.movement.urgency - b.movement.urgency || b.sortMinutes - a.sortMinutes
-        : b.sortMinutes - a.sortMinutes,
+    .sort(
+      (a, b) =>
+        (sort === "name" ? a.movement.urgency - b.movement.urgency : 0) ||
+        b.sortMinutes - a.sortMinutes ||
+        byRecordOrder(a.movement, b.movement),
     );
   const max = Math.max(
     VERY_LONG_WAIT_MINUTES,

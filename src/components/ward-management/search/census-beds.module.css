@@ -1,0 +1,41 @@
+.card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list > li + li {
+  border-top: 1px solid var(--wf-line);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--wf-s-2);
+  min-height: 44px;
+  padding: var(--wf-s-2) var(--wf-s-3);
+  color: var(--wf-ink);
+  font-size: var(--wf-fs-13);
+  text-decoration: none;
+}
+
+.row:hover {
+  text-decoration: underline;
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: -2px;
+}
+
+.meta {
+  display: block;
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-12);
+}

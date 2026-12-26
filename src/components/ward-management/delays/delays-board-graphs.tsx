@@ -8,6 +8,7 @@
  * dot opens that person's row. Every graph draws everyone waiting: the spread dims the dots a
  * filter hides, while the runway and the matrix keep counting everyone so the whole picture stays.
  */
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChartScatter, Clock4, Columns3, Grid2x2, Rows3, type LucideIcon } from "lucide-react";
 
@@ -176,7 +177,7 @@ function Spread({
   return (
     <div className={`${styles.gDots} ${polish.spread}`}>
       {laneList.map((lane, laneIndex) => {
-        const sorted = [...lane.rows].sort((a, b) => b.waited - a.waited);
+        const sorted = [...lane.rows].sort((a, b) => b.waited - a.waited || byRecordOrder(a.movement, b.movement));
         const placed: { x: number; y: number; row: BoardRow }[] = [];
         const overflow: { x: number; n: number; laneIndex: number }[] = [];
         for (const row of sorted) {

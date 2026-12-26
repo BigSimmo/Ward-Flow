@@ -1,3 +1,4 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { acceptedInEdAt, acceptedNotPulledInEd, acceptedReferralsAwaitingPull } from "../ward-accepted-awaiting-pull";
 import {
   barrierCategory,
@@ -236,7 +237,7 @@ export type BedMeetingInput = {
 /** Longest first, then by id so two prints of the same picture never reshuffle. */
 /** Longest first; a wait that is not recorded (`null`) sorts after every recorded one. */
 function byWaitThenId<T extends { waitMinutes: number | null; id: string }>(a: T, b: T): number {
-  return (b.waitMinutes ?? -1) - (a.waitMinutes ?? -1) || a.id.localeCompare(b.id);
+  return (b.waitMinutes ?? -1) - (a.waitMinutes ?? -1) || byRecordOrder(a, b);
 }
 
 /**

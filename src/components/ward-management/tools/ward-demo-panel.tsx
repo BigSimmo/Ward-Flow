@@ -7,7 +7,7 @@ import { type ChangeEvent, createContext, useContext, useId, useLayoutEffect, us
 
 import { Dialog, useLivePause } from "@/components/wf";
 
-import { RESET_KEEPS_CLOCK, WardDemoReset, demoDataReach } from "../demo-reset/ward-demo-reset";
+import { WardDemoReset, demoDataReach } from "../demo-reset/ward-demo-reset";
 import { WardPracticeMode } from "../demo-reset/ward-practice-mode";
 import { formatInstant, formatInstantWithDay } from "../ward-clock";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
@@ -17,7 +17,6 @@ import type { WardCommandOutcome } from "../ward-shared-client";
 import { DEMO_RESET_SCENARIOS, WARD_SCENARIOS, scenarioLabels, type WardScenario } from "../ward-scenarios";
 import { useWardFeatureFlag } from "../shell/ward-feature-flag-store";
 import { WardDemoRoles } from "./ward-demo-roles";
-import { resetWardDemoBrowserState } from "../ward-browser-data";
 import styles from "./ward-tools-sheet.module.css";
 import demo from "./ward-demo-panel.module.css";
 import { useWardShellAuthority } from "../shell/ward-shell-public-context";
@@ -26,7 +25,8 @@ import { useExecutiveStatistics } from "../statistics/executive-statistics-conte
 /**
  * Tools, Demo (Tools review item 9, 15 Oct 2026): the one place the prototype's scenario, clock and
  * scenario file are changed. It replaces the Shift desk "Scenario controls" menu and the footer clock
- * popover, which repeated the same controls, and holds the one tap Demo reset (`demo-reset` flag). Every event is
+ * popover, which repeated the same controls, and holds the one tap Demo reset (`demo-reset` flag). Reset demo
+ * itself lives in the account menu (`demo-reset/ward-reset-demo.tsx`, D-693). Every event is
  * raised with `role: "demo"` exactly as before, and every string says demo, never clinical.
  *
  * `oneList` (change 8, D-77, 21 Oct 2026): the desktop Demo menu under the Synthetic pill shows all
@@ -38,14 +38,14 @@ import { useExecutiveStatistics } from "../statistics/executive-statistics-conte
  * chevron, and Save to file and Load from file sit in a footer pinned to the foot of the scroll. The
  * safety lines stay word for word.
  *
- * Shared design parts item 8 (13 Nov 2026): the clock row (+15 min, +1 hour and Pause) and Reset
- * demo come first, then Scenario, then See it as, as wrapping 32px choices, so the panel fits a
- * 1366 x 768 or 1280 x 600 laptop without scrolling to Reset. Pause holds Board time on this
+ * Shared design parts item 8 (13 Nov 2026): the clock row (+15 min, +1 hour and Pause) comes
+ * first, then Scenario, then See it as, as wrapping 32px choices, so the panel fits a
+ * 1366 x 768 or 1280 x 600 laptop. Pause holds Board time on this
  * device's demo (D-229) and also runs the page's own pause, the one a tap on its Live chip runs
  * (`useLivePause`). On the shared board it is the page's pause alone, shown only where one exists.
  */
-/** The world change waiting on its confirm: Reset demo, or a scenario card. */
-type DemoConfirm = { kind: "reset" } | { kind: "load"; scenario: WardScenario; workedExamples?: boolean };
+/** The world change waiting on its confirm: a scenario card, or the worked examples switch. */
+type DemoConfirm = { scenario: WardScenario; workedExamples?: boolean };
 type DemoConfirmHold = readonly [DemoConfirm | null, (next: DemoConfirm | null) => void];
 
 /**
@@ -92,7 +92,7 @@ function ExecutiveDemoPanel({ grow = false }: { grow?: boolean }) {
         <p className={styles.note} data-testid="ward-tools-demo-off">
           {DEMO_CONTROLS_OFF}
         </p>
-        <section className={demo.first} aria-label="Demo clock and reset">
+        <section className={demo.first} aria-label="Demo clock">
           <div className={demo.clockRow}>
             <span className={demo.clock}>
               Demo clock {report && <b>{formatInstantWithDay(report.network.asAt.now, report.network.asAt.now)}</b>}
@@ -104,9 +104,6 @@ function ExecutiveDemoPanel({ grow = false }: { grow?: boolean }) {
               +1 hour
             </button>
           </div>
-          <button type="button" disabled className={demo.reset} data-testid="ward-tools-demo-reset">
-            Reset demo
-          </button>
         </section>
         <section className={demo.group} aria-label="Scenario">
           <h3 className={demo.groupHead}>Scenario</h3>
@@ -141,7 +138,6 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
     captureCommandLifetime,
     workedExamples,
     boardClockPause,
-    clearDemoDeviceState,
   } = useWardFlowSelect(
     "scenario",
     "saveScenarioFile",
@@ -152,7 +148,6 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
     "captureCommandLifetime",
     "workedExamples",
     "boardClockPause",
-    "clearDemoDeviceState",
   );
   // M12: the world's own flag. A scoped desk is not sent every example record, so reading them
   // here showed the examples as off and Load offered to switch them on again.
@@ -181,8 +176,8 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
   const offId = useId();
   const lock = demoOn ? {} : { disabled: true, "aria-describedby": offId };
   const [message, setMessage] = useState<string | null>(null);
-  // The world change waiting on its confirm: Reset demo, or a scenario card (overall review, 20 Oct
-  // 2026: a card replaced all the demo data in one tap, so it now asks first, the same as Reset).
+  // The world change waiting on its confirm (overall review, 20 Oct 2026: a scenario card replaced
+  // all the demo data in one tap, so it now asks first, the same as Reset demo).
   // Held by the Tools sheet when the panel sits in one, so a layout switch does not drop it.
   const ownHold = useDemoConfirmHold();
   const [confirming, setConfirming] = useContext(WardDemoConfirmHold) ?? ownHold;
@@ -218,7 +213,7 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
   }
 
   /**
-   * DA-10 (design audit, Josh, 19 Oct 2026): Reset demo and the scenario cards ask first, and the
+   * DA-10 (design audit, Josh, 19 Oct 2026): the scenario cards ask first, and the
    * line under them says the demo changed only when the reducer actually reloaded the network (a new
    * world generation). A refused or unchanged one says nothing changed. A failed shared save may
    * already have reached the server, so it says the change is not confirmed rather than promising
@@ -230,14 +225,11 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
     setConfirming(null);
     if (!pending) return;
     const from = worldGeneration;
-    const examples = pending.kind === "load" ? pending.workedExamples : undefined;
+    const examples = pending.workedExamples;
     const label =
-      scenarioLabels[pending.kind === "load" ? pending.scenario : scenario] +
+      scenarioLabels[pending.scenario] +
       (examples === true ? " with worked examples" : examples === false ? " without worked examples" : "");
-    const notConfirmed =
-      pending.kind === "reset"
-        ? "The reset was not confirmed. Refresh the page and check the board before trying again."
-        : `Loading ${label} was not confirmed. Refresh the page and check the board before trying again.`;
+    const notConfirmed = `Loading ${label} was not confirmed. Refresh the page and check the board before trying again.`;
     const settle = (outcome: WardCommandOutcome | void) => {
       if (!outcome) return;
       if (outcome.status === "failed") {
@@ -247,37 +239,23 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
       const reloaded =
         outcome.status === "accepted" && (outcome.generation === undefined || outcome.generation !== from);
       if (!reloaded) {
-        setMessage(
-          pending.kind === "reset"
-            ? "The demo was not reset. Nothing changed."
-            : `${label} was not loaded. Nothing changed.`,
-        );
+        setMessage(`${label} was not loaded. Nothing changed.`);
         return;
       }
-      // F-65: Reset demo also clears this browser's demo-day leftovers and, on this device's own
-      // demo, puts the tab back on the bed coordinator's desk.
-      // K8 (Josh, 4 Dec 2026): on this device's own demo, Reset also runs the provider's clear-down
-      // (cancels a save still waiting, clears the saved demo day), as Settings' Clear session data
-      // does. Only once the reset is accepted, so a refused reset never wipes the saved day.
-      if (pending.kind === "reset" && shared?.enabled !== true) clearDemoDeviceState?.();
-      if (pending.kind === "reset") resetWardDemoBrowserState({ desk: shared?.enabled !== true });
-      setMessage(pending.kind === "reset" ? `${label} reset to its start ${reach}.` : `${label} loaded ${reach}.`);
+      setMessage(`${label} loaded ${reach}.`);
     };
     setMessage(null);
-    const outcome =
-      pending.kind === "reset"
-        ? raise("RESET_SCENARIO")
-        : raise("SET_SCENARIO", {
-            scenario: pending.scenario,
-            ...(pending.workedExamples ? { workedExamples: true } : {}),
-          });
+    const outcome = raise("SET_SCENARIO", {
+      scenario: pending.scenario,
+      ...(pending.workedExamples ? { workedExamples: true } : {}),
+    });
     if (outcome && "then" in outcome) {
       void outcome.then(settle, () => setMessage(notConfirmed));
     } else settle(outcome);
   }
 
-  const confirmLabel = confirming?.kind === "load" ? scenarioLabels[confirming.scenario] : scenarioLabels[scenario];
-  const confirmExamples = confirming?.kind === "load" ? confirming.workedExamples : undefined;
+  const confirmLabel = scenarioLabels[confirming?.scenario ?? scenario];
+  const confirmExamples = confirming?.workedExamples;
 
   async function loadFromFile(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -311,7 +289,7 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
             {DEMO_CONTROLS_OFF}
           </p>
         )}
-        <section className={demo.first} aria-label="Demo clock and reset">
+        <section className={demo.first} aria-label="Demo clock">
           <div className={demo.clockRow}>
             <span className={demo.clock}>
               Demo clock <b>{formatInstant(now)}</b>
@@ -355,15 +333,6 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
               Paused: times hold until you press Resume.
             </p>
           ) : null}
-          <button
-            type="button"
-            className={demo.reset}
-            {...lock}
-            data-testid="ward-tools-demo-reset"
-            onClick={() => setConfirming({ kind: "reset" })}
-          >
-            Reset demo
-          </button>
         </section>
         <section className={demo.group} aria-label="Scenario">
           <h3 className={demo.groupHead}>Scenario</h3>
@@ -377,7 +346,7 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
                 {...lock}
                 onClick={() => {
                   importOwner.current += 1;
-                  setConfirming({ kind: "load", scenario: candidate });
+                  setConfirming({ scenario: candidate });
                 }}
               >
                 <strong>{scenarioLabels[candidate]}</strong>
@@ -401,7 +370,7 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
               {...lock}
               onClick={() => {
                 importOwner.current += 1;
-                setConfirming({ kind: "load", scenario, workedExamples: !examplesOn });
+                setConfirming({ scenario, workedExamples: !examplesOn });
               }}
             >
               {examplesOn ? "Hide worked examples" : "Show worked examples"}
@@ -457,29 +426,23 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
         title={
           confirmExamples !== undefined
             ? `${confirmExamples ? "Show" : "Hide"} worked examples?`
-            : confirming?.kind === "load"
-              ? `Load ${confirmLabel}?`
-              : "Reset the demo?"
+            : `Load ${confirmLabel}?`
         }
         description={
           confirmExamples !== undefined
             ? `This reloads ${confirmLabel} ${confirmExamples ? "with" : "without"} the worked examples and replaces the demo data ${reach}. There is no undo.`
-            : confirming?.kind === "load"
-              ? `This replaces the demo data ${reach}. There is no undo.`
-              : `This puts ${confirmLabel} back to its start and replaces the demo data ${reach}. There is no undo. ${RESET_KEEPS_CLOCK}`
+            : `This replaces the demo data ${reach}. There is no undo.`
         }
         size="sm"
         // Item 164: Back stays off here. Its answer reloads the demo, which rewrites the page's history,
         // and a dialog history entry popped at the same moment stepped the page back out of BedChart.
         closeOnBack={false}
-        data-testid={confirming?.kind === "load" ? "ward-tools-demo-load-confirm" : "ward-tools-demo-reset-confirm"}
+        data-testid="ward-tools-demo-load-confirm"
         primary={{
           label:
             confirmExamples !== undefined
               ? `${confirmExamples ? "Show" : "Hide"} worked examples`
-              : confirming?.kind === "load"
-                ? `Load ${confirmLabel}`
-                : "Reset demo",
+              : `Load ${confirmLabel}`,
           tone: "danger",
           onAction: confirmWorldChange,
         }}

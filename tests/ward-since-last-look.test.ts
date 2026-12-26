@@ -1,3 +1,4 @@
+import { previousShiftStartInstant } from "@/components/ward-management/shift-first-look";
 import { hashAccountId } from "@/components/ward-management/ward-account-hash";
 import { describe, expect, it } from "vitest";
 
@@ -291,7 +292,7 @@ describe("scoped fifteen-minute deltas", () => {
         DEFAULT_DUE_SOON_THRESHOLDS,
         "ed:rph-ed",
       );
-      expect(scopedChangesSinceLastLook(before, after, 15).updates?.filter((r) => r.kind === "referral")).toHaveLength(
+      expect(scopedChangesSinceLastLook(before, after).updates?.filter((r) => r.kind === "referral")).toHaveLength(
         sender ? 1 : 0,
       );
     }
@@ -317,22 +318,64 @@ describe("scoped fifteen-minute deltas", () => {
       ],
     };
     const after = takeLastLookSnapshot(later, NOW, DEFAULT_DUE_SOON_THRESHOLDS, `ward:${unitId}`);
-    expect(scopedChangesSinceLastLook(before, after, 15).updates).toEqual([{ kind: "movement", id: movement.id }]);
+    expect(scopedChangesSinceLastLook(before, after).updates).toEqual([{ kind: "movement", id: movement.id }]);
     expect(scopeLastLookWorld(beforeWorld, "ward:unrelated").movements).toEqual([]);
   });
 
-  it("uses the actual fifteen-minute boundary and never dates an unknown old transition", () => {
+  it("counts from the real last look, not the last 15 minutes, across a day rollover (D-687)", () => {
     const world = scopeLastLookWorld(seededWorld(), "ed:unrelated");
-    const before = takeLastLookSnapshot(world, NOW - 60, DEFAULT_DUE_SOON_THRESHOLDS, "ed:unrelated");
-    const after = {
-      ...before,
-      at: NOW,
-      records: [{ kind: "movement" as const, id: "WF-SYNTHETIC", values: [1], at: NOW - 16 }],
+    for (const minutesAgo of [16, 60, 26 * 60]) {
+      const before = takeLastLookSnapshot(world, NOW - minutesAgo, DEFAULT_DUE_SOON_THRESHOLDS, "ed:unrelated");
+      const after = {
+        ...before,
+        at: NOW,
+        records: [{ kind: "movement" as const, id: "WF-SYNTHETIC", values: [1], at: NOW - minutesAgo + 1 }],
+      };
+      expect(scopedChangesSinceLastLook(before, after)).toMatchObject({
+        since: NOW - minutesAgo,
+        basis: "look",
+        updates: [{ kind: "movement", id: "WF-SYNTHETIC" }],
+      });
+      // Seen once, it is not counted again.
+      expect(scopedChangesSinceLastLook(after, { ...after, at: NOW + 60 }).updates).toEqual([]);
+    }
+  });
+
+  it("before any look, counts recorded times from the previous shift's start, as Home does (D-687)", () => {
+    const world = scopeLastLookWorld(seededWorld(), "ed:unrelated");
+    const start = previousShiftStartInstant(NOW);
+    const picture = takeLastLookSnapshot(world, NOW, DEFAULT_DUE_SOON_THRESHOLDS, "ed:unrelated");
+    const at = (instant: number) => ({
+      ...picture,
+      records: [{ kind: "movement" as const, id: "WF-SYNTHETIC", values: [1], at: instant }],
+    });
+    expect(scopedChangesSinceLastLook(undefined, at(start - 1))).toMatchObject({
+      since: start,
+      basis: "shift",
+      updates: [],
+    });
+    expect(scopedChangesSinceLastLook(undefined, at(start)).updates).toHaveLength(1);
+  });
+
+  it("does not read a missing time as a recent one when a record is older than the window (D-687)", () => {
+    const world = seededWorld();
+    const unitId = world.units[0]!.id;
+    const old = {
+      ...world.movements[0]!,
+      acceptedUnitId: unitId,
+      openedAt: previousShiftStartInstant(NOW) - 60,
+      acceptedAt: undefined,
+      referredAt: undefined,
+      leftDepartmentAt: undefined,
+      closure: undefined,
+      transport: undefined,
+      stageChanges: [],
+      referralAnswerHistory: [],
+      withdrawnReferrals: [],
     };
-    expect(scopedChangesSinceLastLook(before, after, 15)).toMatchObject({ since: NOW - 15, updates: [] });
-    after.records[0]!.at = NOW - 15;
-    expect(scopedChangesSinceLastLook(before, after, 15).updates).toHaveLength(1);
-    expect(scopedChangesSinceLastLook(undefined, after, 15).since).toBe(NOW - 15);
+    const scoped = scopeLastLookWorld({ ...world, movements: [old], referrals: [], bedReleases: [] }, `ward:${unitId}`);
+    const picture = takeLastLookSnapshot(scoped, NOW, DEFAULT_DUE_SOON_THRESHOLDS, `ward:${unitId}`);
+    expect(scopedChangesSinceLastLook(undefined, picture).updates).toEqual([]);
   });
 
   it("rejects malformed scoped records and starts fresh across world/account changes", () => {
@@ -341,8 +384,10 @@ describe("scoped fifteen-minute deltas", () => {
       parseLastLookSnapshot(JSON.stringify({ ...before, records: [{ kind: "note", values: ["typed"] }] })),
     ).toBeUndefined();
     const after = { ...before, viewer: hashAccountId("another-account"), at: NOW };
-    expect(scopedChangesSinceLastLook(before, after, 15).since).toBe(NOW - 15);
-    expect(scopedChangesSinceLastLook({ ...before, worldGeneration: 99 }, after, 15).since).toBe(NOW - 15);
+    expect(scopedChangesSinceLastLook(before, after).since).toBe(previousShiftStartInstant(NOW));
+    expect(scopedChangesSinceLastLook({ ...before, worldGeneration: 99 }, after).since).toBe(
+      previousShiftStartInstant(NOW),
+    );
   });
 });
 
@@ -371,7 +416,7 @@ it("keeps another ward's answer on a shared referral outside this ward's delta",
     DEFAULT_DUE_SOON_THRESHOLDS,
     `ward:${ownId}`,
   );
-  expect(scopedChangesSinceLastLook(before, after, 15).updates).toEqual([]);
+  expect(scopedChangesSinceLastLook(before, after).updates).toEqual([]);
 });
 
 it("scopes ED referrals by explicit address or linked sender department, never a site code", () => {
@@ -435,7 +480,7 @@ it("counts recorded transport arrivals, referral answers and ward releases witho
     bedReleases: [{ ...release, state: "discharged" as const, confirmedAt: NOW }],
   };
   const after = takeLastLookSnapshot(scopeLastLookWorld(later, scope), NOW, DEFAULT_DUE_SOON_THRESHOLDS, scope);
-  expect(scopedChangesSinceLastLook(before, after, 15).updates).toEqual([
+  expect(scopedChangesSinceLastLook(before, after).updates).toEqual([
     { kind: "referral", id: referral.id },
     { kind: "movement", id: movement.id },
     { kind: "release", id: release.id },
@@ -477,7 +522,7 @@ it("retains this ward's own closed answer but ignores subsequent movement at ano
     ],
   };
   const closed = picture(declined, NOW - 4);
-  expect(scopedChangesSinceLastLook(before, closed, 15).updates).toEqual([{ kind: "movement", id: movement.id }]);
+  expect(scopedChangesSinceLastLook(before, closed).updates).toEqual([{ kind: "movement", id: movement.id }]);
   const acceptedElsewhere = {
     ...declined,
     movements: [
@@ -491,7 +536,7 @@ it("retains this ward's own closed answer but ignores subsequent movement at ano
       },
     ],
   };
-  expect(scopedChangesSinceLastLook(closed, picture(acceptedElsewhere, NOW), 15).updates).toEqual([]);
+  expect(scopedChangesSinceLastLook(closed, picture(acceptedElsewhere, NOW)).updates).toEqual([]);
   const withdrawn = {
     ...declined,
     movements: [
@@ -501,7 +546,7 @@ it("retains this ward's own closed answer but ignores subsequent movement at ano
       },
     ],
   };
-  expect(scopedChangesSinceLastLook(closed, picture(withdrawn, NOW), 15).updates).toEqual([
+  expect(scopedChangesSinceLastLook(closed, picture(withdrawn, NOW)).updates).toEqual([
     { kind: "movement", id: movement.id },
   ]);
 });
@@ -536,5 +581,5 @@ it("counts an explicit incoming ED referral's recorded physical arrival, indepen
   );
   const afterWorld = { ...beforeWorld, referrals: [{ ...beforeWorld.referrals[0]!, inDepartmentAt: NOW }] };
   const after = takeLastLookSnapshot(scopeLastLookWorld(afterWorld, scope), NOW, DEFAULT_DUE_SOON_THRESHOLDS, scope);
-  expect(scopedChangesSinceLastLook(before, after, 15).updates).toEqual([{ kind: "referral", id: referral.id }]);
+  expect(scopedChangesSinceLastLook(before, after).updates).toEqual([{ kind: "referral", id: referral.id }]);
 });

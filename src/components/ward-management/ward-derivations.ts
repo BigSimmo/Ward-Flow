@@ -5,6 +5,7 @@
  * these three files can drift out of sync if a formula changes, so a change here changes every
  * consumer at once rather than needing three coordinated edits.
  */
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { isPastLimit } from "@/components/ward-management/ward-timed-rule";
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
 import { formTimeAsTyped, typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
@@ -1108,7 +1109,9 @@ export function handoverSnapshot(movements: Movement[], units: Unit[], now: Inst
   // imports this module.
   const waitFrom = (movement: Movement) =>
     movement.edArrivalNotRecorded ? requestMadeAt(movement) : movement.openedAt;
-  const longestWaits = [...open].sort((a, b) => waitFrom(a) - waitFrom(b)).map((movement) => ({ movement }));
+  const longestWaits = [...open]
+    .sort((a, b) => waitFrom(a) - waitFrom(b) || byRecordOrder(a, b))
+    .map((movement) => ({ movement }));
 
   const stoppedAwaitingRelease = movements.filter(isStoppedTransportAwaitingRelease);
   const openIds = new Set(open.map((openMovement) => openMovement.id));

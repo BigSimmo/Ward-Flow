@@ -34,7 +34,7 @@ import { ToastProvider } from "@/components/wf/toast-provider";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { SEED_UNITS } from "@/components/ward-management/shell/ward-access-labels";
-import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 import { installMatchMediaStub } from "./setup/jsdom.setup";
@@ -96,11 +96,41 @@ describe("rail account menu (DK1)", () => {
     const menu = openAccountMenu();
     expect(within(menu).getByText("Dr S. Orlenby")).toBeInTheDocument();
     expect(within(menu).getByText(/^Bed coordinator/u)).toBeInTheDocument();
-    expect(itemNames(menu)).toEqual(["Settings", "Try another desk (demo)"]);
+    expect(itemNames(menu)).toEqual(["Settings", "Try another desk (demo)", "Reset demo"]);
     expect(within(menu).queryByRole("menuitem", { name: /Sign out/u })).toBeNull();
 
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Try another desk (demo)" }));
     expect(openDesk).toHaveBeenCalledTimes(1);
+  });
+
+  // D-693: Reset demo's one home, with the confirm it had in Tools.
+  it("asks before Reset demo, and says so once the demo is reset", () => {
+    renderRail();
+    fireEvent.click(within(openAccountMenu()).getByRole("menuitem", { name: "Reset demo" }));
+    let dialog = screen.getByRole("dialog", { name: "Reset the demo?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("Demo reset")).toBeNull();
+    fireEvent.click(within(openAccountMenu()).getByRole("menuitem", { name: "Reset demo" }));
+    dialog = screen.getByRole("dialog", { name: "Reset the demo?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Reset demo" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("Demo reset")).toBeInTheDocument();
+  });
+
+  it("leaves Reset demo out where demo controls are off", () => {
+    function Off({ children }: { children: ReactNode }) {
+      return <WardFlowOverride value={{ ...useWardFlow(), demoControlsAvailable: false }}>{children}</WardFlowOverride>;
+    }
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <Off>
+          <SharedSessionContext.Provider value={session()}>
+            <NextRailBody />
+          </SharedSessionContext.Provider>
+        </Off>
+      </WardFlowProvider>,
+    );
+    expect(itemNames(openAccountMenu())).toEqual(["Settings", "Sign out"]);
   });
 
   it("goes to Settings from the menu", () => {
@@ -118,7 +148,7 @@ describe("rail account menu (DK1)", () => {
 
     let menu = openAccountMenu();
     expect(within(menu).getByText("synthetic-coordinator@example.invalid")).toBeInTheDocument();
-    expect(itemNames(menu)).toEqual(["Settings", "Switch desk", "Sign out"]);
+    expect(itemNames(menu)).toEqual(["Settings", "Switch desk", "Reset demo", "Sign out"]);
     expect(within(menu).getByRole("separator")).toBeInTheDocument();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Switch desk" }));
     expect(signedIn.switchRole).toHaveBeenCalledTimes(1);
@@ -131,7 +161,7 @@ describe("rail account menu (DK1)", () => {
   it("signed in with one membership: no Switch desk and no demo desk", () => {
     renderRail(session());
     const menu = openAccountMenu();
-    expect(itemNames(menu)).toEqual(["Settings", "Sign out"]);
+    expect(itemNames(menu)).toEqual(["Settings", "Reset demo", "Sign out"]);
   });
 
   // Live audit item 22 (11 Nov 2026): on a front-door site the public demo offers Leave the demo,
@@ -148,6 +178,7 @@ describe("rail account menu (DK1)", () => {
       expect(itemNames(menu)).toEqual([
         "Settings",
         "Try another desk (demo)",
+        "Reset demo",
         expect.stringMatching(/^Leave the demo/u),
       ]);
       fireEvent.click(within(menu).getByRole("menuitem", { name: /^Leave the demo/u }));
@@ -267,6 +298,16 @@ describe("phone Menu account rows (DK1)", () => {
     expect(screen.queryByTestId("ward-phone-menu-sign-out")).toBeNull();
     await user.click(row);
     expect(await screen.findByRole("dialog", { name: "Go to a desk" }, { timeout: 15_000 })).toBeInTheDocument();
+  });
+
+  it("asks before Reset demo over the Menu, then closes the Menu", async () => {
+    const user = userEvent.setup();
+    renderPhoneMenu();
+    await user.click(await screen.findByTestId("ward-phone-menu-reset-demo", {}, { timeout: 15_000 }));
+    const dialog = screen.getByRole("dialog", { name: "Reset the demo?" });
+    await user.click(within(dialog).getByRole("button", { name: "Reset demo" }));
+    expect(await screen.findByText("Demo reset")).toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.queryByTestId("ward-phone-menu-reset-demo")).toBeNull());
   });
 
   it("signed in: Switch desk and Sign out rows call the session", async () => {

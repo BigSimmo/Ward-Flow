@@ -10,6 +10,7 @@
 // second; nothing here re-derives what a stage or a transport leg IS — both borrow the real
 // vocabulary (`stageCopy`, `transportLeg`) so this screen can never quietly disagree with the
 // screens it replaces about what a given patient's state actually is.
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import {
   type DueSoonThresholds,
   formatInstantWithDay,
@@ -71,7 +72,7 @@ function waitStartForOrder(movement: Movement): Instant {
  *  first, then the id. Audit 1, Josh 20 Oct (CS-04, NB-6c): an expiring legal authority used to
  *  sort first; re-sorting the waiting list is on the never-build list, so it is a highlight only. */
 function byWait(a: Movement, b: Movement): number {
-  return waitStartForOrder(a) - waitStartForOrder(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  return waitStartForOrder(a) - waitStartForOrder(b) || byRecordOrder(a, b);
 }
 
 /**
@@ -440,9 +441,7 @@ export function waitedMinutes(movement: Movement, now: Instant): number {
  */
 export function byLongestWait(movements: Movement[], now: Instant, thresholds: DueSoonThresholds): Movement[] {
   void thresholds; // Kept so existing callers compile; the order reads no legal clock.
-  return [...movements].sort(
-    (a, b) => waitedMinutes(b, now) - waitedMinutes(a, now) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-  );
+  return [...movements].sort((a, b) => waitedMinutes(b, now) - waitedMinutes(a, now) || byRecordOrder(a, b));
 }
 
 /**

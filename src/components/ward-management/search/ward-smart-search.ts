@@ -813,6 +813,8 @@ export type SmartSearchInput = {
   /** Bed releases, so a ward's ready count leaves out beds still being made ready (M7). */
   bedReleases?: readonly BedRelease[];
   precomputedTasks?: readonly InboxItem[];
+  /** The desk's route permission. With it, an occupied bed leads to its patient (D-682). */
+  canOpenHref?: (href: string) => boolean;
   /** The board's day 0, so a task's typed legal time on another day prints its date (D1, D-93). */
   dayZero?: Date;
 };
@@ -1011,7 +1013,16 @@ export function searchWardFlow(input: SmartSearchInput): SmartSearchResults {
   // name never pulls in a ward or a contact that happens to be one letter away.
   const nearly = people.length === 0 && movements.length === 0 && referrals.length === 0;
   const readyBedsOnly = isReadyBedQuery(typed);
-  const allBeds = searchBeds(typed, input.units);
+  const patientOf = createPatientResolver(input);
+  const allBeds = searchBeds(
+    typed,
+    input.units,
+    input.canOpenHref && {
+      admissions: input.admissions ?? [],
+      patientIdFor: (admission) => patientOf(admission).patient?.id,
+      canOpenHref: input.canOpenHref,
+    },
+  );
   if (allBeds.length > limit) truncatedGroups.push("beds");
   const beds = allBeds.slice(0, limit);
   const wardsFor = (query: string, similar: boolean) =>

@@ -54,7 +54,7 @@
   color: var(--wf-ink-2);
 }
 
-/* Shared design parts item 8 (13 Nov 2026): the clock row and Reset demo come first. */
+/* Shared design parts item 8 (13 Nov 2026): the clock row comes first. */
 .first {
   display: grid;
   gap: var(--wf-s-2);
@@ -139,8 +139,7 @@
   color: var(--wf-ink-1);
 }
 
-.small,
-.reset {
+.small {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -162,21 +161,13 @@
   background: var(--wf-hover);
 }
 
-.reset {
-  width: 100%;
-  border-color: color-mix(in srgb, var(--wf-warning) 55%, var(--wf-line-2));
-  background: color-mix(in srgb, var(--wf-warning) 10%, var(--wf-surface));
-}
-
-.small:disabled,
-.reset:disabled {
+.small:disabled {
   cursor: not-allowed;
   opacity: 0.6;
 }
 
 .choice:focus-visible,
 .small:focus-visible,
-.reset:focus-visible,
 .practice summary:focus-visible {
   outline: 2px solid var(--wf-accent);
   outline-offset: 2px;
@@ -241,7 +232,7 @@
   border: 0;
 }
 
-/* Save to file, Load from file and Reset demo, held at the foot while the panel scrolls above them. */
+/* Save to file and Load from file, held at the foot while the panel scrolls above them. */
 .foot {
   display: flex;
   flex: none;
@@ -274,20 +265,17 @@
 @media (max-width: 46.4375rem) {
   .choice,
   .small,
-  .reset,
   .practice summary {
     position: relative;
   }
   .choice,
-  .small,
-  .reset {
+  .small {
     min-height: 40px;
   }
   .clockRow {
     padding: var(--wf-s-2) var(--wf-s-3);
   }
-  .small::after,
-  .reset::after {
+  .small::after {
     content: "";
     position: absolute;
     inset: -4px 0;

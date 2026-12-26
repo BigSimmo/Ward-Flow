@@ -1,3 +1,4 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useMemo } from "react";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { isOpen, isStoppedTransportAwaitingRelease } from "@/components/ward-management/ward-derivations";
@@ -39,7 +40,7 @@ export function useWardUnitQueues({
               (movement) =>
                 isOpen(movement) && movement.stage === "destination_review" && awaitingWardAnswer(movement, unit.id),
             )
-            .sort((left, right) => left.openedAt - right.openedAt),
+            .sort((left, right) => left.openedAt - right.openedAt || byRecordOrder(left, right)),
     [movements, unit],
   );
   const accepted = useMemo(

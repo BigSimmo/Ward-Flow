@@ -1,3 +1,4 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { isOpen, referralForMovement } from "@/components/ward-management/ward-derivations";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { referralQueueOrder } from "@/components/ward-management/ward-referrals";
@@ -25,7 +26,7 @@ export function wardOffersOutsideQueue(movements: readonly Movement[], referrals
         movement.acceptedUnitId === undefined &&
         !queuedIds.has(referralForMovement(movement, referrals)?.id ?? ""),
     )
-    .sort((a, b) => queueWaitStartedAt(a) - queueWaitStartedAt(b));
+    .sort((a, b) => queueWaitStartedAt(a) - queueWaitStartedAt(b) || byRecordOrder(a, b));
 }
 
 /**

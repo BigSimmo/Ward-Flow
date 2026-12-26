@@ -21,7 +21,7 @@ export type WardDemoClockPopoverProps = {
 
 /**
  * The Board time pill (`ward-rail.tsx` / `ward-bar.tsx`). It opens the one Demo panel
- * (`tools/ward-demo-panel.tsx`) rather than its own popover, so the scenario, clock and reset
+ * (`tools/ward-demo-panel.tsx`) rather than its own popover, so the scenario and clock
  * controls live in one place: the Demo menu under the Synthetic pill since change 8 (D-77), or Tools
  * on a phone. Keeps every caller `aria-label`,
  * `title` and child on the clock display.

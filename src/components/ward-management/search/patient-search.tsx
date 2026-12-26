@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell/ward-character-shortcuts";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import Link from "next/link";
@@ -120,6 +121,8 @@ import {
   PhoneCensus,
 } from "./patient-census-view";
 import { ShiftSummary } from "./census-shift-summary";
+import { CensusBeds } from "./census-beds";
+import { searchBeds } from "./search-places";
 
 import styles from "./search.module.css";
 import cs from "./census.module.css";
@@ -662,14 +665,14 @@ export function PatientSearchPage({
 
     // Sort according to current sortBy
     return [...list].sort((a, b) => {
-      if (sortBy === "wait-desc") return b.waitHours - a.waitHours;
+      if (sortBy === "wait-desc") return b.waitHours - a.waitHours || byRecordOrder(a, b);
       if (sortBy === "tier-asc") {
         const rank: Record<string, number> = { "Tier 1": 1, "Tier 2": 2, "Tier 3": 3, Discharged: 4 };
         return (rank[a.urgency] ?? 99) - (rank[b.urgency] ?? 99);
       }
       if (sortBy === "form-asc") {
         // Recorded legal due times first, soonest first; rows without one keep the wait order.
-        if (a.legalDueAt === null && b.legalDueAt === null) return b.waitHours - a.waitHours;
+        if (a.legalDueAt === null && b.legalDueAt === null) return b.waitHours - a.waitHours || byRecordOrder(a, b);
         if (a.legalDueAt === null) return 1;
         if (b.legalDueAt === null) return -1;
         return a.legalDueAt - b.legalDueAt;
@@ -1068,8 +1071,18 @@ export function PatientSearchPage({
       }}
     />
   );
+  // D-682: "bed 14" or "14" lists that bed on the wards this desk may open.
+  const beds = refusal
+    ? []
+    : searchBeds(text, units, {
+        admissions,
+        patientIdFor: (admission) => resolveSubjectPatient(admission, { patients, referrals, movements }).patient?.id,
+        canOpenHref,
+      });
+  const bedResults = tab === "now" && beds.length > 0 ? <CensusBeds key={text} beds={beds} /> : null;
   const empty = (
     <CensusEmpty
+      bedsListed={beds.length > 0}
       query={`${text} ${dobOn ? dob : ""}`.trim()}
       onReset={resetAllFilters}
       nothingHeld={
@@ -1357,6 +1370,7 @@ export function PatientSearchPage({
           ) : null}
         </div>
 
+        {isPhone ? bedResults : null}
         {isPhone ? (
           <PhoneCensus
             rows={stateRows}
@@ -1405,6 +1419,7 @@ export function PatientSearchPage({
                 onHistory={() => setTab("history")}
               />
             </Card>
+            {bedResults}
             <CensusTable
               readScrollPosition={readCensusScroll}
               recordScrollPosition={recordCensusScroll}

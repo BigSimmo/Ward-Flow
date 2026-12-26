@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { plural } from "../ward-plural";
 import { confirmLeavingShell } from "../shell/ward-leave-guard";
 
@@ -332,13 +333,13 @@ export function OfficerScreen() {
   // Feature 25: the one filter that hides jobs; its chip, phone row and note come with it.
   const delayed = useOfficerDelayedFilter(jobs, now, isPhone);
   const sortedJobs = [...delayed.jobs].sort((a, b) => {
-    if (sortKey === "wait") return stageSince(a) - stageSince(b);
+    if (sortKey === "wait") return stageSince(a) - stageSince(b) || byRecordOrder(a, b);
     if (sortKey === "eta") {
       return (
         (expectedArrival(a)?.at ?? Number.POSITIVE_INFINITY) - (expectedArrival(b)?.at ?? Number.POSITIVE_INFINITY)
       );
     }
-    return priority(a) - priority(b) || stageSince(a) - stageSince(b);
+    return priority(a) - priority(b) || stageSince(a) - stageSince(b) || byRecordOrder(a, b);
   });
 
   // The panel opens only when a patient is chosen (Josh, 9 Oct 2026); until then the table is full width.

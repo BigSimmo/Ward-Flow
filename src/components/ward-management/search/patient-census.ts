@@ -15,6 +15,7 @@
  * page's own cause ranking (`delayGroups` and `ownerOf`), so the two pages never disagree about why
  * somebody is waiting. Nothing here ranks people by need; the sort is wait, tier or name only.
  */
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { ORIGIN_NOT_RECORDED, heldBedLabel } from "@/components/ward-management/ward-model";
 import {
   delayGroups,
@@ -760,7 +761,7 @@ export type CensusSort = "wait" | "tier" | "name";
 export function sortCensusRows(rows: readonly CensusRow[], sort: CensusSort, lifted: (row: CensusRow) => boolean) {
   // Item 2c (D-296): no recorded ED arrival sorts by when the request was made, never last.
   const waitOf = (row: CensusRow) => row.waitMinutes ?? row.waitSortMinutes ?? -1;
-  const byWait = (a: CensusRow, b: CensusRow) => waitOf(b) - waitOf(a);
+  const byWait = (a: CensusRow, b: CensusRow) => waitOf(b) - waitOf(a) || byRecordOrder({ id: a.key }, { id: b.key });
   const by =
     sort === "tier"
       ? (a: CensusRow, b: CensusRow) => (a.tier ?? 9) - (b.tier ?? 9) || byWait(a, b)

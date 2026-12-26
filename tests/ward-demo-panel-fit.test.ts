@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 /*
  * Shared design parts item 8 (13 Nov 2026), checked against the approved pictures: on a laptop the
- * Demo panel's clock buttons and Reset demo are the kit's 32px small height, inside a 4px inset, so
+ * Demo panel's clock buttons are the kit's 32px small height, inside a 4px inset, so
  * the whole panel fits 1280 x 600 without cutting the last See it as row; a phone keeps 40px drawn
  * (48px tap). The Viewing as bar is a full-width strip, not a rounded inset card.
  */
@@ -22,8 +22,8 @@ function block(css: string, selector: string) {
 }
 
 describe("Demo panel fits a 1280 x 600 laptop", () => {
-  it("draws the clock buttons and Reset demo at the kit's small height on a laptop", () => {
-    const buttons = block(demo, ".small,\n.reset");
+  it("draws the clock buttons at the kit's small height on a laptop", () => {
+    const buttons = block(demo, ".small");
     expect(buttons).toMatch(/min-height: var\(--wf-h-sm\);/u);
     expect(buttons).not.toMatch(/min-height: \d+px/u);
     expect(block(demo, ".clockRow")).toMatch(
@@ -33,7 +33,7 @@ describe("Demo panel fits a 1280 x 600 laptop", () => {
 
   it("keeps 40px buttons on a phone", () => {
     const phone = demo.slice(demo.indexOf(PHONE));
-    expect(phone).toMatch(/\.choice,\s*\.small,\s*\.reset \{\s*min-height: 40px;/u);
+    expect(phone).toMatch(/\.choice,\s*\.small \{\s*min-height: 40px;/u);
   });
 });
 

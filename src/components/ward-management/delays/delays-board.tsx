@@ -6,6 +6,7 @@
  * one tap away on the list head, and graphs under it (simplification mock-up, 26 Nov 2026).
  * Figures come from `delays-board-model.ts`; the one write is Escalate, which the screen dispatches.
  */
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { CoordinatorFootMenu } from "./delays-board-foot";
 import { edById } from "@/components/ward-management/ward-sites";
@@ -128,7 +129,7 @@ import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-l
 /** The pinned "Needs attention" group shows this many, then "Show N more" (the about-eight list rule). */
 const ATTENTION_LIMIT = 8;
 
-const byWait = (a: BoardRow, b: BoardRow) => b.waited - a.waited;
+const byWait = (a: BoardRow, b: BoardRow) => b.waited - a.waited || byRecordOrder(a.movement, b.movement);
 /** The hero chips' icons (page tops, 9 Nov 2026). */
 const CHIP_ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 

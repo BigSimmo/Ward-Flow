@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { WardUnresolvedBody } from "@/components/ward-management/ward-unresolved-body";
 import {
@@ -295,7 +296,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
               (movement) =>
                 isOpen(movement) && movement.stage === "destination_review" && awaitingWardAnswer(movement, unit.id),
             )
-            .sort((left, right) => left.openedAt - right.openedAt),
+            .sort((left, right) => left.openedAt - right.openedAt || byRecordOrder(left, right)),
     [movements, unit],
   );
   const { awaitingRef, markAccepted } = useAwaitingFocus(incoming);
@@ -546,7 +547,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
   // Item 2c (D-296): the oldest wait leaves out anyone with no ED arrival recorded.
   const oldestWaiting = [...incoming]
     .filter((movement) => edWaitStart(movement) !== undefined)
-    .sort((left, right) => left.openedAt - right.openedAt)[0];
+    .sort((left, right) => left.openedAt - right.openedAt || byRecordOrder(left, right))[0];
 
   const phoneGatesVerdict = activeMovement ? eligibility(activeMovement, unit, now) : undefined;
   const identityNote = activeMovement && identityAbsenceNote(resolvePatientIdentity(activeMovement));

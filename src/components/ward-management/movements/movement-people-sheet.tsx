@@ -6,6 +6,7 @@
  * longest wait first, rather than marking rows somewhere down the worklist. A row opens that
  * patient's usual movement pop-up.
  */
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { useId, useState, type ReactNode } from "react";
@@ -98,7 +99,7 @@ export function MovementPeopleSheet({
   const setFilter = (next: Filter) => setFilterFor({ list, filter: next });
   if (!list) return null;
   // Item 2c: an unknown ED arrival sorts from when the request was made, never last.
-  const allRows = [...list.movements].sort((a, b) => waitSortKey(a) - waitSortKey(b) || a.id.localeCompare(b.id));
+  const allRows = [...list.movements].sort((a, b) => waitSortKey(a) - waitSortKey(b) || byRecordOrder(a, b));
   const isMine = (movement: Movement) => !movement.closure && isCoordinatorStep(movementNextStep(movement, now));
   const isOverDay = (movement: Movement) => edWaitPast(movement, now, OVER_24H);
   const rows = allRows.filter((movement) =>

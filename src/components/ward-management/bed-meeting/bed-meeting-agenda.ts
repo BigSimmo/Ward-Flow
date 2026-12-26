@@ -1,3 +1,4 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { stayIsHeldUp } from "@/components/ward-management/ward-bed-availability";
 import { durMinutes } from "@/components/wf";
 
@@ -70,7 +71,7 @@ export function bedMeetingAgenda(
   const edWaits = open
     .filter(isWaitingInEd)
     // Item 2c (D-296): no recorded ED arrival sorts by when the bed request was made, never last.
-    .sort((a, b) => edSortStart(a) - edSortStart(b) || a.id.localeCompare(b.id))
+    .sort((a, b) => edSortStart(a) - edSortStart(b) || byRecordOrder(a, b))
     .map((movement) => {
       const start = edWaitStart(movement);
       return {
