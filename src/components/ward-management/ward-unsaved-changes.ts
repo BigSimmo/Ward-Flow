@@ -32,10 +32,11 @@ export function unsavedInJournal(raw: string | null, except: ReadonlySet<string>
 export function unsavedOnPage(
   sending: string | undefined,
   unsure: boolean,
-  queued: readonly string[],
+  queue: readonly { readonly commandId: string }[],
   storage: Pick<Storage, "getItem"> | null | undefined,
 ): UnsavedChanges {
   let journal = NOTHING_UNSAVED;
+  const queued = queue.map((command) => command.commandId);
   try {
     const live = new Set(sending ? [sending, ...queued] : queued);
     journal = unsavedInJournal(storage?.getItem(COMMAND_RECOVERY_KEY) ?? null, live);

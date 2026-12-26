@@ -190,8 +190,7 @@ export class SharedWorkspaceClient {
   unsavedNow(refused = false): UnsavedChanges {
     const id = this.pending?.commandId;
     const unsure = !!id && (this.uncertainId === id || (!refused && this.sentCommandId === id));
-    const queued = this.queue.map((command) => command.commandId);
-    return unsavedOnPage(id, unsure, queued, this.options.recoveryStorage);
+    return unsavedOnPage(id, unsure, this.queue, this.options.recoveryStorage);
   }
   private roleLifetime = new AbortController();
   private settle(

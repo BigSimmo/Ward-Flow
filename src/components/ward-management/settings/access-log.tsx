@@ -16,7 +16,7 @@ import { useContext, useMemo, useState } from "react";
 import { History } from "lucide-react";
 
 import { Card, CardBody, CardHead, Field, FilterChip, TextInput } from "@/components/wf";
-import { ACCESS_ROLE_LABELS, BREAK_GLASS_REASONS } from "@/components/ward-management/ward-role-access";
+import { BREAK_GLASS_REASONS } from "@/components/ward-management/ward-role-access";
 import { formatDatedMoment, type Instant } from "@/components/ward-management/ward-clock";
 import { agoText } from "@/components/ward-management/ward-ago-text";
 import type { Unit } from "@/components/ward-management/ward-model";

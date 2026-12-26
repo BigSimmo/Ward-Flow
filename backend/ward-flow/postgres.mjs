@@ -40,7 +40,7 @@ import { accountPreferencesStore } from "./account-preferences.mjs";
 import { staleReply } from "./conflict-desk.mjs";
 import { deskAuditPage } from "./desk-audit.mjs";
 import { ownCommandReceipt } from "./own-command-receipt.mjs";
-import { canonical, createReadValidator, isWardTv } from "./workspace-shared.mjs";
+import { canonical, createReadValidator, isSenderDesk, isWardTv } from "./workspace-shared.mjs";
 import { createPushDelivery, pushStore } from "./workspace-push.mjs";
 import { createReviewAuthority } from "./workspace-review-authority.mjs";
 import { accessStore, createViewer } from "./workspace-access.mjs";
@@ -438,10 +438,7 @@ export function createWorkspaceStore(
     if (view?.access?.role === "executive") return executiveSnapshot(connection, row, at, view, stamp);
     const context = accessContext(at, view);
     const revision = Number(row.revision);
-    const senderView =
-      !isWardTv(view?.access) &&
-      typeof context.accessContext === "string" &&
-      (view?.access?.role === "ward" || view?.access?.role === "bed_manager");
+    const senderView = typeof context.accessContext === "string" && isSenderDesk(view?.access);
     const parts = scopedParts(row, at, view, senderView, stamp, replyTicket);
     return {
       dataMode: row.data_mode,
@@ -1624,9 +1621,8 @@ export function createWorkspaceStore(
           } else {
             outcome = "denied";
             status = 422;
-            const ended = endedOwnRequest(row, view, event, at);
-            reason = ended ? REQUEST_ENDED : scopeRefusal;
-            code = ended ? "request-ended" : "scope";
+            code = endedOwnRequest(row, view, event, at) ? "request-ended" : "scope";
+            reason = code === "scope" ? scopeRefusal : REQUEST_ENDED;
           }
         } else if (demoRefused) {
           // Refused like any other denial, so the attempt is audited and a retry replays it.

@@ -77,3 +77,10 @@ export const minutesFrom = (value, at) =>
  * @param {{ scope?: { kind?: string } } | null | undefined} access
  */
 export const isWardTv = (access) => access?.scope?.kind === "tv";
+
+/**
+ * A ward or bed manager desk also reads the referrals it sent. A ward TV sends none, so it reads none.
+ * @param {{ role?: string, scope?: { kind?: string } } | null | undefined} access
+ */
+export const isSenderDesk = (access) =>
+  !isWardTv(access) && (access?.role === "ward" || access?.role === "bed_manager");

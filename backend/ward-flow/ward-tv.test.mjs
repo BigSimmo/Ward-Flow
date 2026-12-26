@@ -291,7 +291,8 @@ test(
     await t.test("switched off, it reads nothing, but can still be seen and removed", async () => {
       assert.deepEqual(await off.viewer(tv), { status: "none", tvHeld: true });
       assert.equal((await client(off, { actor: tv }).call("/v1/workspace")).status, 403);
-      assert.ok((await off.listAccess(leadView)).body.memberships.some((row) => row.id === membershipId));
+      const { body } = await off.listAccess(leadView);
+      assert.ok("memberships" in body && body.memberships.some((row) => row.id === membershipId));
     });
 
     await t.test("a sign-out past 12 hours holds, and removing the role ends the next read", async () => {
