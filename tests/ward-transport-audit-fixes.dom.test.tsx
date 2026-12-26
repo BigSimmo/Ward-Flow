@@ -198,7 +198,7 @@ describe("Mark ready to move once 3 of 3 are clear (A4-9)", () => {
       label: "Mark ready to move",
       reason: "ED only",
     });
-    // A step this desk can never take is left out (F-54), and named in a WhoDoesThis line instead.
+    // A step this desk can never take is left out (F-54).
     expect(buildPatientStatus("held", { ...context, roleLimit: () => null }).next).toBeUndefined();
   });
 

@@ -226,35 +226,6 @@ export const LATE_JOBS: readonly HowTo[] = [
     ],
   },
   {
-    id: "buzz",
-    topic: "Settings and display",
-    title: "Turn the buzz sound on or off",
-    keywords: "sound chime audio noise mute buzz",
-    answer:
-      "Settings, Alerts, Buzz sound: switch it on or off. It plays a chime on an urgent buzz. On a computer, press Test to hear it. It changes this device only.",
-    desks: EVERY_DESK,
-    needs: "alerts",
-    go: "settings#alerts",
-    showMe: [
-      {
-        target: setting("buzz", "alerts"),
-        title: "Buzz sound",
-        body: "In Settings, Alerts. A chime on an urgent buzz.",
-      },
-      {
-        device: "desk",
-        target: [{ sel: '[data-setting="buzz"] button', text: "Test" }, setting("buzz", "alerts")],
-        title: "Test",
-        body: "Plays the chime now, so you can check the volume.",
-      },
-      {
-        target: [tid("ward-settings-alerts-check"), setting("alerts-check", "alerts")],
-        title: "Will alerts reach you here?",
-        body: "Counts the buzz as one of the ways alerts reach this device.",
-      },
-    ],
-  },
-  {
     id: "rules",
     topic: "Settings and display",
     title: "Change the pull time limit or ED target",

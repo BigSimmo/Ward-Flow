@@ -106,7 +106,7 @@ describe("Settings on a phone", () => {
     expect(within(page).getByRole("combobox", { name: "Find a setting" })).toBeInTheDocument();
 
     // Settings overhaul (Josh, 16 Nov 2026, D-257): no "On this phone" block and no "Alerts are off"
-    // card. Theme and Row density are in Display, Buzz sound in Alerts, and the Alerts row says Off.
+    // card. Theme and Row density are in Display, and the Alerts row says Off.
     expect(within(page).queryByRole("region", { name: /On this phone/ })).toBeNull();
     expect(within(page).queryByRole("radiogroup", { name: "Theme" })).toBeNull();
     expect(screen.queryByTestId("ward-settings-alerts-act")).toBeNull();
@@ -127,9 +127,10 @@ describe("Settings on a phone", () => {
     expect(within(display).getByRole("radiogroup", { name: "Row density" })).toBeInTheDocument();
     fireEvent.click(within(display).getByRole("button", { name: "Close" }));
     fireEvent.click(within(screen.getByTestId("ward-settings-phone-area-alerts")).getByRole("button"));
+    // SA-14 (card 10, 26 Dec 2026): the Buzz sound switch is gone; no buzz ever played it.
     expect(
-      within(screen.getByRole("dialog", { name: "Alerts" })).getByRole("switch", { name: "Buzz sound" }),
-    ).toBeInTheDocument();
+      within(screen.getByRole("dialog", { name: "Alerts" })).queryByRole("switch", { name: "Buzz sound" }),
+    ).toBeNull();
     fireEvent.click(within(screen.getByRole("dialog", { name: "Alerts" })).getByRole("button", { name: "Close" }));
 
     // Codex review on #1703: Find a setting opens the sheet that now holds Theme.
