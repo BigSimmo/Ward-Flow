@@ -3157,6 +3157,11 @@
   opacity: 0.85;
 }
 
+/* RR-11: the wards still to answer are named here, so a long list wraps rather than being cut. */
+.v6NextLine > .v6NextWait {
+  white-space: normal;
+}
+
 .v6NextLine[data-tone="warning"] .v6NextStep {
   color: var(--wf-hero-warning);
 }
