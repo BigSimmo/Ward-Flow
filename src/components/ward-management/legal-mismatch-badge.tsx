@@ -25,9 +25,13 @@ export function LegalMismatchBadge({
 }: {
   movement: Pick<Movement, "id" | "legalMismatch" | "acceptedUnitId" | "legalStatus" | "closure">;
 }) {
-  if (!hasCurrentLegalMismatch(movement)) return null;
+  return hasCurrentLegalMismatch(movement) ? <LegalMismatchChip id={movement.id} /> : null;
+}
+
+/** The same chip for a list row that already knows the mismatch stands (Find's census rows, R2-46-12). */
+export function LegalMismatchChip({ id }: { id: string }) {
   return (
-    <span data-testid={`ward-legal-mismatch-chip-${movement.id}`}>
+    <span data-testid={`ward-legal-mismatch-chip-${id}`}>
       <Badge tone="warning" size="sm" title={LEGAL_MISMATCH_WARNING}>
         {LEGAL_MISMATCH_CHIP}
         <span className="sr-only">. {LEGAL_MISMATCH_WARNING}</span>

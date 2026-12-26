@@ -40,6 +40,7 @@ import { typedClock, type LegalClockFace } from "@/components/ward-management/wa
 import { acceptedReferralAwaitingMovement, isOpen } from "@/components/ward-management/ward-derivations";
 import type { LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import { escortText } from "@/components/ward-management/ward-model-movement-parts";
+import { hasCurrentLegalMismatch } from "@/components/ward-management/ward-stay-legal";
 import { isUndonePullJourney } from "@/components/ward-management/ward-undone-pull";
 import {
   currentLegalPosition,
@@ -117,6 +118,8 @@ export type CensusRow = {
   /** The transport job's own status on a movement, else `null`. */
   transport: string | null;
   escort: boolean;
+  /** R-LEGAL-4 (D-214 item 3): the recorded legal status does not fit the ward that accepted the person. */
+  legalMismatch?: boolean;
   /** Who escorts, as booked ("Security escort"); empty when no escort is needed (RR-04). */
   escortWords?: string;
   where: string;
@@ -356,6 +359,7 @@ export function buildCensus(state: {
       service: movementOriginService(movement),
       transport: operational.transportStatus,
       escort: Boolean(movement.transport?.escortRequired),
+      legalMismatch: hasCurrentLegalMismatch(movement),
       escortWords: movement.transport?.escortRequired ? escortText(movement.transport) : "",
       where: moving
         ? "In transit"
