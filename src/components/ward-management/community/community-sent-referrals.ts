@@ -3,7 +3,7 @@
  * page's desktop Sent tab and its phone Sent list so the two never drift apart.
  */
 
-import { MINUTES_PER_DAY, type Instant } from "../ward-clock";
+import { MINUTES_PER_DAY, perthDateLabel, type Instant } from "../ward-clock";
 import type { ReferralDestination, Unit } from "../ward-model";
 import type { CommunitySentAddressing, CommunitySentReferral } from "../ward-referral-visibility";
 import { referralDestinationLabel, referralPurposeLabel } from "../ward-referrals";
@@ -36,7 +36,7 @@ export function referralsSentByTeam(
     .sort((a, b) => b.raisedAt - a.raisedAt);
 }
 
-/** How long ago a referral was sent, as elapsed time: the team page never prints a date or a clock face. */
+/** How long ago a referral was sent, as elapsed time, never a clock face. */
 export function sentAgo(raisedAt: Instant, now: Instant): string {
   const minutes = Math.max(0, now - raisedAt);
   if (minutes < 60) return "less than an hour ago";
@@ -88,35 +88,43 @@ export function sentToLine(referral: CommunitySentReferral, units: readonly Unit
 
 export type SentAnswerTone = "accepted" | "declined" | "waiting" | "withdrawn";
 
-/** D-77 group A: the Answer column, in words and a tone. The place lines carry each place's own answer. */
-export function sentAnswer(
-  referral: CommunitySentReferral,
-  units: readonly Unit[],
-): { text: string; tone: SentAnswerTone } {
+const OUTCOME_WORD = {
+  accepted: "Accepted",
+  declined: "Declined",
+  admitted: "Admitted",
+  closed: "Closed by the emergency department",
+} as const;
+
+/**
+ * The Answer column, in words and a tone. PJ-06 (Q26, D-497 item 2): what happened and its date, and
+ * no ward, reason or clinical detail. The place lines carry each place's own answer.
+ */
+export function sentAnswer(referral: CommunitySentReferral, dayZero?: Date): { text: string; tone: SentAnswerTone } {
   if (referral.withdrawn) return { text: "Withdrawn.", tone: "withdrawn" };
-  // The referral's own state decides, as the filters do: a community team's acceptance does not
-  // settle a referral while a ward or ED arm is still open (`referralState`).
-  const accepted =
-    referral.state === "accepted"
-      ? referral.addressings.find((addressing) => addressing.state === "accepted")
-      : undefined;
-  if (accepted) return { text: `${sentPlaceName(accepted, units)} accepted.`, tone: "accepted" };
-  if (referral.state === "declined") return { text: "Declined everywhere it was sent.", tone: "declined" };
+  const { kind, at } = referral.outcome;
+  if (kind !== "waiting") {
+    const on = at !== undefined && dayZero ? ` ${perthDateLabel(at, dayZero, { day: "numeric", month: "short" })}` : "";
+    return {
+      text: `${OUTCOME_WORD[kind]}${on}.`,
+      tone: kind === "admitted" ? "accepted" : kind === "closed" ? "waiting" : kind,
+    };
+  }
   const declined = referral.addressings.filter((addressing) => addressing.state === "declined").length;
-  return declined > 0
+  // "The others" are the places on this referral, so not once a journey carries it on.
+  const others = referral.addressings.some((addressing) => addressing.state === "queued");
+  return declined > 0 && others
     ? { text: `Declined by ${declined}. Waiting for the others.`, tone: "declined" }
     : { text: "Waiting for an answer.", tone: "waiting" };
 }
 
 export type SentFilter = "all" | "waiting" | "answered";
 
-/** Waiting means no place has accepted and at least one is still to answer. Answered means accepted,
- *  or declined everywhere. A withdrawn referral shows under All only. */
+/** Waiting means an answer is still to come. Answered means it has an outcome, dated in the Answer
+ *  column. A withdrawn referral shows under All only. */
 export function sentMatches(referral: CommunitySentReferral, filter: SentFilter): boolean {
   if (filter === "all") return true;
   if (referral.withdrawn) return false;
-  const answered = referral.state === "accepted" || referral.state === "declined";
-  return filter === "answered" ? answered : !answered;
+  return (filter === "waiting") === (referral.outcome.kind === "waiting");
 }
 
 /** Older community referrals that record no sending team: counted, never guessed onto a team. */

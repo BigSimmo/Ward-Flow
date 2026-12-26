@@ -159,7 +159,7 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
                   meta: `${sentAskedFor(referral)} · ${sentToLine(referral, units)}`,
                   time: `Sent ${sentAgo(referral.raisedAt, now)}`,
                   note: [
-                    sentAnswer(referral, units).text,
+                    sentAnswer(referral, dayZero).text,
                     ...referral.addressings.map((addressing) => sentPlaceLine(addressing, units)),
                   ].join(" "),
                   onSelect: patientId !== undefined ? () => openDossier(patientId) : undefined,
