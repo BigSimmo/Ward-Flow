@@ -268,6 +268,8 @@ export function useWardReferralDrawerState({
   const [sentReferralId, setSentReferralId] = useState<string | null>(null);
   const [sentAt, setSentAt] = useState<Instant | null>(null);
   const [flowError, setFlowError] = useState<string | null>(null);
+  /** The last fault a Next or Send check found, so its line can go once the question is answered (DA-057). */
+  const [checkedError, setCheckedError] = useState<string | null>(null);
   const [attempted, setAttempted] = useState<Partial<Record<DrawerSection | "contact", boolean>>>({});
   const confirmationHeadingRef = useRef<HTMLHeadingElement>(null);
   const [inboxUnitId, setInboxUnitId] = useState<string | null>(null);
@@ -943,12 +945,15 @@ export function useWardReferralDrawerState({
     sendPending,
     sentReferralId,
   });
+  const destinationMissingError = () =>
+    selectedDestinations.length ? null : missingDestinationError(destType === "community" && !!selectedRecipient);
   function goNext(section: "patient" | "referral" | "documentation") {
     const error =
       patientError() ??
       (section !== "patient" ? (referralError() ?? storyError()) : null) ??
       (section === "documentation" ? docsError() : null);
     setFlowError(error);
+    setCheckedError(error);
     if (error) {
       const failed = sectionFor(error);
       if (failed) {
@@ -964,13 +969,9 @@ export function useWardReferralDrawerState({
     activateSection(sectionIds[sectionIds.indexOf(activeSection) - 1] ?? "patient");
   }
   function handleDispatch() {
-    const error =
-      patientError() ??
-      referralError() ??
-      storyError() ??
-      docsError() ??
-      (selectedDestinations.length ? null : missingDestinationError(destType === "community" && !!selectedRecipient));
+    const error = patientError() ?? referralError() ?? storyError() ?? docsError() ?? destinationMissingError();
     setFlowError(error);
+    setCheckedError(error);
     if (error) {
       const failed = sectionFor(error);
       if (failed) {
@@ -1021,6 +1022,7 @@ export function useWardReferralDrawerState({
       referralContactSendError(cleanReferralContact(contact));
     if (validation) {
       setFlowError(validation);
+      setCheckedError(validation);
       setAttempted((current) => ({ ...current, contact: true }));
       focusFirstInvalidField(confirmationHeadingRef);
       return;
@@ -1109,6 +1111,7 @@ export function useWardReferralDrawerState({
   const contactNeeded = Object.keys(contactErrors).length;
   const sendWarnings = warn.referralSendWarnings({
     catchmentAnswered,
+    catchmentNotKnown,
     homeRegion,
     reasonMissing: reasonNoteRequired && !doctorNote.trim(),
     documentation,
@@ -1243,6 +1246,17 @@ export function useWardReferralDrawerState({
     announceToWardShell(`Referring to ${DESTINATIONS[kind].phrase}.`);
   }
 
+  const checkedErrorAnswered =
+    flowError !== null &&
+    flowError === checkedError &&
+    ![
+      patientError(),
+      referralError(),
+      storyError(),
+      docsError(),
+      destinationMissingError(),
+      referralContactSendError(cleanReferralContact(contact)),
+    ].includes(flowError);
   const footStatus = drawerFootStatus({
     view,
     inboxWard,
@@ -1253,7 +1267,7 @@ export function useWardReferralDrawerState({
     recipientLabels,
     destType,
     submissionAwaitingRecord,
-    flowError,
+    flowError: checkedErrorAnswered ? null : flowError,
     confirmationOpen,
     contactNeeded,
     itemsLeft,
