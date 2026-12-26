@@ -1,7 +1,7 @@
 "use client";
 
+import { ignoreUnavailableActivation } from "@/components/wf";
 import type { Dispatch, SetStateAction } from "react";
-import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { Movement, ReferralGender } from "@/components/ward-management/ward-model";
 import { genderLabel } from "@/components/ward-management/ward-model-vocabulary";

@@ -6,8 +6,7 @@ import { canDecideAfterExamination } from "@/components/ward-management/ward-aft
 import { EdCorrectionItems } from "./ed-correction-items";
 import { EdEndFormItem } from "./ed-end-form";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
-import { Dialog, DisabledReason } from "@/components/wf";
+import { ignoreUnavailableActivation, Dialog, DisabledReason } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { LateEntryReason } from "@/components/ward-management/ward-clinical-reasons";
 import { MOVEMENT_STAGES, type Movement } from "@/components/ward-management/ward-model";

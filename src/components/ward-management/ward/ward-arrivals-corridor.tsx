@@ -10,7 +10,7 @@ import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-
 import { Clock, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import React from "react";
-import { Button } from "@/components/wf";
+import { ignoreUnavailableActivation, Button } from "@/components/wf";
 import styles from "./ward-arrivals-corridor.module.css";
 import { wardSafeRejectionReason } from "./ward-rejection-text";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
@@ -42,7 +42,6 @@ const WARD_ACTION_REJECTION_LABELS: Record<string, string> = {
   RELEASE_HELD_BED: "Release pulled bed",
   RELEASE_DIVERTED_BED: "Release pulled bed",
 };
-import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
 import { arrivalGaps } from "@/components/ward-management/ward-transport-checks";
 import { arrivalTransportFallbackLine, arrivalTransportTag } from "./ward-arrival-transport-words";

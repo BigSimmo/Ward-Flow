@@ -7,7 +7,6 @@
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import { resolvePatientNowRecord } from "@/components/ward-management/patients/patient-now-adapter";
 import { decodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -17,7 +16,7 @@ import { edActingPlaceId } from "@/components/ward-management/ward-role-access";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { SAVE_NOT_CONFIRMED } from "@/components/ward-management/ward-save-failure";
 import type { WardCommandDispatch, WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
-import { Button, Checkbox, Dialog, Radio } from "@/components/wf";
+import { ignoreUnavailableActivation, Button, Checkbox, Dialog, Radio } from "@/components/wf";
 
 import styles from "./pop-clearance.module.css";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";

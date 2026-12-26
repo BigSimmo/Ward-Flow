@@ -14,8 +14,7 @@ import { referralWaitLine } from "@/components/ward-management/referrals/referra
 import { communityDeclineBlockedReason } from "@/components/ward-management/community/community-blocked-reasons";
 import { COMMUNITY_DECLINE_REASONS, type CommunityDeclineReason } from "@/components/ward-management/ward-model";
 import { COMMUNITY_DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
-import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
-import { DisabledReason, EmptyState, InfoTip } from "@/components/wf";
+import { ignoreUnavailableActivation, DisabledReason, EmptyState, InfoTip } from "@/components/wf";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import styles from "./community.module.css";
 import { originIsEdOrCrisis, referralOriginLabel } from "./community-screen-helpers";

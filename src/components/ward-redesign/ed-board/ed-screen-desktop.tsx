@@ -10,7 +10,6 @@
 // and 9.6, 15 Oct 2026).
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import type { ReactNode } from "react";
-import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import { clockState, formatClock24WithDay, splitDuration } from "@/components/ward-management/ward-clock";
 import {
   EXAMINATION_REVOKED_WHILE_BED_HELD_NOTICE,
@@ -19,7 +18,7 @@ import {
 import { noFormWords as formNotHeldWords } from "@/components/ward-management/ward-legal-status";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { edWaitStep } from "@/components/ward-management/ward-ed-wait-steps";
-import { buttonClass, StatusGlyph } from "@/components/wf";
+import { ignoreUnavailableActivation, buttonClass, StatusGlyph } from "@/components/wf";
 import { EdActionsMenu } from "@/components/ward-management/ed/ed-board-controls";
 import type { EdBoardRowModel } from "@/components/ward-management/ed/ed-screen-board-row";
 import type { EdScreenContext } from "@/components/ward-management/ed/ed-screen-context";

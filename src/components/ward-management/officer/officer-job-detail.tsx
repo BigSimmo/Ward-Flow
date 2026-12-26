@@ -13,7 +13,15 @@ import { amendmentLines, bookingCanBeAmended } from "@/components/ward-managemen
 import type { ReactNode } from "react";
 import { Check, ListChecks, Lock } from "lucide-react";
 
-import { Button, Icon, Select, StatusGlyph, Timeline, type TimelineItem } from "@/components/wf";
+import {
+  ignoreUnavailableActivation,
+  Button,
+  Icon,
+  Select,
+  StatusGlyph,
+  Timeline,
+  type TimelineItem,
+} from "@/components/wf";
 import { formatInstantWithDay, type ClockZoneLabel, type Instant } from "@/components/ward-management/ward-clock";
 import { transportEtaRemainingLabel } from "@/components/ward-management/ward-board-time-features";
 import { type Movement, type Unit } from "@/components/ward-management/ward-model";
@@ -24,7 +32,6 @@ import {
   referenceDistance,
   REFERENCE_DISTANCE_CAVEAT,
 } from "@/components/ward-management/reference/ward-reference-distances";
-import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import {
   DIVERSION_REASONS,
   TRANSPORT_WHEREABOUTS,

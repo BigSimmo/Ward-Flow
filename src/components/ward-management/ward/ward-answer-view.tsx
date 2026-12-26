@@ -23,7 +23,6 @@ import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-managemen
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useWardModalFocus, useWardPageScrollLock } from "@/components/ward-management/ward-modal-focus";
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
-import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { usePermitFor } from "@/components/ward-management/shell/use-permit";
 import { dispatchPermission } from "@/components/ward-management/ward-role-permissions";
@@ -46,7 +45,14 @@ import { OVERRIDE_REASONS, type OverrideReason } from "@/components/ward-managem
 import { WARD_GATE_LABELS, wardSafeRejectionReason } from "./ward-rejection-text";
 import { recordedMovementMedicalClearance } from "@/components/ward-management/ward-medical-clearance";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
-import { StatusGlyph, buttonClass, useIsPhone, PhoneSheet, TierTile } from "@/components/wf";
+import {
+  ignoreUnavailableActivation,
+  StatusGlyph,
+  buttonClass,
+  useIsPhone,
+  PhoneSheet,
+  TierTile,
+} from "@/components/wf";
 import { DeclineReasonText, declineReasonHintId } from "./ward-decline-reason-text";
 import { declineReasonWaitlists } from "./ward-decline-toast-text";
 import styles from "./ward-answer-view.module.css";

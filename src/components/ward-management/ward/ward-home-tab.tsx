@@ -41,7 +41,6 @@ import { eligibility } from "@/components/ward-management/ward-eligibility";
 import { referralFit, wardStateLine } from "./ward-referral-fit";
 import { AwaitingFitLines, AwaitingIdentity, WardReferralDetailDrawer } from "./ward-awaiting-referral";
 import { OverrideRegister, WardAcceptDialog, WardDeclineReasons } from "./ward-on-demand";
-import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import { useAddressTab } from "@/components/ward-management/ward-url-state";
 import { useAlsoOnWardFigures, type AlsoOnWardFigure } from "../board/ward-board-also-on-ward";
 import { waitingForTransport } from "@/components/ward-management/ward-left-ward";
@@ -82,6 +81,7 @@ import {
 import { BedSquare, BedSquaresStrip, bedSquaresNotes, bedSquaresTag } from "@/components/ward-management/bed-squares";
 import { useWardTomorrowOutlook } from "./ward-home-outlook";
 import {
+  ignoreUnavailableActivation,
   Button,
   buttonClass,
   Card,

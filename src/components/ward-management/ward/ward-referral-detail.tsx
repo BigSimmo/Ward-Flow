@@ -3,8 +3,7 @@
 import { twoClocksText } from "@/components/ward-management/ward-two-clocks";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-import { Button, Drawer, durMinutes } from "@/components/wf";
-import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
+import { ignoreUnavailableActivation, Button, Drawer, durMinutes } from "@/components/wf";
 import { calendarDateOf, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { typedClock } from "@/components/ward-management/ward-legal-time-as-typed";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";

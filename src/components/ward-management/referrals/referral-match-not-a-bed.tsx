@@ -5,8 +5,7 @@
 import { Check } from "lucide-react";
 import { type Dispatch, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
-import { RadioGroup } from "@/components/wf";
+import { ignoreUnavailableActivation, RadioGroup } from "@/components/wf";
 import { type Instant } from "@/components/ward-management/ward-clock";
 import { type WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import {

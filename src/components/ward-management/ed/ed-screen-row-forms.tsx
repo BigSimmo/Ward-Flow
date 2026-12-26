@@ -8,8 +8,7 @@ import { EdAfterExaminationDialog, EdExaminationDialog, LateEntryBoxes } from ".
 import { CheckTheDate } from "@/components/ward-management/ward-check-the-date";
 import type { ReactNode } from "react";
 import { useWardFormSave } from "../use-ward-form-save";
-import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
-import { DateField, DisabledReason } from "@/components/wf";
+import { ignoreUnavailableActivation, DateField, DisabledReason } from "@/components/wf";
 import {
   changeReasonLabels,
   LEGAL_FORM_RECEIPT_CORRECTION_REASONS,

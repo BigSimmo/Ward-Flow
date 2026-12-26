@@ -8,7 +8,6 @@ import { currentExpectedBedTime, expectedBedTimeLine } from "@/components/ward-m
 import { holdLiveRowPress } from "../ward-live-row-press";
 import { ED_ARRIVAL_NOT_RECORDED, edWaitStart } from "@/components/ward-management/ward-shared-figures";
 import type { ReactNode } from "react";
-import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import {
   clockState,
   formatInstantWithDay,
@@ -39,7 +38,7 @@ import {
   EscalationStepCall,
   InterimPlanInPlace,
 } from "@/components/ward-management/escalation-step-call";
-import { buttonClass, StatusGlyph, Units } from "@/components/wf";
+import { ignoreUnavailableActivation, buttonClass, StatusGlyph, Units } from "@/components/wf";
 import { CardSafetyTagsLazy as CardSafetyTags } from "@/components/ward-management/patients/card-safety-tags-lazy";
 import { EdActionsMenu } from "./ed-board-controls";
 import { edJourneyState, edJourneyWords, EVERY_WARD_DECLINED, wardReferralAllDeclined } from "./ed-bed-search-step";

@@ -48,8 +48,8 @@ import {
 import { cancelMoveStepBackFields } from "./cancel-move";
 import { MovementWorkspaceCockpit } from "../movements/movement-workspace-cockpit";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";
-import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import {
+  ignoreUnavailableActivation,
   ChipGroup,
   Button,
   FilterChip,

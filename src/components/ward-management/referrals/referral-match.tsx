@@ -12,7 +12,6 @@ import { ReferralIntakeSummary } from "./referral-intake-summary";
 import { ReferralAlternativesFacts } from "./referral-alternatives-facts";
 import { Fragment, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import {
   WARD_REQUEST_WITHDRAWAL_REASONS,
   wardRequestWithdrawalReasonLabels,
@@ -73,7 +72,7 @@ import notes from "./referral-match-notes.module.css";
 import rs from "./referral-match.module.css";
 import tabs from "./referral-tabs.module.css";
 import { Check, Info, X } from "lucide-react";
-import { Button, RadioGroup, Select, ShowMoreRow, StatusGlyph } from "@/components/wf";
+import { ignoreUnavailableActivation, Button, RadioGroup, Select, ShowMoreRow, StatusGlyph } from "@/components/wf";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import {
   GATE_LABELS,

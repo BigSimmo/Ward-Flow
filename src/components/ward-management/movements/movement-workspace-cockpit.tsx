@@ -8,6 +8,7 @@
  */
 
 "use client";
+import { ignoreUnavailableActivation } from "@/components/wf";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { MovementWorkflowActions } from "./movement-workflow-actions";
@@ -52,7 +53,6 @@ import { useSenderPresentation } from "../ward-sender-presentation";
 import { movementPresentation, movementProgressText } from "../ward-partial-view-presenters";
 import type { WardFlowEventType } from "@/components/ward-management/ward-role-permissions";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
-import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import {
   formatInstantWithDay,
   formatRemaining,

@@ -1,5 +1,5 @@
 export { cn } from "@/lib/cn";
-export { ignoreUnavailableActivation } from "./ignore-unavailable-activation";
+export { ignoreUnavailableActivation } from "@/components/wf/ignore-unavailable-activation";
 
 export const textMuted = "text-[color:var(--text-muted)]";
 // Disabled is ENCODED, not faded. `opacity-50` dims the label and the fill
