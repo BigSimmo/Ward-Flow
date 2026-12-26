@@ -632,6 +632,14 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
       "The Grid shows bed numbers (approved picture ward-ward-grid, 26 Dec 2026) and lists them in number order, as Picture does. One ward's own beds; nothing ranks a bed for a person.",
   },
   {
+    file: "capacity/bed-count-words.ts",
+    match: "a.allocatable.confirmedAt - b.allocatable.confirmedAt || a.name.localeCompare(b.name)",
+    list: "wards",
+    key: "time the ward last confirmed its bed figure, oldest first; then name",
+    order: "wait order",
+    reason: "Names the wards whose bed count is out of date, oldest first; a recorded time, not a bed count.",
+  },
+  {
     file: "ward-board-derivations.ts",
     match: "a.nearestDays - b.nearestDays || b.count - a.count",
     list: "places",
