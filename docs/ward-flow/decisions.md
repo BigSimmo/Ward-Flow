@@ -443,6 +443,10 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-520](#d-520-build-the-approved-pictures-and-the-earlier-rulings-they-change-26-december-2026)                                                                               | Build the approved pictures, and the earlier rulings they change                                                           | Active                                           |
 | [D-521](#d-521-fourteen-answers-to-the-questions-the-pictures-raised-26-december-2026)                                                                                         | Fourteen answers to the questions the pictures raised                                                                      | Active                                           |
 | [D-640](#d-640-quick-unlock-after-the-idle-lock-passkey-chosen-then-left-as-it-is-26-december-2026)                                                                            | Quick unlock: passkey chosen, then left as it is                                                                           | Active                                           |
+| [D-650](#d-650-asking-wards-undo-in-place-of-a-second-question-and-a-no-bed-answer-from-any-ward-26-december-2026)                                                             | Asking wards: Undo, and a no-bed answer from any ward                                                                      | Active                                           |
+| [D-651](#d-651-ward-answers-by-phone-call-backs-and-what-escalate-says-26-december-2026)                                                                                       | Ward answers by phone, call-backs, and what Escalate says                                                                  | Active                                           |
+| [D-652](#d-652-facts-filled-in-on-new-referral-one-ward-order-and-step-down-for-a-desk-with-several-wards-26-december-2026)                                                    | Facts filled in, one ward order, step-down for several wards                                                               | Active                                           |
+| [D-657](#d-657-community-teams-can-cancel-their-own-referral-and-see-its-result-by-date-only-26-december-2026)                                                                 | Community teams cancel their own referral and see its result by date                                                       | Active                                           |
 
 ---
 
@@ -4405,9 +4409,9 @@ The next free number is D-493.
 - **Choices made while building, for Josh to change if they are wrong:**
   1. One pick for why a person is not leaving saves the delay reason and the hold-up together, with one Undo.
   2. A bed held for a move reads "Held" or "Not yet pulled" on the board. GP, crisis and inter-hospital holds still read "Pulled" (D-181 item 12).
-  3. The overdue list opens by itself while something is overdue. This changes Josh's 8 November note that it stays shut until opened.
+  3. The overdue list opens by itself while something is overdue. This changes Josh's 8 November note that it stays shut until opened; he confirmed it as question 107.
   4. All EDs counts people ready to move, and people accepted with no bed pulled, as Accepted.
-  5. The sending team sees the ward's answer to its own referral, and the reason if it was declined.
+  5. A community team is told when a referral it sent is accepted, declined or put back to waiting, with the date only: no decline reason and no ward name. Josh confirmed this as question 26 on 26 December.
   6. Search matches printed ward names and codes, so the nickname "Freo" finds no ward.
   7. "Form 1A received" asks for a date as well as a time. No clock is started from it (D-70).
   8. Where the older sample data holds no referral time, the reply timer does not run rather than guess one (D-210 item 4).
@@ -4459,3 +4463,42 @@ The next free number is D-493.
 - **Decision:** Josh chose a passkey for quick unlock after the idle lock, then chose to leave the lock as it is until the sign-in service's passkeys are safer.
 - **Why:** Supabase does not enforce the PIN or fingerprint check (supabase/auth issue 2907), and a passkey sign-in would restart the 12-hour limit in our code.
 - **Boundary:** do not switch passkeys on in the sign-in settings before both are fixed. Not built.
+
+## D-650. Asking wards: Undo in place of a second question, and a no-bed answer from any ward (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), the questions page, confirmed in the project chat with "Done". **Decided by:** Josh, each as recommended. Questions 22, 23, 30 and 115.
+- **Decision:**
+  1. "Ask more wards" gives Undo, and asks no extra question first. Undo closes once a ward has opened or answered the request, or the usual time is up.
+  2. A fourth ward may answer "No suitable bed". The answer is kept without a wait list place, is not a decline, and that ward is not told how many others are waiting. The limit of three waiting wards stays (D-122 item 4).
+  3. When a bed is given back because the person is no longer coming, the same box offers "Also end this ward's acceptance", with a reason. It starts unticked.
+- **Why:** a second press on every request slows staff, a refused answer invites an untrue reason, and Home asked for a bed again for someone not coming.
+- **Boundary:** only the coordinator may end an acceptance, as before. The reason hint now reads "May add to this ward's waiting list", which changes the "Adds to" of D-326 because it is not always true.
+
+## D-651. Ward answers by phone, call-backs, and what Escalate says (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), the questions page, confirmed in the project chat with "Done". **Decided by:** Josh, each as recommended. Questions 19, 20, 21 and 28.
+- **Decision:**
+  1. "Accept at [ward]" under an asked ward reads "Record that [ward] said yes" on the coordinator's page, as a quieter button. This replaces the button words in D-328 there; a full ward still adds "wait for a bed".
+  2. The coordinator may tick "Ward rang" when recording a ward's answer. It shows wherever that answer does. Nothing is assumed when it is not ticked.
+  3. The Timeline has "Record a call" and shows the promised time.
+  4. Escalate, and escalating to the State bed desk, say "Recorded only. Someone still needs to ring."
+- **Boundary:** no new alert goes to anyone. Call-back times stay a fixed list.
+
+## D-652. Facts filled in on New referral, one ward order, and step-down for a desk with several wards (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), the questions page, confirmed in the project chat with "Done". **Decided by:** Josh, each as recommended. Questions 24, 27 and 29.
+- **Decision:**
+  1. New referral starts with the home region already recorded, and with the hospital where a community team's own earlier referrals of that person agree. It says where each came from, and staff can change it. Records that disagree leave it blank.
+  2. Every list for choosing a ward uses the metro-first order of the Decide sheet, with travel time and a "Local" mark. This replaces the A to Z order of D-91. Lists are still not ranked (D-71).
+  3. A desk holding several wards can ask for a step-down bed for a patient on one of them. The request comes from the patient's own ward.
+- **Boundary:** legal status, bed security, gender, risk and discharge destination are not filled in by this change. Transport provider and departure time stay blank under the 17 September 2026 ruling.
+
+## D-657. Community teams can cancel their own referral, and see its result by date only (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), the questions page, confirmed in the project chat with "Done". **Decided by:** Josh, each as recommended. Questions 25 and 26.
+- **Decision:**
+  1. The community team that sent a referral can withdraw it. Each ward or ED still to answer gets a notice, also when the coordinator closes it early.
+  2. "Cancel transport" shows only to the ward that booked it (WLQ-11).
+  3. The team sees accepted, declined or admitted, with the date only. No ward name and no decline reason is shown, and none is in what a community sign-in is sent. This replaces the place names in D-74 and D-77, and D-499 item 5.
+  4. An ED review request closes when that ED records the arrival or asks for a bed. Undoing the arrival opens it again.
+- **Boundary:** discharge is not named in D-497 item 2, so it is not shown here. The withdrawal itself has a confirm step and no Undo. The list of a team's patients in hospital is D-497 item 2, built separately.

@@ -15,3 +15,22 @@ export function referralReferrer(referral: Referral): Addressee | undefined {
   const edId = siteByCode(referral.originSiteCode)?.emergencyDepartment?.id;
   return edId === undefined ? undefined : { role: "ed", placeId: edId };
 }
+
+/**
+ * What a community team that sent a referral is told of its answer: the answer alone, with no ward
+ * name and no decline reason (Josh, 26 December 2026, question 26, D-499). Every other referrer keeps
+ * the full sentence.
+ */
+export function referrerAnswerSentence(
+  referrer: Addressee,
+  referral: Referral,
+  answer: "accepted" | "declined" | "acceptance withdrawn",
+  full: string,
+): string {
+  if (referrer.role !== "community") return full;
+  if (answer === "acceptance withdrawn")
+    return "The acceptance of this referral was withdrawn. It is waiting for an answer again.";
+  if (answer === "declined" && referral.destinations.length > 1)
+    return "One of the places asked declined this referral.";
+  return `This referral was ${answer}.`;
+}

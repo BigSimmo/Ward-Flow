@@ -1,6 +1,8 @@
 import { ASK_WARDS_MINUTES } from "../ward-operational-defaults";
 import { wardCount } from "../ward-asked-line";
+import type { WardAsk } from "./ask-confirm-beds";
 
+export { ASK_CONFIRM_BEDS, type WardAsk } from "./ask-confirm-beds";
 export { askedLine } from "../ward-asked-line";
 
 /**
@@ -8,13 +10,6 @@ export { askedLine } from "../ward-asked-line";
  * hours. A ward already asked inside four hours, here or from Capacity, is skipped
  * (`asked-to-confirm.ts`), so a second press never nags it again.
  */
-
-export type WardAsk = { title: string; message: string };
-
-export const ASK_CONFIRM_BEDS: WardAsk = {
-  title: "Please confirm your beds",
-  message: "Check your bed numbers, then tap Beds still correct or update them.",
-};
 
 /** The fields of the one DISPATCH_BROADCAST_ALERT an ask raises. */
 export function askWardsFields(ask: WardAsk, unitIds: readonly string[]) {
