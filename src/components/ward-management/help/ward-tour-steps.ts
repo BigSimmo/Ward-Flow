@@ -47,6 +47,8 @@ export type TourStep = {
 
 /** What the tour knows about the signed-in person and their screen. Every figure is optional. */
 export type TourFacts = {
+  /** A signed-in desk is greeted by its role, never as the demo's drawn person (REG-208). */
+  readonly signedIn?: boolean;
   /** Where the desk stands, as a phrase: "Dabakarn at Royal Perth Hospital", "the Midland team". */
   readonly place?: string;
   /** The ward, ED or team name on its own, for titles. */
@@ -187,7 +189,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your desk",
           "welcome",
           PERSONA,
-          `Welcome, ${tourGreeting(role)}`,
+          `Welcome, ${tourGreeting(role, facts.signedIn)}`,
           `${signedInAs(role, f, "for the whole network")} This tour shows where your work lives. You can leave at any step and pick it up again from Help.`,
         ),
         step(
@@ -270,7 +272,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your desk",
           "welcome",
           undefined,
-          `Welcome, ${tourGreeting(role)}`,
+          `Welcome, ${tourGreeting(role, facts.signedIn)}`,
           `${signedInAs(role, f, "")} You see your own ward's patients and the referrals sent to it.`,
         ),
         step(
@@ -361,7 +363,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your desk",
           "welcome",
           undefined,
-          `Welcome, ${tourGreeting(role)}`,
+          `Welcome, ${tourGreeting(role, facts.signedIn)}`,
           `${signedInAs(role, f, "")} You see the people on your board and the referrals you have sent.`,
         ),
         step(
@@ -431,7 +433,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your desk",
           "welcome",
           undefined,
-          `Welcome, ${tourGreeting(role)}`,
+          `Welcome, ${tourGreeting(role, facts.signedIn)}`,
           `${signedInAs(role, f, "")} You see the people referred to your team and the referrals you send.`,
         ),
         step(
@@ -498,7 +500,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your desk",
           "welcome",
           undefined,
-          `Welcome, ${tourGreeting(role)}`,
+          `Welcome, ${tourGreeting(role, facts.signedIn)}`,
           `${signedInAs(role, f, "")} You see the transport jobs assigned to you.`,
         ),
         step(
@@ -573,7 +575,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your desk",
           "welcome",
           undefined,
-          `Welcome, ${tourGreeting(role)}`,
+          `Welcome, ${tourGreeting(role, facts.signedIn)}`,
           `${signedInAs(role, f, "")} You see your site's wards, movements and waits.`,
         ),
         step(
@@ -630,7 +632,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your desk",
           "welcome",
           undefined,
-          `Welcome, ${tourGreeting(role)}`,
+          `Welcome, ${tourGreeting(role, facts.signedIn)}`,
           `${signedInAs(role, f, "for the whole state")} You see figures as counts, never patient names.`,
         ),
         step(
@@ -685,7 +687,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your desk",
           "welcome",
           undefined,
-          `Welcome, ${tourGreeting(role)}`,
+          `Welcome, ${tourGreeting(role, facts.signedIn)}`,
           `${signedInAs(role, f, "for the whole state")} You give staff access to the right desk and place. Governance also shows overrides, refused actions and who opened which record.`,
         ),
         step(
@@ -734,7 +736,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
       "Your desk",
       "welcome",
       role === "coordinator" ? HERO : undefined,
-      `Welcome, ${tourGreeting(role)}`,
+      `Welcome, ${tourGreeting(role, facts.signedIn)}`,
       `${signedInAs(role, f, scope)} ${extra}`,
     );
   switch (role) {

@@ -9,6 +9,7 @@ import {
   type TourFacts,
   type TourRole,
 } from "@/components/ward-management/help/ward-tour-steps";
+import { DESK_PERSONAS } from "@/components/ward-management/shell/ward-desk-personas";
 import { deskActions } from "@/components/ward-management/settings/workstation-desks";
 
 /**
@@ -45,6 +46,17 @@ describe("tour steps", () => {
         expect(new Set(steps.map((step) => step.id)).size, `${role} ${device}`).toBe(steps.length);
       }
     }
+  });
+
+  it("greets a signed-in desk by its role, never as the demo's drawn person (REG-208)", () => {
+    for (const role of ROLES) {
+      for (const device of DEVICES) {
+        expect(tourSteps(role, device, { ...FULL, signedIn: true })[0]?.title, `${role} ${device}`).toBe(
+          `Welcome, ${TOUR_ROLE_LABELS[role]}`,
+        );
+      }
+    }
+    expect(tourSteps("ward", "desk", FULL)[0]?.title).toBe(`Welcome, ${DESK_PERSONAS.ward.greeting}`);
   });
 
   it("writes a sentence without its figure when the figure is missing, never a gap or a guess", () => {
