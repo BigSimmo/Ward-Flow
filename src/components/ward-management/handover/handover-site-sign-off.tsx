@@ -272,6 +272,8 @@ export function HandoverSiteSignOff({
               {bedCallTitles.map((title) => ` Bed call “${title}” was not answered yet.`).join("")} Recorded in History.
             </p>
           ) : null}
+          {/* FE-38 (D-717): no note box; the desk is told where a note goes instead. */}
+          <p className={styles.status}>Keep notes for the next shift outside BedChart.</p>
           <div className={styles.foot}>
             <span className={styles.count}>
               {openCount > 0 ? `${openCount} ${openCount === 1 ? "item" : "items"} open` : null}
