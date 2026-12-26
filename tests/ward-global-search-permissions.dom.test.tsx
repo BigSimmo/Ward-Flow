@@ -395,7 +395,6 @@ it("finds a person on the transport desk's own job list by the name shown there 
   const seed = seedWardFlowState();
   const job = seed.movements.find(isOfficerJob)!;
   const jobPerson = resolveSubjectPatient(job, seed).patient!;
-  const officerPatients = seed.patients.map((patient) => ({ ...patient, umrn: "" }));
   const onJobs = new Set(seed.movements.filter(isOfficerJob).map((m) => resolveSubjectPatient(m, seed).patient?.id));
   const noJob = seed.patients.find((patient) => !onJobs.has(patient.id))!;
   const access: WardAccess = { role: "officer", scope: { kind: "jobs" } };
@@ -407,7 +406,7 @@ it("finds a person on the transport desk's own job list by the name shown there 
     <WardShellPublicProvider value={{ places, placeLabel: "Jobs", now: 100 }}>
       <WardGlobalSearch
         movements={seed.movements}
-        patients={officerPatients}
+        patients={seed.patients}
         referrals={seed.referrals}
         units={units}
         canOpenHref={(href) => screenDecision(access, screenForPath(href), places).open}
@@ -420,6 +419,50 @@ it("finds a person on the transport desk's own job list by the name shown there 
   expect(result).toHaveAttribute("href", `/bedchart/transport/officer?job=${job.id}`);
   expect(result).toHaveTextContent(jobPerson.familyName);
   expect(result.textContent).not.toContain(jobPerson.umrn);
-  fireEvent.change(input(), { target: { value: `${noJob.givenName} ${noJob.familyName}` } });
-  expect(screen.queryByTestId(/^ward-global-search-result-(person|movement)-/u)).not.toBeInTheDocument();
+  // Privacy: a record number, a date of birth, or either beside the name never points to the named job.
+  const [year, month, day] = jobPerson.dateOfBirth.split("-");
+  for (const value of [
+    jobPerson.umrn,
+    jobPerson.umrn.slice(0, -1),
+    jobPerson.umrn.replace("UM", "UM "),
+    jobPerson.dateOfBirth,
+    `${day}/${month}/${year}`,
+    `${noJob.givenName} ${noJob.familyName}`,
+  ]) {
+    fireEvent.change(input(), { target: { value } });
+    expect(screen.queryByTestId(/^ward-global-search-result-(person|movement)-/u), value).not.toBeInTheDocument();
+  }
+  for (const value of [job.id, `${jobPerson.familyName}, ${jobPerson.givenName}`]) {
+    fireEvent.change(input(), { target: { value } });
+    expect(screen.getByTestId(`ward-global-search-result-movement-${job.id}`), value).toBeInTheDocument();
+  }
+});
+
+it("finds the bed meeting TV page only while its switch is on (R2-30-7)", () => {
+  installMatchMediaStub(false);
+  const access: WardAccess = { role: "coordinator", scope: { kind: "statewide" } };
+  act(() => {
+    setWardFeatureFlagOnDevice("role-access", true);
+    setWardFeatureFlagOnDevice("bed-meeting-tv", true);
+    setWardAccess(access);
+  });
+  render(
+    <WardShellPublicProvider value={{ places, placeLabel: "All", now: 100 }}>
+      <WardGlobalSearch
+        movements={[]}
+        patients={[]}
+        units={units}
+        canOpenHref={(href) => screenDecision(access, screenForPath(href), places).open}
+      />
+    </WardShellPublicProvider>,
+  );
+  fireEvent.focus(input());
+  fireEvent.change(input(), { target: { value: "bed meeting tv" } });
+  expect(screen.getByTestId("ward-global-search-result-view-bed-meeting-tv")).toHaveAttribute(
+    "href",
+    "/bedchart/bed-meeting",
+  );
+  act(() => setWardFeatureFlagOnDevice("bed-meeting-tv", false));
+  expect(screen.queryByTestId("ward-global-search-result-view-bed-meeting-tv")).not.toBeInTheDocument();
+  act(() => setWardFeatureFlagOnDevice("bed-meeting-tv", null));
 });

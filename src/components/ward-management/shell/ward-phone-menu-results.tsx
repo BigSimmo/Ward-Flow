@@ -11,6 +11,7 @@ import { dueSoonThresholdsOf } from "@/components/ward-management/ward-clock";
 import { deskFindView } from "@/components/ward-management/search/ward-search-views";
 import { officerJobResults } from "@/components/ward-management/search/officer-job-results";
 import { useDebouncedValue } from "@/components/ward-management/search/use-debounced-value";
+import { WARD_BED_MEETING_TV_HREF } from "@/components/ward-management/ward-nav";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import {
@@ -101,7 +102,8 @@ function useMenuSearch(query: string, entries: RailEntry[], findHelp: ReturnType
       matches.views.map(({ view, href }) =>
         deskFindView({ ...view, href, id: view.key, label: view.title }, canOpenHref),
       ),
-    );
+      // The TV page is for a meeting room screen, so a phone never lists it (as the phone menu).
+    ).filter((view) => view.href !== WARD_BED_MEETING_TV_HREF);
     const results = {
       ...matches,
       views: views.map((view) => ({ view: { ...view, title: view.label }, href: view.href })),
@@ -154,7 +156,7 @@ function useMenuSearch(query: string, entries: RailEntry[], findHelp: ReturnType
           .map((group) => ({
             ...group,
             items: group.items
-              .flatMap((item) => officerJobResults(item, deskRole, lookup))
+              .flatMap((item) => officerJobResults(item, deskRole, lookup, needle))
               .flatMap((item) => permittedSearchResult(item, canOpenHref)),
           }))
           .filter((group) => group.items.length > 0);
