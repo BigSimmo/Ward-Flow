@@ -18,7 +18,7 @@
 }
 
 /* The kit spreads an odd last figure over a row of its own; three across, it keeps its own cell. */
-.figures.figures > :last-child {
+.figures.figures > :last-child:nth-child(odd) {
   grid-column: auto;
 }
 

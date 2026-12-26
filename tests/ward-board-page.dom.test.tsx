@@ -6,6 +6,7 @@ import {
   admissionsForUnit,
   bedIsOccupied,
   daysInBed,
+  stayDayNumber,
   type Admission,
 } from "@/components/ward-management/ward-admissions";
 import { WARD_ADMISSIONS_ANCHOR, wardAdmissions } from "@/components/ward-management/ward-admissions-seed";
@@ -138,6 +139,8 @@ describe("ward board page", () => {
       .sort();
     const expected = arrived
       .map((admission) => {
+        // REG-211: someone who arrived today reads "Today", never "0 days".
+        if (stayDayNumber(admission, WARD_ADMISSIONS_ANCHOR) === 1) return "Today";
         const days = daysInBed(admission, WARD_ADMISSIONS_ANCHOR);
         return `${days} day${days === 1 ? "" : "s"}`;
       })

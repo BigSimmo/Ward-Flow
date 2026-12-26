@@ -638,11 +638,8 @@
 
 .nextLabel {
   max-width: 100%;
-  overflow: hidden;
   color: var(--wf-ink-1);
   font: 500 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .nextOwner {
