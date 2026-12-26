@@ -133,7 +133,7 @@
 }
 
 .umrn {
-  font: 400 var(--wf-fs-12) / 16px var(--wf-mono);
+  font: 400 var(--wf-fs-12) / 16px var(--wf-mono-code);
   color: var(--wf-ink-3);
 }
 

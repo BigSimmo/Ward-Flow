@@ -1,6 +1,6 @@
 /*
  * Discharge charts under the table (direction A). v3 chart rules: status colours only, direct
- * labels, rounded bar ends, four faint gridlines, mono numbers, one dashed mean line. Tokens only.
+ * labels, rounded bar ends, no scale or gridlines (B-53), mono numbers, one dashed mean line. Tokens only.
  */
 
 .card {
@@ -112,30 +112,13 @@
   flex: 1 1 auto;
   min-width: 34rem;
   min-height: 15rem;
-  padding: var(--wf-s-4) var(--wf-s-4) 0 2.5rem;
+  padding: var(--wf-s-4) var(--wf-s-4) 0;
 }
 
 .grid {
   position: absolute;
-  inset: var(--wf-s-4) var(--wf-s-4) 2.25rem 2.5rem;
+  inset: var(--wf-s-4) var(--wf-s-4) 2.25rem;
   pointer-events: none;
-}
-
-.gridLine {
-  position: absolute;
-  right: 0;
-  left: 0;
-  border-top: 1px solid color-mix(in srgb, var(--wf-line) 60%, transparent);
-}
-
-.gridValue {
-  position: absolute;
-  top: -0.5rem;
-  left: -2rem;
-  width: 1.5rem;
-  color: var(--wf-ink-3);
-  font: 500 var(--wf-fs-12) / 1 var(--wf-mono);
-  text-align: right;
 }
 
 .meanLine {
@@ -413,17 +396,33 @@
 }
 
 /* The day chart drawn as rows, in the side column: one row a day, due and held up side by side. */
-.dayRow[data-weekend] {
-  background: var(--wf-surface-2);
+.week {
+  margin-top: 4px;
+  padding: 10px var(--wf-s-2) 4px;
+  border-top: 1px solid var(--wf-line);
+  color: var(--wf-ink-3);
+  font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
 }
-.dayRow[data-weekend]:hover {
-  background: var(--wf-hover);
+/* C-19: a day with nobody expected is pale, with a small dot where its bar would be. */
+.dayRow[data-empty] .barLabel,
+.dayRow[data-empty] .barValue {
+  color: var(--wf-ink-3);
+  font-weight: 400;
+}
+.dayRow[data-empty] .dayTrack::before {
+  content: "";
+  align-self: center;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--wf-line-3);
 }
 .dayRow[aria-pressed="true"] {
   background: var(--wf-selected);
 }
 .dayTrack {
   display: flex;
+  background: none;
   gap: 1px;
 }
 .dayFillDue,
@@ -476,8 +475,7 @@
 
 /* R5 (5 Dec 2026): the picked day is its own row: accent tint, accent edge and a bold label and
    figure, so it never reads as one of the grey weekend rows. */
-.dayRow[aria-pressed="true"],
-.dayRow[aria-pressed="true"][data-weekend] {
+.dayRow[aria-pressed="true"] {
   background: color-mix(in srgb, var(--wf-accent) 14%, var(--wf-surface));
   box-shadow: inset 0 0 0 1px var(--wf-accent-strong);
   font-weight: 650;
@@ -494,18 +492,31 @@
   margin-inline-start: var(--wf-s-2);
 }
 
+.head[data-layout="rows"]:not([data-folded]) .foldButton {
+  margin-inline-start: 0;
+}
+
 .foldSummary + .foldButton {
   margin-inline-start: var(--wf-s-3);
 }
 
 /* The narrow side column: the legend drops under the title row, Hide stays on it at the right. */
-.head[data-layout="rows"]:not([data-folded]) .foldButton {
-  margin-inline-start: auto;
+.head[data-layout="rows"]:not([data-folded]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--wf-s-2) var(--wf-s-1);
+  padding-inline: var(--wf-s-3);
+}
+.head[data-layout="rows"] .title {
+  gap: 6px;
+}
+.head[data-layout="rows"] .title svg {
+  flex: none;
 }
 
 .head[data-layout="rows"] .legend {
   order: 3;
-  flex: 1 0 100%;
+  grid-column: 1 / -1;
   margin: 0;
   flex-wrap: wrap;
 }

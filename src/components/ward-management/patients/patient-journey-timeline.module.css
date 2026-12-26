@@ -16,19 +16,14 @@
   display: grid;
   /* The node column is the head icon's width, so each event starts under the title. */
   grid-template-columns: 30px minmax(0, 1fr) auto;
-  align-items: baseline;
+  align-items: center;
   gap: var(--wf-s-3);
   padding: var(--wf-s-2) 0;
-  border-bottom: 1px solid var(--wf-line-2);
   color: var(--wf-ink-1);
   font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
 }
 
-.timelineItem:last-child {
-  border-bottom: 0;
-}
-
-/* The thread joining the events. */
+/* The one unbroken thread joining the events. */
 .timelineItem::before {
   content: "";
   position: absolute;
@@ -36,7 +31,7 @@
   bottom: 0;
   left: calc(15px - 0.5px);
   width: 1px;
-  background: var(--wf-line-2);
+  background: var(--wf-ink-3);
 }
 
 .timelineItem:first-child::before {
@@ -51,10 +46,20 @@
   position: relative;
   z-index: 1;
   display: inline-flex;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  align-items: center;
   justify-content: center;
-  align-self: center;
-  padding: 2px 0;
+  justify-self: center;
+  border: 1px solid var(--wf-ink-3);
+  border-radius: 50%;
   background: var(--wf-surface);
+}
+
+.timelineNode > svg {
+  width: 10px;
+  height: 10px;
 }
 
 .timelineText {

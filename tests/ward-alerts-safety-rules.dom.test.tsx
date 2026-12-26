@@ -17,27 +17,41 @@ function renderScreen() {
   );
 }
 
+/** Choosing a check closes the list (DA-023), so each step opens it again. */
+function openChecks() {
+  fireEvent.click(screen.getByRole("button", { name: /^\d+ flagged of \d+ checks, open Checking$/u }));
+  return within(screen.getByRole("list", { name: "Conditions checked" }));
+}
+
 describe("Alerts redesign safety rules", () => {
   it("never dims an act-now row for any reachable condition highlight", () => {
     renderScreen();
     for (const expand of screen.queryAllByRole("button", { name: /^Show each/u })) fireEvent.click(expand);
-    fireEvent.click(
-      screen.getByRole("button", { name: /^Checking \d+ of \d+ kinds flagged \(kinds of check, not alerts\)$/u }),
-    );
-    const checks = screen.getByRole("list", { name: "Conditions checked" });
-    const buttons = within(checks).getAllByRole("button");
+    const names = openChecks()
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    const check = (name: string | null) =>
+      openChecks()
+        .getAllByRole("button")
+        .find((button) => button.textContent === name)!;
+    // A chosen check lists each alert of its kind (DA-023), so every group is opened before counting.
+    openAlertKindGroups();
     const actCount = document.querySelectorAll('[data-alert-id][data-act="true"]').length;
     expect(actCount).toBeGreaterThan(0);
-    expect(buttons.length).toBeGreaterThan(1);
+    expect(names.length).toBeGreaterThan(1);
     let dimmedRowsObserved = 0;
-    for (const button of buttons) {
-      fireEvent.click(button);
-      expect(button).toHaveAttribute("aria-pressed", "true");
+    for (const name of names) {
+      fireEvent.click(check(name));
+      expect(screen.queryByRole("list", { name: "Conditions checked" })).not.toBeInTheDocument();
+      // Letting go of a check folds its group again, so every group is opened before counting.
+      openAlertKindGroups();
       expect(document.querySelectorAll('[data-alert-id][data-act="true"]')).toHaveLength(actCount);
       expect(document.querySelectorAll('[data-alert-id][data-act="true"][data-dim="true"]')).toHaveLength(0);
       dimmedRowsObserved += document.querySelectorAll('[data-alert-id][data-dim="true"]').length;
-      fireEvent.click(button);
-      expect(button).toHaveAttribute("aria-pressed", "false");
+      const pressed = check(name);
+      expect(pressed).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(pressed);
       expect(document.querySelectorAll('[data-alert-id][data-dim="true"]')).toHaveLength(0);
     }
     expect(dimmedRowsObserved).toBeGreaterThan(0);
@@ -45,13 +59,8 @@ describe("Alerts redesign safety rules", () => {
 
   it("never dims an act-now row when a condition check is highlighted", () => {
     renderScreen();
-    fireEvent.click(
-      screen.getByRole("button", { name: /^Checking \d+ of \d+ kinds flagged \(kinds of check, not alerts\)$/u }),
-    );
-    const checks = screen.getByRole("list", { name: "Conditions checked" });
-    const check = within(checks).getByRole("button", { name: /Legal form end time passed/u });
-    fireEvent.click(check);
-    expect(check).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(openChecks().getByRole("button", { name: /No eligible bed/u }));
+    expect(openChecks().getByRole("button", { name: /No eligible bed/u })).toHaveAttribute("aria-pressed", "true");
     expect(document.querySelectorAll('[data-alert-id][data-act="true"]').length).toBeGreaterThan(0);
     expect(document.querySelectorAll('[data-alert-id][data-act="true"][data-dim="true"]')).toHaveLength(0);
   });

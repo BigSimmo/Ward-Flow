@@ -606,7 +606,12 @@ export function OperatorSwitcherModal({ isOpen, onClose, onSelectRole }: Operato
                   className={styles.stateTile}
                   aria-current={currentAccess.role === "admin" ? "true" : undefined}
                   data-testid="workstation-open-admin"
-                  onClick={() => openAccessDesk({ role: "admin", scope: { kind: "statewide" } }, SETTINGS_HREF)}
+                  onClick={() =>
+                    openAccessDesk(
+                      { role: "admin", scope: { kind: "statewide" } },
+                      canReach(ADMIN_HOME_HREF) ? ADMIN_HOME_HREF : SETTINGS_HREF,
+                    )
+                  }
                 >
                   <Icon icon={Users} size={16} />
                   <span className={`${styles.who} ${fold.whoWrap}`}>
@@ -786,6 +791,7 @@ const COORDINATOR_HOME_HREF = "/bedchart";
 const CAPACITY_HREF = "/bedchart/capacity";
 const STATISTICS_HREF = "/bedchart/statistics";
 const SETTINGS_HREF = "/bedchart/settings";
+const ADMIN_HOME_HREF = "/bedchart/governance";
 
 function isHealthService(value: string): value is HealthService {
   return (HEALTH_SERVICES as readonly string[]).includes(value);
@@ -836,7 +842,7 @@ function statewideLine(desk: Desk): string {
 }
 
 /**
- * " · 3 past target" after a wait figure, the red glyph beside the words (All EDs' term).
+ * " · 3 past ED target" after a wait figure, the red glyph beside the words (All EDs' term).
  * The separator sits outside the unbreakable part, so it keeps its spaces and ends a wrapped line.
  */
 function PastTarget({ count }: { count: number }) {
@@ -845,7 +851,7 @@ function PastTarget({ count }: { count: number }) {
       <span aria-hidden="true"> · </span>
       <span className={fold.pastTarget}>
         <StatusGlyph tone="danger" />
-        <span className={styles.mono}>{count}</span> past target
+        <span className={styles.mono}>{count}</span> past ED target
       </span>
     </>
   );

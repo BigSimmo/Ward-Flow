@@ -123,8 +123,6 @@
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 .label span {
   color: var(--wf-ink-3);
@@ -206,7 +204,8 @@
 }
 .rail li {
   display: grid;
-  grid-template-columns: 40px 16px minmax(0, 1fr);
+  /* Wide enough for "12:07 pm" on one line. */
+  grid-template-columns: 64px 16px minmax(0, 1fr);
   gap: var(--wf-s-2);
   align-items: center;
   min-height: 28px;
@@ -215,6 +214,7 @@
   color: var(--wf-ink-3);
   font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-mono);
   font-feature-settings: "tnum" 1;
+  white-space: nowrap;
 }
 /* The rail joins each glyph to the next within a day. */
 .node {

@@ -38,16 +38,15 @@ import { activeActNowItems } from "@/components/ward-management/ward-act-now-ite
 import { useDueSoonThresholds, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
-import { patientAgeText } from "@/components/ward-management/ward-patients";
 import { type Movement, type Unit } from "@/components/ward-management/ward-model";
 import { referralBelongsToService } from "@/components/ward-management/ward-service-scope";
-import { bandIncludes, originCode, WAIT_BANDS, windowText, type WaitBandId } from "./wait-bands";
-import { ShowMoreRow, InfoTip, StatusGlyph, buttonClass } from "@/components/wf";
+import { bandIncludes, SHORT_LIST_PEOPLE, WAIT_BANDS, windowText, type WaitBandId } from "./wait-bands";
+import { ShowMoreRow, InfoTip, StatusGlyph, buttonClass, Units } from "@/components/wf";
 import { usePrinting } from "@/components/ward-management/use-printing";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { askWardsHref } from "@/components/ward-management/movements/movement-next-step";
 import { useKeepPlaceOnResize } from "./use-keep-place-on-resize";
-import { ListExportButton } from "@/components/ward-management/ward-list-export-button";
+import { ListShareMenu } from "@/components/ward-management/ward-list-share-menu";
 import { rowReason, transitNoteBeside, useSideScroll } from "./delays-board-stores";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { expectReviewDue, expectReviewTag } from "@/components/ward-management/ward-expect-review";
@@ -120,11 +119,12 @@ import { currentLegalDueAt, legalEndMissing } from "@/components/ward-management
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { LegalFormsLegend } from "./legal-forms-legend";
 import { WhoLabel } from "./delays-board-who-label";
+import { waitingPortraitRow } from "./delays-board-portrait-row";
 import { filterChips } from "./delays-board-filter-chips";
 import { legalCell, legalTimeAsTypedWords, phonePrefix } from "./delays-board-rows";
 import waitingKeys from "./waiting.module.css";
 import polish from "./waiting-polish.module.css";
-import { WaitingKeys } from "./waiting-hero-bar";
+import { WaitingBarKey, WaitingKeys } from "./waiting-hero-bar";
 import { useWaitingDeskWords } from "./waiting-desk-words";
 import { WaitingOwnerTiles } from "./waiting-owner-tiles";
 import { SearchField } from "@/components/wf";
@@ -238,6 +238,7 @@ export function DelaysBoard({
   // Role view (nurse in charge): a ward's own list is short; tiles, saved views and graphs only
   // repeat its few rows.
   const wardShort = wardDesk && rows.length <= 8;
+  const openAll = rows.length <= SHORT_LIST_PEOPLE;
   const [chosenFilters, setFilters] = useState<BoardFilters>(NO_FILTERS);
   // DA-15: the filters live in the web address, so a reload or a shared link opens the same list
   // (`delays-url-state.ts`). The address is read after hydration and followed whenever it asks for
@@ -474,6 +475,9 @@ export function DelaysBoard({
   // Phone: only the first act-now row of yours in reading order carries the red edge, so one row
   // reads as the next thing to do rather than every urgent row shouting at once.
   let actRowMarked = false;
+  const asksWards = !wardDesk && !edDesk;
+  const columns = asksWards ? 7 : 6;
+  let askMarked = false;
   const renderRow = (row: BoardRow) => {
     const { movement } = row;
     const patient = patientOf(movement);
@@ -489,21 +493,24 @@ export function DelaysBoard({
     // so it never wraps in bold beside the time column.
     // Audit four item 14: a row with no ward asked gets the Movements row's Ask wards, which opens
     // the placement peek over Waiting (one drawer, not a second stacked on the person's).
-    const askWards =
-      !wardDesk && !edDesk && !movement.acceptedUnitId && movement.referredUnitIds.length === 0 ? (
-        <PatientPeekLink
-          movementId={movement.id}
-          href={askWardsHref(movement.id)}
-          className={buttonClass({ variant: "sec", size: "sm", className: polish.rowAsk })}
-          data-testid={`delays-ask-wards-${movement.id}`}
-          aria-label={`Ask wards for ${patient.formalName}`}
-        >
-          Ask wards
-        </PatientPeekLink>
-      ) : null;
+    const asksHere = asksWards && !movement.acceptedUnitId && movement.referredUnitIds.length === 0;
+    const askOutlined = asksHere && !askMarked;
+    if (askOutlined) askMarked = true;
+    const transit = transitNoteBeside(row, now);
+    const askWards = asksHere ? (
+      <PatientPeekLink
+        movementId={movement.id}
+        href={askWardsHref(movement.id)}
+        className={buttonClass({ variant: askOutlined ? "sec" : "ghost", size: "sm" })}
+        data-testid={`delays-ask-wards-${movement.id}`}
+        aria-label={`Ask wards for ${patient.formalName}`}
+      >
+        Ask wards
+      </PatientPeekLink>
+    ) : null;
     // WORDS-30: a row with no Ask wards button says why in a few words.
-    const askedNote = wardDesk || edDesk || askWards !== null ? undefined : wardAskedNote(movement);
-    const causeNote = transitNoteBeside(row, now) ?? askedNote;
+    const askedNote = !asksWards || asksHere ? undefined : wardAskedNote(movement);
+    const causeNote = transit ?? askedNote;
     const formLine =
       isPhone &&
       row.movement.legalForm !== undefined &&
@@ -587,25 +594,29 @@ export function DelaysBoard({
         </td>
         <td role="cell" className={styles.cWait}>
           <span className={styles.wcell}>
+            <WaitBar row={row} />
             <span className={`${styles.wt} ${styles.num}`} data-ward-type-floor="delays-wait">
               <Glyph tone={waitTone(row.waited)} />
-              {row.arrivalNotRecorded ? <span className={styles.lg}>{waitText(row)}</span> : waitText(row)}
-              {/* Item 184 (mock-up): on a phone "in ED", the referral clock and the quiet time are one
-                  full-width status line under the name (the cell below), so the figure keeps its column. */}
-              {isPhone || row.arrivalNotRecorded ? null : (
+              {row.arrivalNotRecorded ? (
+                <span className={styles.lg}>{waitText(row)}</span>
+              ) : (
+                <Units>{waitText(row)}</Units>
+              )}
+              {/* Item 184 (mock-up): on a phone the referral clock and the quiet time are one full-width
+                  status line under the name (the cell below), so the figure keeps its column. */}
+              {row.arrivalNotRecorded ? null : (
                 <span className={styles.lg} data-inline={row.sinceReferral === undefined ? undefined : "true"}>
                   {" in ED"}
                 </span>
               )}
-              {/* V1-47, WORDS-30: the bold figure is always the ED clock; the referral clock is the muted
-                  second line, on its own line on every width. */}
-              {row.sinceReferral !== undefined && !isPhone ? (
-                <span className={`${styles.lg} ${polish.waitTwo}`}>
-                  <span>{`${splitDuration(row.sinceReferral)} since referral`}</span>
-                </span>
-              ) : null}
             </span>
-            <WaitBar row={row} />
+            {/* V1-47, WORDS-30: the bold figure is always the ED clock; the referral clock is the muted
+                second line, under the bar and the figure. */}
+            {row.sinceReferral !== undefined && !isPhone ? (
+              <span className={`${styles.lg} ${polish.waitTwo}`}>
+                {`${splitDuration(row.sinceReferral)} since referral`}
+              </span>
+            ) : null}
           </span>
         </td>
         <td role="cell" className={styles.cWard} data-ward-type-floor="delays-cause" data-cause={row.cause}>
@@ -615,19 +626,18 @@ export function DelaysBoard({
           {/* V3-39: "In transit since 10:17" sits here, not as a third line under the name. REG-17: it is the
               reason itself once they are collected, so it is not said twice. */}
           {isPhone || causeNote === undefined ? null : <span className={polish.causeSub}>{causeNote}</span>}
-          {isPhone ? null : askWards}
         </td>
         <td role="cell" className={styles.cLegal}>
           {legalCell(row, now, thresholds, dayZero)}
         </td>
         {isPhone ? (
           <td role="cell" className={polish.phStatusCell} data-ward-type-floor="delays-since">
-            {/* Item 184 (mock-up): one status line, "in ED · 5 h 07 min since referral · 5 min quiet". */}
-            <span>in ED</span>
-            {row.sinceReferral !== undefined ? (
-              <span>{`${splitDuration(row.sinceReferral)} since referral`}</span>
-            ) : null}
-            <span>{phoneUpdate(row)}</span>
+            {/* B-14: set lines under the name, "In transit since 10:38 am" then the latest update. */}
+            {transit ? <span>{transit}</span> : null}
+            <span>
+              {row.sinceReferral !== undefined ? `${splitDuration(row.sinceReferral)} since referral · ` : null}
+              {row.sinceReferral !== undefined ? phoneUpdate(row) : phoneUpdate(row).replace(/^n/u, "N")}
+            </span>
           </td>
         ) : (
           <td role="cell" className={styles.cUpd} data-ward-type-floor="delays-since">
@@ -636,6 +646,12 @@ export function DelaysBoard({
             {updateCell(row, now)}
           </td>
         )}
+        {/* LE-11: Ask wards has its own column; only the first, most urgent, row keeps the outline. */}
+        {asksWards && !isPhone ? (
+          <td role="cell" className={polish.askCell}>
+            {askWards}
+          </td>
+        ) : null}
         {formLine ? (
           <td role="cell" className={polish.phFormCell}>
             {formLine}
@@ -721,7 +737,7 @@ export function DelaysBoard({
         data-tone="danger"
         data-open={attentionShown || undefined}
       >
-        <td role="cell" colSpan={6}>
+        <td role="cell" colSpan={columns}>
           <button
             type="button"
             className={`${styles.gin} ${polish.ginStack}`}
@@ -746,7 +762,7 @@ export function DelaysBoard({
       if (pinned.length > ATTENTION_LIMIT)
         body.push(
           <tr role="row" key="more-attention" className={styles.more}>
-            <td role="cell" colSpan={6}>
+            <td role="cell" colSpan={columns}>
               <ShowMoreRow
                 onClick={() => setAttentionMore((open) => !open)}
                 expanded={attentionMore}
@@ -758,7 +774,7 @@ export function DelaysBoard({
       if (attentionOffList > 0)
         body.push(
           <tr role="row" key="attention-off" className={styles.more}>
-            <td role="cell" colSpan={6} className={styles.hiddenNote}>
+            <td role="cell" colSpan={columns} className={styles.hiddenNote}>
               {`${attentionOffList} more ${attentionOffList === 1 ? "needs" : "need"} attention outside ${service ?? "this list"}.`}{" "}
               <button type="button" className={styles.lnk} onClick={() => setFollowOpen(true)}>
                 Open Follow-up
@@ -773,9 +789,9 @@ export function DelaysBoard({
   for (const band of WAIT_BANDS) {
     const list = banded.filter(band.test).sort(byWait);
     if (list.length === 0) continue;
-    // Role view (nurse in charge): a short ward list opens every band in full rather than folding it.
-    const open = printing || (bandOpen[band.id] ?? (wardShort || band.limit > 0));
-    const limit = printing || bandMore[band.id] || wardShort ? list.length : band.limit;
+    // REG-87: a short list opens every band in full rather than folding it.
+    const open = printing || (bandOpen[band.id] ?? (openAll || band.limit > 0));
+    const limit = printing || bandMore[band.id] || openAll ? list.length : band.limit;
     const includes = band.id === "transit" ? undefined : bandIncludes(list);
     // Audit two #51 (P14): the head's aside no longer repeats "longest first"; an aside that says
     // something else (folded, or the phone's in-transit count) stays.
@@ -788,7 +804,7 @@ export function DelaysBoard({
         data-tone={band.tone}
         data-open={open || undefined}
       >
-        <td role="cell" colSpan={6}>
+        <td role="cell" colSpan={columns}>
           <button
             type="button"
             className={styles.gin}
@@ -813,7 +829,7 @@ export function DelaysBoard({
       if (list.length > limit)
         body.push(
           <tr role="row" key={`more-${band.id}`} className={styles.more}>
-            <td role="cell" colSpan={6}>
+            <td role="cell" colSpan={columns}>
               <ShowMoreRow onClick={() => setBandMore((current) => ({ ...current, [band.id]: true }))}>
                 {`Show all ${list.length}`}
               </ShowMoreRow>
@@ -828,7 +844,7 @@ export function DelaysBoard({
   if (hidden > 0 && shown.length > 0)
     body.push(
       <tr role="row" key="hidden" className={styles.more}>
-        <td role="cell" colSpan={6} className={styles.hiddenNote} data-testid="delays-hidden-note">
+        <td role="cell" colSpan={columns} className={styles.hiddenNote} data-testid="delays-hidden-note">
           {`${hidden} more ${hidden === 1 ? "person is" : "people are"} waiting, hidden by the filters above.`}{" "}
           <button
             type="button"
@@ -845,7 +861,7 @@ export function DelaysBoard({
   if (shown.length === 0)
     body = [
       <tr role="row" key="none">
-        <td role="cell" colSpan={6} className={styles.none}>
+        <td role="cell" colSpan={columns} className={styles.none}>
           {`Nobody matches these filters. ${rows.length} ${rows.length === 1 ? "person is" : "people are"} waiting, all hidden.`}{" "}
           <button
             type="button"
@@ -878,42 +894,8 @@ export function DelaysBoard({
   );
   const portraitGroups: PortraitGroup[] = useMemo(() => {
     if (!portrait) return [];
-    const portraitRow = (row: BoardRow) => {
-      const patient = patientOf(row.movement);
-      return {
-        id: row.movement.id,
-        name: patient.formalName,
-        // Audit two B15 (T18): at 820 "In transit since …" leads the line, so the end that a narrow
-        // column cuts is the UMRN, which the person's panel repeats, never the transit words.
-        sub: [
-          transitNoteBeside(row, now),
-          `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`,
-          // U48 (30 Nov 2026): the place keeps its words together ("FSH ED"), so a lone "ED" never
-          // drops to a line of its own at 820.
-          edDesk ? undefined : originCode(row.movement).replace(/ /gu, "\u00a0"),
-        ]
-          .filter(Boolean)
-          .join(" · "),
-        // The in-transit row's figure is long ("5 h 06 min since referral · 8 h 00 min in ED"), so it
-        // takes two lines and leaves the name column its width (final look, 26 Nov 2026).
-        figure:
-          row.sinceReferral !== undefined ? (
-            <>
-              <span className={polish.figLine}>{waitText(row, " in ED")}</span>
-              <span className={polish.figLine}>{`${splitDuration(row.sinceReferral)} since referral`}</span>
-            </>
-          ) : (
-            waitText(row, " in ED")
-          ),
-        figureNote: phoneUpdate(row),
-        tone: waitTone(row.waited),
-        next: rowReason(row, now, desk.causeTitle),
-        actNow:
-          row.owner === "yours" &&
-          (row.cause === "legal_expiring" || row.cause === "legal_breached" || row.waited > OVER_24H),
-        selected: selectedId === row.movement.id,
-      };
-    };
+    const portraitRow = (row: BoardRow) =>
+      waitingPortraitRow(row, { patientOf, now, dayZero, edDesk, causeTitle: desk.causeTitle, selectedId });
     // Redesign: the same pinned group and three wait bands as the desktop table, each one foldable.
     const bands = WAIT_BANDS.map((band) => {
       const list = banded.filter(band.test).sort(byWait);
@@ -923,7 +905,7 @@ export function DelaysBoard({
         tone: band.tone,
         note: [band.id === "transit" ? undefined : bandIncludes(list), band.note].filter(Boolean).join(" · "),
         // As on the desktop table and the phone: a band with no first-load rows ("Under 8 hours") starts folded.
-        folded: !wardShort && band.limit === 0,
+        folded: !openAll && band.limit === 0,
         rows: list.map(portraitRow),
       };
     });
@@ -937,7 +919,7 @@ export function DelaysBoard({
       },
       ...bands,
     ].filter((group) => group.rows.length > 0);
-  }, [portrait, banded, pinned, now, dayZero, selectedId, patientOf, desk, edDesk, wardShort]);
+  }, [portrait, banded, pinned, now, dayZero, selectedId, patientOf, desk, edDesk, openAll]);
   // Role view (nurse in charge): the registers are the coordinator's, so a ward desk has no rail.
   const portraitRail =
     portrait && !wardDesk ? (
@@ -1200,7 +1182,10 @@ export function DelaysBoard({
                 title={
                   longestOwn ? (
                     <>
-                      {longestWords} <span className={styles.actDuration}>{waitText(longestOwn)}</span>
+                      {longestWords}{" "}
+                      <span className={styles.actDuration}>
+                        <Units>{waitText(longestOwn)}</Units>
+                      </span>
                       {isPhone ? null : ` · ${longestOwnName}`}
                     </>
                   ) : (
@@ -1291,14 +1276,13 @@ export function DelaysBoard({
                 testId="delays-whose-move"
                 cells={tiles.map((tile) => {
                   const longest = tile.rows.reduce((most, row) => Math.max(most, row.waited), 0);
-                  const band = waitBand(longest);
                   return {
                     id: tile.owner,
                     label: tile.name,
                     value: tile.rows.length,
                     sub: tile.rows.length > 0 ? splitDuration(longest) : undefined,
                     // D-194 item 3 (review R5): past 24 hours is neutral, as in the list; 8 to 24 hours stays amber.
-                    subTone: band === 1 || band === 2 ? ("warning" as const) : undefined,
+                    subTone: [1, 2].includes(waitBand(longest)) ? ("warning" as const) : undefined,
                     pressed: filters.owner === tile.owner,
                     testId: `delays-owner-${tile.owner}`,
                     onClick: () =>
@@ -1384,11 +1368,11 @@ export function DelaysBoard({
                         : ""
                     }.`}
                   </span>
+                  <span className={polish.tipLead} data-testid="delays-order-note">
+                    {`${waitingOrderLine(true)}.`}
+                  </span>
                   <WaitingKeys />
                 </InfoTip>
-                <span className={`${styles.meta} ${polish.orderNote}`} data-testid="delays-order-note">
-                  {waitingOrderLine(true)}
-                </span>
                 <span className={styles.sp} />
                 {/* Today's follow-up (Escalated, Done today, Longest quiet) opens beside the list from
                     the Filter menu's first item (U27). The phone and the tablet keep their own card. */}
@@ -1396,15 +1380,15 @@ export function DelaysBoard({
                     controls, rather than alone in a band of its own above the list. */}
                 {portraitRail}
                 {filtersMenu}
-                {/* Perfection (26 Nov mock-up): Export sits on the list it exports, beside search. */}
+                {/* Perfection (26 Nov mock-up): Share sits on the list it exports and prints, beside search. */}
                 {isPhone ? null : (
-                  <ListExportButton load={exportList} disabled={shown.length === 0} testId="delays-export" />
+                  <ListShareMenu load={exportList} disabled={shown.length === 0} testId="delays-share" />
                 )}
                 {searchField}
               </div>
               {appliedRow}
               {portrait ? (
-                <div className={styles.portraitBody}>
+                <div className={`${styles.portraitBody} ${polish.tabletRows}`}>
                   <PortraitList label="Waiting" groups={portraitGroups} onOpen={select} />
                 </div>
               ) : null}
@@ -1420,6 +1404,7 @@ export function DelaysBoard({
                 role={sideScroll.before || sideScroll.after ? "region" : undefined}
                 aria-label={sideScroll.before || sideScroll.after ? "Waiting list, scrolls sideways" : undefined}
               >
+                {isPhone ? null : <WaitingBarKey />}
                 <table className={`${styles.tbl} ${polish.noEdge}`} data-testid="delays-waiting-list" role="table">
                   <colgroup>
                     <col className={styles.colT} />
@@ -1428,6 +1413,7 @@ export function DelaysBoard({
                     <col className={styles.colB} />
                     <col className={styles.colL} />
                     <col className={styles.colU} />
+                    {asksWards ? <col className={polish.colAsk} /> : null}
                   </colgroup>
                   <thead role="rowgroup">
                     <tr role="row">
@@ -1449,6 +1435,11 @@ export function DelaysBoard({
                       <th scope="col" role="columnheader">
                         Last update
                       </th>
+                      {asksWards && !isPhone ? (
+                        <th scope="col" role="columnheader">
+                          <span className="sr-only">Action</span>
+                        </th>
+                      ) : null}
                     </tr>
                   </thead>
                   {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- catches Escape or arrow keys bubbling up from the focused control inside */}
@@ -1528,12 +1519,16 @@ export function DelaysBoard({
                   />
                 ),
                 onEscalate: () => onEscalate(selected.movement),
-                more: canOpenBoardHref("/bedchart") ? (
-                  <CoordinatorFootMenu
-                    movement={selected.movement}
-                    onOpenHome={() => setFocusMovementId(selected.movement.id)}
-                  />
-                ) : null,
+                more: canOpenBoardHref("/bedchart")
+                  ? (items, className) => (
+                      <CoordinatorFootMenu
+                        movement={selected.movement}
+                        onOpenHome={() => setFocusMovementId(selected.movement.id)}
+                        extra={items}
+                        className={className}
+                      />
+                    )
+                  : null,
               }}
             />
           ) : selected !== null ? (

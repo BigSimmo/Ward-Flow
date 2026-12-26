@@ -118,8 +118,6 @@
   color: var(--ward-warning);
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .liveDot {
@@ -894,8 +892,6 @@
   color: var(--ward-danger);
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .matchUnitInfo {
@@ -1317,7 +1313,7 @@
    * reintroducing the pale-ink defect the list above was built to close.
    */
   .screen,
-  .screen * {
+  .screen *:not(:empty) {
     color-scheme: light;
     /* `!important`, not a specificity chase: a compound descendant selector such as `.table td`
        (0,1,1) outranks this rule's `.screen *` (0,1,0) on specificity alone, so without
@@ -1615,8 +1611,6 @@
   font-size: var(--t-0);
   font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   margin-right: 0.25rem;
 }
 
@@ -2097,7 +2091,7 @@
 }
 
 .screen[data-referral-view="register"] .registerDetail .matchHeadingUmrn {
-  font-family: var(--mono);
+  font-family: var(--wf-mono-code);
   font-size: 0.8125rem;
   font-weight: 700;
   color: var(--ink-soft);
@@ -2395,6 +2389,7 @@
 .confirmActionRow {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   margin-top: 6px;
 }
@@ -2478,9 +2473,7 @@
   margin: 0;
   font-size: var(--t-0, 12px);
   font-weight: 700;
-  text-transform: uppercase;
   color: var(--muted);
-  letter-spacing: 0.04em;
 }
 
 .historyTextContainer {
@@ -2785,8 +2778,6 @@
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .v6TabBody {
@@ -2840,7 +2831,7 @@
 /* ═══ v6 (NewReferral--add-patient.webp): the Register new patient dialog ═══ */
 
 /* The one primary: deep slate with white ink, never the pale accent ink on accent that read as
-   disabled. A genuinely disabled state reads as a dashed outline with muted ink. */
+   disabled. A genuinely disabled state reads as a faint outline with muted ink. */
 
 /* Bed placement: a unit's state badge, the glyphs that carry its colour, and the gate toggle's
  * hint. These were inline styles; as classes they can follow the page's design. */
@@ -2934,7 +2925,7 @@
   background: var(--wf-hover);
 }
 
-/* An unavailable action reads as a dashed outline, never as a faded live button. */
+/* An unavailable action reads as a faint outline, never as a faded live button. */
 
 .screen[data-ward-design="v6"] .declineButton {
   min-height: var(--ward-tap);
@@ -3291,8 +3282,6 @@
   margin: 0 0 var(--wf-s-2);
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .v10AskCard {
@@ -3377,7 +3366,7 @@
   font-size: var(--wf-fs-12);
 }
 
-/* v10: Decline and Withdraw read neutral (red means act now only). Greyed until a reason is
+/* v10: Withdraw reads neutral, and so does Decline until its reason is chosen (red means act now only). Greyed until a reason is
    chosen: a dashed edge and the dim ink, never opacity. */
 .screen[data-ward-design="v6"] .declineButton {
   color: var(--wf-ink-1);
@@ -3385,7 +3374,7 @@
 
 .screen[data-ward-design="v6"] .declineButton[aria-disabled="true"],
 .v10AskActions .declineButton[aria-disabled="true"] {
-  border-style: dashed;
+  border-color: var(--wf-line-2);
   background: var(--wf-surface);
   box-shadow: none;
   color: var(--wf-dim);
@@ -3393,7 +3382,7 @@
 }
 
 .screen[data-ward-design="v6"] .addCorrectionBtn[aria-disabled="true"] {
-  border-style: dashed;
+  border-color: var(--wf-line-2);
   opacity: 1;
   color: var(--wf-dim);
 }
@@ -3426,6 +3415,13 @@
   grid-column: 1;
   width: 100%;
   border-radius: var(--wf-r-ctl);
+}
+
+/* REG-113: the button that records the decline is a solid main button once its reason is chosen. */
+.v10AskActions .declineButton:not([aria-disabled="true"]) {
+  border-color: var(--wf-pri-edge);
+  background: linear-gradient(180deg, var(--wf-pri-1), var(--wf-pri-2));
+  color: var(--wf-on-accent);
 }
 
 .v10AskActions > .matchRowTop {
@@ -3486,7 +3482,7 @@
 
 .v10AskActions > .matchRowTop .confirmActionRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
 .v10AskActions .confirmActionRow > button {

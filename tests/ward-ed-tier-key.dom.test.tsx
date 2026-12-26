@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -12,7 +12,7 @@ vi.mock("next/link", () => ({
 
 import { EdScreen } from "@/components/ward-management/ed/ed-screen";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
-import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { allEmergencyDepartments, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**
  * Simplification A6: every ED board that shows the T1 to T3 codes spells them out once. Phone rows
@@ -50,19 +50,42 @@ describe("ED board tier key", () => {
     expect(screen.queryByRole("table", { name: /Emergency department/u })).toBeNull();
   });
 
-  it("keys the priority bars on the wider-screen table, which has no T column (handover build, 1 Nov 2026)", () => {
+  // DA-064 and A-11: the phone board lists everyone the hero counts, accepted people included.
+  it("counts and lists accepted people on the phone board, as the hero does", () => {
+    emulate(true);
+    let checked = 0;
+    for (const department of allEmergencyDepartments()) {
+      const view = render(
+        <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <EdScreen edId={department.id} />
+        </WardFlowProvider>,
+      );
+      const group = screen.queryByTestId("ed-accepted-not-pulled");
+      if (group) {
+        checked += 1;
+        const accepted = within(group).getAllByRole("listitem").length;
+        const rows = screen.queryAllByTestId(/^ward-ed-patient-WF-/).length;
+        const hero = screen.getByTestId("ward-ed-figure-on-board").textContent!.match(/\d+/)![0];
+        expect(rows + accepted).toBe(Number(hero));
+        if (rows > 0) expect(screen.getByText(`On the board ${hero}`)).toBeInTheDocument();
+      }
+      view.unmount();
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it("spells out the tier codes behind one ⓘ on the wider-screen table (D-498)", () => {
     emulate(false);
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <EdScreen edId="rph-ed" />
       </WardFlowProvider>,
     );
-    // Audit two #77: the bars key opens from the kit's InfoTip at the list head.
-    fireEvent.click(screen.getByRole("button", { name: "About the urgency bars" }));
-    const key = screen.getByTestId("ward-tier-bars-key");
-    expect(key).toHaveTextContent("Most urgent");
-    expect(key).toHaveTextContent("Urgent");
-    expect(key).toHaveTextContent("Least urgent");
+    fireEvent.click(screen.getByRole("button", { name: "About urgency tiers" }));
+    const key = screen.getByTestId("ward-tier-key");
+    expect(key).toHaveTextContent("T1 most urgent");
+    expect(key).toHaveTextContent("T2 urgent");
+    expect(key).toHaveTextContent("T3 least urgent");
     expect(screen.getByRole("table", { name: /Emergency department handover/u })).toBeInTheDocument();
   });
 });

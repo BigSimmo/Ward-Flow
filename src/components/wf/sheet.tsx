@@ -578,18 +578,6 @@ export function Sheet({
             ) : (
               <span className={styles.pageTitle} />
             )}
-            {/* The bar's X is for the eye and the thumb. Keyboard and screen reader users close with Back
-                (or the sheet's own Close), so this one is kept out of the tab order and the tree. */}
-            <button
-              type="button"
-              className={styles.pageClose}
-              onClick={closeByUser}
-              aria-hidden="true"
-              tabIndex={-1}
-              data-testid="wf-sheet-page-close"
-            >
-              <X aria-hidden="true" className="h-4 w-4" />
-            </button>
           </div>
         ) : null}
         {title ? (

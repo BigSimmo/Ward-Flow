@@ -27,7 +27,7 @@ import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-rol
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { unitInScope } from "@/components/ward-management/ward-role-access";
-import { formatInstant, formatSheetMoment, type Instant } from "@/components/ward-management/ward-clock";
+import { dayOf, formatInstant, formatSheetMoment, type Instant } from "@/components/ward-management/ward-clock";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
@@ -39,6 +39,7 @@ import { LEAVE_STATUS_LABEL, leaveTrackerRows, type LeaveStatus } from "./leave-
 import styles from "./leave-screen.module.css";
 import { usePrintClock } from "@/components/ward-management/use-print-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** Red for act now, as the Tools sheet's Due back already marks it: a person missing or overdue back. */
 const STATUS_TONE: Record<LeaveStatus, WfTone> = {
@@ -55,10 +56,10 @@ function LeaveTime({ instant, now }: { instant: Instant; now: Instant }) {
   const space = text.indexOf(" ");
   if (space < 0) return <>{text}</>;
   return (
-    <>
+    <span className={styles.clock}>
       {text.slice(0, space)}
       <span className={styles.day}>{text.slice(space)}</span>
-    </>
+    </span>
   );
 }
 
@@ -128,12 +129,13 @@ export function LeaveScreen() {
     );
   const access = useEffectiveWardAccess();
   const canOpenHref = useCanOpenHref();
+  const myWardHref = access.scope.kind === "ward" && access.scope.unitIds[0] ? unitHref(access.scope.unitIds[0]) : null;
   // One list filter at a time, chosen by pressing a hero figure (audit two #69): on leave, due back
   // today, overdue or absent (the red figure), or away over 24 hours (R-BEDS-7). Pressing again clears.
   const [filter, setFilter] = useState<"all" | "on_leave" | "due_today" | "needs_action" | "over_24h">("all");
   const needsActionOnly = filter === "needs_action";
   const isPhone = useIsPhone();
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
   // Paper prints every row, whatever the screen folds (the browser's own print command too).
   useEffect(() => {
     let wasOpen: boolean | null = null;
@@ -154,7 +156,7 @@ export function LeaveScreen() {
       window.removeEventListener("beforeprint", openAll);
       window.removeEventListener("afterprint", putBack);
     };
-  }, []);
+  }, [setShowAll]);
   const rows = useMemo(() => {
     const places = wardPlaceLookup(units);
     const names = wardNames(units);
@@ -274,11 +276,23 @@ export function LeaveScreen() {
           action={
             // Print sits with the list it prints, as on Legal forms and Movements, so the page title
             // keeps its own line height. On a phone the printer alone keeps the head on one line.
-            <ListPrintButton iconOnly={isPhone} disabled={shown.length === 0} testId="ward-leave-print" />
+            rows.length === 0 ? undefined : (
+              <ListPrintButton iconOnly={isPhone} disabled={shown.length === 0} testId="ward-leave-print" />
+            )
           }
         />
         <CardBody flush>
-          {shown.length === 0 ? (
+          {shown.length === 0 && filter === "all" ? (
+            <div className={styles.empty} data-testid="ward-leave-empty">
+              <p className={styles.emptyTitle}>Nobody is on leave</p>
+              <p>Leave starts from the person&apos;s bed card on the ward page.</p>
+              {myWardHref ? (
+                <Link href={myWardHref} className={styles.emptyLink}>
+                  Open My ward
+                </Link>
+              ) : null}
+            </div>
+          ) : shown.length === 0 ? (
             <p className={styles.empty}>
               {needsActionOnly
                 ? "Nobody is overdue or absent."
@@ -320,17 +334,27 @@ export function LeaveScreen() {
                         key={row.id}
                         data-testid={`ward-leave-row-${row.id}`}
                         data-status={row.status}
+                        data-other-day={
+                          dayOf(row.leftAt) !== dayOf(now) || dayOf(row.expectedReturn) !== dayOf(now)
+                            ? "true"
+                            : undefined
+                        }
                         className={
                           row.status === "absent" || row.status === "overdue" ? tableClasses.actNow : undefined
                         }
                       >
                         <th scope="row" className={styles.person}>
                           {patientId ? <Link href={patientHref(patientId)}>{name}</Link> : name}
-                          {person?.umrn ? <span className={styles.umrn}>{person.umrn}</span> : null}
+                          {person?.umrn && !isPhone ? <span className={styles.umrn}>{person.umrn}</span> : null}
                         </th>
                         <td className={styles.ward}>
                           {row.wardName}
                           <span className={styles.sub}>{row.bedLabel}</span>
+                          {person?.umrn && isPhone ? (
+                            <span className={styles.sub}>
+                              <span className={styles.umrnInline}>{person.umrn}</span>
+                            </span>
+                          ) : null}
                           {(row.status === "absent" || row.status === "overdue" || row.over24h) &&
                           canOpenHref(unitHref(row.unitId)) ? (
                             <Link
@@ -349,7 +373,7 @@ export function LeaveScreen() {
                           <span className={styles.phoneLabel}>Left </span>
                           <LeaveTime instant={row.leftAt} now={now} />
                         </td>
-                        <td className={styles.time}>
+                        <td className={`${styles.time} ${styles.back}`}>
                           <span className={styles.phoneLabel}>Due back </span>
                           <LeaveTime instant={row.expectedReturn} now={now} />
                         </td>

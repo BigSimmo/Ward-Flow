@@ -6,7 +6,10 @@ import { ChevronRight, type LucideIcon } from "lucide-react";
 
 import { GroupHead, IconTile, PhoneSheet, StatusGlyph, cx } from "@/components/wf";
 
+import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
+
 import styles from "./statistics-phone-body.module.css";
+import wardsList from "./statistics-wards-list.module.css";
 
 /*
  * Shared parts for the statistics sub-pages on a phone (v10 phone, 390 wide, 11 Oct 2026). They are
@@ -50,6 +53,18 @@ export function PhoneList({ label, children, className }: { label: string; child
     <ul className={cx(styles.list, className)} aria-label={label}>
       {children}
     </ul>
+  );
+}
+
+/** C-50: a ward row's slim bar for how full it is, amber at or over the line. The row says the percent in words. */
+export function PhoneFullBar({ percent }: { percent: number }) {
+  return (
+    <span className={wardsList.fullBar} aria-hidden="true">
+      <span
+        data-hot={percent >= BED_ALERT_THRESHOLD_PERCENT || undefined}
+        style={{ width: `${Math.min(100, percent)}%` }}
+      />
+    </span>
   );
 }
 

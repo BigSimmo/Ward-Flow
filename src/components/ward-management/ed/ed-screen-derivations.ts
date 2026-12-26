@@ -9,6 +9,11 @@ import { isUnderAForm } from "@/components/ward-management/ed/ed-home-derivation
 import { isEdOriginJourney, isWaitingInEd, referralPersonInEd } from "@/components/ward-management/ward-ed-presence";
 import { stageCopy, deriveNextWardsAfterRefusal } from "@/components/ward-management/ward-derivations";
 import { formatInstantWithDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
+import {
+  acceptedNotPulledInEd,
+  acceptedReferralsAwaitingPull,
+  acceptedWardOf,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { bedHold, pullLapsedBeforeBooking, PULL_EXPIRED_SENDER_STEP } from "@/components/ward-management/ward-bed-hold";
 import { typedTimePhrase } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import type { WardFlowContextValue } from "@/components/ward-management/ward-flow-provider";
@@ -63,6 +68,8 @@ type PriorityFlag = {
   meta: string;
   why: string;
   when: string;
+  /** The time left on a pulled bed with no transport booked. */
+  left?: string;
   actionLabel?: string;
   /** The button's full name when its short label leans on the row's title (gate r10, item 71). */
   actionAriaLabel?: string;
@@ -303,6 +310,8 @@ export function deriveEdScreen({
     .map(({ referral, person }) => ({
       id: referral.id,
       person,
+      urgency: referral.urgency,
+      acceptedBy: acceptedWardOf(referral, units)?.unitName,
       sentAt: referral.raisedAt,
       waitedMinutes: Math.max(now - referral.raisedAt, 0),
       wards: referral.destinations.flatMap(({ destination, state, withdrawnAt }) =>
@@ -322,6 +331,14 @@ export function deriveEdScreen({
       ),
     }))
     .sort((a, b) => a.sentAt - b.sentAt);
+  // DA-064: accepted by a ward, no bed pulled, so they have no board row. The same query the hero's
+  // figure adds, so the board's own count and its accepted group always agree with that figure.
+  const countedIds = new Set(
+    acceptedNotPulledInEd(acceptedReferralsAwaitingPull(referrals, units, movements)).map(
+      ({ referral }) => referral.id,
+    ),
+  );
+  const acceptedNotPulled = sentForBed.filter((sent) => countedIds.has(sent.id));
 
   // P3-1 (Ward Lead audit, 2026-09-17): `&& !m.edOutcome` on both chips below. A patient whose ED
   // outcome is already recorded has a settled answer — "for discharge" or "for community
@@ -444,6 +461,7 @@ export function deriveEdScreen({
         // No action button: the ED cannot extend or release, and the row itself opens the person.
       });
     } else if (m.stage === "pulled" && !m.transport && (m.transportNeed?.needed ?? true) !== false) {
+      const hold = bedHold(m.pullExpiresAt, now);
       priorityFlags.push({
         tone: "warn",
         kind: "Transport not booked",
@@ -452,6 +470,7 @@ export function deriveEdScreen({
         meta: `${m.cohort} · ${m.sex}`,
         why: `${m.acceptedUnitId ? (units.find((u) => u.id === m.acceptedUnitId)?.name ?? m.acceptedUnitId) + " has pulled the bed" : "A bed is pulled"} and no transport is booked. The handover cannot be marked ready until it is.`,
         when: inEdWaitText(m, now, (minutes) => `waiting ${splitDuration(minutes)}`),
+        left: hold ? `Bed pull has ${hold.short}` : undefined,
         // Audit four item 71 (gate r10 FIX 6): the row title already says "Transport not booked".
         actionLabel: "Record booking",
         actionAriaLabel: `Record booking: transport for ${flagPatientInfo.formalName}`,
@@ -714,8 +733,8 @@ export function deriveEdScreen({
     },
     {
       id: "under_form",
-      label: "Under a form",
-      word: "under a form",
+      label: "On a form",
+      word: "on a form",
       value: patients.filter(heroHighlightMatch.under_form).length,
     },
   ];
@@ -730,6 +749,7 @@ export function deriveEdScreen({
     kind: flag.kind,
     person: flag.personName ?? flag.recordId,
     when: flag.when,
+    left: flag.left,
     actionLabel: flag.actionLabel,
     actionAriaLabel: flag.actionAriaLabel,
     onAction: flag.onAction,
@@ -784,6 +804,7 @@ export function deriveEdScreen({
     answered,
     outbox,
     sentForBed,
+    acceptedNotPulled,
     notReviewedCount,
     underFormCount,
     noDestCount,

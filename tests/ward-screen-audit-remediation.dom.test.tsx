@@ -108,7 +108,7 @@ describe("WardScreen & WardIndex audit remediation", () => {
     );
 
     // Redesign (31 Oct 2026): on a desktop, Notices is an item in the More menu.
-    const moreBtn = screen.getByTestId("ward-tools-more");
+    const moreBtn = screen.getAllByTestId("ward-hero-more")[0]!;
     moreBtn.focus();
     fireEvent.click(moreBtn);
     fireEvent.click(await screen.findByRole("menuitem", { name: /^Notices/ }));

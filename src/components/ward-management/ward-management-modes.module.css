@@ -386,7 +386,6 @@
   color: var(--ward-muted);
   font-size: var(--text-3xs);
   font-weight: 700;
-  text-transform: uppercase;
 }
 
 .dataTable tbody tr {
@@ -630,8 +629,6 @@
   color: var(--ward-heading);
   font-size: var(--text-2xs);
   font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 /* --- print ------------------------------------------------------------- *
@@ -721,7 +718,7 @@
    band hero on a mode page paints at its measured place on the first frame and does not jump. */
 .thirdEditionModeShell .modeContent {
   --wf-band-page-top: 0.5rem;
-  --wf-band-page-x: 1.5rem;
+  --wf-band-page-x: var(--wf-s-4);
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -746,7 +743,7 @@
 
   .thirdEditionModeShell .modeContent {
     display: grid;
-    padding: 0.5rem 0.875rem 0.875rem;
+    padding: 0.5rem var(--wf-s-4) 0.875rem;
   }
 }
 
@@ -806,7 +803,7 @@
  */
 @media print {
   .modeShell,
-  .modeShell * {
+  .modeShell *:not(:empty) {
     color-scheme: light;
     color: CanvasText !important;
     /*

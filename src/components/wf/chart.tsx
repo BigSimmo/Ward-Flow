@@ -23,28 +23,6 @@ function fillVar(fill: WfFill = "data-1"): string {
 
 const pct = (value: number, max: number) => (max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0);
 
-/**
- * Zero plus at most four ticks on a round step. The last tick reaches or passes `max`, so an
- * auto-scaled axis never ends below the largest value (which would draw it at full width, level
- * with a smaller one). A fixed scale passes `cap` to drop ticks beyond it.
- */
-function niceTicks(max: number, count = 4, cap?: number, whole = false): number[] {
-  if (max <= 0) return [0];
-  // Visual review (13 Dec 2026): a count axis never ticks at 0.5 or 1.5, so whole data steps by 1 or more.
-  const rough = whole ? Math.max(1, max / count) : max / count;
-  const mag = 10 ** Math.floor(Math.log10(rough));
-  // A count axis steps by 1, 2, 5 or 10 only, so it never reads 2.5 or 7.5.
-  const step = (whole ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map((m) => m * mag).find((s) => s >= rough) ?? rough;
-  const ticks: number[] = [];
-  for (let index = 0; index <= count; index += 1) {
-    const tick = Number((index * step).toFixed(6));
-    if (cap != null && tick > cap + 1e-9) break;
-    ticks.push(tick);
-    if (tick >= max - 1e-9) break;
-  }
-  return ticks;
-}
-
 export type BarListRow = {
   id: string;
   label: ReactNode;
@@ -70,10 +48,6 @@ export type BarListProps = {
   /** Dashed mean line with a "Mean 1.4" label. */
   mean?: number;
   meanLabel?: string;
-  /** Show the tick scale on top with faint gridlines (at most four). */
-  axis?: boolean;
-  /** Grey track behind each bar. */
-  track?: boolean;
   /** Accessible name ("Blocked discharges by reason"). */
   label: string;
   /** Width of the label column, a CSS grid track size. */
@@ -93,14 +67,15 @@ export type BarListProps = {
   foldEmpty?: string;
 };
 
-/** Horizontal labelled bars with direct values, rounded ends and an optional dashed mean. */
+/**
+ * Horizontal labelled bars, each on a pale track with its figure beside it, and an optional dashed
+ * mean. No scale or grid lines: every bar already carries its figure (B-53).
+ */
 export function BarList({
   rows,
   max: maxProp,
   mean,
   meanLabel = "Mean",
-  axis = false,
-  track = false,
   label,
   labelWidth,
   className,
@@ -116,11 +91,8 @@ export function BarList({
   const folding = emptyCount >= 2 && emptyCount < rows.length && !unfolded;
   const allRows = rows;
   rows = folding ? rows.filter((row) => !empty(row)) : rows;
-  const whole = rows.every((r) => Number.isInteger(r.value));
-  const ticks = axis ? niceTicks(maxProp ?? Math.max(1, ...rows.map((r) => r.value)), 4, maxProp, whole) : [];
-  const max = maxProp ?? (axis ? ticks[ticks.length - 1]! : Math.max(1, ...rows.map((r) => r.value)));
-  const showTop = axis || mean != null;
-  const firstRow = showTop ? 2 : 1;
+  const max = maxProp ?? Math.max(1, ...rows.map((r) => r.value));
+  const firstRow = mean != null ? 2 : 1;
   const style = labelWidth ? ({ "--wf-bar-label": labelWidth } as CSSProperties) : undefined;
 
   return (
@@ -130,37 +102,22 @@ export function BarList({
         style={style}
         {...(onPick ? { role: "group", "aria-label": label } : { "aria-hidden": true })}
       >
-        {showTop ? (
-          <div
-            aria-hidden="true"
-            className={cx(styles.axisRow, styles.axisRowTop)}
-            data-two-lines={ticks.length > 0 && mean != null ? "true" : undefined}
-          >
-            {ticks.map((t) => (
-              <span key={t} className={styles.tickLabel} style={{ left: `${pct(t, max)}%` }}>
-                {t}
-              </span>
-            ))}
-            {mean != null ? (
+        {mean != null ? (
+          <>
+            <div aria-hidden="true" className={cx(styles.axisRow, styles.axisRowTop)}>
               <span className={styles.meanLabel} style={{ left: `${pct(mean, max)}%` }}>
                 {meanLabel} <b>{Number(mean.toFixed(1))}</b>
               </span>
-            ) : null}
-          </div>
+            </div>
+            <div
+              aria-hidden="true"
+              className={styles.overlay}
+              style={{ gridRow: `${firstRow} / ${firstRow + rows.length}` }}
+            >
+              <span className={styles.meanLine} style={{ left: `${pct(mean, max)}%` }} />
+            </div>
+          </>
         ) : null}
-        <div
-          aria-hidden="true"
-          className={styles.overlay}
-          style={{ gridRow: `${firstRow} / ${firstRow + rows.length}` }}
-        >
-          {/* Zero is the bars' own baseline, so at most four faint gridlines are drawn. */}
-          {ticks
-            .filter((t) => t > 0)
-            .map((t) => (
-              <span key={t} className={styles.grid} style={{ left: `${pct(t, max)}%` }} />
-            ))}
-          {mean != null ? <span className={styles.meanLine} style={{ left: `${pct(mean, max)}%` }} /> : null}
-        </div>
         {rows.map((row, index) => {
           const gridRow = firstRow + index;
           // A pick highlights one row and dims the rest by colour (v10 dim rule); nothing is hidden.
@@ -195,7 +152,7 @@ export function BarList({
                 data-dim={dim}
                 aria-hidden={onPick ? true : undefined}
               >
-                {track ? <span className={styles.barTrack} /> : null}
+                <span className={styles.barTrack} />
                 {row.value > 0 ? (
                   <span
                     className={styles.bar}
@@ -279,8 +236,6 @@ export type ColumnChartProps = {
   max?: number;
   /** One dashed target or mean line. */
   target?: { value: number; label: string };
-  /** Faint horizontal gridlines (at most four). */
-  gridlines?: boolean;
   /** Plot height in px, excluding labels. */
   height?: number;
   /** Accessible name. */
@@ -289,34 +244,13 @@ export type ColumnChartProps = {
 };
 
 /** Vertical columns with direct value labels, category labels under, an optional dashed target. */
-export function ColumnChart({
-  columns,
-  max: maxProp,
-  target,
-  gridlines = false,
-  height = 120,
-  label,
-  className,
-}: ColumnChartProps) {
+export function ColumnChart({ columns, max: maxProp, target, height = 120, label, className }: ColumnChartProps) {
   const dataMax = Math.max(1, ...columns.map((c) => c.value), target?.value ?? 0);
-  const ticks = gridlines
-    ? niceTicks(
-        maxProp ?? dataMax,
-        4,
-        maxProp,
-        columns.every((c) => Number.isInteger(c.value)),
-      )
-    : [];
-  const max = maxProp ?? (gridlines ? ticks[ticks.length - 1]! : dataMax * 1.12);
+  const max = maxProp ?? dataMax * 1.12;
   return (
     <figure className={cx(styles.chart, styles.chartFlush, className)}>
       <div aria-hidden="true">
         <div className={styles.columns} style={{ height }}>
-          {ticks
-            .filter((t) => t > 0)
-            .map((t) => (
-              <span key={t} className={styles.hGrid} style={{ bottom: `${pct(t, max)}%` }} />
-            ))}
           {target ? (
             <span className={styles.target} style={{ bottom: `${pct(target.value, max)}%` }}>
               <span className={styles.targetLabel}>{target.label}</span>

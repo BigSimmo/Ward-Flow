@@ -7,6 +7,7 @@ import {
   openStaffRequests,
   STAFF_REQUEST_SHIFT_TOLERANCE_MINUTES,
   staffRequestShiftStart,
+  staffRequestReasonText,
   staffRequestTagText,
   type StaffRequestEvent,
 } from "@/components/ward-management/staffing/staff-requests";
@@ -66,7 +67,10 @@ describe("staff needed requests", () => {
     // Reasons are kept in list order, whatever order they were tapped.
     expect(record.reasons).toEqual(["constant_observation", "high_acuity"]);
     expect(state.units).toBe(seed.units);
-    expect(staffRequestTagText(record, NOW_ANCHOR)).toMatch(/^Staff requested \d{1,2}:\d{2} [ap]m · 2 · this shift$/);
+    expect(staffRequestTagText(record, NOW_ANCHOR)).toMatch(
+      /^Staff requested \d{1,2}:\d{2} [ap]m · 2 · this shift · constant observation, high acuity$/,
+    );
+    expect(staffRequestReasonText({ reasons: ["staff_short"] })).toBe("staff short");
     expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(state)))).toBe(true);
   });
 

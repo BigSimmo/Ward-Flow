@@ -19,8 +19,6 @@
 
 .checkingEyebrow {
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-hero-ink-3);
 }
 
@@ -403,8 +401,6 @@ button.groupHead:focus-visible {
 
 .groupLetter .groupTitle {
   font: 600 var(--wf-fs-12) / 1 var(--wf-mono);
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -643,8 +639,6 @@ button.groupHead:focus-visible {
   .groupTitle,
   .groupLetter .groupTitle {
     font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-    letter-spacing: var(--wf-tr-caps);
-    text-transform: uppercase;
     color: var(--wf-ink-3);
   }
   .groupMeta {

@@ -153,6 +153,7 @@ export function CommunityTeamPhone({
   coverage,
   actions,
   attention,
+  empty,
 }: {
   teamName: string;
   caseload: number;
@@ -177,6 +178,8 @@ export function CommunityTeamPhone({
   /** The team's own actions, as chips after the two sheets (Record contact, CTO register, MDT). */
   actions: CommunityPhoneTool[];
   attention: ReactNode[];
+  /** F57: the one card for a team with nobody and nothing on record, in place of the figures and lists. */
+  empty?: ReactNode;
 }) {
   const bandRef = useRef<HTMLDivElement>(null);
   useWfBandBleed(bandRef, true);
@@ -200,10 +203,10 @@ export function CommunityTeamPhone({
           level={1}
           className={css.teamHero}
           data-testid="ward-community-phone-hero"
-          eyebrow={`Community team · ${teamName}`}
+          eyebrow={empty ? "Community team" : `Community team · ${teamName}`}
           // F-08 (phone review, Oct 2026): the standard Demo pill.
           chip={<LiveChip state="live" onHero />}
-          title={`${caseload} on the caseload`}
+          title={empty ? teamName : `${caseload} on the caseload`}
           sub={sub}
           actions={
             // A community team desk opens its own team only, so it has no Switch team.
@@ -227,10 +230,14 @@ export function CommunityTeamPhone({
       </div>
 
       <div className={css.body}>
-        {since}
+        {empty ?? since}
 
         <ScrollRow className={css.chipsFrame} rowClassName={css.chips} role="group" aria-label="Team tools">
-          {[...sheetChips, intakeChip, ...actions].map((chip) => (
+          {/* The empty card carries Refer from team, and there is no list for the CTO register to open. */}
+          {(empty
+            ? [...sheetChips, ...actions.filter((action) => action.id !== "cto")]
+            : [...sheetChips, intakeChip, ...actions]
+          ).map((chip) => (
             <button
               key={chip.id}
               type="button"
@@ -245,38 +252,40 @@ export function CommunityTeamPhone({
           ))}
         </ScrollRow>
 
-        <div ref={listsRef} className={css.lists} id="ward-community-phone-lists">
-          <Segmented<CommunityPhoneListId>
-            label="Team lists"
-            size="md"
-            className={`${css.segmented} ${wardPin.pinnedSwitch} ${css.oneRow}`}
-            value={list}
-            onChange={onList}
-            items={lists.map((entry) => ({ id: entry.id, label: entry.label, count: countOf(entry.id) }))}
-          />
-          <div role="region" aria-label={current.label} data-testid={`ward-community-phone-list-${current.id}`}>
-            {current.groups.map((group) => (
-              <section key={group.id} className={css.group} aria-label={group.title}>
-                {group.title ? <GroupHead title={group.title} count={group.count} tone={group.tone} /> : null}
-                {group.before}
-                {group.rows.length === 0 ? (
-                  group.empty ? (
-                    <p className={css.empty}>{group.empty}</p>
-                  ) : null
-                ) : (
-                  <PhoneGroupRows
-                    key={`${current.id}:${group.id}`}
-                    rows={group.rows}
-                    label={group.title ?? current.label}
-                  />
-                )}
-                {group.after}
-              </section>
-            ))}
+        {empty ? null : (
+          <div ref={listsRef} className={css.lists} id="ward-community-phone-lists">
+            <Segmented<CommunityPhoneListId>
+              label="Team lists"
+              size="md"
+              className={`${css.segmented} ${wardPin.pinnedSwitch} ${css.oneRow}`}
+              value={list}
+              onChange={onList}
+              items={lists.map((entry) => ({ id: entry.id, label: entry.label, count: countOf(entry.id) }))}
+            />
+            <div role="region" aria-label={current.label} data-testid={`ward-community-phone-list-${current.id}`}>
+              {current.groups.map((group) => (
+                <section key={group.id} className={css.group} aria-label={group.title}>
+                  {group.title ? <GroupHead title={group.title} count={group.count} tone={group.tone} /> : null}
+                  {group.before}
+                  {group.rows.length === 0 ? (
+                    group.empty ? (
+                      <p className={css.empty}>{group.empty}</p>
+                    ) : null
+                  ) : (
+                    <PhoneGroupRows
+                      key={`${current.id}:${group.id}`}
+                      rows={group.rows}
+                      label={group.title ?? current.label}
+                    />
+                  )}
+                  {group.after}
+                </section>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
-        <CommunityWorthAttention items={attention} data-testid="ward-community-phone-attention" />
+        {empty ? null : <CommunityWorthAttention items={attention} data-testid="ward-community-phone-attention" />}
 
         <CommunityAboutThisData>
           {notices}

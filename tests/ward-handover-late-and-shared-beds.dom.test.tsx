@@ -70,7 +70,7 @@ describe("REG-108: a stage is not called empty while its people are listed under
       />,
     );
     expect(screen.getByTestId("ward-handover-empty-groups")).toHaveTextContent(
-      "Nothing in Accepted, awaiting move. Moving: 1 listed under Act now",
+      "Nobody awaiting a move. Moving: 1 listed under Act now",
     );
   });
 });

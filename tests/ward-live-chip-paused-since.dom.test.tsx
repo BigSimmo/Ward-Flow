@@ -22,6 +22,16 @@ describe("Live chip paused since", () => {
     expect(screen.queryByText(/since/)).toBeNull();
   });
 
+  it("shows the board's time, not the device's, and holds it while paused", () => {
+    act(() => publishLiveClock("10:42 am"));
+    const { rerender } = render(<LiveChip state="live" onTogglePause={() => {}} />);
+    rerender(<LiveChip state="paused" onTogglePause={() => {}} />);
+    act(() => publishLiveClock("10:43 am"));
+    expect(screen.getByRole("button").getAttribute("aria-label")).toMatch(/^Paused since 10:42 am/);
+    rerender(<LiveChip state="paused" age="9:15 am" onTogglePause={() => {}} />);
+    expect(screen.getByText(/since 9:15 am/)).toBeTruthy();
+  });
+
   it("uses the board's own clock when it has one, held at the pause (REG-127)", () => {
     act(() => publishLiveClock("4:12 pm"));
     const { rerender } = render(<LiveChip state="live" onTogglePause={() => {}} />);

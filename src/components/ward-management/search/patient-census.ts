@@ -190,7 +190,7 @@ export type Census = {
 };
 
 const OWNER_WORDS: Record<DelayOwnerId, string> = {
-  yours: "Bed desk",
+  yours: "State bed desk",
   wards: "Ward",
   ed: "ED team",
   transport: "Transport",
@@ -248,7 +248,7 @@ function plural(n: number, word: string): string {
 }
 
 function daysText(minutes: number): string {
-  return `${Math.max(1, Math.floor(minutes / MINUTES_PER_DAY))}d`;
+  return `${Math.max(1, Math.floor(minutes / MINUTES_PER_DAY))} d`;
 }
 
 export function buildCensus(state: {
@@ -398,7 +398,7 @@ export function buildCensus(state: {
         movement.transportNeed?.needed !== false &&
         (!movement.transport || movement.transport.cancelledAt !== undefined),
       bedReserved: operational.hasBedHold,
-      nextWho: cause ? OWNER_WORDS[ownerOf(cause)] : "Bed desk",
+      nextWho: cause ? OWNER_WORDS[ownerOf(cause)] : "State bed desk",
       glyph,
       // A movement with no legal status of its own shows the person's recorded status, not "Not recorded".
       legal: legalFormNowWords(movement) ?? shortLegal(movement.legalStatus ?? resolve(movement).patient?.legalStatus),
@@ -507,7 +507,7 @@ export function buildCensus(state: {
           : `Sent to ${plural(awaiting.length, "place")}`,
       toSub: accepted ? "Accepted, no movement yet" : "Awaiting answer",
       next: accepted ? "Arrange the move" : `${answerer} to answer`,
-      nextWho: accepted ? "Bed desk" : answerer,
+      nextWho: accepted ? "State bed desk" : answerer,
       glyph: "wait",
       // The referral's own legal status first, then the person's record; "Not recorded" only when neither has one.
       legal: shortLegal(referral.intake?.legalStatus?.trim() || linked?.legalStatus),
@@ -649,7 +649,7 @@ export function buildCensus(state: {
 
   for (const patient of patients) {
     if (busy.has(patient.id)) continue;
-    const name = `${patient.givenName} ${patient.familyName}`;
+    const name = `${patient.familyName}, ${patient.givenName}`;
     const age = patientAgeYears(patient, today);
     rows.push({
       key: `pt:${patient.id}`,
@@ -688,7 +688,7 @@ export function buildCensus(state: {
       reservedTimePassed: false,
       acceptedUnitName: null,
       timeline: [],
-      searchText: foldPatientSearchHaystack(`${name} ${patient.umrn}`),
+      searchText: foldPatientSearchHaystack(`${patient.givenName} ${patient.familyName} ${name} ${patient.umrn}`),
       placeText: foldPatientSearchText(patient.catchmentCommunityTeam ?? ""),
     });
   }

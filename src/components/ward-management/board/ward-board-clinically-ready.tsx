@@ -1,5 +1,6 @@
 "use client";
 
+import { refocusIfLost } from "@/components/ward-management/refocus-if-lost";
 import { useState, type ReactNode } from "react";
 
 import { Button, DateField, DayPresets, Field, isoDateAsTyped, parseTypedDate, StatusGlyph } from "@/components/wf";
@@ -246,7 +247,11 @@ export function ClinicallyReadyControl({
           type="button"
           variant="ghost"
           data-testid="ward-board-ready-clear"
-          onClick={() => {
+          onClick={(event) => {
+            const form = event.currentTarget.form;
+            refocusIfLost(
+              () => form?.querySelector<HTMLElement>("input:not(:disabled), button:not(:disabled)") ?? null,
+            );
             onClear(
               () => raise("SET_CLINICALLY_READY", { actingUnitId: unitId, admissionId: occupant.key, ready: null }),
               occupant.key,

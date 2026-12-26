@@ -3,7 +3,7 @@ import { formatSheetMoment, type Instant, isClockBreached } from "@/components/w
 import { observationSummary } from "@/components/ward-management/ward-observation";
 
 import type { WardScreenBed } from "./ward/ward-screen-derivations";
-import { namedBedWord } from "./ward/ward-bed-tone";
+import { leaveStateWord, namedBedWord } from "./ward/ward-bed-tone";
 
 /**
  * One printed bed list row, in words (Tier 1 item 9). The ward's printed bed list and the downtime
@@ -59,7 +59,7 @@ function bedPerson(bed: WardScreenBed): string {
 function bedState(bed: WardScreenBed): string {
   if (bed.status === "ready" && bed.heldFor) return namedBedWord(bed)!;
   if (bed.status === "ready") return bed.preparing ? BED_STATE_LABELS.beingMadeReady : "Ready";
-  if (bed.status === "leave") return bed.statusText === "Absent without leave" ? "Absent without leave" : "On leave";
+  if (bed.status === "leave") return leaveStateWord(bed);
   if (bed.status === "incoming") return typeof bed.deliveredAt === "number" ? "Arrived at ward" : "Pulled";
   if (bed.status === "closed") return "Closed";
   return "Occupied";

@@ -63,6 +63,9 @@ export const WAIT_BANDS: readonly {
   },
 ];
 
+/** REG-87: a whole list this short opens every group, so nobody is left behind a folded heading. */
+export const SHORT_LIST_PEOPLE = 10;
+
 /** "ARM ED" rather than the department's full name, which pushed each row to three lines. */
 export function originCode(movement: Movement): string {
   const ed = movement.originEdId

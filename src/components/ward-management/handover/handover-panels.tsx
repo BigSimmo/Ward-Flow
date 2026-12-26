@@ -21,9 +21,10 @@ import {
   PanelDrawer,
   SrOnly,
   StatusGlyph,
-  StatusPill,
+  TierTile,
   buttonClass,
   durMinutes,
+  Units,
 } from "@/components/wf";
 import { agoMinutes } from "@/components/ward-management/ward-ago-text";
 import { formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
@@ -31,7 +32,7 @@ import { typedClock } from "@/components/ward-management/ward-legal-time-as-type
 import type { MovementStage } from "@/components/ward-management/ward-model";
 import { CHROME_ROLE_LABELS, type WardChromeRole } from "@/components/ward-management/ward-chrome-role";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
-import { rowTone, type ColumnContext } from "./handover-columns";
+import { type ColumnContext } from "./handover-columns";
 import { bedHold } from "@/components/ward-management/ward-bed-hold";
 import { noFormWords } from "@/components/ward-management/ward-legal-status";
 import { deliveredAwaitingWard } from "@/components/ward-management/ward-stage-copy";
@@ -207,7 +208,7 @@ export function HandoverFlowPanel({
     // PJ-16: the shared arrival words, whatever the stage, so a late job says so here too.
     ...(arrivalWords ? ([["Arrival", arrivalWords]] as [string, string][]) : []),
     ["Owner", row.owner],
-    ["Escalated", row.escalated ? "Yes, state desk" : "No"],
+    ["Escalated", row.escalated ? "Yes, State bed desk" : "No"],
     ["Referred", formatInstantWithDay(row.openedAt, now)],
   ];
   // Item 2c: no ED arrival recorded shows the words in place of the wait (D-296).
@@ -234,7 +235,7 @@ export function HandoverFlowPanel({
           ) : (
             <>
               <span className={styles.mono} title={`Waiting since ${formatInstantWithDay(waitStart, now)}`}>
-                {durMinutes(now - waitStart)}
+                <Units>{durMinutes(now - waitStart)}</Units>
               </span>{" "}
               waiting
             </>
@@ -243,7 +244,7 @@ export function HandoverFlowPanel({
       }
       tag={
         <span className={styles.flowHeadTag}>
-          <StatusPill tone={rowTone(row, ctx)}>Tier {row.tier}</StatusPill>
+          <TierTile tier={row.tier} />
         </span>
       }
       // Audit four #31: the kit pager in the head, in place of the hand-built steps.

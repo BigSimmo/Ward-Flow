@@ -43,11 +43,11 @@
   background: repeating-linear-gradient(135deg, var(--wf-data-1) 0 3px, var(--wf-surface) 3px 6px);
 }
 
-/* Closed: the Capacity map's closed fill, with an edge so it still reads on a dark card. */
+/* Closed: an empty dashed outline, as the laptop map draws it. */
 .bed[data-kind="closed"],
 .swatch[data-kind="closed"] {
-  border-color: var(--wf-line);
-  background: var(--wf-data-closed);
+  border: 1.5px dashed var(--wf-data-closed);
+  background: transparent;
 }
 
 /* Being made ready: the ready colour as an outline over a soft tint, so it is not yet ready. */

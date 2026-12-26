@@ -190,8 +190,6 @@
   color: var(--wf-ink-2);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   min-width: 0;
   /* Q234 (2 Nov 2026): on a narrow cell the owner drops under the title instead of hitting the edge. */
   flex-wrap: wrap;
@@ -680,9 +678,4 @@
 .card[data-rows] .cell[data-hot] .iconChip {
   background: var(--wf-surface);
   color: var(--wf-ink-2);
-}
-
-/* D-192 (shared design parts item 6): the "who does this" foot line under the gates. */
-.whoFoot {
-  padding: var(--wf-s-2) var(--wf-s-4) var(--wf-s-3);
 }

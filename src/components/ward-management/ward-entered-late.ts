@@ -5,29 +5,30 @@ import {
   standingOutages,
   type OutageWindowRecord,
 } from "@/components/ward-management/ward-outage-records";
+import type { Movement } from "@/components/ward-management/ward-model";
 
 /**
- * ENTERED LATE (D-339 item 3, Josh, 1 Dec 2026). After a recorded outage, a person may type the real
- * time an admission, a discharge or a ward transfer happened on paper. The event keeps its own `now`
+ * ENTERED LATE (D-339 item 3, Josh, 1 Dec 2026; always offered since 26 Dec 2026). A person may type
+ * the real time an admission, a discharge or a ward transfer happened. The event keeps its own `now`
  * (when it was entered) and adds `happenedAt`; the patient's timeline facts (arrived, left) use
  * `happenedAt`. History shows "Entered late, happened at 2:10 am" beside the entry time.
  *
- * 🔒 **NOTHING GUESSED (D-135).** The time is typed by a person, it is optional, and it is taken only
- * inside a window the coordinator recorded ("We were down from __ to __") and never later than now.
+ * 🔒 **NOTHING GUESSED (D-135).** The time is typed by a person, it is optional, and it is never later
+ * than now or before the step it follows. It is within the last 24 hours, or inside a window the
+ * coordinator recorded ("We were down from __ to __").
  */
 
-/** The typed field shows only for an outage that ended this recently (D-339 item 3). */
+/** How far back a clock time reaches: the last 24 hours, or an outage that ended this recently. */
 export const ENTERED_LATE_OFFER_MINUTES = 24 * 60;
 
 /** The label on the optional time field in the arrival, discharge and transfer dialogs. */
-export const ENTERED_LATE_FIELD_LABEL = "It happened earlier (during the outage)";
+export const ENTERED_LATE_FIELD_LABEL = "It happened at";
 
 type OutageState = { outageWindows?: readonly OutageWindowRecord[] };
 
 /**
- * The outage a late time may be typed for in a dialog: the catch-up card's own (`latestOutage`), read
- * over the outages that still stand and ended within the last 24 hours, or `null`, when the field is
- * not shown (R2-50-10).
+ * The outage a typed time is read against first: the latest recorded window that ended within the
+ * last 24 hours (and not after now), or `null`.
  */
 export function enteredLateOutage(
   windows: readonly OutageWindowRecord[] | undefined,
@@ -47,7 +48,7 @@ export function enteredLateRefusal(
   state: OutageState,
   happenedAt: unknown,
   now: Instant,
-  notBefore?: { at: Instant | null | undefined; message: string },
+  notBefore?: EnteredLateFloor,
 ): string | null {
   if (happenedAt === undefined) return null;
   if (typeof happenedAt !== "number" || !Number.isSafeInteger(happenedAt))
@@ -56,7 +57,8 @@ export function enteredLateRefusal(
   const inside = standingOutages(state.outageWindows).some(
     (window) => happenedAt >= window.from && happenedAt <= window.to,
   );
-  if (!inside) return "The time it happened must be inside a recorded outage";
+  if (!inside && now - happenedAt > ENTERED_LATE_OFFER_MINUTES)
+    return "The time it happened must be in the last 24 hours";
   if (typeof notBefore?.at === "number" && happenedAt < notBefore.at) return notBefore.message;
   return null;
 }
@@ -79,38 +81,59 @@ export function readHappenedAt(source: unknown): Instant | null {
 }
 
 export type EnteredLateReading =
-  { kind: "blank" } | { kind: "ok"; at: Instant } | { kind: "unreadable" } | { kind: "outside" };
+  { kind: "blank" } | { kind: "ok"; at: Instant } | { kind: "unreadable" } | { kind: "early"; message: string };
 
-/** The outage as one span: "1:10 am to 3:40 am". */
-export function outageSpan(outage: Pick<OutageWindowRecord, "from" | "to">, now: Instant): string {
-  return `${formatInstantWithDay(outage.from, now)} to ${formatInstantWithDay(outage.to, now)}`;
+/** The step this one follows: a typed time cannot be before it. */
+export type EnteredLateFloor = { at: Instant | null | undefined; message: string };
+
+/** The parts of a journey that say when its last step was. */
+export type JourneySteps = Pick<Movement, "openedAt" | "stageChanges" | "transport"> | null | undefined;
+
+/** The last recorded step of a journey, which an arrival cannot be before. */
+export function arrivalFloor(movement: JourneySteps, sourceArrivedAt?: Instant | null): EnteredLateFloor {
+  const steps = [
+    movement?.openedAt,
+    movement?.stageChanges.at(-1)?.at,
+    movement?.transport?.collectedAt,
+    movement?.transport?.arrivedAt,
+    sourceArrivedAt,
+  ].filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+  return {
+    at: steps.length > 0 ? Math.max(...steps) : undefined,
+    message: "The time they arrived cannot be before the last recorded step of this journey",
+  };
+}
+
+/** A discharge cannot be before the person arrived. */
+export function departureFloor(stay: { arrivedAt: Instant | null } | undefined): EnteredLateFloor {
+  return { at: stay?.arrivedAt, message: "The time they left cannot be before they arrived" };
 }
 
 /**
- * The dialog's reading of the typed late time: blank (it happened now), a time inside the outage,
- * or why it cannot go. The time is read as the latest such clock time not after the outage ended.
+ * The dialog's reading of the typed late time: blank (it happened now), the time it happened, or why
+ * it cannot go. The latest such clock time inside a recent outage wins, so a time from yesterday's
+ * outage reads as yesterday even when typed today (Codex review on #1765); otherwise it is the latest
+ * such clock time not after now.
  */
 export function readEnteredLate(
   text: string,
-  outage: Pick<OutageWindowRecord, "from" | "to">,
+  outage: Pick<OutageWindowRecord, "from" | "to"> | null,
   now: Instant,
+  notBefore?: EnteredLateFloor,
 ): EnteredLateReading {
   if (text.trim() === "") return { kind: "blank" };
-  // The latest such clock time not after the outage ended, so a time from yesterday's outage reads as
-  // yesterday even when typed today (Codex review on #1765).
-  const at = pastInstantFromClockText(text, Math.min(now, outage.to));
+  const inOutage = outage ? pastInstantFromClockText(text, Math.min(now, outage.to)) : undefined;
+  const at =
+    outage && inOutage !== undefined && inOutage >= outage.from ? inOutage : pastInstantFromClockText(text, now);
   if (at === undefined) return { kind: "unreadable" };
-  return at >= outage.from && at <= outage.to ? { kind: "ok", at } : { kind: "outside" };
+  if (typeof notBefore?.at === "number" && at < notBefore.at) return { kind: "early", message: notBefore.message };
+  return { kind: "ok", at };
 }
 
 /** Why the step cannot be recorded with this typed time, or `undefined` when it can. */
-export function enteredLateBlock(
-  reading: EnteredLateReading,
-  outage: Pick<OutageWindowRecord, "from" | "to">,
-  now: Instant,
-): string | undefined {
+export function enteredLateBlock(reading: EnteredLateReading): string | undefined {
   if (reading.kind === "unreadable") return "Type the time it happened as a clock time, for example 2:10 am or 02:10.";
-  if (reading.kind === "outside") return `Type a time inside the outage, ${outageSpan(outage, now)}.`;
+  if (reading.kind === "early") return `${reading.message}.`;
   return undefined;
 }
 

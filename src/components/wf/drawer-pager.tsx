@@ -30,6 +30,7 @@ export function DrawerPager({ index, total, noun, list, onStep }: DrawerPagerPro
       className={s.pager}
       role="group"
       aria-label={`Move through the ${noun}s${list ? ` ${list}` : ""}`}
+      data-drawer-pager=""
       data-testid="wf-drawer-pager"
     >
       <button

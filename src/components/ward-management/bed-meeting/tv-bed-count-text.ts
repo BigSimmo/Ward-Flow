@@ -1,5 +1,7 @@
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 
+import { lastCountedWords } from "@/components/ward-management/ward-bed-count-words";
+
 import type { TvBedCountAge } from "./tv-derivations";
 
 /**
@@ -8,14 +10,21 @@ import type { TvBedCountAge } from "./tv-derivations";
  * Owner ruling 14 Nov 2026 (supersedes P025): every ward shares the one signed bed count time, so the
  * TV says that single time, never a range.
  */
-export function bedCountText({ wards, notConfirmed, oldestAt, staleAfter }: TvBedCountAge, now: number): string {
+export function bedCountText(
+  { wards, notConfirmed, oldestAt, oldestLateWard, staleAfter }: TvBedCountAge,
+  now: number,
+): string {
   if (oldestAt === undefined) return "";
   const at = formatInstantWithDay(oldestAt, now);
+  const more = notConfirmed - 1;
+  const late = more > 0 ? `, and ${more} more ${more === 1 ? "ward" : "wards"} out of date` : "";
   const said =
     notConfirmed > 0
       ? wards === 1
         ? `Not confirmed since ${at}`
-        : `${notConfirmed} ${notConfirmed === 1 ? "ward" : "wards"} not confirmed since ${at}`
+        : oldestLateWard === undefined
+          ? `${notConfirmed} ${notConfirmed === 1 ? "ward" : "wards"} not confirmed since ${at}`
+          : `${lastCountedWords(oldestLateWard, oldestAt, now)}${late}`
       : wards === 1
         ? `Confirmed ${at}`
         : `Oldest count confirmed ${at}`;

@@ -7,6 +7,7 @@ import ts from "typescript";
 import { WARD_VIEWS } from "@/components/ward-management/ward-nav";
 
 import { openPhoneMenuMorePages } from "./helpers/ward-release-gate";
+import { phoneMenuButton } from "./helpers/phone-menu-button";
 
 // Read the authoritative declaration without importing its React/CSS component graph into
 // Playwright's Node-side collector. The unit chrome contract also checks it against real routes.
@@ -290,7 +291,7 @@ test.describe("@mockup BedChart command view", () => {
     const opener = (await nav.isVisible())
       ? // B1: the rail's sheet button is "More pages" now (it was "All pages").
         page.getByRole("button", { name: /^More pages/iu })
-      : page.getByTestId("ward-bar-phone-menu");
+      : phoneMenuButton(page);
     if (await opener.isVisible()) {
       // Phone (10 Oct 2026): the bar's Menu opens the phone menu rather than the rail's sheet.
       // Retried as one step: a dev-server reload right after load can swallow the first tap, and
@@ -501,7 +502,7 @@ test.describe("@mockup BedChart command view", () => {
     await page.setViewportSize({ width: 320, height: 820 });
     await page.goto("/bedchart/queue", { waitUntil: "domcontentloaded" });
 
-    const menu = page.getByTestId("ward-bar-phone-menu");
+    const menu = phoneMenuButton(page);
     await expect(menu).toBeVisible({ timeout: 15_000 });
     await expect(
       page.getByRole("link", { name: "BedChart home", exact: true }).filter({ visible: true }),

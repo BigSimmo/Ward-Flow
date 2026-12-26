@@ -113,8 +113,6 @@
 .sectionTitle {
   margin: 0 0 8px;
   font-size: var(--wf-fs-12);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   font-weight: 700;
   color: var(--wf-ink-2);
 }

@@ -4,9 +4,74 @@
   padding: var(--wf-s-2) 14px 12px;
 }
 
-.tally {
+.body[hidden] {
+  display: none;
+}
+
+.foldHead {
   margin: 0;
-  font-size: var(--wf-fs-12);
+}
+
+.fold {
+  display: flex;
+  align-items: center;
+  gap: var(--wf-s-3);
+  width: 100%;
+  min-height: 52px;
+  padding: 6px var(--wf-s-4);
+  border: 0;
+  border-radius: var(--wf-r-lg);
+  background: none;
+  color: var(--wf-ink-1);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.fold:hover {
+  background: var(--wf-hover);
+}
+
+.fold:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: -2px;
+}
+
+.foldText {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.foldTitle {
+  font: 600 var(--wf-fs-14) / var(--wf-lh-14) var(--wf-font);
+}
+
+.foldNote {
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  color: var(--wf-ink-3);
+}
+
+.fold .chevron {
+  flex: none;
+  color: var(--wf-ink-3);
+}
+
+.fold[aria-expanded="true"] .chevron {
+  transform: rotate(90deg);
+}
+
+/* The lines under the discharge date: who set it, when, and why it moved. */
+.dateLine {
+  display: block;
+  margin-top: 2px;
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+  color: var(--wf-ink-3);
+}
+
+.tally {
+  flex: none;
+  font: 500 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
   color: var(--wf-ink-2);
 }
 

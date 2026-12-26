@@ -46,8 +46,8 @@ import {
   buttonClass,
   cx,
   durMinutes,
-  useIsPhone,
   type WfTone,
+  useIsPhone,
 } from "@/components/wf";
 import { expectReviewDue, expectReviewTag } from "@/components/ward-management/ward-expect-review";
 import { movementNextStep, nextStepTarget, type MovementNextStep } from "./movement-next-step";
@@ -67,6 +67,7 @@ import { isConstantObservation, observationSummary } from "@/components/ward-man
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import { arrivalTiming } from "@/components/ward-management/ward-arrival-timing";
 import { ED_ARRIVAL_NOT_RECORDED, minutesInEdUntil } from "@/components/ward-management/ward-shared-figures";
 
 /** The ED wait cue's words on a Movements row (P099): wait time, never a form deadline. */
@@ -118,7 +119,7 @@ export function HighlightStat({
   );
 }
 
-/** Phone group heading: the title left, then the longest wait and a bare count ("21", not "21 people"). */
+/** Phone group heading: the title with a bare count beside it ("21", not "21 people"), then the longest wait. */
 /**
  * Device audit, 11 Oct 2026: the phone worklist opens as stage headers with their counts, and one
  * tap on a header shows that stage's rows. A marked, opened or jumped-to row stays visible.
@@ -151,29 +152,16 @@ export function PhoneGroupHeading({
         >
           <ChevronRight size={14} aria-hidden="true" className={flow.phGroupChevron} data-open={open} />
           <span className={flow.phGroupTitleText}>{title}</span>
+          <span className={flow.phGroupCount}>
+            {people}
+            <span className="sr-only"> {people === 1 ? "person " : "people "}</span>
+          </span>
           {longestMinutes !== undefined && Number.isFinite(longestMinutes) && longestMinutes > 0 ? (
             <span className={flow.phGroupLongest}>longest {durMinutes(longestMinutes)}</span>
           ) : null}
-          <span className={flow.phGroupCount}>
-            {people}
-            <span className="sr-only"> {people === 1 ? "person" : "people"}</span>
-          </span>
         </button>
       </h3>
     </div>
-  );
-}
-
-/** Urgency tier as a T1 to T3 pill: neutral, never red, with the word "Tier" for screen readers. */
-function TierPill({ tier }: { tier: number }) {
-  const isPhone = useIsPhone();
-  if (isPhone) return <TierTile tier={tier} data-tier={tier} />;
-  return (
-    <span className={flow.tier} data-tier={tier}>
-      <span className="sr-only">Tier </span>
-      <span aria-hidden="true">T</span>
-      {tier}
-    </span>
   );
 }
 
@@ -196,6 +184,7 @@ export function StageRow({
   onFocusMovement,
   marked,
   selected,
+  outlined = false,
   onCheckIn,
 }: {
   movement: Movement;
@@ -214,9 +203,12 @@ export function StageRow({
   /** Matched by the search or the hero highlight. Marked rows are tinted, never filtered. */
   marked: boolean;
   selected: boolean;
+  /** LE-11: only the first row waiting on the coordinator keeps an outlined button; the rest are quiet text. */
+  outlined?: boolean;
   /** Item 77: the transport leg's next step on the row, opening the Check in drawer. */
   onCheckIn: (id: string) => void;
 }) {
+  const isPhone = useIsPhone();
   const thresholds = useDueSoonThresholds();
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const { face, clockWithDay } = usePrintClock();
@@ -225,6 +217,7 @@ export function StageRow({
   const canOpen = useCanOpenHref();
   const presentation = movementPresentation(movement, sender.movementFor(movement));
   const progressText = movementProgressText(presentation);
+  const stepButton = buttonClass({ variant: outlined ? "sec" : "ghost", size: "sm" });
   const rowRef = useRef<HTMLLIElement>(null);
   const revealRequest = reveal?.id === movement.id ? reveal.request : null;
   useEffect(() => {
@@ -304,7 +297,7 @@ export function StageRow({
             : "Bed allocated";
   } else if (refusalDeclines(movement).length > 0) {
     routeSub = `${refusalDeclines(movement).length} decline${refusalDeclines(movement).length === 1 ? "" : "s"} recorded${
-      movement.escalation ? " · state desk escalated" : ""
+      movement.escalation ? " · escalated to State bed desk" : ""
     }`;
   } else {
     routeSub =
@@ -374,6 +367,46 @@ export function StageRow({
           .filter(Boolean)
           .join(" · ")
       : "";
+  // F21: when the person is due at the ward, from the one arrival rule (`ward-arrival-timing.ts`): the
+  // recorded time only, never a guess. "late" waits for the signed grace (60 minutes, D-221), as every
+  // other screen does. A diverted person is not on the way, so nothing is said.
+  const arrival = arrivalTiming(movement, now);
+  const arrivalDue = arrival.state === "none" || arrival.state === "diverted" ? null : arrival.eta;
+  const expectsArrival =
+    !closure &&
+    arrival.state === "none" &&
+    leg?.arrivedAt === undefined &&
+    (movement.stage === "handover_ready" || movement.stage === "moving");
+  const arrivalLine =
+    arrivalDue !== null ? (
+      <span className={flow.eta}>
+        Expected {clockWithDay(arrivalDue, now)}
+        {arrival.state === "late" ? ", late" : ""}
+      </span>
+    ) : expectsArrival ? (
+      "No arrival time yet"
+    ) : null;
+  // D-11: with no hold-up the row can only repeat its stage's own word, so it is small and grey. On a
+  // tablet or laptop it sits on the route line, and the row is one line shorter.
+  const repeatsStage = !closure && !blocker;
+  const barrierLine = (
+    <span
+      className={closureState ? flow.sub : flow.barrier}
+      data-repeat={repeatsStage ? "true" : undefined}
+      title={barrierText}
+    >
+      {closureState ? null : <StatusGlyph tone={barrierTone} size={9} className={flow.barrierGlyph} />}
+      <span className="sr-only">{closure ? "Closure note: " : blocker ? "Held up by: " : "Stage: "}</span>
+      {barrierText}
+      {isPhone && arrivalLine ? (
+        repeatsStage ? (
+          <> · {arrivalLine}</>
+        ) : (
+          <span className={flow.arrivalOwnLine}>{arrivalLine}</span>
+        )
+      ) : null}
+    </span>
+  );
   // D-275: the Home Flow row's plan-review flag shows here too, for the same people.
   const expectReview = closure ? null : expectReviewDue(movement, now);
   const recordedStep = movementNextStep(movement);
@@ -411,7 +444,7 @@ export function StageRow({
       }}
     >
       <span>
-        <TierPill tier={movement.urgency} />
+        <TierTile tier={movement.urgency} data-tier={movement.urgency} />
         <span className="sr-only">{urgencyTierLabel(movement.urgency)}</span>
       </span>
       <span className={flow.cell} title={detailTitle}>
@@ -473,13 +506,20 @@ export function StageRow({
           ) : (
             <SrOnly>, no destination yet</SrOnly>
           )}
+          {repeatsStage && !isPhone ? barrierLine : null}
         </span>
         <span className={flow.sub} title={routeSub}>
           {routeSub}
         </span>
-        {legTimes ? (
-          <span className={flow.sub} title={legTimes} data-testid={`movement-row-leg-times-${movement.id}`}>
+        {legTimes || arrivalLine ? (
+          <span
+            className={flow.sub}
+            title={legTimes || undefined}
+            data-testid={`movement-row-leg-times-${movement.id}`}
+          >
             {legTimes}
+            {legTimes && arrivalLine ? " · " : null}
+            {arrivalLine}
           </span>
         ) : null}
         {/* H-30 (5 Dec 2026): legal status changed after the transport was booked, or the bed pulled. */}
@@ -487,20 +527,20 @@ export function StageRow({
       </span>
       <span className={flow.cell}>
         {closureState ? (
-          <span className={flow.outcome} data-outcome={closure?.outcome} data-ward-primitive="chip">
-            {closure?.outcome === "arrived" ? (
-              <Check size={12} aria-hidden="true" />
-            ) : (
-              <X size={12} aria-hidden="true" />
-            )}
-            {closureState.text}
+          <span className={flow.outcomeLine}>
+            <span className={flow.outcome} data-outcome={closure?.outcome} data-ward-primitive="chip">
+              {closure?.outcome === "arrived" ? (
+                <Check size={12} aria-hidden="true" />
+              ) : (
+                <X size={12} aria-hidden="true" />
+              )}
+              {closureState.text}
+            </span>
+            {/* DA-140: a phone row has no Closed column, so the finish time sits beside the outcome. */}
+            {isPhone && closure ? <span className={flow.outcomeTime}>{clockWithDay(closure.at, now)}</span> : null}
           </span>
         ) : null}
-        <span className={closureState ? flow.sub : flow.barrier} title={barrierText}>
-          {closureState ? null : <StatusGlyph tone={barrierTone} size={9} className={flow.barrierGlyph} />}
-          <span className="sr-only">{closure ? "Closure note: " : blocker ? "Held up by: " : "Stage: "}</span>
-          {barrierText}
-        </span>
+        {repeatsStage && !isPhone ? null : barrierLine}
         {expectReview ? (
           <Badge size="sm" tone="warning" className={flow.reviewTag}>
             {expectReviewTag(expectReview)}
@@ -575,7 +615,7 @@ export function StageRow({
           // Item 77: the Transport now panel's step button, now on the row it belongs to.
           <button
             type="button"
-            className={buttonClass({ variant: "sec", size: "sm" })}
+            className={stepButton}
             aria-haspopup="dialog"
             aria-label={`${checkInWord}, ${patientInfo.formalName}`}
             data-testid={`movement-row-check-in-${movement.id}`}
@@ -590,7 +630,7 @@ export function StageRow({
         ) : step.kind !== "wait" ? (
           <PatientPeekLink
             movementId={step.kind === "refer" ? movement.id : undefined}
-            className={buttonClass({ variant: "sec", size: "sm" })}
+            className={stepButton}
             href={nextStepTarget(step, movement.id).href}
             title={`${step.label} on ${nextStepTarget(step, movement.id).where}`}
             onClick={step.kind === "escalate" ? () => onFocusMovement(movement.id) : undefined}

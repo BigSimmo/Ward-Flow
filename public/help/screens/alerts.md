@@ -8,7 +8,7 @@ What is addressed to this desk right now, across every movement and referral.
 
 1. Addressed to your desk. Alerts for this desk right now: act now, waiting, and how old the oldest is.
 2. Open next. The alert to deal with next. Open next opens it.
-3. Broadcast alert. Sends one alert to several desks.
+3. Broadcast alert. Sends one alert to several desks. On a phone it is under More.
 4. Today. Alerts raised and acted on today, what is being checked, and any broadcasts.
 5. Open, Cleared and Broadcasts. Open alerts, the ones cleared, and the broadcasts sent.
 6. Show open alerts. Act now, Waiting, Notices or Yours. All shows every one again.
@@ -21,7 +21,7 @@ What is addressed to this desk right now, across every movement and referral.
 ## Jobs done here
 
 - Find an alert I already cleared. Open the Alerts page. Open is what still needs someone, with chips to show one kind at a time. Cleared lists what was acted on this session, newest first. Broadcasts holds bed calls, live and past.
-- Send a bed call or broadcast alert. On Alerts, press Broadcast alert. Choose Ask wards for beds or Tell desks something, then who gets it, how urgent, a title and message, and when it ends. Check What each desk sees, tick I'm authorised, then Send. Wards answer Can take, After a discharge or Can't.
+- Send a bed call or broadcast alert. On Alerts, press Broadcast alert (on a phone, it is under More). Choose Ask wards for beds or Tell desks something, then who gets it, how urgent, a title and message, and when it ends. Check What each desk sees, tick I'm authorised, then Send. Wards answer Can take, After a discharge or Can't.
 - Extend or stand down a broadcast alert. On the banner, or Alerts then Broadcasts, press Extend 30m for half an hour more. Press Stand down to end it; it asks you to confirm first. The time left shows on the banner and the live card.
 - Add desks to a broadcast alert. Open Alerts, choose Broadcasts, then press Add desks on the live alert. Tick the desks to ask, or All for a group, and press Add, which names how many. The button is greyed when every desk is already asked.
 - Take an alert as mine, or hand it back. Open the alert from Alerts, or the Alerts bell at the top, and press Take; it then reads Yours. To give it back, press Hand back and confirm. The alert returns to the queue and Undo shows for a short while. Yours at the top of Alerts counts the alerts you own.

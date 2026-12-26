@@ -59,6 +59,7 @@ function contactGaps(contact: ReferralContact): string[] {
 /** Every warning, in the form's order. None of them stops Send. */
 export function referralSendWarnings(f: {
   catchmentAnswered: boolean;
+  catchmentNotKnown: boolean;
   homeRegion: string;
   reasonMissing: boolean;
   documentation: DocumentationDraft;
@@ -66,7 +67,8 @@ export function referralSendWarnings(f: {
 }): string[] {
   return [
     f.catchmentAnswered ? "" : "catchment",
-    f.homeRegion ? "" : "home region",
+    // S11: "Catchment not known" answers for the region too.
+    f.homeRegion || f.catchmentNotKnown ? "" : "home region",
     // Josh, 5 Nov 2026 (finding 2): the location and referring service block, so they are not here.
     f.reasonMissing ? "reason for referral" : "",
     ...clearanceGaps(f.documentation),

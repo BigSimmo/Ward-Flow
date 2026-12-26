@@ -230,7 +230,7 @@ describe("the on-call screen", () => {
     // Show offers two states now: Answering and Check due.
     expect(screen.getByRole("button", { name: /^Answering/u })).toBeVisible();
     expect(screen.queryByRole("button", { name: /^Ending soon/u })).not.toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "Show and group rows" })).toHaveTextContent(/^Show/u);
+    expect(screen.getByRole("group", { name: "Show and group rows" })).toHaveTextContent(/^Answering/u);
     expect(screen.queryByText(/within the hour/iu)).not.toBeInTheDocument();
     expect(screen.queryByText("Prototype data, invented numbers")).not.toBeInTheDocument();
   });

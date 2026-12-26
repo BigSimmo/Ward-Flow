@@ -184,8 +184,6 @@
   font-size: var(--wf-fs-12);
   font-weight: 600;
   line-height: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -201,6 +199,11 @@
 
 .list > li + li {
   border-top: 1px solid var(--wf-line);
+}
+
+/* New: the line between making something new and going to a page, stronger than the row lines. */
+.list > li[data-pages-start] {
+  border-top-color: var(--wf-line-3);
 }
 
 .row {
@@ -622,7 +625,7 @@
   height: 16px;
 }
 
-/* New triage beside New referral (Josh, 7 Nov 2026): outlined, so the sheet keeps one filled button. */
+/* The second of New triage and New referral (Josh, 7 Nov 2026): outlined, so the sheet keeps one filled button. */
 .createOutline {
   border-color: var(--wf-line-2);
   background: var(--wf-surface);
@@ -644,6 +647,11 @@
   mask-image: linear-gradient(to bottom, transparent 0, black var(--wf-s-3));
 }
 
+/* A start's line wraps, so "choose the patient, then the reason" is never cut. */
+.createBody .rowMeta {
+  white-space: normal;
+}
+
 .createBody .row {
   min-height: 60px;
 }
@@ -653,8 +661,6 @@
   margin: var(--wf-s-3) 0 var(--wf-s-1);
   font-size: var(--wf-fs-12);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 
@@ -694,7 +700,7 @@
 @media print {
   /* Both sheets portal outside the ward shell, so they need their own paper reset. */
   .sheet,
-  .sheet * {
+  .sheet *:not(:empty) {
     color: CanvasText !important;
     background-color: Canvas !important;
     background-image: none !important;

@@ -7,10 +7,11 @@
  */
 
 import { useState } from "react";
-import { CalendarDays, MapPin, Phone, Stethoscope } from "lucide-react";
-import { Button, Card, CardHead, Segmented, SrOnly } from "@/components/wf";
+import { CalendarDays, Copy, MapPin, Stethoscope } from "lucide-react";
+import { Button, Card, CardHead, Segmented, SrOnly, useOptionalToast } from "@/components/wf";
 import home from "@/components/ward-management/ward/ward-home-tab.module.css";
 import { foldPatientSearchHaystack, foldPatientSearchText } from "@/components/ward-management/ward-patients";
+import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { formatInstant } from "@/components/ward-management/ward-clock";
 import { TODAY, type DemoStaff } from "./midland-demo";
 import { useMidlandDay, useMidlandDemo } from "./use-midland-demo";
@@ -65,6 +66,16 @@ export function TeamClinicians({ find = "" }: { find?: string }) {
   const { STAFF } = useMidlandDemo();
   const day = useMidlandDay();
   const [filter, setFilter] = useState<StaffFilter>("all");
+  const toast = useOptionalToast();
+  const copyNumber = (number: string) =>
+    void copyTextToClipboard(number).then(
+      () => toast?.push({ tone: "success", title: "Number copied" }),
+      () =>
+        toast?.push({
+          tone: "warning",
+          title: "Copy is unavailable in this browser. Select the number instead.",
+        }),
+    );
   const needle = foldPatientSearchText(find);
   const count = (key: StaffFilter) => STAFF.filter((s) => shows(key, s.today)).length;
   return (
@@ -157,7 +168,7 @@ export function TeamClinicians({ find = "" }: { find?: string }) {
           }
         />
         <div className={`${wt.tableScroll} ${t.tableWrap}`}>
-          <table className={`${wt.table} ${t.table}`}>
+          <table className={`${wt.table} ${t.table} ${t.staffTable}`}>
             <thead>
               <tr>
                 <th scope="col">Clinician</th>
@@ -196,8 +207,8 @@ export function TeamClinicians({ find = "" }: { find?: string }) {
                     </td>
                     <td className={t.mono}>{s.ext}</td>
                     <td className={t.actCell}>
-                      <Button size="sm" icon={Phone}>
-                        Call<SrOnly> {s.name}</SrOnly>
+                      <Button size="sm" icon={Copy} onClick={() => copyNumber(s.ext)}>
+                        Copy<SrOnly> number for {s.name}</SrOnly>
                       </Button>
                     </td>
                   </tr>

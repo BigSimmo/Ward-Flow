@@ -9,14 +9,16 @@ import { WardSharedAccess, useWardShared, type WardSharedConnection } from "../w
 import type { ExecutiveAggregateSnapshot } from "../ward-shared-client";
 import { ExecutiveStatisticsProvider, useExecutiveStatisticsControl } from "../statistics/executive-statistics-context";
 import { ExecutiveStatisticsUnavailable } from "../statistics/statistics-small-numbers";
+import { ExecutiveWorkspacePending } from "./ward-executive-loading";
 import { parseStoredAccess } from "./ward-access-store";
 import { WardShellAuthorityProvider, WardShellPublicProvider, executiveShellPlaces } from "./ward-shell-public-context";
-import type { WardAccess } from "../ward-role-access";
+import type { PlaceLookup, WardAccess } from "../ward-role-access";
+import { communityTeamSlug } from "../community/community-derivations";
 const ExecutiveChrome = dynamic(
   withLoadRetry(() => import("./ward-executive-chrome").then((module) => module.WardExecutiveChrome)),
   {
     // While the executive chrome's code loads, say so calmly, not "unavailable" (Josh, 31 Oct 2026).
-    loading: () => <ExecutiveStatisticsUnavailable loading />,
+    loading: () => <ExecutiveWorkspacePending loading />,
   },
 );
 /** Code-split independently of the operational phone chrome. */
@@ -39,6 +41,17 @@ export function WardPreviewChrome({
 }) {
   return useExecutiveStatisticsControl().executive ? executiveChildren : children;
 }
+
+/** No report, so no public directory: every place reads as unknown. */
+const NO_PLACES: PlaceLookup = {
+  unitSiteCode: () => undefined,
+  unitService: () => undefined,
+  edSiteCode: () => undefined,
+  edService: () => undefined,
+  teamSlug: communityTeamSlug,
+  teamService: () => undefined,
+  siteService: () => undefined,
+};
 
 type WorkspaceHostProps = {
   children: ReactNode;
@@ -231,6 +244,19 @@ function ExecutiveWorkspace({
       connection.viewEpoch,
     ],
   );
+  const loading = current === null && (connection.connecting === true || connection.status === "loading");
+  // DA-152: with no report the desk keeps its menu and header round the one "unavailable" card.
+  const unavailableModel = useMemo(
+    () => ({
+      places: NO_PLACES,
+      placeLabel: access.scope.kind === "service" ? access.scope.service : "Statewide",
+      now: 0,
+      authenticated: true,
+      switchRole: connection.switchRole,
+      unavailable: true,
+    }),
+    [access, connection.switchRole],
+  );
   return (
     <ExecutiveStatisticsProvider
       binding={binding}
@@ -240,7 +266,7 @@ function ExecutiveWorkspace({
         executive: true,
         archiveCutShort: ready && selected?.archiveCutShort === true,
         // The first report is still on its way: screens say "Loading the executive view…".
-        loading: current === null && (connection.connecting === true || connection.status === "loading"),
+        loading,
         paused: held !== null,
         togglePause:
           ready && current
@@ -252,8 +278,14 @@ function ExecutiveWorkspace({
         <WardShellPublicProvider value={publicModel}>
           {children ?? <ExecutiveStatisticsUnavailable />}
         </WardShellPublicProvider>
+      ) : loading ? (
+        <ExecutiveWorkspacePending />
       ) : (
-        <ExecutiveStatisticsUnavailable />
+        <WardShellPublicProvider value={unavailableModel}>
+          <ExecutiveChrome>
+            <ExecutiveStatisticsUnavailable loading={false} />
+          </ExecutiveChrome>
+        </WardShellPublicProvider>
       )}
     </ExecutiveStatisticsProvider>
   );

@@ -418,8 +418,6 @@
   background: var(--wf-surface-2);
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   border-bottom-color: var(--wf-line);
 }
 
@@ -560,8 +558,6 @@
   margin: 0;
   color: var(--wf-ink-2);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .groupSub {
@@ -807,8 +803,6 @@
   margin: 0;
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .timeline {
@@ -968,6 +962,12 @@
    Drawer review (6 Nov 2026): a field in the body, under the facts, not a select in the foot. */
 .departDest {
   min-width: 0;
+}
+
+.departBedLine {
+  margin: 0;
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
 }
 
 /* In the drawer the "Going to" field sits between the facts and Milestones; give it room. */
@@ -1153,8 +1153,6 @@
     display: block;
     color: var(--wf-ink-3);
     font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .shownCountBadge {
@@ -1429,19 +1427,6 @@
   --wf-ink-3: var(--wf-dim);
 }
 
-/* Post-merge audit (Josh, 4 Nov 2026): held up is amber, so the first held-up row takes an amber tint. */
-.workTable tr[data-act="true"] {
-  background: color-mix(in srgb, var(--wf-warning) 6%, transparent);
-}
-
-/* A4-23 (audit round 2): on the phone the act-now row has no tint. Owner ruling (31 Oct 2026): no side
-   edges either; the Held up badge's glyph carries the tone. */
-@media screen and (max-width: 46.4375rem) {
-  .workTable tr[data-act="true"] {
-    background: none;
-  }
-}
-
 .tabBadgeAlert {
   color: var(--wf-ink-1);
 }
@@ -1521,8 +1506,6 @@
 
   .groupHead h3 {
     font-size: var(--wf-fs-12);
-    letter-spacing: var(--wf-tr-caps, 0.06em);
-    text-transform: uppercase;
   }
 
   .groupSub {
@@ -1634,48 +1617,7 @@
 
 /* v10 phone: a long group ends in a "Show N more" row; the release sheet pins Open ward and Clear
    blocker; transport and dossier open under the sheet on request. */
-.phMoreRow,
-.phMore {
-  display: none;
-}
-
 @media screen and (max-width: 46.4375rem) {
-  .phMoreRow {
-    display: table-row;
-  }
-
-  .phMoreRow > td {
-    padding: 0;
-  }
-
-  .phMore {
-    display: flex;
-    align-items: center;
-    position: relative;
-    justify-content: center;
-    width: 100%;
-    /* Drawn 40px (kit standard); the cover below keeps the 48px tap floor. */
-    min-height: 40px;
-    border: 0;
-    border-top: 1px solid var(--wf-line);
-    background: var(--wf-surface);
-    color: var(--wf-accent);
-    font: 600 var(--wf-fs-13) / 1.2 var(--wf-font);
-    cursor: pointer;
-  }
-
-  .phMore::after {
-    content: "";
-    position: absolute;
-    inset: -4px 0;
-  }
-
-  .tabPane + .phMore {
-    margin-top: var(--wf-s-3);
-    border: 1px solid var(--wf-line);
-    border-radius: var(--wf-r-md);
-  }
-
   /* v10 group header: glyph, label, count and a fold chevron, the whole row one target, drawn 40px
      with the kit's invisible cover keeping the 48px tap floor. */
   .workTable .groupRow th:has(> .phGroupToggle) {
@@ -1708,8 +1650,6 @@
     min-width: 0;
     margin: 0;
     font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-    letter-spacing: var(--wf-tr-caps, 0.06em);
-    text-transform: uppercase;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

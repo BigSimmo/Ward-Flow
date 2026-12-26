@@ -143,8 +143,6 @@
   margin: 0;
   font-size: var(--t-0, 0.75rem);
   font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: var(--ward-heading);
 }
 .groupHeading[data-tone="danger"] .groupTitle {

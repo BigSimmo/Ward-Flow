@@ -1085,7 +1085,6 @@ export function HandoverPage() {
   );
 
   const shiftClock = formatInstantWithDay(shiftAt, now);
-  const checksDone = signChecks.filter((check) => check.done).length;
   /* Page tops (Josh, 9 Nov 2026). NA2-01: the title counts Act now, Flagged urgent and Due by, as the
    * phone title does. Sign off stays in the top on every tab (3 Nov) and opens the checklist drawer. */
   const promisesAct = sheetOpen ? undefined : promisesHeroAct(referrals, now, promisesOpen, setPromisesOpen, carerDue);
@@ -1100,7 +1099,7 @@ export function HandoverPage() {
         <>
           <SrOnly>{`Handover, ${scopeLabel}:`}</SrOnly>{" "}
           {/* U26 (30 Nov 2026): the figure says it is part of the Patients tab's whole. */}
-          {ownWard ? desk.peopleToHandOver(handoverCount) : `${handoverCount} flagged of ${rows.length}`}
+          {desk.movesToHandOver(handoverCount, ownWard ? undefined : rows.length)}
         </>
       }
       aside={
@@ -1151,9 +1150,10 @@ export function HandoverPage() {
                       label: "Sign off",
                       node: (
                         <HandoverSignOffChip
-                          done={checksDone}
+                          done={signChecks.filter((check) => check.done).length}
                           total={signChecks.length}
                           signed={signedAt === null ? null : formatInstantWithDay(signedAt, now)}
+                          main={!promisesAct}
                           onClick={showSignOff}
                         />
                       ),

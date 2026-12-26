@@ -83,12 +83,14 @@ describe("triage on the coordinator's phone (D-247)", () => {
   it("names triage on the + and leads its sheet with a New triage row", async () => {
     renderPhoneMenu();
     const plus = await screen.findByTestId("ward-phone-create", {}, { timeout: 15_000 });
-    expect(plus).toHaveAccessibleName("New: referral, triage, delay, bed or patient");
+    expect(plus).toHaveAccessibleName("New: triage, referral, patient, delay or bed");
     fireEvent.click(plus);
     const sheet = await screen.findByTestId("ward-phone-create-sheet", {}, { timeout: 15_000 });
     const rows = within(within(sheet).getByTestId("ward-phone-create-coordinator")).getAllByRole("listitem");
     const triage = within(sheet).getByTestId("ward-phone-create-triage");
-    expect(rows[0]).toContainElement(triage);
+    // Josh, 26 Dec 2026: triage is the filled lead above the list, and referral heads the rows.
+    expect(rows[0]).toContainElement(within(sheet).getByTestId("ward-phone-create-referral"));
+    expect(triage.compareDocumentPosition(rows[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(triage).toHaveAttribute("href", "/bedchart/triage/new");
     expect(triage).toHaveTextContent(/Triage \d+ awaiting triage/u);
     expect(within(sheet).getAllByRole("link", { name: /Triage/u })).toHaveLength(1);
@@ -105,11 +107,13 @@ describe("triage on the coordinator's phone (D-247)", () => {
     expect(within(sheet).getByTestId("ward-phone-create-referral")).toBeInTheDocument();
     const rows = within(within(sheet).getByTestId("ward-phone-create-coordinator")).getAllByRole("listitem");
     expect(rows.map((row) => row.querySelector("[data-testid]")?.getAttribute("data-testid"))).toEqual([
-      "ward-phone-create-triage",
+      "ward-phone-create-referral",
+      "ward-phone-create-add-patient",
       "ward-phone-create-delays",
       "ward-phone-create-wards",
-      "ward-phone-create-add-patient",
     ]);
+    // DA-006: one line, before the first row that goes to a page.
+    expect(rows.map((row) => row.hasAttribute("data-pages-start"))).toEqual([false, false, true, false]);
     expect(window.localStorage.getItem("ward-flow-create-sheet")).toBeNull();
   });
 });

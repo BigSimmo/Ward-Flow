@@ -1128,6 +1128,8 @@ describe("Form 1A receipt handling (T2r fix round, finding 10: renamed — the s
     const received = screen.getByTestId("ed-form-received-WF-001");
     const time = within(received).getByTestId("ed-form-received-time-WF-001");
     expect(time).not.toHaveValue("");
+    // NEW-10: the box takes the cursor as it opens, so the press never looks as if it did nothing.
+    expect(received.contains(document.activeElement)).toBe(true);
     // A time after now is refused with its reason; one before midnight is kept as yesterday's.
     fireEvent.change(time, { target: { value: "23:59" } });
     expect(screen.getByTestId("ed-form-received-save-WF-001")).toHaveAttribute("aria-disabled", "true");
@@ -1356,7 +1358,7 @@ describe("P3-2 (Ward Lead audit, 2026-09-17): 'Under a form' counts a legal form
   it("does not count a raised referral whose legalStatus is set but which carries no legal form", () => {
     renderEd();
     const before = within(screen.getByRole("group", { name: "Filter the board" })).getByRole("button", {
-      name: /Under a form/,
+      name: /On a form/,
     }).textContent;
 
     openRaiseIntoMovementForm();
@@ -1373,7 +1375,7 @@ describe("P3-2 (Ward Lead audit, 2026-09-17): 'Under a form' counts a legal form
     expect(formCode).toBe("no-form");
 
     expect(
-      within(screen.getByRole("group", { name: "Filter the board" })).getByRole("button", { name: /Under a form/ })
+      within(screen.getByRole("group", { name: "Filter the board" })).getByRole("button", { name: /On a form/ })
         .textContent,
     ).toBe(before);
   });

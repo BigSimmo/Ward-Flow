@@ -54,8 +54,8 @@ describe("the ward overview before a ward accepts", () => {
     const detail = await screen.findByTestId(`ward-referral-detail-${awaiting!.id}`);
 
     expect(detail).toHaveTextContent(/nihilistic ideas/i);
-    // D-189 item 8(a): authorisation is information only, so six bed checks, not seven.
-    expect(detail).toHaveTextContent("Passes the 6 bed checks.");
+    // D-189 item 8(a): authorisation is information only, so six patient checks, not seven.
+    expect(detail).toHaveTextContent("Passes the 6 patient checks.");
     // D-187 item 9: the four recorded facts show as "To check", with the referral letter's risks.
     const toCheck = within(detail).getByTestId("ward-referral-fit-to-check");
     expect(toCheck).toHaveTextContent("To check");

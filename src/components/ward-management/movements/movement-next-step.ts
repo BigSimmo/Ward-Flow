@@ -49,7 +49,7 @@ export function movementNextStep(movement: Movement): MovementNextStep | null {
       // WF-J04 (Josh, 8 Nov 2026): with no transport needed the ward records arrival straight from pulled.
       return transportNeedState(movement) === "not_needed"
         ? { label: "Arrival", owner: "Receiving ward", kind: "wait" }
-        : { label: "Handover", owner: movement.originCommunity?.teamName ?? "ED team", kind: "wait" };
+        : { label: "Mark ready to move", owner: movement.originCommunity?.teamName ?? "ED team", kind: "wait" };
     case "handover_ready": {
       const leg = transportLeg(movement.transport);
       if (leg === undefined) {

@@ -518,6 +518,8 @@ input.planInput {
   align-items: center;
   justify-content: space-between;
   gap: var(--wf-s-2);
+  /* Room for "Choose an outcome first", so choosing one does not move the buttons (REG-231). */
+  min-height: 56px;
   margin-top: var(--wf-s-4);
 }
 .examActions > :last-child {
@@ -576,8 +578,6 @@ input.planInput {
   padding: var(--wf-s-2) var(--wf-s-2) var(--wf-s-1);
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 .actionItems button:not([data-unavailable-fix]) {
   gap: var(--wf-s-2);

@@ -72,7 +72,8 @@ export function bedStripWord(
   if (flags.preparing) return "Preparing";
   if (bed.status === "ready") return bed.heldNotPulled ? "Held" : BED_STATE_LABELS.pulled;
   if (bed.status === "closed") return BED_STATE_LABELS.closed;
-  if (bed.status === "leave" && bed.statusText === "Absent without leave") return "Absent";
+  if (bed.status === "leave" && bed.statusText === "Absent without leave")
+    return bed.leaveBack?.voluntary ? "Not back" : "Absent";
   if (bed.blockReason) return "Held up";
   if (flags.awayAtEd) return "At ED";
   if (bed.pastDate) return "Past date";
@@ -468,7 +469,7 @@ export function WardWalkRound({
           onChange={(id) => setRound((previous) => ({ ...previous, peopleOnly: id === "people" }))}
         />
         {progress}
-        <Button variant="pri" data-walk-start="true" onClick={startOrCarryOn}>
+        <Button variant="sec" data-walk-start="true" onClick={startOrCarryOn}>
           {reviewedCount === 0
             ? "Start the round"
             : allReviewed

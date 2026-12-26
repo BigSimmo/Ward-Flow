@@ -104,14 +104,11 @@ export function WardIndexTabs({
 }) {
   // Find, phone: every service is a pill in the scrolling strip (no More menu), and Filters and the view
   // switch sit on the sheet in the "Every ward" line (ward-index.tsx).
-  // Desktop (audit three #63, mock-up): the hero's "In use by service" band is the service picker, so the
-  // tab row keeps only All and, while one is chosen, that service. The phone keeps every service tab (D-116).
+  // Wider screens (DA-003): every service, in the same filter row as Find's EDs and Community teams.
   const tabItems =
     isPhone && pageSwitch === undefined
       ? serviceItems.filter((item, index) => index < PHONE_TABS || item.id === service)
-      : !isPhone && pageSwitch === undefined
-        ? serviceItems.filter((item) => item.id === "all" || item.id === service)
-        : serviceItems;
+      : serviceItems;
   const overflowItems =
     isPhone && pageSwitch === undefined ? serviceItems.filter((item) => !tabItems.includes(item)) : [];
   // Find: Filters and the view switch end the service pills' row, not a row of their own.
@@ -166,14 +163,9 @@ export function WardIndexTabs({
             {actionsInServiceRow ? <div className={styles.findActions}>{more}</div> : null}
           </div>
         </>
-      ) : tabItems.length === 1 ? (
-        // Audit three review: a lone All tab has nothing to switch to, so the row shows a plain count.
-        <p className={styles.tabCount} data-testid="ward-index-tab-count">
-          <b className={styles.num}>{tabItems[0].count}</b> wards
-        </p>
       ) : (
         <Segmented
-          className={folderTabClasses.switch}
+          className={isPhone ? folderTabClasses.switch : styles.serviceSeg}
           label="Health service"
           items={tabItems}
           value={service}

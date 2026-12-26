@@ -426,14 +426,17 @@ function ToastCard({
  */
 /** Phone width (the kit's phone query, overlay.module.css). */
 const PHONE_QUERY = "(max-width: 46.4375rem)";
-/** Gap between a phone toast and the open sheet's foot (audit two B19). */
+/** Gap between a phone toast and the open sheet's foot (audit two B19), and above a panel that leaves room. */
 const SHEET_FOOT_GAP = 8;
+const SHEET_TOP_GAP = 12;
+/** The phone header a toast above a panel stays clear of. */
+const HEADER_ROOM = 64;
 
 /**
- * Audit two B19: on a phone, a toast shown while a sheet is open rests 8px above that sheet's foot,
- * clear of the facts in its body, instead of a fixed lift that landed on the body. Measured from the
- * topmost open modal's foot (kit drawer, phone sheet or sheet footer) each time a toast arrives or
- * the viewport changes; with no foot the region keeps its CSS lift.
+ * On a phone, a toast sits just above an open panel (DA-024), or 8px above the panel's foot when the
+ * panel leaves no room over it (audit two B19). Measured from the topmost open modal when a toast
+ * arrives, when a panel opens or closes under it, and when the viewport changes; with neither, the
+ * region keeps its CSS lift.
  */
 function useSheetFootLift(regionRef: { current: HTMLDivElement | null }, count: number) {
   useLayoutEffect(() => {
@@ -449,17 +452,24 @@ function useSheetFootLift(regionRef: { current: HTMLDivElement | null }, count: 
       );
       const foot = feet && feet.length ? feet[feet.length - 1] : null;
       const box = foot?.getBoundingClientRect();
-      if (!window.matchMedia(PHONE_QUERY).matches || !box || box.height === 0) {
+      // offsetTop ignores the sheet's opening slide, so the first measure is already the resting place.
+      const panelTop = top?.offsetTop ?? 0;
+      const above = panelTop >= region.offsetHeight + SHEET_TOP_GAP + HEADER_ROOM;
+      if (!window.matchMedia(PHONE_QUERY).matches || (!above && (!box || box.height === 0))) {
         region.style.removeProperty("--wf-toast-sheet-lift");
         return;
       }
-      const lift = Math.max(0, Math.round(window.innerHeight - box.top + SHEET_FOOT_GAP));
+      const edge = above ? panelTop - SHEET_TOP_GAP : box!.top - SHEET_FOOT_GAP;
+      const lift = Math.max(0, Math.round(window.innerHeight - edge));
       region.style.setProperty("--wf-toast-sheet-lift", `${lift}px`);
     };
     measure();
+    const panels = new MutationObserver(measure);
+    panels.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", measure);
     window.visualViewport?.addEventListener("resize", measure);
     return () => {
+      panels.disconnect();
       window.removeEventListener("resize", measure);
       window.visualViewport?.removeEventListener("resize", measure);
     };

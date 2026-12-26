@@ -71,6 +71,11 @@ export function dischargeChartDays({
         expected: 0,
         blocked: 0,
         weekend: weekday === "Sat" || weekday === "Sun",
+        ...(weekday === "Mon" && index > 0
+          ? { week: `Week of ${perthDay(noon, dayZero, { day: "numeric", month: "long" })}` }
+          : index === 0
+            ? { week: weekday === "Sat" || weekday === "Sun" ? "This weekend" : "This week" }
+            : {}),
       };
     }),
   ];

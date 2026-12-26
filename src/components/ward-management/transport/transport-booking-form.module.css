@@ -184,6 +184,14 @@
   gap: var(--wf-s-2);
 }
 
+/* Why Record booking is off, on its own line under the buttons. */
+.blockedReason {
+  display: flex;
+  flex: 1 0 100%;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
 .error {
   margin: 0;
   color: var(--wf-danger-ink);
@@ -303,6 +311,10 @@ html :global([role="dialog"]:not(:has([data-phone-sheet-body]))) .actions {
   .actions > button {
     flex: 1 1 0;
     min-height: 44px;
+  }
+
+  .blockedReason {
+    justify-content: flex-start;
   }
   /* R4: the kit dialog's own button size beat the page rule; phone tap targets stay 44px there too. */
   html :global([role="dialog"]) .actions > button {

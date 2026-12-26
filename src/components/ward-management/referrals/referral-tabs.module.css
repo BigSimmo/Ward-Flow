@@ -23,8 +23,6 @@
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 .blockHead > span {
   color: var(--wf-ink-3);
@@ -108,12 +106,11 @@
   gap: 6px;
   min-height: 24px;
   padding: 2px var(--wf-s-2);
-  border: 1px solid var(--wf-line);
   border-radius: var(--wf-r-tag);
-  background: var(--wf-accent-tint);
-  color: var(--wf-accent-ink);
   font-size: var(--wf-fs-12);
-  font-weight: 600;
+  border: 1px solid var(--wf-line-3);
+  color: var(--wf-ink-2);
+  font-weight: 500;
 }
 .riskTags li {
   background: color-mix(in srgb, var(--wf-warning) 10%, var(--wf-surface));
@@ -444,8 +441,6 @@
 }
 .sumWaitLabel {
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 .sumWait b {
   display: inline-flex;
@@ -570,8 +565,6 @@
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 .full {
   display: grid;

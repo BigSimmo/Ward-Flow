@@ -22,7 +22,7 @@ describe("Mobile 16px input floor, 44x44px touch targets, 320px DOB overflow & v
       "src/components/ward-management/movements/movement-drawer.module.css",
       "src/components/ward-management/movements/movement-workspace-cockpit.module.css",
       "src/components/ward-management/referrals/ward-referral-drawer.module.css",
-      "src/components/ward-management/ward/ward-answer-view.module.css",
+      // ward-answer-view.module.css left this list on 26 Dec 2026 (F69): its bed count box went, and it has no text box.
       "src/components/ward-management/ward-global-search.module.css",
       // census.module.css left this list with the Patients redesign (D-91): its search and date of birth
       // boxes are the kit's SearchField and DateField, whose `.control` carries the floor above.
@@ -115,15 +115,11 @@ describe("Mobile 16px input floor, 44x44px touch targets, 320px DOB overflow & v
     expect(css.match(/\n\.eventRow \{\n  width: 100%;[^}]*\}/u)?.[0] ?? "").toContain("var(--wf-fs-14)");
   });
 
-  // WF-44 (5 Nov 2026): the live NextRail, not only the unmounted legacy rail, labels its closed
-  // tile and stacks Metro above the ready count with styles that exist.
-  it("WF-44: the live rail stacks Metro and ready beds and labels its closed tile", () => {
+  // WF-44 (5 Nov 2026) styled the live rail's bed card; the card left on 26 Dec 2026 (Josh).
+  it("WF-44: the live rail's stylesheet keeps no bed card rules and no empty rule", () => {
     const css = readCss("src/components/ward-management/shell-next/next-rail.module.css");
-    expect(css).toMatch(/\.readyStack\s*\{[^}]*flex-direction:\s*column/u);
-    expect(css).toMatch(/\.readyMetro\s*\{[^}]*white-space:\s*nowrap/u);
+    expect(css).not.toMatch(/\.(readyStack|readyMetro|capacityCard|occupancyRing|compactAlertCaption)\b/u);
     expect(css, "no empty rule").not.toMatch(/\{\s*\}/u);
-    const body = readCss("src/components/ward-management/shell-next/next-rail-body.tsx");
-    expect(body).toMatch(/className=\{railParts\.compactAlertCaption\}[^>]*>\s*\{compactPipPlace\(firstRow\)\}/u);
   });
 });
 
@@ -348,13 +344,10 @@ describe("states", () => {
     expect(read("src/app/bedchart/ward-flow-error-panel.module.css")).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(/iu);
   });
 
-  it("D7: the Beds nearly full tag shrinks and wraps, so the chevron stays inside the card", () => {
-    const rule = block(
-      read("src/components/ward-management/shell-next/next-rail.module.css"),
-      ".capacityHead > :nth-child(2)",
-    );
-    expect(rule).toContain("min-width: 0");
-    expect(rule).toContain("white-space: normal");
+  it("D7: the live rail has no Beds nearly full card to overflow (removed 26 Dec 2026)", () => {
+    const css = read("src/components/ward-management/shell-next/next-rail.module.css");
+    expect(css).toContain(".pinButton");
+    expect(css).not.toContain(".capacityHead");
   });
 
   it("W34: a confirm whose dialog code fails to load keeps editing, never the browser box", () => {
@@ -532,6 +525,12 @@ describe("R-STYLE-1 and R-STYLE-4 one type scale and icon rule (lane A)", () => 
 });
 
 describe("R-STYLE-5 toast place and clamp (lane A)", () => {
+  it("REG-168: the toast also clears the icon rail from 1001px to 1200px", () => {
+    expect(readCss("src/components/ward-management/shell/ward-rail.module.css")).toMatch(
+      /@media \(min-width: 62\.5625rem\) and \(max-width: 75rem\) \{\s*:global\(html\):has\(\.rail\) \{\s*--wf-toast-rail-clear: 4rem;/u,
+    );
+  });
+
   const css = readCss("src/components/wf/overlay.module.css");
 
   describe("toast place and clamp styles", () => {
@@ -540,9 +539,10 @@ describe("R-STYLE-5 toast place and clamp (lane A)", () => {
       expect(css).toContain('.toast[data-clamp][data-expanded="true"]');
     });
 
-    it("stacks bottom left while a modal drawer is open, clear of its close button and footer", () => {
-      // Ward bar drawers run wider than 32rem, so "left of the drawer" means the far left.
-      expect(css).toMatch(/left: var\(--wf-s-6\);\s*align-items: flex-start/);
+    it("stacks bottom left at all times, so an open modal drawer never moves it or hides its foot", () => {
+      expect(css).toMatch(
+        /right: auto;[^}]*left: calc\(var\(--wf-toast-rail-clear, 0px\) \+ var\(--wf-s-3\)\);[^}]*align-items: flex-start/,
+      );
       expect(css).not.toMatch(/right: calc\(min\(32rem, 100vw\) \+ var\(--wf-s-6\)\)/);
     });
   });

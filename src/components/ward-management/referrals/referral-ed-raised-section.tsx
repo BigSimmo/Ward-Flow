@@ -3,7 +3,7 @@
 // ED desk view (Josh, 31 Oct 2026): the open journeys this ED raised, shown on Referrals, and the
 // hero pieces that say them. Only the ED desk renders anything from this file.
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo } from "react";
 
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -12,12 +12,22 @@ import { usePatientNameDisplay } from "@/components/ward-management/settings/dis
 import { edReferralStatus, edStageLabel } from "@/components/ward-management/ed/ed-referral-status";
 import { openWardReferralFor, referredToLabel } from "@/components/ward-management/ed/ed-bed-search-step";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
-import { Card, ShowMoreRow, StatusGlyph, TierTile, buttonClass, durMinutes, EmptyState } from "@/components/wf";
+import {
+  Card,
+  InfoTip,
+  ShowMoreRow,
+  StatusGlyph,
+  TierTile,
+  buttonClass,
+  durMinutes,
+  EmptyState,
+} from "@/components/wf";
 
 import type { EdDeskView } from "./referral-ed-desk";
 import { ReferralRecordButton } from "./referral-sheet-button";
 import styles from "./referral-ed-raised-section.module.css";
 import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** Rows shown before "Show more" (owner rule: long lists open on the first rows). */
 const FIRST_ROWS = 8;
@@ -63,7 +73,7 @@ export function ReferralEdRaisedSection({
   } = useWardFlowSelect("referrals", "units", "movements", "patients");
   const titleId = useId();
   const nameFor = usePatientNameDisplay();
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
   const resolverState = useMemo(() => ({ patients, referrals, movements }), [patients, referrals, movements]);
   const unitName = (unitId: string) => units.find((unit) => unit.id === unitId)?.name;
   const shown = showAll ? raised : raised.slice(0, FIRST_ROWS);
@@ -74,7 +84,9 @@ export function ReferralEdRaisedSection({
         <h2 id={titleId} className={styles.title}>
           {/* The page title already counts what this ED raised, so the card names the list. */}
           Open referrals<span className="sr-only"> from {departmentName}</span>
-          <span className={styles.note}>Longest wait first</span>
+          <span className={styles.note}>
+            <InfoTip about="this order">Order: longest wait first.</InfoTip>
+          </span>
         </h2>
         {raised.length === 0 ? (
           <EmptyState title="Nothing raised from this ED is open." />

@@ -214,7 +214,7 @@
   gap: var(--wf-s-2);
   margin: 0 calc(-1 * var(--wf-s-4));
   padding: var(--wf-s-2) var(--wf-s-4);
-  background: var(--wf-glass-thick);
+  background: var(--wf-side-panel, var(--wf-glass-thick));
   flex-shrink: 0;
 }
 
@@ -355,12 +355,12 @@
   gap: 6px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--wf-surface-2);
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
-  font-weight: 600;
-  color: var(--wf-ink-2);
   white-space: nowrap;
+  border: 1px solid var(--wf-line-3);
+  color: var(--wf-ink-2);
+  font-weight: 500;
 }
 
 .heroPill::before {
@@ -434,8 +434,6 @@
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
   white-space: nowrap;
 }
@@ -963,8 +961,6 @@
     margin: var(--wf-s-4) 0 var(--wf-s-2);
     color: var(--wf-ink-3);
     font: 650 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-    letter-spacing: var(--wf-tr-caps);
-    text-transform: uppercase;
   }
 
   .phoneKv {
@@ -1293,8 +1289,6 @@
 /* Phone facts read as the desktop hero's small caps labels. */
 .phoneFacts .factLabel {
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 
 @media (max-width: 46.4375rem) {
@@ -1443,4 +1437,10 @@ html .phoneBody > .cardInner {
 .closeReason:focus-visible {
   outline: 2px solid var(--wf-focus-ring);
   outline-offset: -2px;
+}
+
+/* The line under "Bed ready now", in line with its label. */
+.confirmReadyHint {
+  margin: 0;
+  padding-inline-start: 26px;
 }

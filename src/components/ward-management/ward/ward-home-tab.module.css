@@ -72,59 +72,44 @@
   min-width: 0;
 }
 
-/* Simplification 26 Nov 2026 (perfection): below 1440 the highlight choices did not fit beside
-   Place or move and the view switch, so "Ready 2" was cut off at 1280. There the tools take two
-   rows: Place or move and the view switch on the first, the highlight choices whole on the second. */
+/* Two rows at one height: the title with its buttons (the ward's line under them), then the filters. */
 @media (min-width: 46.5rem) {
   .areaBeds > .bedsHead > div:last-child {
-    flex: 1 1 100%;
-    min-width: 0;
-    margin-left: 0;
-  }
-
-  .areaBeds > .bedsHead .headTools {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    width: 100%;
-    row-gap: var(--wf-s-2);
-  }
-
-  .areaBeds > .bedsHead .headTools > .viewSwitchSeg {
-    grid-column: 3;
-    grid-row: 1;
-  }
-
-  .areaBeds > .bedsHead .headTools > .gridControls,
-  .areaBeds > .bedsHead .headTools > .bedHighlight {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-self: start;
-    max-width: 100%;
+    order: 1;
+    margin-left: auto;
   }
 }
 
-/* Every bed keeps its title on one line. When Place or move and the filters do not fit beside it,
-   they drop to a row of their own instead of squeezing the title onto two lines. */
 .areaBeds > .bedsHead {
   flex-wrap: wrap;
-  row-gap: var(--wf-s-2);
+  row-gap: var(--wf-s-1);
+  padding-bottom: var(--wf-s-2);
+  border-bottom: 0;
+}
+
+.bedFilterRow {
+  display: grid;
+  gap: var(--wf-s-3);
+  padding: 0 var(--wf-s-4) var(--wf-s-3);
+  border-bottom: 1px solid var(--wf-line);
+}
+
+.bedHighlight {
+  justify-self: start;
+  max-width: 100%;
 }
 
 .bedsHead h2 {
   white-space: nowrap;
 }
 
-/* Mock-up (main-coord-1440): "Updated 10:42" sits under the title, so the title, Place or move, the
-   filters and the board/list switch share one row at 1440. Narrower, the tools still drop below. */
 .bedsHead > div:first-child {
-  flex: 0 0 auto;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
+  display: contents;
 }
 
 .bedsHead > div:first-child > span {
-  flex: none;
+  order: 2;
+  flex: 1 0 100%;
 }
 
 /* The waiting count on Place or move, as the tab badges draw a count. */
@@ -258,9 +243,13 @@
   position: relative;
 }
 
-.bedTile[data-act="true"]:hover,
 .bedTile[data-status="ready"]:hover {
   background: var(--wf-hover);
+}
+
+/* A held-up bed keeps its tint under the pointer. */
+.bedTile[data-act="true"]:hover {
+  background: var(--wf-act-tint);
 }
 
 .bedTile[data-lit="true"] {
@@ -354,7 +343,7 @@
 
 /* Fable fix C: a tile with a tag lends the row 8px of its right padding, so the tag, a clear step and
    the status glyph fit on one line; the glyph still sits inside the tile's edge. */
-.bedTileTop:has(.bedTileTag) {
+.bedTileTop:has(.bedTileTag, .sameName) {
   gap: 4px;
   margin-right: -8px;
 }
@@ -362,6 +351,22 @@
 /* The glyph after a tag keeps a clear step from it ("CLD 2/4" sat against its ring). */
 .bedTileTag + svg {
   margin-left: 2px;
+}
+
+/* Someone else on the ward shares this surname: the mark sits with the number, the UMRN by the name. */
+.sameName {
+  flex: none;
+  white-space: nowrap;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: var(--wf-r-tag);
+  background: var(--wf-track);
+  color: var(--wf-ink-1);
+  font: 500 var(--wf-fs-11) / 16px var(--wf-font);
+}
+
+.bedTileTop:has(.bedTileTag):has(.sameName) {
+  flex-wrap: wrap;
 }
 
 /* The bed number is the tile's label, a step quieter than the person it holds. */
@@ -569,14 +574,20 @@
 
 /* The symbol key and bed tally under the board. */
 .bedKey {
-  display: flex;
-  align-items: center;
-  gap: var(--wf-s-3);
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--wf-s-2) var(--wf-s-4);
   min-width: 0;
-  padding: var(--wf-s-2) var(--wf-s-4);
+  padding: var(--wf-s-3) var(--wf-s-4);
   border-top: 1px solid var(--wf-line);
   font-size: var(--wf-fs-12);
   color: var(--wf-ink-3);
+}
+
+.keyTitle {
+  font-weight: 600;
+  color: var(--wf-ink-2);
 }
 
 .keyItems {
@@ -697,8 +708,6 @@
   margin: 0;
   padding: var(--wf-s-1) 0;
   font: 600 var(--wf-fs-11) / var(--wf-lh-11) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--wf-ink-2);
 }
 
@@ -807,51 +816,56 @@
 .awaitingList {
   display: flex;
   flex-direction: column;
-  gap: var(--wf-s-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* The same columns as the card's other rows: the mark, then everything on one left edge. */
 .awaitingRow {
   display: flex;
   flex-direction: column;
   gap: var(--wf-s-2);
-  padding: var(--wf-s-3);
-  border: 1px solid var(--wf-line);
-  border-radius: var(--wf-r-lg);
+  padding: var(--wf-s-1) 0 var(--wf-s-2);
+}
+
+.awaitingRow + .awaitingRow {
+  border-top: 1px solid var(--wf-line);
+}
+
+.awaitingRow > :not(.awaitingIdentity, .fitLines) {
+  margin-left: 20px;
 }
 
 .awaitingIdentity {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: 12px minmax(0, 1fr);
   column-gap: var(--wf-s-2);
-  align-items: baseline;
 }
 
-.awaitingTier {
-  grid-row: span 2;
+.awaitingIdentity > :not(.awaitingGlyph) {
+  grid-column: 2;
+}
+
+.awaitingGlyph {
   display: inline-flex;
   align-items: center;
-  justify-self: start;
-  height: 1.375rem;
-  padding: 0 var(--wf-s-2);
-  border: 1px solid var(--wf-line-2);
-  border-radius: var(--wf-r-pill);
-  background: var(--wf-surface-2);
-  font: 600 var(--wf-fs-12) / 1 var(--wf-mono);
-  color: var(--wf-ink-2);
+  grid-row: 1;
+}
+
+.awaitingNameLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--wf-s-2);
 }
 
 /* Josh, 22 Oct 2026: the patient's name opens the full referral. */
 .awaitingNameButton {
-  /* Wave 4 (notes 6, A9-18 c): name and View referral are one 40 px button with a 48 px tap cover. */
   position: relative;
   min-height: 40px;
   display: inline-flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--wf-s-2);
   padding: 0;
   border: 0;
   background: none;
@@ -877,12 +891,6 @@
   inset: -4px;
 }
 
-.awaitingNameHint {
-  font-size: var(--wf-fs-12);
-  font-weight: 500;
-  color: var(--wf-ink-2);
-}
-
 /* The patient's fit and the ward's own state, one plain line each. */
 .fitLines {
   display: flex;
@@ -894,7 +902,8 @@
 }
 
 .fitLine {
-  display: flex;
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
   gap: var(--wf-s-2);
   align-items: baseline;
 }
@@ -933,9 +942,9 @@
   overflow-wrap: anywhere;
 }
 
-/* A1-8: the wait, origin and gates line sits under the meta line, beside the tier. */
-.awaitingSummary {
-  grid-column: 2;
+.answerEach {
+  align-self: flex-start;
+  margin: var(--wf-s-1) 0 var(--wf-s-1) 20px;
 }
 
 .awaitingActions {
@@ -1723,22 +1732,28 @@ label.todoMain:has(.todoTick:focus-visible) {
   color: var(--wf-ink-3);
 }
 
-.phoneBoardHint {
-  margin: calc(-1 * var(--wf-s-3)) var(--wf-s-1) calc(-1 * var(--wf-s-2));
-  font-size: var(--wf-fs-13);
-  color: var(--wf-ink-3);
+.phoneBoardButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wf-s-2);
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--wf-line-ctl);
+  border-radius: var(--wf-r-ctl);
+  background: var(--wf-surface);
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-13) / 1.3 var(--wf-font);
+  cursor: pointer;
 }
 
-.phoneBoardLink {
-  min-height: var(--wf-touch);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font: 600 var(--wf-fs-13) / 1.3 var(--wf-font);
-  color: var(--wf-accent-ink);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
+.phoneBoardButton .placeCount {
+  background: var(--wf-track);
+}
+
+.phoneBoardButton:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
 }
 
 .phoneRow[data-reviewed="true"] .phoneRowNo,
@@ -2030,8 +2045,6 @@ label.todoMain:has(.todoTick:focus-visible) {
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 
 .todayFigure {
@@ -2210,12 +2223,6 @@ label.todoMain:has(.todoTick:focus-visible) {
   margin: 0;
 }
 
-.bedKey:has(.squaresKey) {
-  flex-wrap: wrap;
-  justify-content: space-between;
-  row-gap: var(--wf-s-2);
-}
-
 .phoneSquares {
   background: var(--wf-surface);
   border: 1px solid var(--wf-line);
@@ -2386,6 +2393,16 @@ label.todoMain:has(.todoTick:focus-visible) {
     display: inline-flex;
     width: auto;
   }
+}
+
+.bedFilterRow .deskStrip {
+  display: grid;
+  grid-template-columns: repeat(var(--sq-n), minmax(0, 1fr));
+  width: 100%;
+}
+
+.bedFilterRow .deskStrip > i {
+  width: auto;
 }
 
 .gridControlsRow {

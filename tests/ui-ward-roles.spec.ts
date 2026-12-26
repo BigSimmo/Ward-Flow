@@ -225,7 +225,7 @@ test.describe("@mockup Ward screen", () => {
     // DA-32 (overall review, 20 Oct 2026): an unknown ward shows the app's own "Page not found"
     // instead of the ward screen with a message inside it.
     await page.goto(`/bedchart/ward/${bogusUnitId}`, { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "We could not find that page" })).toBeVisible({ timeout: 15_000 });
 
     // Not-found pages quote no ids (shell-12, 13 Oct 2026), and never a substituted unit.
     await expect(page.locator("body")).not.toContainText(bogusUnitId);
@@ -349,11 +349,18 @@ test.describe("@mockup Ward screen", () => {
     await assertStructure();
 
     // Print keeps whichever tab is active, and the tab buttons are hidden, so Home is selected
-    // before print. The bed figures live on Home.
+    // before print.
     await homeTab.click();
     await page.emulateMedia({ colorScheme: "light", forcedColors: "none", media: "print" });
-    await expect(wardScreen.getByRole("region", { name: "Every bed", exact: true })).toBeVisible();
-    await expect(wardScreen.getByTestId("ward-unit-governance")).toBeVisible();
+    // Approved print change (26 Dec 2026, D-520, set app-print-1): the ward page prints its bed list
+    // alone, on one page. The list is its own print-only region, so the Every bed card and the screen's
+    // governance footer stay off paper; the list's head and the page foot carry the synthetic-data words.
+    const printedBeds = wardScreen.getByRole("region", { name: "BTY Adult Secure bed list for printing", exact: true });
+    await expect(printedBeds).toBeVisible();
+    await expect(printedBeds.getByRole("row").nth(1)).toBeVisible();
+    await expect(printedBeds).toContainText("Synthetic data.");
+    await expect(wardScreen.getByRole("region", { name: "Every bed", exact: true })).toBeHidden();
+    await expect(wardScreen.getByTestId("ward-unit-governance")).toBeHidden();
   });
 });
 
@@ -790,7 +797,7 @@ test.describe("@mockup Emergency department screen", () => {
     // DA-32 (overall review, 20 Oct 2026): an unknown department shows the app's own "Page not
     // found" instead of the ED screen with a message inside it.
     await page.goto(`/bedchart/ed/${bogusEdId}`, { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "We could not find that page" })).toBeVisible({ timeout: 15_000 });
 
     // Not-found pages quote no ids (shell-12, 13 Oct 2026), and never a substituted department.
     await expect(page.locator("body")).not.toContainText(bogusEdId);

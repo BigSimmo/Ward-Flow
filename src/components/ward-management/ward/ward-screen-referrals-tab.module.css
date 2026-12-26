@@ -18,6 +18,23 @@
   }
 }
 
+/* F69: how many there are to answer, and how they split. */
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--wf-s-3);
+  margin: 0;
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-14);
+}
+
+.total b {
+  color: var(--wf-ink-1);
+  font-size: var(--wf-fs-15);
+  font-weight: 600;
+}
+
 .wrap {
   display: flex;
   flex-direction: column;
@@ -86,8 +103,6 @@
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }
 
 .quiet {

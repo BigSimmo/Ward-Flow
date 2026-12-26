@@ -43,7 +43,10 @@ describe("Coordinated call sheet (closing-the-loop package A)", () => {
     for (const link of within(sheet).queryAllByRole("link")) {
       expect(link.getAttribute("href")).toMatch(/^\/bedchart\/referrals\?referral=/);
     }
-    expect(sheet.innerHTML).not.toMatch(/mailto:|share/i);
+    // The print frame's own page styles name a "shared" page, so only what is drawn is read.
+    const drawn = sheet.cloneNode(true) as HTMLElement;
+    drawn.querySelectorAll("style").forEach((style) => style.remove());
+    expect(drawn.innerHTML).not.toMatch(/mailto:|share/i);
     expect(sheet.textContent).not.toMatch(/suggested|recommended|best|priority score/i);
   });
 

@@ -6,7 +6,6 @@ import { patientAgeText } from "@/components/ward-management/ward-patients";
 import { originCode } from "./wait-bands";
 import type { BoardRow } from "./delays-board-model";
 import { phonePrefix } from "./delays-board-rows";
-import { transitNoteBeside } from "./delays-board-stores";
 import styles from "./delays-board.module.css";
 import waitingKeys from "./waiting.module.css";
 
@@ -41,7 +40,7 @@ export function WhoLabel({
         {/* Josh, 30 Oct 2026: on a phone the ED leads, so a form shown first never cuts it off.
             Role view (as ED clinician): every row is this ED's, so its code is left off. */}
         {(isPhone
-          ? [edDesk ? undefined : originCode(movement), transitNoteBeside(row, now), umrnAge]
+          ? [edDesk ? undefined : originCode(movement), umrnAge]
           : [umrnAge, edDesk ? undefined : originCode(movement)]
         )
           .filter(Boolean)

@@ -101,10 +101,7 @@ describe("the one transport booking form", () => {
     // Audit three #37: one status line at a time, so the estimated-time warning waits until the
     // required answers are given (it is asserted after answering in the cases below).
     expect(screen.queryByTestId(`${id("left")}-warnings`)).not.toBeInTheDocument();
-    expect(screen.getByTestId(id("confirm"))).toHaveAttribute(
-      "title",
-      expect.stringContaining("choose who is collecting the patient"),
-    );
+    expect(screen.getByTestId(id("confirm"))).toHaveAccessibleDescription(/choose who is collecting the patient/i);
   });
 
   it("says the transfer is paused, not 'Check them, then save', when not medically cleared (16 Nov walk)", () => {

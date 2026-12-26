@@ -299,7 +299,7 @@ function ArrivalTimeModalContent({ isOpen, onClose, movement, role: sentRole }: 
               type="text"
               inputMode="text"
               autoComplete="off"
-              placeholder="HH:MM"
+              placeholder="HH:MM or am/pm"
               value={etaText}
               aria-invalid={etaTypedBadly || undefined}
               aria-describedby={etaTypedBadly ? `${baseId}-eta-time-problem` : undefined}

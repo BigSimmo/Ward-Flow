@@ -9,14 +9,12 @@ import {
   Hero,
   HeroBand,
   HeroFigures,
-  HeroPill,
   HeroQuickChips,
   HeroTop,
   heroChipClassName,
   Menu,
   SrOnly,
   StatusGlyph,
-  durMinutes,
   type HeroChipItem,
 } from "@/components/wf";
 import { formatWardOccupancy } from "@/components/ward-management/ward-occupancy";
@@ -27,7 +25,14 @@ import {
 } from "@/components/ward-management/ward-operational-defaults";
 import { PageLiveChip } from "@/components/ward-management/ward-page-live";
 import { CountBreakdown } from "@/components/ward-management/count-breakdown";
-import { wardReadyBreakdownRows } from "@/components/ward-management/count-breakdown-rows";
+import {
+  movementBreakdownRows,
+  wardConfirmedBreakdownRows,
+  wardReadyBreakdownRows,
+} from "@/components/ward-management/count-breakdown-rows";
+import { needsABed } from "@/components/ward-management/figures/bed-demand";
+import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { PAGE_OWNERS } from "@/components/ward-management/ward-page-owners";
 import { BED_MEETING_AGENDA_HREF } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
@@ -35,7 +40,9 @@ import { useOptionalRouter } from "@/components/ward-management/ward/ward-screen
 import { requestToolsTool } from "@/components/ward-management/shell/ward-tools-open";
 
 import type { BedKindGap } from "./capacity-derivations";
-import { isConfirmationFresh } from "./capacity-gap-words";
+import { lastConfirmedText } from "./shift-confirmations";
+import { bedCountWindowWords, freshBedCounts } from "@/components/ward-management/ward-bed-count-words";
+import { bedsFitWords } from "./capacity-gap-words";
 import { shortNeed } from "./capacity-mismatch-band";
 import { shortagePreset } from "./capacity-gap-words";
 import { MismatchPopup } from "./capacity-mismatch-popup";
@@ -43,9 +50,7 @@ import type { CapacityModel } from "./capacity-model";
 import { waitingHref } from "../delays/waiting-href";
 import type { SiteEdWaiting } from "./capacity-site-ed";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { BED_COUNT_FRESH_MINUTES } from "@/components/ward-management/ward-clinical-values";
 import type { Unit } from "@/components/ward-management/ward-model";
-import { lastConfirmedText } from "./shift-confirmations";
 import styles from "./capacity-page.module.css";
 import pageTop from "@/components/ward-management/page-top-title.module.css";
 
@@ -110,14 +115,18 @@ export function CapacityHero({
   const router = useOptionalRouter();
   const go = (href: string) => (router ? router.push(href) : window.location.assign(href));
   const [openKind, setOpenKind] = useState<BedKindGap["id"] | null>(null);
-  const { totals, gapTotals, gapRows, tomorrowByKind, occupancy, live, now, oldestCount, site } = model;
+  const { totals, gapTotals, gapRows, tomorrowByKind, occupancy, live, now, site } = model;
+  const { movements } = useWardFlowSelect("movements");
+  const patientOf = usePatientOf();
   const place = site ? site.name : "Modelled network";
-  const oldestStale = oldestCount ? !isConfirmationFresh(oldestCount.unit, now) : false;
-  const { confirmations } = model;
-  const firstToConfirm = confirmations.waiting[0];
+  // The wards the page counts, against the signed bed count time: the same rule as "Count old" on the map.
+  const countedUnits = model.networkRows.map((row) => row.unit);
+  const counts = freshBedCounts(countedUnits, now);
+  const oldestLate = counts.outOfDate[0];
+  const countsWindow = bedCountWindowWords();
   // REG-117: a ward asked in the last four hours is not asked again; the pill says when it was.
-  const askedAt = firstToConfirm && askedToConfirm?.(firstToConfirm);
-  const countTarget = firstToConfirm?.id ?? oldestCount?.unit.id;
+  const askedAt = oldestLate && askedToConfirm?.(oldestLate);
+  const canAsk = onAskWard !== undefined && askedAt === undefined;
   const byId = new Map(tomorrowByKind.kinds.map((kind) => [kind.id, kind]));
   // Role view (site bed manager): a type with nobody waiting, no bed that fits and nothing
   // forecast is left out, not drawn as 0 (the rule the Mismatch card had).
@@ -242,6 +251,53 @@ export function CapacityHero({
   ];
 
   const jobs = chips.length > 0 ? <HeroQuickChips label="Capacity jobs" items={chips} /> : undefined;
+  const pill = (
+    <CountsRegion>
+      {/* The kit pill is a paragraph, which cannot hold the pop-up list, so its look sits on a div here. */}
+      <div className={styles.countsPill} data-testid="capacity-hero-confirmed">
+        {oldestLate ? <span className={styles.countsPillDot} aria-hidden="true" /> : null}
+        <CountBreakdown
+          value={counts.total}
+          noun="bed counts"
+          countedAt={now}
+          rows={() => {
+            // The wards to chase lead the list; the rest keep the page's own order.
+            const current = countedUnits.filter((unit) => !counts.outOfDate.includes(unit));
+            return wardConfirmedBreakdownRows([...counts.outOfDate, ...current], now, canOpen);
+          }}
+          sentence={`${counts.confirmed} of ${counts.total} bed counts confirmed ${countsWindow}.`}
+          panelTitle="When each ward confirmed its beds"
+          align="end"
+          className={styles.pillOpen}
+          testId="capacity-hero-confirmed-list"
+        >
+          <span>
+            <b className={styles.pillCount}>
+              {counts.confirmed} of {counts.total}
+            </b>{" "}
+            bed counts confirmed <span className={styles.heroWin}>{countsWindow}</span>
+            {oldestLate ? ` · ${oldestLate.name} ${lastConfirmedText(oldestLate, now)}` : null}
+            {askedAt === undefined ? null : `, asked ${formatInstantWithDay(askedAt, now)}`}
+          </span>
+          <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
+        </CountBreakdown>
+        {oldestLate ? (
+          // REG-117: once a ward is asked, the same button opens it, so keyboard focus stays put.
+          // Mock-up U59 (30 Nov 2026): Ask says whom it asks. The visible words sit inside the spoken
+          // name, so voice control finds the button by what it shows. A phone shows the short "Ask".
+          <button
+            type="button"
+            className={styles.countsPillAction}
+            aria-label={canAsk ? `Ask ${oldestLate.name} to confirm its beds` : undefined}
+            onClick={() => (canAsk ? onAskWard : onWard)(oldestLate.id)}
+            data-testid={canAsk ? "capacity-hero-ask" : "capacity-hero-open-count"}
+          >
+            {canAsk ? (isPhone ? "Ask" : `Ask ${oldestLate.name} to confirm`) : "Open"}
+          </button>
+        ) : null}
+      </div>
+    </CountsRegion>
+  );
   // Count labels "Label · window" (shared spec 2): the kit's window word in the hero's quiet ink, under
   // the label on a phone.
   return (
@@ -317,6 +373,31 @@ export function CapacityHero({
                   </span>
                 ),
                 testId: "capacity-hero-need",
+                // The executive reads counts only, so its figure opens no list of people.
+                renderPress: executive
+                  ? undefined
+                  : (press) => (
+                      <CountBreakdown
+                        value={gapTotals.waiting}
+                        noun={gapTotals.waiting === 1 ? "person needs a bed" : "people need a bed"}
+                        countedAt={now}
+                        rows={() =>
+                          movementBreakdownRows(
+                            movements.filter(needsABed).sort((a, b) => a.openedAt - b.openedAt),
+                            (movement) => ({ name: patientOf(movement).formalName }),
+                            now,
+                            canOpen,
+                          )
+                        }
+                        panelTitle="Who needs a bed"
+                        className={press.className}
+                        id={press.id}
+                        labelledBy={press.labelledBy}
+                        testId="capacity-hero-need-breakdown"
+                      >
+                        {press.children}
+                      </CountBreakdown>
+                    ),
               },
               // Item 75 option A (Josh, 19 Dec 2026): Home's Beds that fit card owns the network shortage,
               // so the hero has no Beds short figure; the By bed type band keeps each type's gap and pop-up.
@@ -331,48 +412,11 @@ export function CapacityHero({
             ]}
           />
         }
-        pill={
-          <CountsRegion>
-            <HeroPill
-              tone={firstToConfirm || oldestStale ? "warning" : undefined}
-              testId="capacity-hero-confirmed"
-              text={
-                <>
-                  <b className={styles.pillCount}>
-                    {confirmations.confirmed} of {confirmations.total}
-                  </b>{" "}
-                  counts confirmed this shift
-                  <span className={styles.heroWin}> · since {formatInstantWithDay(confirmations.since, now)}</span>
-                  {/* REG-42: confirmed this shift can still be past the one hour limit, so both are said. */}
-                  {confirmations.overLimit > 0
-                    ? ` · ${confirmations.overLimit} now over ${durMinutes(BED_COUNT_FRESH_MINUTES)} old`
-                    : null}
-                  {firstToConfirm ? ` · ${firstToConfirm.name} ${lastConfirmedText(firstToConfirm, now)}` : null}
-                  {askedAt === undefined ? null : `, asked ${formatInstantWithDay(askedAt, now)}`}
-                </>
-              }
-              action={
-                firstToConfirm && onAskWard && askedAt === undefined
-                  ? {
-                      // Mock-up U59 (30 Nov 2026): says whom it asks. The visible words sit inside the
-                      // spoken name, so voice control finds the button by what it shows.
-                      // R2 (5 Dec 2026): a phone shows the short "Ask" (the sentence above already names the ward).
-                      label: isPhone ? "Ask" : `Ask ${firstToConfirm.name} to confirm`,
-                      ariaLabel: `Ask ${firstToConfirm.name} to confirm its beds`,
-                      onClick: () => onAskWard(firstToConfirm.id),
-                      testId: "capacity-hero-ask",
-                    }
-                  : countTarget && (firstToConfirm || oldestStale)
-                    ? { label: "Open", onClick: () => onWard(countTarget), testId: "capacity-hero-open-count" }
-                    : undefined
-              }
-            />
-          </CountsRegion>
-        }
-        // Wider screens: the chips sit right of the figures (Home's act place) with the pill under the
-        // figures; a phone stacks figures, pill, then chips (page tops, Josh 9 Nov 2026).
-        act={isPhone ? undefined : jobs}
-        chips={isPhone ? jobs : undefined}
+        // A phone stacks figures, pill, then chips. Wider screens set the pill beside the figures and the
+        // chips on their own row under them.
+        pill={isPhone ? pill : undefined}
+        act={isPhone ? undefined : pill}
+        chips={jobs}
         // The site bed manager's home never shows the shell Quick bar as a second chip row.
         quickBar={false}
         band={
@@ -385,8 +429,8 @@ export function CapacityHero({
                 const title = shortNeed(row.need);
                 const likely = byId.get(row.id)?.likely;
                 const short = row.gap < 0;
-                // FE-59: "13 waiting · 7 beds suit them"; tomorrow is the Forecast card's, not repeated here.
-                const fit = `${row.bedsThatFit} ${row.bedsThatFit === 1 ? "bed suits" : "beds suit"} them`;
+                // Wave 4: "13 waiting · 7 fit"; tomorrow is the Forecast card's, not repeated here.
+                const fit = bedsFitWords(row.bedsThatFit);
                 const tomorrow = likely === undefined ? "" : `, tomorrow ${gapShort(likely)}`;
                 return {
                   id: row.id,
@@ -397,7 +441,7 @@ export function CapacityHero({
                       <span className={styles.bandWord}>{row.gap === 0 ? "enough" : short ? "short" : "spare"}</span>
                     </>
                   ),
-                  tone: short ? "warning" : "ok",
+                  tone: short ? "warning" : row.gap === 0 ? undefined : "ok",
                   note: `${row.waiting} waiting · ${fit}`,
                   // The spoken name starts with the cell's visible words in order (WCAG 2.5.3, label in
                   // name), then adds the beds that fit and what pressing it opens.

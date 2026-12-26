@@ -8,6 +8,7 @@ import { buttonClass } from "./button";
 import { cx } from "./cx";
 import { useHeroFootSlot } from "./hero-foot-slot";
 import { StatusGlyph } from "./status-glyph";
+import { Quiet } from "./units";
 import styles from "./hero-top.module.css";
 
 /**
@@ -74,7 +75,7 @@ export function HeroFigures({
 }) {
   "use no memo";
   return (
-    <div className={styles.figs} role="group" aria-label={label} data-testid={testId}>
+    <div className={styles.figs} role="group" data-wf-tight="" aria-label={label} data-testid={testId}>
       {items.map((item) => (
         <HeroFigure key={item.id} item={item} />
       ))}
@@ -95,7 +96,7 @@ function HeroFigure({ item }: { item: HeroFigureItem }) {
   return (
     <div className={styles.fig} data-tone={item.tone} data-testid={item.testId} data-wf-hero-figure="">
       <b className={styles.figValue} id={valueId} data-word={item.word ? "" : undefined}>
-        {item.value}
+        <Quiet>{item.value}</Quiet>
         {item.unit ? <small className={styles.figUnit}>{item.unit}</small> : null}
       </b>{" "}
       {item.renderPress ? (
@@ -333,6 +334,8 @@ export type HeroBandCell = Press & {
   /** A second small line (sans), say "15 on forms". */
   note?: ReactNode;
   noteTone?: "danger" | "warning" | "ok";
+  /** Drawn under the cell, outside its button or link, so it may hold controls of its own (Movements' waits). */
+  below?: ReactNode;
   /** Words instead of a number ("no wait"): drawn quiet. */
   quiet?: boolean;
   /** Spoken name for a pressable cell when the visible text is too terse. */
@@ -482,7 +485,12 @@ export function HeroBand({
             </>
           );
           return (
-            <li key={cell.id} className={styles.cell} data-quiet={cell.quiet ? "" : undefined}>
+            <li
+              key={cell.id}
+              className={styles.cell}
+              data-quiet={cell.quiet ? "" : undefined}
+              data-below={cell.below ? "" : undefined}
+            >
               {cell.renderPress ? (
                 cell.renderPress({ className: styles.cellBody, children: body, testId: cell.testId })
               ) : cell.href ? (
@@ -510,6 +518,7 @@ export function HeroBand({
                   {body}
                 </span>
               )}
+              {cell.below}
             </li>
           );
         })}

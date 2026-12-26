@@ -110,9 +110,9 @@ describe("WardBar primary action — the five kinds, archived D-16", () => {
     expect(rows).toEqual([
       "ward-new-triage",
       "ward-new-referral",
+      "ward-new-patient",
       "ward-new-delay",
       "ward-new-bed",
-      "ward-new-patient",
     ]);
   });
 

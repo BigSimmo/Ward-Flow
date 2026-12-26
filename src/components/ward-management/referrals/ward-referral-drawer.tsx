@@ -70,6 +70,8 @@ function WardReferralDrawerContent(props: WardReferralDrawerContentProps) {
     withBackdrop,
     view,
     referrals,
+    movements,
+    admissions,
     setSearchQuery,
     isSearchOpen,
     setIsSearchOpen,
@@ -96,8 +98,8 @@ function WardReferralDrawerContent(props: WardReferralDrawerContentProps) {
     personHref: patientRecord ? patientHref(patientRecord.id) : undefined,
     referralNotice: patientRecord
       ? {
-          sentence: duplicateSentence({ patientId: patientRecord.id, referrals }),
-          href: duplicateCaseHref({ patientId: patientRecord.id, referrals }),
+          sentence: duplicateSentence({ patientId: patientRecord.id, referrals, movements, admissions }),
+          href: duplicateCaseHref({ patientId: patientRecord.id, referrals, movements, admissions }),
         }
       : { sentence: undefined, href: undefined },
     sameSentence: DUPLICATE_SENTENCES[0],

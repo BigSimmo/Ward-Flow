@@ -361,7 +361,7 @@ Pick two of these three if time is short. None of them needs typing.
 then the **Wards** tab, and press **Open ward** on the **Graylands Adult Secure** card. In the
 **Movements** card, under **Referrals · now**, press **Loxbury, Saoirse** (synthetic). The full referral opens:
 reason, risk, legal, observation, medical clearance, physical health, medications, referrer, arrival
-and documents. Point to **To check** under "Passes the 6 bed checks.": five rows for Saoirse, the
+and documents. Point to **To check** under "Passes the 6 patient checks.": five rows for Saoirse, the
 last "Involuntary admissions: authorised for the hospital (Chief Psychiatrist register, 7 Sep 2026),
 ward not checked". Close it with **Esc**. Do not accept or decline.
 

@@ -526,7 +526,7 @@ export function RecordFormSheet({
           <Field label="Time on form" hint="HH:MM or am/pm" id={timeId} error={problemFor(timeId)}>
             {/* The HH:MM placeholder says it is a typed time (24-hour or am/pm, D-254), so no clock icon. */}
             <TextInput
-              placeholder="HH:MM"
+              placeholder="HH:MM or am/pm"
               inputMode="text"
               autoComplete="off"
               aria-required="true"
@@ -758,7 +758,7 @@ function ExtendSheetContent({
               <TextInput
                 data-testid="ward-legal-forms-renew-expiry"
                 icon={Clock}
-                placeholder="HH:MM"
+                placeholder="HH:MM or am/pm"
                 inputMode="text"
                 autoComplete="off"
                 aria-required="true"

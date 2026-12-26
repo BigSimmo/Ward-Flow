@@ -1310,11 +1310,6 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
             <Wrench aria-hidden="true" className={styles.drawerHeadingIcon} strokeWidth={1.75} />
           </span>
         }
-        headerActions={
-          <kbd className={styles.escKbd} aria-hidden="true">
-            Esc
-          </kbd>
-        }
         // Tools header polish (Josh, 6 Nov 2026): the desk as a quiet pill under a larger title.
         descriptionContent={
           <p className={polish.toolsDesk}>
@@ -1328,7 +1323,7 @@ export function NextBar({ primaryAction: pagePrimaryAction, onServiceChange }: W
         contentClassName={`${styles.drawerSheet} ${styles.drawerSheetWide} ${polish.toolsSheet} ${toolsTwoPane ? styles.drawerSheetToolsTwoPane : ""}`}
         headerClassName={`${styles.drawerHeader} ${polish.toolsHeader}`}
         titleClassName={`${styles.drawerTitle} ${polish.toolsTitle}`}
-        closeButtonClassName={styles.drawerClose}
+        closeButtonClassName={polish.toolsClose}
         bodyClassName={styles.drawerBody}
         footer={
           <div className={styles.drawerFoot}>

@@ -6,7 +6,7 @@ Who answers each on-call line now, for hospitals, teams and state lines.
 
 ## What is on the screen
 
-1. Who to call now. How many lines are answering, closed or due a check, then the state bed desk's number. Copy number copies it.
+1. Who to call now. How many lines are answering, closed or due a check, then the State bed desk's number. Copy number copies it.
 2. Cover now. Shows who answers at a later time, such as 10:00 pm or 3:00 am. Choose Now to go back.
 3. Copy and Downtime card. Copy who is on copies the lines answering now. Downtime card holds the key lines and My list, with their hours, to print.
 4. Hospitals, Teams, State and Mine. Each tab is one part of the directory. Mine holds the lines you starred.

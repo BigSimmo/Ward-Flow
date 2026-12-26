@@ -117,8 +117,6 @@
 .kpi dt {
   font-size: var(--t-0);
   color: var(--muted);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -185,8 +183,6 @@
 html .dataTable th {
   text-align: left;
   font-size: var(--t-0);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--muted);
   font-weight: 600;
   background: var(--surface-2);
@@ -329,8 +325,6 @@ html .dataTable tbody tr:hover td {
 }
 .timelineMetricLabel {
   font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--muted);
   font-weight: 600;
 }
@@ -596,7 +590,7 @@ html .waitScroll thead th {
 
 .umrn {
   color: var(--wf-ink-3);
-  font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-mono);
+  font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-mono-code);
 }
 
 /* COPY-03: keep the 24h countdown badge on one unbroken line inside the narrow Ward status column. */
@@ -624,4 +618,54 @@ html .waitScroll thead th {
   .waitScroll {
     overflow-y: visible;
   }
+}
+
+/* Declines and Medical clearance: a label and its figure on one line, with nothing drawn for none. */
+.plainRows {
+  margin: 0;
+}
+
+.plainRows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--wf-s-3);
+  padding: 9px 0;
+  border-top: 1px solid var(--wf-line);
+}
+
+.plainRows > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.plainRows > div:last-child {
+  padding-bottom: 0;
+}
+
+.plainRows dt {
+  color: var(--wf-ink-2);
+  font: 400 var(--wf-fs-13) / 20px var(--wf-font);
+}
+
+.plainRows dd {
+  margin: 0;
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-14) / 20px var(--wf-mono);
+  white-space: nowrap;
+}
+
+.plainRows dd[data-quiet] {
+  color: var(--wf-ink-3);
+  font: 400 var(--wf-fs-13) / 20px var(--wf-font);
+}
+
+.zeroBand {
+  color: var(--wf-ink-3);
+  font-weight: 400;
+}
+
+/* A band nobody is in keeps its quiet 0 and draws no bar. */
+span:has(> .zeroBand) + span {
+  visibility: hidden;
 }

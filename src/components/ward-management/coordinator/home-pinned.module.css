@@ -140,7 +140,8 @@
 }
 
 .bannerLead {
-  flex: none;
+  max-width: 100%;
+  white-space: normal;
   color: var(--wf-ink-1);
   font-weight: 600;
 }
@@ -200,7 +201,6 @@
 }
 
 @container (max-width: 290px) {
-  .bannerLeadDay,
   .bannerPart[data-rank="2"],
   .bannerMore[data-shown="2"] {
     display: none;

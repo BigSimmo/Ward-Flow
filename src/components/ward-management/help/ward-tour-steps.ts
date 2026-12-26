@@ -84,8 +84,12 @@ const PRIMARY: TourTarget = { sel: '[data-testid="ward-bar-primary-action"]' };
 const HERO_SEL = "#main-content section[aria-labelledby]";
 const HERO: TourTarget = { sel: HERO_SEL };
 const DOCK: TourTarget = { sel: '[data-testid="ward-phone-dock"]' };
+/** The team's contact card, or the empty team's card, which says when no contact detail is recorded. */
+const TEAM_CONTACT: TourTarget = {
+  sel: '[data-testid="ward-community-contact"], #main-content:not(:has([data-testid="ward-community-contact"])) [data-testid="ward-community-empty"]',
+};
 const PLUS: TourTarget = { sel: '[data-testid="ward-phone-create"]' };
-const PHONE_MENU: TourTarget = { sel: '[data-testid="ward-bar-phone-menu"]' };
+const PHONE_MENU: TourTarget = { sel: '[data-testid="ward-bar-phone-menu"], [data-testid="ward-phone-dock-menu"]' };
 const ED_PRESSURE: TourTarget = { sel: '[data-testid="ward-home-ed-pressure"]' };
 // Josh's notes 4 (9 Nov 2026): Placement opens only once someone is chosen, so its step points at
 // the Needs you list it opens from.
@@ -168,7 +172,7 @@ const ACCESS_STEPS: readonly TourStep[] = [
   ),
 ];
 
-const HELP_BODY = "Help explains the screen you are on and has a glossary you can search.";
+const HELP_BODY = "The ? button explains the screen you are on. Learn, checklists and this tour are there too.";
 
 function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
   const f = facts;
@@ -260,13 +264,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Tools",
           "Find a bed, the catchment lookup, on-call, form times and the bed summary for the executive on-call email.",
         ),
-        step(
-          "Finding your way",
-          "help",
-          RAIL_HELP,
-          "Help is always here",
-          `${HELP_BODY} Replay this tour from Help or Settings.`,
-        ),
+        step("Finding your way", "help", RAIL_HELP, "Help is always here", HELP_BODY),
       ];
     }
     case "ward": {
@@ -347,7 +345,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
         step(
           "Finding your way",
           "brief",
-          { sel: '[aria-label="More ward actions"]' },
+          { sel: "[data-ward-brief-menu]" },
           "Shift brief",
           "Shift brief, under More, sums up the ward for the start of a shift. Ward handover, also under More, is the sheet you pass to the next nurse in charge.",
         ),
@@ -384,9 +382,9 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your board at a glance",
           ed
             ? `${count(ed.waiting, "person is", "people are")} waiting in your ED.${
-                ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours}h access target.` : ""
-              } The card also counts everyone on the board, who has no bed yet and who is under a form.`
-            : "Who is waiting, who has no bed yet, who is under a form and the longest wait against the access target.",
+                ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours} h access target.` : ""
+              } The card also counts everyone on the board, who has no bed yet and who is on a form.`
+            : "Who is waiting, who has no bed yet, who is on a form and the longest wait against the access target.",
         ),
         step(
           "Your daily work",
@@ -400,9 +398,9 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your daily work",
           "form",
           // The Form column's chip on a desktop, which names the recorded form and opens the list to
-          // change it; a tablet's rows have no Form column, so there it is the expiry drawn as typed.
+          // change it; a tablet's rows have no Form column, so there it is the form line under the name.
           {
-            sel: '[data-testid^="ward-ed-form-pick-"], span:has(> [aria-hidden="true"] + [data-testid^="ward-ed-form-expiry-"])',
+            sel: '[data-testid^="ward-ed-form-pick-"], [data-testid^="ward-ed-form-line-"]',
           },
           "The legal form",
           "The Form column shows the form recorded for each person. Choose it to change the form. In the row's menu, Mark Form 1A received and Record end time from the form let the receiving ward and transport see it.",
@@ -479,9 +477,9 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
         step(
           "Finding your way",
           "contact",
-          { sel: '[data-testid="ward-community-contact"]' },
+          TEAM_CONTACT,
           "How other desks reach you",
-          "Your team's phone, hours and address as other desks see them. These are invented for the demo.",
+          "Your team's phone, hours and address as other desks see them, when they are recorded. These are invented for the demo.",
         ),
         step(
           "Finding your way",
@@ -602,7 +600,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your daily work",
           "mismatch",
           MISMATCH,
-          "Mismatch",
+          "By bed type",
           "For each kind of bed: how many are spare, how many people are waiting and how many beds fit them.",
         ),
         step(
@@ -628,13 +626,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Every ward as a line of squares: ready, being made ready, discharge today, in use and closed. Held up shows in words under the squares.",
           "Choose a ward to open its panel.",
         ),
-        step(
-          "Finding your way",
-          "help",
-          RAIL_HELP,
-          "Help is always here",
-          `${HELP_BODY} Replay this tour from Help or Settings.`,
-        ),
+        step("Finding your way", "help", RAIL_HELP, "Help is always here", HELP_BODY),
       ];
     case "executive":
       return [
@@ -728,13 +720,7 @@ function networkToday(f: TourFacts): string {
   return parts.length ? `${capitalise(joinAnd(parts))}. ` : "";
 }
 
-const PHONE_HELP = step(
-  "Finding your way",
-  "help",
-  PHONE_MENU,
-  "Help is in the menu",
-  `${HELP_BODY} Replay this tour from there or from Settings.`,
-);
+const PHONE_HELP = step("Finding your way", "help", RAIL_HELP, "Help is always here", HELP_BODY);
 
 function phoneCreate(things: string): TourStep {
   return step("Your daily work", "create", PLUS, "Start something new", `The plus button opens New: ${things}.`);
@@ -870,9 +856,9 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your board at a glance",
           ed
             ? `${count(ed.waiting, "person is", "people are")} waiting in your ED.${
-                ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours}h target.` : ""
-              } The card also counts who has no bed yet and who is under a form.`
-            : "Who is waiting, who has no bed yet, who is under a form and the longest wait against the target.",
+                ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours} h target.` : ""
+              } The card also counts who has no bed yet and who is on a form.`
+            : "Who is waiting, who has no bed yet, who is on a form and the longest wait against the target.",
         ),
         step(
           "Your daily work",
@@ -981,7 +967,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your daily work",
           "mismatch",
           MISMATCH,
-          "Mismatch",
+          "By bed type",
           "For each kind of bed, how many people are waiting and how many beds fit them.",
         ),
         phoneDock("Capacity, Wards, Alerts and Waiting. Handover is in the menu."),
@@ -1052,10 +1038,6 @@ const TABLET_WORDS: Readonly<
     tryIt: "Open Menu, then Handover.",
   },
   you: { title: "Your side menu", body: `${TABLET_MENU}: your screens, Help, and your name and role at its foot.` },
-  help: {
-    title: "Help is in the menu",
-    body: `${HELP_BODY} ${TABLET_MENU}. Replay this tour from Help or Settings.`,
-  },
   search: { body: TABLET_SEARCH_BODY, tryIt: "Tap the magnifier and type the name of a ward." },
   "more-search": { body: `${TABLET_SEARCH_BODY} Type a question and Help's answers show too.` },
 };

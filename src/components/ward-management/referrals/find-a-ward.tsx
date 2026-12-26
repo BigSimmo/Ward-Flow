@@ -23,7 +23,7 @@
  *     <FindAWard query={q} onQueryChange={setQ} rows={rows} chosen={ids} onToggle={toggle}
  *       note="Usually up to 3 wards at once." testIdPrefix="ward-ask-ward" />
  */
-import { useId, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 import { cx, SearchField, ShowMoreRow, StatusGlyph, EmptyState } from "@/components/wf";
 import type { Unit } from "@/components/ward-management/ward-model";
@@ -34,6 +34,7 @@ import { fieldsMatchEveryWord, queryWords } from "@/components/ward-management/s
 import ph from "./referral-match-phone.module.css";
 
 import styles from "./find-a-ward.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** Needs review and Not suitable open on this many rows, then Show more. */
 const REVIEW_FIRST_ROWS = 3;
@@ -155,6 +156,11 @@ export function askTargets(
   return { reasonTickable, selectedTargets, askWithReason: reasonTickable && selectedTargets.some(needsReason) };
 }
 
+/** The wards under "Fits, bed ready": a fit with a current count, outside the locked group. */
+export function fitsBedReady(row: Pick<FindAWardRow, "fit" | "stale" | "locked">): boolean {
+  return row.fit && row.stale === undefined && !row.locked;
+}
+
 const byName = (a: FindAWardRow, b: FindAWardRow) => a.unit.name.localeCompare(b.unit.name);
 
 /** Every typed word is found in the ward name or its hospital. A host filters its own asked rows with it. */
@@ -184,11 +190,11 @@ export function FindAWard({
   const now = useOptionalWardFlowSelect("now")?.now;
   const baseId = useId();
   const reviewTitle = reasonsTaken ? "Does not fit: ask only with a reason" : "Does not fit";
-  const [showAllReview, setShowAllReview] = useState(false);
-  const [showAllUnsuitable, setShowAllUnsuitable] = useState(false);
+  const [showAllReview, setShowAllReview] = useShowAll();
+  const [showAllUnsuitable, setShowAllUnsuitable] = useShowAll();
   const searching = query.trim().length > 0;
   const shown = rows.filter((row) => wardMatchesQuery(query, row.unit));
-  const fits = shown.filter((row) => row.fit && row.stale === undefined && !row.locked).sort(byName);
+  const fits = shown.filter(fitsBedReady).sort(byName);
   const lockedRows = shown.filter((row) => row.fit && row.locked).sort(byName);
   const staleRows = shown.filter((row) => row.fit && row.stale !== undefined && !row.locked).sort(byName);
   const noBedRows = shown.filter((row) => !row.fit && !row.unsuitable && row.noBed).sort(byName);

@@ -120,8 +120,6 @@
   color: var(--ward-warning);
   font-size: var(--t-0, 0.75rem);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .pageHeader {
@@ -236,8 +234,6 @@
 .filterLabel {
   font-size: var(--t-0);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--muted);
 }
 
@@ -1278,8 +1274,6 @@
   padding: 7px 16px;
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--muted);
   border-bottom: 1px solid var(--line);
   border-top: 1px solid var(--line);
@@ -1409,8 +1403,6 @@
 .statusPill {
   font-size: var(--t-0);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 1px 6px;
   border-radius: var(--wf-r-tag);
   display: inline-flex;
@@ -1476,8 +1468,6 @@
   text-align: left;
   font-size: var(--t-0);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--muted);
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
@@ -1641,8 +1631,6 @@
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1732,8 +1720,6 @@
 .statItemLabel {
   font-size: var(--t-0);
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .statItemValue {
@@ -1751,8 +1737,6 @@
 .sectionTitle {
   font-size: var(--t-0);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--muted);
 }
 
@@ -1775,8 +1759,6 @@
 .trajLabel {
   font-size: var(--t-0);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--muted);
 }
 

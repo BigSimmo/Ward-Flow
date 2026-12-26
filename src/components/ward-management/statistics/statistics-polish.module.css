@@ -15,6 +15,12 @@
   scroll-margin-top: var(--statistics-anchor-offset, var(--wf-s-4));
 }
 
+/* Column heads read in sentence case, the same on every statistics page. */
+.root.root.root :global(th) {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
 .root :global(table),
 .root :global(dl) {
   font-variant-numeric: tabular-nums;

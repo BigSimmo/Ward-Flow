@@ -18,7 +18,7 @@ import { formatInstant } from "@/components/ward-management/ward-clock";
 import { validSharedCommand } from "../backend/ward-flow/command-schemas";
 
 /*
- * D-339 item 3 (Josh, 1 Dec 2026): after a recorded outage, a person may type the real time an
+ * D-339 item 3 (Josh, 1 Dec 2026), always offered since 26 Dec 2026: a person may type the real time an
  * admission, a discharge or a ward transfer happened. The event keeps `now` as its entry time and
  * carries `happenedAt`; the timeline uses `happenedAt`; history marks it "Entered late".
  */
@@ -79,13 +79,14 @@ describe("entered late: the check (D-339 item 3)", () => {
     expect(enteredLateRefusal(seed, NOW_ANCHOR + 30, ENTRY)).toBeNull();
   });
 
-  it("refuses a time outside every recorded outage, in the future, or not a whole time", () => {
-    expect(enteredLateRefusal(seed, NOW_ANCHOR + 70, ENTRY)).toBe(
-      "The time it happened must be inside a recorded outage",
-    );
-    expect(enteredLateRefusal({}, NOW_ANCHOR + 30, ENTRY)).toBe(
-      "The time it happened must be inside a recorded outage",
-    );
+  it("takes a time in the last 24 hours without an outage, and an older one only inside an outage", () => {
+    expect(enteredLateRefusal({}, NOW_ANCHOR + 30, ENTRY)).toBeNull();
+    const later = ENTRY + 2 * ENTERED_LATE_OFFER_MINUTES;
+    expect(enteredLateRefusal({}, NOW_ANCHOR + 30, later)).toBe("The time it happened must be in the last 24 hours");
+    expect(enteredLateRefusal(seed, NOW_ANCHOR + 30, later)).toBeNull();
+  });
+
+  it("refuses a time in the future, before the step it follows, or not a whole time", () => {
     expect(enteredLateRefusal(seed, ENTRY + 1, ENTRY)).toBe("The time it happened cannot be later than now");
     expect(enteredLateRefusal(seed, 12.5, ENTRY)).toBe("The time it happened must be a typed time");
     expect(enteredLateRefusal(seed, NOW_ANCHOR + 30, ENTRY, { at: NOW_ANCHOR + 40, message: "Too early" })).toBe(
@@ -93,7 +94,7 @@ describe("entered late: the check (D-339 item 3)", () => {
     );
   });
 
-  it("offers the field only for an outage that ended within the last 24 hours", () => {
+  it("reads against an outage only when it ended within the last 24 hours", () => {
     expect(enteredLateOutage([OUTAGE], ENTRY)).toBe(OUTAGE);
     expect(enteredLateOutage([OUTAGE], OUTAGE.to + ENTERED_LATE_OFFER_MINUTES + 1)).toBeNull();
     expect(enteredLateOutage([], ENTRY)).toBeNull();
@@ -115,8 +116,8 @@ describe("entered late: the reducer uses the typed time (D-339 item 3)", () => {
     expect(isValidStoredWardFlowState(saved(after))).toBe(true);
   });
 
-  it("a discharge outside the outage, or before the arrival, is refused and changes nothing", () => {
-    for (const happenedAt of [NOW_ANCHOR + 70, ENTRY + 5]) {
+  it("a discharge in the future, or before the arrival, is refused and changes nothing", () => {
+    for (const happenedAt of [ENTRY + 5]) {
       const after = wardFlowReducer(seed, discharge(leaver.id, happenedAt));
       expect(after.admissions.find((row) => row.id === leaver.id)!.state).toBe("occupied");
     }
@@ -140,9 +141,9 @@ describe("entered late: the reducer uses the typed time (D-339 item 3)", () => {
     expect(isValidStoredWardFlowState(saved(after))).toBe(true);
   });
 
-  it("an arrival typed outside the outage, or in the future, is refused with a clear reason", () => {
+  it("an arrival typed before the journey opened, or in the future, is refused with a clear reason", () => {
     for (const [happenedAt, reason] of [
-      [NOW_ANCHOR + 70, "The time it happened must be inside a recorded outage"],
+      [NOW_ANCHOR - 20 * 60, "The time they arrived cannot be before the last recorded step of this journey"],
       [ENTRY + 5, "The time it happened cannot be later than now"],
     ] as const) {
       const after = wardFlowReducer(seed, arrive(arriver.id, happenedAt));
@@ -182,5 +183,17 @@ describe("D-339 item 3: reading the typed late time", () => {
     const happened = NOW_ANCHOR + 30;
     const now = NOW_ANCHOR + day + 60;
     expect(readEnteredLate(formatInstant(happened), outage, now)).toEqual({ kind: "ok", at: happened });
+  });
+
+  it("reads the latest such clock time when there is no outage, and names a time before the last step", () => {
+    const at = (text: string, floor?: number) =>
+      readEnteredLate(text, null, NOW_ANCHOR, floor === undefined ? undefined : { at: floor, message: "Too early" });
+    expect(at("")).toEqual({ kind: "blank" });
+    expect(at(formatInstant(NOW_ANCHOR - 40))).toEqual({ kind: "ok", at: NOW_ANCHOR - 40 });
+    expect(at(formatInstant(NOW_ANCHOR + 40)), "not reached yet today, so yesterday").toEqual({
+      kind: "ok",
+      at: NOW_ANCHOR + 40 - 24 * 60,
+    });
+    expect(at(formatInstant(NOW_ANCHOR - 40), NOW_ANCHOR - 10)).toEqual({ kind: "early", message: "Too early" });
   });
 });

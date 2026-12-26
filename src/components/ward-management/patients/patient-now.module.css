@@ -157,34 +157,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.tier {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 7px;
-  border-radius: var(--r2);
-  font-size: var(--t-0);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  background: var(--sunk);
-  color: var(--ink-soft);
-}
-
-.tier[data-t="1"] {
-  background: var(--danger-soft);
-  color: var(--danger-ink);
-}
-
-.tier[data-t="2"] {
-  background: var(--warn-soft);
-  color: var(--warn);
-}
-
-.tier[data-t="3"] {
-  background: var(--sunk);
-  color: var(--muted);
-}
-
 .statusPillBadge {
   display: inline-flex;
   align-items: center;
@@ -397,8 +369,6 @@
 .stageDetailBadge {
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 1px 6px;
   border-radius: var(--r2);
   font-family: var(--mono);
@@ -728,25 +698,6 @@
   color: var(--muted);
 }
 
-/* Foot section */
-.pnFoot {
-  border-top: 1px solid var(--line);
-  background: var(--surface-2);
-  border-radius: 0 0 var(--r1i) var(--r1i);
-  padding: 10px 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.provenanceSentence {
-  margin: 0;
-  font-size: var(--t-0);
-  line-height: 1.45;
-  color: var(--muted);
-  text-align: center;
-}
-
 /* Responsive adjustments */
 
 .segmentBtn {
@@ -924,8 +875,6 @@
   font-size: var(--t-0);
   font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 /* FLOW-15: values in the body font, as every other drawer; only the CAD number, an identifier,
@@ -1148,8 +1097,6 @@
   font-family: var(--mono, monospace);
   font-size: var(--t-1, 0.8125rem);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   padding: 4px 10px;
   border-radius: var(--wf-r-tag);
   background: var(--accent);
@@ -1213,8 +1160,6 @@
   font-size: var(--t-0, 0.75rem);
   font-weight: 500;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .pulledDetailValue {
@@ -1291,8 +1236,6 @@
   font-size: var(--t-0, 0.75rem);
   font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1382,7 +1325,6 @@
   gap: 6px;
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
   padding: 2px 7px;
   border-radius: var(--r1);
   background: var(--accent-soft);
@@ -1418,8 +1360,6 @@
   padding: 6px 10px;
   font-size: var(--t-0);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--muted);
   border-bottom: 1px solid var(--line);
 }
@@ -1466,8 +1406,6 @@
   font-size: var(--t-0);
   font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .commMetricValue {
@@ -2047,9 +1985,7 @@
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.06em;
   line-height: var(--wf-lh-12);
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -2305,17 +2241,6 @@
   display: flex;
   gap: var(--wf-s-2);
   color: var(--wf-ink-2);
-  font-size: var(--wf-fs-12);
-}
-
-.screen[data-ward-design="v6"] .pnFoot {
-  border: 0;
-  background: transparent;
-  padding: var(--wf-s-2) 0;
-}
-
-.screen[data-ward-design="v6"] .provenanceSentence {
-  color: var(--wf-ink-3);
   font-size: var(--wf-fs-12);
 }
 
@@ -2889,13 +2814,6 @@
   margin-top: var(--wf-s-1);
 }
 
-/* v10 phone: one disclaimer line per page, the shared footer; this page-level copy hides on phone (A7). */
-@media (max-width: 46.4375rem) {
-  .pnFoot {
-    display: none;
-  }
-}
-
 @media (forced-colors: active) {
   /* Device sweep R7-07/R7-09 (24 Oct 2026): the selected record tab and the recorded and current
    * stage marks kept only a background and a shadow, which forced colours drop. */
@@ -3099,8 +3017,6 @@
     align-self: baseline;
     color: var(--wf-hero-ink-3);
     font: 500 var(--wf-fs-12) / 16px var(--wf-font);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 
   .ptGrid.ptGrid.ptGrid > :first-child:not(.ptFigures) > * > :first-child svg {

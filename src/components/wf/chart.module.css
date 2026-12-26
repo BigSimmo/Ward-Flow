@@ -1,6 +1,6 @@
 /*
- * v6 charts (v3 rules): status colours only, direct labels, rounded bar ends, at most four faint
- * gridlines, mono numbers, one dashed mean or target line. Plain HTML and SVG, no chart library.
+ * v6 charts (v3 rules): status colours only, direct labels, rounded bar ends, no scale
+ * or gridlines (B-53), mono numbers, one dashed mean or target line. Plain HTML and SVG, no chart library.
  */
 
 .chart {
@@ -22,7 +22,7 @@
   display: grid;
   grid-template-columns: var(--wf-bar-label, minmax(96px, 42%)) minmax(0, 1fr) auto;
   column-gap: var(--wf-s-3);
-  row-gap: var(--wf-s-1);
+  row-gap: var(--wf-s-2);
   align-items: center;
 }
 
@@ -30,21 +30,6 @@
   position: relative;
   grid-column: 2;
   height: 28px;
-}
-
-/* Tick numbers and the mean label each get their own line, so two 12px lines never touch. */
-.axisRow[data-two-lines="true"] {
-  height: calc(2 * var(--wf-lh-12) + 6px);
-}
-
-.tickLabel {
-  position: absolute;
-  top: 0;
-  transform: translateX(-50%);
-  font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  color: var(--wf-ink-3);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 
 .meanLabel {
@@ -66,14 +51,6 @@
   grid-column: 2;
   pointer-events: none;
   align-self: stretch;
-}
-
-.grid {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: var(--wf-line);
 }
 
 .meanLine {
@@ -258,14 +235,6 @@
   text-overflow: ellipsis;
 }
 
-.hGrid {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--wf-line);
-}
-
 .target {
   position: absolute;
   left: 0;
@@ -359,4 +328,11 @@
 .foldFoot:focus-visible {
   outline: 2px solid var(--wf-focus-ring);
   outline-offset: 2px;
+}
+
+@media print {
+  .foldFoot {
+    display: block !important;
+    min-height: 0;
+  }
 }

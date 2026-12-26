@@ -13,6 +13,8 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 import {
+  Quiet,
+  Units,
   BarList,
   Card,
   CardHead,
@@ -28,6 +30,7 @@ import {
 } from "@/components/wf";
 import { HowWorkedOut } from "@/components/ward-management/capacity/capacity-how-worked-out";
 import cap from "@/components/ward-management/capacity/capacity-page.module.css";
+import hero from "../statistics-hero.module.css";
 
 import s from "./statistics-redesign.module.css";
 
@@ -88,7 +91,7 @@ export function StatCardR({
   if (browse) {
     return (
       <Card className={cx(s.card, className)} aria-labelledby={id} data-ward-primitive="panel" {...rest}>
-        <CardHead id={id} title="Browse" meta={browseMeta(title, meta)} action={browse} />
+        <CardHead id={id} className={hero.cardHead} title="Browse" meta={browseMeta(title, meta)} action={browse} />
         {aside ? <div className={browseStyles.tools}>{aside}</div> : null}
         {children}
         {foot}
@@ -97,7 +100,7 @@ export function StatCardR({
   }
   return (
     <Card className={cx(s.card, className)} aria-labelledby={id} data-ward-primitive="panel" {...rest}>
-      <CardHead id={id} title={title} meta={meta} action={aside} />
+      <CardHead id={id} className={hero.cardHead} title={title} meta={meta} action={aside} />
       {children}
       {foot}
     </Card>
@@ -106,12 +109,15 @@ export function StatCardR({
 
 export function Strip({
   cols,
+  even = false,
   label,
   id,
   testId,
   children,
 }: {
   cols?: number;
+  /** Every tile the same height, together filling the card, so the card ends level with its row. */
+  even?: boolean;
   label: string;
   id?: string;
   testId?: string;
@@ -121,7 +127,7 @@ export function Strip({
     <ul
       id={id}
       data-testid={testId}
-      className={cx(cap.mmStrip, s.strip)}
+      className={cx(cap.mmStrip, s.strip, even && s.even)}
       aria-label={label}
       style={cols ? ({ "--cols": cols } as CSSProperties) : undefined}
     >
@@ -149,6 +155,7 @@ export function Tile({
   sub,
   muted = false,
   slimFig = false,
+  row = false,
   testId,
   children,
 }: {
@@ -160,11 +167,13 @@ export function Tile({
   muted?: boolean;
   /** The page-top redesign (Josh, 9 Nov 2026): the figure at strip size, so it never outweighs the hero's. */
   slimFig?: boolean;
+  /** One short fact and no figure: the title and the fact on one line. */
+  row?: boolean;
   testId?: string;
   children?: ReactNode;
 }) {
   return (
-    <li className={cx(cap.mmTile, s.tile, muted && s.muted)} data-testid={testId}>
+    <li className={cx(cap.mmTile, s.tile, muted && s.muted, row && s.rowTile)} data-testid={testId}>
       <div className={cap.mmTileHead}>
         <h3 className={cx(cap.mmTileTitle, s.tileTitle)}>{title}</h3>
         {now}
@@ -187,7 +196,10 @@ export function Facts({ items }: { items: { value: ReactNode; label: string; ton
       {items.map((item) => (
         <span key={item.label} className={item.warn ? s.warnInk : undefined}>
           {item.tone ? <Glyph tone={item.tone} /> : null}
-          <b>{item.value}</b> {item.label}
+          <b>
+            <Quiet>{item.value}</Quiet>
+          </b>{" "}
+          {item.label}
         </span>
       ))}
     </span>
@@ -229,14 +241,12 @@ export function Bars({
   max,
   mean,
   meanLabel,
-  axis = false,
 }: {
   rows: BarRow[];
   label: string;
   max?: number;
   mean?: number;
   meanLabel?: string;
-  axis?: boolean;
 }) {
   const list: BarListRow[] = rows.map((row) => ({
     id: row.name,
@@ -250,23 +260,18 @@ export function Bars({
   }));
   return (
     <div className={s.bars}>
-      <BarList rows={list} label={label} max={max} mean={mean} meanLabel={meanLabel} axis={axis} track />
+      <BarList rows={list} label={label} max={max} mean={mean} meanLabel={meanLabel} />
     </div>
   );
 }
 
 /** A nought, a dash or "none" reads quieter than a figure. */
 export function Z({ v }: { v: ReactNode }) {
-  // Table polish (Nov 2026): an empty cell's word ("None", "Too few") reads in quiet body type, not mono figures.
-  if (v === "None" || v === "Too few") return <span className={`${s.zero} ${s.zeroWord}`}>{v}</span>;
-  return v === 0 || v === "0" || v === "none" || v === "–" || v === "—" ? (
-    <span className={s.zero}>{v}</span>
-  ) : (
-    <>{v}</>
-  );
+  if (typeof v === "string" && /\d (?:d|h|min)\b/u.test(v)) return <Units>{v}</Units>;
+  return <Quiet>{v}</Quiet>;
 }
 
-export function Name({ name, sub }: { name: string; sub?: string }) {
+export function Name({ name, sub }: { name: ReactNode; sub?: string }) {
   return (
     <span className={s.name}>
       {name}

@@ -240,7 +240,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--wf-s-3);
-  align-items: start;
 }
 
 /* Demo tools (ST1, 3 Nov 2026): its cards and the feature switches, one column of blocks. */
@@ -874,8 +873,6 @@
   padding: var(--wf-s-3) var(--wf-s-4) 6px;
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--wf-ink-2);
 }
 

@@ -285,6 +285,9 @@ export function PullBedChoiceSheet({
           </fieldset>
         ) : null}
         <div className={styles.foot}>
+          <Button variant="ghost" size="md" type="button" onClick={onCancel}>
+            Cancel
+          </Button>
           <span className={ready ? undefined : styles.notYet}>
             <Button
               variant="pri"
@@ -308,9 +311,6 @@ export function PullBedChoiceSheet({
               </span>
             )}
           </span>
-          <Button variant="ghost" size="md" type="button" onClick={onCancel}>
-            Cancel
-          </Button>
         </div>
       </form>
     </Sheet>

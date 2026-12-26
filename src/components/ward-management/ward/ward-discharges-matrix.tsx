@@ -17,6 +17,7 @@ import { useOptionalToast } from "@/components/wf";
 import { undoneToastTitle } from "@/components/ward-management/use-undoable-step";
 import { UNDO_WINDOW_TOAST_MS } from "@/components/ward-management/ward-operational-defaults";
 import { undoWindowUntil } from "@/components/ward-management/ward-undo-until";
+import { NOT_BACK_FROM_LEAVE, type BedItem } from "./ward-bed-tone";
 import type { DecisionReport } from "./ward-decisions-cockpit";
 import { undoableToast } from "./ward-undo-toast";
 import { SuburbTeamPanel } from "./suburb-team-panel";
@@ -27,6 +28,8 @@ interface WardDischargesMatrixProps {
   unit: Unit;
   releasesCountedToday: BedRelease[];
   unitLeaveBeds: LeaveBed[];
+  /** The ward's beds, for the one word a voluntary patient's absence reads (D-493). */
+  bedsList?: readonly BedItem[];
   blockedReleases: BedRelease[];
   now: Instant;
   confirmBedRelease: (id: string, report?: DecisionReport) => void;
@@ -38,6 +41,7 @@ export function WardDischargesMatrix({
   unit,
   releasesCountedToday,
   unitLeaveBeds,
+  bedsList,
   blockedReleases,
   now,
   confirmBedRelease,
@@ -148,10 +152,14 @@ export function WardDischargesMatrix({
                     <span className={styles.metaMuted}>Expected {formatInstant(release.expectedAt)}</span>
                   </div>
                   <div className={styles.dischargeMetaRow}>
-                    <span>
-                      Waiting on: <strong>{release.waitingOn ?? "Not recorded"}</strong>
-                    </span>
-                    <span>&middot;</span>
+                    {release.waitingOn ? (
+                      <>
+                        <span>
+                          Waiting on: <strong>{release.waitingOn}</strong>
+                        </span>
+                        <span>&middot;</span>
+                      </>
+                    ) : null}
                     <span>
                       Held up by: <strong>{release.blocker ?? "None recorded"}</strong>
                     </span>
@@ -194,7 +202,13 @@ export function WardDischargesMatrix({
               >
                 <div className={styles.dischargeLeft}>
                   <div className={styles.dischargePatientTitle}>
-                    <span>{leaveBed.absentWithoutLeave ? "Absent without leave" : "Bed on leave"}</span>
+                    <span>
+                      {leaveBed.absentWithoutLeave
+                        ? bedsList?.find((bed) => bed.admissionId === leaveBed.admissionId)?.leaveBack?.voluntary
+                          ? NOT_BACK_FROM_LEAVE
+                          : "Absent without leave"
+                        : "Bed on leave"}
+                    </span>
                     <span className={styles.metaMuted}>
                       {leaveBed.absentWithoutLeave
                         ? `Absent since ${formatInstantWithDay(leaveBed.absentWithoutLeave.since, now)}`

@@ -65,8 +65,6 @@
   [data-wf-print-doc="triage"] > div:first-child > div > div:first-child {
     font-size: 7.5pt;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--wf-print-muted);
   }
 
@@ -119,8 +117,6 @@
     margin: 0;
     font-size: 8pt;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--wf-print-ink);
   }
 
@@ -768,8 +764,6 @@
     display: block;
     margin-block-end: 4pt;
     font: 600 9pt / 1.2 var(--wf-font-mono, ui-monospace, monospace);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--wf-print-ink);
   }
 }
@@ -1125,6 +1119,12 @@
     border-bottom: 0.5pt solid var(--wf-print-line) !important;
   }
 
+  /* A row's own heading is the person's name: the size and rule of the rest of its row. */
+  [data-testid="ward-referral-board-screen"] table tbody th[scope="row"] {
+    font-size: 13px !important;
+    border-bottom: 0.5pt solid var(--wf-print-line) !important;
+  }
+
   [data-testid="ward-referral-board-screen"] table tr,
   [data-testid="ward-delays-page"] table tr,
   [data-testid="ward-delays-page"] table .r {
@@ -1178,5 +1178,33 @@
 
   button[data-testid^="ward-officer-select-"]::after {
     content: none !important;
+  }
+}
+
+/* ----- Every page (print-1, print-2, 26 Dec 2026) -----
+   A person or row is never split over two pages. Bars and bed squares are empty boxes whose colour is
+   the figure, so they keep it on paper. */
+@media print {
+  main :is(tr, li, article) {
+    break-inside: avoid;
+  }
+
+  main :empty {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* A sortable column's heading is a button. */
+  th button {
+    display: inline !important;
+    padding: 0;
+    border: 0;
+  }
+
+  /* A ward page prints its bed list alone, unless an open sheet is being printed. */
+  body:not(:has([data-wf-print-doc], [data-print-output]))
+    main:has(> [data-testid="ward-bed-list-print"])
+    > :not([data-testid="ward-bed-list-print"]) {
+    display: none !important;
   }
 }

@@ -129,8 +129,6 @@
   background: var(--wf-surface-2);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 .afterShift + .twoLine {
@@ -147,12 +145,11 @@
  * tabs: underline tabs on the light body under the slate's curved lip on a computer, curved folder
  * tabs rising into the body on a phone. Hero tokens, so both themes match the pages' own tops.
  */
+.panelHeader {
+  composes: slateHead from "../../wf/sheet.module.css";
+}
 .panelHeader.panelHeader {
   padding: 16px 16px 0;
-  border-bottom: 0;
-  background:
-    radial-gradient(520px 200px at 88% -30%, var(--wf-hero-glow), transparent 70%),
-    linear-gradient(180deg, var(--wf-hero-1), var(--wf-hero-2));
 }
 /* The kit's bottom row reaches past the header's padding; this header's padding is 16px on every size. */
 .panelHeader.panelHeader > :last-child {
@@ -210,30 +207,7 @@
   border-bottom-color: var(--wf-accent);
 }
 .panelClose {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--wf-on-hero-line);
-  border-radius: 50%;
-  background: var(--wf-on-hero-fill);
-  color: var(--wf-hero-ink);
-  cursor: pointer;
-}
-/* A 48px tap area round the 36px face. */
-.panelClose::after {
-  content: "";
-  position: absolute;
-  inset: -6px;
-}
-.panelClose:hover {
-  background: var(--wf-on-hero-hl);
-}
-.panelClose:focus-visible {
-  outline: 2px solid var(--wf-hero-ink-2);
-  outline-offset: 1px;
+  composes: slateClose from "../../wf/sheet.module.css";
 }
 /* Phone (the kit Sheet's bottom-sheet size, below 40rem): folder tabs on the slate. */
 @media (max-width: 39.9375rem) {
@@ -355,8 +329,6 @@
   border-top: 1px solid var(--wf-line);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
 }
 .groupCount {
@@ -403,77 +375,6 @@
   font-weight: 600;
   color: var(--wf-ink-2);
   cursor: pointer;
-}
-.tallyGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-  gap: var(--wf-s-2);
-  padding: 0 var(--wf-s-4) var(--wf-s-3);
-}
-.tallyTile {
-  display: flex;
-  flex-direction: column;
-  padding: var(--wf-s-2) var(--wf-s-3);
-  border: 1px solid var(--wf-line);
-  border-radius: var(--wf-r-md);
-  font-size: var(--wf-fs-12);
-  color: var(--wf-ink-2);
-}
-.tallyTile b {
-  font: 600 var(--wf-fs-16) / var(--wf-lh-16) var(--wf-mono);
-  color: var(--wf-ink-1);
-}
-/* The live tally's emergency departments (moved from the bar's old Activity drawer, Q99). */
-.tallyDepartments {
-  width: calc(100% - 2 * var(--wf-s-4));
-  margin: 0 var(--wf-s-4) var(--wf-s-3);
-  border-collapse: collapse;
-  font-size: var(--wf-fs-12);
-  font-variant-numeric: tabular-nums;
-}
-.tallyDepartments caption {
-  padding-bottom: var(--wf-s-2);
-  font-size: var(--wf-fs-13);
-  font-weight: 600;
-  text-align: left;
-  color: var(--wf-ink-2);
-}
-.tallyDepartments th,
-.tallyDepartments td {
-  height: 40px;
-  padding: 0 var(--wf-s-2);
-  border-top: 1px solid var(--wf-line);
-  text-align: right;
-  color: var(--wf-ink-1);
-}
-.tallyDepartments thead th {
-  font-weight: 600;
-  color: var(--wf-ink-3);
-}
-.tallyDepartments th:first-child {
-  padding-left: 0;
-  text-align: left;
-}
-.tallyDepartments tbody th {
-  font-family: var(--wf-mono);
-  font-weight: 600;
-}
-.tallyDepartments td > svg {
-  margin-right: 6px;
-  vertical-align: 1px;
-}
-.tallyDepartments a {
-  color: var(--wf-accent-ink);
-  text-decoration: none;
-}
-.tallyDepartments a:hover {
-  text-decoration: underline;
-}
-@media (max-width: 46.4375rem) {
-  .tallyDepartments tbody th,
-  .tallyDepartments tbody td {
-    height: 48px;
-  }
 }
 /* Figure checks (O-9): one line per published check. */
 .checkList {
@@ -615,8 +516,6 @@ a.eventText:hover {
   padding: 0 var(--wf-s-4);
   font-size: var(--wf-fs-12);
   font-weight: 600;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   color: var(--wf-ink-3);
   cursor: pointer;
 }
@@ -644,10 +543,6 @@ a.eventText:hover {
   .earlier summary,
   .eventRow {
     min-height: 48px;
-  }
-  .panelClose {
-    width: 48px;
-    height: 48px;
   }
   .twoLine {
     min-height: 48px;
@@ -830,14 +725,6 @@ a.eventText:hover {
 @media (max-width: 46.4375rem) {
   .textButton {
     min-height: 0;
-    margin-block: -12px;
-    padding-block: 12px;
-  }
-}
-
-@media (max-width: 46.4375rem) {
-  .tallyDepartments a {
-    display: inline-block;
     margin-block: -12px;
     padding-block: 12px;
   }

@@ -48,7 +48,7 @@ describe("All EDs filters in the address (DA-15)", () => {
     window.history.replaceState(null, "", "/bedchart/ed?status=Smith");
     const { container } = renderIndex();
     await settle();
-    expect(checked(container)).toEqual(expect.arrayContaining(["All EDs"]));
+    expect(checked(container)).toEqual(expect.arrayContaining(["All", "Longest wait", "Cards"]));
     expect(screen.queryByTestId("ed-index-match-count")).toBeNull();
   });
 });

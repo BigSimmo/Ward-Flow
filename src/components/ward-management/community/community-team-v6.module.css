@@ -5,10 +5,9 @@
  */
 
 .standing {
-  /* The hero's curve paints the canvas behind it (locked design, 1 Nov 2026): the shell's ground
-     is white, so without this a white lip showed under the curve on this grey page. `--ground` is
-     what `community.module.css` paints the page with. */
-  --wf-page-canvas: var(--ground, var(--wf-canvas));
+  /* The hero's curve paints the canvas behind it (locked design, 1 Nov 2026), so it takes the page's
+     own grey; `--ground` is white here and left a white lip under the curve. */
+  --wf-page-canvas: var(--wf-canvas);
   display: flex;
   flex-direction: column;
   gap: var(--wf-s-3);
@@ -245,8 +244,6 @@ div.workspace > .side {
   margin: 0;
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .sideMeta {

@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { Network } from "lucide-react";
 
-import { BarList, Donut, Segmented, SrOnly, cx, tableClasses } from "@/components/wf";
+import { BarList, Donut, Quiet, Segmented, SrOnly, cx, tableClasses } from "@/components/wf";
+import { HeldBackLine } from "./statistics-count-list";
 import { useStatisticsCounts } from "@/components/ward-management/shell/ward-access";
 import {
   admissionStagePosition,
@@ -222,15 +222,21 @@ export function ServiceOccupancyCard({
       </span>
       <span className={styles.serviceFigures}>
         <span>
-          <b>{entry.ready}</b>
+          <b>
+            <Quiet>{entry.ready}</Quiet>
+          </b>
           {BED_STATE_LABELS.ready}
         </span>
         <span>
-          <b>{entry.pulled}</b>
+          <b>
+            <Quiet>{entry.pulled}</Quiet>
+          </b>
           {BED_STATE_LABELS.pulled}
         </span>
         <span>
-          <b>{entry.closed}</b>
+          <b>
+            <Quiet>{entry.closed}</Quiet>
+          </b>
           {BED_STATE_LABELS.closed}
         </span>
       </span>
@@ -318,7 +324,6 @@ export function ServiceOccupancyCard({
     <StatCard
       id="services"
       className={className}
-      icon={Network}
       title="Occupancy by health service"
       // "85% line" named nothing; each tile already says how many wards are at or over it.
       aside={<span className={styles.muted}>Select one to highlight its wards</span>}
@@ -372,7 +377,6 @@ export function EmptyToReadyCard({
       <div className={redesign.bars} data-testid="ward-statistics-overview-capacity">
         <BarList
           label="Empty to ready, across the network"
-          track
           max={Math.max(1, capacity.empty, capacity.allocatable)}
           rows={[
             {
@@ -415,8 +419,8 @@ function AdmissionStagesCardView({
     ? parts(stageTallies.map((stage) => stage.count as number))
     : stageTallies.map((stage) => statisticsCountText(stage.count, small));
   // Role view (executive): when the small number rule holds back every stage, a chart is four empty
-  // bars on a 0 to 1 axis and a table four "not shown" rows. The card is one line, and the Chart and
-  // Data switch goes; the stages stay in the spoken label.
+  // bars and a table four "not shown" rows. The card is one sentence, and the switch and total go;
+  // the stages stay in the spoken label.
   const allHeld = stageTallies.every((stage) => exactStatisticsCount(stage.count) === null);
   return (
     <StatCardR
@@ -436,19 +440,18 @@ function AdmissionStagesCardView({
           />
         )
       }
-      foot={<Foot>{`${statisticsCountText(total, small)} admissions on record`}</Foot>}
+      foot={allHeld ? undefined : <Foot>{`${statisticsCountText(total, small)} admissions on record`}</Foot>}
       data-testid="statistics-overview-stages-chart"
     >
       {allHeld ? (
-        <p className={styles.muted} data-testid="ward-statistics-overview-stages-held">
-          {`${stageTallies.length} ${stageTallies.length === 1 ? "stage" : "stages"} not shown under the small number rule`}
+        <HeldBackLine testId="ward-statistics-overview-stages-held">
+          {`All ${stageTallies.length} stage counts are held back to protect small numbers.`}
           <SrOnly>{`: ${stageTallies.map((stage) => stage.label).join(", ")}`}</SrOnly>
-        </p>
+        </HeldBackLine>
       ) : stagesView === "chart" ? (
         <div className={redesign.bars}>
           <BarList
             label="Admissions by stage"
-            track
             max={axisMax(
               stageTallies.map(
                 (stage, index) => withheldBar(exactStatisticsCount(stage.count) ?? 0, stagesShown[index]!).value,
@@ -510,6 +513,8 @@ function AdmissionStagesCardView({
  * approved 1 Nov 2026, Q135).
  */
 export type NetworkOverviewPart = "occupancy" | "flow";
+/** The executive board can place the two flow cards apart. */
+type ExecutiveOverviewPart = NetworkOverviewPart | "ready" | "stages";
 
 /**
  * The Network page's share of the old Overview, each figure computed from the same live state the
@@ -599,7 +604,7 @@ export function ExecutiveNetworkOverviewCards({
   part,
   data,
 }: {
-  part: NetworkOverviewPart;
+  part: ExecutiveOverviewPart;
   data: ExecutiveReportingFoundation;
 }) {
   const services: NetworkServiceRow[] = NETWORK_SERVICES.flatMap((entry) => {
@@ -638,16 +643,20 @@ export function ExecutiveNetworkOverviewCards({
   }
   return (
     <>
-      <EmptyToReadyCard
-        capacity={{
-          ready: data.capacity.ready,
-          empty: data.capacity.empty,
-          allocatable: data.capacity.allocatable,
-        }}
-        closedTotal={data.network.beds.closed}
-        preparingCount={data.capacity.pendingPreparation}
-      />
-      <AdmissionStagesCardView stageTallies={stageTallies} total={data.network.people.admissionsRecorded} />
+      {part === "stages" ? null : (
+        <EmptyToReadyCard
+          capacity={{
+            ready: data.capacity.ready,
+            empty: data.capacity.empty,
+            allocatable: data.capacity.allocatable,
+          }}
+          closedTotal={data.network.beds.closed}
+          preparingCount={data.capacity.pendingPreparation}
+        />
+      )}
+      {part === "ready" ? null : (
+        <AdmissionStagesCardView stageTallies={stageTallies} total={data.network.people.admissionsRecorded} />
+      )}
     </>
   );
 }
@@ -746,6 +755,8 @@ export type SummarySlots = {
   occupancy: ReactNode;
   /** Empty to ready and Admission stages, beside Referrals today. */
   flow: ReactNode;
+  /** The same two cards apart, given only when the small number rule leaves the board short cards to stack. */
+  held?: { ready: ReactNode; stages: ReactNode };
   journey: (onShowBoard: () => void) => ReactNode;
   map: ReactNode;
   /** Cards a counts-only desk leaves out: null there. */

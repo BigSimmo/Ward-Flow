@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState, useSyncExternalStore } from "react";
+import { Fragment, useId, useState, useSyncExternalStore } from "react";
 import { ChartColumn, ChevronDown, ChevronUp } from "lucide-react";
 import { Button, Card } from "@/components/wf";
 import styles from "./discharge-flow-charts.module.css";
@@ -23,9 +23,9 @@ export type DischargeDay = {
   expected: number;
   blocked: number;
   weekend: boolean;
+  /** The heading drawn above this day where a new week starts (rows only): "Week of 28 December". */
+  week?: string;
 };
-
-const GRID_LINES = 4;
 
 /** From 80rem (1280px) the side column has room, so the folded chart opens by default there. */
 const WIDE_QUERY = "(min-width: 80rem)";
@@ -74,8 +74,7 @@ export function DischargeDayChart({
   const ahead = days.filter((day) => day.key !== "past");
   const mean = ahead.length ? ahead.reduce((sum, day) => sum + day.expected + day.blocked, 0) / ahead.length : 0;
   // Headroom above the tallest column leaves space for its value label.
-  const step = Math.max(1, Math.ceil((Math.max(4, ...totals) * 1.15) / GRID_LINES));
-  const top = step * GRID_LINES;
+  const top = Math.max(4, ...totals) * 1.15;
   const pct = (value: number) => `${(value / top) * 100}%`;
   const rowMax = Math.max(1, ...totals);
   const overdueTotal = totals[days.findIndex((day) => day.key === "past")] ?? 0;
@@ -113,15 +112,17 @@ export function DischargeDayChart({
               <i className={`${styles.swatch} ${styles.swatchBlocked}`} aria-hidden="true" />
               Held up
             </li>
-            <li>
-              <i className={`${styles.swatch} ${styles.swatchWeekend}`} aria-hidden="true" />
-              Weekend
-            </li>
             {layout === "columns" ? (
-              <li>
-                <i className={styles.meanKey} aria-hidden="true" />
-                Mean <b>{mean.toFixed(1)}</b> a day
-              </li>
+              <>
+                <li>
+                  <i className={`${styles.swatch} ${styles.swatchWeekend}`} aria-hidden="true" />
+                  Weekend
+                </li>
+                <li>
+                  <i className={styles.meanKey} aria-hidden="true" />
+                  Mean <b>{mean.toFixed(1)}</b> a day
+                </li>
+              </>
             ) : null}
           </ul>
         ) : null}
@@ -156,35 +157,38 @@ export function DischargeDayChart({
               const total = totals[index] ?? 0;
               const pressed = selected === day.key;
               return (
-                <li key={String(day.key)}>
-                  <button
-                    type="button"
-                    className={`${styles.barRow} ${styles.dayRow}`}
-                    data-weekend={day.weekend || undefined}
-                    aria-pressed={pressed}
-                    aria-label={dayLabel(day, total)}
-                    onClick={() => (pressed ? onClear() : onSelect(day.key))}
-                  >
-                    <span className={styles.barLabel}>{day.label}</span>{" "}
-                    <span className={`${styles.track} ${styles.dayTrack}`} aria-hidden="true">
-                      {day.expected > 0 ? (
-                        <span
-                          className={styles.dayFillDue}
-                          style={{ width: `${Math.max(2, (day.expected / rowMax) * 100)}%` }}
-                        />
-                      ) : null}
-                      {day.blocked > 0 ? (
-                        <span
-                          className={styles.dayFillHeld}
-                          style={{ width: `${Math.max(2, (day.blocked / rowMax) * 100)}%` }}
-                        />
-                      ) : null}
-                    </span>{" "}
-                    <b className={styles.barValue} aria-hidden="true">
-                      {total}
-                    </b>
-                  </button>
-                </li>
+                <Fragment key={String(day.key)}>
+                  {day.week ? <li className={styles.week}>{day.week}</li> : null}
+                  <li>
+                    <button
+                      type="button"
+                      className={`${styles.barRow} ${styles.dayRow}`}
+                      data-empty={total === 0 || undefined}
+                      aria-pressed={pressed}
+                      aria-label={dayLabel(day, total)}
+                      onClick={() => (pressed ? onClear() : onSelect(day.key))}
+                    >
+                      <span className={styles.barLabel}>{day.label}</span>{" "}
+                      <span className={`${styles.track} ${styles.dayTrack}`} aria-hidden="true">
+                        {day.expected > 0 ? (
+                          <span
+                            className={styles.dayFillDue}
+                            style={{ width: `${Math.max(2, (day.expected / rowMax) * 100)}%` }}
+                          />
+                        ) : null}
+                        {day.blocked > 0 ? (
+                          <span
+                            className={styles.dayFillHeld}
+                            style={{ width: `${Math.max(2, (day.blocked / rowMax) * 100)}%` }}
+                          />
+                        ) : null}
+                      </span>{" "}
+                      <b className={styles.barValue} aria-hidden="true">
+                        {total}
+                      </b>
+                    </button>
+                  </li>
+                </Fragment>
               );
             })}
           </ul>
@@ -196,14 +200,6 @@ export function DischargeDayChart({
               aria-label={`Discharges, past dates and next ${ahead.length} days`}
             >
               <div className={styles.grid} aria-hidden="true">
-                {Array.from({ length: GRID_LINES }, (_, index) => {
-                  const value = step * (index + 1);
-                  return (
-                    <span key={value} className={styles.gridLine} style={{ bottom: pct(value) }}>
-                      <span className={styles.gridValue}>{value}</span>
-                    </span>
-                  );
-                })}
                 <span className={styles.meanLine} style={{ bottom: pct(mean) }} />
               </div>
               {days.map((day, index) => {

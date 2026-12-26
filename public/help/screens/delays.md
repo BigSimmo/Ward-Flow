@@ -10,9 +10,9 @@ Why each waiting patient is still waiting, grouped by cause.
 2. Your move. How many are waiting on your move. Open next opens the person who has waited longest.
 3. Waiting tools. Find a bed opens the bed finder. The daily check and the next wait to cross its line show here when there are any.
 4. Who the wait is on. Split by who can move it on next: you, the ED, the wards, transport or someone else, each with its longest wait. Press one to show only theirs.
-5. Filters. Due soon or on you, Form due, For handover, Locked bed and No update 2h+ each narrow the list. Show everyone clears them.
+5. Filters. Due soon or on you, Form due, For handover, Locked bed and No update 2 h+ each narrow the list. Show everyone clears them.
 6. The waiting list. Longest wait first. Open a row to deal with what is holding it up.
-7. Export. Saves the list as a spreadsheet.
+7. Share. Export list saves the list as a spreadsheet. Print list makes a paper copy.
 8. Today's follow-up. Follow-up, first in Filters, opens Attention, Escalated and Done today. Open a person to act or to read the reply.
 9. Delay graphs. The waits as graphs: the next hours, where and whose move, and the spread of waits.
 

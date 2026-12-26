@@ -38,7 +38,6 @@ import {
   ShowMoreRow,
   SrOnly,
   StatusGlyph,
-  StatusLine,
   TabPanel,
   Tabs,
   TextInput,
@@ -384,10 +383,12 @@ export function OfficerScreen() {
       : tableJobs.slice(0, OFFICER_JOB_ROWS);
 
   const [formModalJob, setFormModalJob] = useState<Movement | null>(null);
-  const { toastMessage, setToastMessage, reportOutcome } = useTransportCommandFeedback();
+  const { showToast, reportOutcome } = useTransportCommandFeedback((movementId) =>
+    raise("UNDO_TRANSPORT_STEP", { movementId }),
+  );
   const [verifiedChecks, setVerifiedChecks] = useState<Record<string, boolean[]>>({});
   const diversion = useOfficerDiversionSave(selectedJob, raise, (movement) =>
-    setToastMessage({ message: `Diversion recorded for ${officerPatientName(movement)}.` }),
+    showToast(`Diversion recorded for ${officerPatientName(movement)}.`),
   );
   const toggleCheck = (movementId: string, index: number) => {
     setVerifiedChecks((prev) => {
@@ -518,21 +519,6 @@ export function OfficerScreen() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [formModalJob, selectedId]);
-
-  const showToast = (msg: string, warning = false) => {
-    setToastMessage({ message: msg, warning });
-  };
-
-  const undoTransportStep = (movementId: string) =>
-    reportOutcome(
-      movementId,
-      () => raise("UNDO_TRANSPORT_STEP", { movementId }),
-      "Undone: Back as it was",
-      "Undo",
-      false,
-    );
-  const toastText = toastMessage?.isCurrent?.() === false ? undefined : toastMessage?.message;
-  const toastUndoFor = toastText && toastMessage?.canUndo?.() !== false ? toastMessage?.undoMovementId : undefined;
 
   const runAccepted = (movement: Movement) =>
     reportOutcome(
@@ -930,27 +916,29 @@ export function OfficerScreen() {
       }
       band={
         isPhone ? undefined : (
-          <HeroBand
-            title="Job stages"
-            variant="inline"
-            testId="ward-officer-stages"
-            cells={(
-              [
-                ["requested", "To accept", awaitingDeparture],
-                ...(waitingOnSender > 0 ? ([["waiting", "Waiting on sender", waitingOnSender]] as const) : []),
-                ["accepted", "Crew to send", crewToSend],
-                ["en_route", "En route", crewEnRoute],
-                ["collected", "Collected", inCustody],
-              ] as const
-            ).map(([which, label, value]) => ({
-              id: which,
-              label,
-              value,
-              pressed: pill === which,
-              onClick: () => togglePill(which),
-              ariaLabel: `${label} ${value}, highlight these jobs`,
-            }))}
-          />
+          <div className={styles.stageStrip}>
+            <HeroBand
+              title="Job stages"
+              variant="inline"
+              testId="ward-officer-stages"
+              cells={(
+                [
+                  ...(waitingOnSender > 0 ? ([["waiting", "Waiting on sender", waitingOnSender]] as const) : []),
+                  ["requested", "To accept", awaitingDeparture],
+                  ["accepted", "Crew to send", crewToSend],
+                  ["en_route", "En route", crewEnRoute],
+                  ["collected", "Collected", inCustody],
+                ] as const
+              ).map(([which, label, value]) => ({
+                id: which,
+                label,
+                value,
+                pressed: pill === which,
+                onClick: () => togglePill(which),
+                ariaLabel: `${label} ${value}, highlight these jobs`,
+              }))}
+            />
+          </div>
         )
       }
     />
@@ -1308,6 +1296,9 @@ export function OfficerScreen() {
                                     bookedAt={transport.bookedAt}
                                     now={now}
                                     delay={transportDelay(movement, now)}
+                                    isPhone={isPhone}
+                                    blocked={step?.blocked !== undefined}
+                                    formsToUpload={packOutstanding(movement) ? PACK_SLOTS.length - forms : 0}
                                   >
                                     {/* With the job panel open, the Forms column folds in here. */}
                                     {panelOpen && !isPhone && packRequired(movement) ? formsMissingNote(forms) : null}
@@ -1466,8 +1457,10 @@ export function OfficerScreen() {
               destinationLabelFor,
               firstUpcoming,
               hourTicks,
+              isPhone,
               now,
               officerPatientName,
+              originShortFor,
               openJob,
               umrnFor,
               upcoming,
@@ -1546,31 +1539,6 @@ export function OfficerScreen() {
           }}
           testId="ward-officer-collect-check"
         />
-      ) : null}
-      {toastText ? (
-        <div className={styles.toast}>
-          <StatusLine tone={toastMessage?.warning ? "warning" : "success"} title={toastText} />
-          {toastUndoFor ? (
-            <button
-              type="button"
-              className={styles.toastUndo}
-              data-testid="ward-officer-toast-undo"
-              onClick={() => undoTransportStep(toastUndoFor)}
-            >
-              Undo
-            </button>
-          ) : null}
-          {toastMessage?.warning ? (
-            <button
-              type="button"
-              className={styles.toastUndo}
-              data-testid="ward-officer-toast-close"
-              onClick={() => setToastMessage(null)}
-            >
-              Close
-            </button>
-          ) : null}
-        </div>
       ) : null}
     </div>
   );

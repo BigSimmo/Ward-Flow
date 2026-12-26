@@ -19,7 +19,7 @@
     "capacity-ward-closures",
     "confirm",
     "drawer-leaving-dest",
-    "ed-handover-export",
+    "ed-handover-share",
     "find-a-ward",
     "panel",
     "reason",
@@ -137,17 +137,14 @@
     "ward-help-practice-confirm-reset",
     "ward-hero-pack-printed",
     "ward-leave-print",
-    "ward-legal-export",
-    "ward-legal-print",
+    "ward-legal-share",
     "ward-loading-note",
     "ward-loading-slow",
     "ward-missed-check",
-    "ward-movements-list-menu",
     "ward-movements-share",
     "ward-observation-change",
     "ward-observation-level",
     "ward-observation-save",
-    "ward-officer-toast-undo",
     "ward-on-call-mark-checked",
     "ward-out-of-area-export",
     "ward-patient-add-care-plan",
@@ -192,7 +189,7 @@
     "ward-ready-for-next-mark",
     "ward-recovery-account",
     "ward-referral-ask-list",
-    "ward-referral-export",
+    "ward-referral-share",
     "ward-referral-match-decline",
     "ward-referral-match-decline-open",
     "ward-referral-match-phone-accept",
@@ -266,8 +263,8 @@
       "file": "src/components/ward-management/ward-list-print-button.tsx"
     },
     {
-      "text": "Export this list as a spreadsheet",
-      "file": "src/components/ward-management/ward-list-export-button.tsx"
+      "text": "Export list",
+      "file": "src/components/ward-management/ward-list-share-menu.tsx"
     }
   ],
   "knownMoved": []

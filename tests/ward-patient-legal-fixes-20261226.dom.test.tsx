@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
 import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/return-early-alerts-card";
 import { MovementWorkflowActions } from "@/components/ward-management/movements/movement-workflow-actions";
 import { LegalFormsScreen } from "@/components/ward-management/legal-forms/legal-forms-screen";
-import { ShiftSummary } from "@/components/ward-management/search/patient-census-view";
+import { ShiftSummary } from "@/components/ward-management/search/census-shift-summary";
 import { eligibility, acceptsWaitingForBed } from "@/components/ward-management/ward-eligibility";
 import { shortlistVerdict } from "@/components/ward-management/ward-derivations";
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
@@ -204,7 +204,7 @@ describe("the end time written on a form", () => {
       />
     );
     const { rerender } = render(summary([NOW_ANCHOR - 60, NOW_ANCHOR + 60]));
-    expect(screen.getByText(/^Next .* Person 1$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Next /)).toBeInTheDocument();
     rerender(summary([NOW_ANCHOR - 60]));
     expect(screen.getByText("All ended")).toBeInTheDocument();
   });

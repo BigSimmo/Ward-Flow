@@ -85,9 +85,7 @@ describe("Alerts redesign: the coordinator's page", () => {
   it("folds the Checking strip into one band cell that opens the full list", () => {
     renderAs({ role: "coordinator", scope: { kind: "statewide" } });
     expect(screen.queryByRole("list", { name: "Conditions checked" })).not.toBeInTheDocument();
-    const chip = screen.getByRole("button", {
-      name: /^Checking \d+ of \d+ kinds flagged \(kinds of check, not alerts\)$/u,
-    });
+    const chip = screen.getByRole("button", { name: /^\d+ flagged of \d+ checks, open Checking$/u });
     fireEvent.click(chip);
     const list = screen.getByRole("list", { name: "Conditions checked" });
     expect(within(list).getByRole("listitem", { name: "Not checked: handover sheets" })).toBeInTheDocument();
@@ -167,16 +165,14 @@ describe("Alerts redesign: nurse in charge (ROLE BRANCH ward)", () => {
     const checked = screen.getByRole("region", { name: `Checked for ${ward.name}` });
     expect(within(checked).getByRole("list", { name: "Conditions checked" })).toBeInTheDocument();
     // The checks show once: not also as the hero's chip.
-    expect(
-      screen.queryByRole("button", { name: /^Checking \d+ of \d+ kinds flagged \(kinds of check, not alerts\)$/u }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^\d+ flagged of \d+ checks/u })).not.toBeInTheDocument();
     expect(screen.queryByText("Pick an alert to see it here")).not.toBeInTheDocument();
     // One ward needs no arrange-by or owner lens, and a quiet ward has no Today to chart.
     openMoreAlertToolsIfOffered();
     expect(screen.queryByRole("menuitemradio", { name: /Owner/u })).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Highlight by owner" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Today" })).not.toBeInTheDocument();
-    expect(screen.queryByTestId("ward-alerts-order-note")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "About this order" })).not.toBeInTheDocument();
   });
 
   it("keeps the queue and Today for a ward with alerts, without the arrange-by lens", () => {
@@ -185,9 +181,7 @@ describe("Alerts redesign: nurse in charge (ROLE BRANCH ward)", () => {
     openMoreAlertToolsIfOffered();
     expect(screen.queryByRole("menuitemradio", { name: /Owner/u })).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Today" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /^Checking \d+ of \d+ kinds flagged \(kinds of check, not alerts\)$/u }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^\d+ flagged of \d+ checks/u })).toBeInTheDocument();
   });
 
   it("leaves the coordinator's quiet page as it was", () => {

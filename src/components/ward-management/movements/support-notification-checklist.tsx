@@ -302,7 +302,7 @@ export function SupportNotificationChecklist({
                         <TextInput
                           value={time}
                           inputMode="text"
-                          placeholder="HH:MM"
+                          placeholder="HH:MM or am/pm"
                           onChange={(event) => {
                             editingRevisionRef.current += 1;
                             setTime(event.target.value);

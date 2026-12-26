@@ -9,8 +9,6 @@
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-11);
   font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .list {

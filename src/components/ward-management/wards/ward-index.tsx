@@ -41,9 +41,10 @@ import {
   folderTabClasses,
   useIsPhone,
   useOptionalToast,
+  Units,
 } from "@/components/wf";
 import { capacityBreakdown } from "@/components/ward-management/ward-bed-availability";
-import { bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
+import { absentBeds, bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
 import {
   designationSummary,
   lockedBedsFree,
@@ -314,6 +315,7 @@ export function WardIndex({
           siteName: site?.name ?? unit.siteCode,
           siteShort: site ? siteShortName(site.name) : unit.siteCode,
           states,
+          absent: absentBeds(unit.id, leaveBeds, states),
           // Occupied or Pulled: the one occupancy count (`ward-occupancy.ts`).
           occupancy: unit.beds > 0 ? wardBedsInUse(unit, admissions, bedReleases) / unit.beds : 0,
           ready: states.ready,
@@ -354,6 +356,10 @@ export function WardIndex({
   // still due later today and not held up (`isFreeingToday`), so the two never disagree.
   const dischargesToday = bedsFreeingTodayTotal(bedReleases, now, new Set(heroUnits.map((unit) => unit.id))) ?? 0;
   const staleCount = heroRows.filter((row) => row.stale).length;
+  const oldestCount = oldestBedCountMarker(
+    heroRows.map((row) => row.confirmedAt),
+    now,
+  );
   // Page tops (Josh, 9 Nov 2026): the counts confirmed this shift, the same pill and words as Capacity.
   const confirmations = shiftConfirmations(heroUnits, now);
   const firstToConfirm = confirmations.waiting[0];
@@ -514,7 +520,11 @@ export function WardIndex({
                   {row.unit.name}
                 </Link>
                 <span className={styles.checkAge}>
-                  Count <b className={styles.num}>{durMinutes(Math.max(0, now - row.confirmedAt))}</b> old
+                  Count{" "}
+                  <b className={styles.num}>
+                    <Units>{durMinutes(Math.max(0, now - row.confirmedAt))}</Units>
+                  </b>{" "}
+                  old
                 </span>
                 {askWard ? (
                   <Button
@@ -593,10 +603,8 @@ export function WardIndex({
                     value: readyNow,
                     unit: `/ ${totalBeds}`,
                     label: "Ready",
-                    sub: oldestBedCountMarker(
-                      heroRows.map((row) => row.confirmedAt),
-                      now,
-                    ),
+                    // On a phone the count's age sits in the pill below, so all three figures fit.
+                    sub: isPhone ? undefined : oldestCount,
                     testId: "ward-index-figure-ready",
                   },
                   {
@@ -663,6 +671,9 @@ export function WardIndex({
                       {confirmations.confirmed} of {confirmations.total}
                     </b>{" "}
                     confirmed
+                    {isPhone && oldestCount ? (
+                      <span className={styles.pillAge}>{oldestCount.replace("confirmed ", "")}</span>
+                    ) : null}
                   </>
                 }
                 // Audit two #55: Ask sits on every Counts to check row; the pill only opens the ward for a desk that cannot ask.
@@ -1220,7 +1231,7 @@ function WardPhoneList({
                             <>
                               <StatusGlyph tone="warning" size={8} />
                               <span>
-                                Count {durMinutes(Math.max(0, now - row.confirmedAt))} old
+                                Count <Units>{durMinutes(Math.max(0, now - row.confirmedAt))}</Units> old
                                 {countsOnly ? "" : ", ask the ward"}
                               </span>
                             </>
@@ -1431,7 +1442,7 @@ function WardTable({
                 </span>
                 <span role="cell" className={styles.num}>
                   {row.stale ? <StatusGlyph tone="warning" size={8} /> : null}{" "}
-                  {durMinutes(Math.max(0, now - row.confirmedAt))}
+                  <Units>{durMinutes(Math.max(0, now - row.confirmedAt))}</Units>
                 </span>
                 <span role="cell" className={styles.end}>
                   {countsOnly(row) ? (

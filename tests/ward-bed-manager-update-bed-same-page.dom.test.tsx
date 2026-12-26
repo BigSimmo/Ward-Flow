@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// 163: the bed manager's big "Update a bed" button on the page it names must visibly do its job.
+// The bed manager's "Go to Wards" button shows only where it has somewhere to go.
 // Synthetic data only.
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: { children: ReactNode; href: string }) => (
@@ -49,13 +49,11 @@ function renderDesk() {
   );
 }
 
-describe("163, REG-78: Update a bed on Capacity", () => {
-  it("says where the person is and moves focus to the page, instead of a push that shows nothing", async () => {
+describe("Go to Wards", () => {
+  it.each(["/bedchart/wards", "/bedchart/capacity"])("is left out on %s, which already shows the wards", (path) => {
+    navigation.path = path;
     renderDesk();
-    await userEvent.setup().click(screen.getByTestId("ward-bar-quick-start"));
-    expect(navigation.push).not.toHaveBeenCalled();
-    expect(document.getElementById("main-content")).toHaveFocus();
-    expect(await screen.findByText(/Choose a ward to open or close a bed\./u)).toBeInTheDocument();
+    expect(screen.queryByTestId("ward-bar-quick-start")).toBeNull();
   });
 
   it("still goes to the page from anywhere else", async () => {

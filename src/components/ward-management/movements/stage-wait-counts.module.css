@@ -1,0 +1,144 @@
+/* SA-02: people at each stage by waiting time. Four plain steps from light to dark, never amber or red. */
+.key,
+.counts {
+  --wait-0: var(--wf-data-3);
+  --wait-1: var(--wf-data-2);
+  --wait-2: var(--wf-neutral);
+  --wait-3: var(--wf-data-1);
+  --wait-ink: var(--wf-ink-1);
+  --wait-ink-quiet: var(--wf-ink-3);
+}
+
+.key[data-hero],
+.counts[data-hero] {
+  --wait-0: color-mix(in srgb, var(--wf-hero-ink) 30%, transparent);
+  --wait-1: color-mix(in srgb, var(--wf-hero-ink) 50%, transparent);
+  --wait-2: color-mix(in srgb, var(--wf-hero-ink) 74%, transparent);
+  --wait-3: var(--wf-hero-ink);
+  --wait-ink: var(--wf-hero-ink);
+  --wait-ink-quiet: var(--wf-hero-ink-3);
+}
+
+.key [data-band="0"],
+.counts i[data-band="0"] {
+  background: var(--wait-0);
+}
+
+.key [data-band="1"],
+.counts i[data-band="1"] {
+  background: var(--wait-1);
+}
+
+.key [data-band="2"],
+.counts i[data-band="2"] {
+  background: var(--wait-2);
+}
+
+.key [data-band="3"],
+.counts i[data-band="3"] {
+  background: var(--wait-3);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--wf-s-3);
+  color: var(--wait-ink-quiet);
+  font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
+}
+
+.key[data-hero] {
+  color: var(--wait-ink);
+}
+
+.keyLabel {
+  color: var(--wf-ink-2);
+  font-weight: 600;
+}
+
+.keyItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.keyItem i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.counts {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-width: 0;
+}
+
+.count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 2px 2px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--wait-ink);
+  font: 600 var(--wf-fs-13) / 18px var(--wf-mono);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.count i {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+}
+
+.count[data-empty] {
+  color: var(--wait-ink-quiet);
+  font-weight: 400;
+  cursor: default;
+}
+
+.count[data-empty] i {
+  opacity: 0.45;
+}
+
+@media (hover: hover) {
+  .count:hover:not([data-empty]) {
+    background: color-mix(in srgb, var(--wait-ink) 10%, transparent);
+  }
+}
+
+.count:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: -1px;
+}
+
+/* A phone's row is one button, at least 40px tall. */
+.counts[data-hero] {
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+div.counts[data-hero] {
+  cursor: default;
+}
+
+.counts[data-hero]:focus-visible {
+  outline: 2px solid var(--wf-hero-ink);
+  outline-offset: 2px;
+}
+
+.counts[data-hero] .count {
+  padding-top: 6px;
+  cursor: inherit;
+}

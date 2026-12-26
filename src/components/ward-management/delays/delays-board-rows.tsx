@@ -8,7 +8,7 @@
 // the timeline show the recorded form time as typed, never a countdown, "left" or "overdue". Its
 // colour compares the typed time with the user's warning settings and always carries its words
 // ("within 1h", "within 3h", "passed").
-import { type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import {
   type DueSoonThresholds,
   formatInstantWithDay,
@@ -40,6 +40,7 @@ import {
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import { classifyLegalStatus } from "@/components/ward-management/ward-legal-status";
 import styles from "./delays-board.module.css";
+import polish from "./waiting-polish.module.css";
 import redesign from "./waiting.module.css";
 
 /** The origin department by name, or a sentence that names the record as the fault (task D1). */
@@ -80,7 +81,9 @@ export function legalCell(
     return (
       <span className={redesign.legalTyped}>
         {legalTip(`${full}, ${NO_END_TIME_RECORDED.toLowerCase()}`, <>{short}</>)}
-        <NoEndTimeRecorded />
+        <span className={polish.noEnd}>
+          <NoEndTimeRecorded />
+        </span>
       </span>
     );
   if (typed === undefined) return legalTip(full, <>{short}</>, plain);
@@ -181,8 +184,10 @@ export function phonePrefix(
       <span className={redesign.phLegalLine}>
         <b
           className={styles.phPre}
-        >{`Form ${form.code}${row.movement.escalation === undefined ? "" : " · Escalated"} ·`}</b>{" "}
-        <NoEndTimeRecorded />
+        >{`Form ${form.code}${row.movement.escalation === undefined ? "" : " · Escalated"}`}</b>{" "}
+        <span className={polish.noEnd}>
+          <NoEndTimeRecorded />
+        </span>
       </span>
     );
   // A person on an order always shows their form, before the UMRN, even with no typed time.
@@ -211,7 +216,7 @@ export function phoneUpdate(row: BoardRow): string {
   return row.activity === undefined ? "no update" : `${splitDuration(row.quiet)} quiet`;
 }
 
-/** Active time solid, quiet time hatched (amber once quiet 2h or more), on a 24 hour scale. */
+/** Active time solid, quiet time striped (grey once quiet 2h or more), on a 24 hour scale. */
 export function WaitBar({ row }: { row: BoardRow }) {
   // N-08: with no arrival time there is no wait to draw, so the bar shows the quiet time alone.
   const total = Math.min(row.arrivalNotRecorded ? row.quiet : row.waited, OVER_24H);
@@ -231,11 +236,6 @@ export function WaitBar({ row }: { row: BoardRow }) {
         />
         <span className={styles.wb8} style={{ left: pct(OVER_8H) }} />
       </span>
-      {row.waited > OVER_24H ? (
-        <span className={styles.wbOver} aria-hidden="true">
-          {"›"}
-        </span>
-      ) : null}
     </span>
   );
 }
@@ -287,8 +287,8 @@ export function RowTimeline({ row, units, now }: { row: BoardRow; units: Unit[];
       tone: "danger",
     });
   labels.sort((a, b) => a.p - b.p);
-  // Keep labels apart: each needs about 18% of the width.
-  const width = 18;
+  // Keep labels apart: each has an equal share of the width, and its words wrap inside that share.
+  const width = Math.min(27, 100 / labels.length);
   const pos = labels.map((label) => label.p);
   for (let i = 0; i < pos.length; i += 1) {
     pos[i] = Math.max(pos[i], width / 2);
@@ -330,7 +330,11 @@ export function RowTimeline({ row, units, now }: { row: BoardRow; units: Unit[];
       </div>
       <ol className={`${styles.sxLabs} ${redesign.sxWrap}`} aria-label="This person's recorded movement">
         {labels.map((label, index) => (
-          <li key={`${label.time}-${label.text}`} className={styles.sxL} style={{ left: `${pos[index]}%` }}>
+          <li
+            key={`${label.time}-${label.text}`}
+            className={styles.sxL}
+            style={{ left: `${pos[index]}%`, "--sx-w": `${width}%` } as CSSProperties}
+          >
             <b className={styles.num}>
               <Glyph tone={label.tone} />
               {label.time}

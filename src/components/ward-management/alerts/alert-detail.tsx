@@ -34,8 +34,7 @@ import {
 } from "@/components/wf";
 
 import {
-  alertActionFor,
-  officerAlertAction,
+  deskActionFor,
   alertDetail,
   alertGroupOf,
   alertKindOf,
@@ -137,10 +136,9 @@ export function AlertDetail({
   // Transport officer: the desk opens only its own jobs, Alerts, On-call and Settings (ROLE_SCREENS).
   // The coordinator's forward link (a movement, a patient, the bed search) is a page this desk cannot
   // open, so every alert's one action opens the officer's job list instead, and Patient is left out.
-  const officerDesk = useEffectiveWardAccess().role === "officer";
-  const action: ReturnType<typeof alertActionFor> = officerDesk
-    ? officerAlertAction(item)
-    : alertActionFor(item, subject);
+  const access = useEffectiveWardAccess();
+  const officerDesk = access.role === "officer";
+  const action = deskActionFor(item, subject, access, movement);
   const canUseAction = useCanUseAlertAction()(action, movement);
   // P085 (27 Oct 2026): when the action already opens the patient, one link to them is enough. A
   // snoozed alert shows no action, so it keeps the Patient link.
@@ -185,7 +183,7 @@ export function AlertDetail({
           ? "Release needs a reason. Pull again keeps the bed for another pull limit."
           : "Release needs a reason."
       : kind === "nobed"
-        ? "Escalate when the bed search is exhausted. It records that the state desk was rung."
+        ? "Escalate when the bed search is exhausted. It records that the State bed desk was rung."
         : kind === "planned"
           ? "Record the arrival, or open the booking to change the time or cancel it."
           : kind === "transport"

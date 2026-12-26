@@ -100,8 +100,8 @@ describe("All EDs — filters hide what they leave out (E1, 3 Nov 2026)", () => 
     renderWithStatus("clear");
     // Each service count applies the other filters, so a service at 0 leaves no ED shown. Page tops
     // (Josh, 9 Nov 2026): on a desktop the services are the quiet filter tabs beside the view tabs.
-    const empty = within(screen.getByRole("tablist", { name: "Health service" }))
-      .getAllByRole("tab")
+    const empty = within(screen.getByRole("radiogroup", { name: "Health service" }))
+      .getAllByRole("radio")
       .find((radio) => /\D0$/u.test(radio.textContent ?? ""));
     expect(empty).toBeDefined();
     fireEvent.click(empty!);
@@ -124,15 +124,12 @@ describe("All EDs — filters hide what they leave out (E1, 3 Nov 2026)", () => 
 });
 
 describe("All EDs — v10 pass 3: RowSpark, preview and service bars", () => {
-  it("draws a 12 hour trend on each card, ending at the card's own waiting count", () => {
+  it("leads each card with its longest wait and says the 12 hour change as a clock time", () => {
     renderIndex();
     const card = screen.getByTestId("ed-index-card-arm-ed");
-    const label = within(card).getByTestId("ed-row-spark").getAttribute("aria-label") ?? "";
-    expect(label).toMatch(/waiting over 12 hours/u);
-    const points = label.split(": ")[1]?.split(", ") ?? [];
-    // Seven points (every 2 hours, the last now) and the change word.
-    expect(points).toHaveLength(8);
-    expect(within(card).getAllByText(/^\d+$/u, { selector: "b" })[0].textContent).toBe(points[6]);
+    // DA-061 and D-87: the change is said against a clock time, under the longest wait at the top right.
+    expect(card).toHaveTextContent(/longest wait/u);
+    expect(within(card).getByText(/^(?:(?:Up|Down) \d+ since|Same as) 10:42 pm yesterday$/u)).toBeInTheDocument();
   });
 
   it("opens a preview of who is waiting, with Enter pinned, and steps to the next ED", async () => {
@@ -158,20 +155,20 @@ describe("All EDs — v10 pass 3: RowSpark, preview and service bars", () => {
     renderIndex();
     const total = cards().length;
     expect(screen.queryByRole("radiogroup", { name: "Waiting by" })).toBeNull();
-    const tabs = within(screen.getByRole("tablist", { name: "Health service" }));
-    fireEvent.click(tabs.getByRole("tab", { name: /^South/u }));
+    const tabs = within(screen.getByRole("radiogroup", { name: "Health service" }));
+    fireEvent.click(tabs.getByRole("radio", { name: /^South/u }));
     expect(cards().length).toBeGreaterThan(0);
     expect(cards().length).toBeLessThan(total);
     for (const card of screen.getAllByTestId(/^ed-index-card-/u))
       expect(card).toHaveAttribute("data-service", "South Metro");
-    fireEvent.click(tabs.getByRole("tab", { name: /^All/u }));
+    fireEvent.click(tabs.getByRole("radio", { name: /^All/u }));
     expect(cards()).toHaveLength(total);
   });
 
   it("steps the preview only through the EDs the filters show", async () => {
     renderIndex();
     fireEvent.click(
-      within(screen.getByRole("tablist", { name: "Health service" })).getByRole("tab", { name: /^South/u }),
+      within(screen.getByRole("radiogroup", { name: "Health service" })).getByRole("radio", { name: /^South/u }),
     );
     const shownIds = cards().map((card) => card.getAttribute("data-testid")?.replace(/^ed-index-(card|clear)-/u, ""));
     expect(shownIds.length).toBeGreaterThan(1);

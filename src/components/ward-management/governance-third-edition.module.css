@@ -228,8 +228,6 @@ html .govTable tbody tr:hover > td {
   margin: 0;
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -370,8 +368,6 @@ html .viewTable td:last-child {
   margin: 0;
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .snapshotStack {
@@ -505,8 +501,6 @@ html .viewTable td:last-child {
   color: var(--wf-ink-3);
   /* WF-46: column heads at 13px and rows at 14px, readable at desk distance. */
   font: 600 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* One scroll for the page (D-95, 3 Nov 2026): the list grows with the page; the detail beside it is
@@ -846,6 +840,11 @@ html .gapTable td:not(:first-child) {
     max-height: none;
     overflow: visible;
   }
+
+  /* A site's name is a button on screen. */
+  .gapTable .rowButton {
+    display: block !important;
+  }
 }
 
 @media (forced-colors: active) {
@@ -899,7 +898,7 @@ html .gapTable td:not(:first-child) {
 
 /* The record's UMRN under the person (v10: patients by UMRN). */
 .umrn {
-  font-family: var(--wf-mono);
+  font-family: var(--wf-mono-code);
   font-variant-numeric: tabular-nums;
 }
 
@@ -939,6 +938,4 @@ html .gapTable td:not(:first-child) {
   margin: 0;
   color: var(--wf-ink-2);
   font: 600 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
 }

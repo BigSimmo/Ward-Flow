@@ -86,7 +86,7 @@ describe("Figures in the Tools sheet", () => {
   it("opens Key figures in place within the same Tools dialog", async () => {
     const tools = await openTools(70);
     openToolRow(tools, "figures");
-    expect(within(tools).getByTestId("ward-tools-page")).toHaveAttribute("aria-label", "Key figures");
+    expect(within(tools).getByTestId("ward-tools-page")).toHaveAttribute("aria-label", "Statistics");
     // Tools overhaul Q321: four headline figures; the clusters live on Statistics, one link away.
     const figures = within(tools).getByTestId("ward-stats-drawer-content");
     for (const label of ["Beds ready", "Occupancy", "Open ED movements", "Waiting in ED"]) {

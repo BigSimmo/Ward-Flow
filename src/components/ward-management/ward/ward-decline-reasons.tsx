@@ -63,7 +63,7 @@ export function WardDeclineReasons({
       <div className={styles.foot}>
         <span className={ready ? undefined : styles.notYet}>
           <Button
-            variant="sec"
+            variant="pri"
             size="md"
             data-placement-action
             disabledReason={ready ? undefined : DECLINE_SUBMIT_UNAVAILABLE_REASON}

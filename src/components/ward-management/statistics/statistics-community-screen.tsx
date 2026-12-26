@@ -4,7 +4,7 @@ import { useShareOutput } from "./statistics-share";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { CalendarClock, FileText, LayoutList, PhoneCall, Search, Users } from "lucide-react";
+import { LayoutList, Search } from "lucide-react";
 
 import {
   BarList,
@@ -50,7 +50,6 @@ import {
   PeopleNotListed,
   withheldBar,
 } from "./statistics-small-numbers";
-import { countAxisMax } from "./statistics-axis";
 import { communityFigures, type CommunityFigures } from "./statistics-community-figures";
 import { downloadCsv } from "./statistics-csv";
 import { dateOf, fromToday, isDueWithinDays, isPastDate } from "./statistics-dates";
@@ -65,6 +64,7 @@ import { useExecutiveStatistics, useExecutiveStatisticsControl } from "./executi
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import type { ExecutiveReportingFoundation } from "./executive-statistics-contract";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 type CountFigure = { kind: "measured"; value: StatisticsCount } | Exclude<StatisticsFigure, { kind: "measured" }>;
 type CountFigures = Record<keyof CommunityFigures, CountFigure>;
@@ -240,7 +240,7 @@ function OperationalCommunityScreen({ teamId }: { teamId: string }) {
         paused={live.paused}
         onTogglePause={live.togglePause}
       >
-        <StatCard icon={Users} title="No such team">
+        <StatCard title="No such team">
           <CardBody className={styles.bodyStack}>
             <p data-testid="ward-statistics-community-unresolved">
               No community team has the address <code className={detail.code}>{teamId}</code>.
@@ -576,7 +576,6 @@ function CommunityView({ model, slots }: { model: CommunityModel; slots: Communi
       }
       // Role view (community clinician): the eyebrow says where this is and that the desk reads
       // counts only, as on the ED desk; the card no longer repeats "Counts only".
-      plainTop={ownTeamDesk}
       eyebrowLabel={ownTeamDesk ? "Statistics" : "Community team"}
       eyebrowDetail={
         ownTeamDesk ? (
@@ -680,7 +679,6 @@ function CommunityView({ model, slots }: { model: CommunityModel; slots: Communi
         <StatCard
           id="due-out"
           className={detail.anchor}
-          icon={CalendarClock}
           title="Coming back to the team"
           // Role view (community clinician): the way to the caseload sits in the card head, not
           // alone in a footer strip.
@@ -710,7 +708,6 @@ function CommunityView({ model, slots }: { model: CommunityModel; slots: Communi
             <FlushStack>
               <StatCard
                 id="handover"
-                icon={FileText}
                 title="Community handover"
                 aside="Current snapshot"
                 data-testid="statistics-community-handover-chart"
@@ -799,31 +796,30 @@ function CommunityView({ model, slots }: { model: CommunityModel; slots: Communi
                   )}
                 </CardFoot>
               </StatCard>
-
-              <StatCard id="follow-up" icon={PhoneCall} title="Follow-up" aside="Discharged here">
-                <CardBody className={styles.bodyStack}>{slots.followUp}</CardBody>
-                <CardFoot
-                  meta={
-                    wholeNetwork
-                      ? `${small(unseenCount)} of ${small(admissionCount)} admissions have no community team`
-                      : undefined
-                  }
-                >
-                  {wholeNetwork ? (
-                    <span data-testid="ward-statistics-community-unseen" className={styles.srOnly}>
-                      {small(unseenCount)} of {small(admissionCount)} admissions without a community team
-                    </span>
-                  ) : null}
-                  {/* V4-22: "Open {team}" went to the same caseload as Open caseload beside it; one stays. */}
-                </CardFoot>
-              </StatCard>
             </FlushStack>
           </FlushRow>
+
+          <StatCard id="follow-up" title="Follow-up" aside="Discharged here">
+            <CardBody className={styles.bodyStack}>{slots.followUp}</CardBody>
+            <CardFoot
+              meta={
+                wholeNetwork
+                  ? `${small(unseenCount)} of ${small(admissionCount)} admissions have no community team`
+                  : undefined
+              }
+            >
+              {wholeNetwork ? (
+                <span data-testid="ward-statistics-community-unseen" className={styles.srOnly}>
+                  {small(unseenCount)} of {small(admissionCount)} admissions without a community team
+                </span>
+              ) : null}
+              {/* V4-22: "Open {team}" went to the same caseload as Open caseload beside it; one stays. */}
+            </CardFoot>
+          </StatCard>
 
           <StatCard
             id="due-out"
             className={detail.anchor}
-            icon={CalendarClock}
             title="Discharges due to this team"
             aside="With a discharge date"
           >
@@ -1059,7 +1055,7 @@ function TeamComparison({
   const [measure, setMeasure] = useState<Measure>("admitted");
   const [sort, setSort] = useState<"highest" | "name">("highest");
   const [query, setQuery] = useState("");
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
   const needle = query.trim();
   const matching = rows.filter((row) => !needle || fieldsMatchEveryWord(needle, [row.team.name]));
   const measured = matching.filter((row) => row.figures[measure].kind === "measured");
@@ -1136,7 +1132,6 @@ function TeamComparison({
   return (
     <StatCard
       id="comparison"
-      icon={Users}
       title="Team comparison"
       action={
         <Segmented
@@ -1195,8 +1190,6 @@ function TeamComparison({
           ) : (
             <BarList
               label={chart.chart}
-              axis
-              max={countAxisMax(shown.map((row) => sortValue(row) ?? 0))}
               mean={few ? undefined : mean}
               meanLabel="Mean per team"
               labelWidth="12rem"

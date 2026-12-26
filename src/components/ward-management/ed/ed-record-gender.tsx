@@ -4,6 +4,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { Movement, ReferralGender } from "@/components/ward-management/ward-model";
+import { genderLabel } from "@/components/ward-management/ward-model-vocabulary";
 import { GENDER_OPTIONS } from "./ed-screen-model";
 import styles from "./ed.module.css";
 
@@ -47,7 +48,7 @@ export function EdRecordGender({
         <option value="">Choose…</option>
         {GENDER_OPTIONS.map((gender) => (
           <option key={gender} value={gender}>
-            {gender}
+            {genderLabel(gender)}
           </option>
         ))}
       </select>

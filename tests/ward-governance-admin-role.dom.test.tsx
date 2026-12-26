@@ -69,7 +69,7 @@ describe("Governance as the access admin", () => {
     renderEmpty();
     // Item 5 (18 Dec 2026): the demo holds open access requests, so the empty state counts them, a count only.
     expect(screen.queryByRole("heading", { name: "Nothing waiting for review" })).not.toBeInTheDocument();
-    expect(screen.getByTestId("ward-governance-empty-title")).toHaveTextContent(/^\d+ access requests? waiting$/);
+    expect(screen.getByTestId("ward-governance-empty-title")).toHaveTextContent(/^\d+ access requests? to review$/);
     // Item 20: no empty hero band (no figures, step or chips) while nothing waits for review.
     expect(screen.queryByTestId("ward-governance-act")).not.toBeInTheDocument();
     // Audit two #124 (28 Nov 2026): the Access log's one home is the Audit trail, so this opens that tab.
@@ -107,6 +107,11 @@ describe("Governance as the access admin", () => {
       expect(screen.queryByRole("button", { name: /Reports/ })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Review next/ })).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Open the Access log" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Open Staff access" })).toHaveAttribute(
+        "href",
+        "/bedchart/settings#access",
+      );
+      expect(screen.getByRole("radio", { name: /^Review/ })).toHaveTextContent("2");
       // WF-46: phone Audit trail tab matches the desktop label (was "Reviewed").
       expect(screen.getByRole("radio", { name: /^Audit trail/ })).toBeInTheDocument();
       // Without an api the audit read is refused — empty copy names who can read it.

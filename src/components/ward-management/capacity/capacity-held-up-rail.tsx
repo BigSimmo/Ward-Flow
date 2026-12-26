@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 
 import { Card, CardHead, ShowMoreRow, WindowWord, foldHidden, foldLimit } from "@/components/wf";
@@ -22,6 +21,7 @@ import {
 
 import { HELD_UP_HREF } from "./capacity-held-up";
 import styles from "./capacity-page.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** About eight rows, then the kit's Show more (DESIGN-SYSTEM.md section 4). */
 const HELD_ROWS = 8;
@@ -51,7 +51,7 @@ export function HeldUpCard({ releases, now }: { releases: readonly BedRelease[];
   const { admissions, units, dayZero } = useWardFlowSelect("admissions", "units", "dayZero");
   const patientOf = usePatientOf();
   const canOpen = useCanOpenHref();
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
   // REG-194: the bed map's Age, Bed and Gender filters narrow the map alone, so say so while one is on.
   const [mapFilters] = useBedMapFilters();
   const { rows, later } = heldUpByTomorrow(releases, now);

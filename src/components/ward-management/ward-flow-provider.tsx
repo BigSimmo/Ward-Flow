@@ -133,7 +133,7 @@ import { useWardMinuteTick } from "./use-ward-minute-tick";
 import { WardShellAuthorityProvider, WardShellPublicProvider } from "./shell/ward-shell-public-context";
 import { parseStoredAccess } from "./shell/ward-access-store";
 import { useWardShellValues } from "./ward-flow-shell-values";
-import { ExecutiveStatisticsUnavailable } from "./statistics/statistics-small-numbers";
+import { ExecutiveWorkspacePending } from "@/components/ward-management/shell/ward-executive-loading";
 import {
   broadcastDispatchEvent,
   danglingReferralIds,
@@ -572,7 +572,7 @@ function WardFlowConnection({ shared, ...props }: WardFlowProviderProps & { shar
     return (
       <WardSharedAccess connection={shared}>
         {/* Signed in and the first read not settled: say it is loading, not unavailable (31 Oct 2026). */}
-        {access?.role === "executive" ? <ExecutiveStatisticsUnavailable loading={shared.connecting === true} /> : null}
+        {access?.role === "executive" ? <ExecutiveWorkspacePending loading={shared.connecting === true} /> : null}
       </WardSharedAccess>
     );
   }

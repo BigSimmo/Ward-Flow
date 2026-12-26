@@ -14,6 +14,7 @@ import type { Unit } from "@/components/ward-management/ward-model";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { formatWardOccupancy, type OccupancyFigure } from "@/components/ward-management/ward-occupancy";
 import { plural } from "@/components/ward-management/ward-plural";
+import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
 import { offeredForReady, readyIfOffered } from "@/components/ward-management/ward-shared-ready";
 import { wardBoardHref } from "@/components/ward-management/shell/ward-facade";
 import { Button, Dialog, StateLine } from "@/components/wf";
@@ -96,6 +97,9 @@ export function WardConfirmBedsDialog({
     setTyped(next);
     setCapacityValue(toOffered(next));
   };
+  // Kept from the Ward answer page (F69): leaving the page with a changed count asks first. Only a count the
+  // person typed while this is open: the figures also move when a bed is pulled or someone leaves.
+  useDirtyStateGuard({ isDirty: open && typed !== undefined && shownValue !== String(states.ready) });
   const openVacant = Math.max(0, unit.beds - capacity.occupied - states.closed);
   const parsedValue = shownValue.trim() === "" ? NaN : Number(shownValue);
   const validValue = inRange(parsedValue);
@@ -135,7 +139,7 @@ export function WardConfirmBedsDialog({
     {
       label: "Ready",
       value: String(states.ready),
-      sub: states.beingMadeReady > 0 ? `${states.beingMadeReady} still being made ready` : "free to offer",
+      sub: states.beingMadeReady > 0 ? `${states.beingMadeReady} still being made ready` : "ready to offer",
     },
     { label: BED_STATE_LABELS.closed, value: String(states.closed), sub: "not offered" },
   ];

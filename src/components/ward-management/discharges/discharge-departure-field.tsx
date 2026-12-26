@@ -7,7 +7,7 @@
 // transport list. Nothing is chosen until the person answers; someone who did not return is not
 // on site, so it is never asked for them.
 import { useState } from "react";
-import { Button, Field, Menu, Segmented, Select } from "@/components/wf";
+import { Button, Checkbox, Field, Menu, Segmented, Select } from "@/components/wf";
 import { LEAVING_DESTINATIONS, type LeavingDestination } from "@/components/ward-management/ward-admissions";
 import type { BedRelease } from "@/components/ward-management/ward-model-bed-release";
 import {
@@ -16,6 +16,7 @@ import {
   transportPendingFor,
 } from "@/components/ward-management/ward-left-ward";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { departureFloor } from "@/components/ward-management/ward-entered-late";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import pageStyles from "./discharges-third-edition.module.css";
 
@@ -34,24 +35,29 @@ export function useDischargeDepartureField(
   setDeparture: (choice: { releaseId: string; destination: LeavingDestination }) => void,
 ) {
   const [answer, setAnswer] = useState<{ releaseId: string; waiting: boolean } | null>(null);
+  // FE-50: "Bed ready now" (Q5, D-330), as in the ward's own box: unticked for each person and each opening.
+  const [readyFor, setReadyFor] = useState<string | null>(null);
+  if (readyFor !== null && readyFor !== release?.id) setReadyFor(null);
   const { admissions } = useWardFlowSelect("admissions");
-  // D-339 item 3: after a recorded outage, the real time they left may be typed.
-  const late = useEnteredLateField("ward-discharge-departure-happened-at", release?.id);
+  // The same reading as the ward board and the reducer: the stay's own hold-up counts too.
+  const stay = release ? admissions.find((admission) => admission.id === release.admissionId) : undefined;
+  // D-339 item 3: the real time they left may be typed.
+  const late = useEnteredLateField("ward-discharge-departure-happened-at", release?.id, departureFloor(stay));
   if (!release)
     return {
       field: null,
       unanswered: false,
       awaitingTransport: false,
+      bedReadyNow: false,
       asksFor: () => false,
       happenedAt: undefined,
       lateBlock: undefined,
     };
-  // The same reading as the ward board and the reducer: the stay's own hold-up counts too.
-  const stay = admissions.find((admission) => admission.id === release.admissionId);
   const pending = stay ? transportPendingFor(stay, [release]) : releaseTransportPending(release);
   // F-45: nothing is asked about transport until a destination is chosen.
   const asks = pending && destination !== "" && leftWardAllowedFor(destination);
   const waiting = asks && answer?.releaseId === release.id ? answer.waiting : undefined;
+  const bedReadyNow = waiting !== true && readyFor === release.id;
   const field = (
     <>
       <Field label="Going to" className={pageStyles.departDest}>
@@ -83,7 +89,24 @@ export function useDischargeDepartureField(
           />
         </div>
       ) : null}
-      {late.field ? <div className={pageStyles.departDest}>{late.field}</div> : null}
+      <div className={pageStyles.departDest}>{late.field}</div>
+      <div className={pageStyles.departDest} data-testid="ward-discharge-departure-bed">
+        {waiting === true ? null : (
+          <Checkbox
+            label="Bed ready now"
+            aria-describedby="ward-discharge-departure-bed-line"
+            checked={bedReadyNow}
+            onChange={(event) => setReadyFor(event.target.checked ? release.id : null)}
+          />
+        )}
+        <p id="ward-discharge-departure-bed-line" className={pageStyles.departBedLine}>
+          {waiting === true
+            ? "The bed is ready now."
+            : bedReadyNow
+              ? "The bed is ready."
+              : "The bed goes to Being made ready."}
+        </p>
+      </div>
     </>
   );
   return {
@@ -92,6 +115,7 @@ export function useDischargeDepartureField(
     lateBlock: late.block,
     unanswered: destination === "" || (asks && waiting === undefined),
     awaitingTransport: waiting === true,
+    bedReadyNow,
     /** Audit three #32: whether choosing `next` would still leave the transport question to answer. */
     asksFor: (next: LeavingDestination) => pending && leftWardAllowedFor(next),
   };

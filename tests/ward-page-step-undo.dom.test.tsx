@@ -55,9 +55,11 @@ describe("Handover sign-off with Undo", () => {
 describe("Transport stage step with Undo", () => {
   it("records en route on WF-005 and the toast's Undo puts it back at Accepted", async () => {
     render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <OfficerScreen />
-      </WardFlowProvider>,
+      <ToastProvider>
+        <WardFlowProvider initialNow={NOW_ANCHOR}>
+          <OfficerScreen />
+        </WardFlowProvider>
+      </ToastProvider>,
     );
     const select = screen.queryByTestId("ward-officer-select-WF-005");
     if (select) fireEvent.click(select);
@@ -73,14 +75,14 @@ describe("Transport stage step with Undo", () => {
       "Transport stage: En route, next collected",
     );
 
-    const undo = await screen.findByTestId("ward-officer-toast-undo");
+    const undo = await screen.findByRole("button", { name: "Undo" });
     await act(async () => fireEvent.click(undo));
     expect(screen.getByTestId("ward-officer-stepper-WF-005")).toHaveAttribute(
       "aria-label",
       "Transport stage: Accepted, next en route",
     );
     expect(screen.getByText("Undone: Back as it was")).toBeInTheDocument();
-    expect(screen.queryByTestId("ward-officer-toast-undo")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
   });
 });
 

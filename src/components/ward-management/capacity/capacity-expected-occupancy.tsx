@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo } from "react";
 
 import { ShowMoreRow, foldHidden, foldLimit } from "@/components/wf";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
@@ -10,6 +10,7 @@ import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provid
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { expectedOccupancy, occupancyPercent, type OccupancyAt, type OccupancyRow } from "./expected-occupancy";
 import styles from "./capacity-expected-occupancy.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /**
  * Feature 21 (Josh, 9 Nov 2026): Expected occupancy. A ward per row, the next 24, 48 and 72 hours
@@ -52,7 +53,7 @@ export function ExpectedOccupancyTable({
   // The forecast draws twice (the desk card and the phone sheet), so the heading id is per copy.
   const titleId = useId();
   const hours = occupancy.total.horizons.map((horizon) => horizon.hours);
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
   const fullest = useMemo(() => [...occupancy.rows].sort(byLastHorizonFullness), [occupancy.rows]);
   const tableId = useId();
   if (occupancy.rows.length === 0) return null;

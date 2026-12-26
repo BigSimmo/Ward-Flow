@@ -21,7 +21,7 @@ async function navigate(page: Page, route: string) {
   if (route === "/settings") {
     // DK1 (3 Nov 2026): Settings lives in the account menu on the person card, not as a rail link.
     await page.getByTestId("ward-rail-persona-trigger").click();
-    await page.getByRole("menuitem", { name: "Settings" }).click();
+    await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
   } else {
     const link = page.locator(`a[href="${HOME}${route}"]:visible`).first();
     // B1 (19 Oct 2026): the rail lists the desk's own pages; the rest are under More.

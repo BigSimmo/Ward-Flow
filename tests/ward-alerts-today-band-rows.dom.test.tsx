@@ -18,7 +18,7 @@ describe("Today band rows", () => {
     const bottoms = raised.map((point) => screen.getByRole("button", { name: point.title }).style.bottom);
     expect(new Set(bottoms).size).toBe(raised.length);
     const track = screen.getByRole("group", { name: "Alerts raised and acted on today" });
-    expect(track.style.height).toBe(`${84 + 2 * 26}px`);
+    expect(track.style.height).toBe("calc(6px + 5 * var(--alerts-row, 26px))");
   });
 
   it("puts marks from before the window in the labelled Earlier lane, never at the first hour (V1-25)", () => {
@@ -54,9 +54,8 @@ describe("Today band rows", () => {
       expect(markGapMinutes(320)).toBe(30);
     });
 
-    // Page tops (9 Nov 2026): the window now runs 08:00 to 10:30 here (150 minutes, now near 80%), so
-    // at 500px a mark's 26px is about 8 minutes and the 10-minute floor applies.
-    it("puts marks 6 minutes apart on separate rows when the track is 500px wide", () => {
+    // C-7 (26 Dec 2026): one column for each 15 minutes; a mark sits at the middle of its column.
+    it("stacks marks in one column for each 15 minutes", () => {
       vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(500);
       const raised = [540, 546, 552, 558].map((at, index) => ({
         id: `T${index}`,
@@ -68,11 +67,12 @@ describe("Today band rows", () => {
         <TodayBand raised={raised} acted={[]} broadcasts={[]} now={600 as Instant} onPick={() => {}} noTimeCount={0} />,
       );
       const bottoms = raised.map((point) => screen.getByRole("button", { name: point.title }).style.bottom);
-      // Six minutes is 20px on this track, so one row would overlap; they alternate between two.
-      expect(new Set(bottoms).size).toBe(2);
-      expect(bottoms[0]).toBe(bottoms[2]);
-      expect(bottoms[1]).toBe(bottoms[3]);
-      expect(bottoms[0]).not.toBe(bottoms[1]);
+      const lefts = raised.map((point) => screen.getByRole("button", { name: point.title }).style.left);
+      // 9:00, 9:06 and 9:12 share a column on three rows; 9:18 starts the next column at its foot.
+      expect(new Set(lefts.slice(0, 3)).size).toBe(1);
+      expect(new Set(bottoms.slice(0, 3)).size).toBe(3);
+      expect(lefts[3]).not.toBe(lefts[0]);
+      expect(bottoms[3]).toBe(bottoms[0]);
     });
   });
 });

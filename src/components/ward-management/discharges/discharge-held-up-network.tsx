@@ -1,27 +1,28 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Network } from "lucide-react";
-import { Button, Card, CardHead } from "@/components/wf";
+import { ChevronRight, Network } from "lucide-react";
+import { Card, cx, IconTile, Popover } from "@/components/wf";
 import { usePrinting } from "@/components/ward-management/use-printing";
-import { formatSheetMoment, type Instant } from "@/components/ward-management/ward-clock";
+import { formatSheetMoment } from "@/components/ward-management/ward-clock";
 import { heldUpAnyDate, type HeldUpRelease } from "@/components/ward-management/ward-bed-availability";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { BLOCKER_CATEGORIES, barrierCategory, barrierLabel, unitLabel } from "./discharge-board-model";
 import styles from "./discharge-held-up-network.module.css";
+import strip from "./discharge-weekend-prep.module.css";
 
 /*
  * One network view of people ready to leave but held up (mock-up, item 122, Josh 14 Dec 2026).
  *
  * Every open release with a recorded hold-up, across every site the desk may read, grouped by the
- * existing held-up reasons (`barrierCategory`), with a quiet count of who recorded each hold-up
- * (`BedRelease.blockedBy`). No new page, rule or count: it reads the same releases as the Held up
+ * existing held-up reasons (`barrierCategory`). One short row (DA-100, 26 Dec 2026), drawn as the
+ * closed-services strip above it. No new page, rule or count: it reads the same releases as the Held up
  * chip above it, whatever their date. Review fix (18 Dec 2026): counts first; names sit behind one
  * tap on a reason, so the page's own held-up list is not repeated.
  *
- * Names: the coordinator and bed manager desks (`showNames`) can open a reason to see its people. The executive desk gets counts by reason only and never a name (D-137). The CSV is the
- * page's own export builder, which never carries a name.
+ * Names: the coordinator and bed manager desks (`showNames`) can open a reason to see its people. The executive desk gets counts by reason only and never a name (D-137). The CSV is in
+ * the page's Share menu and never carries a name.
  */
 
 /** Item 122: the network card, with its names, is for the coordinator and bed manager desks only. */
@@ -49,10 +50,9 @@ export function DischargeHeldUpNetwork({
   showNames,
   nameFor,
   umrnFor,
-  now,
   dayZero,
+  foldable = false,
   onOpen,
-  onExport,
 }: {
   releases: readonly BedRelease[];
   units: readonly Unit[];
@@ -60,144 +60,135 @@ export function DischargeHeldUpNetwork({
   showNames: boolean;
   nameFor?: (release: BedRelease) => string | null;
   umrnFor?: (release: BedRelease) => string | null;
-  now: Instant;
   dayZero: Date;
+  /** Phone: one line that opens its reasons in place. */
+  foldable?: boolean;
   onOpen?: (releaseId: string, opener: HTMLElement) => void;
-  /** The page's own CSV, handed every person counted here. Left out on the executive desk. */
-  onExport?: (releases: readonly BedRelease[]) => void;
 }) {
-  // Review fix (18 Dec 2026): counts by reason and by who recorded it; the names stay behind one tap
-  // per reason, so the page never lists the same held-up people a third time by default.
   // D-254: am/pm on screen, 24-hour on paper.
   const amPm = !usePrinting();
-  const [openReason, setOpenReason] = useState<string | null>(null);
+  const [phoneOpen, setPhoneOpen] = useState(false);
   // The open releases with a recorded hold-up, any date, the same set as the Held up chip.
   const all = heldUpAnyDate(releases);
   const counts = heldUpReasonCounts(all);
-  const recorders = [...new Set(all.map((release) => release.blockedBy ?? "Not recorded"))]
-    .map((who) => ({ who, count: all.filter((release) => (release.blockedBy ?? "Not recorded") === who).length }))
-    .sort((a, b) => b.count - a.count || a.who.localeCompare(b.who));
   const siteCount = new Set(all.map((release) => units.find((unit) => unit.id === release.unitId)?.siteCode)).size;
   const siteName = (unitId: string) => siteByCode(units.find((unit) => unit.id === unitId)?.siteCode)?.name ?? "";
+  const summary = `${all.length} ${all.length === 1 ? "person" : "people"} · ${siteCount} ${siteCount === 1 ? "site" : "sites"}${showNames ? "" : " · counts only, no names"}`;
+  const rowsFor = (reasonId: string, close?: () => void) => (
+    <ul className={styles.rows}>
+      {all
+        .filter((release) => barrierCategory(release.blocker) === reasonId)
+        .map((release) => {
+          const unit = units.find((candidate) => candidate.id === release.unitId);
+          const umrn = umrnFor?.(release) ?? null;
+          return (
+            <li key={release.id}>
+              <button
+                type="button"
+                className={styles.row}
+                onClick={(event) => {
+                  const opener = event.currentTarget;
+                  close?.();
+                  onOpen?.(release.id, opener);
+                }}
+              >
+                <span className={styles.rowName}>{nameFor?.(release) ?? "Name not recorded"}</span>
+                <span className={styles.rowMeta}>
+                  {umrn ? <span className={styles.mono}>{umrn} · </span> : null}
+                  {unitLabel(unit, release.unitId)} · {siteName(release.unitId)}
+                </span>
+                <span className={styles.rowSide}>Out {formatSheetMoment(release.expectedAt, dayZero, { amPm })}</span>
+              </button>
+            </li>
+          );
+        })}
+    </ul>
+  );
+  const reasons = (
+    <ul className={strip.pills} aria-label="Held up by reason" data-testid="ward-network-counts">
+      {counts.map((item) => {
+        const countText = item.count === 1 ? "person" : "people";
+        const words = (
+          <>
+            <span className={strip.pillName}>{item.label}</span>{" "}
+            <span className={strip.pillCount}>
+              {item.count}
+              <span className="sr-only"> {countText}</span>
+            </span>
+          </>
+        );
+        return (
+          <li key={item.id}>
+            {showNames ? (
+              <Popover
+                label={`${item.label}, ${item.count} ${countText} held up`}
+                align="end"
+                panelClassName={strip.pillPanel}
+                trigger={(props) => (
+                  <button
+                    type="button"
+                    {...props}
+                    className={cx(strip.pill, styles.reasonPill)}
+                    data-testid={`ward-network-reason-${item.id}`}
+                  >
+                    {words}
+                  </button>
+                )}
+              >
+                {(close) => <div className={strip.pillBody}>{rowsFor(item.id, () => close(false))}</div>}
+              </Popover>
+            ) : (
+              <span className={cx(strip.pill, styles.reasonPill, styles.reasonStill)}>{words}</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
   return (
-    <Card className={styles.card} aria-label="Held up across the network" data-testid="ward-discharge-network">
-      <CardHead
-        icon={Network}
-        title="Held up across the network"
-        level={2}
-        meta={
-          <span>
-            {all.length} {all.length === 1 ? "person" : "people"} · {siteCount} {siteCount === 1 ? "site" : "sites"}
-            {showNames ? "" : " · counts only, no names"}
-          </span>
-        }
-        action={
-          onExport ? (
-            <Button
-              variant="sec"
-              size="sm"
-              disabled={all.length === 0}
-              onClick={() => onExport(all)}
-              data-testid="ward-discharge-network-export"
-            >
-              Export
-            </Button>
-          ) : undefined
-        }
-      />
-      {counts.length === 0 ? (
-        <p className={styles.empty}>Nobody is held up across the network.</p>
-      ) : (
-        // Not a table (review fix, 19 Dec 2026): the page's discharges worklist is its one table, so
-        // this card is a list of reasons, each with its count and, on a names desk, its people.
-        <>
-          <div className={styles.reasonsHead} aria-hidden="true">
-            <span>Reason</span>
-            <span>People</span>
-          </div>
-          <ul
-            className={styles.reasons}
-            aria-label="Held up across the network by reason"
-            data-testid="ward-network-counts"
+    <Card
+      as="section"
+      className={styles.card}
+      aria-label="Held up across the network"
+      data-testid="ward-discharge-network"
+    >
+      {foldable ? (
+        <h2 className={styles.foldHead}>
+          <button
+            type="button"
+            className={strip.fold}
+            aria-expanded={phoneOpen}
+            onClick={() => setPhoneOpen((was) => !was)}
           >
-            {counts.map((item) => {
-              const open = showNames && openReason === item.id;
-              const countText = item.count === 1 ? "person" : "people";
-              return (
-                <li key={item.id} className={styles.reason}>
-                  <div className={styles.reasonHead}>
-                    {showNames ? (
-                      <button
-                        type="button"
-                        className={styles.reasonToggle}
-                        aria-expanded={open}
-                        onClick={() => setOpenReason(open ? null : item.id)}
-                        data-testid={`ward-network-reason-${item.id}`}
-                      >
-                        {open ? (
-                          <ChevronDown size={14} aria-hidden="true" />
-                        ) : (
-                          <ChevronRight size={14} aria-hidden="true" />
-                        )}
-                        <span className={styles.reasonLabel}>{item.label}</span>
-                        <span className={styles.num}>
-                          {item.count}
-                          <span className="sr-only"> {countText}</span>
-                        </span>
-                      </button>
-                    ) : (
-                      <>
-                        <span className={styles.reasonLabel}>{item.label}</span>
-                        <span className={styles.num}>
-                          {item.count}
-                          <span className="sr-only"> {countText}</span>
-                        </span>
-                      </>
-                    )}
-                  </div>
-                  {open ? (
-                    <ul className={styles.rows}>
-                      {all
-                        .filter((release) => barrierCategory(release.blocker) === item.id)
-                        .map((release) => {
-                          const unit = units.find((candidate) => candidate.id === release.unitId);
-                          const name = nameFor?.(release) ?? null;
-                          const umrn = umrnFor?.(release) ?? null;
-                          return (
-                            <li key={release.id}>
-                              <button
-                                type="button"
-                                className={styles.row}
-                                onClick={(event) => onOpen?.(release.id, event.currentTarget)}
-                              >
-                                <span className={styles.rowName}>{name ?? "Name not recorded"}</span>
-                                <span className={styles.rowMeta}>
-                                  {umrn ? <span className={styles.mono}>{umrn} · </span> : null}
-                                  {unitLabel(unit, release.unitId)} · {siteName(release.unitId)}
-                                </span>
-                                <span className={styles.rowSide}>
-                                  Out {formatSheetMoment(release.expectedAt, dayZero, { amPm })}
-                                </span>
-                              </button>
-                            </li>
-                          );
-                        })}
-                    </ul>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        </>
+            <IconTile icon={Network} className={strip.headTile} />
+            <span className={styles.foldText}>
+              <span className={styles.foldTitle}>Held up</span> <span className={strip.summary}>{summary}</span>
+            </span>
+            <ChevronRight size={16} aria-hidden="true" className={styles.foldChevron} />
+          </button>
+        </h2>
+      ) : (
+        <header className={styles.head}>
+          <IconTile icon={Network} className={strip.headTile} />
+          <div className={styles.headText}>
+            <h2 className={strip.title}>Held up</h2>
+            <p className={strip.summary}>{summary}</p>
+          </div>
+          {reasons}
+        </header>
       )}
-      {recorders.length > 0 ? (
-        <p className={`${styles.foot} ${styles.footTight}`} data-testid="ward-network-recorded-by">
-          Recorded by: {recorders.map((entry) => `${entry.who} ${entry.count}`).join(" · ")}
-        </p>
+      {foldable && phoneOpen && counts.length > 0 ? (
+        <div className={styles.phoneReasons}>
+          {counts.map((item) => (
+            <section key={item.id} aria-label={item.label}>
+              <h3 className={styles.phoneReason}>
+                {item.label} <span className={strip.pillCount}>{item.count}</span>
+              </h3>
+              {showNames ? rowsFor(item.id) : null}
+            </section>
+          ))}
+        </div>
       ) : null}
-      <p className={styles.foot}>
-        Every open discharge with a recorded hold-up, any date. As at {formatSheetMoment(now, dayZero, { amPm })}.
-      </p>
     </Card>
   );
 }

@@ -46,7 +46,7 @@ export function deskHeroWords(input: DeskHeroInput): { eyebrow: string; title: s
         : "Referrals";
   // ROLE BRANCH (bed_manager): the phone's wording for an empty queue. ROLE BRANCH (ward): by name.
   const title = ed
-    ? ed.heroTitle
+    ? ed.heroTitle(queuedCount)
     : community
       ? communityQueueTitle(queuedCount)
       : ward

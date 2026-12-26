@@ -5,7 +5,7 @@ import { ChevronRight } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 
-import { Card, StatusGlyph, durMinutes, useIsPhone, type WfTone } from "@/components/wf";
+import { Card, StatusGlyph, durMinutes, useIsPhone, type WfTone, Units } from "@/components/wf";
 import { edOpenSummaries, isUnderAForm } from "@/components/ward-management/ed/ed-home-derivations";
 import { clockState, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
 import { useDueSoonThresholds, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -124,6 +124,14 @@ export function HomeEdPressure({
   const c = onHero ? heroStyles : styles;
   const list = (
     <ul className={onHero ? heroStyles.edStrip : styles.edGrid}>
+      {/* A phone's strip is one line: its label leads the row and opens All EDs, in place of the head. */}
+      {onHero && isPhone ? (
+        <li className={heroStyles.edCell}>
+          <Link href={WARD_ED_HREF} className={heroStyles.edLead} data-testid="ward-home-ed-all-link">
+            In ED<span className="sr-only">, open All EDs</span>
+          </Link>
+        </li>
+      ) : null}
       {rows.map((row) => {
         const rawService = siteByCode(row.ed.siteCode)?.service ?? edHealthService(row.ed.id);
         const serviceAcronym = healthServiceAcronym(rawService);
@@ -189,10 +197,15 @@ export function HomeEdPressure({
         // sideways strip cuts the last tile short (axe label-in-name).
         const shownService = serviceAcronym && !isPhone && !onHero ? ` ${serviceAcronym}` : "";
         const waitingWords = `${row.waiting} waiting`;
+        // A phone hides the forms line when no form is due (home-hero.module.css), so it is not in the name's
+        // opening words; the full form words still follow below.
+        const heroDeadline = !outline ? "" : shownDeadline;
+        // A phone shows the count straight after the code, so it is read there too.
+        const countLast = onHero && !isPhone;
         const visibleSummary = (
-          onHero
+          countLast
             ? [row.ed.siteCode, waitText, shownDeadline, waitingWords]
-            : [`${row.ed.siteCode}${shownService}`, waitingWords, waitText, shownDeadline]
+            : [`${row.ed.siteCode}${shownService}`, waitingWords, waitText, onHero ? heroDeadline : shownDeadline]
         )
           .filter(Boolean)
           .join(", ");
@@ -232,14 +245,16 @@ export function HomeEdPressure({
               </span>
               {/* A space between the lines (collapsed in the flex column) so the visible words read
                     apart for voice control and axe label-in-name, F-19. */}{" "}
-              {onHero ? null : <>{waitingCount} </>}
+              {countLast ? null : <>{waitingCount} </>}
               <span className={c.edLine} aria-hidden="true">
                 {row.waiting > 0 ? (
                   <>
                     {longestTone ? <StatusGlyph tone={longestTone} size={9} /> : null}
                     {/* The longest wait with its glyph (v10: no word "Longest"); the button's
                           spoken name still says "longest". */}
-                    <span className={c.edMono}>{durMinutes(row.longestWaitMinutes)}</span>
+                    <span className={c.edMono}>
+                      <Units>{durMinutes(row.longestWaitMinutes)}</Units>
+                    </span>
                   </>
                 ) : (
                   <span className={c.edWord}>No wait</span>
@@ -251,7 +266,7 @@ export function HomeEdPressure({
                   <span className={c.edWord}>{shownDeadline}</span>
                 </span>
               ) : null}
-              {onHero ? <> {waitingCount}</> : null}
+              {countLast ? <> {waitingCount}</> : null}
             </Link>
           </li>
         );
@@ -299,16 +314,18 @@ export function HomeEdPressure({
         aria-label="Emergency department pressure: physically waiting for an inpatient bed"
         data-testid="ward-home-ed-pressure"
       >
-        <header className={heroStyles.edHead}>
-          <h3 className={heroStyles.edLabel}>Waiting in ED for an inpatient bed</h3>
-          {population ? (
-            // Page tops (Josh, 9 Nov 2026): the population line opens All EDs.
-            <Link href={WARD_ED_HREF} className={heroStyles.edPopulation} data-testid="ward-home-ed-all-link">
-              {population}
-              <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
-            </Link>
-          ) : null}
-        </header>
+        {isPhone ? null : (
+          <header className={heroStyles.edHead}>
+            <h3 className={heroStyles.edLabel}>Waiting in ED for an inpatient bed</h3>
+            {population ? (
+              // Page tops (Josh, 9 Nov 2026): the population line opens All EDs.
+              <Link href={WARD_ED_HREF} className={heroStyles.edPopulation} data-testid="ward-home-ed-all-link">
+                {population}
+                <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+            ) : null}
+          </header>
+        )}
         {list}
         {crewsLine}
         {serviceFoot}

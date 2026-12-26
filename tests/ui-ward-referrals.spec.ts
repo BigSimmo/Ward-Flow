@@ -19,6 +19,7 @@ import {
 import { allUnits, unitById, wardSites } from "@/components/ward-management/ward-sites";
 import { wardChoiceName } from "./helpers/ward-choice-name";
 import { openPhoneMenuMorePages } from "./helpers/ward-release-gate";
+import { phoneMenuButton } from "./helpers/phone-menu-button";
 
 /**
  * Task 7 (Phase 7, "The front door"). One journey: a referral is raised at PHONE WIDTH in the
@@ -644,7 +645,7 @@ async function openRailSheetIfNeeded(page: Page, rail: Locator): Promise<boolean
   const morePages = rail.getByRole("button", { name: /^All pages/iu });
   const menu = rail.getByRole("button", { name: "Menu", exact: true });
   // Phone (8 Oct 2026): at 48rem and below the rail is hidden and the header bar's Menu opens the sheet.
-  const barMenu = page.getByTestId("ward-bar-phone-menu");
+  const barMenu = phoneMenuButton(page);
   const opener = (await morePages.isVisible())
     ? morePages
     : (await menu.isVisible())
@@ -665,7 +666,7 @@ async function openRailSheetIfNeeded(page: Page, rail: Locator): Promise<boolean
 async function goToBoardViaPhoneRail(page: Page) {
   const rail = page.getByTestId("ward-rail");
   await expect(
-    rail.or(page.getByTestId("ward-bar-phone-menu")).filter({ visible: true }),
+    rail.or(phoneMenuButton(page)).filter({ visible: true }),
     "the shell rail or the bar's phone Menu must be on the phone screen",
   ).toHaveCount(1);
   // ⚠️ **TWO INDEPENDENT DRIFTS, BOTH FROM THE OWNER-REQUESTED GROUPED RAIL (2026-09-13,
@@ -681,7 +682,7 @@ async function goToBoardViaPhoneRail(page: Page) {
   // `page`, unscoped, rather than from `rail`.
   // Josh, 8 Nov 2026: Referrals left the coordinator's phone dock for the Menu (the dock now holds
   // Home, Capacity, +, Alerts, Tools), so a phone opens the Menu and taps Referrals there.
-  const phoneMenu = page.getByTestId("ward-bar-phone-menu");
+  const phoneMenu = phoneMenuButton(page);
   if (await phoneMenu.isVisible()) {
     const menu = page.getByTestId("ward-phone-menu");
     // Retried as one step: sending closes a sheet, and the Menu tap can land while it is closing.
@@ -1161,7 +1162,7 @@ test.describe("@mockup Ward referrals — the front door, phone to board to acce
     await page.setViewportSize({ width: 375, height: 812 });
     const ledgerRail = page.getByTestId("ward-rail");
     await expect(
-      ledgerRail.or(page.getByTestId("ward-bar-phone-menu")).filter({ visible: true }),
+      ledgerRail.or(phoneMenuButton(page)).filter({ visible: true }),
       "the shell rail or the bar's phone Menu must be on the phone screen",
     ).toHaveCount(1);
     if (await openRailSheetIfNeeded(page, ledgerRail)) {
@@ -1181,7 +1182,7 @@ test.describe("@mockup Ward referrals — the front door, phone to board to acce
     // home", whose line still says how many have no travel time recorded (D-174).
     await expect(page.getByTestId("ward-out-of-area-empty-state")).toContainText("Nobody is shown as far from home");
     await expect(page.getByTestId("ward-out-of-area-empty")).toHaveText(
-      /^[1-9]\d* (?:person has|people have) no travel time recorded\. Checked at .+\.$/u,
+      /^[1-9]\d* (?:person has|people have) no travel time recorded$/u,
     );
     await expect(page.locator('[data-testid^="ward-out-of-area-row-"]')).toHaveCount(0);
     await expect(page.getByTestId("ward-out-of-area-table")).toHaveCount(0);

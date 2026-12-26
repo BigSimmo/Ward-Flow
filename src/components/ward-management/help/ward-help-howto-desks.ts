@@ -91,7 +91,7 @@ export const DESK_JOBS: readonly HowTo[] = [
         body: "BedChart names the patient and asks you to confirm. Not yet goes back without recording.",
       },
       {
-        target: { sel: '[data-testid="ward-officer-toast-undo"]' },
+        target: { sel: '[data-testid="toast"]' },
         title: "Undo",
         body: "In the message at the foot, until the time shown, if you pressed it by mistake.",
       },
@@ -114,7 +114,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     go: "home",
     showMe: [
       {
-        target: { sel: '[data-testid="ward-officer-toast-undo"]' },
+        target: { sel: '[data-testid="toast"]' },
         title: "Undo",
         body: "Shows in the message just after you record a step, until the time shown.",
       },
@@ -789,16 +789,19 @@ export const DESK_JOBS: readonly HowTo[] = [
     title: "Send a bed call or broadcast alert",
     keywords: "bed call ask wards beds message all desks announce",
     answer:
-      "On Alerts, press Broadcast alert. Choose Ask wards for beds or Tell desks something, then who gets it, how urgent, a title and message, and when it ends. Check What each desk sees, tick I'm authorised, then Send. Wards answer Can take, After a discharge or Can't.",
+      "On Alerts, press Broadcast alert (on a phone, it is under More). Choose Ask wards for beds or Tell desks something, then who gets it, how urgent, a title and message, and when it ends. Check What each desk sees, tick I'm authorised, then Send. Wards answer Can take, After a discharge or Can't.",
     desks: ["bed_manager", "coordinator"],
     acts: ["DISPATCH_BROADCAST_ALERT"],
     needs: "alerts",
     go: "alerts",
     showMe: [
       {
-        target: { sel: "#main-content button", text: "Broadcast alert" },
+        target: [
+          { sel: "#main-content button", text: "Broadcast alert" },
+          { sel: '#main-content button[aria-label="More alert tools"]' },
+        ],
         title: "Broadcast alert",
-        body: "In the Alerts header. It opens New broadcast.",
+        body: "In the Alerts header, or under More on a phone. It opens New broadcast.",
       },
       {
         target: { sel: '[role="radiogroup"][aria-label="Broadcast type"]' },

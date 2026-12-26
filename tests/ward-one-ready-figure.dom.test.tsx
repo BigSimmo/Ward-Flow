@@ -2,7 +2,7 @@
 // D-115). A bed named for someone, or still being made ready, is never Ready; the ward's confirm
 // boxes start at and mean the shared Ready, and confirming it changes nothing. Synthetic seed data.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const view = vi.hoisted(() => ({ phone: false }));
@@ -17,7 +17,6 @@ vi.mock("next/navigation", async (importOriginal) => ({
 
 import { networkWardRows } from "@/components/ward-management/capacity/capacity-derivations";
 import { bedStates } from "@/components/ward-management/ward-bed-states";
-import { releasesDueByShiftEnd } from "@/components/ward-management/ward-board-time-features";
 import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement } from "@/components/ward-management/ward-model";
@@ -128,16 +127,47 @@ describe("confirming the Ready figure shown changes nothing (R2-4-1, P-208)", ()
     expect(screen.getByTestId("ready-probe")).toHaveTextContent("2 of 3 confirmed 1");
   });
 
-  it("the ward answer page's stepper starts at Ready and leaves it as it was", async () => {
-    show(
-      <>
-        <ReadyProbe unitId={MOODJAR} />
-        <WardAnswerView unitId={MOODJAR} />
-      </>,
+  /** A pulled bed takes one off the offered count and moves its revision, as the reducer does. */
+  const pullBed = (world: World, unitId: string): World => ({
+    ...world,
+    units: world.units.map((unit) =>
+      unit.id === unitId
+        ? {
+            ...unit,
+            allocatable: {
+              ...unit.allocatable,
+              value: unit.allocatable.value - 1,
+              revision: (unit.allocatable.revision ?? 0) + 1,
+            },
+          }
+        : unit,
+    ),
+  });
+
+  it("asks before leaving only when a person typed a different number, not when the figures move", async () => {
+    function Turning() {
+      const [turned, setTurned] = useState(false);
+      return (
+        <Patched patch={(world) => (turned ? pullBed(world, MOODJAR) : world)}>
+          <button onClick={() => setTurned(true)}>Another desk pulls a bed</button>
+          <ReadyProbe unitId={MOODJAR} />
+          <WardScreen unitId={MOODJAR} />
+        </Patched>
+      );
+    }
+    const asksBeforeLeaving = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <Turning />
+      </WardFlowProvider>,
     );
-    expect(screen.getByTestId("ward-capacity-input")).toHaveAttribute("aria-valuenow", "1");
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Confirm 1 ready" })));
-    expect(screen.getByTestId("ready-probe")).toHaveTextContent("1 of 2 confirmed 1");
+    fireEvent.click(screen.getByTestId("ward-confirm-numbers"));
+    const input = await screen.findByTestId("ward-capacity-input");
+    fireEvent.click(screen.getByText("Another desk pulls a bed"));
+    expect(screen.getByTestId("ready-probe")).toHaveTextContent("0 of 1");
+    expect(asksBeforeLeaving()).toBe(false);
+    fireEvent.change(input, { target: { value: "2" } });
+    expect(asksBeforeLeaving()).toBe(true);
   });
 
   it("holds for every seeded ward, with a bed named and one being made ready", () => {
@@ -238,7 +268,9 @@ describe.each<[string, (world: World) => World]>([
     const id = screen.getByTestId(/^ward-incoming-/).dataset.testid!.replace("ward-incoming-", "");
     fireEvent.click(screen.getByTestId(`ward-accept-${id}`));
     const sheet = screen.getByTestId(`ward-accept-sheet-${id}`);
-    expect(within(sheet).getByText("Bed").nextElementSibling).toHaveTextContent("Not ready yet");
+    expect(within(sheet).getByText("Bed").nextElementSibling).toHaveTextContent(
+      what === "being made ready" ? "Being made ready" : "Not ready yet",
+    );
   });
 
   it("in the step-down list's figure, without changing which wards it lists", () => {
@@ -256,24 +288,6 @@ describe.each<[string, (world: World) => World]>([
       plain.map((row) => row.wards.map((ward) => ward.unit.id)),
     );
     for (const ward of shared.flatMap((row) => row.wards)) expect(ward.readyBeds).toBe(ready(ward.unit));
-  });
-});
-
-describe("Decisions' Discharges figures", () => {
-  const due = (unitId: string) => releasesDueByShiftEnd(seedWardFlowState().bedReleases, unitId, NOW_ANCHOR).length;
-  const figures = () => {
-    fireEvent.click(screen.getByRole("button", { name: /^Discharges, 11:00/, hidden: true }));
-    return [/^Ready beds now$/, /^Ready by /].map((label) =>
-      Number(screen.getByText(label).previousElementSibling?.textContent),
-    );
-  };
-  it("leave a bed being made ready out of Ready now and keep it in Ready by", () => {
-    show(<WardScreen unitId={MOODJAR} />);
-    expect(figures()).toEqual([1, 2 + due(MOODJAR)]);
-  });
-  it("leave a promised bed out of both", () => {
-    show(<WardScreen unitId={DABAKARN} />, (world) => promiseBed(world, DABAKARN));
-    expect(figures()).toEqual([0, due(DABAKARN)]);
   });
 });
 

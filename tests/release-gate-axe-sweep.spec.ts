@@ -3,6 +3,7 @@ import { devices, expect, test, type Browser, type Page } from "playwright/test"
 import { HELP_TIPS_OFF_KEY } from "@/components/ward-management/help-content/ward-help-tips-off";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
 import { expectAccessible, isPhoneLayout } from "./helpers/ward-release-gate";
+import { phoneMenuButton } from "./helpers/phone-menu-button";
 
 /**
  * Every Ward Flow route passes an axe WCAG 2.2 AA scan with no serious or critical violation
@@ -81,7 +82,8 @@ const ROUTES = [
   ["/transport/officer", "ward-officer-screen"],
   ["/triage/new", "triage-start"],
   ["/ward/rph-adult-secure", "ward-unit-screen"],
-  ["/ward/rph-adult-secure/answer", "ward-unit-screen"],
+  // F69 (26 Dec 2026, D-520): a request is answered on the ward's Referrals tab; the old address opens it.
+  ["/ward/rph-adult-secure/answer", "ward-unit-screen", "/ward/rph-adult-secure?tab=referrals"],
   // C-02 (5 Dec 2026, D-375): All wards folded into Capacity's bed map; the old address forwards there.
   ["/wards", "ward-capacity-screen", "/capacity"],
 ] as const;
@@ -432,7 +434,7 @@ test.describe("dark theme", () => {
   test("axe dark: the Tools sheet, or the phone Menu sheet, when open", async ({ page }, testInfo) => {
     await openDark(page, "/hub?tab=wards", "ward-index");
     if (isPhoneLayout(page)) {
-      await page.getByTestId("ward-bar-phone-menu").click();
+      await phoneMenuButton(page).click();
       await expect(page.getByTestId("ward-phone-menu")).toBeVisible();
     } else {
       await page.getByTestId("ward-bar-tools-trigger").click();

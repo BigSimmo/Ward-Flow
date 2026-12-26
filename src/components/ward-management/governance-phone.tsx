@@ -16,6 +16,7 @@ import { deskRoleLabel } from "./settings/workstation-desks";
 import { movementHref } from "./shell/ward-facade";
 import { DOWNTIME_PACK_HREF, PATIENT_CHRONOLOGY_HREF, WEEKLY_REPORT_HREF } from "./reports/report-routes";
 import {
+  InfoTip,
   Badge,
   Button,
   Card,
@@ -219,7 +220,7 @@ export function GovernancePhone({
                 ? `${reasonLabel(event.details.reason)} · ${shortDeskLabel(event.details.desk)}, ${event.details.place}`
                 : event.action === "ACCESS_COVER" && event.details.desk
                   ? `${coverReasonLabel(event.details.reason)} · ${shortDeskLabel(event.details.desk)}, ${event.details.place}`
-                  : `${categoryLabels[event.category]} · ${outcomeLabels[event.outcome]}${event.actor.role ? ` · ${rowRoleLabel(deskRoleLabel(event.actor.role))}` : ""}`}
+                  : `${categoryLabels[event.category]} · ${event.outcome === "stale" ? "Not saved, record changed first" : outcomeLabels[event.outcome]}${event.actor.role ? ` · ${rowRoleLabel(deskRoleLabel(event.actor.role))}` : ""}`}
             </span>
             {isPattern(event) ? (
               <span className={thirdEdition.phoneMetaLine}>
@@ -347,7 +348,7 @@ export function GovernancePhone({
           value={phoneTab}
           onChange={(next) => changeTab(next)}
           items={[
-            { id: "review", label: "Review", count: toReview.length },
+            { id: "review", label: "Review", count: toReview.length + adminRequestsWaiting },
             ...(adminDesk ? [] : [{ id: "gaps" as const, label: "Forms to chase", count: totalGaps }]),
             { id: "audit", label: "Audit trail", ...(reviewedCount > 0 ? { count: reviewedCount } : {}) },
           ]}
@@ -360,7 +361,7 @@ export function GovernancePhone({
               {toReview.some((event) => reviewState(event) === "unreviewed") ? (
                 <>
                   {/* The count is the Review tab's; the head says only the order. */}
-                  <GroupHead title="Waiting" aside="newest first" />
+                  <GroupHead title="Waiting" aside={<InfoTip about="this order">Order: newest first.</InfoTip>} />
                   <ul className={thirdEdition.phoneList}>
                     {toReview.filter((event) => reviewState(event) === "unreviewed").map(phoneEventRow)}
                   </ul>
@@ -383,6 +384,16 @@ export function GovernancePhone({
                   ? accessRequestsWaitingText(adminRequestsWaiting)
                   : "Nothing waiting for review"}
               </h3>
+              {adminDesk ? (
+                <>
+                  <p>Requests for access wait under Staff access.</p>
+                  <p className={eventList.linkLine}>
+                    <Link className={eventList.accessLink} href="/bedchart/settings#access">
+                      Open Staff access
+                    </Link>
+                  </p>
+                </>
+              ) : null}
               <p>
                 {reviewable.length > 0
                   ? "Every recorded event has been reviewed."

@@ -59,9 +59,9 @@ describe("the app bar's New menu", () => {
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
       "TriageMental health triage and risk assessment",
       "ReferralRefer to a ward, community team or ED",
+      "Add patientNew record",
       "Go to WaitingTo record a delay: choose the patient, then the reason",
       "Update a bedChoose the ward, then open or close the bed",
-      "Add patientNew record",
     ]);
     await waitFor(() => expect(screen.getByTestId("ward-new-triage")).toHaveFocus());
   });
@@ -74,17 +74,19 @@ describe("the app bar's New menu", () => {
     await user.keyboard("{ArrowDown}");
     const triage = await screen.findByTestId("ward-new-triage");
     const referral = screen.getByTestId("ward-new-referral");
-    const patient = screen.getByTestId("ward-new-patient");
+    const lastRow = screen.getAllByRole("menuitem").at(-1)!;
     await waitFor(() => expect(triage).toHaveFocus());
     await user.keyboard("{ArrowDown}");
     expect(referral).toHaveFocus();
     await user.keyboard("{ArrowUp}");
     await user.keyboard("{ArrowUp}");
-    expect(patient).toHaveFocus();
+    expect(lastRow).toHaveFocus();
+    expect(lastRow).toHaveTextContent("Update a bed");
     await user.keyboard("{ArrowDown}");
     expect(triage).toHaveFocus();
     await user.keyboard("{End}");
-    expect(patient).toHaveFocus();
+    expect(lastRow).toHaveFocus();
+    expect(lastRow).toHaveTextContent("Update a bed");
     await user.keyboard("{Home}");
     expect(triage).toHaveFocus();
     await user.keyboard("r");
@@ -100,7 +102,7 @@ describe("the app bar's New menu", () => {
     renderBar();
     screen.getByTestId("ward-bar-primary-action").focus();
     await user.keyboard("{ArrowUp}");
-    await waitFor(() => expect(screen.getByTestId("ward-new-patient")).toHaveFocus());
+    await waitFor(() => expect(screen.getAllByRole("menuitem").at(-1)).toHaveFocus());
   });
 
   it("Triage, with Enter, goes to Start a triage and opens no slide-out", async () => {

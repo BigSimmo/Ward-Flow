@@ -490,7 +490,7 @@ function WeeklyReportView({
       : "—";
 
   // Whole hours ("24h") on every device, not "1d 0h" here and "24h" on the phone (UX audit 21 Oct 2026).
-  const hoursText = `${Math.round(report.edWaits.targetMinutes / 60)}h`;
+  const hoursText = `${Math.round(report.edWaits.targetMinutes / 60)} h`;
   const occupancyText = report.occupancy.averagePercent === null ? "—" : `${report.occupancy.averagePercent}%`;
   const weekRange = `${dateOf(week.start, dayZero)} to ${dateOf(week.end - 1, dayZero)}`;
   const outputMoment = (at: Instant) => formatSheetMoment(at, dayZero, { includeYearAndZone: true, zone });
@@ -653,6 +653,7 @@ function WeeklyReportView({
               )
             }
             title={title}
+            soft={scopeLabel}
             titleAction={
               // Design review (27 Nov 2026): the week chip sits on the title line, after the title, so
               // the hero has no chip row holding it alone.
@@ -687,10 +688,9 @@ function WeeklyReportView({
               )
             }
             phone={{
-              title: arrivalTitle ? `${arrivalTitle} referral to arrival` : "Weekly operations",
-              sub: arrivalTitle
-                ? `Typical · ${figures.arrival.arrivals} ${figures.arrival.arrivals === 1 ? "arrival" : "arrivals"} · ${weekRange}`
-                : weekRange,
+              // The week names the page; the typical time is said once, in Pilot measures below.
+              title: offset === -1 ? "This week so far" : offset === 0 ? "Last full week" : "Weekly operations",
+              sub: weekRange,
               stats: (
                 <HeroFigures
                   label="Week figures"

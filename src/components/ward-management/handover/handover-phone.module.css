@@ -236,8 +236,6 @@
   background: var(--wf-surface-2);
   color: var(--wf-ink-2);
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   text-align: left;
   cursor: pointer;
 }
@@ -353,7 +351,7 @@
 }
 
 .prowUmrn {
-  font-family: var(--wf-mono);
+  font-family: var(--wf-mono-code);
   font-variant-numeric: tabular-nums;
 }
 
@@ -382,19 +380,6 @@
   font: 500 var(--wf-fs-12) / 16px var(--wf-font);
   color: var(--wf-ink-2);
   white-space: nowrap;
-}
-
-.tier {
-  display: inline-flex;
-  align-items: center;
-  flex: 0 0 auto;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: var(--wf-r-tag);
-  border: 1px solid var(--wf-line-2);
-  background: var(--wf-surface);
-  font: 600 var(--wf-fs-12) / 1 var(--wf-mono);
-  color: var(--wf-ink-1);
 }
 
 .wait {
@@ -431,8 +416,6 @@
 .isbarHead {
   margin: 4px 0 0;
   font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--wf-ink-2);
 }
 

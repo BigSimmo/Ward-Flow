@@ -1,5 +1,6 @@
 "use client";
 
+import { refocusIfLost } from "@/components/ward-management/refocus-if-lost";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Button, cx } from "@/components/wf";
 import {
@@ -107,6 +108,8 @@ export function WhyNotLeavingPicker({
     const reason = whyNotLeavingDelayReason(next);
     setAsk(null);
     setBacked(false);
+    // The list closes on a pick, so focus goes to the answer now shown in its place (REG-160).
+    refocusIfLost(() => document.querySelector<HTMLElement>('[data-testid="ward-drawer-hold-up-today"]'));
     // PJ-10, REG-52: everything one pick changes goes as one save, with one Undo. A desk that records
     // only hold-ups cannot change the ready record, so nothing is sent for it.
     const readyReason =

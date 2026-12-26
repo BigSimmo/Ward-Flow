@@ -31,4 +31,23 @@ describe("P133: offline link notice wording", () => {
     expect(toast).toHaveTextContent("You're offline. Elsewhere opens once you're back online.");
     expect(toast).toHaveTextContent("This page keeps working.");
   });
+
+  it("names the page alone, not a dock tab's count", () => {
+    vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    render(
+      <ToastProvider offlineNote={WARD_OFFLINE_SAVED_NOTE}>
+        <WardOfflineLinks />
+        <a href="/bedchart/waiting" data-testid="ward-phone-dock-link">
+          <span aria-hidden="true">47</span>
+          <span>Waiting</span>
+          <span className="sr-only">, 47 waiting in ED</span>
+        </a>
+      </ToastProvider>,
+    );
+    const link = screen.getByRole("link");
+    act(() => {
+      link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+    });
+    expect(screen.getByTestId("toast")).toHaveTextContent("You're offline. Waiting opens once you're back online.");
+  });
 });

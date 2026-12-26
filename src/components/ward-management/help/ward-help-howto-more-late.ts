@@ -215,12 +215,16 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     title: "Flag a patient as urgent, or remove the flag",
     keywords: "urgent flag tier 1 queue priority remove flag",
     answer:
-      "Open the movement, choose why it is urgent and press Flag this patient as urgent. The flag shows on the row. The list stays in order of longest wait. Remove the urgent flag takes it off.",
+      "Open the movement, press More in its panel and choose why it is urgent. The flag shows on the row. The list stays in order of longest wait. Remove the urgent flag takes it off.",
     desks: ["coordinator", "ed"],
     acts: ["FLAG_MOVEMENT_URGENT", "CLEAR_MOVEMENT_URGENT_FLAG"],
     go: "movements",
     showMe: [
-      { target: MOVEMENT_ROW, title: "Open the movement", body: "The flag is in its drawer and on its page." },
+      {
+        target: MOVEMENT_ROW,
+        title: "Open the movement",
+        body: "The flag is under More in its panel, and on its page.",
+      },
       {
         target: MOVEMENT_DRAWER_OPEN,
         title: "The movement's panel",
@@ -228,24 +232,20 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
       },
       {
         target: [
-          { sel: '[data-testid="ward-movement-drawer-urgent-toggle"]' },
+          { sel: '[data-testid="ward-movement-drawer-more"]' },
           { sel: '[data-testid="ward-console-urgent-flag-toggle"]' },
         ],
         title: "Urgent flag",
-        body: "Needs a reason. The same control removes it.",
+        body: "In the panel, press More. Needs a reason. The same menu removes it.",
       },
       {
-        target: [
-          { sel: '[data-testid="ward-console-urgent-flag-reason"]' },
-          { sel: '[role="menuitem"]' },
-          { sel: '[data-testid="ward-movement-drawer-urgent-toggle"]' },
-        ],
+        target: [{ sel: '[data-testid="ward-console-urgent-flag-reason"]' }, { sel: '[role="menuitem"]' }],
         title: "Why it is urgent",
-        body: "Choose the reason. Flag this patient as urgent stays greyed until you do.",
+        body: "In More, choosing the reason flags the patient. On the page, choose it, then press Flag this patient as urgent.",
       },
       {
         target: [
-          { sel: '[data-testid="ward-movement-drawer-urgent-toggle"]' },
+          { sel: '[data-testid="ward-movement-drawer-more"]' },
           { sel: '[data-testid="ward-console-urgent-flag-toggle"]' },
         ],
         title: "Flag this patient as urgent",
@@ -829,7 +829,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     title: "Record that a patient has left the ward",
     keywords: "discharged left gone home departure record discharge leaving",
     answer:
-      "On the bed board, choose the bed, say where they are going and press Record discharge. On Discharges, open the discharge and press Record discharge. The bed is then free for the ward to prepare. Undo shows straight after.",
+      "On the bed board, choose the bed, say where they are going and press Record discharge. On Discharges, open the discharge and press Record discharge. The bed goes to Being made ready, or tick Bed ready now if it is already clean. Undo shows straight after.",
     desks: ["ward", "coordinator"],
     acts: ["RECORD_PATIENT_DISCHARGE", "RECORD_LEAVING"],
     go: ["discharges", "wards", "home"],

@@ -86,8 +86,6 @@
   padding: 0 var(--wf-s-2);
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-11) / var(--wf-lh-11) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .segmentBtn {
@@ -332,8 +330,6 @@
   overflow: hidden;
   font-size: var(--wf-fs-12);
   font-weight: 650;
-  letter-spacing: var(--wf-tr-caps);
-  text-transform: uppercase;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--wf-ink-3);
@@ -392,8 +388,6 @@
   border-bottom: 1px solid var(--wf-line);
   color: var(--wf-ink-3);
   font: 600 var(--wf-fs-11) / var(--wf-lh-11) var(--wf-font);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -508,7 +502,7 @@
 
 .cStay {
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
   gap: var(--wf-s-2);
 }
@@ -518,6 +512,9 @@
   font: 600 var(--wf-fs-13) / 1 var(--wf-mono);
   font-variant-numeric: tabular-nums;
   text-align: right;
+  /* Three-digit stays ("Day 211") keep one line; the floor keeps short stays in step with them. */
+  min-width: 3.75rem;
+  white-space: nowrap;
 }
 
 /* A neutral bar: four months fills it, so a long stay reads long at a glance. */
@@ -566,11 +563,10 @@
 .chip {
   padding: 2px 8px;
   border-radius: var(--wf-r-pill);
-  background: var(--wf-surface-2);
-  box-shadow: inset 0 0 0 1px var(--wf-line);
-  color: var(--wf-ink-2);
   font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
   white-space: nowrap;
+  border: 1px solid var(--wf-line-3);
+  color: var(--wf-ink-2);
 }
 
 .chipAct {
@@ -693,6 +689,16 @@
 
   .countFigure {
     font-size: var(--wf-fs-20);
+  }
+
+  /* Both buttons fit inside the card: they start at its left edge, and the line above them wraps. */
+  .hActions {
+    grid-column: 1 / -1;
+  }
+
+  .hDesc {
+    overflow: visible;
+    white-space: normal;
   }
 }
 

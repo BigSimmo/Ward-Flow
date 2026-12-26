@@ -1,5 +1,6 @@
 "use client";
 
+import { refocusIfLost } from "@/components/ward-management/refocus-if-lost";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { AlarmClock, Check } from "lucide-react";
@@ -10,7 +11,7 @@ import { formatInstantWithDay, type Instant } from "@/components/ward-management
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { InboxSnoozeEntry } from "@/components/ward-management/ward-inbox-snooze";
 import { snoozedLine } from "@/components/ward-management/inbox-snooze-control";
-import { Badge, Button, Count, RowEnd, StatusGlyph, buttonClass, type WfTone } from "@/components/wf";
+import { InfoTip, Badge, Button, Count, RowEnd, StatusGlyph, buttonClass, type WfTone } from "@/components/wf";
 
 import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import {
@@ -276,7 +277,10 @@ export function AlertRow({
               className={styles.seenTick}
               aria-label={`Mark ${entry.item.title} for ${subject.displayName} seen`}
               data-testid="alerts-row-seen"
-              onClick={() => handlers.onSeen?.(entry)}
+              onClick={(event) => {
+                refocusIfLost(nextSeenButton(event.currentTarget));
+                handlers.onSeen?.(entry);
+              }}
             >
               Seen
             </Button>
@@ -288,18 +292,32 @@ export function AlertRow({
   );
 }
 
+/** REG-160: once a row is seen, focus goes to Seen on the row now in its place, else to that row's own name. */
+function nextSeenButton(pressed: HTMLElement): () => HTMLElement | null {
+  const shown = (testId: string) =>
+    [...document.querySelectorAll<HTMLElement>(`[data-testid="${testId}"]`)].filter((button) => button.offsetParent);
+  const place = shown("alerts-row-seen").indexOf(pressed);
+  return () => {
+    const left = shown("alerts-row-seen");
+    return left[Math.min(Math.max(place, 0), left.length - 1)] ?? shown("ward-alerts-open")[0] ?? null;
+  };
+}
+
 export function GroupHead({
   tone,
   icon,
   label,
   count,
   aside,
+  order,
 }: {
   tone?: WfTone;
   icon?: ReactNode;
   label: string;
   count: number;
   aside?: ReactNode;
+  /** How the group is sorted, kept behind the ⓘ (Josh, 26 Dec 2026). */
+  order?: string;
 }) {
   return (
     <h2 className={styles.groupHead}>
@@ -309,6 +327,11 @@ export function GroupHead({
       <span>{label}</span>
       <Count n={count} />
       {aside ? <span className={styles.groupAside}>{aside}</span> : null}
+      {order ? (
+        <span className={styles.groupAside}>
+          <InfoTip about="this order">Order: {order}.</InfoTip>
+        </span>
+      ) : null}
     </h2>
   );
 }
@@ -388,7 +411,7 @@ export function AlertPhoneRow({ entry, now, handlers }: { entry: QueueEntry; now
       }
       who={
         <span className={styles.phoneRowTagLine}>
-          {unitAlert ? null : <span className={styles.umrn}>{entry.subject.umrn}</span>}
+          {unitAlert || !entry.subject.umrn ? null : <span className={styles.umrn}>{entry.subject.umrn}</span>}
           <Badge size="sm">{entry.item.title}</Badge>
         </span>
       }

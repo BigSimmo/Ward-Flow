@@ -103,9 +103,10 @@ afterEach(() => {
 describe("the team that sent a referral hears the answer (REG-48)", () => {
   it("shows Sent, waiting on Team home, then the decline as a notice there", () => {
     renderTeam(TEAM_ID, <SendAndDecline />);
-    const home = document.getElementById("tab-team")!;
-    expect(within(home).queryByText(/^Sent, waiting/)).toBeNull();
+    expect(screen.queryByText(/^Sent, waiting/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "send" }));
+    // A team with nothing recorded draws no Team home list until something is sent.
+    const home = document.getElementById("tab-team")!;
     expect(within(home).getByText("Sent, waiting: 1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "decline" }));
     expect(within(home).queryByText(/^Sent, waiting/)).toBeNull();

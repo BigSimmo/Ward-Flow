@@ -8,7 +8,7 @@ import Link from "next/link";
 
 import alertStyles from "@/components/ward-management/alerts/alerts.module.css";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
-import { Badge, Button, StatusGlyph, buttonClass } from "@/components/wf";
+import { Badge, Button, StatusGlyph, buttonClass, Units } from "@/components/wf";
 
 import { ACCEPTED_PULL_TONE } from "@/components/ward-management/accepted-pull-tone";
 import styles from "./accepted-pull-phone-row.module.css";
@@ -69,7 +69,12 @@ export function AcceptedPullPhoneRow({
             <span className={alertStyles.umrn}>{umrn}</span>
           </span>
           <span className={styles.age}>
-            {age === undefined ? null : <b className={styles.mono}>{age}</b>} {ageNote}
+            {age === undefined ? null : (
+              <b className={styles.mono}>
+                <Units>{age}</Units>
+              </b>
+            )}{" "}
+            {ageNote}
           </span>
         </span>
         {tag ? (

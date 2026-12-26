@@ -110,8 +110,9 @@ export function bedSquaresNotes({
   prep = 0,
   closed = 0,
   onLeave = 0,
+  absent = 0,
   overBy = 0,
-  staffRequested = false,
+  staffRequested,
   extra = [],
 }: {
   /** Age of an unconfirmed count, e.g. "5h"; drawn as "Count 5h old" in warning ink. */
@@ -123,9 +124,12 @@ export function bedSquaresNotes({
   closed?: number;
   /** A count, or the leave beds themselves: then Overnight ones are said once, "3 on leave, 1 overnight". */
   onLeave?: number | readonly Pick<LeaveBed, "span" | "confirmedAt" | "expectedReturn">[];
+  /** People recorded absent, never inside `onLeave` (D-332 item 10). */
+  absent?: number;
   /** People beyond the ward's beds (B7): a full ward shows "0 ready", so say by how many it is over. */
   overBy?: number;
-  staffRequested?: boolean;
+  /** The open staff request's reasons in words, e.g. "high acuity". */
+  staffRequested?: string;
   extra?: readonly BedSquaresNote[];
 }): BedSquaresNote[] {
   const notes: BedSquaresNote[] = [];
@@ -138,8 +142,9 @@ export function bedSquaresNotes({
   const leaveCount = typeof onLeave === "number" ? onLeave : onLeave.length;
   const overnight = typeof onLeave === "number" ? 0 : overnightLeaveCount(onLeave);
   if (leaveCount > 0) notes.push({ text: `${leaveCount} on leave${overnight > 0 ? `, ${overnight} overnight` : ""}` });
+  if (absent > 0) notes.push({ text: `${absent} absent` });
   if (overBy > 0) notes.push({ text: `over by ${overBy}`, tone: "warning" });
-  if (staffRequested) notes.push({ text: "Staff requested" });
+  if (staffRequested) notes.push({ text: `Staff requested: ${staffRequested}` });
   return [...notes, ...extra];
 }
 

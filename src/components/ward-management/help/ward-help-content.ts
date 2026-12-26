@@ -128,7 +128,7 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
     questions: [
       TV_QUESTION,
       {
-        question: "What does Short mean on Mismatch?",
+        question: "What does Short mean under By bed type?",
         answer:
           "More people waiting than beds that fit, for that kind of bed. Spare means more beds than people, and Enough means they match.",
       },
@@ -615,14 +615,16 @@ type PageHelp = ScreenHelp & {
 export const PAGE_HELP: readonly PageHelp[] = [
   ...MORE_PAGE_HELP,
   {
-    id: "ward-answer",
-    path: /^\/bedchart\/ward\/[^/]+\/answer$/u,
-    title: "Ward answer",
-    purpose: "One bed request at a time, for this ward to accept or decline.",
+    id: "ward",
+    path: /^\/bedchart\/ward\/[^/]+$/u,
+    menuId: "wards",
+    title: "Ward",
+    purpose: "One ward's beds, who is coming and going, and the decisions due this shift.",
     actions: [
-      "Read the request and check each gate: Pass or Does not pass.",
-      "Choose Accept, or Decline with a reason.",
-      "Use Previous and Next when more than one request is waiting.",
+      "Ward home lists what needs you, with referrals awaiting your answer.",
+      "Referrals opens each bed request with its gates: Accept, or Decline with a reason. Previous and Next step through them.",
+      "Bed board places patients in beds. Decisions holds what is due this shift.",
+      "Confirm numbers when the bed figures change. Notices, Shift brief and Handover are in the toolbar.",
     ],
     questions: [
       WHY_NO_ANSWER,
@@ -635,21 +637,6 @@ export const PAGE_HELP: readonly PageHelp[] = [
         question: "Can a ward see where else a patient was referred?",
         answer: "You never see which other wards the patient was referred to.",
       },
-    ],
-  },
-  {
-    id: "ward",
-    path: /^\/bedchart\/ward\/[^/]+$/u,
-    menuId: "wards",
-    title: "Ward",
-    purpose: "One ward's beds, who is coming and going, and the decisions due this shift.",
-    actions: [
-      "Ward home lists what needs you, with referrals awaiting your answer.",
-      "Bed board places patients in beds. Decisions holds what is due this shift.",
-      "Confirm numbers when the bed figures change. Notices, Shift brief and Handover are in the toolbar.",
-    ],
-    questions: [
-      WHY_NO_ANSWER,
       TV_QUESTION,
       {
         question: "How often should I confirm numbers?",

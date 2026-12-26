@@ -88,7 +88,7 @@ interface PhoneBedSheetProps {
   diagnosisTool?: ReactNode;
   personRows?: ReactNode;
   confirmation: string;
-  dateMoves?: string | null;
+  dateMoves?: ReactNode;
   readyTool?: ReactNode;
 }
 

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { currentShiftStartInstant } from "@/components/ward-management/ward-board-time-features";
+import { PLACES_HREF } from "@/components/ward-management/hub/places-hrefs";
 import { useLocationSearch } from "@/components/ward-management/ward-url-state";
 import { lastViewQuery, rememberLastView } from "./ward-last-view";
 import { savableView } from "./ward-saved-views";
@@ -11,7 +12,9 @@ import styles from "./ward-last-view.module.css";
 
 /** The filter-only part of an address, in the fixed order a saved view uses; "" when none. */
 function filterQueryOf(pathname: string, search: string): { screen: boolean; query: string } {
-  const view = savableView(pathname, search);
+  // DA-004: Find always opens on patient search, so its last tab is never remembered or reopened. A view
+  // someone chose to save still opens as saved.
+  const view = pathname === PLACES_HREF ? null : savableView(pathname, search);
   if (!view) return { screen: false, query: "" };
   return { screen: true, query: view.href.split("?")[1] ?? "" };
 }

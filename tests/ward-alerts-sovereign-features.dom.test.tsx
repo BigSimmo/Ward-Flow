@@ -43,13 +43,12 @@ describe("Alerts — Command queue (9 October 2026, round 2 option A)", () => {
 
     // Alerts overhaul (4 Nov 2026): the hero no longer repeats the Act now and Waiting figures, which
     // the Open view's chips already filter by. Highlighting stays on the checked conditions.
-    fireEvent.click(
-      screen.getByRole("button", { name: /^Checking \d+ of \d+ kinds flagged \(kinds of check, not alerts\)$/u }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /^\d+ flagged of \d+ checks, open Checking$/u }));
     const checks = screen.getByRole("list", { name: "Conditions checked" });
     const watch = within(checks).getByRole("button", { name: /No eligible bed/u });
     fireEvent.click(watch);
-    expect(watch).toHaveAttribute("aria-pressed", "true");
+    // DA-023: choosing a check closes the list and shows those alerts.
+    expect(screen.queryByRole("list", { name: "Conditions checked" })).not.toBeInTheDocument();
     const highlighted = container.querySelectorAll("li[data-highlighted]");
     expect(highlighted.length).toBeGreaterThan(0);
     expect(container.querySelectorAll("li[data-alert-id]")).toHaveLength(total);

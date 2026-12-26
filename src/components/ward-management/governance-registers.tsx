@@ -16,7 +16,7 @@ import {
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
-import { ListExportButton } from "@/components/ward-management/ward-list-export-button";
+import { ListShareMenu } from "@/components/ward-management/ward-list-share-menu";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { WardFlowContext, useOptionalWardFlowSelect } from "./ward-flow-provider";
 import { auditEventByLabel, auditEventInRange, auditExportLines } from "./governance-audit-filter";
@@ -916,7 +916,7 @@ function GovernanceSession({
           items={
             adminDesk
               ? [
-                  { id: "review", label: "Review", count: toReview.length },
+                  { id: "review", label: "Review", count: toReview.length + adminRequestsWaiting },
                   { id: "audit", label: "Audit trail" },
                 ]
               : [
@@ -1279,11 +1279,7 @@ function GovernanceSession({
                   }}
                 />
                 {allowed && exportAccess.role !== "admin" ? (
-                  <ListExportButton
-                    load={exportEvents}
-                    disabled={visible.length === 0}
-                    testId="governance-audit-export"
-                  />
+                  <ListShareMenu load={exportEvents} disabled={visible.length === 0} testId="governance-audit-share" />
                 ) : null}
               </div>
               <EventTable

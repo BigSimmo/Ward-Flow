@@ -8,9 +8,11 @@ import { Inbox } from "lucide-react";
 import { EmptyState, useOptionalToast, WindowWord } from "@/components/wf";
 import { useUndoableStep } from "../use-undoable-step";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
+import { plural } from "../ward-plural";
 import type { Unit } from "../ward-model";
 import { useRouteRole } from "../ward-role-gate";
 import { wardSafeRejectionReason } from "./ward-rejection-text";
+import { useAcceptThenPull } from "./use-accept-pull-offer";
 import styles from "./ward-screen-referrals-tab.module.css";
 import { WardAnswerInReferrals, WardReferralInbox } from "./ward-screen-lazy";
 import { WardRecentAnswersFold, wardRecentAnswers } from "./ward-recent-answers";
@@ -21,9 +23,18 @@ export type WardReferralsTabBodyProps = {
   waiting: number;
   bedRequests: number;
   namedMovementId?: string;
+  onAccept: (movementId: string, unitId: string, extendedHold: boolean, report: (recorded?: boolean) => void) => void;
+  onPull: (movementId: string) => void;
 };
 
-export function WardReferralsTabBody({ unit, waiting, bedRequests, namedMovementId }: WardReferralsTabBodyProps) {
+export function WardReferralsTabBody({
+  unit,
+  waiting,
+  bedRequests,
+  namedMovementId,
+  onAccept,
+  onPull,
+}: WardReferralsTabBodyProps) {
   const { wardReferralInbox, movements, dispatch, rejections } = useWardFlowSelect(
     "wardReferralInbox",
     "movements",
@@ -39,6 +50,8 @@ export function WardReferralsTabBody({ unit, waiting, bedRequests, namedMovement
     routeRole: useRouteRole(),
     sayRefusal: wardSafeRejectionReason,
   }).run;
+  // Q4 (D-330): held here, not in the answer card, because the card goes with its request once accepted.
+  const acceptAndPull = useAcceptThenPull(movements, onPull, onAccept);
   const entries = wardReferralInbox?.(unit.id) ?? [];
   // Audit three #24 (28 Nov 2026): with nothing waiting, on the wait list or answered for an ED, the
   // tab says so once: one empty state with the ready mark, then "Show N answered" if any.
@@ -53,6 +66,14 @@ export function WardReferralsTabBody({ unit, waiting, bedRequests, namedMovement
     // headed "N To answer · now", and a "This ward's answers" rail that holds the wait list
     // ("N Wait list · now"), each window the kit's WindowWord.
     <div className={styles.stack}>
+      {waiting + bedRequests > 0 ? (
+        <p className={styles.total} data-testid="ward-referrals-total">
+          <b>{waiting + bedRequests} to answer</b>
+          <span>
+            {plural(bedRequests, "bed request", "bed requests")} · {plural(waiting, "ward referral", "ward referrals")}
+          </span>
+        </p>
+      ) : null}
       {/* Simplification 26 Nov 2026 (area 3, item 2): most urgent first, a bed request from an
         emergency department is answered here, one by one, so the separate Answer screen is
         not needed. A named request opens itself, or says it has gone; it never swaps. */}
@@ -62,6 +83,7 @@ export function WardReferralsTabBody({ unit, waiting, bedRequests, namedMovement
             key={namedMovementId ?? "queue"}
             unitId={unit.id}
             movementId={namedMovementId}
+            onAcceptAndPull={acceptAndPull}
             acceptStep={toastRegion ? acceptStep : undefined}
           />
         </div>

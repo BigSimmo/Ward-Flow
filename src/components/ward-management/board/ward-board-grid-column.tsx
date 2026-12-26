@@ -27,18 +27,54 @@ import {
   type Tile,
 } from "./ward-board-model";
 
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { type Dispatch, type SetStateAction } from "react";
 import { createPortal } from "react-dom";
-import { Menu, Segmented, ShowMoreRow, StatusGlyph } from "@/components/wf";
-import { BedSquares, bedSquaresNotes, bedSquaresTag } from "@/components/ward-management/bed-squares";
+import { Menu, Segmented, ShowMoreRow, StatusGlyph, type WfTone } from "@/components/wf";
+import { CriteriaLedTag } from "@/components/ward-management/ward/ward-criteria-led-tag";
+import type { GridBed } from "./ward-board-grid-beds";
+import { BedSquare, BedSquares, bedSquaresNotes, bedSquaresTag } from "@/components/ward-management/bed-squares";
 import redesign from "./ward-board-panels.module.css";
 import { ReadmissionFlag } from "@/components/ward-management/ward-readmission-flag";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** Redesign (Josh, 30 Oct): a phone opens on this many beds, then Show more (owner rule: long lists fold). */
 const PHONE_TILE_CAP = 8;
 
+/** The Grid key's bed marks: the same glyphs and words as the tiles. */
+const BED_MARKS: readonly { tone: WfTone; label: string }[] = [
+  { tone: "danger", label: "Held up" },
+  { tone: "warning", label: "Past date or away at an ED" },
+  { tone: "info", label: "Moving" },
+  { tone: "neutral", label: "On leave" },
+  { tone: "success", label: "Ready" },
+  { tone: "closed", label: "Closed" },
+];
+
+/** A Grid tile's top row, as Picture draws it: the bed's square and number, its tags, its mark. */
+function GridBedTop({ bed }: { bed: GridBed }) {
+  return (
+    <span className={redesign.gridTop}>
+      <span className={redesign.gridNumber}>
+        <BedSquare state={bed.square} className={redesign.gridSquare} />
+        <span className="sr-only">Bed </span>
+        <b>{bed.number}</b>
+      </span>{" "}
+      {bed.sameNameUmrn !== undefined ? <span className={redesign.gridSameName}>Same name</span> : null}{" "}
+      {bed.criteriaTag ? (
+        <CriteriaLedTag
+          chip={bed.criteriaTag}
+          bare={bed.bareTag}
+          title={`${bed.criteriaTag.label} (${bed.criteriaTag.short})`}
+        />
+      ) : null}
+      {bed.glyph ? <StatusGlyph tone={bed.glyph} size={10} /> : null}
+    </span>
+  );
+}
+
 export function WardBoardGridColumn({
   embedded,
+  gridBeds,
   bedFilter,
   bedOrder,
   chooseFilter,
@@ -61,6 +97,8 @@ export function WardBoardGridColumn({
 }: {
   /** Ward page Grid view: no heading of its own, and the desktop controls go to the card head. */
   embedded?: { controlsSlot: HTMLElement | null };
+  /** Ward page Grid view: the page's own bed for each tile, by tile key. */
+  gridBeds?: ReadonlyMap<string, GridBed>;
   bedFilter: BoardFilter;
   bedOrder: BoardOrder;
   /** Sets the filter, and closes a chosen bed the new filter would hide. */
@@ -85,7 +123,7 @@ export function WardBoardGridColumn({
   tiles: Tile[];
   unit: Unit;
 }) {
-  const [showAllBeds, setShowAllBeds] = useState(false);
+  const [showAllBeds, setShowAllBeds] = useShowAll();
   // Redesign: on a phone only the first beds the filter keeps are drawn until Show more; a chosen bed
   // past the fold stays drawn so its sheet and the focus return still have a tile.
   const capped = isPhone && !showAllBeds;
@@ -203,53 +241,44 @@ export function WardBoardGridColumn({
       )}
       {/* The legend explains the shades. It is not what makes the board readable without colour —
               the day count on every tile does that — it just saves a reader working the ranges out. */}
-      <ul className={styles.legend} data-testid="ward-board-legend">
-        {STAY_BANDS.map((band) => (
-          <li key={band.id} className={styles.legendItem}>
-            {embedded ? (
-              // Ward page Grid (review fix): the key draws the tile's own four-step stay bar, so it
-              // reads the same in light and dark, instead of tints the tiles no longer carry.
-              <span className={`${styles.stayBar} ${styles.legendBar}`} data-band={band.id} aria-hidden="true">
-                <span />
-                <span />
-                <span />
-                <span />
-              </span>
-            ) : (
+      {embedded ? null : (
+        <ul className={styles.legend} data-testid="ward-board-legend">
+          {STAY_BANDS.map((band) => (
+            <li key={band.id} className={styles.legendItem}>
               <span className={`${styles.legendSwatch} ${BAND_CLASS[band.id]}`} aria-hidden="true" />
-            )}
-            <span className="sr-only">Stay length: </span>
-            {band.label}
+              <span className="sr-only">Stay length: </span>
+              {band.label}
+            </li>
+          ))}
+          <li className={styles.legendItem}>
+            <span className={`${styles.legendSwatch} ${styles.legendSwatchPast}`} aria-hidden="true">
+              <StatusGlyph tone="warning" size={10} className={styles.legendGlyph} />
+            </span>
+            <span className="sr-only">Warning: </span>
+            Past the ward&apos;s own expected date
           </li>
-        ))}
-        <li className={styles.legendItem}>
-          <span className={`${styles.legendSwatch} ${styles.legendSwatchPast}`} aria-hidden="true">
-            <StatusGlyph tone="warning" size={10} className={styles.legendGlyph} />
-          </span>
-          <span className="sr-only">Warning: </span>
-          Past the ward&apos;s own expected date
-        </li>
-        {/* Listed beside the stay bands because a reader counting fillable beds needs to know
+          {/* Listed beside the stay bands because a reader counting fillable beds needs to know
                 this tile exists. The tile says so in words on its own face too — this is the index,
                 not the explanation. */}
-        <li className={styles.legendItem}>
-          <span className={`${styles.legendSwatch} ${styles.legendSwatchBlocked}`} aria-hidden="true">
-            <StatusGlyph tone="closed" size={10} className={styles.legendGlyph} />
-          </span>
-          <span className="sr-only">Out of service: </span>
-          Out of service — not fillable
-        </li>
-        {/* Task B. Same reasoning as the blocked entry just above: the tile itself says
+          <li className={styles.legendItem}>
+            <span className={`${styles.legendSwatch} ${styles.legendSwatchBlocked}`} aria-hidden="true">
+              <StatusGlyph tone="closed" size={10} className={styles.legendGlyph} />
+            </span>
+            <span className="sr-only">Out of service: </span>
+            Out of service — not fillable
+          </li>
+          {/* Task B. Same reasoning as the blocked entry just above: the tile itself says
                 "Closed" in words, this is only the index. (The `Held` style names predate the
                 2026-09-01 ruling that renamed this box Closed; "Held" now means a leave bed only.) */}
-        <li className={styles.legendItem}>
-          <span className={`${styles.legendSwatch} ${styles.legendSwatchHeld}`} aria-hidden="true">
-            <StatusGlyph tone="neutral" size={10} className={styles.legendGlyph} />
-          </span>
-          <span className="sr-only">{BED_STATE_LABELS.closed}: </span>
-          Empty, not offered — not fillable
-        </li>
-      </ul>
+          <li className={styles.legendItem}>
+            <span className={`${styles.legendSwatch} ${styles.legendSwatchHeld}`} aria-hidden="true">
+              <StatusGlyph tone="neutral" size={10} className={styles.legendGlyph} />
+            </span>
+            <span className="sr-only">{BED_STATE_LABELS.closed}: </span>
+            Empty, not offered — not fillable
+          </li>
+        </ul>
+      )}
 
       {/*
        * THE TILES ARE NOW BUTTONS, and two things follow that are not negotiable.
@@ -261,7 +290,8 @@ export function WardBoardGridColumn({
        * `display: flex !important`; a class selector outranks the bare element selector, so the
        * restore holds without touching the global reset.
        *
-       * **Still no bed identity.** The button's accessible name is the tile's own content — a
+       * **No bed identity of its own.** Only a tile the Ward page paired with one of its beds
+       * (`gridBeds`) shows that bed's number. Otherwise the button's accessible name is the tile's own content — a
        * day count, or the word Ready / Pulled / Closed / Out of service — and never an ordinal. Nothing
        * numbers these tiles and nothing may. The chosen presentation order changes only the
        * scan order; “Recorded order” restores the source order and none is a floor plan.
@@ -286,6 +316,7 @@ export function WardBoardGridColumn({
           const index = tileIndexMap.get(tile) ?? tiles.indexOf(tile);
           const selected = tile.key === selectedKey;
           const tileOccupant = occupantByKey.get(tile.key);
+          const bed = gridBeds?.get(tile.key);
           return (
             <li
               key={tile.key}
@@ -298,6 +329,7 @@ export function WardBoardGridColumn({
                 type="button"
                 id={tileDomId(tile.key)}
                 className={tileClassName(tile, selected)}
+                data-act={bed?.glyph === "danger" ? "true" : undefined}
                 aria-pressed={selected}
                 aria-controls={selected ? "ward-board-detail" : undefined}
                 onPointerDown={holdLiveRowPress}
@@ -314,6 +346,7 @@ export function WardBoardGridColumn({
                     });
                 }}
               >
+                {bed ? <GridBedTop bed={bed} /> : null}
                 {tile.kind === "occupied" && (
                   <>
                     {/* UX audit, 21 Oct 2026 (Josh approved): the person leads the card. */}
@@ -332,8 +365,14 @@ export function WardBoardGridColumn({
                         className={`${styles.days} ${styles.stayLine}`}
                         data-testid={`ward-board-bed-${index + 1}-days`}
                       >
-                        {tile.days}
-                        <span className={styles.daysUnit}> day{tile.days === 1 ? "" : "s"}</span>
+                        {tileOccupant?.dayNumber === 1 ? (
+                          "Today"
+                        ) : (
+                          <>
+                            {tile.days}
+                            <span className={styles.daysUnit}> day{tile.days === 1 ? "" : "s"}</span>
+                          </>
+                        )}
                       </span>{" "}
                       {tileOccupant !== undefined && (
                         <span className={styles.bedWho}>
@@ -350,7 +389,18 @@ export function WardBoardGridColumn({
                       <span />
                       <span />
                     </span>
-                    {tile.pastDate && (
+                    {/* On its own line, so the number that tells two people apart is never cut off. */}
+                    {bed?.sameNameUmrn ? <span className={redesign.gridNote}>{bed.sameNameUmrn}</span> : null}
+                    {bed?.note ? (
+                      <span
+                        className={redesign.gridNote}
+                        data-look={bed.look ? "true" : undefined}
+                        data-testid={`ward-board-bed-${index + 1}-note`}
+                      >
+                        {bed.note}
+                      </span>
+                    ) : null}
+                    {!bed && tile.pastDate && (
                       <span className={styles.pastMark} data-testid={`ward-board-bed-${index + 1}-past`}>
                         <StatusGlyph tone="warning" size={10} className={styles.statusGlyph} /> <span>Past date</span>
                       </span>
@@ -365,7 +415,7 @@ export function WardBoardGridColumn({
                             **Two comments in one component carried the same wrong width**, which is
                             how a number gets believed: it was consistent with itself. */}
                     {/* D-115 item 4: red, as the ward screen shows it (D-38). Never read as approved leave. */}
-                    {tile.absentWithoutLeave && (
+                    {!bed && tile.absentWithoutLeave && (
                       <span className={styles.pastMark} data-testid={`ward-board-bed-${index + 1}-awol`}>
                         <StatusGlyph tone="danger" size={10} className={styles.statusGlyph} />{" "}
                         <span>Absent without leave</span>
@@ -381,7 +431,7 @@ export function WardBoardGridColumn({
                         testId={`ward-board-bed-${index + 1}-readmission`}
                       />
                     ) : null}
-                    {tile.awayAtEd && (
+                    {!bed && tile.awayAtEd && (
                       <span className={styles.awayMark} data-testid={`ward-board-bed-${index + 1}-away`}>
                         <StatusGlyph tone="info" size={10} className={styles.statusGlyph} /> <span>At ED</span>
                       </span>
@@ -392,7 +442,10 @@ export function WardBoardGridColumn({
                 {tile.kind === "waiting" && (
                   <>
                     <span className={styles.bedState}>{BED_STATE_LABELS.pulled}</span>
-                    <span className={styles.bedNote}>The ward has already given this bed away.</span>
+                    <span className={styles.bedNote}>
+                      {bed?.pulledFor ? `For ${bed.pulledFor}` : "The ward has already given this bed away."}
+                    </span>
+                    {bed?.pulledFor && bed.note ? <span className={redesign.gridNote}>{bed.note}</span> : null}
                   </>
                 )}
                 {/* Rule 1 on screen for the third bed state: the words say it, not the fill. A
@@ -413,6 +466,7 @@ export function WardBoardGridColumn({
                   <>
                     <span className={styles.bedState}>{BED_STATE_LABELS.closed}</span>
                     <span className={styles.bedNote}>Empty, not offered.</span>
+                    {bed?.note ? <span className={redesign.gridNote}>{bed.note}</span> : null}
                   </>
                 )}
                 {tile.kind === "empty" &&
@@ -457,7 +511,8 @@ export function WardBoardGridColumn({
        */}
       <p className={styles.occupancy} data-testid="ward-board-people-count">
         {occupants.length} of this ward&apos;s {unit.beds} bed{unit.beds === 1 ? "" : "s"}{" "}
-        {occupants.length === 1 ? "is" : "are"} taken. {BOARD_ORDER_NOTES[bedOrder]}
+        {occupants.length === 1 ? "is" : "are"} taken.{" "}
+        {gridBeds && bedOrder === "recorded" ? "Beds in number order." : BOARD_ORDER_NOTES[bedOrder]}
         {/* Ward page Grid (review fix): one footnote, not two split by a divider. */}
         {embedded ? " Any diagnosis shown is tentative: a broad category, not one this ward has confirmed." : null}
       </p>
@@ -474,7 +529,37 @@ export function WardBoardGridColumn({
        * It is the ONE place the qualification is stated in full, and every per-person line
        * repeats the word "tentative" rather than relying on a reader having scrolled past this.
        */}
-      {embedded ? null : (
+      {embedded ? (
+        <div className={redesign.gridKey} data-testid="ward-board-legend">
+          <span className={redesign.gridKeyTitle} id="ward-grid-key-stay">
+            Length of stay
+          </span>
+          <ul aria-labelledby="ward-grid-key-stay">
+            {STAY_BANDS.map((band) => (
+              <li key={band.id}>
+                <span className={`${styles.stayBar} ${styles.legendBar}`} data-band={band.id} aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                {band.label}
+              </li>
+            ))}
+          </ul>
+          <span className={redesign.gridKeyTitle} id="ward-grid-key-marks">
+            Bed marks
+          </span>
+          <ul aria-labelledby="ward-grid-key-marks">
+            {BED_MARKS.map((mark) => (
+              <li key={mark.label}>
+                <StatusGlyph tone={mark.tone} size={9} />
+                {mark.label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
         <p className={styles.peopleAbsence}>
           Any diagnosis shown is tentative: a broad category, not a diagnosis this ward has confirmed.
         </p>

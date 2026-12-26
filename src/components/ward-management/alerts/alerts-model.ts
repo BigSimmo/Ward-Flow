@@ -25,6 +25,9 @@ import { plannedInitialsLabel } from "@/components/ward-management/ward-flow-dem
 import { originName } from "@/components/ward-management/ward-movement-origin";
 import { SILENT_WARD_SECOND_REMINDER_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { askWardsHref } from "@/components/ward-management/movements/movement-next-step";
+import type { WardAccess } from "@/components/ward-management/ward-role-access";
+import { canDispatch } from "@/components/ward-management/ward-role-permissions";
+import type { Notice } from "@/components/ward-management/ward-model-notices";
 
 /**
  * Alerts, Command queue (9 Oct 2026, round 2 option A). What each inbox row is, where it sits in
@@ -434,6 +437,49 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
 }
 
 /**
+ * REG-308: the row's one action as this desk may use it. A transport officer's one page is its jobs.
+ * Releasing or pulling a bed stays with the coordinator and the ward holding it, and Find a bed with the
+ * desk that may ask more wards (`EVENT_ROLE`); any other desk gets the Patient page, never a button it may not use.
+ */
+export function deskActionFor(
+  item: InboxItem,
+  subject: AlertSubject,
+  access: WardAccess,
+  movement: Movement | undefined,
+): AlertAction {
+  if (access.role === "officer") return officerAlertAction(item);
+  const action = alertActionFor(item, subject);
+  const event =
+    action.kind === "release"
+      ? "RELEASE_PULL"
+      : action.label === "Pull the bed"
+        ? "PULL_PATIENT"
+        : action.label === "Find a bed"
+          ? "ASK_MORE_WARDS"
+          : undefined;
+  if (!event) return action;
+  const ownBed =
+    access.role !== "ward" ||
+    (access.scope.kind === "ward" && access.scope.unitIds.includes(movement?.acceptedUnitId ?? ""));
+  if (access.role !== "admin" && canDispatch(access.role, event) && ownBed) return action;
+  return { kind: "link", label: "Patient page", href: subject.patientHref ?? "/bedchart/movements" };
+}
+
+/**
+ * F46: one line for a notice sent to several desks: the same words about the same move or referral
+ * at the same minute.
+ */
+export function groupNotices(notices: readonly Notice[]): Notice[][] {
+  const groups = new Map<string, Notice[]>();
+  for (const notice of notices) {
+    const { movementId, referralId } = notice.about;
+    const key = JSON.stringify([notice.raisedAt, movementId, referralId, notice.sentence]);
+    groups.set(key, [...(groups.get(key) ?? []), notice]);
+  }
+  return [...groups.values()];
+}
+
+/**
  * A duration in whole minutes: `5 min`, `52 min`, `6 h 50 min`, `1 d 3 h`. The engine clock has no seconds.
  * Item 47 (30 Nov 2026 rulings): one duration format, "10 h 56 min", from `splitDuration`.
  */
@@ -452,13 +498,5 @@ export function byOldest(a: { at?: Instant }, b: { at?: Instant }): number {
   return (a.at ?? Number.POSITIVE_INFINITY) - (b.at ?? Number.POSITIVE_INFINITY);
 }
 
-/**
- * Item 4 (usability, 24 Oct 2026): one line under the desktop Now list saying why it is in its
- * order. Every group sorts by `byOldest`. By urgency shows Act now, then Waiting. Lanes put the
- * running targets after the waiting rows. By owner puts you first, then the other owners A to Z,
- * with snoozed rows after the active ones.
- */
-export function alertsOrderLine(view: "urgency" | "owner"): string {
-  if (view === "owner") return "You first, then A to Z by owner. Oldest first in each, snoozed last.";
-  return "Act now first, then waiting. Oldest first in each.";
-}
+/** How the By owner list is sorted, kept behind the ⓘ on its first head (Josh, 26 Dec 2026). */
+export const OWNER_ORDER_LINE = "you first, then A to Z by owner, oldest first in each, snoozed last";

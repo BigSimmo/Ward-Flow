@@ -3,7 +3,7 @@
 // The summary's Emergency departments card (D-220: open ED movements, and the waits of people still in ED): every ED as a sortable table, or, for a site bed manager with
 // one ED, that ED's five figures as one row of tiles.
 
-import { Badge, CardBody, StatusGlyph, cx, durMinutes, tableClasses } from "@/components/wf";
+import { Badge, CardBody, StatusGlyph, cx, durMinutes, tableClasses, Units } from "@/components/wf";
 import { useCanOpenHref } from "../shell/ward-access";
 import {
   Foot,
@@ -14,6 +14,7 @@ import {
   Z,
   redesignStyles as redesign,
 } from "@/components/ward-management/statistics/redesign/statistics-redesign-parts";
+import { EdName } from "./statistics-ed-name";
 import { STATISTICS_EDS_HREF } from "./statistics-sections";
 import { ED_ELEVATED_PRESSURE_WAIT_MINUTES, ED_SEVERE_PRESSURE_WAIT_MINUTES } from "../ward-operational-defaults";
 import type { SummaryEd } from "./statistics-network-cards";
@@ -160,7 +161,7 @@ export function StatisticsEdJourneysCard({
             {filteredAndSortedEds.map((d) => (
               <tr key={d.id}>
                 <th scope="row">
-                  <Name name={d.name} sub={d.site} />
+                  <Name name={<EdName ed={d} />} sub={d.site} />
                 </th>
                 <td className={cx(redesign.r, tableClasses.num)}>
                   <Z v={zero(d.waiting)} />
@@ -188,10 +189,14 @@ export function StatisticsEdJourneysCard({
             <tr className={redesign.total}>
               <th scope="row">All {departmentCount} EDs</th>
               <td className={cx(redesign.r, tableClasses.num)}>{small(totalEdWaiting)}</td>
-              <td className={cx(redesign.r, tableClasses.num)}>{waitText(longestEd?.longest ?? null)}</td>
+              <td className={cx(redesign.r, tableClasses.num)}>
+                <Units>{waitText(longestEd?.longest ?? null)}</Units>
+              </td>
               <td className={cx(redesign.r, tableClasses.num)}>{small(totalEdOver8)}</td>
               <td className={cx(redesign.r, tableClasses.num)}>{small(totalEdOver24)}</td>
-              <td className={cx(redesign.r, tableClasses.num)}>{waitText(networkMedianWait)}</td>
+              <td className={cx(redesign.r, tableClasses.num)}>
+                <Units>{waitText(networkMedianWait)}</Units>
+              </td>
             </tr>
           </tfoot>
         </table>

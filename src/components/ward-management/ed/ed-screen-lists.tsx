@@ -3,7 +3,7 @@
 // "Lists": the department's tabbed lists, Review, Medical clearance, Expects, Forms and Referred.
 // Split out of `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
 import { Inbox } from "lucide-react";
-import { EmptyState } from "@/components/wf";
+import { EmptyState, Units } from "@/components/wf";
 import { formatElapsed, formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
 import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
@@ -63,7 +63,7 @@ export function EdReviewPhoneList({ ctx }: { ctx: EdScreenContext }) {
                 <span className={styles.lstMain}>
                   <span className={styles.lstTitle}>
                     <button type="button" className={styles.nameBtn} onClick={() => setSelectedPatientId(m.id)}>
-                      {patientInfo.displayName}
+                      {patientInfo.formalName}
                     </button>
                   </span>
                   <span className={styles.meta}>
@@ -83,7 +83,7 @@ export function EdReviewPhoneList({ ctx }: { ctx: EdScreenContext }) {
                 </span>
                 <span className={styles.lstEnd}>
                   <span className={styles.stamp}>
-                    {inEdWaitText(m, now, (minutes) => `${splitDuration(minutes)} here`)}
+                    <Units>{inEdWaitText(m, now, (minutes) => `${splitDuration(minutes)} here`)}</Units>
                   </span>
                 </span>
               </li>
@@ -118,7 +118,7 @@ export function EdClearedPhoneList({ ctx }: { ctx: EdScreenContext }) {
                 <span className={styles.lstMain}>
                   <span className={styles.lstTitle}>
                     <button type="button" className={styles.nameBtn} onClick={() => setSelectedPatientId(m.id)}>
-                      {patientInfo.displayName}
+                      {patientInfo.formalName}
                     </button>
                   </span>
                   <span className={styles.meta}>
@@ -261,7 +261,7 @@ export function EdFormsPhoneList({ ctx }: { ctx: EdScreenContext }) {
                 <span className={styles.lstMain}>
                   <span className={styles.lstTitle}>
                     <button type="button" className={styles.nameBtn} onClick={() => setSelectedPatientId(m.id)}>
-                      {patientInfo.displayName}
+                      {patientInfo.formalName}
                     </button>
                   </span>
                   <span className={styles.meta}>

@@ -77,6 +77,25 @@
   width: var(--rail-closed-w);
 }
 
+/* Toasts are drawn outside the rail, so the desktop rail tells the page how much room it takes
+   (overlay.module.css, .toastRegion). Keep equal to the two widths above. From 1001px to 1200px the rail is
+   always the icon rail. Portrait tablet and phone set nothing. */
+@media (min-width: 62.5625rem) and (max-width: 75rem) {
+  :global(html):has(.rail) {
+    --wf-toast-rail-clear: 4rem;
+  }
+}
+
+@media (min-width: 75.0625rem) {
+  :global(html):has(.rail) {
+    --wf-toast-rail-clear: 17rem;
+  }
+
+  :global(html):has(.rail[data-rail="closed"]) {
+    --wf-toast-rail-clear: 4rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rail,
   .brand,
@@ -324,10 +343,6 @@
   margin-top: 0.75rem;
   padding: 0.625rem;
   box-sizing: border-box;
-  border: 1px solid var(--wf-line);
-  border-radius: var(--wf-r-lg);
-  background: var(--wf-surface);
-  box-shadow: var(--wf-e1);
 }
 
 .shiftCockpitTop {
@@ -449,6 +464,16 @@
   .shiftTimerLink:hover {
     background: color-mix(in srgb, var(--wf-accent-tint) 80%, var(--wf-accent) 8%);
   }
+}
+
+/* A desk that cannot open the handover board reads the time as plain text, not as a control. */
+.shiftTimerLink[data-static="true"],
+.shiftTimerLink[data-static="true"]:hover {
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--wf-ink-2);
 }
 
 .shiftTimerLink:focus-visible {
@@ -635,8 +660,6 @@
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-11);
   font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -1089,8 +1112,6 @@
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-11);
   font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -2306,36 +2327,31 @@
     display: none;
   }
 
-  /* Closed counts (Josh, 8 October 2026): just the number in a small edged circle on the icon's
-   * top right, ringed in the rail colour so it never blurs into the icon. Urgent counts carry an
-   * amber edge in place of the dot. */
   .rail[data-rail="closed"] .railLink[data-two-line="true"] {
     min-height: 2.75rem;
   }
 
-  /* Note 3 (Josh, 8 Nov 2026): a count is a small soft pill tucked into the same top-right corner
-     of every icon, ringed in the strip's colour, with no outline to fight the glyph. */
+  /* DA-133 (Josh, 26 Dec 2026): a count sits under its icon, never on top of it. Urgent counts keep
+     their amber tint. */
+  .rail[data-rail="closed"] .railLink:has(.tag) .railGlyph {
+    transform: translateY(-0.5rem);
+  }
+
   .rail[data-rail="closed"] .tag {
     position: absolute;
-    top: 0.125rem;
-    right: -0.125rem;
-    left: auto;
-    min-width: 1.125rem;
-    height: 1rem;
+    bottom: 0.25rem;
+    left: 50%;
+    min-width: 0;
+    height: 0.875rem;
     margin: 0;
     padding: 0 0.25rem;
-    border: 0;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--wf-accent) 14%, var(--wf-surface));
-    box-shadow: 0 0 0 2px var(--wf-surface-2);
-    color: var(--wf-accent-ink);
-    font-size: var(--wf-fs-12);
-    line-height: 1rem;
+    background: transparent;
+    line-height: 0.875rem;
+    transform: translateX(-50%);
   }
 
   .rail[data-rail="closed"] .tag[data-tone="warning"] {
     background: color-mix(in srgb, var(--wf-warning) 22%, var(--wf-surface));
-    color: var(--wf-ink-1);
   }
 
   .rail[data-rail="closed"] .tagDot {
@@ -2601,7 +2617,7 @@
 @media print {
   /* More pages portals outside the ward shell, so it needs its own paper reset. */
   .moreSheet,
-  .moreSheet * {
+  .moreSheet *:not(:empty) {
     color: CanvasText !important;
     background-color: Canvas !important;
   }

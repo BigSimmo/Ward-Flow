@@ -12,7 +12,10 @@ export type NewChoice = { kind: NewMenuKind; icon: LucideIcon; title: string; li
 /** The kinds a desk that triages and refers is offered (the default menu). */
 export const TRIAGE_REFERRAL_KINDS: readonly NewMenuKind[] = ["triage", "referral"];
 
-/** U20 (Q6, Josh 30 Nov 2026): the same words as the phone's + sheet for a delay and a bed. */
+/** The kinds that go to a page rather than start something new: the menu draws a line before them. */
+export const NEW_PAGE_KINDS: readonly NewMenuKind[] = ["delay", "bed"];
+
+/** One order on phone and computer (Josh, 26 Dec 2026): what starts something new, then the pages. U20 (Q6, Josh 30 Nov 2026): the same words as the phone's + sheet for a delay and a bed. */
 export const NEW_CHOICES: readonly NewChoice[] = [
   {
     kind: "triage",
@@ -22,6 +25,7 @@ export const NEW_CHOICES: readonly NewChoice[] = [
     hint: "SMHMR900 and SMHMR905",
   },
   { kind: "referral", icon: Inbox, title: "Referral", line: "Refer to a ward, community team or ED" },
+  { kind: "patient", icon: UserPlus, title: "Add patient", line: "New record" },
   {
     kind: "delay",
     icon: Clock3,
@@ -29,8 +33,6 @@ export const NEW_CHOICES: readonly NewChoice[] = [
     line: "To record a delay: choose the patient, then the reason",
   },
   { kind: "bed", icon: BedSingle, title: "Update a bed", line: "Choose the ward, then open or close the bed" },
-  // R3 navigation tidy (5 Dec 2026): one New menu. Add patient joins it, as on the phone's sheet.
-  { kind: "patient", icon: UserPlus, title: "Add patient", line: "New record" },
 ];
 
 /** The subtitle of the phone sheet: it never repeats the title ("New"). */

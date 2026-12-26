@@ -76,6 +76,7 @@ import {
   ContactDrawer,
   FavouriteButton,
   NumberCell,
+  ServiceAnswering,
   ServiceTag,
   UntilCell,
   contactPager,
@@ -91,6 +92,7 @@ import titles from "@/components/ward-management/page-top-title.module.css";
 import styles from "./on-call.module.css";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { useActionToast } from "@/components/ward-management/use-action-toast";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 export type Highlight = "now" | "due";
 
@@ -222,7 +224,7 @@ export function OnCallScreen() {
   const [favourites, setFavourites] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const [downtimeOpen, setDowntimeOpen] = useState(false);
-  const [allLines, setAllLines] = useState(false);
+  const [allLines, setAllLines] = useShowAll();
   const [sheetId, setSheetId] = useState<string | null>(null);
   const searchId = useId();
   const panelHeadingId = useId();
@@ -401,7 +403,7 @@ export function OnCallScreen() {
         <span className={styles.actLine}>
           <span className={styles.actKey}>{keyLineLabel(stateDesk)}</span>
           <span className={styles.actNumber}>{stateDeskNumber ?? "Not recorded"}</span>
-          {!isPhone && stateDeskUntil ? <span className={styles.actSoft}>{stateDeskUntil}</span> : null}
+          {stateDeskUntil ? <span className={styles.actSoft}>{stateDeskUntil}</span> : null}
         </span>
       }
       action={
@@ -863,12 +865,8 @@ export function OnCallScreen() {
             data-testid="ward-on-call-directory"
             className={styles.directory}
           >
-            <div className={styles.dirHead}>
-              <span className={styles.spacer} />
-              {search}
-            </div>
+            <div className={styles.dirHead}>{search}</div>
             <div className={styles.dirHead2} role="group" aria-label="Show and group rows">
-              <span className={styles.chipScope}>Show</span>
               {highlightChips}
               {highlight || query ? (
                 <Button
@@ -1118,21 +1116,15 @@ function DirectoryTable({
                   <th scope="rowgroup" colSpan={5}>
                     <span className={styles.serviceHead}>
                       <ServiceTag service={block.service} label={SERVICE_META[block.service].name} strong />
-                      <span className={styles.cellSub}>
-                        <span className={styles.mono}>
-                          {block.groups.reduce(
-                            (total, group) =>
-                              total + group.rows.filter((entry) => isAnswering(entry, actions.minute)).length,
-                            0,
-                          )}
-                        </span>{" "}
-                        of{" "}
-                        <span className={styles.mono}>
-                          {block.groups.reduce((total, group) => total + group.rows.length, 0)}
-                        </span>{" "}
-                        answering
-                      </span>
                       <span className={styles.spacer} />
+                      <ServiceAnswering
+                        answering={block.groups.reduce(
+                          (total, group) =>
+                            total + group.rows.filter((entry) => isAnswering(entry, actions.minute)).length,
+                          0,
+                        )}
+                        total={block.groups.reduce((total, group) => total + group.rows.length, 0)}
+                      />
                     </span>
                   </th>
                 </tr>
@@ -1177,7 +1169,13 @@ function DirectoryTable({
                               tone={on === group.rows.length ? "success" : on > 0 ? "warning" : "neutral"}
                               size={9}
                             />
-                            <span className={cx(styles.cellSub, styles.groupCount)}>
+                            <span
+                              className={cx(
+                                styles.cellSub,
+                                styles.groupCount,
+                                on < group.rows.length && styles.groupCountShort,
+                              )}
+                            >
                               <span className={styles.mono}>{on}</span> of{" "}
                               <span className={styles.mono}>{group.rows.length}</span> answering
                             </span>
@@ -1308,6 +1306,10 @@ function DirectoryRow({
   );
 }
 
+/** The service as the card writes it: WACHS is known by its letters, so they follow its name. */
+const leadName = (service: DirectoryEntry["service"]) =>
+  service === "WACHS" ? "Country (WACHS)" : SERVICE_META[service].name;
+
 /** Key lines and Mine with every number and its hours, to copy out before a planned outage. */
 function DowntimeCard({
   open,
@@ -1368,13 +1370,20 @@ function DowntimeCard({
           {rows.map(({ entry, item, first }) => (
             <tr key={`${entry.id}-${item.label}`}>
               <td>
-                <span className={styles.roleCell}>
-                  <b>{first ? entry.name : ""}</b>
-                  <span>
-                    {item.label}
-                    {first ? `, ${entry.siteCode ?? SERVICE_META[entry.service].short}` : ""}
-                  </span>
-                </span>
+                {first ? (
+                  <>
+                    <b>{entry.service === "Statewide" ? entry.name : (entry.siteCode ?? leadName(entry.service))}</b>
+                    <span>
+                      {entry.service === "Statewide"
+                        ? `${item.label}, statewide`
+                        : isWardRow(entry)
+                          ? `${entry.name}, ${entry.place}`
+                          : entry.name}
+                    </span>
+                  </>
+                ) : (
+                  <span>{item.label}</span>
+                )}
               </td>
               <td className={styles.number}>{item.number ?? "Not recorded"}</td>
               <td className={styles.mono}>{windowText(item.window, hhmm24)}</td>

@@ -33,6 +33,7 @@ import { useCarerCallbacksDue } from "@/components/ward-management/carer-callbac
 import { HandoverOwnWork } from "@/components/ward-management/handover-own-work";
 
 import styles from "./handover-open-promises.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** About eight rows, then the kit's Show more (DESIGN-SYSTEM.md section 4). */
 const PROMISE_ROWS = 8;
@@ -200,7 +201,7 @@ function PromisesCard({
   layout?: "page" | "rail" | "phone";
 }) {
   const baseId = useId();
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
   const patientOf = usePatientOf();
   const nameFor = usePatientNameDisplay();
   // Batch 3 item 23: carer call backs past their best-after time join the same list, as one kind.

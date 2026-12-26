@@ -256,9 +256,9 @@ export function dischargeOrderLine({
  * naming a different population. "Blocked" and "Discharged" now match `population`; "Confirmed" and
  * "Expected" are true of both without inventing a day boundary or a workflow this model does not
  * carry ("on round"), so they reuse the same words the status filter and record badges already use.
- * "Discharged · 24h" for the releases view is the exact phrase the status-filter button below
+ * "Discharged · 24 h" for the releases view is the exact phrase the status-filter button below
  * already renders for this same population/status pair (`{population === "releases" && key ===
- * "departed" ? "Discharged · 24h" : …}`) — reused rather than re-invented.
+ * "departed" ? "Discharged · 24 h" : …}`) — reused rather than re-invented.
  */
 export function kpiCardLabel(status: WorkStatus, population: Population): string {
   // DA-16 (overall review, 20 Oct 2026): "Blocked releases" read as beds being blocked. The owner's
@@ -267,7 +267,7 @@ export function kpiCardLabel(status: WorkStatus, population: Population): string
   // held up" for patients with a recorded hold, so a count of releases says "Releases held up". Not
   // "today and tomorrow": this board counts a held-up release whatever its date (WT-17).
   if (status === "blocked") return population === "releases" ? BED_RELEASES_HELD_UP_ANY_DATE_LABEL : "Records held up";
-  if (status === "departed") return population === "releases" ? "Discharged · 24h" : "Discharged";
+  if (status === "departed") return population === "releases" ? "Discharged · 24 h" : "Discharged";
   return WORK_STATUS_LABELS[status];
 }
 

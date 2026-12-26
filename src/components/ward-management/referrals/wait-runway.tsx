@@ -26,7 +26,7 @@ import {
   waitWords,
 } from "./referral-board-parts";
 import { siteByCode } from "@/components/ward-management/ward-sites";
-import { OverlayPortal, cx, durMinutes } from "@/components/wf";
+import { OverlayPortal, TierTile, cx, durMinutes } from "@/components/wf";
 import styles from "./referral-board.module.css";
 
 /** Piecewise axis: each tier's due time takes an equal share, so a 3 day wait and a 20 minute wait
@@ -247,7 +247,7 @@ export function WaitRunway({
               const umrn = umrnOf?.(entry.referral);
               const body = (
                 <>
-                  <span className={styles.runwayCardTier}>T{entry.referral.urgency}</span>
+                  <TierTile tier={entry.referral.urgency} />
                   <span className={styles.runwayCardMain}>
                     <b>{nameOf(entry.referral)}</b>
                     {umrn ? <span className={styles.runwayCardMono}>{umrn}</span> : null}

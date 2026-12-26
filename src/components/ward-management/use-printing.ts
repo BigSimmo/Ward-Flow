@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 
 /**
@@ -51,6 +51,12 @@ function snapshot(): boolean {
 
 export function usePrinting(): boolean {
   return useSyncExternalStore(subscribe, snapshot, () => false);
+}
+
+/** A list's "Show all" state, folded at first. On paper it is always open, so every row prints. */
+export function useShowAll() {
+  const [all, setAll] = useState(false);
+  return [usePrinting() || all, setAll] as const;
 }
 
 /**

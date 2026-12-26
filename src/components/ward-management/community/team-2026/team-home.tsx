@@ -287,7 +287,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
                       detail="Moodjar · Mallard, Jodie"
                       when="Wed 4 Nov"
                       whenSub="in 2 days"
-                      action="Book"
+                      action="Open"
                       go={() => go("hospital")}
                     />,
                   ]}
@@ -408,7 +408,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
           </Card>
         </div>
 
-        <div className={t.col}>
+        <div className={t.col} data-wf-rail>
           <Card className={`${home.flowCard} ${home.v6Card} ${t.flowCard}`}>
             <CardHead icon={ArrowLeftRight} title="Team flow" aside={<span className={home.v6Meta}>{now}</span>} />
             <div className={`${home.flowSwitch} ${t.flowSwitch}`}>
@@ -479,7 +479,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
                       "Moodjar · follow-up not booked",
                       "Wed 4 Nov",
                       "warning",
-                      "Book",
+                      "Open",
                     ],
                     [MIDLAND_SAMPLE_PEOPLE.marrowby, "Dabakarn · follow-up Thu 5 Nov", "Thu 5 Nov", "success", "Open"],
                     [
@@ -487,14 +487,14 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
                       "Mental Health Unit · follow-up not booked",
                       "Fri 6 Nov",
                       "neutral",
-                      "Book",
+                      "Open",
                     ],
                     [
                       MIDLAND_SAMPLE_PEOPLE.foxglenn,
                       "BTY Older Adult · follow-up not booked",
                       "Mon 9 Nov",
                       "neutral",
-                      "Book",
+                      "Open",
                     ],
                   ].map(([title, detail, when, tone, action]) => (
                     <FlowRow

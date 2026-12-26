@@ -24,7 +24,7 @@ describe("guided checklists (Josh, 2 Nov 2026, approved word for word)", () => {
         "start-of-shift",
         "Start of shift",
         [
-          "Open Home and work down My list: Act now first, then referrals to decide.",
+          "Open Home and work down Needs you: Act now first, then referrals to decide.",
           "Open Alerts in the header for everything addressed to this desk.",
           "On Capacity, ask for an update when a ward's figure is old.",
           "On Waiting, use Due soon or on you, Form due and For handover.",
@@ -46,7 +46,7 @@ describe("guided checklists (Josh, 2 Nov 2026, approved word for word)", () => {
         "bed-meeting",
         "Bed meeting",
         [
-          "On Capacity, read Mismatch: people waiting against beds that fit, for each kind of bed.",
+          "On Capacity, read By bed type: people waiting against beds that fit, for each kind of bed.",
           "Open Bed meeting, or Open on TV for the meeting room screen (read only).",
           "On Referrals, press Bed meeting to open the agenda at its referrals.",
           "On Out of area, copy the bed meeting summary from the header.",

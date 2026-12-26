@@ -45,8 +45,15 @@ describe("INP responsiveness, deferred rendering, and font fallback contract", (
 
   it("enables adjustFontFallback on geistMono in src/app/layout.tsx to prevent tabular font-swap CLS", () => {
     const layoutSource = readFileSync(resolve(process.cwd(), "src/app/layout.tsx"), "utf8");
-    expect(layoutSource).not.toContain("adjustFontFallback: false");
-    expect(layoutSource).toMatch(/adjustFontFallback:\s*["']Arial["']/);
+    // The mono face only. The digits-only face (LE-01) must have no fallback face of its own: one would
+    // draw the letters too, and letters belong to Geist Sans.
+    const mono = layoutSource.slice(
+      layoutSource.indexOf("const geistMono ="),
+      layoutSource.indexOf("const geistDigits ="),
+    );
+    expect(mono).toContain("localFont({");
+    expect(mono).not.toContain("adjustFontFallback: false");
+    expect(mono).toMatch(/adjustFontFallback:\s*["']Arial["']/);
   });
 
   it("opens the WardBar Tasks drawer immediately on click and exposes no closed Referral drawer heading", () => {

@@ -185,6 +185,8 @@ export type TvBedCountAge = {
   wards: number;
   notConfirmed: number;
   oldestAt: Instant | undefined;
+  /** The ward with the oldest late count, named on the TV; absent when no count is late. */
+  oldestLateWard?: string;
   /** The one signed bed count time (minutes), so the TV can say which it used. */
   staleAfter: number | undefined;
 };
@@ -194,7 +196,8 @@ function bedCountAge(units: Unit[], now: Instant): TvBedCountAge {
   const counted = late.length > 0 ? late : units;
   const oldestAt = counted.length === 0 ? undefined : Math.min(...counted.map((unit) => unit.allocatable.confirmedAt));
   const staleAfter = units.length === 0 ? undefined : BED_COUNT_FRESH_MINUTES;
-  return { wards: units.length, notConfirmed: late.length, oldestAt, staleAfter };
+  const oldestLateWard = late.find((unit) => unit.allocatable.confirmedAt === oldestAt)?.name;
+  return { wards: units.length, notConfirmed: late.length, oldestAt, oldestLateWard, staleAfter };
 }
 
 /** A bed meeting discharge row, with the person it belongs to from the Shift brief's own rows. */
