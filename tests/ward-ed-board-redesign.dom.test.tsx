@@ -36,11 +36,11 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
  */
 const ED_DESK: WardAccess = { role: "ed", scope: { kind: "ed", edId: "peel-ed" } };
 
-function renderEd() {
+function renderEd(edId = "peel-ed") {
   return render(
     <ToastProvider>
       <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <EdScreen edId="peel-ed" />
+        <EdScreen edId={edId} />
       </WardFlowProvider>
     </ToastProvider>,
   );
@@ -53,6 +53,13 @@ afterEach(() => {
 });
 
 describe("ED board redesign", () => {
+  it("lists people asked for a ward bed with no movement on the wide board too (MR-04)", () => {
+    renderEd("rph-ed");
+    expect(screen.getByRole("table", { name: /^Emergency department handover/u })).toBeInTheDocument();
+    const asked = within(screen.getByTestId("ed-sent-for-bed")).getAllByRole("listitem");
+    expect(asked.length).toBeGreaterThan(0);
+  });
+
   it("keeps the access card and the department strip for the coordinator", () => {
     renderEd();
     expect(screen.getByTestId("ed-access-risk-card-stand-in")).toBeInTheDocument();

@@ -571,7 +571,9 @@ export function EdScreen({ edId }: EdScreenProps) {
           highlightNote={
             activeHeroChip ? (
               <>
-                <b>{patients.filter(heroHighlightMatch[activeHeroChip.id]).length}</b> of {patients.length}{" "}
+                <b>{activeHeroChip.value}</b> of{" "}
+                {patients.length +
+                  (activeHeroChip.value - patients.filter(heroHighlightMatch[activeHeroChip.id]).length)}{" "}
                 {activeHeroChip.word}, everyone stays on the board
               </>
             ) : undefined

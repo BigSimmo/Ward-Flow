@@ -305,6 +305,9 @@ export function deriveEdScreen({
       person,
       sentAt: referral.raisedAt,
       waitedMinutes: Math.max(now - referral.raisedAt, 0),
+      // At least this long in the department: from the recorded arrival, else from the request, which
+      // `referralPersonInEd` takes only from inside an ED.
+      inEdMinutes: Math.max(now - (referral.inDepartmentAt ?? referral.triagedAt ?? referral.raisedAt), 0),
       wards: referral.destinations.flatMap(({ destination, state, withdrawnAt }) =>
         destination.kind === "psychiatric_ward" && withdrawnAt === undefined
           ? [
@@ -689,19 +692,21 @@ export function deriveEdScreen({
   const leavingForWard = patients.filter(
     (movement) => movement.stage === "handover_ready" || movement.stage === "moving",
   ).length;
+  // MR-04: people asked for a ward bed have no board row yet, and still count past a wait line.
+  const sentForBedPast = (minutes: number) => sentForBed.filter((sent) => sent.inEdMinutes >= minutes).length;
   const heroChips = [
     {
       id: "past",
       label: `Over ${waitLine(accessTarget)}`,
       word: `over ${waitLine(accessTarget)}`,
-      value: patients.filter(heroHighlightMatch.past).length,
+      value: patients.filter(heroHighlightMatch.past).length + sentForBedPast(accessTarget),
       tone: "danger" as const,
     },
     {
       id: "severe",
       label: `Over ${waitLine(ED_SEVERE_PRESSURE_WAIT_MINUTES)}`,
       word: `over ${waitLine(ED_SEVERE_PRESSURE_WAIT_MINUTES)}`,
-      value: patients.filter(heroHighlightMatch.severe).length,
+      value: patients.filter(heroHighlightMatch.severe).length + sentForBedPast(ED_SEVERE_PRESSURE_WAIT_MINUTES),
       tone: "warning" as const,
     },
     {

@@ -32,6 +32,7 @@ import {
   PLANNED_ADMISSION_STATES,
   isStayBlockRecords,
 } from "./ward-admissions";
+import { WARD_WITHHELD_ID } from "./ward-withheld";
 import { referralIntakeError, type ReferralIntakeDetails } from "./referrals/referral-submission";
 import { alternativesConsideredError } from "./referrals/referral-alternatives"; // Feature 26
 import { REFERRAL_INFORMATION_NEED_IDS } from "./referrals/referral-information-needs";
@@ -1377,7 +1378,14 @@ function consistent(state: StoredState, value: RecordValue): boolean {
   }
   for (const admission of state.admissions) {
     const ward = stateUnitById.get(admission.unitId);
-    if (!ward || (admission.bedNumber !== undefined && admission.bedNumber > ward.beds)) return false;
+    // REG-174: a community desk's copy of a catchment stay names no ward, bed or journey.
+    const withheld =
+      admission.unitId === WARD_WITHHELD_ID &&
+      admission.bedNumber === undefined &&
+      admission.referralId === null &&
+      admission.movementId === null;
+    if ((!ward && !withheld) || (admission.bedNumber !== undefined && ward && admission.bedNumber > ward.beds))
+      return false;
     if (
       !reference(admission.patientId, patientIds) ||
       !reference(admission.referralId, referralIds) ||
