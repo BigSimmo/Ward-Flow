@@ -8,6 +8,7 @@ import { Clock, ArrowRight } from "lucide-react";
 import React from "react";
 import { Button } from "@/components/wf";
 import styles from "./ward-arrivals-corridor.module.css";
+import type { Admission } from "@/components/ward-management/ward-admissions";
 import { wardSafeRejectionReason } from "./ward-rejection-text";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import type {
@@ -78,6 +79,8 @@ function tapNow(): number {
 interface WardArrivalsCorridorProps {
   unit: Unit;
   accepted: Movement[];
+  /** D-704: waiting for a bed here with no journey, so with no start time. No bed is pulled for them. */
+  waitingNoJourney?: readonly Admission[];
   heldAfterStop?: Movement[];
   now: Instant;
   resolvePatientIdentity: (movementOrAdmission: Parameters<typeof resolveSubjectPatient>[0]) => ResolvedPatientInfo;
@@ -102,6 +105,7 @@ interface WardArrivalsCorridorProps {
 export function WardArrivalsCorridor({
   unit,
   accepted,
+  waitingNoJourney = [],
   heldAfterStop = [],
   now,
   resolvePatientIdentity,
@@ -205,11 +209,11 @@ export function WardArrivalsCorridor({
           <h2 className={styles.title}>Coming in</h2>
         </div>
         <span className={`${styles.statusTag} ${styles.modeTagCompact}`} data-type="mode">
-          {accepted.length} coming in
+          {accepted.length + waitingNoJourney.length} coming in
         </span>
       </div>
 
-      {accepted.length === 0 ? (
+      {accepted.length + waitingNoJourney.length === 0 ? (
         <p className={styles.placeholder}>Nobody accepted, pulled or en route to {unit.name}.</p>
       ) : (
         <div className={styles.inboundStream}>
@@ -575,6 +579,30 @@ export function WardArrivalsCorridor({
                       bed coordinator.
                     </p>
                   ) : null}
+                </div>
+              </article>
+            );
+          })}
+          {waitingNoJourney.map((stay) => {
+            const patient = resolvePatientIdentity(stay);
+            return (
+              <article key={stay.id} className={styles.inboundCard} data-testid={`ward-waiting-no-journey-${stay.id}`}>
+                <div className={styles.patientMeta}>
+                  <div className={styles.patientHeaderRow}>
+                    <span className={styles.patientName}>{patient.formalName}</span>
+                    {patient.umrn ? <span className={styles.patientUmrn}>UMRN: {patient.umrn}</span> : null}
+                  </div>
+                </div>
+                <div className={styles.stepperWrap}>
+                  <div className={styles.stepperLabelRow}>
+                    <span>
+                      Stage: <strong>Waiting for a bed</strong>
+                    </span>
+                  </div>
+                  <div className={styles.corridorSubtext}>
+                    <Clock size={12} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Start time not recorded</span>
+                  </div>
                 </div>
               </article>
             );

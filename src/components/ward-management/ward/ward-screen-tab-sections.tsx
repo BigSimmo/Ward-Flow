@@ -24,6 +24,7 @@ import type { BedRelease, LeaveBed, Movement, Unit } from "@/components/ward-man
 import type { PatientResolutionSubject, ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import type { WardScreenBed } from "./ward-screen-derivations";
+import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { DepartureDecision, IntakeDecision } from "./ward-decisions-cockpit";
 
 /** The Decisions, Coming in, On the way out and Beds tab sections, drawn from the ward screen's state. */
@@ -46,6 +47,8 @@ type WardScreenTabSectionsProps = {
   setActiveTab: Dispatch<SetStateAction<"attn" | "board" | "coming" | "out" | "beds" | "referrals" | "return">>;
   handlePullPatient: (movementId: string, unitId: string) => void;
   accepted: Movement[];
+  /** D-704: waiting for a bed here with no journey, so listed with no start time. */
+  waitingNoJourney: Admission[];
   heldAfterStop: Movement[];
   resolvePatientIdentity: (subject: PatientResolutionSubject) => ResolvedPatientInfo;
   releaseOpenFor: string | undefined;
@@ -105,6 +108,7 @@ export function WardScreenTabSections({
   setActiveTab,
   handlePullPatient,
   accepted,
+  waitingNoJourney,
   heldAfterStop,
   resolvePatientIdentity,
   releaseOpenFor,
@@ -231,6 +235,7 @@ export function WardScreenTabSections({
           unit={unit}
           onPullPatient={handlePullPatient}
           accepted={accepted}
+          waitingNoJourney={waitingNoJourney}
           heldAfterStop={heldAfterStop}
           now={now}
           resolvePatientIdentity={resolvePatientIdentity}

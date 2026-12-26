@@ -82,6 +82,7 @@ import { EarlyMenu } from "@/components/ward-management/menu-early";
 import { savedAtToast } from "@/components/ward-management/ward-saved-at-toast";
 import { useActionToast } from "@/components/ward-management/use-action-toast";
 import { useWardUnitQueues } from "./use-ward-unit-queues";
+import { waitingWithNoJourney } from "./ward-waiting-no-journey";
 import { recordWardDecline } from "./ward-decline-undo";
 import { bedPulledToast, undoableToast } from "./ward-undo-toast";
 import styles from "./ward.module.css";
@@ -2403,6 +2404,7 @@ function WardOverviewScreen({ unitId, presentation = "overview", departurePlanni
           // Review P4-2 (D-188, every pull): the All arrivals pull asks for a level when none is recorded.
           handlePullPatient={(movementId) => pullThenArrive.pullAndKeep(movementId)}
           accepted={accepted}
+          waitingNoJourney={waitingWithNoJourney(unit.id, admissions, movements, resolvePatientIdentity)}
           heldAfterStop={heldAfterStop}
           resolvePatientIdentity={resolvePatientIdentity}
           releaseOpenFor={releaseOpenFor}
