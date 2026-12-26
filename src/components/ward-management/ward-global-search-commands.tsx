@@ -1,6 +1,6 @@
 "use client";
 import type { WardGlobalSearchProps } from "./ward-global-search";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
+import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import styles from "./ward-global-search.module.css";
 import { WARD_REFERRAL_INTAKE_HREF } from "./ward-nav";
 type DeskRole = "coordinator" | "ward" | "ed" | "officer";

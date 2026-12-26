@@ -184,10 +184,12 @@ const nextConfig: NextConfig = {
           enforce: true,
           priority: 25,
         },
-        // The root error card and desk controls share the same class recipes on first load.
-        wfControlRecipes: {
-          test: /[\\/]src[\\/](components[\\/]primitive-recipes[\\/]recipes|lib[\\/](cn|tailwind-merge))\.ts$/,
-          name: "wf-control-recipes",
+        // The root error card and the shell both draw the kit's button, tooltip and icon on first load, and
+        // each is under Next's 20 KB minimum, so webpack copied them into both (27 Dec 2026). The class
+        // recipes and their merger are no longer read by either, so they stay out of this chunk.
+        wfControlBasics: {
+          test: /[\\/]src[\\/]components[\\/]wf[\\/](button|tooltip|primitives|icon|cx|design-system-diagnostics)\.tsx?$/,
+          name: "wf-control-basics",
           chunks: "all",
           enforce: true,
           priority: 25,

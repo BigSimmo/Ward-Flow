@@ -10,7 +10,7 @@
 // and 9.6, 15 Oct 2026).
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import type { ReactNode } from "react";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
+import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import { clockState, formatClock24WithDay, splitDuration } from "@/components/ward-management/ward-clock";
 import {
   EXAMINATION_REVOKED_WHILE_BED_HELD_NOTICE,

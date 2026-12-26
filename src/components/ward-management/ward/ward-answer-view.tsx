@@ -23,7 +23,7 @@ import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-managemen
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useWardModalFocus, useWardPageScrollLock } from "@/components/ward-management/ward-modal-focus";
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
+import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { usePermitFor } from "@/components/ward-management/shell/use-permit";
 import { dispatchPermission } from "@/components/ward-management/ward-role-permissions";

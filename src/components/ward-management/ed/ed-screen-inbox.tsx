@@ -3,7 +3,7 @@
 // "Referrals": psychiatry review requests addressed to this department whose patient is here, with
 // both clocks, medical clearance, raise and decline. Split out of `ed-screen.tsx` unchanged (fix
 // list 2.5 and 9.6, 15 Oct 2026).
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
+import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import { InfoTip } from "@/components/wf";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { ED_DECLINE_REASONS, type ReferralDeclineReason } from "@/components/ward-management/ward-model";

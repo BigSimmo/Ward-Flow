@@ -2,7 +2,7 @@
 import { DateTimeField } from "@/components/wf";
 import { useState } from "react";
 import Link from "next/link";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
+import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { useWardRaise } from "../ward-flow-raise";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";

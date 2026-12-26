@@ -7,7 +7,7 @@
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
+import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import { resolvePatientNowRecord } from "@/components/ward-management/patients/patient-now-adapter";
 import { decodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";

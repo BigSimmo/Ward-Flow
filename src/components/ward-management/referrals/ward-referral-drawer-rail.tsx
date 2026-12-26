@@ -3,7 +3,7 @@
 import { ChevronDown, Eye, ListChecks, Lock, Send } from "lucide-react";
 import Link from "next/link";
 import { referralBoardHref } from "../ed/ed-bed-search-step";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
+import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import styles from "./ward-referral-drawer.module.css";
 import { referralDraftAgeText } from "./referral-draft-store";
 import { DisabledReason, StatusGlyph } from "@/components/wf";

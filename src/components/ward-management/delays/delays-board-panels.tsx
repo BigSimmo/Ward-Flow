@@ -40,7 +40,7 @@ import {
   candidateWards,
   type BoardRow,
 } from "./delays-board-model";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
+import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import { seesNetworkBedFigures } from "@/components/ward-management/ward-role-access";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";

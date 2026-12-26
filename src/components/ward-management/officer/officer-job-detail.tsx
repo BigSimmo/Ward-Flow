@@ -24,7 +24,7 @@ import {
   referenceDistance,
   REFERENCE_DISTANCE_CAVEAT,
 } from "@/components/ward-management/reference/ward-reference-distances";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
+import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import {
   DIVERSION_REASONS,
   TRANSPORT_WHEREABOUTS,

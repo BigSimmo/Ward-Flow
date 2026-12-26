@@ -52,7 +52,7 @@ import { useSenderPresentation } from "../ward-sender-presentation";
 import { movementPresentation, movementProgressText } from "../ward-partial-view-presenters";
 import type { WardFlowEventType } from "@/components/ward-management/ward-role-permissions";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
+import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import {
   formatInstantWithDay,
   formatRemaining,

@@ -42,7 +42,7 @@ const WARD_ACTION_REJECTION_LABELS: Record<string, string> = {
   RELEASE_HELD_BED: "Release pulled bed",
   RELEASE_DIVERTED_BED: "Release pulled bed",
 };
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
+import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
 import { arrivalGaps } from "@/components/ward-management/ward-transport-checks";
 import { arrivalTransportFallbackLine, arrivalTransportTag } from "./ward-arrival-transport-words";

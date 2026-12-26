@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
+import { ignoreUnavailableActivation } from "@/components/primitive-recipes/ignore-unavailable-activation";
 import { DateField, DisabledReason, ListPicker } from "@/components/wf";
 import { LATE_ENTRY_REASONS, type LateEntryReason } from "@/components/ward-management/ward-clinical-reasons";
 import { needsLateReason } from "@/components/ward-management/ward-entered-late";

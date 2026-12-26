@@ -118,10 +118,16 @@ describe("first-load imports", () => {
     expect(browser.nextLazyShared.test.test(`${ICONS}/box.mjs`)).toBe(false);
     expect(browser.wfShellIcons.test.test(`${ICONS}/menu-square.mjs`)).toBe(false);
 
-    for (const file of ["components/primitive-recipes/recipes", "lib/cn", "lib/tailwind-merge"]) {
-      expect(browser.wfControlRecipes.test.test("/app/src/" + file + ".ts")).toBe(true);
+    // The kit's small parts the error card and the shell both draw: one copy. The class recipes and their
+    // merger (8.5 KB) are read by neither, so they stay out of it.
+    expect(browser.wfControlBasics.enforce).toBe(true);
+    for (const file of ["button.tsx", "tooltip.tsx", "primitives.tsx", "icon.tsx", "cx.ts"]) {
+      expect(browser.wfControlBasics.test.test("/app/src/components/wf/" + file), file).toBe(true);
     }
-    expect(browser.wfControlRecipes.test.test("/app/src/components/primitive-recipes/feedback.tsx")).toBe(false);
+    expect(browser.wfControlBasics.test.test("/app/src/components/wf/button.module.css")).toBe(false);
+    for (const file of ["components/primitive-recipes/recipes", "lib/cn", "lib/tailwind-merge"]) {
+      expect(browser.wfControlBasics.test.test("/app/src/" + file + ".ts"), file).toBe(false);
+    }
 
     expect(browser.shellIconsAndCompiler.name).toBe("next-client-shared");
     for (const file of [
