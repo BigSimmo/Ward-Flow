@@ -39,6 +39,7 @@ import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { actor, subjectLabel } from "@/components/ward-management/governance-shared";
 
 import {
+  overridesAllReviewed,
   overridesToReview,
   todaysReview,
   type ReviewEvent,
@@ -393,6 +394,17 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
   return { review, left, filter, setFilter, shown, now, shiftLabel, todoRow, eventRow };
 }
 
+/** Overrides still to review, or a tick once they were actually reviewed; nothing when there were none (D-716). */
+function OverridesBadge({ todos }: { todos: readonly ReviewTodo[] }) {
+  const left = overridesToReview(todos);
+  if (left === 0 && !overridesAllReviewed(todos)) return null;
+  return (
+    <Badge tone={left > 0 ? "warning" : "success"} size="sm">
+      {left > 0 ? `${left} to review` : "Overrides reviewed"}
+    </Badge>
+  );
+}
+
 type TodaysReviewModel = ReturnType<typeof useTodaysReviewModel>;
 
 /** "Everything today": the filter and the newest-first list. A body only, for a card or a group. */
@@ -470,7 +482,7 @@ const BEFORE_HANDOVER_LIMIT = 8;
 export function BeforeHandoverReview({ className }: { className?: string }) {
   const model = useTodaysReviewModel({ inHandover: true });
   const [expanded, setExpanded] = useState(false);
-  const { review, left, todoRow } = model;
+  const { review, todoRow } = model;
   const total = review.todos.length;
   const limit = expanded ? total : foldLimit(total, BEFORE_HANDOVER_LIMIT);
   const hidden = foldHidden(total, BEFORE_HANDOVER_LIMIT);
@@ -482,11 +494,7 @@ export function BeforeHandoverReview({ className }: { className?: string }) {
         title="To review before handover"
         icon={ClipboardCheck}
         iconPlain
-        aside={
-          <Badge tone={left > 0 ? "warning" : "success"} size="sm">
-            {left > 0 ? `${left} to review` : "Overrides reviewed"}
-          </Badge>
-        }
+        aside={<OverridesBadge todos={review.todos} />}
       />
       {total === 0 ? (
         <EmptyState
@@ -544,11 +552,7 @@ export function TodaysReviewScreen() {
             title={<span id="review-handover-title">Before you hand over</span>}
             icon={ClipboardCheck}
             iconPlain
-            aside={
-              <Badge tone={left > 0 ? "warning" : "success"} size="sm">
-                {left > 0 ? `${left} to review` : "Overrides reviewed"}
-              </Badge>
-            }
+            aside={<OverridesBadge todos={review.todos} />}
           />
           {review.todos.length === 0 ? (
             <EmptyState icon={Check} title="All clear" meta="Nothing to settle before handover." />
