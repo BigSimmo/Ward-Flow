@@ -17,7 +17,7 @@ import {
   referralDestinationLabel,
   wardsMatchingNeed,
 } from "@/components/ward-management/ward-referrals";
-import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { NOW_ANCHOR, allEmergencyDepartments } from "@/components/ward-management/ward-sites";
 
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 
@@ -149,8 +149,8 @@ describe("item 28: send to the bed coordinator when no ward matches", () => {
     expect(lastReason(decline)).toBe(COORDINATOR_TO_PLACE_WARD_ANSWER_REFUSAL);
   });
 
-  it("the coordinator declines it, and the sender's copy shows declined", () => {
-    const sent = send(noWardMatches(), "community");
+  it("the coordinator declines it, and the sending ED's own copy shows declined", () => {
+    const sent = send(noWardMatches(), "ed");
     const referralId = sent.referrals.at(-1)!.id;
     const declined = wardFlowReducer(sent, {
       type: "DECLINE_REFERRAL",
@@ -161,7 +161,14 @@ describe("item 28: send to the bed coordinator when no ward matches", () => {
       reason: "no_suitable_bed",
     } as WardFlowEvent);
     expect(declined.rejections).toEqual([]);
-    expect(declined.referrals.find((referral) => referral.id === referralId)?.destinations[0]?.state).toBe("declined");
+    const siteCode = declined.referrals.find((referral) => referral.id === referralId)!.originSiteCode;
+    const department = allEmergencyDepartments().find((ed) => ed.siteCode === siteCode)!;
+    const copy = scopeWardFlowState(
+      declined,
+      { role: "ed", scope: { kind: "ed", edId: department.id } },
+      { now: NOW + 6, places: wardPlaceLookup(declined.units) },
+    ).state.referrals.find((referral) => referral.id === referralId);
+    expect(copy?.destinations[0]?.state).toBe("declined");
   });
 
   it("no ward desk sees it; the statewide coordinator does", () => {
