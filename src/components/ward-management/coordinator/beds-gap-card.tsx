@@ -8,6 +8,7 @@ import { Card, CardHead, StatusGlyph } from "@/components/wf";
 import { bedKindGaps, bedKindTotals } from "@/components/ward-management/capacity/capacity-derivations";
 import { gapRangeWord, gapWord } from "@/components/ward-management/capacity/capacity-gap-words";
 import { forecastByKind, type KindForecast } from "@/components/ward-management/forecast/forecast-by-kind";
+import { bookingsNotTimedNote } from "@/components/ward-management/ward-admissions";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Instant } from "@/components/ward-management/ward-clock";
 
@@ -185,6 +186,7 @@ export function BedsGapCard({ now }: { now: Instant; bedsReady?: number; condens
                 come from the wards' dates, so the link says so. */}
             <b>{gapRangeWord(totals.gap)}</b> across all four. Tomorrow <b>{gapRangeWord(tomorrow.total.likely)}</b>,
             range {gapRangeWord(tomorrow.total.low)} to {gapRangeWord(tomorrow.total.high)}.{" "}
+            {tomorrow.notTimed > 0 ? `${bookingsNotTimedNote(tomorrow.notTimed)} ` : null}
             <Link href={HOME_FORECAST_HREF} className={styles.headLink} data-testid="home-beds-gap-forecast-link">
               From ward dates
               <ChevronRight size={14} aria-hidden="true" />

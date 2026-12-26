@@ -11,7 +11,13 @@ import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import type { WardConfiguration } from "@/components/ward-management/ward-configuration";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { PLANNED_ADMISSION_REASON_LABELS } from "@/components/ward-management/ward-admissions";
+import {
+  PLANNED_ADMISSION_REASON_LABELS,
+  plannedArrivalExactAt,
+  plannedArrivalLabel,
+  plannedArrivalText,
+  plannedStayText,
+} from "@/components/ward-management/ward-admissions";
 import { decisionTargetReading } from "@/components/ward-management/ward-decision-targets";
 import { inboxItemIsActNow, inboxItemSnoozeCapsAtShiftEnd } from "@/components/ward-management/ward-flow-reducer";
 import {
@@ -164,7 +170,7 @@ export function AlertDetail({
         : kind === "nobed"
           ? "No ward in the network is eligible now."
           : kind === "planned" && item.plannedAdmission
-            ? `Expected at ${formatInstantWithDay(item.plannedAdmission.expectedArrivalAt, now)}. No arrival recorded.`
+            ? `Expected ${plannedArrivalExactAt(item.plannedAdmission) === null ? "" : "at "}${plannedArrivalText(item.plannedAdmission, now)}. No arrival recorded.`
             : kind === "transport"
               ? enRoute
                 ? "On the way and past its booking estimate. No arrival recorded."
@@ -195,9 +201,12 @@ export function AlertDetail({
   const facts: [string, string][] = [];
   if (booking) {
     facts.push(["Planned ward", subject.from]);
-    facts.push(["Expected arrival", formatInstantWithDay(booking.expectedArrivalAt, now)]);
+    facts.push(["Expected arrival", plannedArrivalLabel(booking, now)]);
     facts.push(["Reason", PLANNED_ADMISSION_REASON_LABELS[booking.reason]]);
-    facts.push(["Expected stay", `${booking.expectedStayDays} days`]);
+    facts.push([
+      "Expected stay",
+      booking.expectedStayDays === null ? "Not known yet" : plannedStayText(booking.expectedStayDays),
+    ]);
     facts.push(["Legal status", booking.legalStatus]);
   } else {
     facts.push(["From", subject.from]);
@@ -229,10 +238,12 @@ export function AlertDetail({
     }
   } else if (kind === "planned" && booking) {
     // A booking made days ahead would stretch the track past reading, so only a same-shift one shows.
-    if (booking.expectedArrivalAt - booking.bookedAt <= 720) {
+    const expectedAt = plannedArrivalExactAt(booking);
+    if (expectedAt !== null && expectedAt - booking.bookedAt <= 720) {
       track.push({ at: booking.bookedAt, label: "Booked", shape: "wait" });
     }
-    track.push({ at: booking.expectedArrivalAt, label: "Expected", shape: "act" });
+    // D-701: no point on the track when the time is not known yet.
+    if (expectedAt !== null) track.push({ at: expectedAt, label: "Expected", shape: "act" });
   } else if (kind === "legal") {
     if (item.dueAt !== undefined) track.push({ at: item.dueAt, label: "Form due", shape: "act" });
   } else if (kind === "target" || kind === "running") {

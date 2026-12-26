@@ -1860,7 +1860,7 @@ function candidatesForMovements(
           plannedAdmissionId: planned.id,
           reason: planned.reason,
           unitId: planned.unitId,
-          expectedArrivalAt: Math.max(now, planned.expectedArrivalAt),
+          expectedArrivalAt: planned.expectedArrivalAt === null ? null : Math.max(now, planned.expectedArrivalAt),
           expectedStayDays: planned.expectedStayDays,
           legalStatus: planned.legalStatus,
         }));

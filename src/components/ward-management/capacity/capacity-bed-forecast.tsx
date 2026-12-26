@@ -7,7 +7,7 @@ import { Button, Card, CardHead, Segmented } from "@/components/wf";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { useForecastChange } from "@/components/ward-management/forecast/use-forecast-model";
-import { BEDS_FORECAST_LIMITS } from "./beds-forecast";
+import { BEDS_FORECAST_LIMITS, horizonsNotTimedNote } from "./beds-forecast";
 import type { HorizonDay } from "@/components/ward-management/forecast/forecast-horizon";
 
 import { DayBars, type DayBar } from "./capacity-day-bars";
@@ -81,6 +81,7 @@ export function BedForecast({
     .map((bar) => `${bar.label} ${bar.value}`)
     .join(", ")}. Days after tomorrow may move.`;
 
+  const notTimed = horizonsNotTimedNote(forecast.horizons);
   const actions = (
     <div className={styles.headActions}>
       <Segmented
@@ -166,6 +167,7 @@ export function BedForecast({
           sub={`${firmOut} firm today and tomorrow`}
         />
       </dl>
+      {notTimed ? <p className={styles.mutedXs}>{notTimed}</p> : null}
       <div className={styles.fcBody}>
         <div className={styles.fcChart}>
           <div className={styles.fcChartHead}>

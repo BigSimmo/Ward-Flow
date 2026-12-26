@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PlannedAdmissionsPanel } from "@/components/ward-management/capacity/planned-admissions-panel";
 import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { perthMidnight } from "@/components/ward-management/ward-clock";
+import { givePlannedBookingWhen } from "./helpers/planned-booking-when";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -44,8 +45,7 @@ describe.each(["Australia/Sydney", "America/New_York"])("planned booking form on
       const first = Array.from(select.options).find((option) => option.value !== "" && !option.disabled)!;
       fireEvent.change(select, { target: { value: first.value } });
     }
-    fireEvent.change(screen.getByTestId("ward-planned-day"), { target: { value: String(offset) } });
-    fireEvent.change(screen.getByTestId("ward-planned-time"), { target: { value: time } });
+    givePlannedBookingWhen({ day: String(offset), time });
     fireEvent.click(screen.getByTestId("ward-planned-submit"));
     expect(dispatch).toHaveBeenCalledWith(
       expect.objectContaining({ type: "BOOK_PLANNED_ADMISSION", calendarDate: "2026-10-16", ageBand }),

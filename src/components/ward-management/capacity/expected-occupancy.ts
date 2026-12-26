@@ -29,6 +29,8 @@ export type OccupancyRow = {
   /** Beds taken now: occupied, pulled, and held for a named person not yet arrived. */
   takenNow: number;
   horizons: OccupancyAt[];
+  /** D-701: this ward's bookings left out: their arrival day or time is not known yet. */
+  notTimed: number;
 };
 
 export type ExpectedOccupancy = { rows: OccupancyRow[]; total: OccupancyRow };
@@ -57,6 +59,7 @@ export function expectedOccupancy(
         name: unit.name,
         beds: unit.beds,
         takenNow,
+        notTimed: new Set(forecast.horizons.flatMap((horizon) => horizon.notTimed)).size,
         horizons: forecast.horizons.map((horizon) => {
           const high = takenNow - horizon.confirmed + horizon.plannedAdmissions;
           const likely = high - horizon.expected;
@@ -73,6 +76,7 @@ export function expectedOccupancy(
     name: "Network",
     beds: rows.reduce((sum, row) => sum + row.beds, 0),
     takenNow: rows.reduce((sum, row) => sum + row.takenNow, 0),
+    notTimed: rows.reduce((sum, row) => sum + row.notTimed, 0),
     horizons: hours.map((h, index) => ({
       hours: h,
       low: rows.reduce((sum, row) => sum + row.horizons[index]!.low, 0),

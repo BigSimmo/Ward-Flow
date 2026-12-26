@@ -7,6 +7,7 @@ import { Badge, Button, Card, CardHead } from "@/components/wf";
 import type { BedKindId } from "./capacity-derivations";
 
 import { helpItems, tagText } from "./capacity-forecast-help";
+import { horizonsNotTimedNote } from "./beds-forecast";
 import { LeverPopup, type HelpItem } from "./capacity-lever-popup";
 import type { CapacityModel } from "./capacity-model";
 import styles from "./capacity-page.module.css";
@@ -49,6 +50,7 @@ export function ForecastCard({
   const [openItem, setOpenItem] = useState<HelpItem | null>(null);
   const { forecast, tomorrowByKind, week, days, forecastModel, networkRows, now } = model;
   const [tomorrow, ...laterDays] = forecast.horizons;
+  const notTimed = horizonsNotTimedNote(forecast.horizons);
   const weekOut = week.total.out.reduce((sum, value) => sum + value, 0);
   const firmOut = days.reduce((sum, day, index) => sum + (day.offset < 2 ? (week.total.out[index] ?? 0) : 0), 0);
   const byKind = tomorrowByKind.kinds
@@ -123,6 +125,7 @@ export function ForecastCard({
           </span>
         </li>
       </ul>
+      {notTimed ? <p className={styles.railEmpty}>{notTimed}</p> : null}
       <p className={styles.railSubHead}>What would help tomorrow</p>
       {items.length === 0 ? (
         <p className={styles.railEmpty}>Nothing on record would move tomorrow&apos;s figure.</p>

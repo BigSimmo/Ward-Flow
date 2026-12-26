@@ -1,4 +1,4 @@
-import type { Admission, PlannedAdmission } from "../ward-admissions";
+import { byPlannedArrival, type Admission, type PlannedAdmission } from "../ward-admissions";
 import type { Instant } from "../ward-clock";
 import type { Referral } from "../ward-model";
 import { isAwaitingAnswer, referralState } from "../ward-referrals";
@@ -59,7 +59,7 @@ export function bookedPlannedAdmissionFor(
   if (patientId === undefined || !plannedAdmissions) return undefined;
   return plannedAdmissions
     .filter((booking) => isOwnStay(booking, patientId) && booking.state === "booked" && booking.cancelledAt === null)
-    .sort((a, b) => a.expectedArrivalAt - b.expectedArrivalAt)[0];
+    .sort(byPlannedArrival)[0];
 }
 
 /** What a referral awaiting an answer was sent to, in the Patients list's words. */

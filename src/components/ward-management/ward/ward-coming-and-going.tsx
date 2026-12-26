@@ -21,6 +21,7 @@ import {
   foldLimit,
   cx,
 } from "@/components/wf";
+import { bookingsNotTimedNote } from "@/components/ward-management/ward-admissions";
 import type { WardTomorrowOutlook } from "./ward-home-outlook";
 import { onRowTap } from "@/components/ward-management/row-tap-guard";
 import type { ComingRow } from "./ward-coming-and-going-rows";
@@ -408,6 +409,7 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
         {props.outlook ? (
           <p data-testid="ward-tomorrow-line">
             <span className={styles.footLabel}>Tomorrow</span> {tomorrowLine(props.outlook)}
+            {props.outlook.notTimed ? ` · ${bookingsNotTimedNote(props.outlook.notTimed)}` : null}
           </p>
         ) : null}
         <p className={styles.footLinks}>
