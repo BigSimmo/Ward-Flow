@@ -194,6 +194,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
     configuration,
     dayZero,
     wardReferralInbox,
+    wardReferralOverrides,
     patients,
     plannedAdmissions,
   } = useWardFlowSelect(
@@ -212,6 +213,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
     "configuration",
     "dayZero",
     "wardReferralInbox",
+    "wardReferralOverrides",
     "patients",
     "plannedAdmissions",
   );
@@ -1377,13 +1379,17 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
    * before anything is rendered, so the presentation component is never handed the other wards'
    * ids and could not show them if it tried. It is not a filter applied at render.
    */
-  const overridesHere = overridesAgainstUnit(movements, unit.id).map((entry) => ({
-    movement: entry.movement,
-    override: {
-      ...entry.override,
-      unitIds: entry.override.unitIds.filter((id) => id === unit.id),
-    },
-  }));
+  const overridesHere = [
+    ...overridesAgainstUnit(movements, unit.id).map((entry) => ({
+      movement: entry.movement,
+      override: {
+        ...entry.override,
+        unitIds: entry.override.unitIds.filter((id) => id === unit.id),
+      },
+    })),
+    // R2-15-06: this ward's own yeses by override, undone ones too.
+    ...(wardReferralOverrides?.(unit.id) ?? []),
+  ];
 
   function toggleDecline(movementId: string) {
     startTransition(() => {
@@ -1606,6 +1612,28 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
         const failure = wardCommandFailure(outcome);
         if (failure) warnToast(failure);
         else savedAtToast(toast, `${ready} ${ready === 1 ? "bed" : "beds"} ready now, confirmed`, submittedAt);
+      },
+    );
+  }
+
+  /** FR-12: the same confirmation with the figure the ward last gave, so its time and desk are renewed. */
+  function confirmNoChange() {
+    if (!unit) return;
+    const { value, revision } = unit.allocatable;
+    const submittedAt = nowRef.current;
+    completeCommand(
+      "capacity-rollup",
+      () =>
+        raise("CONFIRM_CAPACITY", {
+          unitId: wardUnitId,
+          actingUnitId: unitId,
+          value,
+          expectedRevision: revision ?? 0,
+        }),
+      (outcome) => {
+        const failure = wardCommandFailure(outcome);
+        if (failure) warnToast(failure);
+        else savedAtToast(toast, `No change. Beds confirmed: ${states.ready} ready`, submittedAt);
       },
     );
   }
@@ -2171,6 +2199,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
             now={now}
             confirmTriggerRef={confirmTriggerRef}
             openCapacityModal={openCapacityModal}
+            confirmNoChange={isBedCountStale(unit.allocatable.confirmedAt, now) ? confirmNoChange : undefined}
             heroTitle={shiftLine(now)}
             wardHeroTop={wardHeroTop}
             decisionsDue={decisionsDue > 0}

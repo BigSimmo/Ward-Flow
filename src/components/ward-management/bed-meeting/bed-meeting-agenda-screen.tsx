@@ -1,5 +1,6 @@
 "use client";
 
+import { staffingClosures, staffingClosureText } from "../capacity/staffing-closures";
 import { PRINT_MARK_NOT_FOR_CLINICAL_USE } from "@/components/ward-management/ward-print-marks";
 import { useCallback, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -274,12 +275,11 @@ function BedMeetingAgenda() {
   // desk still cannot open shows no Open ward link.
   const canOpenHref = useCanOpenHref();
   const deskInScope = useDeskInScope();
-  const closedReview = closedBedsReviewSection(
-    units.filter(
-      (unit) => (service === null || unitHealthService(unit) === service) && (!deskInScope || deskInScope(unit.id)),
-    ),
-    now,
+  const agendaUnits = units.filter(
+    (unit) => (service === null || unitHealthService(unit) === service) && (!deskInScope || deskInScope(unit.id)),
   );
+  const closedReview = closedBedsReviewSection(agendaUnits, now);
+  const shortStaffed = staffingClosures(agendaUnits);
   // Offer every group the control can filter: the agenda lists, the actions from earlier meetings
   // and the waiting referrals, each person counted once.
   const groupOptions = agendaGroupOptions(
@@ -916,6 +916,32 @@ function BedMeetingAgenda() {
                         href={unitHref(item.unitId)}
                         className={`${buttonClass({ variant: "ghost", size: "sm" })} ${styles.addAction} ${styles.addActionLink}`}
                         aria-label={`Open ward: ${item.wardName}, to review bed ${item.bedNumber}`}
+                      >
+                        Open ward
+                      </Link>
+                    ) : null}
+                  </div>
+                </li>
+              ))
+            }
+          </AgendaList>
+        ) : null}
+        {/* FR-11: beds that exist but have no staff, named apart from every other closed bed. */}
+        {shortStaffed.length > 0 && chips.size === 0 && !grouped ? (
+          <AgendaList id="closed-for-staffing" title="Closed for staffing" count={shortStaffed.length}>
+            {(limit) =>
+              shortStaffed.slice(0, limit).map((closure) => (
+                <li key={closure.unitId} className={styles.agendaRow}>
+                  <div className={styles.row}>
+                    <div className={styles.rowText}>
+                      <span className={styles.name}>{closure.wardName}</span>
+                      <span className={styles.detail}>{staffingClosureText(closure)}</span>
+                    </div>
+                    {canOpenHref(unitHref(closure.unitId)) ? (
+                      <Link
+                        href={unitHref(closure.unitId)}
+                        className={`${buttonClass({ variant: "ghost", size: "sm" })} ${styles.addAction} ${styles.addActionLink}`}
+                        aria-label={`Open ward: ${closure.wardName}, closed for staffing`}
                       >
                         Open ward
                       </Link>

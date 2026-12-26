@@ -288,7 +288,8 @@ function trimReferral(
   if (
     destinations.length === referral.destinations.length &&
     referral.genderPlacements === undefined &&
-    referral.contactLog === undefined
+    referral.contactLog === undefined &&
+    referral.acceptOverrides === undefined
   )
     return referral;
   const kept = new Set(destinations);
@@ -302,6 +303,11 @@ function trimReferral(
       const unitIds = placement.unitIds.filter((id) => keptUnits.has(id));
       return unitIds.length || (!keepEmpty && !placement.unitIds.length) ? [{ ...placement, unitIds }] : [];
     });
+  // R2-15-06: an override names the ward that accepted, so a desk keeps only its own wards'.
+  if (referral.acceptOverrides)
+    trimmed.acceptOverrides = referral.acceptOverrides.filter(
+      ({ unitId }) => keptUnits.has(unitId) || destinations.some((line) => line.acceptedUnitId === unitId),
+    );
   if (referral.contactLog === undefined) return trimmed;
   const keptTeams = new Set(
     destinations.flatMap((line) =>

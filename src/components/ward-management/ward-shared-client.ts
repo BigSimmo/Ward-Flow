@@ -1,5 +1,5 @@
 import { timedFetch } from "./ward-slow-connection";
-import { readAccessDirectory } from "./ward-access-directory";
+import { readAccessDirectory, type SharedAccessDirectory } from "./ward-access-directory";
 import { takeRecentUserInput } from "./recent-user-input";
 import { recoverCommandReceipts } from "./ward-command-recovery-run";
 import {
@@ -33,6 +33,7 @@ import type { WardCommandMetadata } from "./ward-command-metadata";
 import { WardAuthError } from "./ward-supabase-auth";
 import type { WardFlowEvent } from "./ward-flow-events";
 import type { WardFlowState } from "./ward-flow-reducer";
+import type { OnBehalfReasonId } from "./ward-on-behalf-reason";
 import type { RecordViewSurface } from "./shell/ward-shared-session-context";
 import { appendSharedCommandLog } from "./ward-event-log";
 import { bindReferralDraftAccessContext, clearReferralDraftSession } from "./referrals/referral-draft-lifecycle";
@@ -64,6 +65,7 @@ import {
 export type { ExecutiveAggregateSnapshot, SharedWorkspaceSnapshot } from "./ward-shared-executive-snapshot";
 import * as conflict from "./ward-conflict-scope";
 import * as push from "./ward-shared-push-api";
+import { referralOpen } from "./ward-referral-open";
 export type { SharedBreakGlassOpening, SharedCoverGiven, SharedRecordView } from "./ward-shared-record-access-types";
 import type { SharedAccessRequest, SharedMembership } from "./ward-shared-access-types";
 import { readOwnRequestStatus } from "./ward-shared-own-request";
@@ -1403,17 +1405,18 @@ export class SharedWorkspaceClient {
   }
   /** Phone push (feature 4): the calls live in `ward-shared-push-api.ts`. */
   private readonly ask: push.SharedAsk = (path, body) => this.request(path, body);
+  referralOpen = (id: string) => referralOpen(this.ask, id);
   pushKey = () => push.pushKey(this.ask);
   pushSubscribe = (subscription: push.PushSubscriptionShape) => push.pushSubscribe(this.ask, subscription);
   pushStatus = (endpoint: string) => push.pushStatus(this.ask, endpoint);
   pushUnsubscribe = (endpoint: string) => push.pushUnsubscribe(this.ask, endpoint);
   pushDesks = () => push.pushDesks(this.ask);
   /** D-80: log an opening best-effort; true only once its H-0731 detail was adopted. */
-  async logRecordView(patientId: string, surface: RecordViewSurface): Promise<boolean> {
+  async logRecordView(patientId: string, surface: RecordViewSurface, reason?: OnBehalfReasonId): Promise<boolean> {
     if (this.view.executiveSnapshot || !this.view.snapshot) return false;
     const asked = this.recordDetail.view; // H-0731: a logged opening also sends that record's detail.
     try {
-      const { response, value } = await this.request("/v1/workspace/record-access", { patientId, surface });
+      const { response, value } = await this.request("/v1/workspace/record-access", { patientId, surface, reason });
       const held = this.view.snapshot;
       if (!held || !this.rawPayload || !this.recordDetail.take(response.ok ? value : null, asked)) return false;
       const payload = this.withArchive(this.rawPayload, held.accessContext);
@@ -1541,7 +1544,7 @@ export class SharedWorkspaceClient {
     return typeof value?.error === "string" ? value.error : "The change was not made.";
   }
   /** Roles and open requests inside this access admin's own place. */
-  async listAccess(): Promise<{ memberships: SharedMembership[]; requests: SharedAccessRequest[] }> {
+  async listAccess(): Promise<SharedAccessDirectory> {
     const lifetime = this.roleLifetime;
     return readAccessDirectory(
       (path) => this.request(path),

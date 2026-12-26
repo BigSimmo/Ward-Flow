@@ -17,6 +17,7 @@ import {
 } from "./ward-flow-open-tabs-day";
 import { clearLegacySessionDrafts, setDraftScenarioScope } from "./ward-session-drafts";
 import { wardReferralInboxEntries, type WardReferralInboxEntry } from "./referrals/referral-inbox";
+import { referralOverridesAtUnit, type ReferralOverrideEntry } from "./ward-referral-overrides";
 import type { Admission, LeavingDestination } from "./ward-admissions";
 import { communityScopedReferrals, communitySentView, type CommunityScopedReferral } from "./ward-referral-visibility";
 import {
@@ -199,6 +200,8 @@ type WardFlowContextValue = closingLoop.ClosingLoopContext & {
   referrals: Referral[];
   /** A recipient projection; other wards and their answers never leave this selector. */
   wardReferralInbox(unitId: string): WardReferralInboxEntry[];
+  /** R2-15-06: one ward's own yeses by override, never where else the person was referred. */
+  wardReferralOverrides(unitId: string): ReferralOverrideEntry[];
   rejections: Rejection[];
   /** Task 11 (spec item 9): beds expected to free up, live from reducer state so a ward's own
    *  `FLAG_BED_RELEASE` shows up on every screen reading `unitCapacity()`'s `potential` figure. */
@@ -338,6 +341,7 @@ const WARD_FLOW_KEY_SET = {
   units: true,
   referrals: true,
   wardReferralInbox: true,
+  wardReferralOverrides: true,
   rejections: true,
   bedReleases: true,
   leaveBeds: true,
@@ -1471,6 +1475,7 @@ function WardFlowWorld({
           return handle;
         },
         wardReferralInbox: (unitId: string) => wardReferralInboxEntries(shown.referrals, unitId),
+        wardReferralOverrides: (unitId: string) => referralOverridesAtUnit(shown.referrals, unitId),
         resolvePatientIdentity: (subject) =>
           resolveSubjectPatient(subject, {
             patients: state.patients,

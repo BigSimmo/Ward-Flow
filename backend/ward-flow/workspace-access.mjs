@@ -28,6 +28,10 @@ const REQUEST_LAPSE_MS = 14 * 24 * 60 * 60_000;
  * own requests are not crowded out by other places' (about 140 days of a sustained flood).
  */
 const REQUEST_SCAN_LIMIT = 5_000;
+/** REG-286: the most accounts the role picker is sent. */
+const KNOWN_ACCOUNT_LIMIT = 5000;
+const UNKNOWN_ACCOUNT =
+  "That account is not known here. Ask the person to sign in and ask for access, then give the role from their request.";
 /**
  * How long this server trusts "not signed out" for one sign-in before asking the database again,
  * so the 3 second poll does not ask on every request. A sign-out made through this server is seen
@@ -422,6 +426,18 @@ export function accessStore({
       return { status: 200, body: { membership: presentMembership(updated[0], at) } };
     });
   }
+  /** REG-286: an account this workspace knows has asked for access here, or has held a role or cover. */
+  async function knownAccount(client, view, actorId) {
+    const requests =
+      view.version >= ACCESS_COVER_MIGRATION
+        ? " OR EXISTS (SELECT 1 FROM ward_flow.access_requests WHERE workspace_id=$1 AND actor_id=$2)"
+        : "";
+    const { rows } = await client.query(
+      `SELECT EXISTS (SELECT 1 FROM ward_flow.memberships WHERE workspace_id=$1 AND actor_id=$2)${requests} AS known`,
+      [workspaceId, actorId],
+    );
+    return rows[0]?.known === true;
+  }
   /** Inside the workspace lock: a new role for a person until a set time, audited. */
   async function insertGrant(
     client,
@@ -557,6 +573,15 @@ export function accessStore({
       });
       if (!page) return refused(400, "The roles cursor is invalid. Reload the list.");
       const memberships = page.memberships;
+      // REG-286: who can be picked for a role. The last role each account held, when that was inside
+      // this admin's place, so a role that has ended can be given again. Ids only, on the first page.
+      const { rows: held } =
+        cursor === null
+          ? await pool.query(
+              "SELECT DISTINCT ON (actor_id) actor_id, role, scope FROM ward_flow.memberships WHERE workspace_id=$1 AND data_mode='prototype' ORDER BY actor_id, granted_at DESC LIMIT $2",
+              [workspaceId, KNOWN_ACCOUNT_LIMIT],
+            )
+          : { rows: [] };
       const requests =
         view.version >= ACCESS_COVER_MIGRATION
           ? (
@@ -576,6 +601,13 @@ export function accessStore({
             .filter(inside)
             .slice(0, MAX_OPEN_REQUESTS)
             .map((row) => presentRequest(row, at)),
+          ...(cursor === null
+            ? {
+                accounts: held
+                  .filter((row) => inside(row) || needsGrant(row))
+                  .map((row) => ({ actorId: row.actor_id, role: row.role, scope: row.scope })),
+              }
+            : {}),
           complete: page.complete,
           nextCursor: page.nextCursor,
         },
@@ -584,6 +616,7 @@ export function accessStore({
     /**
      * Gives a person a role at a place until a set time. Nobody grants themselves a role or one
      * wider than their own. Granted roles work immediately without another approval (D-66).
+     * REG-286: the HTTP route always sends `knownOnly`, so an id nobody has signed in with is refused.
      */
     async grantAccess(view, request) {
       const blocked = accessRefusal(view);
@@ -593,6 +626,8 @@ export function accessStore({
       if (request.actorId === view.actorId) return refused(422, "Nobody grants themselves a role.");
       return transaction(async (client, at) => {
         const row = await lock(client, view.actorId, at, view);
+        if (request.knownOnly && !(await knownAccount(client, view, request.actorId)))
+          return refused(422, UNKNOWN_ACCOUNT);
         if (!(request.expiresAt > at)) return refused(400, "A role needs an end date in the future.");
         if (tooLong(request.expiresAt, at)) return refused(400, engine.ACCESS_TOO_LONG);
         if (!engine.scopeExists(row.payload, access.scope)) return refused(422, "That place is not in the workspace.");

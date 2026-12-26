@@ -1316,6 +1316,8 @@ describe("Referral privacy — structural", () => {
     // ALLOWED_CONTACT_ENTRY_FIELDS below.
     "ownerHistory",
     "contactLog",
+    // R2-15-06: overrides used to accept: a listed reason and check, a ward id, times and a role label.
+    "acceptOverrides",
     // Feature 26 (Josh, 9 Nov 2026): alternatives to admission marked before a bed request. Each
     // entry is a listed option and a listed outcome only (`alternativesConsideredError`); nothing typed.
     "alternativesConsidered",
@@ -1600,6 +1602,15 @@ describe("Referral privacy — structural", () => {
       originUnitId: "rph-adult-secure",
       // Fix plan item 4: present because `Required<Referral>` demands every optional field. On a
       // real referral their absence means nobody has been assigned and no call has been logged.
+      acceptOverrides: [
+        {
+          at: NOW_ANCHOR + 2,
+          by: "Nurse in charge",
+          reason: "Clinical urgency outweighs the mismatch",
+          unitId: "rph-adult-secure",
+          gate: "age",
+        },
+      ],
       ownerHistory: [{ owner: "coordinator", at: NOW_ANCHOR + 3, by: "Bed coordinator" }],
       contactLog: [
         {

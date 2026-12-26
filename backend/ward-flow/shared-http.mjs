@@ -8,6 +8,7 @@ import { accountPreferencesInput } from "./account-preferences.mjs";
 import { COMMAND_LIMIT, PUSH_SUBSCRIBE_LIMIT, READ_LIMIT, createWindowLimiter } from "./request-limits.mjs";
 import { reportFailure } from "./error-report.mjs";
 import { isRecordSizeConstraintError } from "./records.mjs";
+import { createReferralPresence } from "./referral-presence.mjs";
 import { createWorkspaceDelta } from "./workspace-delta.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -35,6 +36,7 @@ const ROUTES = new Map([
   ["/v1/workspace/break-glass", "break_glass"],
   ["/v1/workspace/record-access", "record_access"],
   ["/v1/workspace/export", "record_export"],
+  ["/v1/workspace/referral-open", "referral_open"],
   ["/v1/workspace/sign-out", "sign_out"],
 ]);
 /** The screens that open a patient's record, as the record access log names them. */
@@ -43,6 +45,8 @@ const VIEW_SURFACES = new Set(["patient", "movement", "referral"]);
 const EXPORT_KINDS = new Set(["print", "copy", "download"]);
 /** A synthetic person or movement id, as the workspace names them. */
 const RECORD_ID = /^(?:PT|WF)-[A-Za-z0-9-]{1,96}$/;
+/** A synthetic referral or movement id, as an open referral names itself (FR-14). */
+const REFERRAL_ID = /^(?:RF|WF)-[A-Za-z0-9-]{1,96}$/;
 /**
  * The powerful steps (feature 9): giving, approving or ending a role, giving cover, answering a
  * request for access and opening a record outside your care. Each needs a recent sign-in.
@@ -195,6 +199,7 @@ export function createSharedHandler({
   report = reportFailure,
 }) {
   const workspaceDelta = createWorkspaceDelta();
+  const presence = createReferralPresence({ now });
   /**
    * S6: the last time each sign-in did something a person does, held in this process (one replica,
    * as the request limits are). A background board poll or the TV screen's poll is not activity,
@@ -377,11 +382,13 @@ export function createSharedHandler({
       if (!Number.isFinite(idleMinutes) || typeof session.sessionId !== "string") return null;
       const at = now();
       if (path === "/v1/workspace/push-unsubscribe" || path === "/v1/workspace/sign-out") return null;
+      // FR-14: an open referral repeats itself on a timer, so that is never use either.
       const poll =
-        request.method === "GET" &&
-        path === "/v1/workspace" &&
-        new URL(request.url).searchParams.has("since") &&
-        request.headers.get("x-ward-active") !== "1";
+        path === "/v1/workspace/referral-open" ||
+        (request.method === "GET" &&
+          path === "/v1/workspace" &&
+          new URL(request.url).searchParams.has("since") &&
+          request.headers.get("x-ward-active") !== "1");
       const last = lastActivity.get(session.sessionId);
       if (last !== undefined && at - last > idleMinutes * 60_000 + IDLE_GRACE_MS)
         return reply(
@@ -758,8 +765,25 @@ export function createSharedHandler({
         if (typeof body?.patientId !== "string" || !RECORD_ID.test(body.patientId) || !VIEW_SURFACES.has(body?.surface))
           return reply(400, { error: "A patient and a screen are required" });
         if (!store.logView) return reply(200, { logged: false });
-        const result = await store.logView(view, body.patientId, body.surface);
+        // REG-35: a coordinator's reason, from the fixed list only; anything else is refused.
+        if (body.reason !== undefined && !(typeof body.reason === "string" && store.viewReason?.(body.reason)))
+          return reply(400, { error: "Choose a reason from the list" });
+        const result = await store.logView(view, body.patientId, body.surface, body.reason ?? null);
         return reply(result.status, result.body);
+      }
+      // FR-14: this desk has a referral open. Answers with the roles of the other desks that do.
+      if (path === "/v1/workspace/referral-open") {
+        if (request.method !== "POST") return reply(405, { error: "Method not allowed" });
+        const { body, refusal } = await json();
+        if (refusal) return refusal;
+        const id = body?.id;
+        if (typeof id !== "string" || !REFERRAL_ID.test(id)) return reply(400, { error: "A referral is required" });
+        if (!store.referralInView) return reply(200, { alsoOpen: [] });
+        const desk = { ...view, actorId };
+        const check = presence.needsCheck(id, desk);
+        if (check && !(await store.referralInView(view, id)))
+          return reply(404, { error: "That referral is not one this desk can open" });
+        return reply(200, { alsoOpen: presence.seen(id, desk, check) });
       }
       // Item 39 (30 Nov 2026 rulings, privacy P5): a print, copy or download leaves the app, so the
       // browser says so here and the server keeps a row naming the desk and the board revision. The
@@ -813,6 +837,8 @@ export function createSharedHandler({
             role: body.role,
             scope: body.scope,
             expiresAt,
+            // REG-286: only an account the server already knows.
+            knownOnly: true,
           });
         } else if (path === "/v1/workspace/access/cover") {
           if (

@@ -143,7 +143,16 @@ export function reduceUndoEvent(
           state.admissions.some((admission) => admission.referralId === referral.id && bedIsOccupied(admission)))
       )
         return reject(state, event, "This acceptance is already used by a journey or bed, so it cannot be undone");
-      const restored = replaceReferral(state, referral.id, structuredClone(record.before));
+      // R2-15-06: the override the undone yes used stays in the register, marked undone.
+      const acceptOverrides = referral.acceptOverrides?.map((entry) =>
+        record.action === "ACCEPT_REFERRAL" && entry.at === record.at && entry.undoneAt === undefined
+          ? { ...entry, undoneAt: event.now }
+          : entry,
+      );
+      const restored = replaceReferral(state, referral.id, {
+        ...structuredClone(record.before),
+        ...(acceptOverrides ? { acceptOverrides } : {}),
+      });
       const raised = new Set(record.noticeIds);
       decision.outcome = "accepted";
       decision.reasonCode = "none";

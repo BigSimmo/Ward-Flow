@@ -12,6 +12,8 @@
  * The table is `ward-role-access.ts`, the scoping is `ward-access-scope.ts`, and the desk is
  * `ward-access-store.ts`. This file only connects them to React.
  */
+import { RecordReasonGate } from "./ward-record-reason";
+import type { OnBehalfReasonId } from "../ward-on-behalf-reason";
 import { useWardAccessEnabled, useWardShellPublic } from "./ward-shell-public-context";
 import { ExecutiveStatisticsUnavailable } from "../statistics/statistics-small-numbers";
 import {
@@ -846,8 +848,9 @@ function OperationalWardAccessGate({ children }: { children: ReactNode }) {
   if (!on || accessIsWholeNetwork(access))
     return (
       <>
-        {logged ? <WardRecordViewLog {...logged} generation={unscoped.worldGeneration} /> : null}
-        {children}
+        <LoggedRecord logged={logged} access={access}>
+          {children}
+        </LoggedRecord>
       </>
     );
   const places = wardPlaceLookup(unscoped.units);
@@ -869,10 +872,44 @@ function OperationalWardAccessGate({ children }: { children: ReactNode }) {
   if (!seen) return <ClosedScreen access={access} patientId={person ?? subject} />;
   return (
     <>
-      {logged ? <WardRecordViewLog {...logged} generation={unscoped.worldGeneration} /> : null}
       {person && glass.has(person) ? <WardBreakGlassNote patientId={person} /> : null}
-      {children}
+      <LoggedRecord logged={logged} access={access} breakGlass={person !== undefined && glass.has(person)}>
+        {children}
+      </LoggedRecord>
     </>
+  );
+}
+
+/** A patient or movement page, with its opening logged; a coordinator gives a reason first (REG-35). */
+function LoggedRecord({
+  logged,
+  access,
+  breakGlass = false,
+  children,
+}: {
+  logged: ReturnType<typeof recordViewFor>;
+  access: WardAccess;
+  breakGlass?: boolean;
+  children: ReactNode;
+}) {
+  const { movements, patients, worldGeneration } = useUnscopedWardFlow();
+  const session = useContext(SharedSessionContext);
+  if (!logged) return <>{children}</>;
+  const exists =
+    patients.some((patient) => patient.id === logged.patientId) ||
+    movements.some((movement) => movement.id === logged.patientId);
+  return (
+    <RecordReasonGate
+      patientId={logged.patientId}
+      ask={session !== null && access.role === "coordinator" && exists && !breakGlass}
+    >
+      {(reason) => (
+        <>
+          <WardRecordViewLog {...logged} reason={reason} generation={worldGeneration} />
+          {children}
+        </>
+      )}
+    </RecordReasonGate>
   );
 }
 
@@ -898,16 +935,19 @@ export function recordViewFor(
 function WardRecordViewLog({
   patientId,
   surface,
+  reason,
   generation,
 }: {
   patientId: string;
   surface: "patient" | "movement";
+  reason?: OnBehalfReasonId;
   generation: number;
 }) {
   const session = useContext(SharedSessionContext);
   useEffect(() => {
-    session?.logRecordView(patientId, surface);
-  }, [session, patientId, surface, generation]);
+    if (reason) session?.logRecordView(patientId, surface, reason);
+    else session?.logRecordView(patientId, surface);
+  }, [session, patientId, surface, reason, generation]);
   return null;
 }
 

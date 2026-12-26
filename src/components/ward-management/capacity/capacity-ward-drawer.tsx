@@ -3,6 +3,7 @@
 // The ward drawer on Capacity (October 2026 redesign): one ward's beds as a picture, whether its
 // count is fresh, its facts, closing the ward behind its own button, and its discharge records.
 
+import { staffingClosure, staffingClosureText } from "./staffing-closures";
 import { useWardFormSave } from "../use-ward-form-save";
 import { capacityConfirmer } from "./capacity-confirmer";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -180,11 +181,14 @@ export function CapacityWardSidebar({
       : row.freeing === 0
         ? "No beds freeing today"
         : `${row.freeing} ${row.freeing === 1 ? "bed" : "beds"} freeing today`;
+  // FR-11: beds that exist but have no staff are named as their own reason.
+  const staffing = staffingClosure(row.unit);
   const bedNotes = [
     `${countCellText(row.occupied)} ${BED_STATE_LABELS.occupied.toLowerCase()}`,
     row.onLeave > 0 ? `${row.onLeave} ${BED_STATE_LABELS.onLeave.toLowerCase()}` : "",
     row.pulled > 0 ? `${row.pulled} ${BED_STATE_LABELS.pulled.toLowerCase()}` : "",
     row.closed > 0 ? `${row.closed} ${BED_STATE_LABELS.closed.toLowerCase()}` : "",
+    staffing ? staffingClosureText(staffing) : "",
     (row.pendingPreparation ?? 0) > 0 ? `${row.pendingPreparation} being made ready` : "",
     extra?.dischargesToday
       ? `${extra.dischargesToday} ${extra.dischargesToday === 1 ? "discharge" : "discharges"} today`
