@@ -247,6 +247,11 @@ const UNITS_FIXTURE_ALLOWLIST = new Set([
   // ward the screen's own scoped unit list does not hold, so a slug is never printed. Name only,
   // after the caller's live units; the mutable-field guard below applies to it in full.
   "src/components/ward-management/ward-place-names.ts",
+  // NINTH ENTRY, 26 Dec 2026 (FE-02), the same shape as the seventh: the list of places a diverted
+  // patient can go to. An officer's scoped unit list does not hold every ward, so the names come from
+  // the active network's catalogue. `id`, `name` and `siteCode` only, never capacity; the mutable-field
+  // guard below applies to it in full.
+  "src/components/ward-management/ward-diversion-destination.ts",
 ]);
 
 /**
