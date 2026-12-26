@@ -101,6 +101,12 @@ describe("guarded discharge projection", () => {
     if (list.status !== "allowed") throw new Error("Network denied");
     expect(list.value.find((row) => row.admissionId === admission.id)?.expectedDischargeAt).toBeNull();
     admission.dischargeConfirmedAt = null;
+    // N-07: a recorded hold-up is a discharge fact, so an undated held-up stay stays in the list.
+    admission.blockReason = "Awaiting pharmacy";
+    const held = selectDischargeRecords(state, coordinator);
+    if (held.status !== "allowed") throw new Error("Network denied");
+    expect(held.value.some((row) => row.admissionId === admission.id)).toBe(true);
+    admission.blockReason = null;
     const empty = selectDischargeRecords(state, coordinator);
     if (empty.status !== "allowed") throw new Error("Network denied");
     expect(empty.value.some((row) => row.admissionId === admission.id)).toBe(false);

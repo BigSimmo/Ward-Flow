@@ -90,10 +90,12 @@ export function pastWords(minutes: number): string {
  * The held-up figure, by reason. THE reference derivation for this page and Capacity (Josh, 30 Oct):
  * the releases in scope with a recorded blocker, whatever their date and stage, that have not been
  * discharged. That set is exactly `groupDischarges(scopedReleases, now, { heldUpAnyDate: true }).blocked`
- * (`discharge-board-model.ts`), which the hero chip counts, so the panel total and the chip can never
+ * (`discharge-board-model.ts`) and the held-up stays with no release (N-07), which the hero chip counts, so the panel total and the chip can never
  * differ. Reasons are named by `barrierCategory` and `barrierLabel` from the same model.
  */
-export function heldUpByReason(heldUp: readonly BedRelease[]): { id: string; label: string; count: number }[] {
+export function heldUpByReason(
+  heldUp: readonly Pick<BedRelease, "blocker">[],
+): { id: string; label: string; count: number }[] {
   return [...BLOCKER_CATEGORIES.map((category) => category.id), "other"]
     .map((id) => ({
       id,

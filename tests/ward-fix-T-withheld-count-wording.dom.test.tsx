@@ -28,8 +28,8 @@ describe("F-55: a withheld count reads as words, never a cut-off 'not'", () => {
   it("words a withheld count in a sentence and leaves real figures as they are", () => {
     expect(countInSentence(SMALL_NUMBER_NOT_SHOWN)).toBe("an unstated number");
     expect(countInSentence(SMALL_NUMBER_NOT_SHOWN, "person", "people")).toBe("an unstated number of people");
-    expect(`${countInSentence(0)} of ${countInSentence(SMALL_NUMBER_NOT_SHOWN)} refused so far`).toBe(
-      "0 of an unstated number refused so far",
+    expect(`${countInSentence(0)} of ${countInSentence(SMALL_NUMBER_NOT_SHOWN)} declined by every ward asked`).toBe(
+      "0 of an unstated number declined by every ward asked",
     );
     expect(countInSentence(1, "person", "people")).toBe("1 person");
     expect(countInSentence(7, "person", "people")).toBe("7 people");

@@ -122,7 +122,7 @@ function BedMapHighlights({
   );
 }
 
-/** R2b: Age, Bed and Gender narrow the map. One row of three small switches; Clear shows only while one is on. */
+/** R2b: Age, Bed and Ward for narrow the map. One row of three small switches; Clear shows only while one is on. */
 function BedMapFilterRow({
   filters,
   onChange,
@@ -158,9 +158,9 @@ function BedMapFilterRow({
         />
       </div>
       <div className={styles.mapFilter}>
-        <span className={styles.mapFilterLabel}>Gender</span>
+        <span className={styles.mapFilterLabel}>Ward for</span>
         <Segmented
-          label="Gender"
+          label="Ward for"
           items={BED_MAP_GENDER_OPTIONS}
           value={filters.gender}
           onChange={(gender) => onChange({ ...filters, gender })}
@@ -274,7 +274,7 @@ export function BedMapCards({
         title="Bed map"
         meta={`${bedMapFiltersOn(filters) ? `${wardCount} of ${totalWards}` : wardCount} ${(bedMapFiltersOn(filters) ? totalWards : wardCount) === 1 ? "ward" : "wards"} · as at ${formatInstant(now)}`}
       />
-      {/* One compact line (B-4): the highlight chips and the Age, Bed and Gender filters share a
+      {/* One compact line (B-4): the highlight chips and the Age, Bed and Ward for filters share a
           wrapping row under the head, so the header is no heavier than the chips alone were. */}
       <div className={styles.mapControls}>
         {highlightsInCard ? (
@@ -288,7 +288,7 @@ export function BedMapCards({
           />
         ) : null}
         {isPhone ? (
-          // Item 104 (Josh, 19 Dec 2026, built from mock-up 104): on a phone Age, Bed and Gender fold into
+          // Item 104 (Josh, 19 Dec 2026, built from mock-up 104): on a phone Age, Bed and Ward for fold into
           // one Filter sheet, as on Movements, so the map starts one row down; Has ready stays a chip on
           // the row. D-359 and D-360 keep the desktop line, which this leaves alone.
           <CapacityMapFilterFold

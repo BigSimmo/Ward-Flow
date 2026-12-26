@@ -770,7 +770,8 @@ function StatisticsSummaryView({
           </span>
           {" · "}
           <span data-testid="ward-statistics-arrival-incoherent">{small(arrivals.incoherentCount)}</span> excluded ·{" "}
-          <span data-testid="ward-statistics-preparing-count">{preparingCount}</span> pending
+          <span data-testid="ward-statistics-preparing-count">{preparingCount}</span>{" "}
+          {preparingCount === 1 ? "bed" : "beds"} being made ready
         </>
       }
     >
@@ -947,6 +948,7 @@ function StatisticsSummaryView({
             hospital: ward.hospital,
             service: siteByCode(ward.site)?.service ?? "Service not recorded",
             beds: ward.beds,
+            inUse: Math.round(ward.occupancyRate * ward.beds),
             ready: ward.ready,
             percent: Math.round(ward.occupancyRate * 100),
           }))}

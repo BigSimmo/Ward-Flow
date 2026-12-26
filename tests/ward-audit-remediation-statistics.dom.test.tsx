@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/link", () => ({
@@ -32,7 +32,7 @@ const figures = {
   declines: { total: 0, tallies: [] },
   arrivals: { measured: 0, average: null, shortest: null, longest: null },
 };
-function summary(waiting: number) {
+function summary(waiting: number, wards: ComponentProps<typeof StatisticsSummaryPhone>["wards"] = []) {
   return (
     <WardFlowProvider initialNow={NOW_ANCHOR}>
       <StatisticsSummaryPhone
@@ -42,7 +42,7 @@ function summary(waiting: number) {
         occupiedPct={90}
         waitingInEd={waiting}
         endedToday={0}
-        wards={[]}
+        wards={wards}
         eds={[{ id: "rph-ed", name: "Synthetic ED", site: "RPH", waiting, longest: 60 }]}
         referrals={{ raised: 0, accepted: 0, declined: 0, open: 0 }}
         moreFigures={figures}
@@ -121,6 +121,18 @@ describe("audit remediation: live phone statistics sheets", () => {
     fireEvent.click(screen.getByRole("button", { name: "Record while paused" }));
     expect(screen.getByTestId("paused-event-accepted")).toHaveTextContent("true");
     expect(screen.getByTestId("ward-statistics-session-trends").textContent).toBe(before);
+  });
+
+  it("shows a hospital's occupancy from its beds in use, not from its wards' rounded figures (N-33)", () => {
+    const ward = { hospital: "Example Hospital", service: "Private", ready: 0 };
+    render(
+      summary(0, [
+        { ...ward, id: "a", name: "Ward A", beds: 10, inUse: 10, percent: 100 },
+        { ...ward, id: "b", name: "Ward B", beds: 8, inUse: 7, percent: 88 },
+      ]),
+    );
+    // 17 of 18 beds is 94.4%; the average of the rounded wards read 95%.
+    expect(screen.getByText(/^94% in use/)).toBeInTheDocument();
   });
 
   it("updates the open ED sheet when its parent's figures change", () => {

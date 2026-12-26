@@ -1,4 +1,4 @@
-import type { Instant } from "@/components/ward-management/ward-clock";
+import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
@@ -45,8 +45,14 @@ export const MISSED_REQUEST_LABELS: Record<MissedRequestKind, string> = {
   bed_held_twice: "One bed pulled for two people",
 };
 
-/** WORDS-29: when every open item is a request no ward has been asked about, the check says exactly that. */
-export const NO_WARD_ASKED_TITLE = "No ward asked yet";
+const WINDOW_MINUTES = CLINICAL_VALUES.missedRequestWindow.value;
+const WINDOW_WORDS = WINDOW_MINUTES % 60 === 0 ? `${WINDOW_MINUTES / 60} h` : splitDuration(WINDOW_MINUTES);
+
+/**
+ * WORDS-29: when every open item is a request no ward has been asked about, the check says exactly that,
+ * and that newer requests are left out (N-38).
+ */
+export const NO_WARD_ASKED_TITLE = `No ward asked, over ${WINDOW_WORDS}`;
 
 /** WORDS-29: every open item is a request with no ward asked (and there is at least one). */
 export function onlyNoWardAsked(items: readonly { kind: string }[]): boolean {
@@ -145,7 +151,7 @@ export function missedRequestCheck(input: {
   const { movements, referrals, patients, now } = input;
   // One records object, so the resolver builds its index once for the whole check.
   const records = { patients, referrals, movements };
-  const windowMinutes = CLINICAL_VALUES.missedRequestWindow.value;
+  const windowMinutes = WINDOW_MINUTES;
   // Item 2 (D-296): the window runs from when the request was made, not from the ED arrival.
   const open = movements.filter(isOpen).sort((a, b) => requestMadeAt(a) - requestMadeAt(b));
   const items: MissedRequestItem[] = [];

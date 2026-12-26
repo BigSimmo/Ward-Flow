@@ -221,14 +221,6 @@ export const BED_RELEASE_BLOCKED_LABEL = "Held up";
 export const BED_RELEASE_BLOCKED_FIGURE_LABEL = "Releases held up, due by tomorrow";
 
 /**
- * Releases with a blocker whatever their date: the Discharges board's own group only (D-191 item 5,
- * Josh 13 Nov 2026; the Ward page counts due by tomorrow since). Not "Discharges held up", which
- * is the patient count (decision 15, 26 Oct 2026): patients in a bed with a recorded hold
- * (`admission.blockReason`) on Handover, Statistics and the ward's shift brief.
- */
-export const BED_RELEASES_HELD_UP_ANY_DATE_LABEL = "Releases held up, any date";
-
-/**
  * The one canonical order of the health services, and the list every screen that groups by service
  * iterates — the ED ward table, the coordinator flow diagram, the network map's two columns and the
  * ward index.

@@ -210,6 +210,13 @@ describe("Ward answer current facts", () => {
         .filter((decline) => decline.unitId === HISTORY_UNIT.id)
         .map((decline, declineIndex) => ({ movementId: movement.id, decline, declineIndex })),
     );
+    // N-29: wait list answers the demo keeps in the answer history alone.
+    const waitlisted = initial.movements.filter((movement) =>
+      movement.referralAnswerHistory?.some(
+        (entry) => entry.unitId === HISTORY_UNIT.id && entry.answer === "waitlisted",
+      ),
+    );
+    expect(waitlisted.length).toBeGreaterThan(0);
     expect(accepted.length).toBeGreaterThan(0);
     expect(declines.length).toBeGreaterThan(0);
     expect(accepted.some((movement) => movement.acceptedAt === undefined)).toBe(true);
@@ -239,7 +246,9 @@ describe("Ward answer current facts", () => {
 
     const historyPanel = screen.getByRole("region", { name: "Recent answers" });
     const history = within(historyPanel).getByTestId("ward-answer-history");
-    expect(within(history).getAllByRole("listitem")).toHaveLength(accepted.length + declines.length);
+    expect(within(history).getAllByRole("listitem")).toHaveLength(
+      accepted.length + declines.length + waitlisted.length,
+    );
     accepted.forEach((movement) => {
       expect(within(history).getByTestId(`ward-answer-history-${movement.id}-accepted`)).toHaveTextContent(
         "Accepted in principle",
@@ -249,6 +258,11 @@ describe("Ward answer current facts", () => {
       const row = within(history).getByTestId(`ward-answer-history-${movementId}-declined-${declineIndex}`);
       expect(row).toHaveTextContent(DECLINE_REASON_LABELS[decline.reason!]);
       expect(row).toHaveTextContent(formatInstant(decline.at));
+    });
+    waitlisted.forEach((movement) => {
+      expect(within(history).getByTestId(`ward-answer-history-${movement.id}-waitlisted-0`)).toHaveTextContent(
+        "Waitlisted",
+      );
     });
     expect(within(history).getAllByText("Not recorded")).toHaveLength(
       accepted.filter((movement) => movement.acceptedAt === undefined).length,
