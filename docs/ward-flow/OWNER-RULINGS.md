@@ -588,10 +588,10 @@ safe global key across 30 files.
 | `D-497` | `decisions.md`:4377 | D-497. Answers from the 26 December audit cards (26 December 2026) |
 | `D-498` | `decisions.md`:4386 | D-498. Ten visual rulings on the combined issue list (26 December 2026) |
 | `D-499` | `decisions.md`:4402 | D-499. Fix every issue that needs no mock-up, and the choices made in doing it (26 December 2026) |
-| `D-520` | `decisions.md`:4420 | D-520. Build the approved pictures, and the earlier rulings they change (26 December 2026) |
-| `D-521` | `decisions.md`:4440 | D-521. Fourteen answers to the questions the pictures raised (26 December 2026) |
-| `D-522` | `decisions.md`:4460 | D-522. Phone page size limits may rise by up to 16 KB a page for tonight's updates (26 December 2026) |
-| `D-640` | `decisions.md`:4468 | D-640. Quick unlock after the idle lock: passkey chosen, then left as it is (26 December 2026) |
+| `D-520` | `decisions.md`:4427 | D-520. Build the approved pictures, and the earlier rulings they change (26 December 2026) |
+| `D-521` | `decisions.md`:4447 | D-521. Fourteen answers to the questions the pictures raised (26 December 2026) |
+| `D-522` | `decisions.md`:4467 | D-522. Phone page size limits may rise by up to 16 KB a page for tonight's updates (26 December 2026) |
+| `D-640` | `decisions.md`:4475 | D-640. Quick unlock after the idle lock: passkey chosen, then left as it is (26 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -1319,10 +1319,10 @@ safe global key across 30 files.
 - `D-497` — line 4377, heading: "D-497. Answers from the 26 December audit cards (26 December 2026)"
 - `D-498` — line 4386, heading: "D-498. Ten visual rulings on the combined issue list (26 December 2026)"
 - `D-499` — line 4402, heading: "D-499. Fix every issue that needs no mock-up, and the choices made in doing it (26 December 2026)"
-- `D-520` — line 4420, heading: "D-520. Build the approved pictures, and the earlier rulings they change (26 December 2026)"
-- `D-521` — line 4440, heading: "D-521. Fourteen answers to the questions the pictures raised (26 December 2026)"
-- `D-522` — line 4460, heading: "D-522. Phone page size limits may rise by up to 16 KB a page for tonight's updates (26 December 2026)"
-- `D-640` — line 4468, heading: "D-640. Quick unlock after the idle lock: passkey chosen, then left as it is (26 December 2026)"
+- `D-520` — line 4427, heading: "D-520. Build the approved pictures, and the earlier rulings they change (26 December 2026)"
+- `D-521` — line 4447, heading: "D-521. Fourteen answers to the questions the pictures raised (26 December 2026)"
+- `D-522` — line 4467, heading: "D-522. Phone page size limits may rise by up to 16 KB a page for tonight's updates (26 December 2026)"
+- `D-640` — line 4475, heading: "D-640. Quick unlock after the idle lock: passkey chosen, then left as it is (26 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 
@@ -2338,10 +2338,10 @@ Rulings from D-390 on that have no screen tag yet (process rulings and ones that
 - `D-497` — `decisions.md`:4377: "D-497. Answers from the 26 December audit cards (26 December 2026)"
 - `D-498` — `decisions.md`:4386: "D-498. Ten visual rulings on the combined issue list (26 December 2026)"
 - `D-499` — `decisions.md`:4402: "D-499. Fix every issue that needs no mock-up, and the choices made in doing it (26 December 2026)"
-- `D-520` — `decisions.md`:4420: "D-520. Build the approved pictures, and the earlier rulings they change (26 December 2026)"
-- `D-521` — `decisions.md`:4440: "D-521. Fourteen answers to the questions the pictures raised (26 December 2026)"
-- `D-522` — `decisions.md`:4460: "D-522. Phone page size limits may rise by up to 16 KB a page for tonight's updates (26 December 2026)"
-- `D-640` — `decisions.md`:4468: "D-640. Quick unlock after the idle lock: passkey chosen, then left as it is (26 December 2026)"
+- `D-520` — `decisions.md`:4427: "D-520. Build the approved pictures, and the earlier rulings they change (26 December 2026)"
+- `D-521` — `decisions.md`:4447: "D-521. Fourteen answers to the questions the pictures raised (26 December 2026)"
+- `D-522` — `decisions.md`:4467: "D-522. Phone page size limits may rise by up to 16 KB a page for tonight's updates (26 December 2026)"
+- `D-640` — `decisions.md`:4475: "D-640. Quick unlock after the idle lock: passkey chosen, then left as it is (26 December 2026)"
 
 ---
 

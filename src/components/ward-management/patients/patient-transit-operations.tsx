@@ -4,17 +4,10 @@ import { usePermit } from "@/components/ward-management/shell/use-permit";
 import type { Change } from "@/components/ward-management/ward-permit";
 import { journeySentByKind } from "@/components/ward-management/ward-journey-sender";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowRight, BedSingle, Check, Hospital, Info, ShieldCheck, Ambulance } from "lucide-react";
+import { ArrowRight, BedSingle, Check, Hospital, ShieldCheck, Ambulance } from "lucide-react";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { wardRaise } from "../ward-flow-raise";
-import {
-  acceptsWaitingForBed,
-  eligibility,
-  gateMark,
-  placementFit,
-  readyBedsFor,
-  withReadyWords,
-} from "../ward-eligibility";
+import { acceptsWaitingForBed, eligibility, placementFit, readyBedsFor, withReadyWords } from "../ward-eligibility";
 import { decidingReason, isOwnMovementStep, transitCandidates } from "./patient-transit-candidates";
 import { stageCopy } from "../ward-derivations";
 import { askWardRow } from "./patient-ask-ward-row";
@@ -22,6 +15,7 @@ import { lockedBedsFree } from "@/components/ward-management/ward-bed-designatio
 import { useSharedReadyLookup } from "../use-shared-ready";
 import { legalFormName } from "../ward-legal-forms";
 import { chooseFactsLine, pullAsksLegalForm } from "../pull-bed-facts";
+import { TransitSafetyChecks } from "./patient-transit-safety-checks";
 import { PullBedLegalFacts } from "./patient-transit-pull-legal-facts";
 import { NoEndTimeRecorded } from "../ward-legal-end-missing";
 import {
@@ -772,25 +766,9 @@ export function PatientTransitOperations({
           {destination && (
             <details>
               <summary>Receiving ward safety checks</summary>
-              <ul className={styles.gates}>
-                {withReadyWords(eligibility(movement, destination, now), readyBedsFor(destination, ready)).gates.map(
-                  (g) => (
-                    <li key={g.gate} data-pass={g.pass} data-mark={gateMark(g)}>
-                      <span aria-hidden="true">
-                        {gateMark(g) === "info" ? (
-                          <Info size={12} strokeWidth={1.75} aria-hidden="true" />
-                        ) : (
-                          <StatusGlyph tone={g.pass ? "success" : "closed"} />
-                        )}
-                      </span>
-                      <span className="sr-only">
-                        {gateMark(g) === "info" ? "For information: " : g.pass ? "Met: " : "Not met: "}
-                      </span>
-                      <p>{g.detail}</p>
-                    </li>
-                  ),
-                )}
-              </ul>
+              <TransitSafetyChecks
+                gates={withReadyWords(eligibility(movement, destination, now), readyBedsFor(destination, ready)).gates}
+              />
             </details>
           )}
           {/* B5 (site review, 12 Oct 2026): one name for the step, from the status card to this button
