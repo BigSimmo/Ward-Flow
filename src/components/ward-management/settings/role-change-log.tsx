@@ -9,7 +9,7 @@
 import { useContext, useMemo } from "react";
 import { UserPlus } from "lucide-react";
 
-import { Card, CardBody, CardHead } from "@/components/wf";
+import { Card, CardBody, CardHead, StateLine } from "@/components/wf";
 import { agoText } from "@/components/ward-management/ward-ago-text";
 import { formatDatedMoment, type Instant } from "@/components/ward-management/ward-clock";
 import { managesAccess } from "@/components/ward-management/ward-access-admin";
@@ -78,9 +78,11 @@ function RoleChanges() {
             : "Demo only: the demo staff’s roles, held for this tab only. Declined requests and refused pages are not recorded."}
         </p>
         {shared?.problem ? (
-          <p className={styles.empty} role="alert">
-            Role changes could not be read from the server. Open this page again to retry.
-          </p>
+          <StateLine
+            kind="error"
+            compact
+            title="Role changes could not be read from the server. Open this page again to retry."
+          />
         ) : shared?.loading ? (
           <p className={styles.empty} role="status">
             Reading from the server.

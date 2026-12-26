@@ -6,7 +6,7 @@ import { confirmLeavingShell } from "../shell/ward-leave-guard";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell/ward-character-shortcuts";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { useOfficerAwaitingBooking } from "@/components/ward-management/shell/ward-access";
+import { useLogJourneyOpening, useOfficerAwaitingBooking } from "@/components/ward-management/shell/ward-access";
 import { isOfficerJob, officerCancellationNotices } from "./officer-jobs";
 import { useOfficerDiversionSave } from "./use-officer-diversion-save";
 import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/return-early-alerts";
@@ -115,7 +115,6 @@ import {
 } from "./officer-screen-helpers";
 import { renderArrivalsCard } from "./officer-arrivals-card";
 import { NEXT_ACTION_ORDER_TIP, useOfficerDelayedFilter } from "./officer-order-note";
-import { useLogRecordOpening } from "@/components/ward-management/shell/use-log-record-opening";
 import { DIVERTED_END_LINE, type OfficerDetailTab, type OfficerJobDetailContext } from "./officer-job-detail";
 import { OfficerJobPanel, formsMissingNote } from "./officer-job-panel";
 import { OfficerDeliveredRow, deliveredEmptyWords } from "./officer-history-row";
@@ -353,7 +352,7 @@ export function OfficerScreen() {
     setPickedId(next);
   };
   const selectedJob = selectedId === undefined ? undefined : jobs.find((job) => job.id === selectedId);
-  useLogRecordOpening(selectedJob && (selectedJob.patientId ?? selectedJob.id), "movement");
+  useLogJourneyOpening(selectedJob?.id, jobs);
   // ROLE BRANCH (officer): the officer's own desk (as-officer-home, Josh 31 Oct 2026). A long list opens on
   // its first rows, then "Show all"; a highlight, search or chosen job past the cut shows every row.
   const access = useEffectiveWardAccess();

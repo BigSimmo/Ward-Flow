@@ -172,7 +172,7 @@ export function grantRefusal(input: {
 }
 
 /** A new end this close to the current one is the same grant again, not a longer role. */
-const SAME_GRANT_MINUTES = 24 * 60;
+const SAME_GRANT_MINUTES = MINUTES_PER_DAY;
 
 /**
  * REG-50: the role this person already holds, working now, at the same place until about the same time
