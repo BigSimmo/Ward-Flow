@@ -31,7 +31,7 @@ describe("U34: the decide drawer says what was asked", () => {
 describe("C4: the phone + names only what its sheet holds", () => {
   it("lists every start for a desk that may make them all", () => {
     expect(phoneCreateLabel({ canRefer: true, canTriage: true, ids: ["delays", "wards", "add-patient"] })).toBe(
-      "New: referral, triage, delay, bed or patient",
+      "New: triage, referral, patient, delay or bed",
     );
   });
 

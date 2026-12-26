@@ -223,30 +223,6 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
     reason: "Rail capacity card names the fullest service as a pressure figure; no pick action.",
   },
   {
-    file: "shell-next/next-rail-body.tsx",
-    match: "b.occupancyPercent - a.occupancyPercent",
-    list: "places",
-    key: "service occupancy, fullest first; first row only",
-    order: "capacity display",
-    reason: "Next shell rail capacity card, the same fullest-service figure.",
-  },
-  {
-    file: "shell-next/next-rail-parts.tsx",
-    match: "b.occupancyPercent - a.occupancyPercent",
-    list: "places",
-    key: "service occupancy, fullest first; first row only",
-    order: "capacity display",
-    reason: "Next shell rail capacity card, the same fullest-service figure.",
-  },
-  {
-    file: "shell/ward-executive-chrome.tsx",
-    match: "servicePercent(b) - servicePercent(a) || a.service.localeCompare(b.service)",
-    list: "places",
-    key: "service occupancy, fullest first; then name",
-    order: "capacity display",
-    reason: "Executive rail capacity card from the public report; services, read-only.",
-  },
-  {
     file: "ed/ed-index.tsx",
     match: 'if (order === "most") return b.summary.waiting - a.summary.waiting || serviceRank(a) - serviceRank(b);',
     list: "places",
@@ -613,8 +589,16 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
   },
   // ---------------------------------------------------------------- wait order
   {
-    file: "capacity/shift-confirmations.ts",
+    file: "capacity/bed-count-words.ts",
     match: "a.allocatable.confirmedAt - b.allocatable.confirmedAt || a.name.localeCompare(b.name)",
+    list: "wards",
+    key: "time the ward last confirmed its bed figure, oldest first; then name",
+    order: "wait order",
+    reason: "Names the wards whose bed count is out of date, oldest first; a recorded time, not a bed count.",
+  },
+  {
+    file: "capacity/shift-confirmations.ts",
+    match: "lastConfirmed(a) - lastConfirmed(b) || a.name.localeCompare(b.name)",
     list: "wards",
     key: "time the ward last confirmed its bed figure, oldest first; then name",
     order: "wait order",
