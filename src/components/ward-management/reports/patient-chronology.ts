@@ -216,6 +216,7 @@ const ACTION_EVENT_TYPES: ReadonlyMap<string, readonly string[]> = new Map<strin
     "Placement request opened": ["RAISE_REFERRAL", "RECORD_ARRIVED_IN_DEPARTMENT"],
     "Referred to wards": ["REFER_TO_UNITS"],
     "Stage changed": STAGE_EVENTS,
+    "Hold-up note cleared": ["PULL_PATIENT"],
     "Legal status changed": ["CHANGE_LEGAL_STATUS"],
     "Urgency changed": ["CHANGE_URGENCY"],
     "Marked urgent": ["FLAG_MOVEMENT_URGENT"],
@@ -345,6 +346,13 @@ function movementRows(movement: Movement, units: readonly Unit[], dayZero: Date,
       after: stageLabel(change.to),
       reason: reasonLabel(change.reason),
     });
+    if (change.clearedHoldUp !== undefined)
+      add({
+        recordedAt: finite(change.at),
+        who: whoLabel(change.by),
+        action: "Hold-up note cleared",
+        before: change.clearedHoldUp,
+      });
   }
   for (const change of movement.statusChanges) {
     add({

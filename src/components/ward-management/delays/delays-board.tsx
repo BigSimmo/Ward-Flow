@@ -10,6 +10,7 @@ import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { CoordinatorFootMenu } from "./delays-board-foot";
 import { edById } from "@/components/ward-management/ward-sites";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { askedByDeskWards } from "@/components/ward-management/referrals/home-ward-offers";
 import { holdInPlace, returnFocusInPlace, wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -427,7 +428,19 @@ export function DelaysBoard({
   // B4 (Josh, 19 Oct 2026): the 1 hour chip names its noun, beside the 3 hour Form due view.
   const dueSoonLabel = `Form ends within ${windowText(urgentMinutes)}`;
   // Referrals in the Referrals decision queue are not movements yet, so the list only counts them.
-  const queuedReferrals = useMemo(() => queuedReferralCount(allReferrals, scope, units), [allReferrals, scope, units]);
+  // PJ-21: on a ward desk, a request the ward sent is not its own to decide, as Referrals counts it.
+  const deskScope = effectiveAccess.scope;
+  const queuedReferrals = useMemo(
+    () =>
+      queuedReferralCount(
+        deskScope.kind === "ward"
+          ? allReferrals.filter((referral) => !askedByDeskWards(referral, deskScope.unitIds))
+          : allReferrals,
+        scope,
+        units,
+      ),
+    [allReferrals, scope, units, deskScope],
+  );
   const referralsLine = (
     <p className={`${styles.footNote} ${waitingKeys.referralsLine}`} data-testid="delays-referrals-line">
       {/* Role view (nurse in charge): the referrals counted are this ward's own to answer. */}

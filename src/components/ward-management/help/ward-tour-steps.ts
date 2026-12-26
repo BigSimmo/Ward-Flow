@@ -555,7 +555,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "history",
           { sel: "#ward-officer-jobs-tab-history" },
           "Today's closed jobs",
-          "History, beside Jobs, lists today's closed records: Arrived today, Refused and Cancelled.",
+          "History, beside Jobs, lists this session's Refused and Cancelled jobs. A job leaves this desk once it arrives.",
           "Open History, then go back to Jobs.",
         ),
         step(

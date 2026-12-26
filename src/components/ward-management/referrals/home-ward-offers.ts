@@ -45,6 +45,26 @@ export function wardDeskAnswerCount(
   return queued + (deskUnitIds === undefined ? offers : offersAwaitingDeskAnswer(offers, deskUnitIds)).length;
 }
 
+/**
+ * PJ-21: a referral one of the desk's own wards sent, with no line still asking one of those wards.
+ * Another ward answers it, so it is listed under "You asked" and never counted as this desk's to answer.
+ */
+export function askedByDeskWards(referral: Referral, deskUnitIds: readonly string[]): boolean {
+  return (
+    referral.source === "psychiatric_ward" &&
+    referral.originUnitId !== undefined &&
+    deskUnitIds.includes(referral.originUnitId) &&
+    !referral.destinations.some(
+      (line) =>
+        line.state === "queued" &&
+        line.withdrawnAt === undefined &&
+        line.destination.kind === "psychiatric_ward" &&
+        line.destination.unitId !== undefined &&
+        deskUnitIds.includes(line.destination.unitId),
+    )
+  );
+}
+
 /** The desks whose Referrals figure differs in formula (B3, 5 Dec 2026). */
 export type ReferralDeskCount =
   | { kind: "ward"; deskUnitIds?: readonly string[] }

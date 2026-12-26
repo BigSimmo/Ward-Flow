@@ -679,14 +679,14 @@ export function OfficerScreen() {
       const transport = movement.transport!;
       const expected = expectedArrival(movement);
       const eta = expected
-        ? `${expected.booked ? "est." : "ward ETA"} ${formatSheetMoment(expected.at, dayZero)}${late(movement) ? ", late" : ""}`
+        ? `${expected.booked ? "booking estimate" : "ward ETA"} ${formatSheetMoment(expected.at, dayZero)}${late(movement) ? ", late" : ""}`
         : "no ETA";
       return `${officerPatientName(movement)}: ${originShortFor(movement)} to ${destinationLabelFor(movement)}, ${transportLeg(transport)}, ${transport.provider}${transport.escortRequired ? ", escort" : ""}, ${eta}, ${packRequired(movement) ? `forms ${packCount(movement)} of ${PACK_SLOTS.length}` : "no forms needed"}`;
     });
     // Audit 1 (CS-12, Josh 20 Oct): the synthetic line first in every copy.
     const text = [
       SYNTHETIC_COPY_LINE,
-      `Transport handover ${formatSheetMoment(now, dayZero)}. ${jobs.length} open, ${inCustody} on board, ${crewEnRoute} en route, ${pastEta} past ward ETA.`,
+      `Transport handover ${formatSheetMoment(now, dayZero)}. ${jobs.length} open, ${inCustody} on board, ${crewEnRoute} en route, ${pastEta} past ETA.`,
       ...lines,
     ].join("\n");
     copyTextToClipboard(text).then(
@@ -869,7 +869,7 @@ export function OfficerScreen() {
             {
               id: "late",
               value: pastEta,
-              label: "past ward ETA",
+              label: "past ETA",
               tone: pastEta > 0 ? "warning" : undefined,
               onClick: pastEta > 0 ? () => togglePill("late") : undefined,
               testId: "ward-officer-figure-late",
@@ -1073,7 +1073,14 @@ export function OfficerScreen() {
               return expected ? (
                 <span className={cx(styles.nextCardLine, late(topJob) ? styles.warnText : undefined)}>
                   {late(topJob) ? <StatusGlyph tone="warning" size={9} /> : null}
-                  {late(topJob) ? "Past ward ETA " : expected.booked ? "Est. " : "Ward ETA "}
+                  {/* D-221 item 1: a booking estimate is named as one, late or not. */}
+                  {late(topJob)
+                    ? expected.booked
+                      ? "Past booking estimate "
+                      : "Past ward ETA "
+                    : expected.booked
+                      ? "Est. "
+                      : "Ward ETA "}
                   {formatInstantWithDay(expected.at, now)}
                 </span>
               ) : null;
@@ -1357,7 +1364,12 @@ export function OfficerScreen() {
                     value={historyTab}
                     onChange={setHistoryTab}
                     items={[
-                      { id: "delivered", label: "Arrived today", count: deliveredToday.length },
+                      // FE-73: this desk is never sent an arrived job (D-59), so its count would always be 0.
+                      {
+                        id: "delivered",
+                        label: "Arrived today",
+                        count: officerDesk ? undefined : deliveredToday.length,
+                      },
                       { id: "refused", label: "Refused", count: officerRefusals.length },
                       { id: "cancelled", label: "Cancelled", count: cancelledTransports.length },
                     ]}

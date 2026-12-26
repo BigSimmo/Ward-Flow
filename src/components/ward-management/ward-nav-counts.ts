@@ -27,7 +27,7 @@ import {
 import { readyBedsByWard } from "@/components/ward-management/ward-bed-states";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { referralsAwaitingDecision } from "@/components/ward-management/figures/decision-counts";
-import { referralDeskCount } from "@/components/ward-management/referrals/home-ward-offers";
+import { askedByDeskWards, referralDeskCount } from "@/components/ward-management/referrals/home-ward-offers";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { unitInScope, type WardAccessScope } from "@/components/ward-management/ward-role-access";
 
@@ -288,7 +288,12 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
                     ? { kind: "ed", edId: scope.edId }
                     : { kind: "queue" },
               // The ward and site desks count the whole referral queue (their boards list it unfiltered by service).
-              scope?.kind === "ward" || scope?.kind === "site" ? referralQueueOrder(referrals).length : queued,
+              // PJ-21: a ward's own request to another ward is not its to answer.
+              scope?.kind === "ward"
+                ? referralQueueOrder(referrals).filter((referral) => !askedByDeskWards(referral, scope.unitIds)).length
+                : scope?.kind === "site"
+                  ? referralQueueOrder(referrals).length
+                  : queued,
               movements,
               referrals,
             ),
