@@ -58,16 +58,13 @@ export function useStepDownRequestGate(fromUnitId: string | undefined, admission
 
 /**
  * REG-131 (Josh, 26 Dec 2026): how far each step-down ward is from the person's home, and whether it is
- * their local one. Facts beside the ward: the list keeps the network's fixed order.
+ * their local one. Facts beside the ward: the list keeps the network's fixed order. Read from the stay
+ * and the person only: a ward desk draws this, so it never reads the referrals (FD-23).
  */
 export function useStepDownTravel(row: StepDownBoardRow) {
-  const { referrals, resolvePatientIdentity } = useWardFlowSelect("referrals", "resolvePatientIdentity");
+  const { resolvePatientIdentity } = useWardFlowSelect("resolvePatientIdentity");
   const { admission } = row;
-  const home = homeCatchment(
-    admission.homeRegion ?? undefined,
-    referrals.find((referral) => referral.id === admission.referralId),
-    resolvePatientIdentity(admission).patient,
-  );
+  const home = homeCatchment(admission.homeRegion ?? undefined, undefined, resolvePatientIdentity(admission).patient);
   const travelOf = (siteCode: string) => {
     const band = travelBand(home.region, siteCode);
     return band && TRAVEL_BAND_LABELS[band];
