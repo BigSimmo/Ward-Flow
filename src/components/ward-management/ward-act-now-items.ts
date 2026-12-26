@@ -14,6 +14,7 @@
  */
 import { BedSingle, BellRing, CircleAlert, ClipboardList } from "lucide-react";
 
+import { COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import {
   BED_MEETING_AGENDA_HREF,
@@ -354,14 +355,18 @@ export function silentWardReminderInboxItems(
   for (const referral of source.referrals ?? []) {
     const wait = silentWardReminderWait(referral, now, source.configuration, source.units);
     if (!wait) continue;
+    // REG-243: no ward was asked, so no ward owes a reply; the bed coordinator places it.
+    const toPlace = wait.place === COORDINATOR_TO_PLACE;
     rows.push({
       id: `${INBOX_CATEGORIES.silent_ward_reminder.idPrefix}${referral.id}`,
       kind: INBOX_CATEGORIES.silent_ward_reminder.kind,
       tone: "warning",
       icon: BellRing,
       // REG-133: the row's own age says how long since asked, so the title carries no second clock.
-      title: `No reply from ${wait.place}`,
-      detail: `Asked ${formatInstantWithDay(wait.askedAt, now)}. ${SILENT_WARD_ANOTHER_WARD_SUGGESTION} Clears when they reply.`,
+      title: toPlace ? COORDINATOR_TO_PLACE : `No reply from ${wait.place}`,
+      detail: toPlace
+        ? `Asked ${formatInstantWithDay(wait.askedAt, now)}. Clears when a ward's answer is recorded.`
+        : `Asked ${formatInstantWithDay(wait.askedAt, now)}. ${SILENT_WARD_ANOTHER_WARD_SUGGESTION} Clears when they reply.`,
       owner: DUPLICATE_OWNER,
       movementId: "",
       href: referralBoardHref(referral.id),
