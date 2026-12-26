@@ -60,6 +60,8 @@ describe("the officer desk names who to collect with two identifiers (R-MOVE-5)"
     expect(panel).toHaveTextContent(`DOB ${formatDateOfBirth(person.dateOfBirth)}`);
     expect(panel).toHaveTextContent("UMRN not shown on this desk");
     expect(panel).not.toHaveTextContent("UMRN not recorded");
+    // R2-46-09: said at the head of the panel too, on its own, not only in the identity check below.
+    expect(within(panel).getByText(`DOB ${formatDateOfBirth(person.dateOfBirth)}`)).toBeInTheDocument();
     const identity = within(panel).getByTestId(`ward-officer-identity-${job.id}`);
     expect(identity).toHaveTextContent("UMRN not shown on this desk");
     expect(identity).toHaveTextContent(`DOB ${formatDateOfBirth(person.dateOfBirth)}`);
