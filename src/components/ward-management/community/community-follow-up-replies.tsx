@@ -11,9 +11,8 @@ import { expectedBackLabel, unitName } from "./community-screen-helpers";
 import styles from "./community.module.css";
 
 /**
- * Feature 13 (polish pass, 9 Nov 2026): the follow-up reply on a team whose In hospital section is the
- * drawn Midland demo. Those rows are illustrative, so the people the engine holds for this team with a
- * written discharge date are listed here, each with its reply control, on desktop and phone alike.
+ * Feature 13 (polish pass, 9 Nov 2026): the people this team expects back with a written discharge
+ * date, each with its follow-up reply control. The phone's Back list shows it.
  */
 export function CommunityFollowUpReplies({
   admissions,

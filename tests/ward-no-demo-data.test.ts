@@ -12,7 +12,6 @@ import * as DemoStageTimes from "@/components/ward-management/ward-demo-stage-ti
 import * as DemoWaitlist from "@/components/ward-management/ward-demo-waitlist";
 import * as GovernanceSeed from "@/components/ward-management/ward-governance-seed";
 import * as LoopChecksDemo from "@/components/ward-management/ward-loop-checks-demo";
-import * as MidlandDemo from "@/components/ward-management/community/team-2026/midland-demo";
 import * as Movements from "@/components/ward-management/ward-movements";
 import * as PatientRecordExtras from "@/components/ward-management/patients/patient-record-extras";
 import * as PatientsSeed from "@/components/ward-management/ward-patients-seed";
@@ -42,7 +41,6 @@ const DEMO_MODULES = [
   "ward-loop-checks-demo",
   "ward-staff-names-seed",
   "ward-demo-waitlist",
-  "community/team-2026/midland-demo",
   "coordinator/since-last-look-seed",
   "ward-demo-stage-times",
   "ward-seed-clock",
@@ -187,13 +185,6 @@ describe("a live shared build carries no demo records", () => {
     expectTypeOf(standIn.withSeedClockFaceRecords).toEqualTypeOf(SeedClock.withSeedClockFaceRecords);
     expectTypeOf(standIn.SIGNED_IN_COORDINATOR_NAME).toEqualTypeOf(StaffNamesSeed.SIGNED_IN_COORDINATOR_NAME);
     expectTypeOf(standIn.staffEmail).toEqualTypeOf(StaffNamesSeed.staffEmail);
-    expectTypeOf(standIn.staffName).toEqualTypeOf(MidlandDemo.staffName);
-    expectTypeOf(standIn.MIDLAND_DEMO_TEAM).toEqualTypeOf(MidlandDemo.MIDLAND_DEMO_TEAM);
-    expectTypeOf(standIn.MIDLAND_SAMPLE_PEOPLE).toEqualTypeOf(MidlandDemo.MIDLAND_SAMPLE_PEOPLE);
-    expect(Object.keys(standIn.MIDLAND_SAMPLE_PEOPLE).sort()).toEqual(
-      Object.keys(MidlandDemo.MIDLAND_SAMPLE_PEOPLE).sort(),
-    );
-    expect(Object.keys(standIn.DEMO_FIGURES).sort()).toEqual(Object.keys(MidlandDemo.DEMO_FIGURES).sort());
   });
 
   it.each(["demo", "surge", "quiet", "winter", "ed-crisis"] as const)(

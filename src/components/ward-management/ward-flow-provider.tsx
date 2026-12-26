@@ -1302,7 +1302,7 @@ function WardFlowWorld({
     typedTextCopyLoaded,
   ]);
 
-  // ISSUE-P1-83 3e: stable, as the `value` useMemo below depends on it. Reset also clears Midland decisions (SD-06).
+  // ISSUE-P1-83 3e: stable, as the `value` useMemo below depends on it.
   const clearDemoDeviceState = useCallback(() => {
     // A save still waiting holds the day being reset, so it must not land after the clear.
     deviceSave.cancel();
@@ -1653,15 +1653,6 @@ export function useWardFlow(): WardFlowContextValue {
 export function useCommunityScopedReferrals(): CommunityScopedReferral[] {
   const { referrals } = useWardFlowSelect("referrals");
   return useMemo(() => communityScopedReferrals(referrals), [referrals]);
-}
-
-/**
- * FD-23, as above, for a surface that may also draw outside the provider (a mock-up or a single
- * component test): the projected community referrals, or an empty list with no provider.
- */
-export function useOptionalCommunityScopedReferrals(): CommunityScopedReferral[] {
-  const referrals = useOptionalWardFlowSelect("referrals")?.referrals;
-  return useMemo(() => (referrals ? communityScopedReferrals(referrals) : []), [referrals]);
 }
 
 /** Batch 3 item 28 (D-136): a team's "returned to ED" prompts, from the full record here (FD-23). */

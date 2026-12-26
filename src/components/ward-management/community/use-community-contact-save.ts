@@ -6,10 +6,9 @@ import type { Instant } from "../ward-clock";
 import type { WardCommandOutcome } from "../ward-shared-client";
 import { confirmedWardCommand } from "../ward-command-completion";
 import { wardCommandFailure, WARD_STILL_SAVING } from "../ward/use-ward-command-completion";
-import type { ClinicalFollowUp } from "../ward-clinical-follow-up";
 
 type Source = "modal" | "quick";
-type ContactRecord = { role: "community"; at: Instant; teamId: string; followUp?: ClinicalFollowUp };
+type ContactRecord = { role: "community"; at: Instant; teamId: string };
 type Attempt = {
   record: ContactRecord;
   source: Source;
@@ -130,8 +129,7 @@ export function useCommunityContactSave(options: Options) {
     [current, release, say, accept],
   );
 
-  /** Item 120: `followUp` is saved on the same record as the contact, or not at all. */
-  function saveContact(source: Source, followUp?: ClinicalFollowUp) {
+  function saveContact(source: Source) {
     if (active.current || (shared?.enabled && shared.status !== "ready")) {
       const message =
         active.current?.outcome?.status === "failed"
@@ -143,7 +141,7 @@ export function useCommunityContactSave(options: Options) {
       return;
     }
     const started: Attempt = {
-      record: { role: "community", at: now, teamId, ...(followUp ? { followUp } : {}) },
+      record: { role: "community", at: now, teamId },
       source,
       generation,
     };
@@ -158,7 +156,6 @@ export function useCommunityContactSave(options: Options) {
           role: "community",
           now,
           teamId,
-          ...(followUp ? { followUp } : {}),
         }),
       );
       if ("then" in completion) void completion.then((outcome) => finish(started, outcome), failed);

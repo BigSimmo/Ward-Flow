@@ -18,7 +18,6 @@ vi.mock("next/link", () => ({
 
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
 import { ReferralBoard } from "@/components/ward-management/referrals/referral-board";
-import { TEAM_REFERRAL_IDS } from "@/components/ward-management/community/team-2026/team-referral-count";
 import { DecidedSection } from "@/components/ward-management/referrals/referral-board-sections";
 import { WardAccessScope } from "@/components/ward-management/shell/ward-access";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
@@ -155,12 +154,8 @@ describe("the community clinician's Referrals board", () => {
 
   it("opens on History when nothing is waiting on the team", () => {
     expect(QUIET_TEAM).toBeDefined();
-    // Every team page referral answered in this browser, so nothing waits anywhere.
-    const answered = Object.fromEntries(TEAM_REFERRAL_IDS.map((id) => [id, { line: "Accepted", at: 1 }]));
-    window.localStorage.setItem("ward-flow:midland-decisions:v1", JSON.stringify(answered));
     deskAs(teamDesk(QUIET_TEAM!));
     renderBoard();
-    window.localStorage.removeItem("ward-flow:midland-decisions:v1");
     expect(
       screen.getByRole("heading", { name: endsWith(`Nothing waiting on the ${teamWords(QUIET_TEAM!)}`) }),
     ).toBeInTheDocument();
@@ -169,16 +164,6 @@ describe("the community clinician's Referrals board", () => {
     expect(document.querySelector("[data-kbd-hint]")).toBeNull();
     const decided = screen.getByTestId("ward-referral-board-decided");
     expect(within(decided).queryByTestId("ward-referral-board-decided-note")).not.toBeInTheDocument();
-  });
-
-  it("gives the team page's figure as the title when its queue is empty (U2, 30 Nov 2026)", () => {
-    window.localStorage.removeItem("ward-flow:midland-decisions:v1");
-    deskAs(teamDesk(QUIET_TEAM!));
-    renderBoard();
-    expect(
-      screen.getByRole("heading", { name: endsWith(`${TEAM_REFERRAL_IDS.length} to answer on the team page`) }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: /Nothing waiting/ })).toBeNull();
   });
 
   it("leaves the coordinator's board as it was", () => {
@@ -194,9 +179,7 @@ describe("the community clinician's Referrals board", () => {
 });
 
 describe("the community clinician's top on the phone", () => {
-  it("names the team, says where the team's own referrals are answered and keeps the team link", async () => {
-    // D-285: the rail's team count reads the team page's list, so the act card points there.
-    window.localStorage.removeItem("ward-flow:midland-decisions:v1");
+  it("names the team and keeps the team link", async () => {
     const before = window.matchMedia;
     Object.defineProperty(window, "matchMedia", {
       configurable: true,
@@ -214,14 +197,9 @@ describe("the community clinician's top on the phone", () => {
       deskAs(teamDesk("Midland"));
       renderBoard();
       const hero = await screen.findByTestId("ward-referral-phone-hero");
-      // U2 (30 Nov 2026): the title gives the rail's figure, never "Nothing waiting" over the act card's 3.
-      expect(
-        within(hero).getByRole("heading", { name: endsWith(`${TEAM_REFERRAL_IDS.length} to answer on the team page`) }),
-      ).toBeTruthy();
-      expect(within(hero).queryByText(/Nothing waiting/)).toBeNull();
+      expect(within(hero).getByRole("heading", { name: endsWith("Nothing waiting on the Midland team") })).toBeTruthy();
       // Item 42 (30 Nov 2026 rulings): the act line that repeated the title is gone; the chip keeps the link.
       expect(within(hero).queryByTestId("ward-referral-team-act")).toBeNull();
-      expect(within(hero).getAllByText(/to answer on the team page/u)).toHaveLength(1);
       expect(within(hero).getByTestId("ward-referral-team-page")).toHaveAttribute(
         "href",
         `/bedchart/community/${communityTeamSlug("Midland")}`,
