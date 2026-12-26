@@ -15,6 +15,14 @@ function filterQueryOf(pathname: string, search: string): { screen: boolean; que
   return { screen: true, query: view.href.split("?")[1] ?? "" };
 }
 
+/** Address parts the page already shows as its own tab or order; neither leaves anyone out. */
+const NOT_A_FILTER = new Set(["tab", "order"]);
+
+/** Whether a reopened address leaves anything out (R2-25-06: a tab alone is not a filter). */
+function hidesSomething(query: string): boolean {
+  return [...new URLSearchParams(query).keys()].some((key) => !NOT_A_FILTER.has(key));
+}
+
 /**
  * Item 17: on arriving at a main screen with nothing in its address, reopens its last view from this
  * shift; otherwise remembers the view as it changes. Shows a "Filtered" chip while a restored filter
@@ -49,7 +57,7 @@ export function WardLastViewBody() {
   }, [pathname, search, shift, router]);
 
   const { screen, query } = filterQueryOf(pathname, search);
-  if (!restored || !screen || restored.pathname !== pathname || query === "") return null;
+  if (!restored || !screen || restored.pathname !== pathname || !hidesSomething(query)) return null;
   return (
     <div className={styles.note} role="status" data-testid="ward-last-view-chip" data-print-hide>
       <span className={styles.chip}>Filtered</span>

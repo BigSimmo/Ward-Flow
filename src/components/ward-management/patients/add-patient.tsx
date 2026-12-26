@@ -306,6 +306,8 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
   /** The UMRN of an existing record a save was refused for, so the UMRN field can say so. */
   const [duplicateUmrn, setDuplicateUmrn] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // REG-150: the records as they stood when Add was pressed, so the record being saved is never its own duplicate.
+  const [recordsAtSubmit, setRecordsAtSubmit] = useState<typeof patients | null>(null);
   // #817: a shared save can wait on a slow server. Past a few seconds, say it is still saving, so
   // the wait does not look stalled and the patient is not added a second time.
   const [slowSave, setSlowSave] = useState(false);
@@ -490,7 +492,8 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
   const outstanding = unansweredFieldNames(draft, umrnLater);
   const answeredCount = REQUIRED_FIELDS.length - outstanding.length;
 
-  const candidates = useMemo(() => duplicateCandidates(patients, draft), [patients, draft]);
+  const checkedAgainst = isSubmitting && recordsAtSubmit ? recordsAtSubmit : patients;
+  const candidates = useMemo(() => duplicateCandidates(checkedAgainst, draft), [checkedAgainst, draft]);
 
   const hasCheckedAnything = duplicateCheckHasInput(draft);
 
@@ -640,6 +643,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
       return;
     }
     setIsSubmitting(true);
+    setRecordsAtSubmit(patients);
     setLastRejection(undefined);
     setSavedOutsideView(null);
     lateSubmissionRef.current = null;
