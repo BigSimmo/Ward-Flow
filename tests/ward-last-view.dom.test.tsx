@@ -11,6 +11,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => nav.router,
 }));
 vi.mock("@/components/ward-management/ward-flow-provider", () => ({ useWardFlowClock: () => nav.now }));
+import { replaceSearchParams } from "@/components/ward-management/ward-url-state";
 import { WardLastViewBody } from "@/components/ward-management/shell/ward-last-view-body";
 import { resetLastViewsForTests } from "@/components/ward-management/shell/ward-last-view";
 
@@ -69,6 +70,21 @@ describe("restore each page's last view", () => {
     nav.search = "";
     view.rerender(<WardLastViewBody />);
     expect(screen.queryByTestId("ward-last-view-chip")).toBeNull();
+  });
+
+  it("remembers a filter tapped on the page, which Next's own search params never report (R2-25-01)", () => {
+    window.history.replaceState({ __NA: true }, "", "/bedchart/waiting");
+    const view = render(<WardLastViewBody />);
+    act(() => replaceSearchParams({ blocker: "transport" }));
+    expect(nav.search).toBe("");
+    window.history.replaceState(null, "", "/bedchart/movements");
+    nav.path = "/bedchart/movements";
+    view.rerender(<WardLastViewBody />);
+    window.history.replaceState(null, "", "/bedchart/waiting");
+    nav.path = "/bedchart/waiting";
+    view.rerender(<WardLastViewBody />);
+    expect(nav.replace).toHaveBeenCalledWith("/bedchart/waiting?blocker=transport");
+    window.history.replaceState(null, "", "/");
   });
 
   it("never restores across shifts", () => {
