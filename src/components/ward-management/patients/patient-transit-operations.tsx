@@ -16,7 +16,13 @@ import { useSharedReadyLookup } from "../use-shared-ready";
 import { legalFormName } from "../ward-legal-forms";
 import { chooseFactsLine, pullAsksLegalForm } from "../pull-bed-facts";
 import { PullBedLegalFacts } from "./patient-transit-pull-legal-facts";
-import { currentLegalPosition, FORM_RECORDED_ENDED } from "../ward-legal-form-progression";
+import { NoEndTimeRecorded } from "../ward-legal-end-missing";
+import {
+  currentLegalPosition,
+  FORM_RECORDED_ENDED,
+  legalEndMissing,
+  NO_END_TIME_RECORDED,
+} from "../ward-legal-form-progression";
 import { typedClock } from "../ward-legal-time-as-typed";
 import { CAD_TO_FOLLOW, cadNumberLine, cadNumberToFollow } from "../ward-cad-number";
 import {
@@ -1531,11 +1537,17 @@ export function PatientTransitOperations({
             <small>
               {/* Audit H4 (14 Nov 2026): the one current legal position, and the typed time with its
                   day when it is on another day (D-93). */}
-              {legalPosition.ended
-                ? FORM_RECORDED_ENDED
-                : legalPosition.dueAt === undefined
-                  ? "No end time recorded"
-                  : `Paper end time ${typedClock(legalPosition.dueAt, now, dayZero)}`}
+              {legalPosition.ended ? (
+                FORM_RECORDED_ENDED
+              ) : legalPosition.dueAt === undefined ? (
+                legalEndMissing(movement) ? (
+                  <NoEndTimeRecorded />
+                ) : (
+                  NO_END_TIME_RECORDED
+                )
+              ) : (
+                `Paper end time ${typedClock(legalPosition.dueAt, now, dayZero)}`
+              )}
             </small>
           </div>
           <div>
