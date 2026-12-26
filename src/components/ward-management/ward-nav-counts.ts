@@ -18,13 +18,12 @@ import {
   movementBelongsToService,
   referralBelongsToService,
   unitHealthService,
+  waitingUnderService,
 } from "@/components/ward-management/ward-service-scope";
 import {
   acceptedNotPulled,
   acceptedReferralsAwaitingPull,
-  acceptedWaitingInEd,
 } from "@/components/ward-management/ward-accepted-awaiting-pull";
-import { waitingInEds } from "@/components/ward-management/ward-shared-figures";
 import { readyBedsByWard } from "@/components/ward-management/ward-bed-states";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { referralsAwaitingDecision } from "@/components/ward-management/figures/decision-counts";
@@ -258,14 +257,7 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
     // Overall review, 20 Oct 2026: the badge is Waiting's own title figure, in its words. The severe
     // causes (Josh, 25 Sept 2026) stay as the Needs you figure, which opens Waiting filtered to them.
     delays: {
-      value:
-        waitingInEds(waitingMovements, now).total +
-        acceptedWaitingInEd(
-          referrals,
-          units,
-          movements,
-          service ? (referral) => referralBelongsToService(referral, service, units) : null,
-        ),
+      value: waitingUnderService(movements, referrals, units, now, service),
       noun: "waiting in ED",
       urgent: false,
       need: { value: severe, noun: "at a time limit or with nowhere to go" },

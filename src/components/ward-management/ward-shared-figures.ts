@@ -37,10 +37,9 @@ import {
  * WAITING — people physically in an emergency department awaiting a bed (`isWaitingInEd`), by the
  * health service that runs the department. The noun is "waiting". Transit, recorded
  * departures/outcomes and ward-origin transfers are excluded. The menu's Waiting badge,
- * Waiting's own title, the header's service picker ("All services 62 waiting") and physical ED tiles
- * read this, so each service's
- * figure is the same everywhere and the services add up to the total: a person waits in exactly one
- * department. Somebody already on the road to a ward is not waiting; see `waitingSplit` below.
+ * Waiting's own title and physical ED tiles read this. `byService` adds up to the total: a person
+ * waits in exactly one department. The header's service picker counts who Waiting lists under each
+ * service instead (`waitingByServiceChoice`, N-25). Somebody already on the road to a ward is not waiting; see `waitingSplit` below.
  */
 export type WaitingFigure = {
   total: number;
