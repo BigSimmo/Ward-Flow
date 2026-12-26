@@ -182,9 +182,10 @@ describe("D-189 item 2: the observation mix is labelled, and no level changes", 
     expect(levels(seed.admissions)).toEqual({ general: 311 });
     expect(Object.fromEntries(VARIANTS.map((variant) => [variant, levels(demoNetwork(variant).movements)]))).toEqual({
       demo: { general: 15, within_sight: 8 },
-      surge: { general: 22, within_sight: 10 },
+      // R2-22-07: the surge days add country residents waiting (two and four), all on General.
+      surge: { general: 24, within_sight: 10 },
       quiet: { general: 5, within_sight: 4 },
-      winter: { general: 29, within_sight: 11 },
+      winter: { general: 33, within_sight: 11 },
       "ed-crisis": { general: 33, within_sight: 12 },
     });
     expect(levels(demoNetwork("demo").admissions)).toEqual({ general: 198, within_sight: 8, "intermittent:15": 71 });
