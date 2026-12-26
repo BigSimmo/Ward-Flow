@@ -235,6 +235,8 @@ export type WardFlowEvent =
       acceptedUnitId?: string;
       /** WT-08: also pull the accepted ward's bed in the same tap. A refused pull starts nothing. */
       pullBed?: boolean;
+      /** P-611: the numbered bed chosen on the ward's bed board. Only with `pullBed`. */
+      pullBedNumber?: number;
       /**
        * D-191 (Josh, 13 Nov 2026): which of the pull form's facts the pulling desk changed from what
        * the record holds. Only with `pullBed`; each of `PULL_FORM_FIELDS` at most once, else refused.

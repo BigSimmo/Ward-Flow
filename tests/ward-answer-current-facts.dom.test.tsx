@@ -223,7 +223,9 @@ describe("Ward answer current facts", () => {
     const capacityPanel = screen.getByRole("region", { name: "Confirm your beds" });
     expect(screen.getAllByTestId("ward-capacity-form")).toHaveLength(1);
     expect(within(capacityPanel).getByText("Empty, ready or not")).toBeInTheDocument();
-    expect(within(capacityPanel).getByText("Confirmed ready")).toBeInTheDocument();
+    // D-496 item 3: one Ready figure, so the offered count is no longer printed beside it as "Confirmed ready".
+    expect(within(capacityPanel).getByText("Ready now")).toBeInTheDocument();
+    expect(within(capacityPanel).queryByText("Confirmed ready")).not.toBeInTheDocument();
 
     const nextCapacity = HISTORY_UNIT.allocatable.value + 1;
     // v10: allocatable is a stepper only (no free number box).

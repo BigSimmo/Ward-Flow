@@ -103,7 +103,9 @@ export function acceptedReferralsAwaitingPull(
       const accepted = acceptedAddressing(referral);
       if (!accepted || accepted.destination.kind !== "psychiatric_ward" || accepted.withdrawnAt !== undefined)
         return [];
-      if (accepted.heldBedNumber !== undefined) return [];
+      // P-611: a bed named for someone whose journey can start still has no movement, so they stay
+      // listed until it is pulled, or no ED or coordinator list shows them.
+      if (accepted.heldBedNumber !== undefined && !startsAcceptedJourney(referral)) return [];
       const live = movements.filter(
         (movement) => movement.referralId === referral.id && movement.closure?.outcome !== "did_not_proceed",
       );

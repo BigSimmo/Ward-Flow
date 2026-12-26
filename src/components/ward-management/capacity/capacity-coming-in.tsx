@@ -19,6 +19,7 @@ import {
 } from "@/components/ward-management/ward-clock";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
+import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { deriveStepDownBoard, type StepDownBoardRow } from "@/components/ward-management/ward-step-down";
 
 import type { NetworkWardRow } from "./capacity-derivations";
@@ -61,9 +62,10 @@ export function ComingIn({
     "referrals",
     "plannedAdmissions",
   );
+  const ready = useSharedReadyLookup();
   const stepDowns = useMemo(
-    () => deriveStepDownBoard({ admissions, units, movements, patients, referrals, now }),
-    [admissions, units, movements, patients, referrals, now],
+    () => deriveStepDownBoard({ admissions, units, movements, patients, referrals, now, ready }),
+    [admissions, units, movements, patients, referrals, now, ready],
   );
   const agenda = useMemo(() => plannedAdmissionAgenda(plannedAdmissions ?? []), [plannedAdmissions]);
   const kit = useStepDownRefer(now);

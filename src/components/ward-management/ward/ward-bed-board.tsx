@@ -36,6 +36,8 @@ export type WaitingReferral = {
    */
   kind?: "referral" | "movement";
   accepted?: boolean;
+  /** P-611: an ED, ambulance or community referral, pulled through the Pull the bed sheet. */
+  startsJourney?: boolean;
   id: string;
   name: string;
   /** For Discreet names on phone (A2-20): initials plus UMRN in place of the name. */
@@ -353,6 +355,7 @@ export function WardBedBoard({
           kind: "referral",
           referralId: referral.id,
           accepted: referral.accepted,
+          startsJourney: referral.startsJourney,
           name: referral.name,
           umrn: referral.umrn,
           secureBedNeeded: referral.secureBedNeeded,

@@ -3,6 +3,7 @@ import type { WardReferralInboxEntry } from "@/components/ward-management/referr
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import type { ResolvedPatientInfo, resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
+import { startsAcceptedJourney } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { wardTransferNeedsCoordinator } from "@/components/ward-management/ward-referrals";
 import type { WaitingReferral } from "./ward-bed-board";
 import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
@@ -47,6 +48,7 @@ export function boardWaitingReferrals({
       .map((entry) => ({
         id: entry.id,
         accepted: entry.state === "accepted",
+        startsJourney: startsAcceptedJourney(entry),
         name: resolvePatientIdentity(entry).formalName,
         umrn: resolvePatientIdentity(entry).umrn,
         sex: entry.destination.sex === "Female" ? "F" : entry.destination.sex === "Male" ? "M" : entry.destination.sex,

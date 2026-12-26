@@ -4,16 +4,17 @@
 // The ward screen keeps the draft figure and the two confirm handlers; this draws them: the facts
 // first as four tiles, then the free-bed control, then one filled button in the dialog's footer.
 
+import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 
-import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
-import { BED_STATE_LABELS, type BedStateCounts } from "@/components/ward-management/ward-bed-states";
+import { BED_STATE_LABELS, networkNamedHolds, type BedStateCounts } from "@/components/ward-management/ward-bed-states";
 import { formatInstant } from "@/components/ward-management/ward-clock";
 import type { unitCapacity } from "@/components/ward-management/ward-derivations";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { formatWardOccupancy, type OccupancyFigure } from "@/components/ward-management/ward-occupancy";
 import { plural } from "@/components/ward-management/ward-plural";
+import { offeredForReady, readyIfOffered } from "@/components/ward-management/ward-shared-ready";
 import { wardBoardHref } from "@/components/ward-management/shell/ward-facade";
 import { Button, Dialog } from "@/components/wf";
 
@@ -32,7 +33,7 @@ export type WardConfirmBedsDialogProps = {
   occupancy: OccupancyFigure;
   capacity: ReturnType<typeof unitCapacity>;
   states: BedStateCounts;
-  /** The draft figure, as typed. */
+  /** The offered count this draft would save (`allocatable`). The box shows and takes Ready instead. */
   capacityValue: string;
   setCapacityValue: (next: string) => void;
   /** True when the confirmed figure changed after this draft began. */
@@ -43,8 +44,8 @@ export type WardConfirmBedsDialogProps = {
   morningRollupTimeLabel: string;
   /** Expected discharges counted today (Review … today). */
   releasesTodayCount: number;
-  /** Confirms the free beds alone. */
-  onConfirmBeds: () => void;
+  /** Confirms the free beds alone, given the Ready figure on the button press. */
+  onConfirmBeds: (ready: number) => void;
   /** Confirms the free beds and the morning bed numbers together. */
   onConfirmBedsAndRollup: () => void;
 };
@@ -67,15 +68,36 @@ export function WardConfirmBedsDialog({
   onConfirmBedsAndRollup,
 }: WardConfirmBedsDialogProps) {
   const router = useOptionalRouter();
-  // The Ready figure stays as it is while beds are cleaned (owner ruling); the tile says how many
-  // of them are still being made ready, as the other ward screens do.
-  const { bedReleases } = useWardFlowSelect("bedReleases");
-  const pendingPreparation = bedsPendingPreparation(unit.id, bedReleases);
+  const { admissions, bedReleases, movements, wardReferralInbox } = useWardFlowSelect(
+    "admissions",
+    "bedReleases",
+    "movements",
+    "wardReferralInbox",
+  );
+  // D-496 item 3: the box means Ready now, the tile beside it. The screen holds the offered count, so
+  // a typed Ready is turned into that count here, and the count on record is shown back as Ready.
+  const holds = networkNamedHolds(movements, wardReferralInbox?.(unit.id) ?? []);
+  const inRange = (count: number) => Number.isInteger(count) && count >= 0 && count <= unit.beds;
+  const toOffered = (shown: string) =>
+    shown.trim() !== "" && inRange(Number(shown))
+      ? String(offeredForReady(unit, admissions, bedReleases, holds, Number(shown)))
+      : shown;
+  const [typed, setTyped] = useState<string>();
+  const shownValue =
+    typed !== undefined && toOffered(typed) === capacityValue
+      ? typed
+      : capacityValue.trim() !== "" && inRange(Number(capacityValue))
+        ? String(readyIfOffered(unit, admissions, bedReleases, holds, Number(capacityValue)))
+        : capacityValue;
+  const setShownValue = (next: string) => {
+    setTyped(next);
+    setCapacityValue(toOffered(next));
+  };
   const openVacant = Math.max(0, unit.beds - capacity.occupied - states.closed);
-  const parsedValue = parseInt(capacityValue, 10);
+  const parsedValue = parseInt(shownValue, 10);
   const change = (() => {
     if (isNaN(parsedValue)) return "Not recorded";
-    const delta = parsedValue - unit.allocatable.value;
+    const delta = parsedValue - states.ready;
     const word = Math.abs(delta) === 1 ? "bed" : "beds";
     return delta > 0 ? `+${delta} ${word}` : delta < 0 ? `${delta} ${word}` : "No change";
   })();
@@ -83,15 +105,15 @@ export function WardConfirmBedsDialog({
   // stays open when the figure is not a whole number in range, or the count is stale (the screen
   // refuses both with its own message and "Use current count" is on the sheet).
   const closesAfter = (confirm: () => void) => () => {
-    const valid = Number.isInteger(parsedValue) && parsedValue >= 0 && parsedValue <= unit.beds;
+    const valid = inRange(parsedValue);
     confirm();
     if (valid && !staleRevision) onClose();
   };
-  const confirmBeds = closesAfter(onConfirmBeds);
+  const confirmBeds = closesAfter(() => onConfirmBeds(parsedValue));
   const confirmBedsAndRollup = closesAfter(onConfirmBedsAndRollup);
   const step = (by: number) => {
-    const base = isNaN(parsedValue) ? unit.allocatable.value : parsedValue;
-    setCapacityValue(String(Math.min(unit.beds, Math.max(0, base + by))));
+    const base = isNaN(parsedValue) ? states.ready : parsedValue;
+    setShownValue(String(Math.min(unit.beds, Math.max(0, base + by))));
   };
   // One filled button. With the morning numbers still due, it confirms both together; once they are
   // in, it confirms the beds alone. Item 29 (30 Nov 2026 rulings, friction challenge Q6): "Confirm
@@ -105,8 +127,8 @@ export function WardConfirmBedsDialog({
     { label: "In use", value: `${occupancy.inUse} of ${unit.beds}`, sub: formatWardOccupancy(occupancy) },
     {
       label: "Ready",
-      value: String(capacity.available),
-      sub: pendingPreparation > 0 ? `${pendingPreparation} still being made ready` : "free to offer",
+      value: String(states.ready),
+      sub: states.beingMadeReady > 0 ? `${states.beingMadeReady} still being made ready` : "free to offer",
     },
     { label: BED_STATE_LABELS.closed, value: String(states.closed), sub: "not offered" },
   ];
@@ -143,7 +165,7 @@ export function WardConfirmBedsDialog({
 
         <div className={styles.control}>
           <label className={styles.controlLabel} htmlFor="ward-capacity-input">
-            Beds free to offer
+            Ready beds now
           </label>
           <div className={styles.stepper}>
             <Button
@@ -163,8 +185,8 @@ export function WardConfirmBedsDialog({
               inputMode="numeric"
               min={0}
               max={unit.beds}
-              value={capacityValue}
-              onChange={(event) => setCapacityValue(event.target.value)}
+              value={shownValue}
+              onChange={(event) => setShownValue(event.target.value)}
               aria-describedby="ward-capacity-now"
               className={styles.input}
             />
@@ -183,7 +205,7 @@ export function WardConfirmBedsDialog({
             </span>
           </div>
           <p id="ward-capacity-now" className={styles.now}>
-            Currently confirmed {unit.allocatable.value} at {formatInstant(unit.allocatable.confirmedAt)}. Writes to{" "}
+            {states.ready} ready now, last confirmed at {formatInstant(unit.allocatable.confirmedAt)}. Writes to{" "}
             {unit.name} only &mdash; never any other ward.
           </p>
           {staleRevision ? (

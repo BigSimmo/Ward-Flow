@@ -16,6 +16,7 @@ import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-rol
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { openReferralSheet } from "@/components/ward-management/shell/ward-drawer-bus";
 import { raiseReferralHref } from "@/components/ward-management/shell/ward-facade";
+import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { deriveStepDownBoard, type StepDownBoardRow } from "@/components/ward-management/ward-step-down";
 import styles from "./step-down-request.module.css";
 
@@ -58,10 +59,11 @@ export function useStepDownRequestGate(fromUnitId: string | undefined, admission
 function useStepDownRow(admission: Admission | undefined): StepDownBoardRow | undefined {
   const { units, movements, patients } = useWardFlowSelect("units", "movements", "patients");
   const now = useWardFlowClock();
+  const ready = useSharedReadyLookup();
   return useMemo(() => {
     if (!admission?.stepDownCandidate) return undefined;
-    return deriveStepDownBoard({ admissions: [admission], units, movements, patients, now })[0];
-  }, [admission, units, movements, patients, now]);
+    return deriveStepDownBoard({ admissions: [admission], units, movements, patients, now, ready })[0];
+  }, [admission, units, movements, patients, now, ready]);
 }
 
 /**

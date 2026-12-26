@@ -145,6 +145,7 @@ const ArrivalIdentityDialog = dynamic(
 
 export function WardHomeTab({
   unit,
+  capacity,
   units,
   accepted,
   heldAfterStop = [],
@@ -355,7 +356,7 @@ export function WardHomeTab({
       at: unit.allocatable.confirmedAt,
       timeLabel: formatInstant(unit.allocatable.confirmedAt),
       title: "Capacity confirmed",
-      detail: `${unit.allocatable.value} ${unit.allocatable.value === 1 ? "bed" : "beds"} free for a new patient`,
+      detail: `${capacity.available} ready now`,
       status: "Confirmed by ward",
     });
   }

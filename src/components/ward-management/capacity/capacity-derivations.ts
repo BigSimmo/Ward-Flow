@@ -19,6 +19,7 @@ import {
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { bedIsOccupied, remainingSpeciallingCapacity } from "@/components/ward-management/ward-admissions";
 import { lockedBedsFree, openBedsFree } from "@/components/ward-management/ward-bed-designation";
+import { readyBedKinds } from "@/components/ward-management/ward-shared-ready";
 import { bedKindSeatConflicts } from "@/components/ward-management/ward-bed-numbers";
 import { bedStates, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import {
@@ -511,7 +512,8 @@ function networkWardRow(unit: Unit, inputs: NetworkWardInputs): NetworkWardRow {
     unit,
     ready: states.ready,
     beingMadeReady: states.beingMadeReady,
-    lockedReady: Math.min(lockedBedsFree(unit), states.ready),
+    // P-212, D-115: a locked bed named for an incoming patient is not a ready locked bed.
+    lockedReady: readyBedKinds(unit, admissions ?? [], reservations, states.ready).locked,
     freeing: releases === undefined ? undefined : (freeingByUnit.get(unit.id) ?? 0),
     dischargesDueToday: dischargesDueToday(unit.id, admissions, now),
     ...wardReleaseFigures(unit, inputs),

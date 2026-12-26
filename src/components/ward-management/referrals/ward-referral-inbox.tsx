@@ -18,6 +18,7 @@ import { WardInformationNeedsPicker, useMarkReferralsOpened } from "./referral-i
 import { WardCommitmentControls } from "./referral-commitments-lazy";
 import { useReferralDecisionUndo } from "./use-referral-decision-undo";
 import { readyBedsAllPromised, readyBedsPromisedSentence } from "../ward-ready-bed-promises";
+import { readyPartition } from "../ward-shared-ready";
 import { useWardFormSave } from "../use-ward-form-save";
 import styles from "./ward-referral-drawer.module.css";
 
@@ -38,14 +39,17 @@ const REFERRAL_FROM: Record<string, string> = {
  * D-30 transfers from another hospital and a gender placement that needs a recorded reason.
  */
 export function WardReferralInbox({ unitId, embedded = false }: { unitId: string; embedded?: boolean }) {
-  const { wardReferralInbox, resolvePatientIdentity, dispatch, rejections, units, movements } = useWardFlowSelect(
-    "wardReferralInbox",
-    "resolvePatientIdentity",
-    "dispatch",
-    "rejections",
-    "units",
-    "movements",
-  );
+  const { wardReferralInbox, resolvePatientIdentity, dispatch, rejections, units, movements, admissions, bedReleases } =
+    useWardFlowSelect(
+      "wardReferralInbox",
+      "resolvePatientIdentity",
+      "dispatch",
+      "rejections",
+      "units",
+      "movements",
+      "admissions",
+      "bedReleases",
+    );
   const now = useWardFlowClock();
   const routeRole = useRouteRole();
   const pathname = usePathname() ?? "";
@@ -126,7 +130,12 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
     // Audit 2 E-07: say when this ward's Ready beds are already promised. Refuses nothing.
     const promised =
       live && thisUnit
-        ? readyBedsAllPromised({ movements, acceptedReferralIds }, thisUnit, { referralId: entry.id })
+        ? readyBedsAllPromised(
+            { movements, acceptedReferralIds },
+            thisUnit,
+            { referralId: entry.id },
+            readyPartition(thisUnit, admissions, bedReleases, [...movements, ...entries], { referralId: entry.id }),
+          )
         : undefined;
     const genderReason = genderReasons[entry.id] ?? "";
     const genderTicked = genderChecked[entry.id] === true;

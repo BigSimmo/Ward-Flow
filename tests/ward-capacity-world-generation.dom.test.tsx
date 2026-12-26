@@ -133,8 +133,9 @@ describe("ward capacity draft world and unit identity", () => {
     expect(Number(screen.getByTestId("capacity-world-generation").textContent)).toBe(generation);
     expect(abandonedInput).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId("ward-confirm-numbers"));
+    // D-496 item 3: the box starts at the ward's Ready figure, not its raw offered count.
     expect(await screen.findByTestId("ward-capacity-input")).toHaveValue(
-      Number(screen.getByTestId("capacity-world-value").textContent),
+      Number(screen.getAllByTestId("ward-hero-ready")[0]!.textContent),
     );
   });
 

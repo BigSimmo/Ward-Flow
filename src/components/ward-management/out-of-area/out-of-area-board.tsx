@@ -58,6 +58,7 @@ import { TRAVEL_BAND_LABELS } from "@/components/ward-management/ward-distance";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
+import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { useUndoableStep, type UndoableStep } from "@/components/ward-management/use-undoable-step";
@@ -216,6 +217,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
     "returnEarlyFlags",
   );
   const now = useWardFlowClock();
+  const ready = useSharedReadyLookup();
   const zone = useClockZoneLabel();
   const isPhone = useIsPhone();
   const repatriations: RepatriationRecord[] = liveRepatriations ?? [];
@@ -601,7 +603,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
       pending={repatSave.pending}
       record={recordOf(entry.admission.id)}
       returnMovementId={returnMovementOf(entry.admission.id)}
-      options={closerBedOptions(entry, units, now)}
+      options={closerBedOptions(entry, units, now, ready)}
       notice={repatSave.error ?? repatNotice}
       onDismissNotice={() => {
         repatSave.clearError();
@@ -694,7 +696,7 @@ export function OutOfAreaBoard({ admissions }: { admissions?: Admission[] }) {
     const offset = offsetOf(entry);
     return offset === 0 || offset === 1;
   }).length;
-  const regionRows = homeRegionBeds(entries, units, now);
+  const regionRows = homeRegionBeds(entries, units, now, ready);
   const readyRows: ReadyRow[] = readyEntries.map((entry) => ({
     id: entry.admission.id,
     name: patientOf(entry).formalName,

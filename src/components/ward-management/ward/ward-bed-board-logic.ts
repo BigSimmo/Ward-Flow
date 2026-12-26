@@ -8,7 +8,7 @@ import type { BedItem } from "./ward-beds-matrix";
 export type BoardPick = { name: string; umrn?: string } &
   /** A referral waiting for this ward's answer, placed with `ACCEPT_REFERRAL` and a bed number. */
   (
-    | { kind: "referral"; referralId: string; secureBedNeeded: boolean; accepted?: boolean }
+    | { kind: "referral"; referralId: string; secureBedNeeded: boolean; accepted?: boolean; startsJourney?: boolean }
     /** A person the coordinator referred to this ward, placed with `ACCEPT_IN_PRINCIPLE` and a bed number. */
     | { kind: "movement"; movementId: string; secureBedNeeded: boolean }
     /** A current stay moved to another bed with `PLACE_IN_BED`. */
@@ -94,11 +94,18 @@ export function placeQuestion(pick: BoardPick, bedNumber: number): { ask: string
     };
   }
   if (pick.kind === "referral" && pick.accepted) {
+    if (pick.startsJourney)
+      return { ask: `Pull bed ${bed} for ${pick.name}? You check their facts first.`, send: `Pull bed ${bed}` };
     return { ask: `Pull bed ${bed} for ${pick.name}? Their acceptance stays as it is.`, send: `Pull bed ${bed}` };
   }
   if (pick.kind === "movement") {
     return { ask: `Place ${pick.name} in bed ${bed}? This accepts them in principle.`, send: `Place in bed ${bed}` };
   }
+  if (pick.startsJourney)
+    return {
+      ask: `Pull bed ${bed} for ${pick.name}? This accepts the referral, then you check their facts.`,
+      send: "Accept and pull the bed",
+    };
   return { ask: `Place ${pick.name} in bed ${bed}? This accepts the referral.`, send: `Place in bed ${bed}` };
 }
 

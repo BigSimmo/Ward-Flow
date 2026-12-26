@@ -48,7 +48,7 @@ import { edJourneySummaries } from "../ed/ed-home-derivations";
 import { MINIMUM_EFFECTIVENESS_SAMPLE } from "../ward-derivations-records";
 import { isEdOriginJourney } from "../ward-ed-presence";
 import { readyBedsNow } from "../ward-bed-states";
-import { lockedBedsFree, openBedsFree } from "../ward-bed-designation";
+import { readyBedKinds } from "../ward-shared-ready";
 
 export type ExecutivePrivateInput = WeeklyReportInput &
   Pick<WardFlowState, "morningRollupConfirmations"> & {
@@ -202,7 +202,9 @@ export function executiveWardSummary(ward: PublicWard, input: ExecutivePrivateIn
     .filter((row) => row.state === "pulled" && row.pulledAt !== null && row.pulledAt <= now)
     .map((row) => now - row.pulledAt!);
   // D-115: a bed named for an accepted referral is not ready.
-  const finderReady = readyBedsNow(unit, input.admissions, input.bedReleases, [...input.movements, ...input.referrals]);
+  const holds = [...input.movements, ...input.referrals];
+  const finderReady = readyBedsNow(unit, input.admissions, input.bedReleases, holds);
+  const readyKinds = readyBedKinds(unit, input.admissions, holds, finderReady);
   return {
     ...ward,
     cohort: unit.cohort,
@@ -213,8 +215,8 @@ export function executiveWardSummary(ward: PublicWard, input: ExecutivePrivateIn
     isClosed: unit.isClosed === true,
     sexDesignation: unit.sexDesignation,
     confirmedAt: unit.allocatable.confirmedAt,
-    lockedReady: Math.min(lockedBedsFree(unit), finderReady),
-    openReady: Math.min(openBedsFree(unit), finderReady),
+    lockedReady: readyKinds.locked,
+    openReady: readyKinds.open,
     openNow: openBedsNow(unit, input.bedReleases),
     capacityReady: finderReady,
     empty: unit.empty.value,
