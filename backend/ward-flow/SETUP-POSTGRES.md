@@ -47,6 +47,10 @@ Changing selectors does not transfer data. Finish or abandon pending work, sign 
 
 Before restoring a database, drain requests and stop every backend and push worker using it. Restart them after the separately authorised restore and runtime-role checks. The store discards its caches when it observes a regressed revision or a replacement update stamp, but a restore can reproduce an identical stamp with different records. Only a restart guarantees that no process retains pre-restore bodies, archive rows or pending save candidates.
 
+## Ward details in an existing workspace
+
+Ward names, bed numbers and wards added in a new release do not reach a saved workspace by themselves. [Updating ward details](README.md#updating-ward-details-in-a-saved-workspace) gives the dry run and apply steps. Running it on live data needs Josh's separate yes each time, and a checked backup first (D-690).
+
 ## Another database engine
 
 A new trusted server adapter must preserve `ready()`, `viewer(actorId, { bootstrap, workingAs })`, `read(actorId, view)`, `poll(actorId, knownRevision, view)`, `command(actorId, commandId, expectedRevision, event, { revisionOnly, view })` and `audit(view)`, plus shutdown/startup cleanup through an owned resource's `end()`. The server resolves `view` on every request; retain its membership, role, scope and break glass checks, scoped payloads and access metadata, including rechecking changed access during reads and writes. Keep the existing identity verifier and reducer, and preserve the access, record-view, sign-out and optional push methods used by enabled routes.

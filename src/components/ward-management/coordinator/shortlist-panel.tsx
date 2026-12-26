@@ -16,6 +16,7 @@ import {
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import Link from "next/link";
 import { createPortal, flushSync } from "react-dom";
+import { pullBedHref } from "@/components/ward-management/movements/movement-next-step";
 import { movementHref, patientHref, unitHref } from "@/components/ward-management/shell/ward-facade";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -1454,7 +1455,7 @@ export function ShortlistPanel({
         </p>
         <div className={styles.shortlistActionRow}>
           <Link
-            href={movementHref(movement.id)}
+            href={placementNextStep === "hold" ? pullBedHref(movement.id) : movementHref(movement.id)}
             data-testid={
               placementNextStep === "hold"
                 ? "ward-shortlist-hold-bed"

@@ -221,7 +221,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
               aria-current={stateAttr === "now" ? "step" : undefined}
               className={styles.v6StepBtn}
               aria-expanded={isExpanded}
-              aria-controls={`stage-panel-${s.id}`}
+              aria-controls={isExpanded ? `stage-panel-${s.id}` : undefined}
               data-testid={`ward-patient-stage-btn-${s.id}`}
               onClick={() => {
                 setFocusedStageIndex(i);
@@ -285,6 +285,7 @@ export function PatientNowSummary(props: PatientNowSummaryProps) {
   // Item 51 (mock-up): one "Next step · Waiting on" line replaces the figure's next-step wording.
   const nextLine = usePersonNextLine(
     movementTop,
+    now,
     clear ? sentenceCase(clear.next) : undefined,
     mode === "find" && movementTop?.transport?.diversion === undefined,
   );

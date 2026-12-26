@@ -42,7 +42,8 @@ import {
 } from "@/components/ward-management/ward-bed-hold-extension";
 import { movementBedReservation, pendingNumberedReservations } from "./ward-movement-bed-hold";
 import { chooseBedNumber, endPreparationForSeatedBed } from "./ward-bed-numbers";
-import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
+import { withReferralAcceptanceReopened } from "./referrals/referral-arm-reopen";
+import { sendingDeskOf } from "./ward-sending-desk";
 import type { PlacementEventHelpers, WardFlowState } from "./ward-flow-reducer";
 
 /**
@@ -502,11 +503,11 @@ export function reducePlacementEvent(
       const sentence = `${unit.name} pulled a bed for ${movement.id}.`;
       const about = { movementId: movement.id, unitId: unit.id };
       const count = state.notices.length;
-      const referrer = referrerOf(state, movement, movementSourceAdmission);
+      const referrer = sendingDeskOf(movement, movementSourceAdmission(state, movement)?.unitId);
       return appendNotices(pulled, [
         makeNotice(event.now, count, "bed_pulled_coordinator", { role: "coordinator" }, about, sentence),
         // A patient already in another ward's bed is not held by an ED.
-        ...(referrer.role === "ed" && referrer.placeId !== undefined && !source
+        ...(referrer?.role === "ed" && !source
           ? [makeNotice(event.now, count + 1, "bed_pulled_ed", referrer, about, sentence)]
           : []),
       ]);
@@ -690,15 +691,37 @@ export function reducePlacementEvent(
         : released;
       const next = replaceMovement(withoutPhantom, movement.id, updatedMovement);
       // Addendum §1.3: "a referrer not told goes on believing a bed is coming."
+      const reasonText = event.reason.replace(/_/g, " ");
+      const sender = sendingDeskOf(movement, movementSourceAdmission(state, movement)?.unitId);
       return appendNotices(next, [
-        makeNotice(
-          event.now,
-          state.notices.length,
-          "bed_pull_released",
-          referrerOf(state, movement, movementSourceAdmission),
-          { movementId: movement.id, unitId: unit.id },
-          `${unit.name} released the bed it had pulled for ${movement.id} (${event.reason.replace(/_/g, " ")}).`,
-        ),
+        ...(sender
+          ? [
+              makeNotice(
+                event.now,
+                state.notices.length,
+                "bed_pull_released",
+                sender,
+                { movementId: movement.id, unitId: unit.id },
+                // Q40 (D-679): the coordinator can release a ward's bed, so the desk that did is named.
+                event.role === "ward"
+                  ? `${unit.name} released the bed it had pulled for ${movement.id} (${reasonText}).`
+                  : `The coordinator released the bed pulled at ${unit.name} for ${movement.id} (${reasonText}).`,
+              ),
+            ]
+          : []),
+        // Q40 (D-679): the ward is told when another desk releases the bed it held.
+        ...(event.role === "ward"
+          ? []
+          : [
+              makeNotice(
+                event.now,
+                state.notices.length + 1,
+                "held_bed_released_ward",
+                { role: "ward", placeId: unit.id },
+                { movementId: movement.id, unitId: unit.id },
+                `The coordinator released the bed pulled here for ${movement.id} (${reasonText}).`,
+              ),
+            ]),
       ]);
     }
 
@@ -773,7 +796,19 @@ export function reducePlacementEvent(
               : "Pulled bed released",
         },
       };
-      return replaceMovement(withoutHeldBed, movement.id, released);
+      const next = replaceMovement(withoutHeldBed, movement.id, released);
+      // Q40 (D-679): the ward is told when another desk releases the bed it held.
+      if (event.role === "ward" || movement.acceptedUnitId === undefined) return next;
+      return appendNotices(next, [
+        makeNotice(
+          event.now,
+          state.notices.length,
+          "held_bed_released_ward",
+          { role: "ward", placeId: movement.acceptedUnitId },
+          { movementId: movement.id, unitId: movement.acceptedUnitId },
+          `The bed held here for ${movement.id} was released by the ${event.role === "ed" ? "emergency department" : "coordinator"}. The patient is not coming.`,
+        ),
+      ]);
     }
 
     /** Item 29 (T4a) / OA-29: release a bed left held by a diversion. */
@@ -937,7 +972,12 @@ export function reducePlacementEvent(
           `RELEASE_AND_REOPEN_SEARCH was raised acting as unit ${event.actingUnitId} but movement ${movement.id}'s bed is at ${movement.acceptedUnitId}`,
         );
       }
-      const withoutPhantom = withoutReferralBedHold(releasePulledBedAndAdmission(state, movement, event.now), movement);
+      // Q39 (D-678): the ward's yes is taken back on the referral too, or the ward still reads "Pull the bed".
+      const withoutPhantom = withReferralAcceptanceReopened(
+        withoutReferralBedHold(releasePulledBedAndAdmission(state, movement, event.now), movement),
+        movement,
+        event.now,
+      );
       // A stepped-back movement keeps its bed and admission at `accepted_awaiting_bed` (same rule
       // as `releasePulledBedAndAdmission`).
       const heldBed = movement.stage === "pulled" || movement.admissionId !== undefined;
@@ -959,15 +999,17 @@ export function reducePlacementEvent(
         blocker: STAGE_TRANSITION_BLOCKERS.wardRequestWithdrawn,
         unwinds: [
           ...movement.unwinds,
-          // From accepted_awaiting_bed no bed was ever held: this undoes the ward's acceptance, not a pull.
-          {
-            at: event.now,
-            kind: heldBed ? "pull_released" : "acceptance_withdrawn",
-            by: event.role,
-            reason: event.reason,
-            // Name the former accepting ward: `acceptedUnitId` is cleared in this same update.
-            ...(releasedUnitId !== undefined ? { unitId: releasedUnitId } : {}),
-          },
+          // The ward's acceptance is always undone; a held bed is released as well, and both facts are kept.
+          ...(heldBed ? (["pull_released", "acceptance_withdrawn"] as const) : (["acceptance_withdrawn"] as const)).map(
+            (kind) => ({
+              at: event.now,
+              kind,
+              by: event.role,
+              reason: event.reason,
+              // Name the former accepting ward: `acceptedUnitId` is cleared in this same update.
+              ...(releasedUnitId !== undefined ? { unitId: releasedUnitId } : {}),
+            }),
+          ),
         ],
         stageChanges: [
           ...movement.stageChanges,
@@ -984,21 +1026,24 @@ export function reducePlacementEvent(
       const reasonText = event.reason.replace(/_/g, " ");
       // Clinical owner ruling, 14 Oct 2026: the ED is ALWAYS notified, whether a bed was released
       // or only an acceptance was withdrawn.
-      const notices = [
-        makeNotice(
-          event.now,
-          state.notices.length,
-          heldBed ? "bed_pull_released" : "acceptance_withdrawn_referrer",
-          referrerOf(state, movement, movementSourceAdmission),
-          { movementId: movement.id, unitId: releasedUnitId },
-          heldBed
-            ? `Bed released and search reopened for ${movement.id} (${reasonText}).`
-            : `Acceptance withdrawn and search reopened for ${movement.id} (${reasonText}).`,
-        ),
-      ];
-      // No bed was held: the accepting ward is told its acceptance was released when someone else
-      // (the coordinator) made that call (main's ruling, 2026-10-13 22:13 AWST).
-      if (!heldBed && releasedUnitId !== undefined && event.role !== "ward") {
+      const sender = sendingDeskOf(movement, movementSourceAdmission(state, movement)?.unitId);
+      const notices = sender
+        ? [
+            makeNotice(
+              event.now,
+              state.notices.length,
+              heldBed ? "bed_pull_released" : "acceptance_withdrawn_referrer",
+              sender,
+              { movementId: movement.id, unitId: releasedUnitId },
+              heldBed
+                ? `Bed released and search reopened for ${movement.id} (${reasonText}).`
+                : `Acceptance withdrawn and search reopened for ${movement.id} (${reasonText}).`,
+            ),
+          ]
+        : [];
+      // The accepting ward is told when someone else (the coordinator) made that call (main's ruling,
+      // 2026-10-13 22:13 AWST), and since Q39 (D-678) also when it had pulled a bed.
+      if (releasedUnitId !== undefined && event.role !== "ward") {
         notices.push(
           makeNotice(
             event.now,
@@ -1006,7 +1051,9 @@ export function reducePlacementEvent(
             "acceptance_withdrawn_ward",
             { role: "ward", placeId: releasedUnitId },
             { movementId: movement.id, unitId: releasedUnitId },
-            `The acceptance for ${movement.id} was released and the search reopened (${reasonText}).`,
+            heldBed
+              ? `The coordinator reopened the search for ${movement.id} (${reasonText}). This ward's acceptance was taken back and its pulled bed released.`
+              : `The acceptance for ${movement.id} was released and the search reopened (${reasonText}).`,
           ),
         );
       }
@@ -1025,19 +1072,4 @@ function pullHoldMinutesFor(state: WardFlowState, movement: Movement, unitId: st
     movement.acceptedAt === movement.extendedHoldAt &&
     movement.acceptedUnitId === unitId;
   return state.configuration.pullHoldMinutes + (extended ? EXTRA_TRAVEL_HOLD_MINUTES : 0);
-}
-
-/** D-76: the referrer told about a released bed is the origin ED, or the referring community team. */
-function referrerOf(
-  state: WardFlowState,
-  movement: Movement,
-  sourceAdmission: PlacementEventHelpers["movementSourceAdmission"],
-) {
-  if (movement.sourceAdmissionId !== undefined) {
-    return { role: "ward" as const, placeId: movement.originUnitId ?? sourceAdmission(state, movement)?.unitId };
-  }
-  const team = movement.originCommunity?.teamName;
-  return team === undefined
-    ? { role: "ed" as const, placeId: movement.originEdId }
-    : { role: "community" as const, placeId: communityTeamSlug(team) };
 }

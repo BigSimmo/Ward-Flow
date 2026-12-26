@@ -394,7 +394,8 @@ describe("scoped review persistence", () => {
   });
 
   it("preserves a reviewed baseline when a later update survives leaving and remounting", async () => {
-    const world = scopedWorld(NOW - 60);
+    // Before the first look's window (the previous shift's start), so nothing is unread yet.
+    const world = scopedWorld(NOW - 24 * 60);
     const key = scopedStorageKey(`ward:${world.units[0]!.id}`, "account-one", world.scenario, 0);
     const view = render(fixture(world));
     expect(screen.getByRole("button")).toHaveTextContent("0 unread");
@@ -440,7 +441,7 @@ describe("scoped review persistence", () => {
     expect(Object.keys(window.sessionStorage).filter((key) => key.startsWith(LAST_LOOK_STORAGE_KEY))).toHaveLength(4);
   });
 
-  it("names yesterday in both the header and review description when its window crosses midnight", () => {
+  it("names yesterday in both the header and the review's title when the last look was before midnight", () => {
     // A look taken at 11:50 pm yesterday, before the fixture's movement was accepted, so the pill has
     // one update to show (it shows nothing when nothing changed, simplification A4).
     const seeded = seedWardFlowState();
@@ -462,9 +463,8 @@ describe("scoped review persistence", () => {
     const trigger = within(screen.getByTestId(`since-last-look-ward:${unitId}`)).getByRole("button");
     expect(trigger).toHaveTextContent("since 11:50 pm yesterday");
     fireEvent.click(trigger);
-    expect(screen.getByRole("dialog", { name: "Since 11:50 pm yesterday" })).toHaveAccessibleDescription(
-      "15-minute window",
-    );
+    // D-687: it counts from the real last look, so no 15-minute window is named.
+    expect(screen.getByRole("dialog", { name: "Since 11:50 pm yesterday" })).not.toHaveTextContent("window");
   });
 
   it("returns focus to the header slot after reviewing the last unread update", async () => {

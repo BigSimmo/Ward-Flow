@@ -515,7 +515,7 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
   },
   {
     file: "officer/officer-screen.tsx",
-    match: "return priority(a) - priority(b) || stageSince(a) - stageSince(b);",
+    match: "return priority(a) - priority(b) || stageSince(a) - stageSince(b) || byRecordOrder(a, b);",
     list: "patients",
     key: "default: fixed job state (late, pack outstanding, transport leg), then time in stage; user: wait or ETA",
     order: "fixed order",
@@ -650,7 +650,7 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
   },
   {
     file: "ward/ward-wait-list.tsx",
-    match: "waitListSince(a) - waitListSince(b) || a.id.localeCompare(b.id)",
+    match: "waitListSince(a) - waitListSince(b) || byRecordOrder(a, b)",
     list: "patients",
     key: "time on the wait list, oldest first",
     order: "wait order",
@@ -693,7 +693,7 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
   },
   {
     file: "ed/ed-screen-derivations.ts",
-    match: 'if (patientSort === "longest") return a.openedAt - b.openedAt;',
+    match: 'if (patientSort === "longest") return a.openedAt - b.openedAt || byRecordOrder(a, b);',
     list: "patients",
     key: "default longest waiting; user name order",
     order: "wait order",
@@ -742,7 +742,7 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
   },
   {
     file: "ward-referrals.ts",
-    match: "a.raisedAt - b.raisedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)",
+    match: "a.raisedAt - b.raisedAt || byRecordOrder(a, b)",
     occurrences: 2,
     list: "patients",
     key: "time raised, oldest first, then id",
@@ -770,12 +770,12 @@ export const RULED_PATIENT_ORDERS: readonly { file: string; list: string; match:
   {
     file: "bed-meeting/bed-meeting-agenda.ts",
     list: "Agenda ED waits longest first",
-    match: ".sort((a, b) => edSortStart(a) - edSortStart(b) || a.id.localeCompare(b.id))",
+    match: ".sort((a, b) => edSortStart(a) - edSortStart(b) || byRecordOrder(a, b))",
   },
   {
     file: "officer/officer-needs-transport.tsx",
     list: "Needs transport by urgency, then longest wait",
-    match: ".sort((a, b) => a.urgency - b.urgency || a.openedAt - b.openedAt)",
+    match: ".sort((a, b) => a.urgency - b.urgency || a.openedAt - b.openedAt || byRecordOrder(a, b))",
   },
   {
     file: "ward-referrals.ts",

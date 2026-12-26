@@ -229,7 +229,7 @@ export function smartSearchGroups(
         kindLabel: "Bed",
         id: `${b.unit.id}:${b.bedNumber}`,
         title: `Bed ${b.bedNumber} · ${b.unit.name}`,
-        meta: b.siteName,
+        meta: b.occupied ? `${b.siteName} · Occupied` : b.siteName,
         href: b.href,
       })),
     });

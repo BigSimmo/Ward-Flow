@@ -6,6 +6,7 @@
  * longest wait first, rather than marking rows somewhere down the worklist. A row opens that
  * patient's usual movement pop-up.
  */
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { useId, useState, type ReactNode } from "react";
@@ -43,7 +44,7 @@ import {
 } from "@/components/ward-management/ward-shared-figures";
 import { TierKeyTip } from "@/components/ward-management/tier-key";
 import { stageCopy, stageGroupLabel } from "@/components/ward-management/ward-stage-copy";
-import { isCoordinatorStep, movementNextStep, nextStepTarget } from "./movement-next-step";
+import { isCoordinatorStep, movementNextStep, nextStepAction, nextStepTarget } from "./movement-next-step";
 import ps from "./movement-people-sheet.module.css";
 
 export type MovementPeopleList = {
@@ -98,8 +99,8 @@ export function MovementPeopleSheet({
   const setFilter = (next: Filter) => setFilterFor({ list, filter: next });
   if (!list) return null;
   // Item 2c: an unknown ED arrival sorts from when the request was made, never last.
-  const allRows = [...list.movements].sort((a, b) => waitSortKey(a) - waitSortKey(b) || a.id.localeCompare(b.id));
-  const isMine = (movement: Movement) => !movement.closure && isCoordinatorStep(movementNextStep(movement));
+  const allRows = [...list.movements].sort((a, b) => waitSortKey(a) - waitSortKey(b) || byRecordOrder(a, b));
+  const isMine = (movement: Movement) => !movement.closure && isCoordinatorStep(movementNextStep(movement, now));
   const isOverDay = (movement: Movement) => edWaitPast(movement, now, OVER_24H);
   const rows = allRows.filter((movement) =>
     filter === "mine" ? isMine(movement) : filter === "overDay" ? isOverDay(movement) : true,
@@ -126,7 +127,7 @@ export function MovementPeopleSheet({
     const note = list.rowNote?.(movement);
     // Every list is actionable: the coordinator's own next step is a button on the row, and
     // anyone else's next step is named, so the reader knows who the patient is waiting on.
-    const step = movementNextStep(movement);
+    const step = movementNextStep(movement, now);
     const mine: boolean = isCoordinatorStep(step);
     const otherStep = mine ? null : step;
     const action =
@@ -136,9 +137,9 @@ export function MovementPeopleSheet({
           movementId={step.kind === "refer" ? movement.id : undefined}
           href={nextStepTarget(step, movement.id).href}
           className={buttonClass({ variant: "sec", size: "sm" })}
-          aria-label={`${step.label}, ${person.formalName}`}
+          aria-label={`${nextStepAction(step)}, ${person.formalName}`}
         >
-          {step.label}
+          {nextStepAction(step)}
           <ArrowRight size={13} aria-hidden="true" />
         </PatientPeekLink>
       ) : undefined);

@@ -4,6 +4,7 @@
 // Waiting pages. Three lists only: Awaiting review, Expected and Forms. Medical clearance is in the
 // handover table's Checks column and Referred is in Review, so both tabs left. Each person is one
 // row, surname first with the UMRN, under quiet capital column heads.
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { buttonClass, StatusGlyph, Units } from "@/components/wf";
 import { formatElapsed, formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
@@ -42,7 +43,7 @@ function listParts(ctx: EdScreenContext) {
   // An unknown arrival sorts as if the wait ran from the request, never last.
   const orderMinutes = (m: (typeof awaitingReviewPatients)[number]) =>
     minutesHere(m) ?? Math.max(endOf(m) - requestMadeAt(m), 0);
-  const review = [...awaitingReviewPatients].sort((a, b) => orderMinutes(b) - orderMinutes(a));
+  const review = [...awaitingReviewPatients].sort((a, b) => orderMinutes(b) - orderMinutes(a) || byRecordOrder(a, b));
   const name = (id: string, formal: string, umrn: string) => (
     <span className={handover.listWho}>
       <button type="button" className={handover.listName} onClick={() => setSelectedPatientId(id)}>

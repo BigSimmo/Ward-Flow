@@ -35,6 +35,7 @@ import {
   wardArm,
 } from "./referral-board-parts";
 import a from "./referral-board.module.css";
+import { communityRowLine, useCommunityTeamDesk } from "./referral-community-desk";
 import { openInformationNeeds } from "./referral-information-needs";
 import { ReferralRowNotes, useOpenedLineShown } from "./referral-no-reply-flag";
 import { personLine } from "./referral-panel-parts";
@@ -124,6 +125,9 @@ export function QueuedSection({
   // A2-20: initials plus UMRN on a phone when Discreet names is on.
   const nameFor = usePatientNameDisplay();
   const sender = useSenderPresentation();
+  const community = useCommunityTeamDesk();
+  // Read, not decided here: what a ward asked of others, and a community team's list.
+  const opensOnly = asked || community;
   return (
     <section
       className={styles.v6Section}
@@ -140,7 +144,7 @@ export function QueuedSection({
         />
       ) : (
         <h2 className="sr-only">
-          To decide <Count n={queued.length} />
+          {community ? "Waiting" : "To decide"} <Count n={queued.length} />
         </h2>
       )}
       {queued.length === 0 ? (
@@ -151,7 +155,9 @@ export function QueuedSection({
               ? filterMiss
                 ? "No queued referral matches this chip."
                 : "No queued referral matches the search."
-              : "No referrals queued."}
+              : community
+                ? "No referrals waiting. Answered ones are under History."
+                : "No referrals queued."}
         </p>
       ) : (
         <>
@@ -262,6 +268,12 @@ export function QueuedSection({
                         flag={referralReadmissionFlag(referral, readmissionIndex)}
                         testId={`ward-referral-board-readmission-${referral.id}`}
                       />
+                      {/* FE-37 (D-686): sent by the team or asked of it, and who it waits on. */}
+                      {community ? (
+                        <span className={a.rowNote} data-testid={`ward-referral-board-waits-on-${referral.id}`}>
+                          {communityRowLine(referral, community, units)}
+                        </span>
+                      ) : null}
                       <ReferralRowNotes
                         referral={referral}
                         now={now}
@@ -365,16 +377,18 @@ export function QueuedSection({
                       <span className={cx(listRowClasses.actionCell, a.decideCell)}>
                         <Button
                           size="sm"
-                          variant={firstOverdue && !asked ? "pri" : "sec"}
+                          variant={firstOverdue && !opensOnly ? "pri" : "sec"}
                           data-testid={`ward-referral-board-decide-${referral.id}`}
-                          aria-label={asked ? `Open ${shownName}` : `${readOnly ? "View" : "Decide"} for ${shownName}`}
+                          aria-label={
+                            opensOnly ? `Open ${shownName}` : `${readOnly ? "View" : "Decide"} for ${shownName}`
+                          }
                           onPointerDown={holdLiveRowPress}
                           onClick={(event) => {
                             event.stopPropagation();
                             onSelect(referral.id);
                           }}
                         >
-                          {asked ? "Open" : readOnly ? "View" : "Decide"}
+                          {opensOnly ? "Open" : readOnly ? "View" : "Decide"}
                         </Button>
                         <RowChevron />
                       </span>
@@ -492,6 +506,11 @@ export function QueuedSection({
                   {refusals.length > 0 && !referralAllWardsDeclined(referral) ? (
                     <span className={a.cardNote} data-testid={`ward-referral-board-card-refusals-${referral.id}`}>
                       {`Declined by ${refusals.length} ${refusals.length === 1 ? "ward" : "wards"}`}
+                    </span>
+                  ) : null}
+                  {community ? (
+                    <span className={a.cardNote} data-testid={`ward-referral-board-card-waits-on-${referral.id}`}>
+                      {communityRowLine(referral, community, units)}
                     </span>
                   ) : null}
                   <ReferralRowNotes

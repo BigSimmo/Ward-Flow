@@ -189,7 +189,7 @@
   gap: 6px;
   height: 26px;
   padding: 0 10px;
-  border-radius: 9px;
+  border-radius: var(--wf-r-sm);
   border: 1px solid var(--door-white-18);
   background: color-mix(in srgb, var(--wf-hero-ink) 7%, transparent);
   color: var(--wf-hero-ink-2);
@@ -257,7 +257,7 @@
   border: 1px solid var(--door-white-14);
   background: var(--door-white-06);
   color: var(--wf-hero-ink-2);
-  font: 500 12.5px/1 var(--wf-font);
+  font: 500 var(--wf-fs-13)/1 var(--wf-font);
   white-space: nowrap;
 }
 
@@ -626,7 +626,7 @@
   gap: 8px;
   margin: 0;
   color: var(--wf-ink-3);
-  font-size: 12.5px;
+  font-size: var(--wf-fs-13);
   line-height: 18px;
 }
 
@@ -923,7 +923,7 @@
   margin: 0;
   padding: 4px 22px 0;
   color: var(--wf-ink-3);
-  font-size: 12.5px;
+  font-size: var(--wf-fs-13);
   line-height: 18px;
   text-align: left;
 }
@@ -1207,7 +1207,7 @@
 
   .field label,
   .link {
-    font-size: 14.5px;
+    font-size: var(--wf-fs-14);
   }
 
   .btn {
@@ -1383,7 +1383,7 @@
   .door:has(.input:focus) .mark {
     width: 30px;
     height: 30px;
-    border-radius: 9px;
+    border-radius: var(--wf-r-sm);
   }
 
   .door:has(.input:focus) .wordmark {

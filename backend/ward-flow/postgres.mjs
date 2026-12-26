@@ -21,7 +21,6 @@ import {
   isRecordSizeConstraintError,
   jsonbTextByteLength,
   staleReason,
-  markerKind,
   planSave,
   recordToken,
   splitWorld,
@@ -46,6 +45,9 @@ import { createReviewAuthority } from "./workspace-review-authority.mjs";
 import { accessStore, createViewer } from "./workspace-access.mjs";
 import { createArchiveReader } from "./workspace-archive.mjs";
 import { createCommandAuthority, REQUEST_ENDED } from "./workspace-command-authority.mjs";
+import { NOT_APPLIED_FINGERPRINT, NOT_APPLIED_RESULT, RECORD_COLUMNS, hasMarkers } from "./workspace-stored-shapes.mjs";
+export { NOT_APPLIED_FINGERPRINT };
+import { wardDetailsStore } from "./workspace-ward-details.mjs";
 import { recordViewsStore } from "./workspace-record-views.mjs";
 import { storedAuditChanges, warmBoardAfterSave } from "./workspace-save-aftercare.mjs";
 
@@ -78,31 +80,6 @@ export const ARCHIVE_EVERY_REVISIONS = 20;
 export const ARCHIVE_READ_LIMIT = 5000;
 /** The archive reply's record hashes are 48 bits, summed modulo this so the sum stays exact. */
 export const ARCHIVE_SUM_MODULUS = 2 ** 48;
-const RECORD_COLUMNS = "collection, record_id, kind, ordinal, revision, body";
-/** Whether a stored workspace row stands in for rows of `ward_flow.workspace_records`. */
-const hasMarkers = (payload) =>
-  !!payload?.state &&
-  typeof payload.state === "object" &&
-  Object.values(payload.state).some((value) => markerKind(value));
-
-/**
- * The UTF-8 byte size of a world as the database's jsonb text measures it, once per save (audits
- * PS-12, M162): the 8 MiB limit is the old `octet_length(payload::text)` CHECK on the whole world.
- */
-const worldBytes = jsonbTextByteLength;
-
-/**
- * H2: the receipt a reload's recovery check records for a save that never reached the server.
- * Not a hash, so no command can ever match it; a late arrival gets `NOT_APPLIED_RESULT` back.
- */
-export const NOT_APPLIED_FINGERPRINT = "not-applied-after-receipt-check";
-const NOT_APPLIED_RESULT = {
-  outcome: "denied",
-  commandRevision: 0,
-  code: "not-applied",
-  error:
-    "This save was checked after the page reloaded and had not arrived, so it was not applied. Review the board before entering it again.",
-};
 /**
  * X1b-5: the audit row's actor for a write no person made (the five-minute late-notice sweep). The
  * nil UUID is never an account: account ids are random (v4), and config refuses it as a workspace.
@@ -738,7 +715,7 @@ export function createWorkspaceStore(
       return;
     }
     // Audit PS-12: the caller passes the size it already measured for the archive decision.
-    const bytes = measured ?? worldBytes(world);
+    const bytes = measured ?? jsonbTextByteLength(world);
     if (bytes > WARN_WORLD_BYTES && at.getTime() - sizeWarnedAt >= SIZE_WARNING_EVERY_MS) {
       sizeWarnedAt = at.getTime();
       log({ event: "ward_backend_workspace_size_warning", bytes, limit: MAX_WORLD_BYTES });
@@ -1169,6 +1146,18 @@ export function createWorkspaceStore(
     recordsInPlace,
   });
   const store = {
+    ...wardDetailsStore({
+      pool,
+      workspaceId,
+      engine,
+      clock,
+      schemaVersion,
+      transaction,
+      lock,
+      readWorld,
+      saveWorld,
+      audit,
+    }),
     pushEnabled: !!push,
     tvSignIn,
     async ready() {
@@ -1687,7 +1676,7 @@ export function createWorkspaceStore(
             // a workspace near its limit is never stuck waiting for a round revision it cannot reach.
             // Josh, 26 Oct 2026 (audit PS-02): past that size the window is shorter (config.mjs).
             // The size is measured once here and handed to saveWorld (audit PS-12).
-            let bytes = row.core ? worldBytes(row.payload) : undefined;
+            let bytes = row.core ? jsonbTextByteLength(row.payload) : undefined;
             const pressed = bytes !== undefined && bytes > sizeLimits.pressureBytes;
             if (
               row.core &&
@@ -1711,7 +1700,7 @@ export function createWorkspaceStore(
               archivedRows = archiving.inserted;
               if (archiving.world !== row.payload) {
                 row.payload = archiving.world;
-                bytes = worldBytes(row.payload);
+                bytes = jsonbTextByteLength(row.payload);
               }
             }
             commandTiming.lap("archive");

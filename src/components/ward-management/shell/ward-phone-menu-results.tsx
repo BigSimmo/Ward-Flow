@@ -98,6 +98,7 @@ function useMenuSearch(query: string, entries: RailEntry[], findHelp: ReturnType
       admissions,
       bedReleases,
       dayZero,
+      canOpenHref,
       deskUnitIds,
     });
     // Preserve engine keyword matches, then use the same destinations as the role menu.

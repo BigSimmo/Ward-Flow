@@ -51,6 +51,8 @@ import type { useAcceptedPull } from "./accepted-pull-rows";
 import { LinkedAlertItem } from "@/components/ward-management/ward-alert-linked-group";
 import { groupLinkedAlerts, type LinkedQueueItem } from "@/components/ward-management/ward-alert-linked-groups";
 import { groupSameKind, KindGroup } from "@/components/ward-management/ward-alerts-queue-groups";
+import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
+import { useWardReadyWords } from "@/components/ward-management/use-shared-ready";
 import { HomeRow, PhoneRow } from "./home-rows";
 import styles from "./home-list.module.css";
 import { originPlace, shortPlace } from "@/components/ward-management/origin-place";
@@ -135,8 +137,17 @@ function AlertAction({ entry, handlers }: { entry: QueueEntry; handlers: QueueHa
  * Wave 4 (home mock-up): an alert row's place line, "Bentley Adult Secure · from St John of God
  * Midland ED", the same on the desk and the phone.
  */
-function alertWhere({ subject }: QueueEntry): string {
-  return subject.to ? `${subject.to} · from ${shortPlace(subject.from)}` : shortPlace(subject.from);
+function alertWhere({ subject }: QueueEntry, ready?: string): string {
+  return subject.to
+    ? [subject.to, ready, `from ${shortPlace(subject.from)}`].filter(Boolean).join(" · ")
+    : shortPlace(subject.from);
+}
+
+/** D-671: on a row whose step is Pull the bed, the accepting ward's ready count, "0 ready". */
+function useAlertWhere(entry: QueueEntry): string {
+  const readyWords = useWardReadyWords();
+  const pulls = entry.item.id.startsWith(INBOX_CATEGORIES.bed_agreed_pull.idPrefix);
+  return alertWhere(entry, pulls ? readyWords(entry.movement?.acceptedUnitId) : undefined);
 }
 
 /**
@@ -177,7 +188,7 @@ function useFlagLine(movementId: string | undefined): string | undefined {
 function DeskAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instant; handlers: QueueHandlers }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const { subject } = entry;
-  const where = alertWhere(entry);
+  const where = useAlertWhere(entry);
   const owner = isYours(entry) ? undefined : `With ${ownerShort(entry.owner)}`;
   const state = entry.seen ? `Acknowledged ${formatInstantWithDay(entry.seen.at, now)}` : undefined;
   const flagLine = useFlagLine(entry.item.movementId || undefined);
@@ -206,6 +217,7 @@ function DeskAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instan
 function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instant; handlers: QueueHandlers }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const { subject } = entry;
+  const where = useAlertWhere(entry);
   const legalEnded = legalTypedEnd(entry.item);
   const flagLine = useFlagLine(entry.item.movementId || undefined);
   // FS-8 (home-390 mock): the age keeps its words ("10m overdue", "5m since 10:37"), as on the desk.
@@ -224,7 +236,7 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
       onOpen={() => handlers.onSelect(entry)}
       name={subject.displayName}
       umrn={subject.umrn}
-      line={alertWhere(entry)}
+      line={where}
       age={age}
       ageNote={ageNote || undefined}
       note={

@@ -396,9 +396,11 @@ export function WardGlobalSearch({
             admissions: wardFlow?.admissions,
             bedReleases: wardFlow?.bedReleases,
             dayZero: wardFlow?.dayZero,
+            canOpenHref,
             deskUnitIds,
           }),
     [
+      canOpenHref,
       trimmed,
       patients,
       movements,
@@ -520,6 +522,7 @@ export function WardGlobalSearch({
           now,
           plannedAdmissions,
           admissions,
+          canOpenHref,
           limitPerGroup: Number.POSITIVE_INFINITY,
         });
         const item = smartSearchGroups(current, query, units, lookup)
@@ -529,6 +532,7 @@ export function WardGlobalSearch({
       }),
     [
       open,
+      canOpenHref,
       recentRecords,
       tasks,
       lookup,

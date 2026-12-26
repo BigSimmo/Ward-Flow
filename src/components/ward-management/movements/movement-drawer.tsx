@@ -72,7 +72,7 @@ import {
 } from "@/components/wf";
 import { CAD_TO_FOLLOW, cadNumberToFollow } from "@/components/ward-management/ward-cad-number";
 
-import { movementNextStep, nextStepTarget } from "./movement-next-step";
+import { movementNextStep, nextStepAction, nextStepTarget } from "./movement-next-step";
 import { declineReasonLabels } from "./movement-workspace-derivations";
 import { PullNowButton } from "@/components/ward-management/alerts/global-alert-panels";
 import { WithPullNowItem } from "@/components/ward-management/alerts/alert-more-menu";
@@ -309,7 +309,7 @@ export function MovementDrawer({
   const titleId = `ward-movement-drawer-title-${movement.id}`;
   const recordHref = movementHref(movement.id);
 
-  const step = movementNextStep(movement);
+  const step = movementNextStep(movement, now);
   const blocker = movement.blocker.trim();
   const hasBlocker = blocker !== "" && !BLOCKERS_MEANING_NOTHING_IS_BLOCKING.some((inactive) => inactive === blocker);
 
@@ -444,7 +444,9 @@ export function MovementDrawer({
       escalateInRow = canEscalateHere;
       // "Open placement" so the next step never reads like the "Patient record" link beside it.
       const label =
-        step.kind === "escalate" ? `${step.label} on ${target.where}` : `Open placement to ${step.label.toLowerCase()}`;
+        step.kind === "escalate"
+          ? `${step.label} on ${target.where}`
+          : `Open placement to ${nextStepAction(step).toLowerCase()}`;
       nextAction = (
         <PatientPeekLink
           movementId={step.kind === "refer" ? movement.id : undefined}
@@ -939,7 +941,7 @@ function MovementPhoneSheet({
   const canOpen = useCanOpenHref();
   const acceptedBoard = accepted && canOpen(`/bedchart/ward/${accepted.id}?view=grid`) ? accepted : undefined;
   const router = useRouter();
-  const step = open ? movementNextStep(movement) : undefined;
+  const step = open ? movementNextStep(movement, now) : undefined;
   const target = step && step.kind !== "wait" ? nextStepTarget(step, movement.id) : undefined;
   // Audit four item 11 (A3-13): a person whose leg is booked, en route or collected gets Check in in
   // the foot, for the same desks as the desktop row (those that may open Transport). It opens the
@@ -994,7 +996,7 @@ function MovementPhoneSheet({
             }
           : step && target
             ? {
-                label: step.label,
+                label: nextStepAction(step),
                 onAction: () => {
                   if (step.kind === "escalate") onFocusMovement?.(movement.id);
                   router.push(target.href);

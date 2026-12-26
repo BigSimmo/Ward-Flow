@@ -546,7 +546,13 @@ export function createSharedHandler({
           },
           "auth_denied",
         );
-      if (view.status !== "ok")
+      if (view.status !== "ok") {
+        // D-688: someone who held a role and lost it is told so. A bootstrap coordinator past its end
+        // date has no stored role, so the settings list answers for it. Never said to a new account.
+        const ended =
+          !view.needsService &&
+          !workingAs &&
+          (config.coordinatorIds?.includes(actorId) || (await store.roleEnded?.(actorId)) === true);
         return reply(
           403,
           {
@@ -556,7 +562,7 @@ export function createSharedHandler({
             // same way, under its own code so the screen can say to have it given again (RA-02).
             ...(store.requestAccess || view.needsService
               ? {
-                  code: view.needsService ? "role-needs-service" : "no-role",
+                  code: view.needsService ? "role-needs-service" : ended ? "no-role-ended" : "no-role",
                   canRequest:
                     !store.requestAccess || view.tvHeld
                       ? false
@@ -568,6 +574,7 @@ export function createSharedHandler({
           },
           "auth_denied",
         );
+      }
       note.role = view.access.role;
       // D-772: a ward TV reads its own board and nothing else, whatever is added below.
       if (tv && !(path === "/v1/workspace" && request.method === "GET"))

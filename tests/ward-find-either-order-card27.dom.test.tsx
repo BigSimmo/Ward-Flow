@@ -98,14 +98,15 @@ describe("a numbered bed finds who is in it", () => {
     expect(ask(`${unit.name} bed ${stay.bedNumber}`, ward(other.id))).toMatchObject({ rows: [], empty: [] });
   });
 
-  it("asks for the ward on Find instead of listing people on stray words", () => {
+  it("lists that bed on each ward on Find, never people on stray words (D-682)", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <PatientSearchPage />
       </WardFlowProvider>,
     );
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "bed 4" } });
-    expect(screen.getByTestId("ward-patient-search-bed-note")).toHaveTextContent("Type the ward as well");
+    expect(screen.getByTestId("ward-patient-search-beds")).toHaveTextContent("Bed 4 · ");
+    expect(screen.queryByTestId("ward-patient-search-bed-note")).toBeNull();
     expect(screen.getByTestId("ward-patient-search-count")).toHaveTextContent("0 people shown");
     expect(screen.queryByText(/No patient matches/u)).toBeNull();
   });

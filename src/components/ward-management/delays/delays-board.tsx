@@ -46,7 +46,7 @@ import { bandIncludes, SHORT_LIST_PEOPLE, WAIT_BANDS, windowText, type WaitBandI
 import { ShowMoreRow, InfoTip, StatusGlyph, buttonClass, Units } from "@/components/wf";
 import { usePrinting } from "@/components/ward-management/use-printing";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
-import { askWardsHref } from "@/components/ward-management/movements/movement-next-step";
+import { askWardsHref, movementNextStep } from "@/components/ward-management/movements/movement-next-step";
 import { useKeepPlaceOnResize } from "./use-keep-place-on-resize";
 import { ListShareMenu } from "@/components/ward-management/ward-list-share-menu";
 import { rowReason, transitNoteBeside, useSideScroll } from "./delays-board-stores";
@@ -501,7 +501,8 @@ export function DelaysBoard({
     // so it never wraps in bold beside the time column.
     // Audit four item 14: a row with no ward asked gets the Movements row's Ask wards, which opens
     // the placement peek over Waiting (one drawer, not a second stacked on the person's).
-    const asksHere = asksWards && !movement.acceptedUnitId && movement.referredUnitIds.length === 0;
+    const asksAgain = movement.referredUnitIds.length > 0 && movementNextStep(movement)?.kind === "refer";
+    const asksHere = asksWards && !movement.acceptedUnitId && (movement.referredUnitIds.length === 0 || asksAgain);
     const askOutlined = asksHere && !askMarked;
     if (askOutlined) askMarked = true;
     const transit = transitNoteBeside(row, now);
@@ -511,9 +512,9 @@ export function DelaysBoard({
         href={askWardsHref(movement.id)}
         className={buttonClass({ variant: askOutlined ? "sec" : "ghost", size: "sm" })}
         data-testid={`delays-ask-wards-${movement.id}`}
-        aria-label={`Ask wards for ${patient.formalName}`}
+        aria-label={`${asksAgain ? "Ask more wards" : "Ask wards"} for ${patient.formalName}`}
       >
-        Ask wards
+        {asksAgain ? "Ask more wards" : "Ask wards"}
       </PatientPeekLink>
     ) : null;
     // WORDS-30: a row with no Ask wards button says why in a few words.

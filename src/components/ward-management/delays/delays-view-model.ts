@@ -1,3 +1,4 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import type { Instant } from "../ward-clock";
 import type { Movement } from "../ward-model";
 import { lastRecordedActivity } from "./delays-derivations";
@@ -86,7 +87,7 @@ export function delayRadarGroups(records: readonly DelayRecord[], now: Instant, 
   const visible = timed.filter((record) => wait(record) <= windowMinutes);
   const beyond = timed
     .filter((record) => wait(record) > windowMinutes)
-    .sort((a, b) => a.movement.openedAt - b.movement.openedAt);
+    .sort((a, b) => a.movement.openedAt - b.movement.openedAt || byRecordOrder(a.movement, b.movement));
   const lanes = bands.map((band) => {
     const all = records.filter(({ movement }) => delayRadarBand(movement, now) === band);
     const inView = visible.filter(({ movement }) => delayRadarBand(movement, now) === band);

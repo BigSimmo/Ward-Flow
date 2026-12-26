@@ -426,7 +426,13 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
       </main>
 
       {popup?.kind === "scenario" ? (
-        <ScenarioDialog open onClose={() => setPopup(null)} model={model.forecastModel} networkWide={networkWide} />
+        <ScenarioDialog
+          open
+          onClose={() => setPopup(null)}
+          model={model.forecastModel}
+          networkWide={networkWide}
+          ownWards={model.deskService}
+        />
       ) : null}
       {sheet ? <BedMeetingSheetDialog open onClose={() => setPopup(null)} sheet={sheet} now={now} /> : null}
       <PanelDrawer
@@ -467,7 +473,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
         onClose={() => setPopup(null)}
         // D-198: plain words, no "Bed forecast"; the Forecast card that opens it keeps its title.
         title="Beds ahead"
-        description={networkWide ? "From ward dates · Network-wide" : "From ward dates"}
+        description={["From ward dates", networkWide ? "Network-wide" : model.deskService].filter(Boolean).join(" · ")}
         mobileSize="viewport"
         testId="ward-capacity-forecast-sheet"
       >

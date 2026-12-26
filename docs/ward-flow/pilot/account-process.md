@@ -73,6 +73,7 @@ pilot starts.
 5. The access admin gives the role (step 2 below).
 
 A person who already has a sign-in but no role sees **No BedChart role yet** after signing in.
+Someone whose role was removed or ran out sees **Your BedChart role has ended. Unsaved work was not kept.** instead.
 They can choose a role and place and press **Ask for access**. That request shows on the access
 admin's screen. It does not replace the request form: the access admin still checks the form and
 the competency sign-off first.

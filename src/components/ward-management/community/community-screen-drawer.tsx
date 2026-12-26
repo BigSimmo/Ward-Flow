@@ -51,6 +51,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 export function CommunityScreenDrawer({ view }: { view: CommunityScreenView }) {
   const {
     units,
+    lists,
     patients,
     openDischargeRecord,
     now,
@@ -154,16 +155,19 @@ export function CommunityScreenDrawer({ view }: { view: CommunityScreenView }) {
         <span className={d.mono}>{dobAsWritten(selectedPatient.dateOfBirth)}</span>
       </>
     ) : null;
-  const chip = isPx ? (
-    <span id="pxLegalChip" className={d.chip}>
-      {selectedPatient ? (selectedPatient.legalStatus ?? "Legal status not recorded") : "Illustrative record"}
-    </span>
-  ) : isReferral ? (
-    <span id="refDrawerUrgencyBadge" className={cx(d.chip, d.chipStrong)}>
-      {/* D-187 (F-30): a referral with no tier reads "Tier not recorded", as everywhere else. */}
-      {urgencyTierLabel(selectedReferral?.urgency)}
-    </span>
-  ) : null;
+  // D-497 item 2: a person in hospital shows dates only, so no legal status and no ward name.
+  const inHospital = (patientId: string) => lists.currentlyAdmitted.some((stay) => stay.patientId === patientId);
+  const chip =
+    isPx && selectedPatient && inHospital(selectedPatient.id) ? null : isPx ? (
+      <span id="pxLegalChip" className={d.chip}>
+        {selectedPatient ? (selectedPatient.legalStatus ?? "Legal status not recorded") : "Illustrative record"}
+      </span>
+    ) : isReferral ? (
+      <span id="refDrawerUrgencyBadge" className={cx(d.chip, d.chipStrong)}>
+        {/* D-187 (F-30): a referral with no tier reads "Tier not recorded", as everywhere else. */}
+        {urgencyTierLabel(selectedReferral?.urgency)}
+      </span>
+    ) : null;
 
   const acceptDisabledReason = !selectedReferral
     ? "Referral is unavailable."
@@ -387,7 +391,9 @@ export function CommunityScreenDrawer({ view }: { view: CommunityScreenView }) {
                           })
                         }
                       >
-                        Open admission · {unitName(admission.unitId, units)} · {admission.state}
+                        {lists.currentlyAdmitted.some((stay) => stay.id === admission.id)
+                          ? "Open this hospital stay"
+                          : `Open admission · ${unitName(admission.unitId, units)} · ${admission.state}`}
                       </Button>
                     ))}
                   </div>

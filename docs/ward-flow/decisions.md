@@ -298,7 +298,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-282](#d-282-leaving-a-ward-is-record-discharge-28-november-2026)                                                                                                            | Leaving a ward is "Record discharge"                                                                                       | Active                                                                               |
 | [D-283](#d-283-code-the-audit-four-cuts-left-unused-is-deleted-28-november-2026)                                                                                               | Code the audit four cuts left unused is deleted                                                                            | Active                                                                               |
 | [D-284](#d-284-three-kit-leaf-imports-join-the-ward-flow-seams-approved-list-28-november-2026)                                                                                 | Three kit leaf imports join the Ward Flow seam's approved list                                                             | Active                                                                               |
-| [D-285](#d-285-every-role-login-calls-the-patient-finder-find-and-matches-the-full-access-demo-29-november-2026)                                                               | Every role login calls the patient finder "Find" and matches the full-access demo                                          | Active                                                                               |
+| [D-285](#d-285-every-role-login-calls-the-patient-finder-find-and-matches-the-full-access-demo-29-november-2026)                                                               | Every role login calls the patient finder "Find" and matches the full-access demo                                          | Partly replaced by D-686                                                             |
 | [D-286](#d-286-the-referrals-parts-the-role-login-fix-left-unused-are-deleted-29-november-2026)                                                                                | The Referrals parts the role-login fix left unused are deleted                                                             | Active                                                                               |
 | [D-287](#d-287-the-role-login-look-in-the-before-after-and-demo-shots-is-approved-29-november-2026)                                                                            | The role-login look in the before, after and demo shots is approved                                                        | Active                                                                               |
 | [D-288](#d-288-the-30-november-friction-review-faults-are-fixed-now-look-changes-go-on-a-mock-up-page-first-30-november-2026)                                                  | 30 November friction review: faults now, look changes mocked up first                                                      | Active                                                                               |
@@ -414,7 +414,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-440](#d-440-demo-bundle-stays-loadable-before-sign-in-with-a-real-data-build-guard-13-december-2026)                                                                        | Demo bundle stays loadable before sign-in, with a real-data build guard                                                    | Active                                                                               |
 | [D-441](#d-441-audit-layout-mock-ups-approved-arrival-confirm-dropped-cadeta-edit-and-umrn-later-to-mock-up-14-december-2026)                                                  | Audit layout mock-ups approved; arrival confirm dropped; CAD/ETA edit and UMRN later to mock up                            | Active                                                                               |
 | [D-442](#d-442-design-skills-for-bedchart-13-december-2026)                                                                                                                    | Design skills for BedChart                                                                                                 | Active                                                                               |
-| [D-443](#d-443-eight-held-audit-items-owner-says-yes-to-every-recommendation-14-december-2026)                                                                                 | Eight held audit items: owner says yes to every recommendation                                                             | Active                                                                               |
+| [D-443](#d-443-eight-held-audit-items-owner-says-yes-to-every-recommendation-14-december-2026)                                                                                 | Eight held audit items: owner says yes to every recommendation                                                             | Partly replaced by D-686                                                             |
 | [D-444](#d-444-high-yield-review-staff-test-this-week-waiting-on-grouping-open-next-run-and-condensing-header-to-mock-up-shared-parts-14-december-2026)                        | High-yield review: staff test this week; waiting-on grouping, Open next run and condensing header to mock up; shared parts | Active                                                                               |
 | [D-445](#d-445-mock-up-answers-for-the-waiting-on-lists-open-next-and-header-14-december-2026)                                                                                 | Mock-up answers for the waiting-on lists, Open next and header                                                             | Active                                                                               |
 | [D-446](#d-446-four-held-behaviours-fixed-and-the-per-role-audits-code-fixes-built-14-december-2026)                                                                           | Four held behaviours fixed; per-role audit code fixes built                                                                | Active                                                                               |
@@ -456,6 +456,31 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-652](#d-652-facts-filled-in-on-new-referral-one-ward-order-and-step-down-for-a-desk-with-several-wards-26-december-2026)                                                    | Facts filled in, one ward order, step-down for several wards                                                               | Active                                                                               |
 | [D-653](#d-653-a-referral-can-be-sent-before-a-record-number-exists-26-december-2026)                                                                                          | A referral can be sent before a record number exists                                                                       | Active                                                                               |
 | [D-657](#d-657-community-teams-can-cancel-their-own-referral-and-see-its-result-by-date-only-26-december-2026)                                                                 | Community teams cancel their own referral and see its result by date                                                       | Active                                                                               |
+| [D-670](#d-670-homes-pull-the-bed-opens-the-final-step-26-december-2026)                                                                                                       | Home's Pull the bed opens the final step                                                                                   | Active                                                                               |
+| [D-671](#d-671-the-wards-ready-count-shows-beside-pull-the-bed-26-december-2026)                                                                                               | The ward's ready count shows beside Pull the bed                                                                           | Active                                                                               |
+| [D-672](#d-672-statewide-bed-counts-are-labelled-on-a-service-desk-26-december-2026)                                                                                           | Statewide bed counts are labelled on a service desk                                                                        | Active                                                                               |
+| [D-673](#d-673-eds-a-service-desk-cannot-see-say-so-26-december-2026)                                                                                                          | EDs a service desk cannot see say so                                                                                       | Active                                                                               |
+| [D-674](#d-674-figures-follow-the-chosen-health-service-or-say-network-wide-26-december-2026)                                                                                  | Figures follow the chosen health service, or say network-wide                                                              | Active                                                                               |
+| [D-675](#d-675-one-rule-for-whose-job-is-next-26-december-2026)                                                                                                                | One rule for whose job is next                                                                                             | Active                                                                               |
+| [D-676](#d-676-who-to-call-lists-the-wards-that-owe-an-answer-26-december-2026)                                                                                                | Who to call lists the wards that owe an answer                                                                             | Active                                                                               |
+| [D-677](#d-677-wait-listed-by-every-ward-is-its-own-state-26-december-2026)                                                                                                    | Wait-listed by every ward is its own state                                                                                 | Active                                                                               |
+| [D-678](#d-678-reopening-the-search-takes-back-the-wards-yes-26-december-2026)                                                                                                 | Reopening the search takes back the ward's yes                                                                             | Active                                                                               |
+| [D-679](#d-679-the-sending-desk-hears-when-someone-else-changes-the-plan-26-december-2026)                                                                                     | The sending desk hears when someone else changes the plan                                                                  | Active                                                                               |
+| [D-680](#d-680-the-since-11-pm-line-says-what-it-counts-26-december-2026)                                                                                                      | The Since 11 pm line says what it counts                                                                                   | Active                                                                               |
+| [D-681](#d-681-the-ed-strip-is-not-merged-into-homes-stage-card-26-december-2026)                                                                                              | The ED strip is not merged into Home's stage card                                                                          | Active                                                                               |
+| [D-682](#d-682-find-searches-bed-numbers-26-december-2026)                                                                                                                     | Find searches bed numbers                                                                                                  | Active                                                                               |
+| [D-683](#d-683-search-results-do-not-show-waits-26-december-2026)                                                                                                              | Search results do not show waits                                                                                           | Active                                                                               |
+| [D-684](#d-684-equal-waits-are-ordered-by-record-26-december-2026)                                                                                                             | Equal waits are ordered by record                                                                                          | Active                                                                               |
+| [D-685](#d-685-a-community-teams-phone-alert-opens-referrals-26-december-2026)                                                                                                 | A community team's phone alert opens Referrals                                                                             | Active                                                                               |
+| [D-686](#d-686-midlands-pages-use-live-records-26-december-2026)                                                                                                               | Midland's pages use live records                                                                                           | Active                                                                               |
+| [D-687](#d-687-since-you-looked-counts-from-the-real-last-look-26-december-2026)                                                                                               | Since you looked counts from the real last look                                                                            | Active                                                                               |
+| [D-688](#d-688-someone-whose-role-has-ended-is-told-so-26-december-2026)                                                                                                       | Someone whose role has ended is told so                                                                                    | Active                                                                               |
+| [D-689](#d-689-the-chief-psychiatrists-register-wins-26-december-2026)                                                                                                         | The Chief Psychiatrist's register wins                                                                                     | Active                                                                               |
+| [D-690](#d-690-a-tested-way-to-update-ward-details-in-a-saved-workspace-26-december-2026)                                                                                      | A tested way to update ward details in a saved workspace                                                                   | Active                                                                               |
+| [D-691](#d-691-the-ward-closure-form-may-keep-a-draft-26-december-2026)                                                                                                        | The ward closure form may keep a draft                                                                                     | Active                                                                               |
+| [D-692](#d-692-a-community-referral-still-needs-a-location-26-december-2026)                                                                                                   | A community referral still needs a location                                                                                | Active                                                                               |
+| [D-693](#d-693-reset-demo-sits-beside-leave-the-demo-26-december-2026)                                                                                                         | Reset demo sits beside Leave the demo                                                                                      | Active                                                                               |
+| [D-694](#d-694-the-downtime-checklist-points-to-the-catch-up-card-26-december-2026)                                                                                            | The downtime checklist points to the catch-up card                                                                         | Active                                                                               |
 | [D-700](#d-700-pull-time-ran-out-as-a-release-reason-26-december-2026)                                                                                                         | "Pull time ran out" as a release reason                                                                                    | Active                                                                               |
 | [D-701](#d-701-planned-admissions-open-blank-26-december-2026)                                                                                                                 | Planned admissions open blank                                                                                              | Active                                                                               |
 | [D-702](#d-702-each-shift-sees-its-own-decisions-26-december-2026)                                                                                                             | Each shift sees its own decisions                                                                                          | Active                                                                               |
@@ -4687,6 +4712,8 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
 - **Decision, to change in the held clinical update:** 3. "No order made" becomes "No treatment order made", and the bed search stays open until staff record whether the person is going ahead as voluntary. 5. The notice for a person under 18 on an adult ward also names the written report to the parent or guardian.
 - **Limits:** the review read the code and the Mental Health Act 2014, not the screens. It is not legal advice. When the transport order check should appear is still open and needs someone who knows the Act. Items 3 and 5 change nothing until Josh signs off their wording in the held update.
 
+D-642 is reserved for other threads, noted in PR #1865. D-643 is reserved for other threads, noted in PR #1865. D-644 is reserved for other threads, noted in PR #1865. D-645 is reserved for other threads, noted in PR #1865. D-646 is reserved for other threads, noted in PR #1865. D-647 is reserved for other threads, noted in PR #1865. D-648 is reserved for other threads, noted in PR #1865. D-649 is reserved for other threads, noted in PR #1865. D-650 is reserved for other threads, noted in PR #1865. D-651 is reserved for other threads, noted in PR #1865. D-652 is reserved for other threads, noted in PR #1865. D-653 is reserved for other threads, noted in PR #1865. D-654 is reserved for other threads, noted in PR #1865. D-655 is reserved for other threads, noted in PR #1865. D-656 is reserved for other threads, noted in PR #1865. D-657 is reserved for other threads, noted in PR #1865. D-658 is reserved for other threads, noted in PR #1865. D-659 is reserved for other threads, noted in PR #1865. D-660 is reserved for other threads, noted in PR #1865. D-661 is reserved for other threads, noted in PR #1865. D-662 is reserved for other threads, noted in PR #1865. D-663 is reserved for other threads, noted in PR #1865. D-664 is reserved for other threads, noted in PR #1865. D-665 is reserved for other threads, noted in PR #1865. D-666 is reserved for other threads, noted in PR #1865. D-667 is reserved for other threads, noted in PR #1865. D-668 is reserved for other threads, noted in PR #1865. D-669 is reserved for other threads, noted in PR #1865.
+
 ## D-650. Asking wards: Undo in place of a second question, and a no-bed answer from any ward (26 December 2026)
 
 - **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), the questions page, confirmed in the project chat with "Done". **Decided by:** Josh, each as recommended. Questions 22, 23, 30 and 115.
@@ -4732,6 +4759,158 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
   3. The team sees accepted, declined or admitted, with the date only. No ward name and no decline reason is shown, and none is in what a community sign-in is sent. This replaces the place names in D-74 and D-77, and D-499 item 5.
   4. An ED review request closes when that ED records the arrival or asks for a bed. Undoing the arrival opens it again.
 - **Boundary:** discharge is not named in D-497 item 2, so it is not shown here. The withdrawal itself has a confirm step and no Undo. The list of a team's patients in hospital is D-497 item 2, built separately.
+
+## D-670. Home's Pull the bed opens the final step (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 31 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** On Home and Alerts, "Pull the bed" opens the patient page with the pull panel already open. Nothing is pulled until the panel's own button is pressed, and every check on the panel stays.
+- **Why:** It could take four presses of the same words.
+
+## D-671. The ward's ready count shows beside Pull the bed (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 32 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** The row says how many beds the accepting ward has ready, for example "0 ready".
+- **Why:** On busy days staff learned only at the last press that there was no bed.
+
+## D-672. Statewide bed counts are labelled on a service desk (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 33 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** A bed count for the whole state says "network-wide", with the service's own number beside it. A service's waiting list is never subtracted from the state's beds; its gaps use its own wards only.
+- **Why:** A real shortage could read as spare beds.
+
+## D-673. EDs a service desk cannot see say so (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 34 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** A health service desk sees "Not in your view" for an ED outside its service, in place of "no wait".
+- **Why:** "No wait" was false when people were waiting there.
+
+## D-674. Figures follow the chosen health service, or say network-wide (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 35 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** Movements figures, the Movements and Referrals counts, Later today and the Referrals list follow the chosen service. The Referrals list says how many are hidden and how many of those are overdue, with "Show all services". Figures that stay statewide say "network-wide": beds ready, Capacity, the ED forecast and the "Since" line. This replaces the older build-plan sentence that Movements figures ignore the service.
+- **Why:** Figures mixed the two without saying so.
+
+## D-675. One rule for whose job is next (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 36 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** Handover, the patient page and Referrals name the next step and its owner by the Movements rule. An expired pull or a diverted journey is the coordinator's. Home and Alerts take their owners from the alert owner table Josh approved the same day, which the held clinical update builds.
+- **Why:** Two screens could name different people, so nobody acted.
+
+## D-676. Who to call lists the wards that owe an answer (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 37 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** The patient page lists each asked ward yet to answer, with its number from On call. The sending ED no longer sees its own number there; the printed pack keeps it.
+- **Why:** Staff had to look the numbers up on another page.
+
+## D-677. Wait-listed by every ward is its own state (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 38 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** When every asked ward has wait-listed someone, the next step says "Wait-listed by 3 wards" with "Ask more wards", and the late-answer alerts stop. One ward that has not answered keeps them. A ward asked later starts its own clock.
+- **Why:** Staff could chase wards that had already answered.
+
+## D-678. Reopening the search takes back the ward's yes (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 39 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** Reopening the search puts the ward's answer back to unanswered and tells the ward, including one that had pulled a bed. The history keeps both facts.
+- **Why:** The ward still saw "Pull the bed" after the plan had changed.
+
+## D-679. The sending desk hears when someone else changes the plan (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 40 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** The desk that sent the person gets one notice in Alerts, with no phone buzz, when someone else withdraws the referral, stops the transport or takes back a ward's yes. A ward is told when another desk releases its bed. This replaces the 13 October 2026 ruling that a coordinator's withdrawal tells the asked wards "and nobody else".
+- **Why:** The sender heard nothing.
+
+## D-680. The Since 11 pm line says what it counts (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 41 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** The line stays short. It says what it counts and links to Activity; no counts are added.
+- **Why:** Activity already holds the rest, and a longer line is harder to read.
+
+## D-681. The ED strip is not merged into Home's stage card (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 42 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** No. Dropped; nothing is built.
+- **Why:** Josh approved a new Home the same day without it.
+
+## D-682. Find searches bed numbers (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 69 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** "Bed 14" or "14" finds that bed on wards the desk may open. With no ward named, a ward desk gets its own ward (card 27) and other desks get that bed on each ward. An occupied bed opens its patient. A bed held for someone the desk may not see looks like any other bed. "Add patient" is no longer the main button.
+- **Why:** Staff could create a second record for someone already in a bed.
+
+## D-683. Search results do not show waits (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 70 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** No. Left as it is.
+- **Why:** Search is for finding a person, not for judging who has waited longest.
+
+## D-684. Equal waits are ordered by record (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 71 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** When two people have the same time, every list puts them in record number order. No list's main order changes.
+- **Why:** It is neutral, and two desks reading aloud will match.
+
+## D-685. A community team's phone alert opens Referrals (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 72 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** The phone alert opens Referrals, which lists the change: an answered referral, an admission or a discharge. It gives the date only, with no ward name and no decline reason (question 26).
+- **Why:** It opened Alerts, which showed nothing.
+
+## D-686. Midland's pages use live records (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 73 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** The Midland community pages read the workspace's own records, as every other team's do. The false words were corrected first. A referral the team sent says who it is waiting on, and Accept and Decline show only to a desk that can use them. The two lists are "Asked of us" and "Sent by us". This replaces Midland's fixed sample page: its made-up clinicians, find box and 7-day follow-up picker, the sample figure in D-443 item 4 and the list titles from D-285.
+- **Why:** Testers would believe things had been sent when they had not.
+
+## D-687. Since you looked counts from the real last look (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 74 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** On the ED and ward screens the count runs from the last time that desk looked, however long ago. A first look counts from the start of the previous shift. Home keeps its own shift rule (D-210).
+- **Why:** It forgot anything older than 15 minutes.
+
+## D-688. Someone whose role has ended is told so (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 75 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** They see "Your BedChart role has ended. Unsaved work was not kept." New accounts still see "No BedChart role yet". It is worked out from records already kept; nothing new is stored.
+- **Why:** They were told they never had a role.
+
+## D-689. The Chief Psychiatrist's register wins (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 76 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** The register always shows. Where a site's own answer about ward authorisation differs, the access administrator sees the difference. No authorisation value and no placement rule changes. No site answers are held yet, so nothing is flagged today.
+- **Why:** The register is the official record.
+
+## D-690. A tested way to update ward details in a saved workspace (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 77 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** A command updates ward names, bed numbers and new wards in a saved workspace without losing records. It practises first by default, asks for typed confirmation, and refuses to remove a bed or ward that any record names. **Running it on live data, a practice run included, needs Josh's separate yes.** It has not been run on live data.
+- **Why:** New ward details did not reach existing workspaces.
+
+## D-691. The ward closure form may keep a draft (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 78 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** Yes. The draft holds only listed choices, never typed words, and the form says when a draft was restored. This adds to the draft rule in D-67.
+- **Why:** It fits the privacy reason behind the draft rule.
+
+## D-692. A community referral still needs a location (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 108 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** No change. The 5 November 2026 ruling that a location is required stays.
+- **Why:** An accepted referral cannot move on without one.
+
+## D-693. Reset demo sits beside Leave the demo (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 112 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** "Reset demo" moves from Tools to the account menu, with the same confirmation and permissions.
+- **Why:** They sat in two different menus.
+
+## D-694. The downtime checklist points to the catch-up card (26 December 2026)
+
+- **Date:** 26 December 2026, 8:05 pm AWST (12:05 UTC), question 113 on the question sheet, "As recommended", confirmed with "Done" in the project chat. **Decided by:** Josh.
+- **Decision:** One line is added to the Help checklist: "On a ward, use the Catch up after the outage card on My ward." The rest stays as approved.
+- **Why:** The checklist was approved word for word, so any change needed Josh's yes.
+
+D-695 is reserved for other threads, noted in PR #1865. D-696 is reserved for other threads, noted in PR #1865. D-697 is reserved for other threads, noted in PR #1865. D-698 is reserved for other threads, noted in PR #1865. D-699 is reserved for other threads, noted in PR #1865. D-700 is reserved for other threads, noted in PR #1865. D-701 is reserved for other threads, noted in PR #1865. D-702 is reserved for other threads, noted in PR #1865. D-703 is reserved for other threads, noted in PR #1865. D-704 is reserved for other threads, noted in PR #1865. D-705 is reserved for other threads, noted in PR #1865. D-706 is reserved for other threads, noted in PR #1865. D-707 is reserved for other threads, noted in PR #1865. D-708 is reserved for other threads, noted in PR #1865. D-709 is reserved for other threads, noted in PR #1865. D-710 is reserved for other threads, noted in PR #1865. D-711 is reserved for other threads, noted in PR #1865. D-712 is reserved for other threads, noted in PR #1865. D-713 is reserved for other threads, noted in PR #1865. D-714 is reserved for other threads, noted in PR #1865. D-715 is reserved for other threads, noted in PR #1865. D-716 is reserved for other threads, noted in PR #1865. D-717 is reserved for other threads, noted in PR #1865. D-718 is reserved for other threads, noted in PR #1865. D-719 is reserved for other threads, noted in PR #1865. D-720 is reserved for other threads, noted in PR #1865. D-721 is reserved for other threads, noted in PR #1865. D-722 is reserved for other threads, noted in PR #1865. D-723 is reserved for other threads, noted in PR #1865. D-724 is reserved for other threads, noted in PR #1865. D-725 is reserved for other threads, noted in PR #1865. D-726 is reserved for other threads, noted in PR #1865. D-727 is reserved for other threads, noted in PR #1865. D-728 is reserved for other threads, noted in PR #1865. D-729 is reserved for other threads, noted in PR #1865. D-730 is reserved for other threads, noted in PR #1865. D-731 is reserved for other threads, noted in PR #1865. D-732 is reserved for other threads, noted in PR #1865. D-733 is reserved for other threads, noted in PR #1865. D-734 is reserved for other threads, noted in PR #1865. D-735 is reserved for other threads, noted in PR #1865. D-736 is reserved for other threads, noted in PR #1865. D-737 is reserved for other threads, noted in PR #1865. D-738 is reserved for other threads, noted in PR #1865. D-739 is reserved for other threads, noted in PR #1865. D-740 is reserved for other threads, noted in PR #1865. D-741 is reserved for other threads, noted in PR #1865. D-742 is reserved for other threads, noted in PR #1865. D-743 is reserved for other threads, noted in PR #1865. D-744 is reserved for other threads, noted in PR #1865. D-745 is reserved for other threads, noted in PR #1865. D-746 is reserved for other threads, noted in PR #1865. D-747 is reserved for other threads, noted in PR #1865. D-748 is reserved for other threads, noted in PR #1865. D-749 is reserved for other threads, noted in PR #1865. D-750 is reserved for other threads, noted in PR #1865. D-751 is reserved for other threads, noted in PR #1865. D-752 is reserved for other threads, noted in PR #1865. D-753 is reserved for other threads, noted in PR #1865. D-754 is reserved for other threads, noted in PR #1865. D-755 is reserved for other threads, noted in PR #1865. D-756 is reserved for other threads, noted in PR #1865. D-757 is reserved for other threads, noted in PR #1865. D-758 is reserved for other threads, noted in PR #1865. D-759 is reserved for other threads, noted in PR #1865. D-760 is reserved for other threads, noted in PR #1865. D-761 is reserved for other threads, noted in PR #1865. D-762 is reserved for other threads, noted in PR #1865. D-763 is reserved for other threads, noted in PR #1865. D-764 is reserved for other threads, noted in PR #1865. D-765 is reserved for other threads, noted in PR #1865. D-766 is reserved for other threads, noted in PR #1865. D-767 is reserved for other threads, noted in PR #1865. D-768 is reserved for other threads, noted in PR #1865. D-769 is reserved for other threads, noted in PR #1865. D-770 is reserved for other threads, noted in PR #1865. D-771 is reserved for other threads, noted in PR #1865. D-772 is reserved for other threads, noted in PR #1865. D-773 is reserved for other threads, noted in PR #1865. D-774 is reserved for other threads, noted in PR #1865. D-775 is reserved for other threads, noted in PR #1865. D-776 is reserved for other threads, noted in PR #1865. D-777 is reserved for other threads, noted in PR #1865. D-778 is reserved for other threads, noted in PR #1865. D-779 is reserved for other threads, noted in PR #1865.
 
 ## D-700. "Pull time ran out" as a release reason (26 December 2026)
 

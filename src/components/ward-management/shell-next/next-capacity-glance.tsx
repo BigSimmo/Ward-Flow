@@ -6,6 +6,9 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, PhoneOutgoing, X } from "lucid
 
 import { Sheet, durMinutes } from "@/components/wf";
 import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
+import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { gapUnits } from "@/components/ward-management/ward-own-units";
+import { accessPlaceLabel } from "@/components/ward-management/shell/ward-access-labels";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { workingDayOf, formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
@@ -79,16 +82,27 @@ export function NextCapacityGlance({
 }
 
 function GlanceBody({ onClose }: { onClose: () => void }) {
-  const { movements, units, admissions, bedReleases, referrals } = useWardFlowSelect(
-    "movements",
-    "units",
-    "admissions",
-    "referrals",
-    "bedReleases",
-  );
+  const {
+    movements,
+    units: everyUnit,
+    admissions,
+    bedReleases,
+    referrals,
+  } = useWardFlowSelect("movements", "units", "admissions", "referrals", "bedReleases");
   const now = useWardFlowClock();
   const patientOf = usePatientOf();
   const canOpen = useCanOpenHref();
+  // D-672: a site or service desk's people are set against its own wards, with the network's beside.
+  const access = useEffectiveWardAccess();
+  const units = useMemo(() => gapUnits(access, everyUnit), [access, everyUnit]);
+  const own = units === everyUnit ? null : accessPlaceLabel(access, everyUnit);
+  const networkFit = useMemo(
+    () =>
+      own === null
+        ? 0
+        : bedKindTotals(bedKindGaps(movements, [...everyUnit], now, admissions, referrals, bedReleases)).bedsThatFit,
+    [own, movements, everyUnit, now, admissions, referrals, bedReleases],
+  );
 
   const rows = useMemo(
     () => bedKindGaps(movements, [...units], now, admissions, referrals, bedReleases),
@@ -217,7 +231,7 @@ function GlanceBody({ onClose }: { onClose: () => void }) {
         <div className={styles.heroTop}>
           <span className={styles.eyebrow}>
             <span className={styles.live} aria-hidden="true" />
-            Capacity · whole network
+            Capacity · {own === null ? "network-wide" : `${own}, ${networkFit} ready network-wide`}
           </span>
           <button type="button" className={styles.close} onClick={onClose} aria-label="Close">
             <X aria-hidden="true" strokeWidth={2} />

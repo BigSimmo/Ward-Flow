@@ -1,4 +1,5 @@
 import { capacityConfirmer } from "@/components/ward-management/capacity/capacity-confirmer";
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import {
   dailySheetGroups,
   dailySheetPeople,
@@ -116,7 +117,7 @@ type TvInputs = {
 };
 
 function byWaitThenId(a: TvJourneyRow, b: TvJourneyRow): number {
-  return (b.waitMinutes ?? -1) - (a.waitMinutes ?? -1) || a.id.localeCompare(b.id);
+  return (b.waitMinutes ?? -1) - (a.waitMinutes ?? -1) || byRecordOrder(a, b);
 }
 
 /**

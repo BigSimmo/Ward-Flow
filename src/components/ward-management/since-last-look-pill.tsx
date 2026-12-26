@@ -23,7 +23,7 @@ preloadWhenIdle(async () => sheetBody.start());
 /**
  * Audit two #36 (O23): the one "since you looked" sheet, titled "Since HH:MM" wherever it opens
  * (Ward and ED pill, Ward chip, Home banner, Handover phone). The body is the shared review; a
- * screen may pass a note (the 15-minute window, "now marked seen"), its own lines `after` the
+ * screen may pass a note ("now marked seen"), its own lines `after` the
  * review (the Ward page's Since yesterday) and the sheet's body semantics.
  */
 export function SinceLastLookSheet({
@@ -32,7 +32,6 @@ export function SinceLastLookSheet({
   changes,
   since,
   now,
-  windowMinutes,
   note,
   after,
   bodyTabIndex,
@@ -46,9 +45,7 @@ export function SinceLastLookSheet({
   /** The time the review runs from; it names the sheet. */
   since: Instant;
   now: Instant;
-  /** The look-back window, shown as the sheet's note ("15-minute window"). */
-  windowMinutes?: number;
-  /** Any other note for the sheet's description, after the window. */
+  /** A note for the sheet's description. */
   note?: string;
   /** A screen's own lines under the review. */
   after?: ReactNode;
@@ -56,14 +53,12 @@ export function SinceLastLookSheet({
   bodyLabel?: string;
   resolveReturnFocusTarget?: () => HTMLElement | null;
 }) {
-  const notes = [windowMinutes ? `${windowMinutes}-minute window` : null, note ?? null].filter(Boolean);
-  const description = notes.length ? notes.join(" · ") : undefined;
   return (
     <Sheet
       open={open}
       onClose={onClose}
       title={`Since ${formatInstantWithDay(since, now)}`}
-      description={description}
+      description={note}
       bodyTabIndex={bodyTabIndex}
       bodyLabel={bodyLabel}
       resolveReturnFocusTarget={resolveReturnFocusTarget}
@@ -103,7 +98,7 @@ export function SinceLastLookPill({
     () => ({ scenario, referrals, movements, units, bedReleases, worldGeneration }),
     [scenario, referrals, movements, units, bedReleases, worldGeneration],
   );
-  const { changes, markSeen } = useSinceLastLook(world, now, { scopeKey, windowMinutes: 15 });
+  const { changes, markSeen } = useSinceLastLook(world, now, { scopeKey });
   const boundary = `${scopeKey}:${userId}:${worldGeneration}:${scenario}`;
   return (
     <ScopedReview
@@ -181,7 +176,6 @@ function ScopedReview({
         changes={open ? review : undefined}
         since={review?.since ?? changes.since}
         now={now}
-        windowMinutes={15}
         resolveReturnFocusTarget={returnFocusTarget}
       />
     </span>
@@ -220,7 +214,7 @@ export function useSinceLastLookReview(
     () => ({ scenario, referrals, movements, units, bedReleases, worldGeneration }),
     [scenario, referrals, movements, units, bedReleases, worldGeneration],
   );
-  const { changes, markSeen } = useSinceLastLook(world, now, { scopeKey, windowMinutes: 15 });
+  const { changes, markSeen } = useSinceLastLook(world, now, { scopeKey });
   const boundary = `${scopeKey}:${userId}:${worldGeneration}:${scenario}`;
   const [opened, setOpened] = useState<{ boundary: string; review: ChangesSinceLastLook } | null>(null);
   const review = opened?.boundary === boundary ? opened.review : null;
@@ -239,7 +233,6 @@ export function useSinceLastLookReview(
         changes={review ?? undefined}
         since={review?.since ?? changes.since}
         now={now}
-        windowMinutes={15}
         after={after}
       />
     ),

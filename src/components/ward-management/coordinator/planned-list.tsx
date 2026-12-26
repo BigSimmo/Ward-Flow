@@ -17,6 +17,7 @@ import {
   splitDuration,
   type Instant,
 } from "@/components/ward-management/ward-clock";
+import type { HealthService } from "@/components/ward-management/ward-model";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 
 import activity from "./home-activity.module.css";
@@ -39,12 +40,15 @@ export function PlannedList({
   rows,
   title = "Planned",
   tabbed = false,
+  service = null,
 }: {
   now: Instant;
   rows: readonly PlannedRow[];
   title?: string;
   /** On the phone's Later today tab the tab already names the card, so its head is visually hidden. */
   tabbed?: boolean;
+  /** D-674: the chosen service the rows follow; the ED forecast does not, so it says "network-wide". */
+  service?: HealthService | null;
 }) {
   const until = shiftEndInstant(now);
   const untilText = formatInstantWithDay(until, now);
@@ -56,7 +60,7 @@ export function PlannedList({
   const forecastTomorrow = forecast !== undefined && forecast.at >= endOfDay;
   const forecastRow =
     forecast && !forecastTomorrow
-      ? { at: forecast.at, node: <AccessForecastRow forecast={forecast} now={now} /> }
+      ? { at: forecast.at, node: <AccessForecastRow forecast={forecast} now={now} networkWide={service !== null} /> }
       : undefined;
   const forecastLater = forecast !== undefined && forecast.at > until;
   const past = rows.filter((row) => row.past);
@@ -96,7 +100,7 @@ export function PlannedList({
         timed={forecastLater ? forecastRow : undefined}
         empty={`Nothing recorded after ${untilText} yet.`}
       />
-      <TomorrowFoot now={now} forecast={forecastTomorrow ? forecast : undefined} />
+      <TomorrowFoot now={now} service={service} forecast={forecastTomorrow ? forecast : undefined} />
     </Card>
   );
 }
@@ -283,7 +287,15 @@ function useAccessForecast(now: Instant): AccessForecast | undefined {
 }
 
 /** The forecast as an agenda row, when its time falls today (otherwise it sits in Tomorrow). */
-function AccessForecastRow({ forecast, now }: { forecast: AccessForecast; now: Instant }) {
+function AccessForecastRow({
+  forecast,
+  now,
+  networkWide,
+}: {
+  forecast: AccessForecast;
+  now: Instant;
+  networkWide: boolean;
+}) {
   return (
     // V1-10: a heads-up, not a person's time. Visual review (13 Dec 2026): it takes its neighbours' look
     // (the blue fill and info dash were loud in dark mode); its words and "From ward dates" say what it is.
@@ -298,7 +310,7 @@ function AccessForecastRow({ forecast, now }: { forecast: AccessForecast; now: I
           </span>
         </p>
         <p className={styles.line}>
-          From ward dates · {forecast.atEd} at {forecastEdName(forecast.edId)}
+          From ward dates{networkWide ? ", network-wide" : null} · {forecast.atEd} at {forecastEdName(forecast.edId)}
           {forecast.total > forecast.atEd ? `, ${forecast.total - forecast.atEd} elsewhere` : ""} ·{" "}
           <Link href={edHref(forecast.edId)} className={styles.link}>
             See who
@@ -317,8 +329,16 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
  * "See who" is the ED line's; the "Show who (N people)" list beside it is gone, so the block has
  * one way to the people, as drawn.
  */
-function TomorrowFoot({ now, forecast }: { now: Instant; forecast: AccessForecast | undefined }) {
-  const { dayStart, discharges, confirmed, admissions } = useTomorrowOutlook(now);
+function TomorrowFoot({
+  now,
+  service,
+  forecast,
+}: {
+  now: Instant;
+  service: HealthService | null;
+  forecast: AccessForecast | undefined;
+}) {
+  const { dayStart, discharges, confirmed, admissions } = useTomorrowOutlook(now, service);
   const { dayZero } = useWardFlowSelect("dayZero");
   const day = dayZero ? ` · ${perthDayLabel(dayStart, dayZero)}` : "";
   const wards = [...new Set(admissions.map((row) => row.where))];
@@ -352,7 +372,8 @@ function TomorrowFoot({ now, forecast }: { now: Instant; forecast: AccessForecas
               placed
             </dt>
             <dd>
-              by {formatInstantWithDay(forecast.at, now)} · {forecast.atEd} at {forecastEdName(forecast.edId)} ·{" "}
+              {service === null ? null : "Network-wide, "}by {formatInstantWithDay(forecast.at, now)} · {forecast.atEd}{" "}
+              at {forecastEdName(forecast.edId)} ·{" "}
               <Link href={edHref(forecast.edId)} className={styles.link}>
                 See who
               </Link>

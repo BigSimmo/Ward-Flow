@@ -36,6 +36,7 @@ import {
 } from "@/components/ward-management/ward-operational-defaults";
 import { isAwaitingAnswer } from "@/components/ward-management/ward-referrals";
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-forms-derivations";
+import { wardsOwingAnswer } from "@/components/ward-management/ward-waitlist";
 import { bedHoldLapsed } from "@/components/ward-management/ward-bed-hold";
 import { isExaminationAwaitingReleaseBlocker } from "@/components/ward-management/ward-examination-hold-up";
 
@@ -287,7 +288,8 @@ export function causeOf(movement: Movement, units: Unit[], now: Instant, thresho
       return "no_eligible_bed";
   }
 
-  if (movement.acceptedUnitId === undefined && movement.referredUnitIds.length > 0) {
+  // D-677: every ward asked having wait-listed the person, the next step is the coordinator's.
+  if (movement.acceptedUnitId === undefined && wardsOwingAnswer(movement).length > 0) {
     return "awaiting_ward_answer";
   }
   if (
@@ -694,7 +696,7 @@ export function answerSilenceReminder(movement: Movement, referrals: Referral[],
       if (silentWardTimes.length > 0) return silentWardReminder(Math.min(...silentWardTimes), now);
       return undefined;
     }
-    return silentWardReminder(movement.referredAt, now);
+    return wardsOwingAnswer(movement).length > 0 ? silentWardReminder(movement.referredAt, now) : undefined;
   }
   return undefined;
 }

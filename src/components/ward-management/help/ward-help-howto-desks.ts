@@ -944,11 +944,6 @@ export const DESK_JOBS: readonly HowTo[] = [
         title: "Record",
         body: "Shows when the contact was last confirmed in this session.",
       },
-      {
-        target: { sel: '[data-testid="community-top-last-contact"]' },
-        title: "Where it shows",
-        body: "The time of the newest contact shows beside Record contact.",
-      },
     ],
   },
   {

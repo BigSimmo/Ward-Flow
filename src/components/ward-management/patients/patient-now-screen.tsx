@@ -140,6 +140,7 @@ import { absentUndo, edStepUndo, returnFromLeaveUndo, useStayStepUndo } from "..
 import { departureEventLabel, resolvePatientNowRecord } from "./patient-now-adapter";
 import { finishedStaysNotListed } from "./patient-history-count";
 import { PATIENT_MODES, patientMode } from "./patient-mode";
+import { usePullPanelLink } from "./use-pull-panel-link";
 import {
   dayLabel,
   referralWaitingForTriage,
@@ -390,6 +391,7 @@ export function PatientNowScreen({
         setWardFormFor({ admissionId: leaveLinkStayId, form: "leave" });
       });
   }, [leaveLinkStayId, leaveLinkAllowed, router]);
+  usePullPanelLink(liveMovement, gate("PULL_PATIENT").allowed, () => setNowSheet("destination"));
   const wardSave = useWardFormSave(`${worldGeneration}:${resolved?.liveAdmission?.id ?? selectedId}`);
   const [previousMovementScope, setPreviousMovementScope] = useState(movementScope);
   if (previousMovementScope !== movementScope) {
@@ -1100,6 +1102,7 @@ export function PatientNowScreen({
     policeNotifiedAt: stayLeaveBed?.absentWithoutLeave?.steps.find((done) => done.step === "police_notified")?.at,
     units,
     now,
+    access,
   });
   const historyCount = record.presentations.length + (extras?.episodes.length ?? 0) + finishedStaysNotListed(resolved);
   const tabs: Array<{ key: TabKey; label: string; count?: number }> = [
@@ -1501,7 +1504,7 @@ export function PatientNowScreen({
               className={styles.v6TabPane}
               role="tabpanel"
               id="pnpane-community"
-              aria-labelledby="pntab-community"
+              aria-labelledby={showCommunity ? "pntab-community" : undefined}
               hidden={activeTab !== "community"}
             >
               {openedTabs.has("community") ? (

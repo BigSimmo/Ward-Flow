@@ -1178,7 +1178,10 @@ export function CensusEmpty({
   addHref,
   onAdd,
   nothingHeld = false,
+  bedsListed = false,
 }: {
+  /** D-682: the typed bed is listed above, so "no patient matches" would contradict it. */
+  bedsListed?: boolean;
   query: string;
   onReset: () => void;
   /**
@@ -1196,9 +1199,11 @@ export function CensusEmpty({
       <span>
         {nothingHeld
           ? "No patients yet."
-          : query
-            ? `No patient matches “${query}”`
-            : "No patient matches the current search"}
+          : bedsListed
+            ? "Matching beds are listed above."
+            : query
+              ? `No patient matches “${query}”`
+              : "No patient matches the current search"}
       </span>
       <span className={styles.emptyActions}>
         {nothingHeld ? null : (
@@ -1207,7 +1212,8 @@ export function CensusEmpty({
           </Button>
         )}
         {addHref ? (
-          <Link className={buttonClass({ variant: "pri", size: "sm" })} href={addHref} onClick={onAdd}>
+          // D-682: second to Clear search, so a mistyped name does not lead to a duplicate record.
+          <Link className={buttonClass({ variant: "sec", size: "sm" })} href={addHref} onClick={onAdd}>
             <Icon icon={UserPlus} size={14} />
             Add patient
           </Link>

@@ -70,6 +70,7 @@ import {
   countTitle,
   CLOSE_MENUS_EVENT,
   RailLiveClock,
+  railCountNote,
   usePinnedPages,
 } from "@/components/ward-management/shell-next/next-rail-parts";
 import railParts from "@/components/ward-management/shell-next/next-rail.module.css";
@@ -480,11 +481,12 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
     const count = counts[entry.id as keyof typeof counts];
     // Item 74: where the Capacity badge reads "23 ready", the name keeps those words together so the
     // visible text stays inside it (axe label-content-name-mismatch).
+    const entryNote = railCountNote(entry.id, deskAccess, service);
     const readyBadge = readyOnBadge && entry.id === "capacity" && count !== undefined && count.unknown !== true;
     const label = count
       ? readyBadge
-        ? `${entry.label}, ${count.value} ready beds now, ${countNote}`
-        : `${wardNavCountLabel(entry.label, count)}, ${countNote}`
+        ? `${entry.label}, ${count.value} ready beds now, ${entryNote}`
+        : `${wardNavCountLabel(entry.label, count)}, ${entryNote}`
       : entry.label;
     // Capacity on the coordinator's rail already says "ready" on its badge.
     const noun = count && !(readyOnBadge && entry.id === "capacity") ? count.noun : null;
@@ -492,7 +494,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
     const abbreviated = compactLabel !== entry.label;
     const showClosedRailCard = !options.sheet && !shownOpen && isClosedRailCardViewport;
     const hoverCard = count
-      ? `${entry.label} · ${count.value}\n${sentenceStart(count.noun)}, ${countNote}`
+      ? `${entry.label} · ${count.value}\n${sentenceStart(count.noun)}, ${entryNote}`
       : entry.label;
     const link = (
       <Link
@@ -502,7 +504,7 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
         data-active={active ? "true" : undefined}
         aria-current={active ? "page" : undefined}
         aria-label={label}
-        title={showClosedRailCard ? undefined : count ? countTitle(entry.label, count, countNote) : entry.label}
+        title={showClosedRailCard ? undefined : count ? countTitle(entry.label, count, entryNote) : entry.label}
         data-testid="ward-rail-link"
         onClick={() => {
           announceToWardShell(active ? `${entry.label}. This is the screen you are on.` : `${entry.label}.`);

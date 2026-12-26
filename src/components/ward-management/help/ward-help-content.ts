@@ -1078,7 +1078,11 @@ const WARD_FLOW_TERMS: readonly GlossaryTerm[] = [
   },
   { term: "Activity", meaning: "The header drawer of recent changes and notices. Shift+A opens it." },
   { term: "Synthetic", meaning: "Invented. Every patient, bed figure and record in BedChart is made up." },
-  { term: "Demo", meaning: "The Demo panel: scenario, clock and reset for the invented data. Tools opens it." },
+  {
+    term: "Demo",
+    meaning:
+      "The Demo panel: scenario and clock for the invented data. Tools opens it. Reset demo is in the account menu.",
+  },
   {
     term: "Tentative diagnosis",
     meaning: "A broad ICD-10-AM Chapter V block chosen from a fixed list. It is never a confirmed diagnosis.",

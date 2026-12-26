@@ -1,16 +1,11 @@
 // PR 2 fix round, worker S (13 Nov 2026): counts, figures and clocks.
 //   F-35 (RC 2.5)  one duration formatter that handles the sign; a future start never reads "0 min".
 //   F-32 (RC 3.2)  each ED wait step's label says where the step starts.
-//   F-113 (RC 2.6) one date-of-birth bound for the form and the engine; Midland dates follow the board day.
+//   F-113 (RC 2.6) one date-of-birth bound for the form and the engine.
 //   F-27 (A9-26, A9-30, RC 3.7) Weekly measure 3, the ward desk's "to answer" count, the ED alert count.
 import { describe, expect, it } from "vitest";
 
 import { alertChecks } from "@/components/ward-management/alerts/alerts-checks";
-import {
-  MIDLAND_AUTHORED_DAY,
-  midlandBoardDay,
-  rebaseMidlandText,
-} from "@/components/ward-management/community/team-2026/midland-dates";
 import { dur } from "@/components/ward-management/patients/patient-now-records";
 import { wardDeskAnswerCount, wardOffersOutsideQueue } from "@/components/ward-management/referrals/home-ward-offers";
 import { pilotMeasures } from "@/components/ward-management/reports/pilot-measures";
@@ -20,7 +15,6 @@ import {
   formatElapsed,
   formatSince,
   perthIsoDay,
-  perthMidnight,
   splitDuration,
 } from "@/components/ward-management/ward-clock";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
@@ -94,23 +88,6 @@ describe("F-113: one date-of-birth bound for the form and the engine", () => {
     expect(dateOfBirthProblem("2026-11-14", realToday, "2026-11-14")).toBe(
       "ADD_PATIENT date of birth is in the future",
     );
-  });
-});
-
-describe("F-113: the Midland dates follow the board's own day past midnight", () => {
-  const dayZero = perthMidnight(2026, 10, 9);
-
-  it("keeps day 0 as day 0, and moves a day when the board passes midnight", () => {
-    expect(midlandBoardDay(dayZero, NOW_ANCHOR)).toBe(dayZero);
-    const nextDay = midlandBoardDay(dayZero, MINUTES_PER_DAY + 30);
-    expect(perthIsoDay(nextDay)).toBe("2026-11-10");
-  });
-
-  it("writes the authored day as the board's day", () => {
-    // The mock-up was written against Mon 2 Nov; "Mon 2 Nov" is "today" on the board.
-    expect(rebaseMidlandText("Mon 2 Nov", midlandBoardDay(dayZero, NOW_ANCHOR))).toBe("Mon 9 Nov");
-    expect(rebaseMidlandText("Mon 2 Nov", midlandBoardDay(dayZero, MINUTES_PER_DAY + 30))).toBe("Tue 10 Nov");
-    expect(rebaseMidlandText("Mon 2 Nov", MIDLAND_AUTHORED_DAY)).toBe("Mon 2 Nov");
   });
 });
 

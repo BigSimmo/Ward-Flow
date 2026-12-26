@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
@@ -520,7 +521,9 @@ export function EdScreen({ edId }: EdScreenProps) {
   // The overview adds the accepted ones itself (FLOW-1).
   const askedNotAccepted = sentForBed.filter((sent) => !sent.accepted).length;
   // Audit two #115: the hero act opens the longest-waiting person over the access target.
-  const nextOverTarget = patients.filter(heroHighlightMatch.past).sort((a, b) => a.openedAt - b.openedAt)[0];
+  const nextOverTarget = patients
+    .filter(heroHighlightMatch.past)
+    .sort((a, b) => a.openedAt - b.openedAt || byRecordOrder(a, b))[0];
 
   return (
     <div

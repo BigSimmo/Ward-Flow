@@ -9,7 +9,6 @@ import { dayOf, minuteOfDay, type Instant } from "@/components/ward-management/w
 import type { Referral } from "@/components/ward-management/ward-model";
 import { cx } from "@/components/wf";
 
-import { communityEyebrow, communityQueueTitle, type CommunityDesk } from "./referral-community-desk";
 import { EdHeroMeta } from "./referral-ed-raised-section";
 import type { EdDeskView } from "./referral-ed-desk";
 import { wardDeskTitle } from "./referral-ward-desk";
@@ -20,8 +19,6 @@ export type DeskHeroInput = {
   queuedCount: number;
   /** ED desk view only. */
   ed?: EdDeskView;
-  /** Community desk only. */
-  community?: CommunityDesk;
   /** ROLE BRANCH (ward): the ward's own name when the desk is a ward's. */
   ward?: { name: string | undefined; empty: boolean };
   /** ROLE BRANCH (bed_manager): the site's name, and whether its queue is empty. */
@@ -33,27 +30,19 @@ export type DeskHeroInput = {
 
 /** The hero's eyebrow, title and the line beside the title, worded for the desk. */
 export function deskHeroWords(input: DeskHeroInput): { eyebrow: string; title: string; titleMeta: ReactNode } {
-  const { queuedCount, ed, community, ward, site, oldest } = input;
+  const { queuedCount, ed, ward, site, oldest } = input;
   // REG-76: a site desk reads only, so nothing on it is its own to decide.
   const awaiting = site ? `${queuedCount} waiting on a ward` : `${queuedCount} to decide`;
   // ROLE BRANCH (bed_manager): headed with the site; read only is said once, in the detail pane.
-  const eyebrow = ed
-    ? ed.eyebrow
-    : community
-      ? communityEyebrow(community)
-      : site?.name
-        ? `Referrals · ${site.name} wards`
-        : "Referrals";
+  const eyebrow = ed ? ed.eyebrow : site?.name ? `Referrals · ${site.name} wards` : "Referrals";
   // ROLE BRANCH (bed_manager): the phone's wording for an empty queue. ROLE BRANCH (ward): by name.
   const title = ed
     ? ed.heroTitle(queuedCount)
-    : community
-      ? communityQueueTitle(queuedCount)
-      : ward
-        ? (wardDeskTitle(ward.name, queuedCount) ?? awaiting)
-        : site?.empty
-          ? "Nothing to decide"
-          : awaiting;
+    : ward
+      ? (wardDeskTitle(ward.name, queuedCount) ?? awaiting)
+      : site?.empty
+        ? "Nothing to decide"
+        : awaiting;
   let titleMeta: ReactNode;
   if (ed) {
     // ED desk view: its longest wait and the ED reviews asked of it; no median.
@@ -61,8 +50,8 @@ export function deskHeroWords(input: DeskHeroInput): { eyebrow: string; title: s
   } else if (ward?.empty) {
     // ROLE BRANCH (ward): "Oldest none" only repeats an empty ward queue.
     titleMeta = undefined;
-  } else if (site?.empty || (community && oldest === undefined)) {
-    // Community desk and ROLE BRANCH (bed_manager): no "Oldest none" over an empty list.
+  } else if (site?.empty) {
+    // ROLE BRANCH (bed_manager): no "Oldest none" over an empty list.
     // Simplification 26 Nov 2026: the coordinator's oldest wait is a hero figure, said once.
     // Audit two (#62): the median "Decided in" is on the History tab head, not under the title.
     titleMeta = undefined;

@@ -263,6 +263,8 @@ const SHIFT_CHECKLISTS: readonly Checklist[] = [
       },
       { text: "Work from paper and the phone until the coordinator says BedChart is back." },
       { text: "Then record what happened in the meantime." },
+      // D-694: the one added line; the rest stays as Josh approved it.
+      { text: "On a ward, use the Catch up after the outage card on My ward." },
     ],
   },
 ];

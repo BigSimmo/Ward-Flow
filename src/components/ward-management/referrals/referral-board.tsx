@@ -17,7 +17,7 @@ import {
   referralPresentation,
   referralPresentationLists,
 } from "@/components/ward-management/ward-partial-view-presenters";
-import { presentationDecidedAt, outcomeLabel, referralAllWardsDeclined } from "./referral-board-model";
+import { presentationDecidedAt, outcomeLabel } from "./referral-board-model";
 import {
   acceptedPullDesk,
   acceptedReferralsAwaitingPull,
@@ -97,12 +97,12 @@ import { ReferralAlerts } from "./referral-alerts";
 import { LiveDecisionClock, personLine } from "./referral-panel-parts";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { WardDeskEmptyQueue, useWardDeskPlace, wardDeskTitle } from "./referral-ward-desk";
-import { askedByDeskWards, referralDeskCount, wardOffersOutsideQueue } from "./home-ward-offers";
-import { movementOfferNoReplyWaits } from "./referral-no-reply";
+import { referralDeskCount, wardOffersOutsideQueue } from "./home-ward-offers";
 import desk from "./referral-desk.module.css";
 import panel from "./referral-panel.module.css";
 import { PatientTab, TimelineTab } from "./referral-panel-tabs";
-import { communityQueueTitle, communityTeamAct, communityTeamChip, useCommunityDesk } from "./referral-community-desk";
+import { communityQueueTitle, communityTeamAct, communityTeamChip } from "./referral-community-desk";
+import { ReferralTeamUpdates, useCommunityDesk } from "./referral-community-desk";
 import { decisionStats, deskHeroWords } from "./referral-board-hero";
 import {
   ReferralBedsBand,
@@ -170,6 +170,15 @@ import { ListShareMenu } from "@/components/ward-management/ward-list-share-menu
 import { movementHref, patientHref } from "@/components/ward-management/shell/ward-facade";
 import { recordIdFromParam } from "@/components/ward-management/shell/ward-record-address";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
+import {
+  boardQueues,
+  hiddenReferralsNote,
+  longestWaiting,
+  nextOverdueAfter,
+  useBoardService,
+  useDeskOffers,
+} from "./use-board-service";
+import { WardServiceScopeBar } from "@/components/ward-management/shell/ward-service-scope-bar";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 
 /** Item 79: at or under this many rows the highlight chip row stays hidden (a pressed chip always shows). */
@@ -256,7 +265,6 @@ export function ReferralBoard({
   const access = useEffectiveWardAccess();
   const wardDesk = access.role === "ward";
   const edDesk = access.role === "ed";
-  const communityDesk = access.role === "community";
   const siteManager = routeRole === "bed_manager";
   // Community desk (Josh, 31 Oct 2026): the team's own referrals. Its branches are marked
   // "Community desk"; the board's permissions for this desk are unchanged.
@@ -271,9 +279,7 @@ export function ReferralBoard({
     admissions = [],
     bedReleases = [],
     dayZero,
-    configuration,
   } = useWardFlowSelect(
-    "configuration",
     "referrals",
     "units",
     "dispatch",
@@ -291,24 +297,18 @@ export function ReferralBoard({
   const edDeskView = useEdDeskReferrals(movements, referrals, now);
   const sender = useSenderPresentation();
   const presentationLists = referralPresentationLists(referrals, sender.referralFor);
-  // R-BEDS-13: on the coordinator's desk a referral every asked ward declined stays in the queue,
-  // in wait order, until it is placed, closed or handed back; History no longer lists it.
-  const keepDeclined = routeRole === "coordinator";
-  const declinedStay = keepDeclined
-    ? presentationLists.decided.filter((referral) => referralAllWardsDeclined(referral))
-    : [];
-  const declinedStayIds = new Set(declinedStay.map((referral) => referral.id));
-  const fullQueue = declinedStay.length
-    ? [...presentationLists.queued, ...declinedStay].sort(
-        (a, b) => a.raisedAt - b.raisedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-      )
-    : presentationLists.queued;
+  // D-674: a linked or open referral outside the chosen service still opens (`referrals`, `allQueued`).
+  const ownPlace = Boolean(wardDesk || edDesk || community || siteManager);
+  const { service, inService, listedMovements } = useBoardService(ownPlace, movements, units);
   // PJ-21, ROLE BRANCH (ward): what the ward has to answer comes first and is all its figures count;
   // what it asked of other wards is listed apart. Every other desk has the one list.
   const deskUnitIds = wardDesk && access.scope.kind === "ward" ? access.scope.unitIds : [];
-  const asked = fullQueue.filter((referral) => askedByDeskWards(referral, deskUnitIds));
-  const toAnswer = asked.length > 0 ? fullQueue.filter((referral) => !asked.includes(referral)) : fullQueue;
-  const queued = asked.length > 0 ? [...toAnswer, ...asked] : fullQueue;
+  const { allQueued, asked, toAnswer, queued, declinedStayIds } = boardQueues(
+    presentationLists,
+    routeRole === "coordinator",
+    inService,
+    deskUnitIds,
+  );
   const decidedAtFor = (referral: Referral) => presentationDecidedAt(referral, sender.referralFor(referral));
   // `undefined` = nobody has chosen yet; `null` = the coordinator closed the detail. Only the first
   // falls back to the page's default, and only where the detail sits beside the queue. Below 64rem
@@ -455,24 +455,26 @@ export function ReferralBoard({
       },
       {
         asAt: formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone }),
-        scope: "Referral queue; every referral in this desk's queue, regardless of highlights",
+        scope: `Referral queue; every referral in this desk's queue${service === null ? "" : ` in ${service}`}, regardless of highlights`,
       },
     );
 
-  const decided = presentationLists.recentlyDecided.filter((referral) => !declinedStayIds.has(referral.id));
+  const historyLists =
+    service === null ? presentationLists : referralPresentationLists(referrals.filter(inService), sender.referralFor);
+  const decided = historyLists.recentlyDecided.filter((referral) => !declinedStayIds.has(referral.id));
   // The DENOMINATOR, uncapped. `decided` above is already truncated to the display limit, so its
   // length names how many rows are shown and cannot name how many have been decided.
-  const allDecided = presentationLists.decided.filter((referral) => !declinedStayIds.has(referral.id));
+  const allDecided = historyLists.decided.filter((referral) => !declinedStayIds.has(referral.id));
   const decidedTotal = allDecided.length;
-  // Community desk: an empty queue opens on History, the team's decided referrals.
-  const view = chosenView ?? (communityDesk && queued.length === 0 && decidedTotal > 0 ? "history" : "queue");
+  // D-686: every desk opens on its queue. An empty one says so; History opens only when chosen.
+  const view = chosenView ?? "queue";
   const [historyOpened, setHistoryOpened] = useState(view === "history");
   // Keep History mounted once opened so its list and filters survive a return to Queue.
   if (view === "history" && !historyOpened) setHistoryOpened(true);
   const selectedInQueue = selectedReferralId
-    ? queued.find((referral) => referral.id === selectedReferralId)
+    ? allQueued.find((referral) => referral.id === selectedReferralId)
     : undefined;
-  if (watchedReferral && !queued.some((referral) => referral.id === watchedReferral.id)) {
+  if (watchedReferral && !allQueued.some((referral) => referral.id === watchedReferral.id)) {
     // Decided here, the detail stays on them (CS-15); decided elsewhere, nobody is selected. A
     // default selection (nobody chose yet) would otherwise slide to the new first in queue.
     const stillShown = chosenReferralId === undefined || watchedReferral.id === selectedReferralId;
@@ -549,13 +551,7 @@ export function ReferralBoard({
   const emptyWardQueue = wardEmpty && selectedReferral === undefined && !leftNotice;
   // D-285 (Josh, 29 Nov 2026): one set per desk for the rail, the tab, the hero and the rows. On the
   // ward and site desks the beds offered straight to a ward are rows in the Queue tab, so they count.
-  const deskOffers = useMemo(
-    () => (wardDesk || siteManager ? wardOffersOutsideQueue(movements, referrals) : []),
-    [wardDesk, siteManager, movements, referrals],
-  );
-  const deskOverdueOffers = deskOffers.filter((movement) =>
-    movementOfferNoReplyWaits(movement, now, configuration, units).some((wait) => wait.pastLimit),
-  ).length;
+  const { deskOffers, deskOverdueOffers } = useDeskOffers(Boolean(wardDesk || siteManager), now);
   // WS-03: an accepted referral with no bed pulled, which the coordinator can pull here in one step.
   const awaitingPull = useMemo(
     () => (readOnly ? [] : acceptedReferralsAwaitingPull(referrals, units, movements)),
@@ -581,10 +577,7 @@ export function ReferralBoard({
     selectedReferral && readmissionVisible ? referralReadmissionFlag(selectedReferral, readmissionIndex) : null;
 
   const overdueQueued = toAnswer.filter((referral) => isOverdue(referral, now));
-  const oldestQueued =
-    toAnswer.length > 0
-      ? toAnswer.reduce((oldest, r) => (r.raisedAt < oldest.raisedAt ? r : oldest), toAnswer[0])
-      : undefined;
+  const oldestQueued = longestWaiting(toAnswer);
   const oldestClocks = oldestQueued ? referralClocks(oldestQueued, now) : undefined;
   const { decidedToday, decisionMinutes, medianDecision, decisionsByHour } = decisionStats(
     allDecided,
@@ -621,12 +614,18 @@ export function ReferralBoard({
     handleSelect(queued[next]!.id);
   }
 
+  const hiddenByService = hiddenReferralsNote(
+    service,
+    allQueued.filter((referral) => !inService(referral)),
+    now,
+    {
+      offers:
+        wardOffersOutsideQueue(movements, referrals).length - wardOffersOutsideQueue(listedMovements, referrals).length,
+      past: presentationLists.decided.filter((referral) => !declinedStayIds.has(referral.id)).length - decidedTotal,
+    },
+  );
   // The referral Next overdue opens: the next overdue after the chosen one, else the first.
-  const nextOverdueReferral = (() => {
-    if (overdueQueued.length === 0) return undefined;
-    const index = queued.findIndex((referral) => referral.id === selectedReferralId);
-    return queued.slice(index + 1).find((referral) => isOverdue(referral, now)) ?? overdueQueued[0]!;
-  })();
+  const nextOverdueReferral = nextOverdueAfter(selectedReferralId, queued, overdueQueued);
 
   function selectNextOverdue() {
     if (nextOverdueReferral === undefined) return;
@@ -863,7 +862,7 @@ export function ReferralBoard({
   const deskTitle = edDesk
     ? edDeskView.heroTitle(queued.length)
     : community
-      ? communityQueueTitle(queued.length, community.teamLabel, community.teamToAnswer)
+      ? communityQueueTitle(queued, community)
       : wardDesk
         ? (wardDeskTitle(ownWardName, wardAnswerCount) ?? `${wardAnswerCount} to decide`)
         : siteDeskTitle(deskCount, siteName);
@@ -939,9 +938,7 @@ export function ReferralBoard({
   const deskAct = wardDesk
     ? undefined
     : community
-      ? // Item 42 (30 Nov 2026 rulings): with the queue empty the title already says "N to answer on
-        // the team page", so the act line that repeated it is dropped; the Team Waiting list chip opens it.
-        community.teamToAnswer > 0 && queued.length > 0
+      ? community.teamToAnswer > 0
         ? communityTeamAct(community)
         : undefined
       : edDesk && edQueueEmpty
@@ -1092,7 +1089,8 @@ export function ReferralBoard({
             testId={phoneLayout ? undefined : "ward-referral-kpis"}
             isPhone={phoneLayout}
             className={a.heroA}
-            {...(({ title, titleMeta }) => ({ title, titleMeta }))(
+            networkWide={service !== null || access.scope.kind === "service"}
+            {...(({ title, titleMeta }) => ({ title: service === null ? title : `${title} in ${service}`, titleMeta }))(
               deskHeroWords({
                 queuedCount: queued.length,
                 oldest: oldestClocks ? durMinutes(oldestClocks.sinceReferral) : undefined,
@@ -1176,6 +1174,7 @@ export function ReferralBoard({
           </ReferralDeskTop>
         )}
 
+        {community ? <ReferralTeamUpdates now={now} onSelect={handleRowPick} /> : null}
         {/* ROLE BRANCH (ward): an empty ward queue has no decision to show, so the queue takes the width. */}
         <div
           className={cx(
@@ -1187,6 +1186,15 @@ export function ReferralBoard({
         >
           <div className={styles.registerQueue} role="region" aria-label="Referral queues" tabIndex={0}>
             <Card className={cx(styles.v6QueueCard, a.queueCard, redesign.wrapRows)}>
+              {service === null ? null : (
+                <WardServiceScopeBar
+                  service={service}
+                  shown={queued.length}
+                  total={allQueued.length}
+                  noun="referrals to decide"
+                  hidden={hiddenByService}
+                />
+              )}
               {/* D-285: every desk's Queue and History are folder tabs under its top, as the coordinator's are. */}
               <TabPanel idPrefix="ward-referral-view" id="queue" hidden={view !== "queue"}>
                 {presentationLists.unavailable.length > 0 ? (
@@ -1232,12 +1240,12 @@ export function ReferralBoard({
                   />
                 )}
                 {/* Item 116: where the people waiting in ED were referred from, counted without names. */}
-                {wardDesk ? null : <ReferredByCountLine movements={movements} />}
+                {wardDesk ? null : <ReferredByCountLine movements={listedMovements} />}
                 {wardEmpty && wardRowCount === 0 ? (
                   <WardDeskEmptyQueue wardName={ownWardName} movements={movements} />
                 ) : null}
                 <WardOffersTable
-                  movements={movements}
+                  movements={listedMovements}
                   referrals={referrals}
                   units={units}
                   patients={patients}
@@ -1388,7 +1396,7 @@ export function ReferralBoard({
                   </>
                 ) : null) ??
                 nextButton ??
-                (!readOnly && !decisionShown && queuedNow ? (
+                (!readOnly && !community && !decisionShown && queuedNow ? (
                   <Button
                     variant="pri"
                     size="md"
@@ -1460,8 +1468,9 @@ export function ReferralBoard({
                             : [
                                 {
                                   id: "place" as const,
-                                  label: wardArm(selectedReferral) ? "Place" : "Decide",
-                                  count: selectedReadyUnits,
+                                  // FE-37: a community desk decides nothing here, so its tab says how it stands.
+                                  label: community ? "Progress" : wardArm(selectedReferral) ? "Place" : "Decide",
+                                  count: community ? undefined : selectedReadyUnits,
                                 },
                               ]),
                           { id: "patient" as const, label: "Patient" },

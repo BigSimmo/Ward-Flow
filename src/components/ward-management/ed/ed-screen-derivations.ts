@@ -3,6 +3,7 @@
 // list 2.5 and 9.6, 15 Oct 2026). A plain function, not a hook: `EdScreen` calls it after its early
 // return, exactly where this code used to run.
 import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { arrivalTiming, arrivalTimingPhrase } from "@/components/ward-management/ward-arrival-timing";
 import { currentLegalDueAt, currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { edHasNoBedYet } from "@/components/ward-management/ed/ed-no-bed";
@@ -217,11 +218,11 @@ export function deriveEdScreen({
     const etaA = movements.find((m) => m.referralId === a.referral.id)?.transport?.estimatedAt;
     const etaB = movements.find((m) => m.referralId === b.referral.id)?.transport?.estimatedAt;
     if (etaA !== undefined && etaB !== undefined) {
-      return etaA - etaB;
+      return etaA - etaB || byRecordOrder(a.referral, b.referral);
     }
     if (etaA !== undefined) return -1;
     if (etaB !== undefined) return 1;
-    return a.referral.raisedAt - b.referral.raisedAt;
+    return a.referral.raisedAt - b.referral.raisedAt || byRecordOrder(a.referral, b.referral);
   });
 
   /**
@@ -335,7 +336,7 @@ export function deriveEdScreen({
           : [],
       ),
     }))
-    .sort((a, b) => a.sentAt - b.sentAt);
+    .sort((a, b) => a.sentAt - b.sentAt || byRecordOrder(a, b));
   // FE-14: somebody recorded as arrived for this department's review, with no bed request yet, is in
   // the department and so on its board, first arrived first.
   const inDepartment = inbox
@@ -351,7 +352,7 @@ export function deriveEdScreen({
       arrivedAt: recordedPresenceAt(referral) ?? referral.raisedAt,
     }))
     .filter(({ person }) => !boardUmrns.has(person.umrn))
-    .sort((a, b) => a.arrivedAt - b.arrivedAt);
+    .sort((a, b) => a.arrivedAt - b.arrivedAt || byRecordOrder(a, b));
   // Everyone in the department, whether or not a movement has started.
   const boardTotal = patients.length + sentForBed.length + inDepartment.length;
 
@@ -414,7 +415,7 @@ export function deriveEdScreen({
     // Item 2c (D-296): the recorded ED arrival (`openedAt`); with none recorded, the row sorts as if
     // its wait ran from the request, never last.
     // A row with no ED arrival recorded opens at its raise, so it sorts among requests made then.
-    if (patientSort === "longest") return a.openedAt - b.openedAt;
+    if (patientSort === "longest") return a.openedAt - b.openedAt || byRecordOrder(a, b);
     if (patientSort === "name")
       return resolveSubjectPatient(a, resolveState).displayName.localeCompare(
         resolveSubjectPatient(b, resolveState).displayName,

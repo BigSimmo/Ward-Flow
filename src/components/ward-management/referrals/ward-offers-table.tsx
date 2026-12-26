@@ -11,9 +11,10 @@ import type { Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import { offersAwaitingDeskAnswer, wardOffersOutsideQueue } from "./home-ward-offers";
+import { movementNextStep } from "@/components/ward-management/movements/movement-next-step";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { Button, Count, StateLine, TierTile, cx, durMinutes } from "@/components/wf";
+import { Button, buttonClass, Count, StateLine, TierTile, cx, durMinutes } from "@/components/wf";
 import { edById } from "@/components/ward-management/ward-sites";
 import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { openMeetingAction } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
@@ -27,6 +28,7 @@ import {
   noBedAnswerStands,
   noBedWithoutPlaceStands,
   waitlistStands,
+  wardsOwingAnswer,
 } from "@/components/ward-management/ward-waitlist";
 import { wardReferralInboxEntries } from "./referral-inbox";
 import { nextDischargeWords, waitListAhead } from "@/components/ward-management/ward/ward-wait-list";
@@ -143,6 +145,7 @@ export function WardOffersTable({
     const declined = new Set(movement.declines.map((decline) => decline.unitId));
     const toAnswer = movement.referredUnitIds.find((unitId) => !declined.has(unitId));
     const chased = openMeetingAction(movement.meetingActions, "chase_ward");
+    const askMore = movementNextStep(movement, now)?.kind === "refer";
     const waited = sinceSent(movement.referredAt, now);
     const waits = configuration ? movementOfferNoReplyWaits(movement, now, configuration, units) : [];
     const overdue = waits.find((wait) => wait.pastLimit);
@@ -227,6 +230,16 @@ export function WardOffersTable({
                 >
                   Chased · due {formatInstantWithDay(chased.dueAt, now)}
                 </span>
+              ) : askMore ? (
+                // D-677: every ward asked has wait-listed them, so there is nobody left to chase.
+                <Link
+                  href={movementHref(movement.id)}
+                  className={buttonClass({ variant: "sec", size: "sm", className: styles.offerAction })}
+                  data-testid={`ward-offer-ask-more-${movement.id}`}
+                >
+                  Ask more wards
+                  <span className="sr-only"> for {nameFor(who.formalName, who.umrn)}</span>
+                </Link>
               ) : (
                 <Button
                   variant="sec"
@@ -336,7 +349,9 @@ export function WardOffersTable({
           ) : null}
           <span className={styles.offersNote}>
             {!wardDesk
-              ? "Waiting on a ward"
+              ? offers.some((movement) => wardsOwingAnswer(movement).length > 0)
+                ? "Waiting on a ward"
+                : "Wait-listed, ask more wards"
               : !allAnswered
                 ? "Waiting on your answer"
                 : offers.every(onOwnWaitList)

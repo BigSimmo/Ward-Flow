@@ -1,3 +1,4 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
 import { isEdOriginJourney, isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { isOpen } from "@/components/ward-management/ward-derivations";
@@ -161,7 +162,7 @@ function edPopulationFigures(
       const waitMinutes = minutesInEd(movement, now);
       return waitMinutes === undefined ? [] : [{ movement, waitMinutes }];
     })
-    .sort((a, b) => b.waitMinutes - a.waitMinutes);
+    .sort((a, b) => b.waitMinutes - a.waitMinutes || byRecordOrder(a.movement, b.movement));
   const arrivalNotRecorded = departmentMovements.filter((movement) => minutesInEd(movement, now) === undefined);
 
   return {

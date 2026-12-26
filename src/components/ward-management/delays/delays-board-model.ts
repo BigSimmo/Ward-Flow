@@ -8,6 +8,7 @@
  * rest of the screen uses (see `delays-view-model.ts`), not new clinical limits.
  */
 import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { wardIntakeNote } from "@/components/ward-management/ward-intake-note";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
@@ -165,7 +166,7 @@ export function waitText(row: Pick<BoardRow, "waited" | "arrivalNotRecorded">, s
  * where they belong is an open clinical question (R2-10-04).
  */
 export function byWait(a: BoardRow, b: BoardRow): number {
-  return b.waited - a.waited;
+  return b.waited - a.waited || byRecordOrder(a.movement, b.movement);
 }
 
 export function bandCounts(rows: readonly BoardRow[]): BandCounts {
@@ -359,7 +360,7 @@ export function under8hInEd(rows: readonly BoardRow[]): BoardRow[] {
   // N-08: with no arrival time, when they pass 8h is not known.
   return rows
     .filter((row) => isWaitingInEd(row.movement) && !row.arrivalNotRecorded && row.waited < OVER_8H)
-    .sort((x, y) => y.waited - x.waited);
+    .sort((x, y) => y.waited - x.waited || byRecordOrder(x.movement, y.movement));
 }
 
 function rowMatchesFilters(

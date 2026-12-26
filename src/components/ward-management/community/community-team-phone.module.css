@@ -229,19 +229,6 @@
   font: 500 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
 }
 
-/* F-16 (phone review, Oct 2026): the place, then legal status as its own chip, wrapping as needed. */
-.legalMeta {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px var(--wf-s-2);
-  white-space: normal;
-}
-
-.legalChip {
-  flex: none;
-}
-
 .quiet {
   margin: 0;
   padding: var(--wf-s-1);

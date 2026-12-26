@@ -3,6 +3,7 @@
  * Q260 review (#1296): split out of `accepted-ward-referral.ts`, which re-exports them, so the
  * shell bundle carries these two queries and not the pull sheet's legal-form wording beside them.
  */
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import type { HealthService, Movement, Referral, ReferralSource, Unit } from "./ward-model";
 import { acceptedAddressing } from "./ward-referrals";
 import { allEmergencyDepartments, siteByCode } from "./ward-sites";
@@ -127,7 +128,7 @@ export function acceptedReferralsAwaitingPull(
           ]
         : [];
     })
-    .sort((a, b) => a.decidedAt - b.decidedAt)
+    .sort((a, b) => a.decidedAt - b.decidedAt || byRecordOrder(a.referral, b.referral))
     .map(({ referral, unitId, unitName, movementId, startsJourney }) => ({
       referral,
       unitId,

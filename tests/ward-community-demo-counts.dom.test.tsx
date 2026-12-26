@@ -102,7 +102,7 @@ describe("community demonstration queue totals", () => {
       })),
     );
     renderTeam();
-    expect(screen.getByRole("radio", { name: /^Waiting/u })).toHaveTextContent("Waiting2");
+    expect(screen.getByRole("radio", { name: /^Asked us/u })).toHaveTextContent("Asked us2");
     expect(within(screen.getByTestId("ward-community-phone-list-waiting")).getAllByRole("listitem")).toHaveLength(2);
   });
 

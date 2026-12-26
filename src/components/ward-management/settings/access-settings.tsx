@@ -95,6 +95,7 @@ import { useStepUp, type StepUpResult } from "@/components/ward-management/shell
 import { useSharedAdminSource, useSharedCoverSource } from "@/components/ward-management/settings/access-shared-source";
 import { useSettingsDeskProfile } from "@/components/ward-management/settings/settings-desk-profile";
 import { SiteFeaturesCard } from "@/components/ward-management/settings/site-features-card";
+import { SiteAuthorisationCard } from "@/components/ward-management/settings/site-authorisation-card";
 import { SharedAccessContext } from "@/components/ward-management/shell/ward-shared-access-context";
 
 import styles from "@/components/ward-management/settings/access-settings.module.css";
@@ -402,6 +403,9 @@ function AccessAdminPanel() {
       {siteFeatures ? (
         <div className={styles.siteFeatures}>
           <SiteFeaturesCard />
+          <SiteAuthorisationCard
+            units={units.filter((unit) => scopeWithinScope({ kind: "ward", unitIds: [unit.id] }, desk.scope, places))}
+          />
         </div>
       ) : null}
 

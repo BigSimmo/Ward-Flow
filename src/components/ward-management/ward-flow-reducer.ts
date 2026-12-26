@@ -99,7 +99,6 @@ import {
   withLateNoticesReconciled,
   withSeedLateNotices,
 } from "./ward-flow-notice-steps";
-export { appendNotices, makeNotice, reconcileMovementLateNotices };
 import type { RecordedFactEventHelpers } from "./ward-flow-record-events";
 import { reduceObservationLevelEvent } from "./ward-flow-observation-events";
 import type { UndoEventHelpers } from "./ward-flow-undo-events";
@@ -220,7 +219,7 @@ import { applyExampleListsOverlay } from "@/components/ward-management/ward-demo
 import { stepUndoSubjectId, subjectId } from "./ward-flow-subject-id";
 // The departure arithmetic lives in its own file (line cap, 10 Nov 2026), re-exported here.
 import { departAdmission, recordedByLabel } from "./ward-flow-departure";
-export { departAdmission, recordedByLabel };
+export { appendNotices, makeNotice, reconcileMovementLateNotices, departAdmission, recordedByLabel };
 import type { OverridableWardFlowEvent } from "./ward-flow-overridable-events";
 import { isPatientCarePlanEvent } from "./ward-patient-care-plan-events";
 import { isHandoverWorkEvent } from "@/components/ward-management/handover-work-events";

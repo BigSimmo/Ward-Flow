@@ -109,12 +109,18 @@ export function sentAnswer(referral: CommunitySentReferral, dayZero?: Date): { t
       tone: kind === "admitted" ? "accepted" : kind === "closed" ? "waiting" : kind,
     };
   }
+  // FE-37 (D-686): it says who it waits on, never the team that sent it. A ward stays unnamed (D-657).
+  // No place is open once a journey carries the referral on.
+  const open = referral.addressings.filter((addressing) => addressing.open);
+  const only = open.length === 1 ? open[0]! : undefined;
+  const waiting = only
+    ? `Waiting on ${only.destination.kind === "psychiatric_ward" ? "a ward" : sentPlaceName(only)}.`
+    : `Waiting on ${open.length} places.`;
   const declined = referral.addressings.filter((addressing) => addressing.state === "declined").length;
-  // "The others" are the places on this referral, so not once a journey carries it on.
-  const others = referral.addressings.some((addressing) => addressing.state === "queued");
-  return declined > 0 && others
-    ? { text: `Declined by ${declined}. Waiting for the others.`, tone: "declined" }
-    : { text: "Waiting for an answer.", tone: "waiting" };
+  if (open.length === 0) return { text: "Waiting for an answer.", tone: "waiting" };
+  return declined > 0
+    ? { text: `Declined by ${declined}. ${waiting}`, tone: "declined" }
+    : { text: waiting, tone: "waiting" };
 }
 
 export type SentFilter = "all" | "waiting" | "answered";

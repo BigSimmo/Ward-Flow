@@ -869,6 +869,30 @@ test("cover, requests and answers check their fields; asking for access needs no
     ["request", other, { role: "ward", scope }],
     ["own", other],
   ]);
+  // D-688: only an account that held a role and lost it is told so. A role that cannot be read has not
+  // ended, and a bootstrap coordinator past its end date is known from the settings list.
+  const codeFor = async (actor, overrides, headers = {}) => {
+    const lost = setup(actor, "prototype", {
+      viewer: async () => ({ status: "none" }),
+      requestAccess: answer("request"),
+      ...overrides,
+    });
+    const read = request("");
+    for (const [name, value] of Object.entries(headers)) read.headers.set(name, value);
+    return (await (await lost.handler(read)).json()).code;
+  };
+  assert.equal(await codeFor(other, { roleEnded: async (id) => id === other }), "no-role-ended");
+  assert.equal(await codeFor(other, { roleEnded: async () => false }), "no-role");
+  assert.equal(await codeFor(coordinator, { roleEnded: async () => false }), "no-role-ended");
+  assert.equal(
+    await codeFor(other, {
+      viewer: async () => ({ status: "none", needsService: true }),
+      roleEnded: async () => true,
+    }),
+    "role-needs-service",
+  );
+  // A tab naming one ended role may still hold another: the desk reads again before it is told.
+  assert.equal(await codeFor(other, { roleEnded: async () => true }, { "x-ward-working-as": coordinator }), "no-role");
   // Before migration 9 the screen says asking is not wired, rather than offering a form that fails.
   const early = setup(other, "prototype", {
     viewer: async () => ({ status: "none" }),

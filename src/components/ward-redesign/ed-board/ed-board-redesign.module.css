@@ -726,3 +726,21 @@ tr:hover .cellPickChevron,
 .listWrap {
   white-space: normal;
 }
+
+/* F14: each link reaches a 44px tap area that does not show. Wrapped on to two
+   lines, the two areas meet in the gap and never overlap. */
+@media (max-width: 46.4375rem), (pointer: coarse) {
+  .linksFoot a {
+    position: relative;
+  }
+
+  .linksFoot a::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0 -4px;
+  }
+
+  .linksFoot a:last-child::after {
+    inset: -4px 0 -8px;
+  }
+}

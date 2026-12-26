@@ -16,6 +16,7 @@ import { resolveSubjectPatient } from "@/components/ward-management/ward-patient
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { inEdOver } from "@/components/ward-management/ward-shared-figures";
 import { BLOCKERS_MEANING_NOTHING_IS_BLOCKING } from "@/components/ward-management/ward-model";
+import { wardsOwingAnswer } from "@/components/ward-management/ward-waitlist";
 import { type MovementLegState } from "./movements-derivations";
 import { type WfTone } from "@/components/wf";
 import type { MovementPresentation } from "../ward-partial-view-presenters";
@@ -163,9 +164,7 @@ export function causeOf(
   }
 
   const noAccepted = !movement.acceptedUnitId;
-  const hasReferred = movement.referredUnitIds && movement.referredUnitIds.length > 0;
-
-  if (noAccepted && hasReferred) return "awaiting_ward_answer";
+  if (noAccepted && wardsOwingAnswer(movement).length > 0) return "awaiting_ward_answer";
 
   if (movement.stage === "pulled" && bedHoldLapsed(movement.pullExpiresAt, now)) {
     return "bed_pull_expired";

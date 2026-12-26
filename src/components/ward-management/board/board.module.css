@@ -5805,7 +5805,7 @@
 .blockerSubjectChip {
   font-family: var(--mono, monospace);
   font-variant-numeric: tabular-nums;
-  font-size: 0.8rem;
+  font-size: var(--wf-fs-13);
   padding: 0.125rem 0.5rem;
   border-radius: var(--wf-r-tag);
   border: 1px solid var(--line-strong);
@@ -5816,12 +5816,12 @@
 .blockerSubjectWhen {
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
-  font-size: 0.8rem;
+  font-size: var(--wf-fs-13);
 }
 
 .blockerSubjectText {
   color: var(--ink-soft);
-  font-size: 0.825rem;
+  font-size: var(--wf-fs-13);
   line-height: 1.4;
 }
 
@@ -5833,7 +5833,7 @@
 
 .blockerReasonPrompt {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--wf-fs-14);
   color: var(--ink-soft);
   font-weight: 500;
 }
@@ -5912,7 +5912,7 @@
 
 .confirmDialogText {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--wf-fs-15);
   color: var(--ink-soft);
   line-height: 1.5;
 }

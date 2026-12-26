@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { WardUnresolvedBody } from "@/components/ward-management/ward-unresolved-body";
 import { ChevronLeft, ChevronRight, ChevronRight as RowChevron, ShieldCheck, UserRound, Info } from "lucide-react";
@@ -249,7 +250,7 @@ export function WardAnswerView({
               (movement) =>
                 isOpen(movement) && movement.stage === "destination_review" && awaitingWardAnswer(movement, unit.id),
             )
-            .sort((left, right) => left.openedAt - right.openedAt),
+            .sort((left, right) => left.openedAt - right.openedAt || byRecordOrder(left, right)),
     [movements, unit],
   );
   const { awaitingRef, markAccepted } = useAwaitingFocus(incoming);

@@ -751,6 +751,8 @@ export type CommunitySentAddressing = {
   state: ReferralAddressingState;
   /** That place's answer in words, never with a decline reason (PJ-06). */
   answer: string;
+  /** Still to answer: not answered, and not withdrawn by the team that sent it (FE-37). */
+  open: boolean;
 };
 
 /**
@@ -861,6 +863,7 @@ export function communitySentView(
           destination: addressing.destination,
           state: addressing.state,
           answer: sentPlaceAnswer(addressing),
+          open: isAwaitingAnswer(addressing),
         })),
       });
   }

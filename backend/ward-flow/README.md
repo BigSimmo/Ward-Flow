@@ -149,6 +149,9 @@ these source contracts; they do not establish the deployed token, database or al
 - `prune-receipts.mjs` (`npm run prune:receipts:supabase` or `npm run prune:receipts:postgres`): removes
   command receipts older than 7 days by the database clock. It runs with the migration identity,
   because the runtime role cannot delete receipts.
+- `update-ward-details.mjs` (`npm run update:ward-details`): brings a saved workspace's ward names, bed
+  numbers and added wards up to date with `ward-sites.ts`. A dry run unless told to apply. See
+  [Updating ward details](#updating-ward-details-in-a-saved-workspace).
 - Checks: `npm test` (set `WARD_TEST_DATABASE_URL` to a loopback PostgreSQL for the real-database
   cases) and `npm run typecheck` (`// @ts-check` on every backend module, using the root install).
 - Supabase adapter: `supabase-config.mjs`, `supabase-postgres.mjs`, `supabase-auth.mjs`,
@@ -326,3 +329,33 @@ accepts the Node.js range declared in its [package manifest](package.json). The 
 supported Node.js range and npm version are declared in the [root package manifest](../../package.json).
 Use the release pinned in [root `.nvmrc`](../../.nvmrc) for these checks. Copy
 `.env.example` to an ignored `.env` for local use only and never add passwords or tokens to Git.
+
+## Updating ward details in a saved workspace
+
+A saved workspace keeps the wards it was made with, so a ward renamed, added or given more beds in
+`ward-sites.ts` does not reach it by itself. `update-ward-details.mjs` brings it up to date and keeps
+every record (D-690).
+
+> [!IMPORTANT]
+> **Running this against the live database, even as a dry run, needs Josh's separate yes each time.**
+> Take and check a backup first. Building it was approved; running it was not. Nothing runs it for you.
+
+It uses the backend's own runtime settings (never the migration login). Build the engine first with
+`npm --prefix backend/ward-flow run build:engine`.
+
+1. Dry run: `node --env-file=<private-runtime.env> backend/ward-flow/update-ward-details.mjs
+--workspace=<workspace id> --actor=<statewide coordinator account id>`. It lists every change and
+   the workspace revision, and saves nothing.
+2. Apply: the same line with `--apply --expected-revision=<revision from the dry run>
+--confirm=josh-said-yes-to-this-run`. If anyone saved in between, it stops; do the dry run again.
+
+- **Updated:** ward name, its reference name, bed count, locked bed count, and wards that are new.
+- **New beds** start empty and not ready, and a new ward starts with every bed empty. Nothing is offered
+  until the ward confirms its count.
+- **Refused, all or nothing:** taking away a bed with a patient, a bed held for someone or a bed closure
+  record; moving a patient's bed between locked and open; and removing a ward that any record, archived
+  record or current role still names. The message names the ward and bed, never a person.
+- **Left alone and listed:** hospital, age group, sex designation, forensic, authorised, one-to-one and
+  high-acuity places. They describe who a ward can take, so they need their own decision.
+- Running it twice changes nothing the second time. Each applied run writes one `UPDATE_WARD_DETAILS`
+  audit row under the named account.

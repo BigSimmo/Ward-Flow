@@ -18,6 +18,7 @@ import {
   LogOut,
   Plus,
   Repeat,
+  RotateCcw,
   Settings,
   UserPlus,
   Wrench,
@@ -33,6 +34,7 @@ import { OperatorSwitcherModal } from "@/components/ward-management/settings/ope
 
 import { useWardDataMode } from "@/components/ward-management/ward-shared-access";
 import { useCanLeaveDemo, useLeaveDemo } from "@/components/ward-management/shell/leave-demo";
+import { useResetDemo } from "@/components/ward-management/demo-reset/ward-reset-demo";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { settingsHref, unitHref } from "@/components/ward-management/shell/ward-facade";
 import { lockNow } from "@/components/ward-management/shell/ward-menu-events";
@@ -271,6 +273,7 @@ function MoreSection({
         </li>
         <PhoneAppearanceRow />
         <DeskRow onSwitch={onSwitch} onClose={onClose} />
+        <ResetDemoRow onClose={onClose} />
         <SignOutRow />
         <DataModeRow />
       </ul>
@@ -296,6 +299,26 @@ function DataModeRow() {
         <span className={styles.rowLabel}>Data mode: Prototype</span>
         <span className={styles.dataModeDetail}>{dataMode.detail}</span>
       </span>
+    </li>
+  );
+}
+
+/** D-693: Reset demo beside Leave the demo, in demo workspaces only. It asks first, over the Menu. */
+function ResetDemoRow({ onClose }: { onClose: () => void }) {
+  const resetDemo = useResetDemo(onClose);
+  if (!resetDemo.offered) return null;
+  return (
+    <li>
+      <button
+        type="button"
+        className={styles.row}
+        aria-haspopup="dialog"
+        data-testid="ward-phone-menu-reset-demo"
+        onClick={resetDemo.ask}
+      >
+        <RowBody icon={RotateCcw} label="Reset demo" />
+      </button>
+      {resetDemo.confirm}
     </li>
   );
 }

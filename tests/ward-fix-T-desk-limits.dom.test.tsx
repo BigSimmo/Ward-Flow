@@ -8,13 +8,13 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));
 
-import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
-import { MIDLAND_DEMO_TEAM } from "@/components/ward-management/community/team-2026/midland-demo";
+import { COMMUNITY_TEAM_PAGES, communityHubLists } from "@/components/ward-management/community/community-derivations";
 import { PatientTransitOperations } from "@/components/ward-management/patients/patient-transit-operations";
 import { setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { DEMO_COMMUNITY_TEAM_ID } from "@/components/ward-management/tools/ward-demo-roles";
 import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
+import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { roleLimitFrom, useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { STATEWIDE_COORDINATOR, type WardAccess } from "@/components/ward-management/ward-role-access";
@@ -110,8 +110,10 @@ describe("F-108: asking wards and withdrawing a referral stay with the coordinat
     expect(screen.queryAllByText("Withdraw referral", { selector: "summary" })).toHaveLength(0);
   });
 
-  it("the community desk opens on the Midland demo team, which has its referrals", () => {
+  it("the community desk opens on the Midland team, which has people on its live lists", () => {
     expect(COMMUNITY_TEAM_PAGES.some((team) => team.id === DEMO_COMMUNITY_TEAM_ID)).toBe(true);
-    expect(MIDLAND_DEMO_TEAM.test(DEMO_COMMUNITY_TEAM_ID)).toBe(true);
+    const world = seedWardFlowState();
+    const midland = COMMUNITY_TEAM_PAGES.find((team) => team.id === DEMO_COMMUNITY_TEAM_ID)!;
+    expect(communityHubLists(world.admissions, midland, world.referrals).currentlyAdmitted.length).toBeGreaterThan(0);
   });
 });

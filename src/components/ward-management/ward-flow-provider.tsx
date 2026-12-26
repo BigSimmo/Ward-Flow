@@ -1325,7 +1325,7 @@ function WardFlowWorld({
     typedTextCopyLoaded,
   ]);
 
-  // ISSUE-P1-83 3e: stable, as the `value` useMemo below depends on it. Reset also clears Midland decisions (SD-06).
+  // ISSUE-P1-83 3e: stable, as the `value` useMemo below depends on it.
   const clearDemoDeviceState = useCallback(() => {
     // A save still waiting holds the day being reset, so it must not land after the clear.
     deviceSave.cancel();

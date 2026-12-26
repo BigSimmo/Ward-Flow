@@ -24,7 +24,7 @@ import {
 import { plannedInitialsLabel } from "@/components/ward-management/ward-flow-demo-storage-constants";
 import { originName } from "@/components/ward-management/ward-movement-origin";
 import { SILENT_WARD_SECOND_REMINDER_MINUTES } from "@/components/ward-management/ward-operational-defaults";
-import { askWardsHref } from "@/components/ward-management/movements/movement-next-step";
+import { askWardsHref, pullBedHref } from "@/components/ward-management/movements/movement-next-step";
 import { COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
 import { canDispatch } from "@/components/ward-management/ward-role-permissions";
@@ -423,8 +423,12 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
             href: item.href ?? "/bedchart/referrals",
           };
     case "agreed":
-      // K9: the journey, where Pull the bed is, as Home's Flow card opens it.
-      return { kind: "link", label: "Pull the bed", href: ownMovementHref };
+      // K9: the journey, where Pull the bed is, as Home's Flow card opens it. D-670: its panel opens.
+      return {
+        kind: "link",
+        label: "Pull the bed",
+        href: item.movementId ? pullBedHref(item.movementId) : ownMovementHref,
+      };
     case "pullnow":
       // Audit M2: the journey, where the Pull now and its answers are, to chase the ward.
       return { kind: "link", label: "Chase the ward", href: ownMovementHref };

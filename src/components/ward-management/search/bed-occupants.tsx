@@ -23,6 +23,8 @@ export type BedAnswer = {
   empty: BedSearchResult[];
   /** Set when no bed could be read: the ward was not named, or it is not one this desk may open. */
   problem?: string;
+  /** A bed number with no ward, on a desk with no ward of its own: Find lists that bed on each ward instead (D-682). */
+  wardMissing?: boolean;
 };
 
 /** `undefined` when the text asks about no numbered bed. */
@@ -46,6 +48,7 @@ export function findBedOccupants(
     return {
       rows: [],
       empty: [],
+      wardMissing,
       problem: wardMissing ? "Type the ward as well as the bed number." : "No ward you can open has that bed.",
     };
   }

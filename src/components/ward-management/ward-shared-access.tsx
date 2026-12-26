@@ -565,7 +565,7 @@ export function WardSharedAccess({ connection, children }: { connection: WardSha
 
 /**
  * v10 header pill: "Synthetic prototype" (Audit 1 SS-4). Change 8 (D-77, 21 Oct 2026): it opens the
- * Demo menu, the scenario, clock and reset controls that left Tools. The pill's label still says
+ * Demo menu, the scenario and clock controls that left Tools. The pill's label still says
  * what the data is. The Board time pill opens the same menu (`requestDemoMenu`).
  */
 function DataModePill({ detail, loadMenu }: { detail: string; loadMenu?: WardDemoMenuLoader }) {

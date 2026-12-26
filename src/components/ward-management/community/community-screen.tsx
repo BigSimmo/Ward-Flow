@@ -1,7 +1,7 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useAddressFilter, useAddressPick, useAddressTab } from "@/components/ward-management/ward-url-state";
-import type { ClinicalFollowUp } from "@/components/ward-management/ward-clinical-follow-up";
 import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/return-early-alerts";
 import { DiversionReturnReview } from "./diversion-return-review-lazy";
 import { CatchmentInHospital } from "./catchment-in-hospital-lazy";
@@ -39,7 +39,7 @@ import { raiseReferralHref } from "@/components/ward-management/shell/ward-facad
 import { openReferralSheet } from "@/components/ward-management/shell/ward-drawer-bus";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import type { Admission } from "@/components/ward-management/ward-admissions";
-import { formatInstant, type Instant } from "@/components/ward-management/ward-clock";
+import { type Instant } from "@/components/ward-management/ward-clock";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { undoWindowUntil } from "@/components/ward-management/ward-undo-until";
@@ -91,8 +91,6 @@ import {
   communityCoveragePanel,
 } from "./community-screen-panels";
 import { CommunityScreenPhone } from "./community-screen-phone";
-import { MidlandPhone } from "./team-2026/midland-phone";
-import { MidlandTop } from "./team-2026/midland-top";
 import { CommunityScreenSentTab } from "./community-screen-sent-tab";
 import {
   CommunityScreenDesktopHero,
@@ -106,12 +104,7 @@ import { contactForTeam } from "./community-team-contact-mapping";
 import { CommunityScreenWaitingTab } from "./community-screen-waiting-tab";
 import { CommunityScreenInBedTab } from "./community-screen-in-bed-tab";
 import { CommunityScreenBackTab } from "./community-screen-back-tab";
-import { CommunityFollowUpReplies } from "./community-follow-up-replies";
 import { CommunityScreenCaseloadTab } from "./community-screen-caseload-tab";
-import { MIDLAND_DEMO_TEAM, REFERRALS as MIDLAND_REFERRALS } from "./team-2026/midland-demo";
-import { openReferrals, recordMidlandContact, useMidlandDecisions } from "./team-2026/midland-decisions";
-import { useMidlandBoardMoment } from "./team-2026/use-midland-board-moment";
-import { MidlandTeamSections } from "./team-2026/midland-sections";
 import {
   CommunityScreenTransportBookDialog,
   CommunityScreenTransportCancelDialog,
@@ -341,12 +334,11 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   );
   const liveReferrals = useCommunityScopedReferrals();
   // Live audit item 6 (11 Nov 2026): the signed-in shared workspace (a shared build, or a signed-in
-  // session) never shows the Midland demo team.
+  // session) never shows the demonstration cohort's UMRNs.
   const sharedWorkspace =
     useContext(SharedSessionContext) !== null || process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED === "true";
   const sentByAnyTeam = useCommunitySentReferrals();
   const now = useWardFlowClock();
-  const midlandBoardMoment = useMidlandBoardMoment();
   const raise = useWardRaise("community");
   // D-39: one lookup per render, so the resolver's index cache holds across every notice line.
   const umrnLookup = useMemo(
@@ -469,7 +461,6 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     generation: worldGeneration,
     shared,
     onAccepted: (source) => {
-      if (!sharedWorkspace && MIDLAND_DEMO_TEAM.test(teamId)) recordMidlandContact("team", midlandBoardMoment);
       if (source === "modal") setActiveModalType((current) => (current === "contact" ? null : current));
       else setToastMessage("Team contact logged. This does not record patient or referral contact.");
     },
@@ -484,12 +475,6 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
 
   const hasExplicitProps = Boolean(admissions || referrals);
   const isDemoMode = demonstration && !hasExplicitProps;
-  // The live Midland page carries the locked mock-up's demo team (Q126, Q132: Midland only). Supplied
-  // records, and the older demonstration cohort, keep their own lists. Live audit item 6 (11 Nov
-  // 2026): the signed-in shared workspace never shows the demo team, so its home lists the shared
-  // referrals and a contact is saved to the workspace, not kept in this browser.
-  const midlandDemo = !hasExplicitProps && !demonstration && !sharedWorkspace && MIDLAND_DEMO_TEAM.test(teamId);
-  const midlandDecisions = useMidlandDecisions();
 
   const {
     demoTeamReferrals,
@@ -685,8 +670,8 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     openPatientDrawer: openPatientDrawerForTest,
   });
 
-  function handleSaveClinicalContact(followUp?: ClinicalFollowUp) {
-    contactSave.saveContact("modal", followUp);
+  function handleSaveClinicalContact() {
+    contactSave.saveContact("modal");
   }
 
   // The shared modal contract for the drawer and dialogs, then the two transport dialogs. Hook order
@@ -855,7 +840,9 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   // The team's own queue — referrals naming this team whose addressing to it has not yet been
   // answered — oldest raised first, so position alone carries "who has waited longest" with no
   // colour or threshold doing it instead.
-  const waitingReferrals = [...referralsWaitingOnTeam(sourceReferrals, team)].sort((a, b) => a.raisedAt - b.raisedAt);
+  const waitingReferrals = [...referralsWaitingOnTeam(sourceReferrals, team)].sort(
+    (a, b) => a.raisedAt - b.raisedAt || byRecordOrder(a, b),
+  );
   const urgentWaitingCount = waitingReferrals.filter((r) => r.urgency === 1 || r.urgency === 2).length;
   const p1ReferralsCount = waitingReferrals.filter((r) => r.urgency === 1).length;
   const p2ReferralsCount = waitingReferrals.filter((r) => r.urgency === 2).length;
@@ -876,14 +863,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   // Use the same unfiltered queue as the rendered list. Priority chips narrow visible rows,
   // while the tab and urgent total continue to describe the whole queue.
   const usesDemoReferrals = isDemoMode && !hasAnyReferralsForTeam;
-  // Audit B2 (5 Nov 2026): the Midland page lists the mock-up team's referrals, so its hero, tab and
-  // phone figures count those same open referrals, and a decision lowers every count at once.
-  const midlandToAnswer = sharedWorkspace ? 0 : openReferrals(MIDLAND_REFERRALS, midlandDecisions).length;
-  const waitingCount = midlandDemo
-    ? midlandToAnswer
-    : usesDemoReferrals
-      ? demoTeamReferrals.length
-      : waitingReferrals.length;
+  const waitingCount = usesDemoReferrals ? demoTeamReferrals.length : waitingReferrals.length;
   const urgentAnswerCount = usesDemoReferrals
     ? demoTeamReferrals.filter((referral) => referral.urgency === 1 || referral.urgency === 2).length
     : urgentWaitingCount;
@@ -1041,7 +1021,6 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     openNewReferral,
     teamSection,
     openTeamSection,
-    midlandDemo,
     followUpFilter,
     setFollowUpFilter,
     declineOpenFor,
@@ -1226,8 +1205,6 @@ export function CommunityScreen(props: CommunityScreenProps) {
   const view = useCommunityScreenView(props);
   const canOpenHref = useCanOpenHref();
   const ownHome = useDeskHomeHref();
-  // The Midland team's find box (Q190): narrows Caseload and Clinicians as you type.
-  const [find, setFind] = useState("");
   if (view === null) {
     return (
       <div className={styles.screen} data-ward-design="third-edition" data-testid="ward-community-screen">
@@ -1253,34 +1230,14 @@ export function CommunityScreen(props: CommunityScreenProps) {
   const sectionPanel = (section: CommunityTeamSection) => ({
     id: `community-panel-${section}`,
     role: "tabpanel" as const,
-    // Midland's tabs are the kit's Tabs (idPrefix "community"); other teams keep their own tab row.
-    "aria-labelledby": view.midlandDemo ? `community-tab-${section}` : `community-section-${section}`,
+    "aria-labelledby": `community-section-${section}`,
     className: teamSection === section ? v6.section : v6.sectionHidden,
   });
 
   return (
     <div className={styles.screen} data-ward-design="third-edition" data-testid="ward-community-screen">
       <main id="main-content" className={styles.main}>
-        {isPhone ? null : view.midlandDemo ? (
-          // Page-top redesign (Josh, 9 Nov 2026): Midland's top and its sections as underline tabs.
-          <MidlandTop
-            isPhone={false}
-            section={teamSection}
-            open={view.openTeamSection}
-            toAnswer={view.waitingCount}
-            onRecordContact={() => view.setActiveModalType("contact")}
-            onReferFromTeam={view.openNewReferral}
-            onSwitchTeam={view.ownTeamOnly ? undefined : () => view.setSwitchOpen(true)}
-            switchOpen={view.switchOpen}
-            switchTriggerRef={view.switchTriggerRef}
-            find={{ value: find, set: setFind }}
-            age={formatInstant(view.now)}
-            // #19 (audit two, 27 Nov 2026): the two tab jumps go; the one action left draws as a plain button.
-            moreItems={[
-              { id: "counts", label: "Print catchment counts", onSelect: () => view.setActiveModalType("handover") },
-            ]}
-          />
-        ) : (
+        {isPhone ? null : (
           <>
             {emptyTeam ? <CommunityTeamEmptyHero view={view} /> : <CommunityScreenDesktopHero view={view} />}
 
@@ -1289,26 +1246,7 @@ export function CommunityScreen(props: CommunityScreenProps) {
             {emptyTeam ? null : communitySinceElement(view)}
           </>
         )}
-        {isPhone && view.midlandDemo ? (
-          <MidlandPhone
-            section={teamSection}
-            open={view.openTeamSection}
-            onRecordContact={() => view.setActiveModalType("contact")}
-            onReferFromTeam={view.openNewReferral}
-            onSwitchTeam={view.ownTeamOnly ? undefined : view.setSwitchOpen}
-          />
-        ) : null}
-        {isPhone && view.midlandDemo && teamSection === "hospital" ? (
-          <CommunityFollowUpReplies
-            admissions={view.lists.expectedBack}
-            teamId={view.team.id}
-            units={view.units}
-            now={view.now}
-            umrnLookup={view.umrnLookup}
-            onMessage={view.setToastMessage}
-          />
-        ) : null}
-        {isPhone && !view.midlandDemo ? <CommunityScreenPhone view={view} /> : null}
+        {isPhone ? <CommunityScreenPhone view={view} /> : null}
 
         <CommunityScreenSwitchDrawer view={view} />
         {/* Out of area "Flag early" (3 Nov 2026): the home team hears it in the app. */}
@@ -1322,90 +1260,63 @@ export function CommunityScreen(props: CommunityScreenProps) {
 
         {isPhone ? null : (
           <div className={`${styles.contentWorkspace} ${v6.sections}`} data-community-section={teamSection}>
-            {view.midlandDemo ? (
-              <>
-                <MidlandTeamSections
-                  panel={sectionPanel}
-                  open={view.openTeamSection}
-                  now={view.now}
-                  find={find}
-                  onRecordContact={() => view.setActiveModalType("contact")}
-                />
-                {teamSection === "hospital" ? (
-                  <CommunityFollowUpReplies
-                    admissions={view.lists.expectedBack}
-                    teamId={view.team.id}
-                    units={view.units}
-                    now={view.now}
-                    umrnLookup={view.umrnLookup}
-                    onMessage={view.setToastMessage}
-                  />
-                ) : null}
-              </>
-            ) : (
-              <>
-                {/* ── Referrals: To answer (the waiting list) and Sent by team (D-77 group A) ── */}
-                <div {...sectionPanel("referrals")}>
-                  <Segmented
-                    label="Referrals"
-                    size="sm"
-                    className={v6.sectionSwitch}
-                    items={[
-                      { id: "tab-triage", label: "To answer", count: view.waitingCount },
-                      { id: "tab-sent", label: "Sent by team", count: view.sentReferrals.sent.length },
-                    ]}
-                    value={activeTab === "tab-sent" ? "tab-sent" : "tab-triage"}
-                    onChange={view.setActiveTab}
-                  />
-                  <CommunityScreenWaitingTab view={view} />
-                  <CommunityScreenSentTab view={view} />
-                </div>
+            {/* ── Referrals: Asked of us (the waiting list) and Sent by us (D-77 group A) ── */}
+            <div {...sectionPanel("referrals")}>
+              <Segmented
+                label="Referrals"
+                size="sm"
+                className={v6.sectionSwitch}
+                items={[
+                  { id: "tab-triage", label: "Asked of us", count: view.waitingCount },
+                  { id: "tab-sent", label: "Sent by us", count: view.sentReferrals.sent.length },
+                ]}
+                value={activeTab === "tab-sent" ? "tab-sent" : "tab-triage"}
+                onChange={view.setActiveTab}
+              />
+              <CommunityScreenWaitingTab view={view} />
+              <CommunityScreenSentTab view={view} />
+            </div>
 
-                {/* ── In hospital: in a bed now, and back home (7-day follow-up) ── */}
-                <div {...sectionPanel("hospital")}>
-                  <Segmented
-                    label="In hospital"
-                    size="sm"
-                    className={v6.sectionSwitch}
-                    items={[
-                      { id: "tab-inpatients", label: "In hospital now", count: view.lists.currentlyAdmitted.length },
-                      { id: "tab-egress", label: "Back home", count: view.lists.expectedBack.length },
-                    ]}
-                    value={activeTab === "tab-inpatients" ? "tab-inpatients" : "tab-egress"}
-                    onChange={view.setActiveTab}
-                  />
-                  <CommunityScreenInBedTab view={view} />
-                  <CommunityScreenBackTab view={view} />
-                </div>
+            {/* ── In hospital: in a bed now, and back home (7-day follow-up) ── */}
+            <div {...sectionPanel("hospital")}>
+              <Segmented
+                label="In hospital"
+                size="sm"
+                className={v6.sectionSwitch}
+                items={[
+                  { id: "tab-inpatients", label: "In hospital now", count: view.lists.currentlyAdmitted.length },
+                  { id: "tab-egress", label: "Back home", count: view.lists.expectedBack.length },
+                ]}
+                value={activeTab === "tab-inpatients" ? "tab-inpatients" : "tab-egress"}
+                onChange={view.setActiveTab}
+              />
+              <CommunityScreenInBedTab view={view} />
+              <CommunityScreenBackTab view={view} />
+            </div>
 
-                {/* ── Caseload, with the CTO register ── */}
-                <div {...sectionPanel("caseload")}>
-                  <CommunityScreenCaseloadTab view={view} />
-                </div>
+            {/* ── Caseload, with the CTO register ── */}
+            <div {...sectionPanel("caseload")}>
+              <CommunityScreenCaseloadTab view={view} />
+            </div>
 
-                {/* ── Team home: what needs the team, and how to reach it ── */}
-                <div {...sectionPanel("home")}>
-                  {emptyTeam ? <CommunityTeamEmptyCard view={view} /> : null}
-                  {emptyTeam && contactForTeam(view.team.name) === null ? null : (
-                    <div className={`${styles.tabPanelActive} ${v6.side}`} id="tab-team" data-wf-rail="1201">
-                      {/* REG-48: a ward's answer is seen here, not only inside the closed section below. */}
-                      {communityNoticesSection(view)}
-                      {emptyTeam ? null : <CommunityWorthAttention items={communityPhoneAttentionItems(view)} />}
-                      {communityHowToReachPanel(view)}
-                    </div>
-                  )}
+            {/* ── Team home: what needs the team, and how to reach it ── */}
+            <div {...sectionPanel("home")}>
+              {emptyTeam ? <CommunityTeamEmptyCard view={view} /> : null}
+              {emptyTeam && contactForTeam(view.team.name) === null ? null : (
+                <div className={`${styles.tabPanelActive} ${v6.side}`} id="tab-team" data-wf-rail="1201">
+                  {/* REG-48: a ward's answer is seen here, not only inside the closed section below. */}
+                  {communityNoticesSection(view)}
+                  {emptyTeam ? null : <CommunityWorthAttention items={communityPhoneAttentionItems(view)} />}
+                  {communityHowToReachPanel(view)}
                 </div>
+              )}
+            </div>
 
-                {/* ── Clinicians: the sample roster, rooms and cars ── */}
-                <div {...sectionPanel("clinicians")}>{communityOnDutyPanel(view)}</div>
-              </>
-            )}
+            {/* ── Clinicians: the sample roster, rooms and cars ── */}
+            <div {...sectionPanel("clinicians")}>{communityOnDutyPanel(view)}</div>
 
             {/* ── About this data: notices, limits, facts, links and provenance, closed (option A) ── */}
-            <CommunityAboutThisData>
-              {view.midlandDemo ? communityNoticesSection(view) : null}
-              {communityCoveragePanel(view)}
-            </CommunityAboutThisData>
+            <CommunityAboutThisData>{communityCoveragePanel(view)}</CommunityAboutThisData>
             {/* #41 (audit two, 27 Nov 2026): no Other teams list under the page; the Switch team drawer
                 and Find's Teams tab are the ways across. */}
           </div>

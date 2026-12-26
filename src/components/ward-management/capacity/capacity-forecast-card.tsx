@@ -64,7 +64,7 @@ export function ForecastCard({
       <CardHead
         id="capacity-forecast-card-title"
         title="Next few days"
-        meta={networkWide ? "From ward dates · Network-wide" : "From ward dates"}
+        meta={["From ward dates", networkWide ? "Network-wide" : model.deskService].filter(Boolean).join(" · ")}
         action={
           <Button
             size="sm"

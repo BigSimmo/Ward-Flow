@@ -1111,7 +1111,7 @@
   inline-size: 30px;
   block-size: 30px;
   margin-inline-end: -4px;
-  border-radius: 9px;
+  border-radius: var(--wf-r-sm);
   background: var(--wf-accent-tint);
   color: var(--wf-accent-ink);
 }

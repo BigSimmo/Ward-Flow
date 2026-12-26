@@ -1,3 +1,4 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { movementNextStep } from "./movements/movement-next-step";
 import type { Movement, Referral, ReferralState } from "./ward-model";
 import type { SenderMovementPartialView, SenderReferralPartialView } from "./ward-partial-view-contract";
@@ -76,7 +77,7 @@ export function referralPresentationLists(
     )
     .map(({ referral }) => referral)
     // D-32's queue order, the same as `referralQueueOrder`: longest wait first, then id (H-0330).
-    .sort((a, b) => a.raisedAt - b.raisedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    .sort((a, b) => a.raisedAt - b.raisedAt || byRecordOrder(a, b));
   const decidedEntries = entries.filter(({ referral, presentation }) =>
     presentation.kind === "sender"
       ? presentation.state !== "queued" || presentation.withdrawn || presentation.closed

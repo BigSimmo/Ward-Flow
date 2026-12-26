@@ -28,7 +28,6 @@ import { ToolCallLog } from "@/components/ward-management/tools/ward-tool-call-l
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { scopeWardFlowState } from "@/components/ward-management/ward-access-state";
 import { keepTimesWhole } from "@/components/ward-management/ward-clock";
-import { latestFollowUps } from "@/components/ward-management/ward-clinical-follow-up";
 import { WardFlowProvider, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";
@@ -407,7 +406,7 @@ describe("Item 120: a 7-day follow-up result is stored on the contact record", (
       teamId,
       followUp: { umrn: "UM200270", result: "rebooked" },
     });
-    expect(latestFollowUps(later.clinicalContacts).get("UM200270")).toEqual({ result: "rebooked", at: NOW + 5 });
+    expect(later.clinicalContacts.at(-1)).toMatchObject({ at: NOW + 5, followUp: { result: "rebooked" } });
   });
 
   it("refuses a result off the list or anything but a synthetic UMRN, and keeps a contact with none", () => {

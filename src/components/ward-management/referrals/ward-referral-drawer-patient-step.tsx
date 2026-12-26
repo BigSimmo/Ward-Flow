@@ -225,7 +225,7 @@ export function ReferralPatientStep({
             hidden={newPatientOpen || s.patientAddedInForm}
             className={`${styles.btn} ${styles.btnGhost}`}
             aria-expanded={newPatientOpen}
-            aria-controls={`${sectionId}-new-patient`}
+            aria-controls={newPatientOpen ? `${sectionId}-new-patient` : undefined}
             data-testid="ward-referral-new-patient-toggle"
             onClick={() => {
               setNewPatientOpen((open) => !open);

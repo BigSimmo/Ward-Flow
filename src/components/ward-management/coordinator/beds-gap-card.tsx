@@ -15,6 +15,9 @@ import {
 import { forecastByKind, type KindForecast } from "@/components/ward-management/forecast/forecast-by-kind";
 import { bookingsNotTimedNote } from "@/components/ward-management/ward-admissions";
 import { forecastLead, runsShortToSpare } from "@/components/ward-management/forecast/forecast-range";
+import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
+import { deskServiceOf, gapUnits } from "@/components/ward-management/ward-own-units";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Instant } from "@/components/ward-management/ward-clock";
 
@@ -62,15 +65,29 @@ export function BedsGapCard({ now }: { now: Instant; bedsReady?: number; condens
     "plannedAdmissions",
     "referrals",
   );
+  // D-672: a site or service desk's waiting list is set against its own wards only, never the network's
+  // beds; the network-wide count that fits stands beside it. With a service only chosen, both sides
+  // are the network's, and the card says so.
+  const access = useEffectiveWardAccess();
+  const chosen = useServiceScope();
+  const wards = useMemo(() => [...gapUnits(access, units)], [access, units]);
+  const deskService = deskServiceOf(access);
   // WF-FIG-017: a referral holding a named bed takes it off the beds that fit, as on Capacity.
   const rows = useMemo(
-    () => bedKindGaps(movements, units, now, admissions, referrals, bedReleases),
-    [movements, units, now, admissions, referrals, bedReleases],
+    () => bedKindGaps(movements, wards, now, admissions, referrals, bedReleases),
+    [movements, wards, now, admissions, referrals, bedReleases],
   );
   const totals = useMemo(() => bedKindTotals(rows), [rows]);
+  const networkFit = useMemo(
+    () =>
+      deskService === null
+        ? null
+        : bedKindTotals(bedKindGaps(movements, units, now, admissions, referrals, bedReleases)).bedsThatFit,
+    [deskService, movements, units, now, admissions, referrals, bedReleases],
+  );
   const tomorrow = useMemo(
-    () => forecastByKind(units, bedReleases, admissions, movements, now, 1, plannedAdmissions ?? [], referrals),
-    [units, bedReleases, admissions, movements, now, plannedAdmissions, referrals],
+    () => forecastByKind(wards, bedReleases, admissions, movements, now, 1, plannedAdmissions ?? [], referrals),
+    [wards, bedReleases, admissions, movements, now, plannedAdmissions, referrals],
   );
   const tomorrowById = new Map(tomorrow.kinds.map((kind) => [kind.id, kind]));
   const [open, setOpen] = useState(false);
@@ -100,6 +117,11 @@ export function BedsGapCard({ now }: { now: Instant; bedsReady?: number; condens
           <>
             <span className={totals.gap < 0 ? styles.warnInk : undefined}>{`${gapRangeWord(totals.gap)} now`}</span>
             {` · ${forecastLead(tomorrow.total, gapRangeWord)} tomorrow`}
+            {deskService !== null
+              ? ` · ${deskService}, ${networkFit} fit network-wide`
+              : chosen !== null && access.scope.kind !== "site"
+                ? " · network-wide"
+                : null}
           </>
         }
         icon={BedSingle}
@@ -112,7 +134,7 @@ export function BedsGapCard({ now }: { now: Instant; bedsReady?: number; condens
               type="button"
               className={styles.foldToggle}
               aria-expanded={!folded}
-              aria-controls="home-beds-fit-table"
+              aria-controls={folded ? undefined : "home-beds-fit-table"}
               aria-label={folded ? "Show the beds that fit table" : "Fold the beds that fit table"}
               onClick={() => setOpen((value) => !value)}
             >
@@ -148,7 +170,7 @@ export function BedsGapCard({ now }: { now: Instant; bedsReady?: number; condens
                             type="button"
                             className={styles.leverToggle}
                             aria-expanded={expanded}
-                            aria-controls={`home-beds-ways-${row.id}`}
+                            aria-controls={expanded ? `home-beds-ways-${row.id}` : undefined}
                             onClick={() => setLever(expanded ? undefined : row.id)}
                           >
                             {shortNeed(row.need)}

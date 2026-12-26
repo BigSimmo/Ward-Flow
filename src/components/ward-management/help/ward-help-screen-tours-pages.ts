@@ -452,15 +452,15 @@ export const MORE_PAGES: readonly Around[] = [
       },
       {
         device: "desk",
-        target: [id("community-top-act"), press("Act now")],
+        target: press("Act now"),
         title: "Act now",
         body: "Who needs someone today. Press it to open that list.",
       },
       {
         device: "phone",
-        target: [id("community-top-act"), id("ward-community-phone-attention")],
+        target: id("ward-community-phone-attention"),
         title: "Who needs someone",
-        body: "Act now, or Worth attention, lists who needs someone today.",
+        body: "Worth attention lists who needs someone today.",
       },
       {
         target: [{ sel: "#btnMainIntake" }, id("ward-community-phone-chip-intake"), press("Refer from team")],
@@ -469,7 +469,6 @@ export const MORE_PAGES: readonly Around[] = [
       },
       {
         target: [
-          id("community-top-record-contact"),
           id("ward-community-phone-chip-contact"),
           { sel: '#main-content [role="toolbar"][aria-label="Team actions"] button', text: "Record contact" },
         ],
@@ -484,48 +483,31 @@ export const MORE_PAGES: readonly Around[] = [
       },
       {
         device: "desk",
-        target: [id("community-team-tabs"), { sel: '[role="tablist"][aria-label="Team sections"]' }],
+        target: { sel: '[role="tablist"][aria-label="Team sections"]' },
         title: "Team sections",
         body: "Team home, Caseload, In hospital, Referrals and Clinicians. Where a search box shows, it finds a client or clinician.",
       },
       {
         device: "desk",
-        target: [
-          id("community-top-more"),
-          { sel: '#main-content [role="toolbar"][aria-label="Team actions"] button', text: "More" },
-        ],
+        target: { sel: '#main-content [role="toolbar"][aria-label="Team actions"] button', text: "More" },
         title: "More team actions",
         body: "CTO register, Print catchment counts, How to reach the team and the demo samples.",
       },
       {
         device: "desk",
-        // The contact card, or on a team with an at-a-glance line (Midland) its duty officer.
-        target: [
-          id("ward-community-contact"),
-          id("community-top-duty"),
-          { sel: '[data-testid="ward-community-glance"] button', text: "Duty officer" },
-        ],
+        target: id("ward-community-contact"),
         title: "How to reach the team",
-        body: "The team's phone and address, or today's duty officer and extension. All invented for the demo.",
+        body: "The team's phone and address. All invented for the demo.",
       },
       {
         device: "phone",
-        // The list picker, or on a team with the 2026 layout (Midland) its section picker.
-        target: [
-          { sel: '#main-content [role="radiogroup"][aria-label="Team lists"]' },
-          { sel: '#main-content [role="radiogroup"][aria-label="Team sections"]' },
-        ],
+        target: { sel: '#main-content [role="radiogroup"][aria-label="Team lists"]' },
         title: "Team lists",
-        body: "Choose which list or section to read.",
+        body: "Choose which list to read.",
       },
       {
         device: "phone",
-        // The tools row, or on a team with the 2026 layout (Midland) its duty officer.
-        target: [
-          { sel: '#main-content [role="group"][aria-label="Team tools"]' },
-          id("community-top-duty"),
-          { sel: '#main-content section[aria-label="Duty officer"]' },
-        ],
+        target: { sel: '#main-content [role="group"][aria-label="Team tools"]' },
         title: "Team tools",
         body: "How to reach the team, who is on duty today and the team's other tools.",
       },

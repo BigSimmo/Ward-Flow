@@ -123,6 +123,14 @@ export function readyBedsWords(
   };
 }
 
+/** D-672: a service's own share of the ready beds a figure counts, from the same rows. */
+export function serviceReadyBeds(count: Pick<WardNavCount, "readyWards"> | undefined, service: HealthService): number {
+  return (count?.readyWards ?? []).reduce(
+    (sum, ward) => sum + (unitHealthService(ward.unit) === service ? ward.ready : 0),
+    0,
+  );
+}
+
 /**
  * Counts keyed by the id the sidebar already renders, so a destination and its number are joined
  * by the id in `ward-nav.ts` rather than by a second hand-written list of labels.
@@ -213,9 +221,12 @@ function deriveWardNavCounts(input: WardNavCountInput): WardNavCounts {
     ? movements.filter((movement) => movementBelongsToService(movement, service, units))
     : movements;
 
-  const open = movements.filter(isOpen);
+  // D-674: with a service chosen, the Movements badge counts that service's, as its page leads with.
+  const open = waitingMovements.filter(isOpen);
   // FLOW-1: accepted, bed not pulled, counts beside Home's list (`accepted-awaiting-pull.ts`).
-  const acceptedItems = acceptedReferralsAwaitingPull(referrals, units, movements);
+  const acceptedItems = acceptedReferralsAwaitingPull(referrals, units, movements).filter(
+    (item) => !service || referralBelongsToService(item.referral, service, units),
+  );
   // Item 11 (30 Nov 2026 rulings, R2): with a service chosen, the held-up figure counts that service's
   // wards, as Capacity does. A ward with no recorded service stays in, as `movementBelongsToService` keeps one.
   const serviceUnits = service

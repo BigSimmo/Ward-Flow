@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 
@@ -44,7 +45,9 @@ type Mark = { x: number; y: number; isolated: boolean; entry: EdWaitingEntry };
  */
 function pack(entries: readonly EdWaitingEntry[], toX: (minutes: number) => number): Mark[] {
   const marks: Mark[] = [];
-  for (const entry of [...entries].sort((a, b) => b.waitMinutes - a.waitMinutes)) {
+  for (const entry of [...entries].sort(
+    (a, b) => b.waitMinutes - a.waitMinutes || byRecordOrder(a.movement, b.movement),
+  )) {
     const x = toX(entry.waitMinutes);
     const near = marks.filter((other) => Math.abs(other.x - x) < SPACING);
     // Touching each near mark from above or below, or on the centre line itself.

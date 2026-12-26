@@ -24,7 +24,7 @@ import { forecastByKind, forecastTotalsByKind } from "@/components/ward-manageme
 import { horizonDays, sevenDayHorizon } from "@/components/ward-management/forecast/forecast-horizon";
 import { useForecastModel } from "@/components/ward-management/forecast/use-forecast-model";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { ownUnits } from "@/components/ward-management/ward-own-units";
+import { deskServiceOf, ownUnits } from "@/components/ward-management/ward-own-units";
 import { isCountryEmergencyDepartment, siteByCode } from "@/components/ward-management/ward-sites";
 import { heldUpReleases } from "./capacity-held-up";
 
@@ -66,22 +66,29 @@ export function useCapacityModel() {
     () => (siteCode === undefined ? everyUnit : [...ownUnits(access, everyUnit)]),
     [siteCode, access, everyUnit],
   );
+  // D-672: a service desk holds only its own people too, so every gap and forecast sets them against
+  // its own wards. The bed map and the hero's Ready keep every ward, labelled network-wide.
+  const deskService = siteCode === undefined ? deskServiceOf(access) : null;
+  const gapWards = useMemo(
+    () => (deskService === null ? units : [...ownUnits(access, everyUnit)]),
+    [deskService, access, everyUnit, units],
+  );
 
   // WF-FIG-017 (Josh, 7 Nov 2026): a bed held by name is held, not free, on every figure here.
   const reservations = useMemo(() => [...movements, ...referrals], [movements, referrals]);
   const gapRows = useMemo(
-    () => bedKindGaps(movements, units, now, admissions, referrals, bedReleases),
-    [movements, units, now, admissions, referrals, bedReleases],
+    () => bedKindGaps(movements, gapWards, now, admissions, referrals, bedReleases),
+    [movements, gapWards, now, admissions, referrals, bedReleases],
   );
   const gapTotals = useMemo(() => bedKindTotals(gapRows), [gapRows]);
   const tomorrowByKind = useMemo(
-    () => forecastByKind(units, bedReleases, admissions, movements, now, 1, planned, referrals),
-    [units, bedReleases, admissions, movements, now, planned, referrals],
+    () => forecastByKind(gapWards, bedReleases, admissions, movements, now, 1, planned, referrals),
+    [gapWards, bedReleases, admissions, movements, now, planned, referrals],
   );
   const forecast = useMemo(
     () =>
       bedsForecast(
-        units,
+        gapWards,
         bedReleases,
         admissions,
         movements,
@@ -89,9 +96,9 @@ export function useCapacityModel() {
         planned,
         referrals,
         // D-191 item 6: Capacity's Tomorrow sits beside its types, so short adds each type's shortfall.
-        forecastTotalsByKind(units, bedReleases, admissions, movements, now, planned, referrals),
+        forecastTotalsByKind(gapWards, bedReleases, admissions, movements, now, planned, referrals),
       ),
-    [units, bedReleases, admissions, movements, now, planned, referrals],
+    [gapWards, bedReleases, admissions, movements, now, planned, referrals],
   );
   const networkRows = useMemo(
     () => networkWardRows(units, now, bedReleases, admissions, leaveBeds, reservations),
@@ -165,8 +172,10 @@ export function useCapacityModel() {
   // site's wards, the same scope as the Bed forecast it sits beside.
   const forecastModel = useMemo(
     () =>
-      siteCode === undefined ? networkForecastModel : { ...networkForecastModel, units, tomorrow: tomorrowByKind },
-    [siteCode, networkForecastModel, units, tomorrowByKind],
+      siteCode === undefined && deskService === null
+        ? networkForecastModel
+        : { ...networkForecastModel, units: gapWards, tomorrow: tomorrowByKind },
+    [siteCode, deskService, networkForecastModel, gapWards, tomorrowByKind],
   );
   const days = useMemo(() => horizonDays(now, forecastModel.dayZero), [now, forecastModel.dayZero]);
   // Site bed manager: the seven days are the site's wards, not a row for every ward.
@@ -239,8 +248,10 @@ export function useCapacityModel() {
     otherSiteRows,
     otherSiteGroups,
     plannedBooked: planned.filter((booking) => booking.state === "booked").length,
-    /** The wards the Mismatch figures count: the site's own for a site bed manager, else all. */
-    gapUnits: units,
+    /** The wards the Mismatch figures count: a site or service desk's own (D-672), else all. */
+    gapUnits: gapWards,
+    /** The service this desk is held to (D-672), named beside its own figures; null for every other desk. */
+    deskService,
   };
 }
 

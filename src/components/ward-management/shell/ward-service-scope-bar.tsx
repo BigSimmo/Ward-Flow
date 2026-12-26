@@ -54,6 +54,8 @@ export type WardServiceScopeBarProps = {
   noun: string;
   noRecordedServiceCount?: number;
   urgentOutside?: { count: number };
+  /** D-674: what a filtered list leaves out, as one sentence; omitted when it hides nothing. */
+  hidden?: string;
 };
 
 export function WardServiceScopeBar({
@@ -63,6 +65,7 @@ export function WardServiceScopeBar({
   noun,
   noRecordedServiceCount,
   urgentOutside,
+  hidden,
 }: WardServiceScopeBarProps) {
   return (
     <div className={styles.bar} role="group" aria-label="Service scope" data-testid="ward-service-scope-bar">
@@ -80,6 +83,11 @@ export function WardServiceScopeBar({
           Show all services
         </button>
       </p>
+      {hidden === undefined ? null : (
+        <p className={styles.note} data-testid="ward-service-scope-bar-hidden">
+          {hidden}
+        </p>
+      )}
       {noRecordedServiceCount === undefined ? null : (
         <p className={styles.note} data-testid="ward-service-scope-bar-unresolved">
           {`${noRecordedServiceCount} with no recorded service ${noRecordedServiceCount === 1 ? "is" : "are"} included.`}

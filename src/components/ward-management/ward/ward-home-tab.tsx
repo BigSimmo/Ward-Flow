@@ -604,6 +604,8 @@ export function WardHomeTab({
       .filter(Boolean)
       .join(", ");
   const walkingOnPhone = isPhone && phoneSheets && walkRound.walking !== null;
+  // On a phone with Grid on, or while walking the round, the bed list's own head is not drawn.
+  const phoneBedsHeadShown = phoneSheets && !bedArea && !walkingOnPhone && bedView !== "grid";
   useEffect(() => {
     onWalkingChange?.(walkingOnPhone);
   }, [onWalkingChange, walkingOnPhone]);
@@ -1462,7 +1464,7 @@ export function WardHomeTab({
         {bedArea ? <div className={styles.boardArea}>{bedArea}</div> : null}
         {/* Final look (26 Nov 2026): on a phone with Grid on, the grid above stands for every bed, so
             the round list (and its head) is not drawn a second time. */}
-        {phoneSheets && !bedArea && !walkingOnPhone && bedView !== "grid" ? (
+        {phoneBedsHeadShown ? (
           <div className={styles.phoneBedsHead}>
             <h2 className={styles.phoneSectionHead}>
               <span id="ward-home-every-bed">Round</span>
@@ -1481,7 +1483,9 @@ export function WardHomeTab({
           data-walking={walkingOnPhone ? "true" : undefined}
           id="bed-capacity"
           tabIndex={-1}
-          aria-labelledby="ward-home-every-bed"
+          // F24: named by its heading only while that heading is drawn.
+          aria-labelledby={!phoneSheets || phoneBedsHeadShown ? "ward-home-every-bed" : undefined}
+          aria-label={!phoneSheets || phoneBedsHeadShown ? undefined : "Round"}
         >
           {phoneSheets ? null : (
             <CardHead

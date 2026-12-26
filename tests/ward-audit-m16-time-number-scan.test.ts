@@ -109,7 +109,6 @@ const ALLOWED: readonly Allowed[] = [
     why: "formatting: short road times in whole minutes",
   },
   { file: "community/community-elapsed.ts", expr: "days < 7", n: 1, why: "formatting: days rather than weeks" },
-  { file: "community/team-2026/midland-dates.ts", expr: "12 * 60", n: 1, why: "noon, used to label a calendar day" },
   {
     file: "coordinator/priority-queue.tsx",
     expr: "toTarget < 60",

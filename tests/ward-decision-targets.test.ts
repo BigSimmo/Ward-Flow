@@ -287,14 +287,14 @@ describe("decision targets through the real event walk", () => {
     });
   });
 
-  it("keeps the original start when a ward waitlists instead of declining", () => {
+  it("stops the clock when the only ward asked waitlists, and leaves the recorded start alone (D-677)", () => {
     const state = referred();
     const waitlisted = step(
       state,
       { type: "DECLINE", role: "ward", unitId: UNIT, actingUnitId: UNIT, reason: "no_bed" },
       NOW + 90,
     );
-    // No bed waitlists the ward: it stays live and the clock does not move.
+    // No bed waitlists the ward: it stays live, and it has answered, so nothing is late.
     expect(movement(waitlisted).waitlistedUnitIds).toEqual([UNIT]);
     expect(movement(waitlisted).referredUnitIds).toEqual([UNIT]);
     expect(movement(waitlisted).referralDecisionOpenedAt).toBe(NOW);
@@ -303,7 +303,7 @@ describe("decision targets through the real event walk", () => {
       NOW + defaults.referralDecisionTargetMinutes + 1,
       defaults,
     );
-    expect(reading).toMatchObject({ startedAt: NOW, overdue: true });
+    expect(reading).toBeUndefined();
   });
 
   it("does not start a transport booking target when no transport is needed", () => {

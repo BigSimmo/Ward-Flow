@@ -1,5 +1,6 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { minutesInEd, minutesSinceReferral } from "@/components/ward-management/ward-shared-figures";
 import {
   acceptedInEdAt,
@@ -191,7 +192,7 @@ export function EdIndex({
             destination,
           };
         })
-        .sort((a, b) => b.wait - a.wait);
+        .sort((a, b) => b.wait - a.wait || byRecordOrder(a.movement, b.movement));
       const trend = edWaitingSeries(movements, summary.ed.id, now);
       // The last point is now: it reads the same open count as the card, by construction.
       trend[trend.length - 1] = summary.waiting;

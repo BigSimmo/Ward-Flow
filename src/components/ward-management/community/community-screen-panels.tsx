@@ -107,8 +107,8 @@ export function communityAttentionItems(view: CommunityScreenView) {
     const oldest = waitingReferrals[0];
     attentionItems.push(
       <>
-        <strong>{identityOf(oldest)}</strong> has waited {referralWaitLine(oldest, now)} for an answer from this team —
-        the longest of the {waitingReferrals.length} referral{waitingReferrals.length === 1 ? "" : "s"} waiting.
+        <strong>{identityOf(oldest)}</strong>: {referralWaitLine(oldest, now)} for an answer from this team — the
+        longest of the {waitingReferrals.length} referral{waitingReferrals.length === 1 ? "" : "s"} waiting.
       </>,
     );
   }
@@ -154,7 +154,7 @@ export function communityPhoneAttentionItems(view: CommunityScreenView) {
     const person = phonePerson(oldest.patientId);
     phoneAttentionItems.push(
       <>
-        <strong>Waiting {referralWaitLine(oldest, now)} for an answer</strong>
+        <strong>{referralWaitLine(oldest, now)} for an answer</strong>
         <span className={phoneCss.attentionMeta}>
           {phoneName(person, "No person on file")} · longest of {waitingReferrals.length} waiting
         </span>

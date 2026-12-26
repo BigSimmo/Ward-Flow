@@ -128,7 +128,7 @@ export function ShapeOfTheDay({
             type="button"
             role="tab"
             aria-selected={tab === id}
-            aria-controls={panelId(id)}
+            aria-controls={tab === id ? panelId(id) : undefined}
             tabIndex={tab === id ? 0 : -1}
             className={sh.tab}
             onClick={() => startTransition(() => setShapeTab(id))}

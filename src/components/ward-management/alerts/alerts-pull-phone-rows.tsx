@@ -9,6 +9,7 @@ import type { AcceptedAwaitingPull } from "@/components/ward-management/referral
 import { withSendingTeam } from "@/components/ward-management/referrals/referral-sending-team";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
 import type { Instant } from "@/components/ward-management/ward-clock";
+import { useWardReadyWords } from "@/components/ward-management/use-shared-ready";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
 import { InfoTip, Badge, Button, Count, ShowMoreRow, StatusGlyph, buttonClass } from "@/components/wf";
@@ -48,6 +49,7 @@ export function AlertPullPhoneRows({
 }) {
   const patientOf = usePatientOf();
   const nameFor = usePatientNameDisplay();
+  const readyWords = useWardReadyWords();
   const headId = useId();
   // DA-050: five rows then "Show all N", as on Home and the desk.
   const [all, setAll] = useState(false);
@@ -110,7 +112,7 @@ export function AlertPullPhoneRows({
               }
               // Gate r10 F8: name first, as every other alert row; the tag is in the group header above.
               who={who.umrn ? <span className={styles.umrn}>{who.umrn}</span> : undefined}
-              line={`${entry.unitName} accepted · ${from}`}
+              line={[`${entry.unitName} accepted`, readyWords(entry.unitId), from].filter(Boolean).join(" · ")}
               action={
                 holdHref ? (
                   <Link

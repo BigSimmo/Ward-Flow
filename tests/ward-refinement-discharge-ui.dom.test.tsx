@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import { CapacityScreen } from "@/components/ward-management/capacity/capacity-screen";
 import { dischargePageGrouping, dischargePageHeldUpStays } from "./helpers/ward-discharge-page-grouping";
 import { DischargeBoard, groupDischarges } from "@/components/ward-management/discharges/discharge-board";
-import { WardDemoPanel } from "@/components/ward-management/tools/ward-demo-panel";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { bedReleases } from "@/components/ward-management/ward-movements";
@@ -12,6 +11,8 @@ import { NOW_ANCHOR, allUnits } from "@/components/ward-management/ward-sites";
 import { bedMapCards, wardCardName } from "./helpers/capacity-ward-table";
 import { blockedDischargesByReason } from "@/components/ward-management/statistics/statistics-derivations";
 import { giveOnBehalfReason } from "./helpers/ward-on-behalf-reason";
+
+import { ResetDemoButton } from "./helpers/ward-reset-demo-button";
 
 /**
  * Recorded (DC4, Josh, 3 Nov 2026) lists only departed stays whose leftAt falls in the last 7 days,
@@ -35,7 +36,7 @@ function renderCapacity() {
 function renderDischarges({ controls = false }: { controls?: boolean } = {}) {
   return render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
-      {controls ? <WardDemoPanel /> : null}
+      {controls ? <ResetDemoButton /> : null}
       <DischargeBoard />
     </WardFlowProvider>,
   );

@@ -35,7 +35,11 @@ import { Glyph } from "./delays-board-parts";
 import { rowReason } from "./delays-board-stores";
 import { useWaitingDeskWords } from "./waiting-desk-words";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
-import { askWardsHref, movementNextStep } from "@/components/ward-management/movements/movement-next-step";
+import {
+  askWardsHref,
+  movementNextStep,
+  nextStepAction,
+} from "@/components/ward-management/movements/movement-next-step";
 import {
   SILENT_MINUTES,
   hoursWord,
@@ -146,13 +150,14 @@ export function PersonPanel({
   // FLOW-1 (D-436): the filled button is the stage's next step, as the desktop Movement drawer's. With
   // no ward asked yet that is Ask wards (the placement peek, as the row's own Ask wards), and Escalate
   // steps down into the row below. Once a ward is asked, Escalate leads as before.
+  // D-677: every ward asked having wait-listed the person counts as asking again, so Ask more wards leads.
+  const nextStep = movementNextStep(movement);
   const askFirst =
     !wardDesk &&
     !edDesk &&
     escalation === undefined &&
     movement.acceptedUnitId === undefined &&
-    movement.referredUnitIds.length === 0 &&
-    movementNextStep(movement)?.kind === "refer";
+    nextStep?.kind === "refer";
   const escalateButton = (filled: boolean) => (
     // Hand check 099 (14 Nov 2026): a desk that can never escalate is not shown the button (D-192).
     <button
@@ -185,7 +190,7 @@ export function PersonPanel({
       className={buttonClass({ variant: "pri", size: "md" })}
       data-testid={`delays-panel-ask-wards-${movement.id}`}
     >
-      Ask wards
+      {nextStepAction(nextStep!)}
     </PatientPeekLink>
   ) : escalation !== undefined ? (
     <button

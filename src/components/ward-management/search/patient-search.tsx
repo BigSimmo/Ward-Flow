@@ -82,6 +82,8 @@ import {
   PhoneCensus,
 } from "./patient-census-view";
 import { ShiftSummary } from "./census-shift-summary";
+import { CensusBeds } from "./census-beds";
+import { searchBeds } from "./search-places";
 
 import styles from "./search.module.css";
 import cs from "./census.module.css";
@@ -600,8 +602,20 @@ export function PatientSearchPage({
       }}
     />
   );
+  // D-682: a bed number with no ward named lists that bed on the wards this desk may open. With a ward
+  // named, or on a ward desk, `bedAnswer` says who is in it.
+  const beds =
+    refusal || !bedAnswer?.wardMissing
+      ? []
+      : searchBeds(text, units, [], {
+          admissions,
+          patientIdFor: (admission) => resolveSubjectPatient(admission, { patients, referrals, movements }).patient?.id,
+          canOpenHref,
+        });
+  const bedResults = tab === "now" && beds.length > 0 ? <CensusBeds key={text} beds={beds} /> : null;
   const empty = (
     <CensusEmpty
+      bedsListed={beds.length > 0}
       query={`${text} ${dobOn ? dob : ""}`.trim()}
       onReset={resetAllFilters}
       nothingHeld={census.rows.length === 0 && !searching}
@@ -609,7 +623,7 @@ export function PatientSearchPage({
       onAdd={addPatientClick}
     />
   );
-  const bedNote = !refusal && bedAnswer ? <CensusBedNote answer={bedAnswer} /> : null;
+  const bedNote = !refusal && bedAnswer && beds.length === 0 ? <CensusBedNote answer={bedAnswer} /> : null;
   const refusalNotice = refusal ? (
     <p className={cs.notice} role="status" aria-live="polite" data-testid="ward-patient-search-refusal">
       {refusal.sentence}
@@ -715,6 +729,7 @@ export function PatientSearchPage({
           ) : null}
         </div>
 
+        {isPhone ? bedResults : null}
         {isPhone ? (
           <PhoneCensus
             rows={stateRows}
@@ -764,6 +779,7 @@ export function PatientSearchPage({
                 onHistory={() => setTab("history")}
               />
             </Card>
+            {bedResults}
             <CensusTable
               readScrollPosition={readCensusScroll}
               recordScrollPosition={recordCensusScroll}

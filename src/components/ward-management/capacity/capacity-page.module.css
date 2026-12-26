@@ -3071,6 +3071,13 @@ button.helpLink {
 .figLabel {
   white-space: nowrap;
 }
+/* D-672: whose beds Ready counts, on its own line so the label never widens the figure. */
+.readyOwn {
+  display: block;
+  color: var(--wf-hero-ink-3);
+  font-weight: 400;
+  white-space: normal;
+}
 .heroWin {
   color: var(--wf-hero-ink-3);
   font-weight: 400;

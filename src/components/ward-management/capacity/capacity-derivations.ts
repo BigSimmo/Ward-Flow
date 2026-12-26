@@ -9,6 +9,7 @@
 // returns a per-patient suggestion, and nothing here imports from `ward-eligibility.ts`. If a
 // future change needs a per-patient answer, that belongs on the movement/shortlist surfaces that
 // already exist (`shortlistCandidates`, `eligibility`), never bolted on here.
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { dayOf } from "@/components/ward-management/ward-clock";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import {
@@ -192,7 +193,7 @@ export function bedKindBreakdown(
 ): { waiting: Movement[]; wards: { unit: Unit; beds: number }[] } {
   const waiting = movements
     .filter((movement) => needsABed(movement) && bedKindOfMovement(movement.cohort, movement.security) === kind)
-    .sort((x, y) => x.openedAt - y.openedAt);
+    .sort((x, y) => x.openedAt - y.openedAt || byRecordOrder(x, y));
   const wards = readySupply(units, admissions, [...movements, ...referrals], bedReleases)
     .map(({ unit, ready, held }) => ({ unit, beds: bedsOfKindAtUnit(unit, kind, ready, held) }))
     .filter((entry) => entry.beds > 0)
