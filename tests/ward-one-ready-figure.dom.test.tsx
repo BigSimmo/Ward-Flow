@@ -145,12 +145,11 @@ describe("confirming the Ready figure shown changes nothing (R2-4-1, P-208)", ()
   });
 
   it("asks before leaving only when a person typed a different number, not when the figures move", async () => {
-    let turnBed: () => void = () => {};
     function Turning() {
       const [turned, setTurned] = useState(false);
-      turnBed = () => setTurned(true);
       return (
         <Patched patch={(world) => (turned ? pullBed(world, MOODJAR) : world)}>
+          <button onClick={() => setTurned(true)}>Another desk pulls a bed</button>
           <ReadyProbe unitId={MOODJAR} />
           <WardScreen unitId={MOODJAR} />
         </Patched>
@@ -164,7 +163,7 @@ describe("confirming the Ready figure shown changes nothing (R2-4-1, P-208)", ()
     );
     fireEvent.click(screen.getByTestId("ward-confirm-numbers"));
     const input = await screen.findByTestId("ward-capacity-input");
-    act(() => turnBed());
+    fireEvent.click(screen.getByText("Another desk pulls a bed"));
     expect(screen.getByTestId("ready-probe")).toHaveTextContent("0 of 1");
     expect(asksBeforeLeaving()).toBe(false);
     fireEvent.change(input, { target: { value: "2" } });
