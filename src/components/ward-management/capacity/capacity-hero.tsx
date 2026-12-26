@@ -17,6 +17,7 @@ import {
   StatusGlyph,
   type HeroChipItem,
 } from "@/components/wf";
+import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import { formatWardOccupancy } from "@/components/ward-management/ward-occupancy";
 import { isBedAlert, occupancyTone } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import {
@@ -298,7 +299,7 @@ export function CapacityHero({
                   counts confirmed
                   <span className={styles.heroWin}> · since {formatInstantWithDay(confirmations.since, now)}</span>
                   {firstToConfirm
-                    ? ` · ${firstToConfirm.name} last at ${formatInstantWithDay(firstToConfirm.allocatable.confirmedAt, now)}`
+                    ? ` · ${firstToConfirm.name} last at ${formatInstantWithDay(firstToConfirm.allocatable.confirmedAt, now)}${confirmedByText(firstToConfirm)}`
                     : null}
                 </>
               }

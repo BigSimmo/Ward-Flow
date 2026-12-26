@@ -1,4 +1,5 @@
-"use client";
+import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
+("use client");
 
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -105,7 +106,10 @@ export function WardUpdatesRequest() {
             <label className={styles.ward}>
               <input type="checkbox" checked={chosen.has(unit.id)} onChange={() => toggle(unit.id)} />
               <span className={styles.wardName}>{unit.name}</span>
-              <span className={styles.when}>Last {formatInstantWithDay(unit.allocatable.confirmedAt, now)}</span>
+              <span className={styles.when}>
+                Last {formatInstantWithDay(unit.allocatable.confirmedAt, now)}
+                {confirmedByText(unit)}
+              </span>
             </label>
           </li>
         ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import { arrivedEvent } from "@/components/ward-management/ward-entered-late";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 
@@ -357,7 +358,8 @@ export function WardHomeTab({
       timeLabel: formatInstant(unit.allocatable.confirmedAt),
       title: "Capacity confirmed",
       detail: `${capacity.available} ready now`,
-      status: "Confirmed by ward",
+      // FR-17 (D-711): the role that confirmed it, which is not always the ward.
+      status: `Confirmed${confirmedByText(unit)}`,
     });
   }
   logRows.push(...pendingDepartureLogRows(pendingBedReleases, admissions, now));
@@ -776,7 +778,7 @@ export function WardHomeTab({
     doneRows.push({
       key: "capacity",
       title: "Capacity numbers",
-      detail: `Confirmed ${formatInstant(unit.allocatable.confirmedAt)}`,
+      detail: `Confirmed ${formatInstant(unit.allocatable.confirmedAt)}${confirmedByText(unit)}`,
       tone: "success",
     });
   } else {

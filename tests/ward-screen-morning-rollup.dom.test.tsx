@@ -128,7 +128,7 @@ describe("WardScreen 09:30 Morning Rollup & Notification Center", () => {
 
     fireEvent.click(screen.getByTestId("ward-confirm-numbers"));
     expect(
-      await screen.findByText(`${newCount} ready now, last confirmed at 9:40 am.`, { exact: false }),
+      await screen.findByText(`${newCount} ready now, last confirmed at 9:40 am · Nurse in charge.`, { exact: false }),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Confirm beds" })).toBeVisible();
   });

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import { bedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
@@ -252,7 +253,9 @@ export function PlannedMoveDrawer({
               {ready !== undefined ? (
                 <span className={styles.pmPill} data-tone={ready > 0 ? "success" : "neutral"}>
                   {ready} ready now
-                  {unit?.allocatable ? ` · ${bedCountMarker(unit.allocatable.confirmedAt, now).toLowerCase()}` : ""}
+                  {unit?.allocatable
+                    ? ` · ${bedCountMarker(unit.allocatable.confirmedAt, now).toLowerCase()}${confirmedByText(unit)}`
+                    : ""}
                 </span>
               ) : null}
             </p>

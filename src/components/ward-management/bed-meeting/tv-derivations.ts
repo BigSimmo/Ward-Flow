@@ -1,3 +1,4 @@
+import { capacityConfirmer } from "@/components/ward-management/capacity/capacity-confirmer";
 import {
   dailySheetGroups,
   dailySheetPeople,
@@ -160,6 +161,8 @@ export type TvBedCountAge = {
   oldestAt: Instant | undefined;
   /** The one signed bed count time (minutes), so the TV can say which it used. */
   staleAfter: number | undefined;
+  /** FR-17 (D-711): the role that confirmed it, for one ward's count only. */
+  confirmedBy?: string;
 };
 
 function bedCountAge(units: Unit[], now: Instant): TvBedCountAge {
@@ -167,7 +170,14 @@ function bedCountAge(units: Unit[], now: Instant): TvBedCountAge {
   const counted = late.length > 0 ? late : units;
   const oldestAt = counted.length === 0 ? undefined : Math.min(...counted.map((unit) => unit.allocatable.confirmedAt));
   const staleAfter = units.length === 0 ? undefined : BED_COUNT_FRESH_MINUTES;
-  return { wards: units.length, notConfirmed: late.length, oldestAt, staleAfter };
+  const confirmedBy = units.length === 1 ? capacityConfirmer(units[0]!) : undefined;
+  return {
+    wards: units.length,
+    notConfirmed: late.length,
+    oldestAt,
+    staleAfter,
+    ...(confirmedBy === undefined ? {} : { confirmedBy }),
+  };
 }
 
 /** A bed meeting discharge row, with the person it belongs to from the Shift brief's own rows. */

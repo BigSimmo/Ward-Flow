@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { capacityConfirmer } from "@/components/ward-management/capacity/capacity-confirmer";
+import { capacityConfirmer, confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
 import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -24,7 +24,7 @@ describe("who confirmed a ward's bed figure", () => {
     });
 
   it.each([
-    ["ward", `NUM ${unit.name}`],
+    ["ward", "Nurse in charge"],
     ["bed_manager", "Site bed manager"],
     ["coordinator", "Bed coordinator"],
   ] as const)("a figure confirmed as %s reads as %s", (role, label) => {
@@ -39,8 +39,11 @@ describe("who confirmed a ward's bed figure", () => {
   it("reads an older figure with no confirmer as the ward's own, and a feed figure as nobody's", () => {
     expect(
       capacityConfirmer({ ...unit, allocatable: { ...unit.allocatable, source: "ward", confirmedBy: undefined } }),
-    ).toBe(`NUM ${unit.name}`);
-    expect(capacityConfirmer({ ...unit, allocatable: { ...unit.allocatable, source: "feed" } })).toBeUndefined();
+    ).toBe("Nurse in charge");
+    const feed = { ...unit, allocatable: { ...unit.allocatable, source: "feed" as const } };
+    expect(capacityConfirmer(feed)).toBeUndefined();
+    // FR-17 (D-711): nothing is said beside a time nobody stands behind.
+    expect(confirmedByText(feed)).toBe("");
   });
 
   it("refuses a stored figure naming any other confirmer", () => {
