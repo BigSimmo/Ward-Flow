@@ -23,6 +23,7 @@ import {
   type PlannedAdmission,
 } from "@/components/ward-management/ward-admissions";
 
+import { referralsAskingWard } from "@/components/ward-management/bed-meeting/tv-referrals-asking";
 import { TYPED_TEXT_NOT_KEPT } from "@/components/ward-management/ward-flow-demo-storage-constants";
 import { STAGE_TRANSITION_BLOCKERS, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import {
@@ -249,13 +250,23 @@ const tvPatient = (patient: Patient): Patient => ({
   dateOfBirth: TYPED_TEXT_NOT_KEPT,
 });
 
-/** A bed this ward promised to a referral, and the referrer's risk ticks. No reason, contact or history. */
-function tvReferral(referral: Referral, unitId: string, patientId: Patient["id"] | undefined): Referral {
+/**
+ * A bed this ward promised to a referral, a referral waiting on this ward's answer (`asking`), and the
+ * referrer's risk ticks. No reason, contact or history.
+ */
+function tvReferral(
+  referral: Referral,
+  unitId: string,
+  patientId: Patient["id"] | undefined,
+  { asking, risks }: { asking: boolean; risks: boolean },
+): Referral {
   return {
     id: referral.id,
     ...(patientId !== undefined && { patientId }),
     ageBand: referral.ageBand,
     source: referral.source,
+    // Where it came from, drawn only beside a referral waiting on this ward.
+    ...(asking && pick(referral, ["originSiteCode"])),
     history: "",
     raisedAt: referral.raisedAt,
     transportNeeded: false,
@@ -263,11 +274,11 @@ function tvReferral(referral: Referral, unitId: string, patientId: Patient["id"]
     suburb: { kind: "unknown", reason: "not_known" },
     destinations: referral.destinations.flatMap((arm) => {
       const { destination } = arm;
-      if (destination.kind !== "psychiatric_ward" || arm.heldBedNumber === undefined) return [];
+      if (destination.kind !== "psychiatric_ward" || (arm.heldBedNumber === undefined && !asking)) return [];
       if ((arm.acceptedUnitId ?? destination.unitId) !== unitId) return [];
       return [
         {
-          ...pick(arm, ["state", "heldBedNumber", "acceptedUnitId", "withdrawnAt"]),
+          ...pick(arm, ["state", "heldBedNumber", "acceptedUnitId", "withdrawnAt", "waitlistedAt", "referredAt"]),
           destination: {
             kind: destination.kind,
             unitId,
@@ -279,20 +290,21 @@ function tvReferral(referral: Referral, unitId: string, patientId: Patient["id"]
         },
       ];
     }) as Referral["destinations"],
-    ...(referral.intake && {
-      intake: {
-        catchment: { teamName: "", confirmed: false },
-        reasonForReferral: "",
-        legalStatus: "",
-        riskFlags: [...referral.intake.riskFlags],
-        medicalClearance: { cleared: false },
-        triageAndRampCompleted: false,
-        charts: [],
-        chartsNotNeeded: true,
-        additionalDocuments: false,
-        referrer: { name: "", designation: "", phone: "", email: "" },
-      },
-    }),
+    ...(referral.intake &&
+      risks && {
+        intake: {
+          catchment: { teamName: "", confirmed: false },
+          reasonForReferral: "",
+          legalStatus: "",
+          riskFlags: [...referral.intake.riskFlags],
+          medicalClearance: { cleared: false },
+          triageAndRampCompleted: false,
+          charts: [],
+          chartsNotNeeded: true,
+          additionalDocuments: false,
+          referrer: { name: "", role: "", location: "", phone: "", email: "" },
+        },
+      }),
   } as Referral;
 }
 
@@ -368,13 +380,30 @@ export function projectWardTvState(ward: WardFlowState, unitId: string): WardFlo
       ...ward.movements.filter((movement) => movementById.has(movement.id)).map((movement) => movement.referralId),
     ].filter((id): id is string => typeof id === "string"),
   );
+  // The journeys as stored, so a referral already counted by its journey is not sent as a second ask.
+  const asking = new Set(
+    referralsAskingWard(
+      ward.referrals,
+      ward.movements.filter((movement) => movement.closure === undefined),
+      unitId,
+    ).map(({ referral }) => referral.id),
+  );
   const personByReferral = new Map<string, Patient["id"] | undefined>();
   const referrals = ward.referrals
-    .filter((referral) => held(referral) || (riskReferralIds.has(referral.id) && referral.intake !== undefined))
+    .filter(
+      (referral) =>
+        held(referral) ||
+        asking.has(referral.id) ||
+        (riskReferralIds.has(referral.id) && referral.intake !== undefined),
+    )
     .map((referral) => {
       const person = personOf(referral);
       personByReferral.set(referral.id, person);
-      return tvReferral(referral, unitId, person);
+      return tvReferral(referral, unitId, person, {
+        asking: asking.has(referral.id),
+        // Only a bed promised or a person on this ward draws the risk ticks.
+        risks: held(referral) || riskReferralIds.has(referral.id),
+      });
     });
   for (const movement of movements) {
     const referralId = ward.movements.find((whole) => whole.id === movement.id)?.referralId;

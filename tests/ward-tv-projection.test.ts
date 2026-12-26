@@ -45,6 +45,7 @@ function boards(state: WardFlowState, unitId: string, now: number) {
     thresholds: DEFAULT_DUE_SOON_THRESHOLDS,
     namedHolds: [...state.movements, ...state.referrals],
     nameOfStay: (id) => nameOf(state.admissions.find((stay) => stay.id === id)!),
+    nameOfReferral: nameOf,
   });
   // The ward itself is a record with its own allowlist: its views read its name and these figures.
   const { unit: shown, ...rest } = sheet;
@@ -79,7 +80,7 @@ const SHAPE_KEYS =
   /(^|\.)(id|.*Id|.*Ids|kind|state|stage|level|outcome|code|scenario|siteCode|cohort|source|sexDesignation|security|sex|answer|confirmedBy)$/;
 /** The only text the wall shows from a record. Everything else typed is planted with a marker. */
 const SHOWN_TEXT =
-  /^(units\[\]\.name|patients\[\]\.(givenName|familyName|legalStatus)|movements\[\]\.(legalStatus|collectionRiskFlags\[\]|originCommunity\.teamName|legalForm\.\w+|gender|edOutcome)|admissions\[\]\.(plannedLegalStatus|blockReason|homeRegion|gender|bedKind)|bedReleases\[\]\.(blocker|waitingOn)|referrals\[\]\.(ageBand|intake\.riskFlags\[\]|destinations\[\]\.destination\.sex)|plannedAdmissions\[\]\.(initials|legalStatus|ageBand)|units\[\]\.(seatHistoryStays|releasedPullSpans)\[\]\.bedKind)/;
+  /^(units\[\]\.name|patients\[\]\.(givenName|familyName|legalStatus)|movements\[\]\.(legalStatus|collectionRiskFlags\[\]|originCommunity\.teamName|legalForm\.\w+|gender|edOutcome)|admissions\[\]\.(plannedLegalStatus|blockReason|homeRegion|gender|bedKind)|bedReleases\[\]\.(blocker|waitingOn)|referrals\[\]\.(ageBand|originSiteCode|intake\.riskFlags\[\]|destinations\[\]\.destination\.sex)|plannedAdmissions\[\]\.(initials|legalStatus|ageBand)|units\[\]\.(seatHistoryStays|releasedPullSpans)\[\]\.bedKind)/;
 
 /** The ward desk's copy with a marker in every other text field, and extra fields on every record. */
 function planted(state: WardFlowState): WardFlowState {
@@ -211,6 +212,39 @@ describe("a ward TV's copy of the workspace (D-772)", () => {
       }
     }
     expect(checked).toBeGreaterThan(3);
+  });
+
+  it("draws a promised bed whose referral came with a full form, in a copy the browser accepts", () => {
+    const world = seedWardFlowState();
+    const arm = (referral: WardFlowState["referrals"][number]) =>
+      referral.destinations.find((entry) => entry.destination.kind === "psychiatric_ward" && entry.state === "queued");
+    const referral = world.referrals.find((row) => row.id === "RF-OPEN-01")!;
+    const asked = arm(referral)!;
+    const unitId = asked.destination.kind === "psychiatric_ward" ? asked.destination.unitId! : "";
+    Object.assign(asked, { state: "accepted", acceptedUnitId: unitId, heldBedNumber: 1 });
+    referral.intake = {
+      catchment: { teamName: "ZZTEAM", confirmed: true },
+      reasonForReferral: "ZZREASON",
+      legalStatus: "ZZLEGAL",
+      riskFlags: ["absconding"],
+      medicalClearance: { cleared: false },
+      triageAndRampCompleted: false,
+      charts: [],
+      chartsNotNeeded: true,
+      additionalDocuments: false,
+      referrer: {
+        name: "ZZNAME",
+        role: "ZZROLE",
+        location: "ZZPLACE",
+        phone: "0400 000 000",
+        email: "zz@example.test",
+      },
+    };
+    const wall = wire(scope(world, tv(unitId)));
+    expect(wall.referrals.find((row) => row.id === referral.id)?.intake?.riskFlags).toEqual(["absconding"]);
+    expect(JSON.stringify(wall)).not.toMatch(/ZZ|0400|example/);
+    expect(isValidSharedWardFlowState(structuredClone(wall))).toBe(true);
+    expect(boards(wall, unitId, NOW_ANCHOR)).toEqual(boards(wire(scope(world, desk(unitId))), unitId, NOW_ANCHOR));
   });
 
   it("carries only its own ward, and nobody from another", () => {
@@ -435,6 +469,28 @@ describe("a ward TV's copy of the workspace (D-772)", () => {
         ".plannedAdmissions",
         ".referralSequence",
         ".referrals",
+        ".referrals[].ageBand",
+        ".referrals[].destinations",
+        ".referrals[].destinations[].destination",
+        ".referrals[].destinations[].destination.highAcuityNursingNeeded",
+        ".referrals[].destinations[].destination.involuntaryBedNeeded",
+        ".referrals[].destinations[].destination.kind",
+        ".referrals[].destinations[].destination.secureBedNeeded",
+        ".referrals[].destinations[].destination.sex",
+        ".referrals[].destinations[].destination.unitId",
+        ".referrals[].destinations[].referredAt",
+        ".referrals[].destinations[].state",
+        ".referrals[].history",
+        ".referrals[].id",
+        ".referrals[].originSiteCode",
+        ".referrals[].patientId",
+        ".referrals[].raisedAt",
+        ".referrals[].source",
+        ".referrals[].suburb",
+        ".referrals[].suburb.kind",
+        ".referrals[].suburb.reason",
+        ".referrals[].transportNeeded",
+        ".referrals[].urgency",
         ".refreshRequests",
         ".rejections",
         ".repatriations",

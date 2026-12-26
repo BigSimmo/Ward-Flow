@@ -61,8 +61,7 @@ import {
 } from "@/components/ward-management/ward-service-scope";
 import { allEmergencyDepartments, edById, edShortName, siteByCode } from "@/components/ward-management/ward-sites";
 import { originPlace } from "@/components/ward-management/origin-place";
-import { isAwaitingAnswer } from "@/components/ward-management/ward-referrals";
-import { waitlistStands } from "@/components/ward-management/ward-waitlist";
+import { referralsAskingWard, waitingOnWard } from "@/components/ward-management/bed-meeting/tv-referrals-asking";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { deliveredAwaitingWard, movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
@@ -116,43 +115,6 @@ type TvInputs = {
 
 function byWaitThenId(a: TvJourneyRow, b: TvJourneyRow): number {
   return (b.waitMinutes ?? -1) - (a.waitMinutes ?? -1) || a.id.localeCompare(b.id);
-}
-
-/**
- * Waiting on this ward's answer: referred here, accepted nowhere, and not already answered by this
- * ward with a waitlist that still stands (the reducer keeps a waitlisted ward in `referredUnitIds`).
- */
-function waitingOnWard(movement: Movement, unitId: string): boolean {
-  return (
-    movement.acceptedUnitId === undefined &&
-    movement.referredUnitIds.includes(unitId) &&
-    !waitlistStands(movement, unitId)
-  );
-}
-
-/**
- * PJ-17: a new referral asks this ward before any journey exists, so the ward TV counts those too, as
- * the ward's Referrals page does. One whose journey already asks this ward is counted once, by that journey.
- */
-function referralsAskingWard(
-  referrals: readonly Referral[] | undefined,
-  open: readonly Movement[],
-  unitId: string,
-): { referral: Referral; askedAt: Instant }[] {
-  const asJourney = new Set(
-    open.filter((movement) => waitingOnWard(movement, unitId)).flatMap((movement) => movement.referralId ?? []),
-  );
-  return (referrals ?? []).flatMap((referral) => {
-    if (asJourney.has(referral.id)) return [];
-    const arm = referral.destinations.find(
-      (entry) =>
-        entry.destination.kind === "psychiatric_ward" &&
-        entry.destination.unitId === unitId &&
-        entry.waitlistedAt === undefined &&
-        isAwaitingAnswer(entry),
-    );
-    return arm ? [{ referral, askedAt: arm.referredAt ?? referral.raisedAt }] : [];
-  });
 }
 
 /**
