@@ -46,6 +46,7 @@ import { waitingForTransport } from "@/components/ward-management/ward-left-ward
 import { collectedStep } from "../board/ward-board-collected-step";
 import { WardPlaceOrMove } from "./ward-place-or-move";
 import { pulledTileNote, tileShortNote, tileStateLine, WardHomeTileText } from "./ward-home-tab-today";
+import { BedGridKeys, notYetSaid } from "./ward-bed-tile-words";
 import { WardComingAndGoing } from "./ward-coming-and-going";
 import { arrivalRecordedWords } from "./ward-coming-and-going-rows";
 import {
@@ -496,15 +497,13 @@ export function WardHomeTab({
     // its place and says the full words at the end (axe label-content-name-mismatch keeps the order).
     const bareTag = criteriaTag !== null && glyph != null && criteriaTag.tone === "success";
     const stateLine = tileStateLine(shownNote, days);
-    const saidOnTile = stateLine.split(" · ");
     const tileName = [
       bed.bedLabel,
       bareTag ? (criteriaTag?.short.split(" ")[0] ?? "") : (criteriaTag?.label ?? ""),
       pulledFor ? `For ${name}` : name,
       stateLine,
       // A pulled tile's shown line already says "Pulled · …": don't read the state twice.
-      // REG-163: nor a length of stay or "Past date" the tile's own line already says.
-      ...(pulledFor ? [] : spokenState.filter((word) => !saidOnTile.includes(word))),
+      ...(pulledFor ? [] : notYetSaid(stateLine, spokenState)),
       bareTag ? (criteriaTag?.label ?? "") : "",
     ]
       .filter(Boolean)
@@ -1614,11 +1613,7 @@ export function WardHomeTab({
               }}
             />
           ) : (
-            <>
-              {/* REG-163: the grid is one Tab stop, so its keys are said to a screen reader. */}
-              <span id={`ward-bed-tiles-keys-${unit.id}`} hidden>
-                Arrow keys move between beds
-              </span>
+            <BedGridKeys id={`ward-bed-tiles-keys-${unit.id}`}>
               <ul
                 className={styles.bedTiles}
                 aria-label={`Beds at ${unit.name}`}
@@ -1672,7 +1667,7 @@ export function WardHomeTab({
                   </li>
                 ))}
               </ul>
-            </>
+            </BedGridKeys>
           )}
           {phoneSheets || bedView === "grid" ? null : bedKeyBlock}
           {phoneSheets || bedView === "grid" ? null : (

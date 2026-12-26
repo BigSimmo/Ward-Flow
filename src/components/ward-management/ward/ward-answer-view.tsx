@@ -554,9 +554,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false, ac
     .filter((movement) => edWaitStart(movement) !== undefined)
     .sort((left, right) => left.openedAt - right.openedAt)[0];
 
-  const phoneGatesVerdict = activeMovement
-    ? withReadyWords(eligibility(activeMovement, unit, now), readyNow)
-    : undefined;
+  const phoneGatesVerdict = activeMovement && withReadyWords(eligibility(activeMovement, unit, now), readyNow);
   const identityNote = activeMovement && identityAbsenceNote(resolvePatientIdentity(activeMovement));
   const phoneGates = phoneGatesVerdict
     ? {
