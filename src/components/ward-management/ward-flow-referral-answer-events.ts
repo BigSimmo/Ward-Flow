@@ -4,7 +4,9 @@ import { RISK_ANSWER_REFUSED } from "./referral-risk-flags";
 import { referralIntakeError, referrerPhoneError } from "./referrals/referral-submission";
 import { alternativeListPosition, alternativesConsideredError } from "./referrals/referral-alternatives";
 import { type AuditDecision } from "./ward-audit";
-import { acceptedWardArm, reopenedWardArm } from "./referrals/referral-arm-reopen";
+import { acceptedWardArm, reopenedWardArm, withReferralAcceptanceReopened } from "./referrals/referral-arm-reopen";
+import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
+import { sendingDeskOf } from "./ward-sending-desk";
 import { stepBackReasonLabels } from "./ward-model-vocabulary";
 import { GENDER_PLACEMENT_REASONS, GENDER_PLACEMENT_REFUSAL } from "@/components/ward-management/ward-change-reasons";
 import { type Instant } from "@/components/ward-management/ward-clock";
@@ -824,10 +826,22 @@ export function reduceReferralAnswerEvent(
       decision.reasonCode = "none";
       const { heldBedNumber: _released, ...released } = arm;
       void _released;
-      return replaceReferral(state, referral.id, {
+      const next = replaceReferral(state, referral.id, {
         ...referral,
         destinations: referral.destinations.map((candidate) => (candidate === arm ? released : candidate)),
       });
+      // Q40 (D-679): the ward is told when another desk releases the bed it held.
+      if (event.role === "ward") return next;
+      return appendNotices(next, [
+        makeNotice(
+          event.now,
+          state.notices.length,
+          "held_bed_released_ward",
+          { role: "ward", placeId: event.unitId },
+          { referralId: referral.id, unitId: event.unitId },
+          "The coordinator released the bed held here for this referral. This ward's acceptance still stands.",
+        ),
+      ]);
     }
 
     case "ACCEPT_REFERRAL": {
@@ -1448,7 +1462,10 @@ export function reduceReferralAnswerEvent(
       const referrer =
         referral.source === "psychiatric_ward" && referral.originUnitId !== undefined
           ? { role: "ward" as const, placeId: referral.originUnitId }
-          : referralReferrer(referral);
+          : // Q40 (D-679): a community team that sent the referral is named on it, so it is told too.
+            referral.source === "community" && referral.sendingTeamName
+            ? { role: "community" as const, placeId: communityTeamSlug(referral.sendingTeamName) }
+            : referralReferrer(referral);
       if (referrer) {
         notices.push(
           makeNotice(
@@ -1608,77 +1625,26 @@ export function reduceReferralAnswerEvent(
           `The coordinator withdrew this ward's acceptance of ${movement.id}${holdsBed ? " and released the bed pulled for them" : ""}. The patient is not coming unless this ward is asked again.`,
         ),
       ];
-      // Addendum §1.3, as in `RELEASE_PULL`: "a referrer not told goes on believing a bed is coming."
-      if (holdsBed) {
+      // Q40 (D-679): the desk that sent the person is always told, whether or not a bed was held.
+      const sender = sendingDeskOf(
+        movement,
+        state.admissions.find((stay) => stay.id === movement.sourceAdmissionId)?.unitId,
+      );
+      if (sender) {
         notices.push(
           makeNotice(
             event.now,
             state.notices.length + 1,
-            "bed_pull_released",
-            movement.sourceAdmissionId !== undefined
-              ? {
-                  role: "ward",
-                  placeId: state.admissions.find((stay) => stay.id === movement.sourceAdmissionId)?.unitId,
-                }
-              : { role: "ed", placeId: movement.originEdId },
+            holdsBed ? "bed_pull_released" : "acceptance_withdrawn_referrer",
+            sender,
             { movementId: movement.id, unitId: withdrawnUnitId },
-            `The coordinator withdrew ${withdrawnUnitId === undefined ? "the ward" : unitName(state, withdrawnUnitId)}'s acceptance of ${movement.id} and released the bed pulled for them (${reasonText}).`,
+            `The coordinator withdrew ${withdrawnUnitId === undefined ? "the ward" : unitName(state, withdrawnUnitId)}'s acceptance of ${movement.id}${holdsBed ? " and released the bed pulled for them" : ""} (${reasonText}).`,
           ),
         );
       }
       return appendNotices(next, notices);
     }
   }
-}
-
-/**
- * H3 (mechanics and clock audit, 14 Nov 2026): withdrawing a ward's acceptance also takes back the
- * referral's answer at that ward, in the same step, so the referral, the referral sheet and the ED
- * row stop saying "Accepted at <ward>" while the journey is back in destination review. Without it
- * another ward accepting the journey left the referral naming the old ward, and every ward answering
- * the referral itself was refused as "already accepted elsewhere".
- *
- * The answer goes back to waiting (`queued`), never to `cancelled`: a cancellation only ever sits
- * beside another destination's acceptance (FD-22, `outcomeDetail`), and nothing has accepted now.
- * It is stamped with the withdrawal: `referredAt` is the withdrawal time, so the ask is open again
- * from then, and every field of the old answer (ward, time, role, reason, bed) goes with it. The
- * movement's `acceptance_withdrawn` unwind keeps who withdrew it, when and why. While the journey
- * is open a ward still answers on the journey, as `ACCEPT_REFERRAL` refuses a referral with an open
- * movement; once the journey closes the referral itself can be answered again.
- */
-function withReferralAcceptanceReopened(state: WardFlowState, movement: Movement, now: Instant): WardFlowState {
-  const unitId = movement.acceptedUnitId;
-  if (movement.referralId === undefined || unitId === undefined) return state;
-  const referral = state.referrals.find((candidate) => candidate.id === movement.referralId);
-  if (!referral) return state;
-  let changed = false;
-  const destinations = referral.destinations.map((arm): ReferralAddressing => {
-    if (
-      arm.state !== "accepted" ||
-      arm.destination.kind !== "psychiatric_ward" ||
-      (arm.acceptedUnitId ?? arm.destination.unitId) !== unitId
-    )
-      return arm;
-    changed = true;
-    const {
-      acceptedUnitId: _ward,
-      decidedAt: _decidedAt,
-      decidedBy: _decidedBy,
-      acceptOverrideReason: _reason,
-      heldBedNumber: _bed,
-      declineReason: _decline,
-      openedAt: _openedAt,
-      waitlistedAt: _waitlistedAt,
-      ...rest
-    } = arm;
-    void [_ward, _decidedAt, _decidedBy, _reason, _bed, _decline, _openedAt, _waitlistedAt];
-    return { ...rest, state: "queued", referredAt: now };
-  });
-  if (!changed) return state;
-  return {
-    ...state,
-    referrals: state.referrals.map((candidate) => (candidate === referral ? { ...referral, destinations } : candidate)),
-  };
 }
 
 /**

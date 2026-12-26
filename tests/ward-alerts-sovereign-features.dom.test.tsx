@@ -196,15 +196,16 @@ describe("Alerts — Command queue (9 October 2026, round 2 option A)", () => {
         <PullReleaser />
       </WardFlowProvider>,
     );
-    // D-221: the seed's late pair is already in the feed; the release adds its own notice.
+    // D-221: the seed's late pair is already in the feed; the release adds one for the sending
+    // ED and, since Q40 (D-679), one for the ward whose bed it was.
     const before = within(screen.getByRole("region", { name: "Notices" })).getAllByRole("listitem").length;
     fireEvent.click(screen.getByRole("button", { name: "release the pull" }));
 
     const feed = screen.getByRole("region", { name: "Notices" });
     const items = within(feed).getAllByRole("listitem");
     const added = items.filter((item) => !/have not arrived/u.test(item.textContent ?? ""));
-    expect(items).toHaveLength(before + 1);
-    expect(added).toHaveLength(1);
+    expect(items).toHaveLength(before + 2);
+    expect(added).toHaveLength(2);
     expect(added[0]!.textContent).toMatch(/Unread/);
   });
 });
