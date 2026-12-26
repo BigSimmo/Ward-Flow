@@ -285,6 +285,8 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   "RECORD_LEAVING",
   // Item 18: an admission id, the acting unit id, a time and the caller's role. No typed text.
   "MARK_TRANSPORT_COLLECTED",
+  // R2-3-6: the same four facts. No typed text.
+  "CLOSE_TRANSFER_ARRIVAL_CHECK",
   "RECORD_LEFT_DEPARTMENT",
   // Item 9 (10 Nov 2026): a movement id and up to three typed clock times. No typed text.
   "RECORD_CREW_TIMES",

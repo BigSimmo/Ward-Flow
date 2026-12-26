@@ -206,7 +206,7 @@ const wardPatients: Patient[] = [
     combineWardPatients(generatedOccupantPatients, generatedMovementPatients).map((patient) => [patient.id, patient]),
   ).values(),
 ];
-import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { NOW_ANCHOR, siteByCode } from "@/components/ward-management/ward-sites";
 import { withDemoPlannedMoveTimes } from "@/components/ward-management/ward-demo-planned-moves";
 import { withDemoStageTimes } from "@/components/ward-management/ward-demo-stage-times";
 
@@ -1827,6 +1827,7 @@ export function reduceClinicalEvent(
     case "RECORD_EXAMINATION":
     case "RECORD_LEAVING":
     case "MARK_TRANSPORT_COLLECTED":
+    case "CLOSE_TRANSFER_ARRIVAL_CHECK":
     case "RECORD_MOVEMENT_BLOCKER":
     case "RECORD_AWAY_AT_EMERGENCY_DEPARTMENT":
     case "RECORD_RETURNED_FROM_EMERGENCY_DEPARTMENT":

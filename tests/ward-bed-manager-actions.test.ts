@@ -75,6 +75,12 @@ describe("the site bed manager's bed flow actions (D-80)", () => {
     expect(commandScopeRefusal(state, bedManager, close(own.id), options)).toBeNull();
     expect(commandScopeRefusal(state, bedManager, close(elsewhere.id), options)).toMatch(/outside/);
 
+    // FR-08: it asks its own site's wards for an update, and no other site's.
+    const ask = (unitId: string) => ({ type: "REQUEST_CAPACITY_REFRESH", role: "bed_manager", unitId });
+    expect(EVENT_ROLE.REQUEST_CAPACITY_REFRESH).toContain("bed_manager");
+    expect(commandScopeRefusal(state, bedManager, ask(own.id), options)).toBeNull();
+    expect(commandScopeRefusal(state, bedManager, ask(elsewhere.id), options)).toMatch(/outside/);
+
     const closed = wardFlowReducer(state, {
       type: "CLOSE_WARD_TO_ADMISSIONS",
       role: "bed_manager",

@@ -8,6 +8,7 @@
 // inference, no risk scoring, no diagnoses. Forked from `PatientHistoryTab` in
 // `patient-dossier-tabs.tsx` (removed 1 November 2026, Q141).
 
+import { noWardText } from "@/components/ward-management/ward-withheld";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -864,7 +865,7 @@ function StayRow({
         <BedSingle size={14} aria-hidden="true" />
       </span>
       <div className={s.stayMain}>
-        <strong>{unitName(stay.unitId) ?? "Ward not recorded"}</strong>
+        <strong>{unitName(stay.unitId) ?? noWardText(stay.unitId)}</strong>
         <span className={s.sub}>
           {dates}
           {closed ? ` · ${[destination, followUp].filter(Boolean).join(", ") || "Left"}` : ""}

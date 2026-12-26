@@ -18,7 +18,7 @@ and the reducer still limit each desk to records in its own place.
 | Backend  | `deskCommand`, the role clause of `validSharedCommand` and `commandRefusal` (`backend/ward-flow/engine.ts`): the role refusal, and a place refusal that holds whatever record is named (`FIXED_PLACE_REFUSALS`, L11); no role is refused 403 in `shared-http.mjs`                                                                                                    | Called per cell                                     |
 | Database | Row level security policies and grants in `backend/ward-flow/migrations/` and `infra/`                                                                                                                                                                                                                                                                               | SQL read as text                                    |
 
-**218 actions x 10 desks = 2180 cells.**
+**219 actions x 10 desks = 2190 cells.**
 
 ## Matrix
 
@@ -52,6 +52,7 @@ and the reducer still limit each desk to records in its own place.
 | `CLEAR_MOVEMENT_BLOCKER`                    |            Y            |             Y             |         Y         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
 | `CLEAR_MOVEMENT_URGENT_FLAG`                |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `CLEAR_STAY_DISCHARGE_BLOCKER`              |            Y            |             Y             |         -         |     Y     |        Y         |      -       |       -        |     -     |      -       |    -    |
+| `CLOSE_TRANSFER_ARRIVAL_CHECK`              |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `CLOSE_WARD_STAFF_REQUEST`                  |            Y            |             Y             |         -         |     Y     |        Y         |      -       |       -        |     -     |      -       |    -    |
 | `CLOSE_WARD_TO_ADMISSIONS`                  |            Y            |             Y             |         -         |     Y     |        Y         |      -       |       -        |     -     |      -       |    -    |
 | `COMPLETE_BED_MEETING_ACTION`               |            Y            |             Y             |         -         |     Y     |        -         |      Y       |       Y        |     -     |      -       |    -    |
@@ -186,7 +187,7 @@ and the reducer still limit each desk to records in its own place.
 | `REOPEN_INBOX_ITEM`                         |            Y            |             Y             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `REOPEN_WARD_TO_ADMISSIONS`                 |            Y            |             Y             |         -         |     Y     |        Y         |      -       |       -        |     -     |      -       |    -    |
 | `REPLY_BROADCAST_ALERT`                     |            Y            |             Y             |         -         |     Y     |        Y         |      -       |       -        |     -     |      -       |    -    |
-| `REQUEST_CAPACITY_REFRESH`                  |            Y            |             Y             |         -         |     -     |        -         |      -       |       -        |     -     |      -       |    -    |
+| `REQUEST_CAPACITY_REFRESH`                  |            Y            |             Y             |         -         |     -     |        Y         |      -       |       -        |     -     |      -       |    -    |
 | `REQUEST_PSYCH_REVIEW`                      |            Y            |             Y             |         -         |     -     |        -         |      Y       |       -        |     -     |      -       |    -    |
 | `REQUEST_REFERRAL_INFORMATION`              |            Y            |             Y             |         -         |     Y     |        -         |      -       |       -        |     -     |      -       |    -    |
 | `REQUEST_WARD_STAFF`                        |            Y            |             Y             |         -         |     Y     |        Y         |      -       |       -        |     -     |      -       |    -    |

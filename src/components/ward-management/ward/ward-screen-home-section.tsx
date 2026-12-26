@@ -383,7 +383,8 @@ export function WardScreenHomeSection({
         refreshMark={
           latestRefreshRequest ? (
             <p className={styles.refreshRequestMark} data-testid="ward-refresh-request-mark">
-              Asked to refresh at {formatInstant(latestRefreshRequest.at)} by {latestRefreshRequest.byRole}
+              Asked to refresh at {formatInstant(latestRefreshRequest.at)} by{" "}
+              {latestRefreshRequest.byRole === "bed_manager" ? "site bed manager" : latestRefreshRequest.byRole}
             </p>
           ) : null
         }
@@ -391,7 +392,8 @@ export function WardScreenHomeSection({
           <>
             {latestRefreshRequest ? (
               <p className={styles.refreshRequestMark} data-testid="ward-refresh-request-mark">
-                Asked to refresh at {formatInstant(latestRefreshRequest.at)} by {latestRefreshRequest.byRole}
+                Asked to refresh at {formatInstant(latestRefreshRequest.at)} by{" "}
+                {latestRefreshRequest.byRole === "bed_manager" ? "site bed manager" : latestRefreshRequest.byRole}
               </p>
             ) : null}
             {/* Wave 4 (D-191): the mock's "What the squares mean", keeping the old figures' explanation.

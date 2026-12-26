@@ -225,6 +225,7 @@ export const AUDIT_CATEGORY: Readonly<Record<WardFlowEvent["type"], HistoryCateg
   TRANSPORT_EN_ROUTE: "journey",
   PATIENT_COLLECTED: "journey",
   MARK_TRANSPORT_COLLECTED: "journey",
+  CLOSE_TRANSFER_ARRIVAL_CHECK: "journey",
   BOOK_TRANSPORT: "journey",
   CANCEL_TRANSPORT: "journey",
   STOP_TRANSPORT: "journey",

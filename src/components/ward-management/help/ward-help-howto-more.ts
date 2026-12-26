@@ -609,8 +609,8 @@ export const CRAWL_JOBS: readonly HowTo[] = [
     title: "Ask a ward to confirm its bed numbers",
     keywords: "ask ward confirm beds stale old figures refresh update numbers chase",
     answer:
-      "On Capacity, open the ward and press Ask the ward. On Places, press Ask to confirm. The ward is asked to confirm its beds. Capacity then reads Update requested, and Places reads Asked, with the time. The ward confirms on its own home.",
-    desks: ["coordinator"],
+      "On Capacity, open the ward and press Ask the ward. The coordinator can also press Ask to confirm on Places. The ward is asked to confirm its beds. Capacity then reads Update requested, and Places reads Asked, with the time. The ward confirms on its own home.",
+    desks: ["coordinator", "bed_manager"],
     acts: ["REQUEST_CAPACITY_REFRESH"],
     go: "capacity",
     showMe: [

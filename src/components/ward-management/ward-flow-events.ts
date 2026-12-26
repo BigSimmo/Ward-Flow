@@ -35,6 +35,7 @@ import type {
   RecordOrderSightedEvent,
   RecordTransportCadEvent,
 } from "./ward-transport-collection-events";
+import type { CloseTransferArrivalCheckEvent } from "./ward-discharge-still-open";
 import type { MarkTransportCollectedEvent } from "./ward-left-ward";
 import type { RecordPatientUmrnEvent } from "./ward-patient-umrn-events";
 import type { ReferralInformationNeed } from "@/components/ward-management/referrals/referral-information-needs";
@@ -1611,6 +1612,11 @@ export type WardFlowEvent =
        * Ward Referrals; third instance of that shape in one night.
        */
       triagedAt?: Instant;
+      /**
+       * FE-14: when somebody already in this ED reached it, as that ED's desk typed it. Only on an ED's
+       * own review of its own patient, and never later than `now`. Everyone else is marked arrived.
+       */
+      inDepartmentAt?: Instant;
       /** Where the referral arrived from — one of `REFERRAL_SOURCES`. */
       source: ReferralSource;
       /**
@@ -1931,6 +1937,7 @@ export type WardFlowEvent =
       bedReadyNow?: true; // Q5 (D-330): "Bed ready now" ticked; the bed skips "Being made ready".
     }
   | MarkTransportCollectedEvent
+  | CloseTransferArrivalCheckEvent
   | {
       /**
        * A WARD SENDS ONE OF ITS OWN OCCUPANTS OUT TO AN EMERGENCY DEPARTMENT, AND KEEPS THE BED.

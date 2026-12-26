@@ -19,6 +19,7 @@ import type { BreakdownRow } from "@/components/ward-management/count-breakdown-
 import {
   acceptedNotPulledFacts,
   acceptedNotPulledRows,
+  noMovementYetFacts,
   waitingTransitFacts,
 } from "@/components/ward-management/count-breakdown-rows";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
@@ -72,6 +73,9 @@ type Props = {
     rows: () => readonly BreakdownRow[];
     waiting: number;
     inTransit: number;
+    /** FE-14, MR-04: in the department with no movement yet, listed above the board rows. */
+    noRequest?: number;
+    asked?: number;
   };
   /** Audit two #115: the act button opens the longest-waiting person over the access target. */
   onOpenNext?: () => void;
@@ -221,6 +225,7 @@ export function EdOverview({
                               waiting: onBoardBreakdown.waiting,
                               inTransit: onBoardBreakdown.inTransit,
                             }),
+                            ...noMovementYetFacts(onBoardBreakdown.noRequest ?? 0, onBoardBreakdown.asked ?? 0),
                             ...acceptedNotPulledFacts(acceptedHere),
                           ]}
                           className={press.className}

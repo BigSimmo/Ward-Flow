@@ -7,6 +7,7 @@
  * sent under a role the event does not permit, or with a stale or invented id, so the refusal
  * paths are exercised as well as the success paths. Synthetic seeded worlds only.
  */
+import { dischargeStillOpen } from "@/components/ward-management/ward-discharge-still-open";
 import { PULL_HOLD_EXTENSION_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { upcomingWeekendWindow } from "@/components/ward-management/discharges/discharge-weekend-review";
 import { perthMidnight } from "@/components/ward-management/ward-clock";
@@ -2756,6 +2757,18 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
         type: "MARK_TRANSPORT_COLLECTED",
         admissionId: waiting?.id ?? MISSING_ID,
         actingUnitId: waiting?.unitId ?? MISSING_ID,
+      };
+    },
+  ],
+  // R2-3-6: clear the first move to another ward nobody has settled, or a missing stay (refused).
+  [
+    0,
+    (state) => {
+      const stay = state.admissions.find((candidate) => dischargeStillOpen(candidate, state) === "transfer_arrival");
+      return {
+        type: "CLOSE_TRANSFER_ARRIVAL_CHECK",
+        admissionId: stay?.id ?? MISSING_ID,
+        actingUnitId: stay?.unitId ?? MISSING_ID,
       };
     },
   ],

@@ -556,7 +556,12 @@ export function WardNotificationCenter({
     const [latest] = group;
     if (!latest) return null;
     const { buzz, buzzKey } = latest;
-    const roleLabel = buzz.byRole === "coordinator" || !buzz.byRole ? "Bed coordinator" : buzz.byRole;
+    const roleLabel =
+      buzz.byRole === "coordinator" || !buzz.byRole
+        ? "Bed coordinator"
+        : buzz.byRole === "bed_manager"
+          ? "Site bed manager"
+          : buzz.byRole;
     const messageText = buzz.message || "Capacity refresh requested";
     const meta = (
       <>

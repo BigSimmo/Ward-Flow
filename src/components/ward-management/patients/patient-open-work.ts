@@ -69,6 +69,12 @@ export function openReferralSentTo(open: Pick<OpenReferral, "wards" | "places">)
   return `Sent to ${open.places} ${open.places === 1 ? "place" : "places"}`;
 }
 
+/** What the page says about an open referral: where it went, who holds it and when it was raised. */
+export function openReferralNote(open: OpenReferral): { sentTo: string; owner: string; raisedAt: Instant } {
+  const owner = open.communityOnly ? "Community team" : open.wards > 0 ? "Ward" : "Receiving service";
+  return { sentTo: openReferralSentTo(open), owner, raisedAt: open.raisedAt };
+}
+
 /**
  * Lead-VM-1: a ward wait-list stay with no movement (state "waitlisted", person set, no movement)
  * is waiting for a bed at that ward, as Search and the ward board already say. It is not an open

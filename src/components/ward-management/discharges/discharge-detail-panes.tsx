@@ -23,6 +23,7 @@ import {
   buttonClass,
   durMinutes,
 } from "@/components/wf";
+import { DischargeTransferArrival } from "./discharge-transfer-arrival";
 import { DischargeFollowUp } from "./discharge-follow-up";
 import { SupportNotificationChecklist } from "../movements/support-notification-checklist";
 import pageStyles from "./discharges-third-edition.module.css";
@@ -382,6 +383,11 @@ export function DischargeRecordDetail({
             {LEAVING_DESTINATIONS.find((item) => item.id === activeRecord.leavingDestination)?.label ?? "Not recorded"}
           </dd>
         </dl>
+        <DischargeTransferArrival
+          key={`arrival-${activeRecord.id}`}
+          record={activeRecord}
+          actor={s.recordActorFor(activeRecord.unitId)}
+        />
         <DischargeFollowUp key={activeRecord.id} record={activeRecord} actor={s.recordActorFor(activeRecord.unitId)} />
         <DischargeCareJourney
           key={`care-${activeRecord.id}`}

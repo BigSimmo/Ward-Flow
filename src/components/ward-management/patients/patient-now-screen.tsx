@@ -105,6 +105,10 @@ const CarerCallbackCard = dynamic(
 const PatientJourneyHours = dynamic(
   withLoadRetry(() => import("./patient-journey-extras").then((m) => m.PatientJourneyHours)),
 );
+// FE-14: only an ED desk, on a record with nothing open, draws it.
+const PatientAddToEd = dynamic(
+  withLoadRetry(() => import("@/components/ward-management/ed/ed-add-now").then((m) => m.PatientAddToEd)),
+);
 // 18 Nov 2026 (main over its phone script budget on the movement page): the archive panel draws
 // only at the foot of the lazy Details tab, and the medical clearance dialog only once opened, so
 // neither is on the first load. Both are fetched once the page is idle, like the tabs above.
@@ -176,7 +180,7 @@ import { movementHasBedHold } from "@/components/ward-management/ward-movement-b
 import { type PatientNowRecord, STAGES, clock, fillTemplate, clockOn } from "./patient-now-records";
 import styles from "./patient-now.module.css";
 import { PatientGlance, patientStateTag } from "./patient-glance";
-import { bookedPlannedAdmissionFor, openReferralFor, openReferralSentTo, waitlistedStayFor } from "./patient-open-work";
+import { bookedPlannedAdmissionFor, openReferralFor, openReferralNote, waitlistedStayFor } from "./patient-open-work";
 import { referralSafetyFacts } from "./patient-referral-safety";
 import { patientCareJourney } from "./patient-care-journey";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
@@ -914,6 +918,7 @@ export function PatientNowScreen({
   // A16-11 (Josh, 13 Nov 2026): a referral awaiting an answer and a booked planned admission are open
   // work, so a person with only those is never "Not active".
   const openReferral = acceptedWardFor ? undefined : openReferralFor(livePatient?.id, referrals);
+  const nothingOpen = (mode === "idle" || mode === "cto") && !openReferral && !acceptedWardFor && !waitlistStay;
   const plannedBooking = bookedPlannedAdmissionFor(livePatient?.id, plannedAdmissions);
   const waitingForTriage = referralWaitingForTriage(livePatient?.id, referrals, triages);
   const acceptedBoardHref =
@@ -958,13 +963,7 @@ export function PatientNowScreen({
             waiting: true,
           }
         : undefined,
-    openReferral: openReferral
-      ? {
-          sentTo: openReferralSentTo(openReferral),
-          owner: openReferral.communityOnly ? "Community team" : openReferral.wards > 0 ? "Ward" : "Receiving service",
-          raisedAt: openReferral.raisedAt,
-        }
-      : undefined,
+    openReferral: openReferral && openReferralNote(openReferral),
     // A9-20(a): only read when nothing else is open, so a ward answer or a stay still leads.
     referralWaitingForTriage: waitingForTriage,
     plannedAdmission: plannedBooking
@@ -1309,6 +1308,7 @@ export function PatientNowScreen({
       wardSaveError={wardSave.error}
       notices={
         <>
+          {livePatient && nothingOpen ? <PatientAddToEd patient={livePatient} /> : null}
           {/* Overall review, 20 Oct 2026: the owner of a bed meeting action marks it done here. */}
           <MeetingActionsDue subject={liveMovement && { kind: "movement", id: liveMovement.id }} />
           <MeetingActionsDue subject={resolved.liveAdmission && { kind: "admission", id: resolved.liveAdmission.id }} />
