@@ -192,7 +192,7 @@ export function TodayBand({
   const extraRows = Math.max(0, ...marks.map((mark) => mark.row + 1)) - ROWS;
   const anyBroadcast = broadcasts.length > 0;
   return (
-    <section className={styles.band} aria-label="Today">
+    <section className={styles.band} aria-label="Today" data-wf-tight="">
       <div className={styles.head}>
         <span>Today</span>
         <span className={styles.headNote}>one mark per alert</span>

@@ -84,7 +84,7 @@ export function durationSampleText(sampleSize: ReportCount, population: ReportCo
 
 /** A window from the clinical values, in whole hours where it is one ("2h"), never typed here. */
 function windowText(minutes: number): string {
-  return minutes % 60 === 0 ? `${minutes / 60}h` : splitDuration(minutes);
+  return minutes % 60 === 0 ? `${minutes / 60} h` : splitDuration(minutes);
 }
 
 /** A configured time of day on screen ("9:30 am", WORDS-11), from minutes after midnight. */

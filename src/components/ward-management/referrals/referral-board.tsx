@@ -166,7 +166,7 @@ import {
 import { focusAfterDecision, focusQueueFallback, nextQueuedId } from "./referral-focus-fallback";
 import mph from "./referral-match-phone.module.css";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
-import { ListExportButton } from "@/components/ward-management/ward-list-export-button";
+import { ListShareMenu } from "@/components/ward-management/ward-list-share-menu";
 import { movementHref, patientHref } from "@/components/ward-management/shell/ward-facade";
 import { recordIdFromParam } from "@/components/ward-management/shell/ward-record-address";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
@@ -1027,10 +1027,10 @@ export function ReferralBoard({
       ) : null}
     </span>
   );
-  // Export (feature 44, #1559) sits with the queue it exports, after the toolbar note.
-  const exportButton =
+  // Share (feature 44, #1559) sits with the queue it exports and prints, after the toolbar note.
+  const shareButton =
     !phoneLayout && view === "queue" && queued.length > 0 ? (
-      <ListExportButton load={exportQueue} testId="ward-referral-export" />
+      <ListShareMenu load={exportQueue} testId="ward-referral-share" />
     ) : null;
   const phoneSheetNode = (
     <Sheet
@@ -1133,7 +1133,7 @@ export function ReferralBoard({
             tabsAside={
               <>
                 {toolbarNote}
-                {exportButton}
+                {shareButton}
               </>
             }
           >
@@ -1155,7 +1155,7 @@ export function ReferralBoard({
             tabsAside={
               <>
                 {toolbarNote}
-                {exportButton}
+                {shareButton}
               </>
             }
           >

@@ -91,8 +91,8 @@ describe("A5-01 the left-hand menu fits a laptop-height window", () => {
     expect(fold).toMatch(
       /\.rail\[data-rail="open"\] \.capacityPulseStrip \.capacityFold,\s*\.rail\[data-rail="open"\] \.capacityPulseStrip \.alertsEyebrow:has\(\+ \.alertsChip\[data-alert\]\)\s*\{\s*display:\s*none;/u,
     );
-    // Both the place rows and the ready line carry the fold class.
-    expect(tsx.match(/\$\{styles\.capacityFold\}/gu)?.length).toBe(2);
+    // Josh, 26 Dec 2026: the live menu has no such card; only the retired rail still folds.
+    expect(tsx).not.toMatch(/capacityFold/u);
   });
 
   it("under 700px tall the counted rows drop their quiet second line and its height", () => {

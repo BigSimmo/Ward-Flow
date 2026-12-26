@@ -72,7 +72,7 @@ export function ServiceTag({
   const meta = SERVICE_META[service];
   if (label === undefined) {
     return (
-      <Badge variant="tag" size="sm" className={styles.svcTag}>
+      <Badge size="sm" className={styles.svcTag}>
         {meta.short}
       </Badge>
     );

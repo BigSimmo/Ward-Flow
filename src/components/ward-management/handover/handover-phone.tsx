@@ -35,6 +35,8 @@ import {
   type SinceItem,
   type WfTone,
   FormalName,
+  TierTile,
+  Units,
 } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { ColumnContext } from "./handover-columns";
@@ -142,15 +144,6 @@ const CARD_GROUPS = new Set(["act", "urg", "due", "out"]);
 
 /* ------------------------------------------------------------------ patients */
 
-function Tier({ tier }: { tier: number }) {
-  return (
-    <span className={styles.tier}>
-      <span aria-hidden="true">T{tier}</span>
-      <SrOnly>Tier {tier}</SrOnly>
-    </span>
-  );
-}
-
 /** A dense patient row (v10): tier and name, the route, the next step, the wait and the owner. */
 function PatientRow({
   row,
@@ -175,7 +168,7 @@ function PatientRow({
     >
       <span className={styles.prowText}>
         <span className={styles.prowTop}>
-          <Tier tier={row.tier} />
+          <TierTile size="sm" tier={row.tier} />
           <b className={styles.prowName}>
             <FormalName name={row.name} />
           </b>
@@ -197,7 +190,7 @@ function PatientRow({
       <span className={styles.prowEnd}>
         <b className={styles.wait}>
           {edWaitStart(row) === undefined ? null : <SrOnly>Waiting </SrOnly>}
-          {inEdWaitText(row, ctx.now, durMinutes)}
+          <Units>{inEdWaitText(row, ctx.now, durMinutes)}</Units>
         </b>
         <span className={styles.prowOwner}>{row.ownerShort}</span>
       </span>
@@ -282,7 +275,7 @@ function IsbarSheet({
           <StatusPill tone={step.tone === "act" ? "danger" : step.tone === "due" ? "warning" : undefined} size="sm">
             {handoverStatusLabel(row)}
           </StatusPill>
-          <StatusPill size="sm">T{row.tier}</StatusPill>
+          <TierTile tier={row.tier} />
           <StatusPill size="sm">{inEdWaitText(row, ctx.now, (minutes) => `waiting ${durMinutes(minutes)}`)}</StatusPill>
         </div>
         <FactGrid

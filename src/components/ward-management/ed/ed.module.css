@@ -629,14 +629,13 @@
 .stamp {
   font-family: var(--mono);
   font-size: 0.75rem; /* 12px floor */
-  font-weight: 600;
-  color: var(--muted);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
   border-radius: var(--wf-r-tag);
   padding: 2px 8px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  border: 1px solid var(--wf-line-3);
+  color: var(--wf-ink-2);
+  font-weight: 500;
 }
 
 .lstRow[data-tone="danger"] .stamp {
@@ -1517,41 +1516,16 @@
   align-items: center;
   gap: 0.25rem;
   flex-shrink: 0;
-  border: 1px solid var(--line);
   border-radius: var(--radius-pill, 9999px);
-  background: var(--surface-2);
   padding: 0.1rem 0.45rem;
-  color: var(--ink);
   font-size: 0.75rem;
-  font-weight: 600;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
   line-height: 1.25;
-}
-
-/* Words stay neutral ink and the box stays neutral (site review 12 Oct 2026); only the tier glyph
-   and the chip's edge carry the tone. No red or amber box, no red or amber text. */
-.tierLabel[data-urgency="1"] {
-  border-color: var(--danger, var(--line-strong));
-}
-
-.tierLabel[data-urgency="2"] {
-  border-color: var(--warn, var(--line-strong));
-}
-
-.tierLabel[data-urgency="1"] .urgencyGlyph {
-  color: var(--danger, var(--ink));
-}
-
-.tierLabel[data-urgency="2"] .urgencyGlyph {
-  color: var(--warn, var(--ink));
-}
-
-.tierLabel[data-urgency="3"] {
-  border-color: var(--line);
-  background: var(--surface-2);
-  color: var(--muted);
+  border: 1px solid var(--wf-line-3);
+  color: var(--wf-ink-2);
+  font-weight: 500;
 }
 
 .urgencyGlyph {
@@ -1735,11 +1709,11 @@
   margin-top: 3px;
   padding: 3px 8px;
   border-radius: var(--wf-r-tag);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
   font-size: var(--t-0, 12px);
-  color: var(--ink-soft);
   width: fit-content;
+  border: 1px solid var(--wf-line-3);
+  color: var(--wf-ink-2);
+  font-weight: 500;
 }
 
 .inboxClearanceLabel {
@@ -3184,7 +3158,7 @@
 /* ─── Print Protection (Black ink on white background) ─── */
 @media print {
   .screen,
-  .screen * {
+  .screen *:not(:empty) {
     color-scheme: light;
     color: CanvasText !important;
     background-color: Canvas !important;
@@ -3201,7 +3175,7 @@
 /* Approved ED psychiatry composition: compact, curved, content-sized modules. */
 .main {
   gap: 12px;
-  padding: 14px 20px 24px;
+  padding: 14px var(--wf-s-4) 24px;
 }
 .departmentWorkspace {
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
@@ -4522,25 +4496,6 @@
     color: var(--wf-ink-2);
   }
 
-  .phoneTier {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 28px;
-    height: 20px;
-    padding: 0 6px;
-    box-sizing: border-box;
-    border: 1px solid var(--wf-line-ctl);
-    border-radius: var(--wf-r-tag);
-    font: 600 var(--wf-fs-12) / 1 var(--wf-mono);
-    color: var(--wf-ink-1);
-    white-space: nowrap;
-  }
-
-  .phoneTier[data-urgency="1"] {
-    border-color: var(--wf-danger);
-  }
-
   /* The sheet body scrolls; its blocks keep their own height instead of shrinking into it. */
   .phoneSheet [data-phone-sheet-body] > * {
     flex: none;
@@ -4972,22 +4927,6 @@
 
 .a2Row[data-dim="true"] > td {
   opacity: 0.45;
-}
-
-.a2Tier .phoneTier {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 28px;
-  height: 20px;
-  padding: 0 6px;
-  border: 1px solid var(--wf-line-ctl);
-  border-radius: var(--wf-r-tag);
-  font: 600 var(--wf-fs-12) / 1 var(--wf-mono);
-}
-
-.a2Tier .phoneTier[data-urgency="1"] {
-  border-color: var(--wf-danger);
 }
 
 .a2Patient {

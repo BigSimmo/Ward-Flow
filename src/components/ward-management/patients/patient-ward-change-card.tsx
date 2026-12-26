@@ -389,7 +389,7 @@ export function PatientWardChangeCard({
                 inputMode="text"
                 autoCapitalize="none"
                 autoComplete="off"
-                placeholder="HH:MM"
+                placeholder="HH:MM or am/pm"
                 value={time}
                 disabled={pending}
                 onChange={(event) => {

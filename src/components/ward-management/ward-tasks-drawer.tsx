@@ -28,7 +28,7 @@ import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-nav";
 import { acceptedPullReferralId, isAcceptedPullRow } from "@/components/ward-management/ward-alerts-figures";
 
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { StatusGlyph, buttonClass, durMinutes, useOptionalToast, type WfTone } from "@/components/wf";
+import { StatusGlyph, buttonClass, durMinutes, useOptionalToast, type WfTone, Units } from "@/components/wf";
 import { typedClock } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import { currentLegalPosition } from "@/components/ward-management/legal-forms/legal-form-progression";
 import { callRows, type CallRow, type CallTarget } from "./patients/patient-call-list";
@@ -573,7 +573,7 @@ export function WardTasksDrawer({
             {timing.value ? (
               <span className={styles.rowValue}>
                 {timing.tone !== "neutral" ? <StatusGlyph tone={timing.tone} size={9} /> : null}
-                {timing.value}
+                <Units>{timing.value}</Units>
                 {timing.word ? <span className={styles.rowWord}>{timing.word}</span> : null}
               </span>
             ) : null}
@@ -900,7 +900,7 @@ export function WardTasksDrawer({
             {timing.value ? (
               <span className={styles.rowValue}>
                 {timing.tone !== "neutral" ? <StatusGlyph tone={timing.tone} size={9} /> : null}
-                {timing.value}
+                <Units>{timing.value}</Units>
                 {timing.word ? <span className={styles.rowWord}>{timing.word}</span> : null}
               </span>
             ) : null}
@@ -1084,9 +1084,6 @@ export function WardTasksDrawer({
           <span className={styles.headingCount} data-testid="ward-tasks-drawer-count">
             <span className={styles.mono}>{openCount}</span> open alerts
           </span>
-          <kbd className={styles.kbd} aria-hidden="true">
-            Esc
-          </kbd>
           <button
             type="button"
             className={styles.closeButton}

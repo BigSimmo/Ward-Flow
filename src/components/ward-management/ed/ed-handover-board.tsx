@@ -7,7 +7,7 @@
 // by time in the department; and an Enlarge button that gives the table the whole screen.
 import { ChevronDown, ChevronUp, Minimize2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Button, InfoTip, SearchField, StatusGlyph, FullScreenFrame, FullScreenMarkSlot } from "@/components/wf";
+import { Button, SearchField, StatusGlyph, FullScreenFrame, FullScreenMarkSlot, Units } from "@/components/wf";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
 import { EdBoardChips } from "./ed-board-chips";
 import type { EdScreenContext } from "./ed-screen-context";
@@ -17,9 +17,9 @@ import { formatSheetMoment, splitDuration } from "@/components/ward-management/w
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { movementUmrn } from "@/components/ward-management/ward-patient-resolver";
 import { edStageLabel } from "./ed-referral-status";
-import { ListExportButton } from "../ward-list-export-button";
+import { ListShareMenu } from "../ward-list-share-menu";
 import { renderEdBoardRow } from "./ed-screen-board-row";
-import { TierBarsKey } from "./ed-handover-cells";
+import { TierKeyTip } from "../tier-key";
 import handover from "./ed-handover.module.css";
 import { EdCrewsWaitingLine } from "@/components/ward-management/ed-crews-waiting-line";
 import { usePrinting } from "@/components/ward-management/use-printing";
@@ -161,7 +161,10 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
               {band.note ? <span className={handover.bandNote}>{band.note}</span> : null}
               {bandLongest === undefined ? null : (
                 <span className={handover.bandLongest}>
-                  Longest <b>{splitDuration(bandLongest)}</b>
+                  Longest{" "}
+                  <b>
+                    <Units>{splitDuration(bandLongest)}</Units>
+                  </b>
                 </span>
               )}
             </button>
@@ -211,7 +214,7 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
             value={patientQuery}
             onValueChange={setPatientQuery}
           />
-          <ListExportButton load={exportList} disabled={patients.length === 0} testId="ed-handover-export" />
+          <ListShareMenu load={exportList} disabled={patients.length === 0} testId="ed-handover-share" />
           {/* Enlarge sits on the tab row; enlarged, the tab row is covered, so the way back sits here. */}
           {fullscreenBoard ? (
             <Button
@@ -225,10 +228,7 @@ export function EdHandoverBoard({ ctx }: { ctx: EdScreenContext }) {
               Exit full screen
             </Button>
           ) : null}
-          {/* Audit two #77: the bars key is the kit's one InfoTip at the list head. */}
-          <InfoTip about="the urgency bars" placement="bottom">
-            <TierBarsKey />
-          </InfoTip>
+          <TierKeyTip />
         </div>
       </div>
       <div className={handover.handoverFilters}>

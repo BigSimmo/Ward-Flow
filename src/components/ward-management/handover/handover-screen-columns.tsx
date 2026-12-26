@@ -3,7 +3,7 @@
 import { SpelledCodes } from "@/components/ward-management/ward-abbreviations";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
-import { StatusGlyph, durMinutes } from "@/components/wf";
+import { StatusGlyph, durMinutes, Units } from "@/components/wf";
 
 import { rowTone, type HandoverColumn, type HandoverColumnId } from "./handover-columns";
 import { handoverStatusLabel, dueParts, nextStep } from "./handover-model";
@@ -60,7 +60,9 @@ export function screenColumnsFor(columns: HandoverColumn[], columnIds: readonly 
               const start = edWaitStart(row);
               return (
                 <span className={styles.two}>
-                  <b className={styles.mono}>{inEdWaitText(row, cellCtx.now, durMinutes)}</b>
+                  <b className={styles.mono}>
+                    <Units>{inEdWaitText(row, cellCtx.now, durMinutes)}</Units>
+                  </b>
                   {due ? (
                     <span className={`${styles.sub} ${styles.dueSub}`} title={`${due.what} ${due.when}`}>
                       <StatusGlyph tone="warning" size={8} />

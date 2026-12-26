@@ -125,10 +125,10 @@ describe("ED board redesign", () => {
 
   it("closes the tier key with Escape or a press outside it (D-276; the kit's InfoTip since audit two #77)", () => {
     renderEd();
-    const button = screen.getByRole("button", { name: "About the urgency bars" });
+    const button = screen.getByRole("button", { name: "About urgency tiers" });
     fireEvent.click(button);
     expect(button).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByTestId("ward-tier-bars-key")).toBeInTheDocument();
+    expect(screen.getByTestId("ward-tier-key")).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(button).toHaveFocus();

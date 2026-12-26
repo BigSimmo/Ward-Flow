@@ -279,7 +279,6 @@ export function MovementDrawer({
     toast,
   });
   const router = useRouter();
-  // Phone only: the tier uses the shared TierTile; desktop keeps its own pill (owner, 2026-10-11).
   const isPhone = useIsPhone();
   // The typed legal time's colour reads the user's own warning settings, as Waiting and Legal forms do.
   const thresholds = useDueSoonThresholds();
@@ -639,21 +638,13 @@ export function MovementDrawer({
         </div>
         {/* Audit four #31: the kit pager sits before the tier and Close, as in every kit drawer head. */}
         {pager ? <DrawerPager {...pager} /> : null}
-        {isPhone ? (
-          <TierTile
-            tier={movement.urgency}
-            label="Urgency tier"
-            className={d.tierTile}
-            data-tier={movement.urgency}
-            title={`Urgency tier ${movement.urgency}`}
-          />
-        ) : (
-          <span className={d.tier} data-tier={movement.urgency} title={`Urgency tier ${movement.urgency}`}>
-            <span className="sr-only">Urgency tier </span>
-            <span aria-hidden="true">T</span>
-            {movement.urgency}
-          </span>
-        )}
+        <TierTile
+          tier={movement.urgency}
+          label="Urgency tier"
+          className={d.tierTile}
+          data-tier={movement.urgency}
+          title={`Urgency tier ${movement.urgency}`}
+        />
         <button
           type="button"
           className={buttonClass({ variant: "sec", size: "sm", iconOnly: true })}

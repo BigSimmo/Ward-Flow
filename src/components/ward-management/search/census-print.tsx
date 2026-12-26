@@ -2,7 +2,7 @@
 
 import { PRINT_FOOT_PROTOTYPE_DOT } from "@/components/ward-management/ward-print-marks";
 import type { ReactNode } from "react";
-import { StatusGlyph, SrOnly, cx, tableClasses } from "@/components/wf";
+import { StatusGlyph, SrOnly, TierTile, cx, tableClasses } from "@/components/wf";
 import { WardPrintFooter } from "@/components/ward-management/shell/ward-access";
 import type { CensusRow } from "./patient-census";
 import type { CensusSection } from "./patient-states";
@@ -20,12 +20,7 @@ export function TierPill({ tier }: { tier: CensusRow["tier"] }) {
       </span>
     );
   }
-  return (
-    <span className={cx(styles.tier, tier === 1 && styles.tier1)} title={`Tier ${tier}`}>
-      <span className="sr-only">Tier {tier}</span>
-      <span aria-hidden="true">T{tier}</span>
-    </span>
-  );
+  return <TierTile tier={tier} title={`Tier ${tier}`} />;
 }
 
 export function CensusColumns() {

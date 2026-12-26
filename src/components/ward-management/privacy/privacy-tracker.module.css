@@ -9,7 +9,7 @@
   gap: var(--wf-s-4);
   width: 100%;
   min-width: 0;
-  padding: var(--wf-s-4) var(--wf-s-6) var(--wf-s-6);
+  padding: var(--wf-s-4) var(--wf-s-4) var(--wf-s-6);
 }
 
 .layout {
@@ -74,8 +74,7 @@
 }
 
 .checks,
-.roles,
-.toc {
+.roles {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -140,34 +139,6 @@
   line-height: var(--wf-lh-12);
 }
 
-.toc {
-  padding: var(--wf-s-1) 0 var(--wf-s-2);
-}
-
-.toc a {
-  display: flex;
-  align-items: center;
-  gap: var(--wf-s-3);
-  min-height: 40px;
-  padding: 0 var(--wf-s-4);
-  color: var(--wf-ink-1);
-  font-size: var(--wf-fs-14);
-  text-decoration: none;
-}
-
-.toc a:hover {
-  background: var(--wf-surface-2);
-}
-
-.tocNo {
-  flex: none;
-  width: var(--wf-s-6);
-  color: var(--wf-ink-3);
-  font-family: var(--wf-mono);
-  font-size: var(--wf-fs-12);
-  text-align: right;
-}
-
 /* The content stack point (Q291): the rail drops under the main column. */
 @media (max-width: 56.25rem) {
   .layout {
@@ -208,17 +179,4 @@
     flex: 0 0 auto;
     margin-left: auto;
   }
-}
-
-/* V3-49: a visible name for the Current state / Example pair. */
-.viewRow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.viewLabel {
-  font: 500 var(--wf-fs-13) / 1 var(--wf-font);
-  color: var(--wf-hero-ink-2);
-  white-space: nowrap;
 }

@@ -10,7 +10,7 @@ import { escalationContactLabel } from "@/components/ward-management/ward-change
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Ban, CircleCheck, Flag, MoonStar, ChevronRight, Stethoscope, TriangleAlert } from "lucide-react";
-import { DrawerFootRow, PanelDrawer, ShowMoreRow, buttonClass, type DrawerPagerProps } from "@/components/wf";
+import { DrawerFootRow, PanelDrawer, ShowMoreRow, buttonClass, type DrawerPagerProps, Units } from "@/components/wf";
 import { formatInstantWithDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
 import { currentLegalDueAt } from "@/components/ward-management/legal-forms/legal-form-progression";
 import { stageCopy } from "@/components/ward-management/ward-derivations";
@@ -60,6 +60,7 @@ import {
   escalationRecords,
 } from "@/components/ward-management/movements/escalation-history";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** Round 7: candidate wards shown before Show more. */
 const CANDIDATE_LIMIT = 5;
@@ -303,7 +304,7 @@ export function PersonPanel({
             ) : (
               <>
                 <Glyph tone={waitTone(row.waited)} />
-                {`${splitDuration(row.waited)} in ED`}
+                <Units>{`${splitDuration(row.waited)} in ED`}</Units>
               </>
             )}
           </span>
@@ -525,7 +526,7 @@ export function WaitingCandidates({
   const findsBeds = seesNetworkBedFigures(useEffectiveWardAccess().role);
   const candidates = useMemo(() => candidateWards(movement, units, now), [movement, units, now]);
   const [unavailableOpen, setUnavailableOpen] = useState(false);
-  const [allCandidates, setAllCandidates] = useState(false);
+  const [allCandidates, setAllCandidates] = useShowAll();
   const revealRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (reveal) revealRef.current?.scrollIntoView({ block: "nearest" });
@@ -954,7 +955,9 @@ export function Registers({
                     ) : null}
                   </small>
                 </span>
-                <span className={styles.num}>{inEdWaitText(movement, now, splitDuration)}</span>
+                <span className={styles.num}>
+                  <Units>{inEdWaitText(movement, now, splitDuration)}</Units>
+                </span>
               </RegisterItem>
             ))
           )}

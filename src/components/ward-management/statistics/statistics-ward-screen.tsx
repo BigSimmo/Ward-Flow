@@ -92,6 +92,7 @@ import { shortSiteName } from "./statistics-screen-parts";
 import { useExecutiveStatistics, useExecutiveStatisticsControl } from "./executive-statistics-context";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import type { WardDetailModel, ReadyView } from "./statistics-wards-index";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 type WardSlots = {
   phone: ReactNode;
@@ -1170,7 +1171,7 @@ function Roster({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<RosterFilter>("all");
   // Redesign (owner rule): a long roster opens on its first rows, then "Show more".
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useShowAll();
   const zone = useClockZoneLabel();
 
   // The admission model records a ward, not a numbered bed: each row is a recorded admission.

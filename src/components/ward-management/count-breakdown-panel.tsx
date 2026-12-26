@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useLayoutEffect, useMemo, type RefObject } from "react";
 import { ChevronRight } from "lucide-react";
 
-import { Sheet } from "@/components/wf";
+import { Quiet, Sheet } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 
 import {
@@ -63,7 +63,9 @@ export function CountBreakdownPanel({ value, noun, kind, scope, countedAt, rows,
                 </span>
                 {row.count !== undefined ? (
                   <span className={styles.count}>
-                    <b>{row.count}</b>
+                    <b>
+                      <Quiet>{row.count}</Quiet>
+                    </b>
                     {kind === "beds" ? " ready" : null}
                   </span>
                 ) : null}

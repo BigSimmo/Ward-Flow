@@ -354,7 +354,7 @@ describe("Each desk's own Tools order (2 Nov 2026)", () => {
     for (const id of ["bed-finder", "figures", "messages"]) {
       expect(screen.queryByTestId(`ward-tools-toggle-${id}`)).toBeNull();
     }
-    for (const name of [/Find a bed/u, /Key figures/u, /^Messages/u]) expect(screen.queryByText(name)).toBeNull();
+    for (const name of [/Find a bed/u, /^Statistics/u, /^Messages/u]) expect(screen.queryByText(name)).toBeNull();
   });
 
   it("leads a ward desk's Look up with Due back", () => {

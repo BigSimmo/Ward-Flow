@@ -24,6 +24,7 @@ import {
   StatusPill,
   buttonClass,
   durMinutes,
+  Units,
 } from "@/components/wf";
 import { agoMinutes } from "@/components/ward-management/ward-ago-text";
 import { formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
@@ -184,7 +185,7 @@ export function HandoverFlowPanel({
       row.transport ? `${row.transport.leg ?? "Booked"}, ${handoverEscortWords(row.transport)}` : "Not booked",
     ],
     ["Owner", row.owner],
-    ["Escalated", row.escalated ? "Yes, state desk" : "No"],
+    ["Escalated", row.escalated ? "Yes, State bed desk" : "No"],
     ["Referred", formatInstantWithDay(row.openedAt, now)],
   ];
   // Item 2c: no ED arrival recorded shows the words in place of the wait (D-296).
@@ -211,7 +212,7 @@ export function HandoverFlowPanel({
           ) : (
             <>
               <span className={styles.mono} title={`Waiting since ${formatInstantWithDay(waitStart, now)}`}>
-                {durMinutes(now - waitStart)}
+                <Units>{durMinutes(now - waitStart)}</Units>
               </span>{" "}
               waiting
             </>

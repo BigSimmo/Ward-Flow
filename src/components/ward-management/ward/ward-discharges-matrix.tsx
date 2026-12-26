@@ -121,10 +121,14 @@ export function WardDischargesMatrix({
                     <span className={styles.metaMuted}>Expected {formatInstant(release.expectedAt)}</span>
                   </div>
                   <div className={styles.dischargeMetaRow}>
-                    <span>
-                      Waiting on: <strong>{release.waitingOn ?? "Not recorded"}</strong>
-                    </span>
-                    <span>&middot;</span>
+                    {release.waitingOn ? (
+                      <>
+                        <span>
+                          Waiting on: <strong>{release.waitingOn}</strong>
+                        </span>
+                        <span>&middot;</span>
+                      </>
+                    ) : null}
                     <span>
                       Held up by: <strong>{release.blocker ?? "None recorded"}</strong>
                     </span>

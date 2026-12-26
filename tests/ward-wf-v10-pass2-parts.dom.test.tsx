@@ -158,7 +158,7 @@ describe("StatusPill, rowDim and CheckingFoot unavailable", () => {
     expect(pill.querySelector("svg")).not.toBeNull();
     const css = read("src/components/wf/v10-pass2.module.css");
     const rule = css.slice(css.indexOf(".pill {"), css.indexOf("}", css.indexOf(".pill {")));
-    expect(rule).toContain("color: var(--wf-ink-1)");
+    expect(rule).toContain("color: var(--wf-ink-2)");
     expect(rule).not.toMatch(/--wf-(danger|warning)/u);
   });
 

@@ -279,7 +279,7 @@ export function BannerBody({
           ) : (
             <>
               <strong className={styles.headline}>{alert.title}</strong>
-              <span className={styles.meta}>{alert.targetScopeLabel}</span>
+              <span className={`${styles.meta} ${styles.target}`}>{alert.targetScopeLabel}</span>
             </>
           )}
         </div>

@@ -70,6 +70,7 @@ import {
 import { SMALL_NUMBER_NOT_SHOWN } from "../ward-access-scope";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { HELD_UP_ANY_DATE_LABEL } from "@/components/ward-management/ward-held-up";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /**
  * WARD AND ED COMPARISONS. The way into one unit's detail page is the one unit finder (D-91).
@@ -437,7 +438,7 @@ function ComparePhone({ wardRows, edRows }: { wardRows: WardRow[]; edRows: EdCom
   );
   const [wardMetric, setWardMetric] = useState<WardMetric>("occupancy");
   const [edMetric, setEdMetric] = useState<EdMetric>("open");
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
 
   const wardMeasurements = wardRows.map((row) => wardMetricValue(row, wardMetric));
   const wardValues = knownValues(wardMeasurements);
@@ -698,7 +699,7 @@ function WardComparison({ rows, asAt }: { rows: WardRow[]; asAt: string }) {
   // highest first, as the redesign draws it (Josh, 1 Nov 2026): the sort switch went, A to Z is the Data table's.
   const order: SortOrder = "high";
   const [group, setGroup] = useState<WardGroup | "all">("all");
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
 
   // Audit two (#14): no name field here; the header search and Browse find a ward, and the two
   // card heads sit level, each with one measure row.
@@ -889,7 +890,7 @@ function EdComparison({ rows, asAt }: { rows: EdCompareRow[]; asAt: string }) {
   const [metric, setMetric] = useState<EdMetric>("open");
   // highest first (redesign, Josh 1 Nov 2026), as the ward chart.
   const order: SortOrder = "high";
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
 
   const sorted = sortRows(
     rows.map((entry) => ({ entry, name: entry.department.name, value: edMetricValue(entry, metric) })),

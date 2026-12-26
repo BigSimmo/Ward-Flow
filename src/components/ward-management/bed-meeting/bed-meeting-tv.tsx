@@ -38,7 +38,7 @@ import { WARD_BED_MEETING_TV_HREF, WARD_CAPACITY_HREF, bedMeetingTvHref } from "
 import { currentShift } from "@/components/ward-management/ward-board-time-features";
 import { scenarioLabels } from "@/components/ward-management/ward-scenarios";
 import { useOnlineStatus } from "@/components/ward-management/use-online-status";
-import { cx, heroChipClassName, useSharedRefreshLate } from "@/components/wf";
+import { Quiet, cx, heroChipClassName, useSharedRefreshLate } from "@/components/wf";
 import { healthServiceAcronym } from "@/components/ward-management/ward-service-scope";
 import { allEmergencyDepartments, edById } from "@/components/ward-management/ward-sites";
 
@@ -414,8 +414,12 @@ function BedsThatFit({ gaps, tomorrow }: { gaps: BedKindGap[]; tomorrow?: readon
           {gaps.map((row) => (
             <tr key={row.id} data-short={row.gap < 0 || undefined}>
               <th scope="row">{BED_KIND_SHORT[row.id]}</th>
-              <td className={styles.num}>{row.waiting}</td>
-              <td className={styles.num}>{row.bedsThatFit}</td>
+              <td className={styles.num}>
+                <Quiet>{row.waiting}</Quiet>
+              </td>
+              <td className={styles.num}>
+                <Quiet>{row.bedsThatFit}</Quiet>
+              </td>
               <td className={styles.num} data-gap>
                 {gapText(row.gap)}
               </td>
@@ -469,13 +473,21 @@ function ServiceTable({ rows }: { rows: MeetingTvExtras["services"] }) {
         {rows.map((row) => (
           <tr key={row.service} data-long={row.longestWaitMinutes >= LONG_WAIT_MINUTES || undefined}>
             <th scope="row">{healthServiceAcronym(row.service)}</th>
-            <td className={styles.num}>{row.edWaiting}</td>
+            <td className={styles.num}>
+              <Quiet>{row.edWaiting}</Quiet>
+            </td>
             <td className={styles.num} data-wait="">
               {row.edWaiting === 0 ? "None" : splitDuration(row.longestWaitMinutes)}
             </td>
-            <td className={styles.num}>{row.ready}</td>
-            <td className={styles.num}>{row.lockedReady}</td>
-            <td className={styles.num}>{row.going}</td>
+            <td className={styles.num}>
+              <Quiet>{row.ready}</Quiet>
+            </td>
+            <td className={styles.num}>
+              <Quiet>{row.lockedReady}</Quiet>
+            </td>
+            <td className={styles.num}>
+              <Quiet>{row.going}</Quiet>
+            </td>
           </tr>
         ))}
       </tbody>
@@ -512,11 +524,21 @@ function WardTable({ rows }: { rows: MeetingTvExtras["wards"] }) {
             <th scope="row" title={row.name}>
               {row.name}
             </th>
-            <td className={styles.num}>{row.ready}</td>
-            <td className={styles.num}>{row.lockedReady}</td>
-            <td className={styles.num}>{row.asked}</td>
-            <td className={styles.num}>{row.coming}</td>
-            <td className={styles.num}>{row.going}</td>
+            <td className={styles.num}>
+              <Quiet>{row.ready}</Quiet>
+            </td>
+            <td className={styles.num}>
+              <Quiet>{row.lockedReady}</Quiet>
+            </td>
+            <td className={styles.num}>
+              <Quiet>{row.asked}</Quiet>
+            </td>
+            <td className={styles.num}>
+              <Quiet>{row.coming}</Quiet>
+            </td>
+            <td className={styles.num}>
+              <Quiet>{row.going}</Quiet>
+            </td>
           </tr>
         ))}
       </tbody>

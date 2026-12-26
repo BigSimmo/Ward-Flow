@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { ChevronDown, Copy, Mail, Search } from "lucide-react";
 import { Button, Icon, RadioGroup, SrOnly, StatusGlyph, cx, type DrawerPagerProps } from "@/components/wf";
+import { usePrinting } from "@/components/ward-management/use-printing";
 import {
   SERVICE_META,
   availability,
@@ -21,7 +22,7 @@ import styles from "./on-call.module.css";
 /**
  * Phone: its own layout, designed at 390 by 844 (owner, 9 October 2026: phone is never a trimmed
  * desktop). The job on the move is to find the right line and reach it, so the hero holds one focal
- * bed flow card, the directory is an inset grouped list with a call button on every row, and the
+ * bed flow card, the directory is an inset grouped list with a Copy button on every row, and the
  * contact card rises as a bottom sheet with large action tiles.
  */
 
@@ -60,9 +61,18 @@ function Until({ entry, minute }: { entry: DirectoryEntry; minute: number }) {
 
 function CallButton({ entry, actions, onHero }: { entry: DirectoryEntry; actions: ContactActions; onHero?: boolean }) {
   const number = numberAt(entry, actions.minute);
-  // Calling only copies the number, so there is no Call button (overall review, 20 Oct 2026). The
-  // row still shows the number, and its sheet copies it.
-  if (number) return <span />;
+  // Copy only, never a tel: link (D-189).
+  if (number)
+    return (
+      <Button
+        variant="sec"
+        className={styles.phoneCopy}
+        aria-label={`Copy number for ${entry.name}${entry.siteCode ? `, ${entry.siteCode}` : ""}`}
+        onClick={() => actions.onCopy(number, "Number copied")}
+      >
+        Copy
+      </Button>
+    );
   if (entry.email)
     return (
       <button
@@ -255,6 +265,8 @@ export function PhoneDirectory({
   const firstKey = blocks[0]?.groups[0]?.key;
   const openKey = opened?.scope === scope ? opened.key : firstKey;
   const byRole = (tab === "hospitals" && groupBy === "role") || tab === "mine";
+  // Paper never folds: every group prints with its rows.
+  const printing = usePrinting();
   return (
     <div className={styles.phoneList} id="ward-reach-switchboard" tabIndex={-1}>
       {queryActive ? (
@@ -294,7 +306,8 @@ export function PhoneDirectory({
           ) : null}
           <div className={styles.phoneBlockList}>
             {block.groups.map((group) => {
-              const open = tab === "mine" || openKey === group.key || (queryActive && group.rows.some(isHighlighted));
+              const open =
+                printing || tab === "mine" || openKey === group.key || (queryActive && group.rows.some(isHighlighted));
               const on = group.rows.filter((entry) => isAnswering(entry, actions.minute)).length;
               return (
                 <section key={group.key} className={styles.phoneGroup}>

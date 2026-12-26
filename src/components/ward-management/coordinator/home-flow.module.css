@@ -117,14 +117,26 @@
   }
 }
 
-/* Home navigation (Josh, 3 Nov 2026): More says its name beside the dots from tablet up, so the
-   registers and Alerts history are findable; a phone keeps the dots alone. */
-.moreText {
-  margin-left: var(--wf-s-1);
+/* Today's review is said in words; only the smallest phones (320px) swap the words for an icon. */
+.moreIcon {
+  display: none;
 }
 
-@media (max-width: 46.4375rem) {
+@media (max-width: 22.5rem) {
+  .moreIcon {
+    display: block;
+  }
+
   .moreText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .moreCount {
     display: none;
   }
 }

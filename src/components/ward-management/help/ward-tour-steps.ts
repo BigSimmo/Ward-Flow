@@ -384,7 +384,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your board at a glance",
           ed
             ? `${count(ed.waiting, "person is", "people are")} waiting in your ED.${
-                ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours}h access target.` : ""
+                ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours} h access target.` : ""
               } The card also counts everyone on the board, who has no bed yet and who is under a form.`
             : "Who is waiting, who has no bed yet, who is under a form and the longest wait against the access target.",
         ),
@@ -870,7 +870,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your board at a glance",
           ed
             ? `${count(ed.waiting, "person is", "people are")} waiting in your ED.${
-                ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours}h target.` : ""
+                ed.longest ? ` The longest wait is ${ed.longest} against a ${ed.targetHours} h target.` : ""
               } The card also counts who has no bed yet and who is under a form.`
             : "Who is waiting, who has no bed yet, who is under a form and the longest wait against the target.",
         ),

@@ -309,7 +309,7 @@ describe("one Tier 1 and Overdue count everywhere (P002), one owner for accepted
       const cause = causeOf(m, state.units, now, DEFAULT_DUE_SOON_THRESHOLDS);
       expect(ownerOf(cause), `${m.id} on Waiting`).toBe("yours");
       expect(movementNextStep(m)?.owner, `${m.id} on Movements`).toBe("Coordinator");
-      expect(census.rows.find((row) => row.key === m.id)?.nextWho, `${m.id} on Patients`).toBe("Bed desk");
+      expect(census.rows.find((row) => row.key === m.id)?.nextWho, `${m.id} on Patients`).toBe("State bed desk");
       const handover = toHandoverRow(m, state.units, state.patients, state.referrals);
       expect(handover.owner, `${m.id} on Handover`).toBe(HANDOVER_ME);
       expect(handover.ownerShort, `${m.id} on Handover`).toBe("Coordinator");

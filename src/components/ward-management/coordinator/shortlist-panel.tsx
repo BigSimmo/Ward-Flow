@@ -20,7 +20,16 @@ import type { AcceptedAwaitingPull } from "@/components/ward-management/ward-acc
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { holdOpenForm } from "@/components/wf/sheet-focus";
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
-import { Button, DisabledReason, SrOnly, StatusGlyph, buttonClass, durMinutes, useIsPhone } from "@/components/wf";
+import {
+  Button,
+  DisabledReason,
+  SrOnly,
+  StatusGlyph,
+  TierTile,
+  buttonClass,
+  durMinutes,
+  useIsPhone,
+} from "@/components/wf";
 
 import {
   changeReasonLabels,
@@ -1323,13 +1332,7 @@ export function ShortlistPanel({
               <Link href={referral?.patientId ? patientHref(referral.patientId) : movementHref(movement.id)}>
                 {patientIdentity.formalName}
               </Link>
-              <span
-                className={`${styles.shortlistTierBadge} ${shortlistStyles.tierBadge} ${shortlistStyles.tier}`}
-                data-tier={movement.urgency}
-              >
-                <span aria-hidden="true">T{movement.urgency}</span>
-                <SrOnly>Tier {movement.urgency}</SrOnly>
-              </span>
+              <TierTile tier={movement.urgency} className={shortlistStyles.tier} data-tier={movement.urgency} />
             </h3>
             <span className={shortlistStyles.subjectSub}>
               <span className={shortlistStyles.tabularNum}>{patientUmrn}</span> ·{" "}
@@ -2467,7 +2470,7 @@ export function ShortlistPanel({
                     type="text"
                     inputMode="text"
                     autoComplete="off"
-                    placeholder="HH:MM"
+                    placeholder="HH:MM or am/pm"
                     className={styles.shortlistOverrideSelect}
                     value={legalFormDraft.time}
                     onChange={(event) => setLegalFormDraft((current) => ({ ...current, time: event.target.value }))}

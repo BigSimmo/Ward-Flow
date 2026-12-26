@@ -166,7 +166,7 @@ describe("waits past 24 hours read neutral (T5)", () => {
     fireEvent.click(screen.getByRole("radio", { name: /^Open ED movements/ }));
     const key = screen.getByText(/^Ring: longest wait in ED/u);
     expect(key).not.toHaveTextContent(/past 24h/u);
-    expect(key).toHaveTextContent("Triangle: over 48h.");
+    expect(key).toHaveTextContent("Triangle: over 48 h.");
     const headline = screen.getByTestId("ward-statistics-map-headline");
     const past24 = within(headline).getByText("Over 24 h");
     expect(past24.querySelector("svg")).toBeNull();

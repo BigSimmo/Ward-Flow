@@ -62,9 +62,12 @@ export function offlineCanOpen(
  * general note.
  */
 export function offlineLinkNotice(link?: Element | null): string {
-  // The aria-label first; else the text with a trailing count ("Alerts 3") taken off.
+  // The aria-label first; else the text with a trailing count ("Alerts 3") taken off. A dock tab reads
+  // "47Waiting, 47 waiting in ED": only its page name is kept.
   const named = link?.getAttribute("aria-label")?.trim();
-  const label = (named || (link?.textContent ?? "").replace(/(?:\s+\d+)+\s*$/u, "")).replace(/\s+/g, " ").trim();
+  const text = (link?.textContent ?? "").replace(/(?:\s+\d+)+\s*$/u, "");
+  const dock = link?.matches('[data-testid="ward-phone-dock-link"]');
+  const label = (named || (dock ? text.replace(/^\d+\+?|,.*$/gu, "") : text)).replace(/\s+/g, " ").trim();
   if (!label || label.length > 40) return WARD_OFFLINE_LINK_NOTICE;
   return `You're offline. ${label} opens once you're back online.`;
 }

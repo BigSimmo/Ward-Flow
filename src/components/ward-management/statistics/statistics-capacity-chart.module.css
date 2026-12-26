@@ -537,3 +537,11 @@
 .row[data-dim="true"] .pulled {
   background: repeating-linear-gradient(135deg, var(--wf-glyph-dim) 0 2px, var(--wf-track) 2px 4px);
 }
+
+/* Each hospital's row is a button on screen; on paper it is the row. */
+@media print {
+  .row {
+    display: grid !important;
+    break-inside: avoid;
+  }
+}

@@ -202,11 +202,11 @@ export function WardDemoReset({
             Load {scenarioLabels[pending]}? This replaces the demo data {demoDataReach(shared?.enabled === true)}. There
             is no undo. {RESET_KEEPS_CLOCK}
           </p>
-          <Button variant="pri" onClick={() => load(pending)} data-testid="ward-demo-reset-confirm-load">
-            Load {scenarioLabels[pending]}
-          </Button>
           <Button ref={cancelButton} onClick={cancel}>
             Cancel
+          </Button>
+          <Button variant="pri" onClick={() => load(pending)} data-testid="ward-demo-reset-confirm-load">
+            Load {scenarioLabels[pending]}
           </Button>
         </div>
       ) : null}

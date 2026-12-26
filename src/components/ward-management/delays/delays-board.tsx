@@ -42,12 +42,12 @@ import { patientAgeText } from "@/components/ward-management/ward-patients";
 import { type Movement, type Unit } from "@/components/ward-management/ward-model";
 import { referralBelongsToService } from "@/components/ward-management/ward-service-scope";
 import { bandIncludes, originCode, WAIT_BANDS, windowText, type WaitBandId } from "./wait-bands";
-import { ShowMoreRow, InfoTip, StatusGlyph, buttonClass } from "@/components/wf";
+import { ShowMoreRow, InfoTip, StatusGlyph, buttonClass, Units } from "@/components/wf";
 import { usePrinting } from "@/components/ward-management/use-printing";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { askWardsHref } from "@/components/ward-management/movements/movement-next-step";
 import { useKeepPlaceOnResize } from "./use-keep-place-on-resize";
-import { ListExportButton } from "@/components/ward-management/ward-list-export-button";
+import { ListShareMenu } from "@/components/ward-management/ward-list-share-menu";
 import { transitNote, useSideScroll } from "./delays-board-stores";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { expectReviewDue, expectReviewTag } from "@/components/ward-management/ward-expect-review";
@@ -563,7 +563,7 @@ export function DelaysBoard({
           <span className={styles.wcell}>
             <span className={`${styles.wt} ${styles.num}`} data-ward-type-floor="delays-wait">
               <Glyph tone={waitTone(row.waited)} />
-              {splitDuration(row.waited)}
+              <Units>{splitDuration(row.waited)}</Units>
               {/* Item 184 (mock-up): on a phone "in ED", the referral clock and the quiet time are one
                   full-width status line under the name (the cell below), so the figure keeps its column. */}
               {isPhone ? null : (
@@ -1171,7 +1171,10 @@ export function DelaysBoard({
                 title={
                   longestOwn ? (
                     <>
-                      {longestWords} <span className={styles.actDuration}>{splitDuration(longestOwn.waited)}</span>
+                      {longestWords}{" "}
+                      <span className={styles.actDuration}>
+                        <Units>{splitDuration(longestOwn.waited)}</Units>
+                      </span>
                       {isPhone ? null : ` · ${longestOwnName}`}
                     </>
                   ) : (
@@ -1367,9 +1370,9 @@ export function DelaysBoard({
                     controls, rather than alone in a band of its own above the list. */}
                 {portraitRail}
                 {filtersMenu}
-                {/* Perfection (26 Nov mock-up): Export sits on the list it exports, beside search. */}
+                {/* Perfection (26 Nov mock-up): Share sits on the list it exports and prints, beside search. */}
                 {isPhone ? null : (
-                  <ListExportButton load={exportList} disabled={shown.length === 0} testId="delays-export" />
+                  <ListShareMenu load={exportList} disabled={shown.length === 0} testId="delays-share" />
                 )}
                 {searchField}
               </div>

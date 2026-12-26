@@ -73,3 +73,11 @@
     min-height: var(--wf-touch);
   }
 }
+
+@media print {
+  .countButton {
+    display: inline !important;
+    border: 0;
+    text-decoration: none;
+  }
+}

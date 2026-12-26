@@ -11,7 +11,7 @@ import { usePatientNameDisplay } from "@/components/ward-management/settings/dis
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
-import { Badge, Button, Count, StatusGlyph, buttonClass } from "@/components/wf";
+import { InfoTip, Badge, Button, Count, StatusGlyph, buttonClass } from "@/components/wf";
 import Link from "next/link";
 import { useId } from "react";
 
@@ -58,7 +58,9 @@ export function AlertPullPhoneRows({
         </span>
         <Badge size="sm">Accepted, bed not pulled</Badge>
         <Count n={toPull.length} />
-        <span className={homeStyles.pullHeadAside}>oldest first</span>
+        <span className={homeStyles.pullHeadAside}>
+          <InfoTip about="this order">Order: oldest first.</InfoTip>
+        </span>
       </h3>
       <ul className={styles.phoneRows} data-testid={testId}>
         {toPull.map((entry) => {

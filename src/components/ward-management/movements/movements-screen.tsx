@@ -1332,8 +1332,6 @@ export function MovementsScreen() {
                         {...{ patients, referrals, units, now, dayZero, resolved: boardTab === "resolved" }}
                         movements={boardTab === "resolved" ? worklistClosedToday : stageMovements}
                         disabled={(boardTab === "resolved" ? worklistClosedToday : stageMovements).length === 0}
-                        share
-                        named
                       />
                     </>
                   }
@@ -1341,10 +1339,11 @@ export function MovementsScreen() {
               )}
               {isPhone ? (
                 <div className={flow.toolbar}>
-                  {/* Phone audit (1 Nov 2026): Sort folds into one Filter button, as on ED, so the first
-                      movement sits higher. Sorting only reorders; no row is hidden. */}
+                  {/* Phone audit (1 Nov 2026): the sort folds into one button, so the first movement sits
+                      higher. Sorting only reorders, so the button says Sort, not Filter. */}
                   {boardTab === "every" ? (
                     <PhoneFilterFold
+                      sort
                       count={listOrder === "stands" ? 0 : 1}
                       title="Sort the list"
                       description="Every movement stays on the list."
@@ -1377,7 +1376,7 @@ export function MovementsScreen() {
                   ) : null}
                   {searchInput}
                   <MovementsListMenu
-                    share
+                    iconOnly
                     {...{ patients, referrals, units, now, dayZero, resolved: boardTab === "resolved" }}
                     movements={boardTab === "resolved" ? worklistClosedToday : stageMovements}
                     disabled={(boardTab === "resolved" ? worklistClosedToday : stageMovements).length === 0}

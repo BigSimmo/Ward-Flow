@@ -4,8 +4,8 @@
 // area 2 item 1, built 28 Nov 2026) folded Flow into Waiting: every open movement is a Waiting row
 // (`delays-row-<id>`), the row opens the person's drawer, and the drawer foot's More menu (or a plain
 // "Open on Home" link for a desk that cannot find beds) opens Home's Placement drawer for that
-// movement. These helpers walk that path the way a coordinator does. Today's review sits under
-// Home's "More for this list" menu.
+// movement. These helpers walk that path the way a coordinator does. Today's review is a link at the
+// end of Home's list tabs.
 import { expect, type Locator, type Page } from "playwright/test";
 
 import { goViaNav } from "./ward-release-gate";
@@ -124,15 +124,11 @@ export async function openPlacementFromWaiting(page: Page, movementId: string): 
 }
 
 /**
- * Opens Today's review from Home's "More for this list" menu (Home notes 4: it replaced Registers).
- * Batch 3 (one Handover, r10): it is Governance's Review tab now, so the menu goes there.
+ * Opens Today's review from the end of Home's list tabs (Home notes 4: it replaced Registers).
+ * Batch 3 (one Handover, r10): it is Governance's Review tab now, so the link goes there.
  */
 export async function openTodaysReview(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "More for this list" }).click();
-  await page
-    .getByRole("menu", { name: "More for this list" })
-    .getByRole("menuitem", { name: "Today's review" })
-    .click();
+  await page.getByTestId("ward-home-more").click();
   await page.waitForURL((url) => url.pathname === "/bedchart/governance" && url.searchParams.get("tab") === "review");
   await page.getByTestId("ward-mode-governance").waitFor();
 }

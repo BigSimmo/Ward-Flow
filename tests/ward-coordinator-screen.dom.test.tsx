@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { CoordinatorScreen } from "@/components/ward-management/coordinator/coordinator-screen";
@@ -69,24 +69,21 @@ describe("CoordinatorScreen", () => {
     expect(screen.queryByText(`Forms due within ${dueWindowLabel(DUE_SOON_URGENT_MINUTES)}`)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Declines/ })).not.toBeInTheDocument();
     // Home v7 (Josh, 22 Oct 2026): Act now replaced the hero's Alerts count. Home flow (Q340/Q345,
-    // 3 Nov 2026): the registers open from Registers in the "More for this list" menu above the list.
+    // 3 Nov 2026): the registers open from Today's review above the list.
     // Plan 2i (Josh, 4 Nov 2026, question 2): when the next step is Act now, its "Show act now"
     // button stands in for the Act now chip, so either way the hero offers Act now.
     // r10: the hero carries no Act now button; Act now is the first group of the Needs you list.
     expect(screen.getByRole("region", { name: "Act now" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^\d+\s*Alerts$/ })).not.toBeInTheDocument();
-    // Desktop holds one list, so "Needs you" is a heading with More at its right (no tab bar).
+    // Desktop holds one list, so "Needs you" is a heading with Today's review at its right (no tab bar).
     const homeLists = screen.getByTestId("home-lists");
     expect(within(homeLists).queryByRole("button", { name: "Registers" })).not.toBeInTheDocument();
-    fireEvent.click(within(homeLists).getByRole("button", { name: "More for this list" }));
-    // Home notes 4, issue 4 (Josh, 9 Nov 2026): Today's review replaced Registers.
-    expect(screen.getByRole("menuitem", { name: "Today's review" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Registers" })).not.toBeInTheDocument();
-    // r10 (simplification area 2 item 6): "Alerts history" is cut; Alerts is one tap from the bell.
-    expect(screen.queryByRole("menuitem", { name: "Alerts history" })).not.toBeInTheDocument();
-    // C-03 (5 Dec 2026, D-375): Night view is removed; Today's review is the menu's one item.
-    expect(screen.queryByRole("menuitem", { name: "Night view" })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("menuitem")).toHaveLength(1);
+    // home-15: Today's review was the menu's one choice, so it is a plain link now.
+    expect(within(homeLists).getByRole("link", { name: /^Today's review/ })).toHaveAttribute(
+      "href",
+      "/bedchart/governance?tab=review",
+    );
+    expect(within(homeLists).queryByRole("button", { name: /More/ })).not.toBeInTheDocument();
     expect(dueWindowLabel(60)).toBe("1 h");
     expect(dueWindowLabel(240)).toBe("4 h");
   });

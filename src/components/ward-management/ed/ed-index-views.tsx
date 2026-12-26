@@ -16,6 +16,7 @@ import {
   StatusGlyph,
   buttonClass,
   cx,
+  Units,
 } from "@/components/wf";
 import type { HealthService } from "@/components/ward-management/ward-model";
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
@@ -149,7 +150,9 @@ function Longest({ row }: { row: EdRow }) {
   return (
     <span className={styles.longest}>
       {clock !== "in" ? <StatusGlyph tone={CLOCK_TONE[clock]} size={9} /> : null}
-      <b className={styles.num}>{splitDuration(row.summary.longestWaitMinutes)}</b>
+      <b className={styles.num}>
+        <Units>{splitDuration(row.summary.longestWaitMinutes)}</Units>
+      </b>
     </span>
   );
 }

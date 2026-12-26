@@ -3,7 +3,17 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CalendarClock } from "lucide-react";
 import type { Unit } from "@/components/ward-management/ward-model";
-import { CountBubble, Dialog, Icon, StatusGlyph, buttonClass, cx, useIsPhone, type WfTone } from "@/components/wf";
+import {
+  Quiet,
+  CountBubble,
+  Dialog,
+  Icon,
+  StatusGlyph,
+  buttonClass,
+  cx,
+  useIsPhone,
+  type WfTone,
+} from "@/components/wf";
 import bulkStyles from "./ward-decisions-bulk-confirm.module.css";
 import styles from "./ward-decisions-cockpit.module.css";
 import { openDecisionCount } from "./ward-decision-count";
@@ -966,11 +976,15 @@ function Queue({
             {chosen === "departures" && projection ? (
               <div className={styles.proj}>
                 <div>
-                  <b>{projection.freeNow}</b>
+                  <b>
+                    <Quiet>{projection.freeNow}</Quiet>
+                  </b>
                   <span>Ready beds now</span>
                 </div>
                 <div>
-                  <b>{projection.freeBy}</b>
+                  <b>
+                    <Quiet>{projection.freeBy}</Quiet>
+                  </b>
                   <span>Ready by {projection.byLabel}</span>
                 </div>
               </div>

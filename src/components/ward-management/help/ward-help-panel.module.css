@@ -1152,10 +1152,10 @@
   height: 20px;
   padding: 0 8px;
   border-radius: var(--wf-r-pill);
-  background: var(--wf-accent-tint);
-  color: var(--wf-accent-ink);
   font-size: var(--wf-fs-12);
-  font-weight: 600;
+  border: 1px solid var(--wf-line-3);
+  color: var(--wf-ink-2);
+  font-weight: 500;
 }
 
 /* A kit Show more row standing alone in a card: the card's edge replaces the row's top line. */
@@ -1273,12 +1273,11 @@
   margin-right: 6px;
   padding: 0 6px;
   border-radius: var(--wf-r-tag);
-  background: var(--wf-surface-2);
-  box-shadow: inset 0 0 0 1px var(--wf-line);
-  color: var(--wf-ink-2);
   font-size: var(--wf-fs-12);
-  font-weight: 600;
   vertical-align: 1px;
+  border: 1px solid var(--wf-line-3);
+  color: var(--wf-ink-2);
+  font-weight: 500;
 }
 
 /* ── search results inside Help ─────────────────────────────────────────────────────────────── */

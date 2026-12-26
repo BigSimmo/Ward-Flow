@@ -60,8 +60,8 @@
   border-top: 1px solid var(--wf-line);
 }
 
-/* Audit two #90 (P8, GATE): same-kind neighbours under one sub-label, one 32px line each, times in
-   the same tabular column as the single rows around them. */
+/* Audit two #90 (P8, GATE): same-kind neighbours under one sub-label, the place on a line below the
+   name, times in the same tabular column as the single rows around them. */
 .run {
   padding: 6px 0 4px;
 }
@@ -88,9 +88,8 @@
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr);
   column-gap: var(--wf-s-3);
-  align-items: center;
-  min-height: 32px;
-  padding: 0 var(--wf-s-4);
+  align-items: start;
+  padding: 6px var(--wf-s-4);
 }
 
 .runRow[data-past] .time {
@@ -163,6 +162,7 @@
 }
 
 .where {
+  display: block;
   color: var(--wf-ink-3);
 }
 

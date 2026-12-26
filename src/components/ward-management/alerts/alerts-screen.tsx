@@ -1103,7 +1103,7 @@ function AlertsWorkspace() {
               "act",
               "Act now",
               actListed,
-              <GroupHead tone="danger" label="Act now" count={actHead} aside={ACT_NOW_ORDER_LINE} />,
+              <GroupHead tone="danger" label="Act now" count={actHead} order={ACT_NOW_ORDER_LINE} />,
               "Nothing to act on now.",
               urgencyLink(0),
               pullRows,
@@ -1123,7 +1123,7 @@ function AlertsWorkspace() {
             "wait",
             "Waiting",
             waitShown,
-            <GroupHead tone="warning" label="Waiting" count={waitShown.length} aside="oldest first" />,
+            <GroupHead tone="warning" label="Waiting" count={waitShown.length} order="oldest first" />,
             "Nothing is waiting on a transport leg or a planned arrival.",
             urgencyLink(1),
           )}

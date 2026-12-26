@@ -327,17 +327,6 @@ button.runwayCardRow:focus-visible {
     inset 0 0 0 4px var(--wf-focus-ring);
 }
 
-.runwayCardTier {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.75rem;
-  height: 1.5rem;
-  border: 1px solid var(--wf-line-2);
-  border-radius: var(--wf-r-pill);
-  font: 600 var(--wf-fs-12) / 1 var(--wf-mono);
-}
-
 .runwayCardMain {
   display: flex;
   flex-direction: column;
@@ -887,14 +876,15 @@ button.runwayCardRow:focus-visible {
   font-weight: 500;
 }
 
-/* Note 11 (Josh, 9 Nov 2026): each destination asked for is a soft tag, so a referral asking for
+/* Note 11 (Josh, 9 Nov 2026): each destination asked for is a tag, so a referral asking for
    two reads at a glance. A refused one keeps its quieter struck-through look below. */
 .arm:not(.armNo) {
   max-width: 100%;
   padding: 1px var(--wf-s-2);
-  border-radius: 6px;
-  background: var(--wf-accent-tint);
-  color: var(--wf-accent-ink);
+  border: 1px solid var(--wf-line-3);
+  border-radius: var(--wf-r-tag);
+  color: var(--wf-ink-2);
+  font-size: var(--wf-fs-12);
 }
 
 /* Note 11 (Josh, 9 Nov 2026): a need ("Transport", "Locked") is a small outlined tag, inline after
@@ -903,8 +893,8 @@ button.runwayCardRow:focus-visible {
   display: inline-flex;
   align-items: center;
   padding: 1px 6px;
-  border: 1px solid var(--wf-line);
-  border-radius: 6px;
+  border: 1px solid var(--wf-line-3);
+  border-radius: var(--wf-r-tag);
   color: var(--wf-ink-2);
   font-size: var(--wf-fs-12);
   line-height: var(--wf-lh-12);

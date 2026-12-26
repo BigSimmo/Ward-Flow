@@ -222,24 +222,6 @@
   background: var(--wf-glyph-dim);
 }
 
-.tier {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 7px;
-  box-sizing: border-box;
-  border: 1px solid var(--wf-line-3);
-  border-radius: var(--wf-r-pill);
-  color: var(--wf-ink-2);
-  font: 600 var(--wf-fs-12) / 1 var(--wf-mono);
-}
-
-.tier1 {
-  border-color: var(--wf-ink-2);
-  background: var(--wf-ink-1);
-  color: var(--wf-surface);
-}
-
 .noTier {
   color: var(--wf-ink-3);
 }
@@ -997,8 +979,9 @@ html tr:has(+ .moreRow) > td {
 /* The input inside the box, which has no face of its own, runs 48px tall and centred, so a tap just
    above or below the 40px box still lands in the field. */
 .searchFormPhone .searchMain input[type="search"] {
+  align-self: center;
   height: var(--ward-tap, var(--spacing-tap, 3rem));
-  margin-block: 0;
+  margin-block: -4px;
 }
 
 .phoneDobField {

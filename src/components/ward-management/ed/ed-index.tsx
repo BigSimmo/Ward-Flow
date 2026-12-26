@@ -34,6 +34,7 @@ import {
   StatusGlyph,
   folderTabClasses,
   useIsPhone,
+  Units,
 } from "@/components/wf";
 import {
   ED_HELD_STAGES,
@@ -714,7 +715,7 @@ function PhoneEdList({
               <span className={styles.longest}>
                 {clock !== "in" ? <StatusGlyph tone={CLOCK_TONE[clock]} size={9} /> : null}
                 <span className="sr-only">Longest wait </span>
-                {splitDuration(item.summary.longestWaitMinutes)}
+                <Units>{splitDuration(item.summary.longestWaitMinutes)}</Units>
               </span>
             ) : (
               "Clear"

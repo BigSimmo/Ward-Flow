@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 /*
  * The demo Executive desk (board clock → Tools → Demo → Roles → Executive) on Settings and on a page
  * outside its role (round 4, 31 Oct 2026). Settings is for every desk, and Governance is not an
- * executive page, so it gets the same styled "Not part of your role" page as other desks. Both sit
+ * executive page, so it gets the same styled "This page belongs to another desk" page as other desks. Both sit
  * inside the executive frame, whether or not the desk's report could be made: a failed report used to
  * replace the whole page with one bare line and no way back. Synthetic data only.
  */
@@ -185,12 +185,14 @@ describe("the demo Executive desk on Settings and Governance", () => {
         else expect(screen.getByTestId("ward-rail")).toBeInTheDocument();
       }, 30_000);
 
-      it(`shows Governance as "Not part of your role" in the executive frame on the ${width}, ${when}`, async () => {
+      it(`shows Governance as "This page belongs to another desk" in the executive frame on the ${width}, ${when}`, async () => {
         guard.phone = phone;
         guard.failReport = failReport;
         await openAsDemoExecutive("/bedchart/governance", GovernancePage);
         const closed = screen.getByTestId("ward-access-closed");
-        expect(within(closed).getByRole("heading", { level: 1, name: "Not part of your role" })).toBeInTheDocument();
+        expect(
+          within(closed).getByRole("heading", { level: 1, name: "This page belongs to another desk" }),
+        ).toBeInTheDocument();
         expect(within(closed).getByRole("link", { name: "Back to Statistics" })).toHaveAttribute(
           "href",
           "/bedchart/statistics",

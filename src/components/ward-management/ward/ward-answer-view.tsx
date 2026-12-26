@@ -60,6 +60,7 @@ import { siteByCode } from "@/components/ward-management/ward-sites";
 import { recordedMovementMedicalClearance } from "@/components/ward-management/ward-medical-clearance";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
 import {
+  Badge,
   Hero,
   HeroStat,
   LiveChip,
@@ -71,6 +72,7 @@ import {
   PhoneSheet,
   ShowMoreRow,
   EmptyState,
+  TierTile,
 } from "@/components/wf";
 import { MissingValue } from "@/components/wf/missing-value";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
@@ -936,16 +938,10 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                     <div className={styles.referralCard}>
                       <div className={styles.panelHeader}>
                         <div className={styles.panelHeaderLeft}>
-                          <span
-                            className={styles.answerTier}
-                            data-flagged-urgent={activeMovement.flaggedUrgent ? "true" : undefined}
-                          >
-                            {activeMovement.urgency}
-                            <span className="sr-only">
-                              {activeMovement.flaggedUrgent ? ", urgent admission enquiry" : ", tier"}
-                            </span>
-                          </span>
+                          <TierTile tier={activeMovement.urgency} />
                           <h2 className={styles.panelTitle}>Incoming referral</h2>
+                          {/* The flag has its own words, so the tier badge stays neutral (D-498). */}
+                          {activeMovement.flaggedUrgent ? <Badge tone="danger">Flagged urgent</Badge> : null}
                         </div>
                         {embedded && incoming.length > 1 ? answerNav("ghost", true) : null}
                       </div>
@@ -1009,7 +1005,7 @@ export function WardAnswerView({ unitId, initialMovementId, embedded = false }: 
                               ) : null}
                               {activeMovement.highAcuity ? (
                                 <span className={styles.badge} data-tone="warn">
-                                  High Acuity
+                                  High acuity
                                 </span>
                               ) : null}
                             </div>

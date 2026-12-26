@@ -404,7 +404,7 @@ export function TeamHome({ go, now }: { go: TeamGo; now: string }) {
           </Card>
         </div>
 
-        <div className={t.col}>
+        <div className={t.col} data-wf-rail>
           <Card className={`${home.flowCard} ${home.v6Card} ${t.flowCard}`}>
             <CardHead icon={ArrowLeftRight} title="Team flow" aside={<span className={home.v6Meta}>{now}</span>} />
             <div className={`${home.flowSwitch} ${t.flowSwitch}`}>

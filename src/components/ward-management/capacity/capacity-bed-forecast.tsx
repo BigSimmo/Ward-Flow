@@ -19,6 +19,7 @@ import { helpItems, plural, tagText, tagTone } from "./capacity-forecast-help";
 import { LeverPopup, type HelpItem } from "./capacity-lever-popup";
 import type { CapacityModel } from "./capacity-model";
 import styles from "./capacity-page.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 const WARD_ROWS = 8;
 
@@ -356,7 +357,7 @@ function WardDays({
   days: readonly HorizonDay[];
   rows: readonly { unitId: string; name: string; out: number[]; arriving: number[] }[];
 }) {
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useShowAll();
   const shown = all ? rows : rows.slice(0, WARD_ROWS);
   // Polish (Josh, 31 Oct 2026): each cell is the figure alone on a tint that deepens with the
   // count, so the eye reads the grid as a heat map. Later days carry the chart's hatch, a planned

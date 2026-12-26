@@ -225,7 +225,7 @@ test.describe("@mockup Ward screen", () => {
     // DA-32 (overall review, 20 Oct 2026): an unknown ward shows the app's own "Page not found"
     // instead of the ward screen with a message inside it.
     await page.goto(`/bedchart/ward/${bogusUnitId}`, { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "We could not find that page" })).toBeVisible({ timeout: 15_000 });
 
     // Not-found pages quote no ids (shell-12, 13 Oct 2026), and never a substituted unit.
     await expect(page.locator("body")).not.toContainText(bogusUnitId);
@@ -790,7 +790,7 @@ test.describe("@mockup Emergency department screen", () => {
     // DA-32 (overall review, 20 Oct 2026): an unknown department shows the app's own "Page not
     // found" instead of the ED screen with a message inside it.
     await page.goto(`/bedchart/ed/${bogusEdId}`, { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "We could not find that page" })).toBeVisible({ timeout: 15_000 });
 
     // Not-found pages quote no ids (shell-12, 13 Oct 2026), and never a substituted department.
     await expect(page.locator("body")).not.toContainText(bogusEdId);

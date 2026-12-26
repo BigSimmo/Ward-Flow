@@ -108,7 +108,7 @@ describe("the discharge board's KPI captions no longer assert what the count doe
     expect(within(screen.getByTestId("ward-discharge-kpi-expected")).getByText("Expected")).toBeInTheDocument();
     // Reused verbatim from the status-filter button, which already renders this exact phrase for
     // the same releases/departed pair.
-    expect(within(screen.getByTestId("ward-discharge-kpi-departed")).getByText("Discharged · 24h")).toBeInTheDocument();
+    expect(within(screen.getByTestId("ward-discharge-kpi-departed")).getByText("Discharged · 24 h")).toBeInTheDocument();
   });
 
   it("hides the KPI cards in Recorded, so no releases caption describes recorded discharges", () => {
@@ -119,13 +119,13 @@ describe("the discharge board's KPI captions no longer assert what the count doe
 
     // DC4 (Josh, 3 Nov 2026): Recorded lists only the last 7 days of discharges, so the pipeline
     // KPI strip is hidden there. Before the original fix these cards read "Blocked releases" /
-    // "Discharged · 24h" while counting admission records; now no such caption can show at all.
+    // "Discharged · 24 h" while counting admission records; now no such caption can show at all.
     expect(screen.queryByTestId("ward-discharge-kpi-strip")).toBeNull();
     for (const key of ["blocked", "confirmed", "expected", "departed"]) {
       expect(screen.queryByTestId(`ward-discharge-kpi-${key}`)).toBeNull();
     }
     expect(screen.queryByText("Blocked releases")).toBeNull();
-    expect(screen.queryByText("Discharged · 24h")).toBeNull();
+    expect(screen.queryByText("Discharged · 24 h")).toBeNull();
     expect(screen.getByTestId("ward-discharge-figure-recorded")).toHaveTextContent(/^\d+\s*recorded$/);
   });
 });

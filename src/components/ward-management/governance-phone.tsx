@@ -16,6 +16,7 @@ import { deskRoleLabel } from "./settings/workstation-desks";
 import { movementHref } from "./shell/ward-facade";
 import { DOWNTIME_PACK_HREF, PATIENT_CHRONOLOGY_HREF, WEEKLY_REPORT_HREF } from "./reports/report-routes";
 import {
+  InfoTip,
   Badge,
   Button,
   Card,
@@ -359,7 +360,7 @@ export function GovernancePhone({
               {toReview.some((event) => reviewState(event) === "unreviewed") ? (
                 <>
                   {/* The count is the Review tab's; the head says only the order. */}
-                  <GroupHead title="Waiting" aside="newest first" />
+                  <GroupHead title="Waiting" aside={<InfoTip about="this order">Order: newest first.</InfoTip>} />
                   <ul className={thirdEdition.phoneList}>
                     {toReview.filter((event) => reviewState(event) === "unreviewed").map(phoneEventRow)}
                   </ul>

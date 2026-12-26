@@ -73,6 +73,7 @@ import styles from "./statistics-v6.module.css";
 import detail from "./statistics-detail.module.css";
 import ed from "./statistics-ed-third-edition.module.css";
 import redesign from "./statistics-ed-redesign.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /**
  * ONE EMERGENCY DEPARTMENT IN DETAIL — the per-department statistics page.
@@ -301,7 +302,7 @@ function OperationalStatisticsEdScreen({
           {countsOnly ? (
             <PeopleNotListed testId="ward-statistics-ed-next-not-listed" />
           ) : nextToCross.length === 0 ? (
-            <p className={styles.muted}>Nobody is waiting under {longHours}h</p>
+            <p className={styles.muted}>Nobody is waiting under {longHours} h</p>
           ) : (
             <ul className={detail.crossList}>
               {nextToCross.map(({ movement, waitMinutes }) => (
@@ -314,7 +315,7 @@ function OperationalStatisticsEdScreen({
                   </span>
                   <span className={detail.crossDue}>
                     <b>in {durMinutes(LONG_WAIT_MINUTES - waitMinutes)}</b>
-                    <span className={detail.secondary}>to {longHours}h</span>
+                    <span className={detail.secondary}>to {longHours} h</span>
                   </span>
                 </li>
               ))}
@@ -611,7 +612,7 @@ function EdPresentation({
       {
         id: "over-24",
         value: small(over24h),
-        label: `over ${longHours}h`,
+        label: `over ${longHours} h`,
         tone: edCountsDesk && exactStatisticsCount(over24h) !== 0 ? "warning" : undefined,
       },
     ],
@@ -683,7 +684,7 @@ function EdPresentation({
           ["Longest wait", longestWaitMinutes !== null ? splitDuration(longestWaitMinutes) : "none"],
           ["Median wait", median === null ? "none" : splitDuration(Math.round(median))],
           ["Flagged urgent", small(urgent)],
-          [`Over ${longHours}h`, small(over24h)],
+          [`Over ${longHours} h`, small(over24h)],
           ["No ward yet", small(unplaced)],
           ...(model.clearance
             ? [["Median time to medical clearance", clearanceMedianText(model.clearance)] as [string, string]]
@@ -873,7 +874,7 @@ function EdPresentation({
         </>
       )}
       <SrOnly>
-        Over {longHours}h and over {veryLongHours}h are operational defaults.
+        Over {longHours} h and over {veryLongHours} h are operational defaults.
       </SrOnly>
     </StatisticsPage>
   );
@@ -921,7 +922,7 @@ function EdPhone({
         <div className={phone.next} data-testid="ward-statistics-ed-phone-next">
           <span className={phone.ring0} aria-hidden="true" />
           <span className={phone.nextText}>
-            <b>{`Next to cross ${longHours}h`}</b>
+            <b>{`Next to cross ${longHours} h`}</b>
             <span>
               <b>{splitDuration(LONG_WAIT_MINUTES - next.waitMinutes)}</b> left
             </span>
@@ -941,7 +942,7 @@ function EdPhone({
             items={[
               { id: "all", label: "All", count: counts.all },
               { id: "unplaced", label: "No ward", count: counts.unplaced },
-              { id: "long", label: `Over ${longHours}h`, count: counts.long },
+              { id: "long", label: `Over ${longHours} h`, count: counts.long },
             ]}
           />
           {shown.length === 0 ? (
@@ -1205,7 +1206,7 @@ function Waits({
                                 className={cx(styles.code, ed.nextCountdown)}
                                 data-testid={`ward-stat-ed-next-${movement.id}`}
                               >
-                                {`${longHours}h in ${durMinutes(LONG_WAIT_MINUTES - waitMinutes)}`}
+                                {`${longHours} h in ${durMinutes(LONG_WAIT_MINUTES - waitMinutes)}`}
                               </span>
                             ) : null}
                           </span>
@@ -1240,7 +1241,7 @@ function Waits({
             <CardFoot
               meta={
                 <span className={detail.legendLine}>
-                  <span>Tick at {longHours}h, your default</span>
+                  <span>Tick at {longHours} h, your default</span>
                   <span data-testid="ward-stat-ed-wait-threshold-24h" className={styles.flagged}>
                     <StatusGlyph tone="warning" size={9} />
                     {`${longHours}h`}
@@ -1272,7 +1273,7 @@ function EdSwarmFold({
   subjectId: string;
   subjectName: string;
 }) {
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useShowAll();
   // Visual review (13 Dec 2026): folded, the page's ED and the next four, not one lonely row.
   const shown = edSwarmShownRows(rows, subjectId, all);
   const folded = shown.length < rows.length;
@@ -1286,7 +1287,7 @@ function EdSwarmFold({
       />
       <p className={detail.note}>
         {`${subjectName} is the first row, highlighted. `}
-        {LONG_WAIT_MINUTES / 60}h and {VERY_LONG_WAIT_MINUTES / 60}h lines are your defaults.
+        {LONG_WAIT_MINUTES / 60} h and {VERY_LONG_WAIT_MINUTES / 60} h lines are your defaults.
       </p>
       {folded || all ? (
         <Button size="sm" variant="ghost" aria-expanded={all} onClick={() => setAll((open) => !open)}>

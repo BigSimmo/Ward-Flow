@@ -575,7 +575,7 @@ export function ReferralPage({ index, go, back }: { index: number; go: (index: n
           </Section>
         </div>
 
-        <div className={t.col}>
+        <div className={t.col} data-wf-rail>
           <Section
             icon={Check}
             title="Answer"

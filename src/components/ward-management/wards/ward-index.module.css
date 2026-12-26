@@ -726,7 +726,6 @@
   .rail {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    align-items: start;
   }
 }
 
@@ -1436,21 +1435,14 @@
   font-size: var(--wf-fs-14);
 }
 
-/* On tablet the standalone ward count sits on the light directory sheet. */
+/* Below 64rem the ward count sits on the slate in its light ink (DA-002); from there, on the page. */
 @media (min-width: 46.5rem) and (max-width: 62.5rem) {
   .filters {
     padding-top: var(--wf-s-3);
   }
-  .tabCount {
-    color: var(--wf-ink-2);
-  }
-  .tabCount .num.num {
-    color: var(--wf-ink-1);
-  }
 }
 
-/* On desktop the directory uses the sheet's muted ink. */
-@media (min-width: 62.5625rem) {
+@media (min-width: 64rem) {
   .tabCount {
     color: var(--wf-ink-3);
   }

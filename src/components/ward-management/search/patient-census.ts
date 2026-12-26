@@ -183,7 +183,7 @@ export type Census = {
 };
 
 const OWNER_WORDS: Record<DelayOwnerId, string> = {
-  yours: "Bed desk",
+  yours: "State bed desk",
   wards: "Ward",
   ed: "ED team",
   transport: "Transport",
@@ -389,7 +389,7 @@ export function buildCensus(state: {
         movement.transportNeed?.needed !== false &&
         (!movement.transport || movement.transport.cancelledAt !== undefined),
       bedReserved: operational.hasBedHold,
-      nextWho: cause ? OWNER_WORDS[ownerOf(cause)] : "Bed desk",
+      nextWho: cause ? OWNER_WORDS[ownerOf(cause)] : "State bed desk",
       glyph,
       // A movement with no legal status of its own shows the person's recorded status, not "Not recorded".
       legal: legalFormNowWords(movement) ?? shortLegal(movement.legalStatus ?? resolve(movement).patient?.legalStatus),
@@ -498,7 +498,7 @@ export function buildCensus(state: {
           : `Sent to ${plural(awaiting.length, "place")}`,
       toSub: accepted ? "Accepted, no movement yet" : "Awaiting answer",
       next: accepted ? "Arrange the move" : `${answerer} to answer`,
-      nextWho: accepted ? "Bed desk" : answerer,
+      nextWho: accepted ? "State bed desk" : answerer,
       glyph: "wait",
       // The referral's own legal status first, then the person's record; "Not recorded" only when neither has one.
       legal: shortLegal(referral.intake?.legalStatus?.trim() || linked?.legalStatus),

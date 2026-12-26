@@ -116,21 +116,11 @@
   display: block;
   white-space: normal;
 }
-.handoverTable[data-columns="handover"] td[class*="a2Tier"] {
+.handoverTable[data-columns="handover"] .tierCell {
   padding-inline: 12px 6px;
   overflow: visible;
 }
-.handoverTable td[class*="a2Tier"] [class*="phoneTier"] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  min-width: 30px;
-  height: 30px;
-  padding: 0;
-  border-radius: 999px;
-  font: 600 var(--wf-fs-12) / 1 var(--wf-font);
-}
+
 /* L11-10 (approved 1 Dec 2026): the cell's buttons, never the actions menu's items. The menu opens
    inside this cell, so these rules squeezed its items into a narrow, centred column at 1280. */
 .handoverTable [class*="a2Next"] button:not([popover] button) {
@@ -669,34 +659,9 @@
   gap: 8px;
   min-width: 0;
 }
-.tierBars {
+.tier {
   display: inline-flex;
   flex: none;
-  align-items: center;
-  line-height: 0;
-}
-.tierBars rect {
-  fill: var(--wf-line-ctl);
-}
-.tierBars[data-urgency="1"] rect[data-on] {
-  fill: var(--wf-danger);
-}
-.tierBars[data-urgency="2"] rect[data-on] {
-  fill: var(--wf-warning);
-}
-.tierBars[data-urgency="3"] rect[data-on] {
-  fill: var(--wf-ink-3);
-}
-.tierKey {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  align-items: center;
-}
-.tierKey > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 
 /* The access-target card in the Lists style. It names nobody (M120), so no person or action column. */

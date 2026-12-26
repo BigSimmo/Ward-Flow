@@ -503,3 +503,45 @@ button.actLine {
     white-space: normal;
   }
 }
+
+/* A phone on its side: one line holds the figures, the next step and the Live pill, so the list starts
+   on the first screen. The title stays for screen readers; the quick chips are also in Tools. */
+@media (pointer: coarse) and (max-height: 500px) and (min-width: 46.5rem) {
+  .hero.hero.hero {
+    position: relative;
+  }
+
+  .hero.hero.hero > :first-child {
+    position: absolute;
+    top: 28px;
+    right: var(--wf-s-4);
+    z-index: 1;
+  }
+
+  .hero [data-wf-hero-title-line] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .heroTop.heroTop > :first-child {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+    padding-right: 104px;
+  }
+
+  .hero [data-wf-hero-next] {
+    padding-block: 6px;
+  }
+
+  .hero [data-wf-hero-next] p + p,
+  .hero [data-testid="ward-quick-bar"],
+  .edHead {
+    display: none;
+  }
+}

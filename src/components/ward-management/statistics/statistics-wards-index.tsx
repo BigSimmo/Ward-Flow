@@ -71,6 +71,7 @@ import {
   withheldBar,
   type StatisticsCount,
 } from "./statistics-small-numbers";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** A sortable column head: the button inside carries the sort, the cell carries `aria-sort`. */
 
@@ -254,8 +255,8 @@ function WardsIndexView({
   const [group, setGroup] = useState<"service" | "none">("service");
   const [chips, setChips] = useState<ReadonlySet<WardChip>>(new Set());
   const [showMore, setShowMore] = useState(false);
-  const [blockedAll, setBlockedAll] = useState(false);
-  const [stayAll, setStayAll] = useState(false);
+  const [blockedAll, setBlockedAll] = useShowAll();
+  const [stayAll, setStayAll] = useShowAll();
   const isPhone = useIsPhone();
   // Network's Browse card, Wards segment: Network's pressure table leads; only the two charts follow.
   const embedded = useBrowseEmbedded();
@@ -339,6 +340,10 @@ function WardsIndexView({
   const blockedRows = rows
     .filter((row) => positive(row.blocked))
     .sort((a, b) => (exactStatisticsCount(b.blocked) ?? -1) - (exactStatisticsCount(a.blocked) ?? -1));
+  // Executive: every ward's figure is held back, so the card is one line, not a list of blank bars.
+  const allHeldBack =
+    blockedRows.length > 0 &&
+    blockedRows.every(({ blocked }) => typeof blocked !== "number" && blocked.kind === "withheld");
 
   const chipItems: Array<{ id: WardChip; label: string; count: number; tone?: "warning" }> = [
     { id: "over", label: `At or over ${BED_ALERT_THRESHOLD_PERCENT}%`, count: overLine, tone: "warning" },
@@ -705,11 +710,13 @@ function WardsIndexView({
               id="blocked"
               className={index.anchorTarget}
               title={embedded ? "Discharges held up, by ward" : "Discharges held up"}
-              meta={`${shown(blockedTotal)} · any date, across ${blockedRows.length} ${plural(blockedRows.length, "ward", "wards")}`}
+              meta={`${allHeldBack ? "" : `${shown(blockedTotal)} · `}any date, across ${blockedRows.length} ${plural(blockedRows.length, "ward", "wards")}`}
               data-testid="ward-statistics-wards-blocked"
             >
               {blockedRows.length === 0 ? (
                 <p className={redesign.empty}>No current admission has a block reason.</p>
+              ) : allHeldBack ? (
+                <p className={redesign.empty}>Each ward&rsquo;s count is too small to show.</p>
               ) : (
                 <div className={redesign.bars}>
                   <BarList
@@ -723,7 +730,7 @@ function WardsIndexView({
                   />
                 </div>
               )}
-              {blockedRows.length > FIRST_ROWS ? (
+              {blockedRows.length > FIRST_ROWS && !allHeldBack ? (
                 <Foot
                   link={
                     <button

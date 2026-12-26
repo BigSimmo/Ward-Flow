@@ -91,6 +91,12 @@ export function RailAccountMenu({
       checked: appearance === choice.id,
       onSelect: () => chooseAppearance(choice.id),
     })),
+    // Row density, motion and contrast live in Settings, Display (SA-11: the rail's own button is gone).
+    {
+      id: "appearance-more",
+      label: "More display settings",
+      onSelect: act(() => router.push(`${settingsHref()}#display`)),
+    },
   );
   if (session) {
     items.push(

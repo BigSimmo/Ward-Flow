@@ -10,7 +10,7 @@
   gap: var(--wf-s-4);
   width: 100%;
   min-width: 0;
-  padding: var(--wf-s-4) var(--wf-s-6) var(--wf-s-6);
+  padding: var(--wf-s-4) var(--wf-s-4) var(--wf-s-6);
 }
 
 .layout {

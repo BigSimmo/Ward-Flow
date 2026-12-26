@@ -1136,7 +1136,7 @@ export function PatientTransitOperations({
                   dispatch({ type: "TRANSPORT_EN_ROUTE", role: routeRole, now, movementId: movement.id });
                 }}
               >
-                Vehicle en route
+                Mark en route
               </button>
               <button
                 type="button"

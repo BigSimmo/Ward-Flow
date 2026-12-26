@@ -366,7 +366,7 @@ const LENSES: ReadonlyArray<{ id: MapLens; label: string; listTitle: string; key
     id: "ed",
     label: "Open ED movements",
     listTitle: "Open ED movements by ED",
-    key: `Ring: longest wait in ED, to ${VERY_LONG_WAIT_HOURS}h. Centre: Open ED movements. Triangle: over ${VERY_LONG_WAIT_HOURS}h.`,
+    key: `Ring: longest wait in ED, to ${VERY_LONG_WAIT_HOURS} h. Centre: Open ED movements. Triangle: over ${VERY_LONG_WAIT_HOURS} h.`,
   },
   {
     id: "dis",

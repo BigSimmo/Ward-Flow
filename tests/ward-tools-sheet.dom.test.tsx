@@ -278,19 +278,13 @@ describe("Tools sheet mockup (Tools review, 15 Oct 2026)", () => {
     expect(screen.getByRole("link", { name: /Downtime pack/u })).toBeTruthy();
   });
 
-  it("shows five rows of a long group in two panes, then Show more", async () => {
+  // cuts-small-2: with transport booking gone, Do now holds six rows, so nothing hides behind Show more.
+  it("shows every row of a six-row group in two panes, with no Show more", () => {
     renderSheet(false, true);
     const doNow = screen.getByRole("region", { name: "Do now" });
-    const more = within(doNow).getByRole("button", { name: /^Show \d+ more$/u });
-    expect(within(doNow).queryByTestId("ward-tools-toggle-feed")).toBeNull();
-    fireEvent.click(more);
-    await act(async () => {
-      await new Promise((resolve) => window.requestAnimationFrame(() => resolve(null)));
-    });
-    // Focus moves to the first revealed row, not lost with the button.
-    expect(doNow.contains(document.activeElement)).toBe(true);
     expect(within(doNow).getByTestId("ward-tools-toggle-feed")).toBeTruthy();
     expect(within(doNow).queryByRole("button", { name: /^Show \d+ more$/u })).toBeNull();
+    expect(within(doNow).queryByText("Record transport booking")).toBeNull();
   });
 
   it("opens a Recent tool even when its row sits under Show more", () => {
@@ -361,11 +355,11 @@ describe("Tools sheet mockup (Tools review, 15 Oct 2026)", () => {
       </WardFlowProvider>,
     );
     fireEvent.click(screen.getByTestId("ward-tools-toggle-figures"));
-    expect(screen.getByRole("region", { name: "Key figures" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Statistics" })).toBeTruthy();
     const search = screen.getByRole("searchbox", { name: "Search tools" });
     fireEvent.change(search, { target: { value: "zzz" } });
     // No match: the old tool leaves the pane rather than sitting beside "No tool matches".
-    expect(screen.queryByRole("region", { name: "Key figures" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Statistics" })).toBeNull();
     expect(screen.getByText("Choose a tool.")).toBeTruthy();
     // Escape with words typed clears the box and is marked handled, so the sheet stays open.
     const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
@@ -374,7 +368,7 @@ describe("Tools sheet mockup (Tools review, 15 Oct 2026)", () => {
     });
     expect(escape.defaultPrevented).toBe(true);
     expect(search).toHaveValue("");
-    expect(screen.getByRole("region", { name: "Key figures" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Statistics" })).toBeTruthy();
     // An empty box leaves Escape alone, for the sheet to close.
     const again = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
     act(() => {
@@ -427,7 +421,7 @@ describe("Tools offers each desk only the tools its role may use (audit, 1 Nov 2
     renderSheet();
     for (const id of NETWORK_FIGURE_TOOLS) expect(screen.queryByTestId(`ward-tools-toggle-${id}`)).toBeNull();
     // Exact names, so the Hospital feed's "Messages to confirm" line cannot stand in for them.
-    for (const name of ["Find a bed", "Key figures", "Messages"]) {
+    for (const name of ["Find a bed", "Statistics", "Messages"]) {
       expect(screen.queryByText(name)).toBeNull();
     }
     // A search cannot bring them back.

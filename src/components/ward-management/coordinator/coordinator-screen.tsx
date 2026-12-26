@@ -1,6 +1,6 @@
 "use client";
 
-import { Ellipsis } from "lucide-react";
+import { ClipboardCheck } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   admissionIdOfInboxId,
@@ -73,7 +73,6 @@ import {
   HeroFigures,
   HeroTop,
   LiveChip,
-  Menu,
   Segmented,
   SrOnly,
   StatusGlyph,
@@ -127,7 +126,7 @@ function focusQueue(root: HTMLElement | null): void {
   target?.focus();
 }
 
-/** P124: what the footer's "N refused" count means, for a hover and for a screen reader. */
+/** P124: what the footer's "N refused" count means. */
 const REFUSED_MARKER_EXPLANATION =
   "Actions the app refused to record this session. Details are in Today's review, under Stopped by the app.";
 
@@ -161,47 +160,27 @@ const REFUSED_MARKER_EXPLANATION =
  * - Beds that fit is a small table that folds to one line while someone is chosen;
  * - Placement still opens only for the person the coordinator chooses (Josh, Home v7, 22 Oct 2026),
  *   but its card names the oldest alert to place;
- * - Today's review and Alerts history sit under one "More" menu at the end of the list tabs.
+ * - Today's review is a link at the end of the list tabs.
  */
-/** Today's review under the "More" menu at the end of Home's list tabs (Night view went at C-03, D-375). */
-function HomeListMoreMenu({ plain = false, refused = 0 }: { plain?: boolean; refused?: number }) {
-  // Optional, so Home still renders where no app router is mounted (the preview and the screen tests).
-  const router = useOptionalRouter();
+/** Today's review at the end of Home's list tabs, with the refused count the page explains. */
+function HomeListReview({ plain = false, refused = 0 }: { plain?: boolean; refused?: number }) {
   return (
-    <Menu
-      label="More for this list"
-      align="end"
-      items={[
-        // Home notes 4, issue 4 (Josh, 9 Nov 2026): Today's review replaces the four Registers tabs
-        // (Exceptions, Declines, Overrides, Refused) as the one page for what went off-plan today.
-        // Batch 3 (one Handover): /review redirects to Governance's Review tab, so go there directly.
-        // Plan 1: the refused count rides on the item, so the page that explains it is one tap from the number.
-        {
-          id: "review",
-          label: "Today's review",
-          meta: refused > 0 ? `${refused} refused` : undefined,
-          onSelect: () => router?.push("/bedchart/governance?tab=review"),
-        },
-        // C-03 (5 Dec 2026, D-375): Night view removed; its figures are Home's, Waiting's, Capacity's and On-call's own.
-        // Simplification mock-up (area 2 item 6): "Alerts history" cut; Alerts is one tap from the bell.
-      ]}
-      trigger={(props) => (
-        <button
-          type="button"
-          {...props}
-          className={`${buttonClass({ variant: "ghost", size: "sm" })} ${plain ? "" : folderTabClasses.more} ${flowStyles.moreCover}`}
-          data-testid="ward-home-more"
-        >
-          <Ellipsis size={16} strokeWidth={1.75} aria-hidden="true" />
-          <span className={flowStyles.moreText} aria-hidden="true">
-            {refused > 0 ? `More · ${refused}` : "More"}
+    <Link
+      href="/bedchart/governance?tab=review"
+      className={`${buttonClass({ variant: "ghost", size: "sm" })} ${plain ? "" : folderTabClasses.more} ${flowStyles.moreCover}`}
+      data-testid="ward-home-more"
+    >
+      <ClipboardCheck className={flowStyles.moreIcon} size={16} strokeWidth={1.75} aria-hidden="true" />
+      <span className={flowStyles.moreText}>{"Today's review"}</span>
+      {refused > 0 ? (
+        <>
+          <span className={flowStyles.moreCount} aria-hidden="true">
+            · {refused}
           </span>
-          <span className="sr-only">
-            {refused > 0 ? `More for this list, ${refused} refused today` : "More for this list"}
-          </span>
-        </button>
-      )}
-    />
+          <SrOnly>, {refused} refused today</SrOnly>
+        </>
+      ) : null}
+    </Link>
   );
 }
 
@@ -1067,7 +1046,7 @@ export function CoordinatorScreen() {
               value={shownView}
               testId="home-lists"
               act={actNowCount > 0 ? 1 : undefined}
-              more={<HomeListMoreMenu refused={rejections.length} />}
+              more={<HomeListReview refused={rejections.length} />}
             >
               <Segmented
                 className={`${list.viewSwitch} ${folderTabClasses.switch}`}
@@ -1104,7 +1083,7 @@ export function CoordinatorScreen() {
                   </span>
                 ) : null}
               </h2>
-              <HomeListMoreMenu plain refused={rejections.length} />
+              <HomeListReview plain refused={rejections.length} />
             </div>
           )}
 
@@ -1177,18 +1156,22 @@ export function CoordinatorScreen() {
           note={
             <>
               Demo coordinator view · Not approved for clinical use · CAHS wards not modelled
-              <span
-                className={styles.refusalMarker}
-                data-alert={rejections.length > 0 ? "true" : undefined}
-                data-testid="ward-coordinator-refusal-marker"
-                title={REFUSED_MARKER_EXPLANATION}
-                aria-describedby="ward-coordinator-refusal-explained"
-              >
-                {rejections.length === 1 ? "1 refused" : `${rejections.length} refused`}
-              </span>
-              <span id="ward-coordinator-refusal-explained" className="sr-only">
-                {REFUSED_MARKER_EXPLANATION}
-              </span>
+              {/* Only when the app has refused something: "0 refused" said nothing. */}
+              {rejections.length > 0 ? (
+                <span
+                  className={styles.refusalMarker}
+                  data-testid="ward-coordinator-refusal-marker"
+                  title={REFUSED_MARKER_EXPLANATION}
+                  aria-describedby="ward-coordinator-refusal-explained"
+                >
+                  {rejections.length} refused
+                </span>
+              ) : null}
+              {rejections.length > 0 ? (
+                <span id="ward-coordinator-refusal-explained" className="sr-only">
+                  {REFUSED_MARKER_EXPLANATION}
+                </span>
+              ) : null}
             </>
           }
         />

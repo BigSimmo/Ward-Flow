@@ -943,7 +943,12 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
           </div>
         ) : null}
         {isPhone ? (
-          <PhoneSheet open={phoneFiltersOpen} onClose={() => setPhoneFiltersOpen(false)} title="Filters">
+          <PhoneSheet
+            open={phoneFiltersOpen}
+            onClose={() => setPhoneFiltersOpen(false)}
+            title="Filters"
+            primary={{ label: "Done", onAction: () => setPhoneFiltersOpen(false) }}
+          >
             {filterCard}
           </PhoneSheet>
         ) : null}
@@ -1526,7 +1531,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                 <>
                   <span>{releaseGroups.excludedBeyondToday} due in 2+ days, not listed</span>
                   <span data-testid="ward-discharge-completed-before-today">
-                    {releaseGroups.completedBeforeToday} discharged 24h+ ago
+                    {releaseGroups.completedBeforeToday} discharged 24 h+ ago
                   </span>
                   <span className={pageStyles.footNote}>No expected bed counts as ready</span>
                 </>

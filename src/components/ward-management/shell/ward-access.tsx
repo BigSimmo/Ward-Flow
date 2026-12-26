@@ -6,7 +6,7 @@
  * `WardAccessScope` sits under `WardFlowProvider` in the layout and re-provides the app context
  * scoped to the desk's access, so every screen AND every piece of shell chrome (rail, header,
  * Tasks, Activity, New referral) reads only what the role may see. `WardAccessGate` wraps the page
- * area and shows "Not part of your role" for a closed screen. Both do nothing while the
+ * area and shows "This page belongs to another desk" for a closed screen. Both do nothing while the
  * `role-access` flag is off.
  *
  * The table is `ward-role-access.ts`, the scoping is `ward-access-scope.ts`, and the desk is
@@ -33,7 +33,7 @@ import { Button, buttonClass, useModalFocus } from "@/components/wf";
 import { IdleLockScreen, IdleWarningSheet } from "@/components/ward-management/front-door/lock-cards-lazy";
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
-import { WARD_BED_MEETING_TV_HREF } from "@/components/ward-management/ward-nav";
+import { WARD_BED_MEETING_TV_HREF, WARD_NAV, WARD_VIEWS } from "@/components/ward-management/ward-nav";
 import {
   plannedAdmissionsForDesk,
   supportNotificationsForDesk,
@@ -59,11 +59,14 @@ import {
   formatClock24WithDay,
   formatInstant,
   formatInstantWithDay,
+  perthDateText,
+  calendarDateOf,
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
 import {
   WardFlowOverride,
+  useOptionalWardFlowSelect,
   useWardFlow,
   useWardFlowSelect,
   type WardFlowContextValue,
@@ -108,6 +111,7 @@ import { UnscopedWardFlowContext, useUnscopedWardFlow } from "./ward-access-cont
 import { announceToWardShell } from "./ward-live-region";
 import { forgetStepUp, useStepUp } from "./ward-step-up";
 import { accessPlaceLabel } from "./ward-access-labels";
+import { ACCESS_ADMIN_PERSONA, DEMO_DESK_ROLE, DESK_PERSONAS } from "./ward-desk-personas";
 import { LocalSettingsNote } from "./local-settings-note";
 import { SharedAccessContext } from "./ward-shared-access-context";
 import { SharedSessionContext } from "./ward-shared-session-context";
@@ -719,7 +723,7 @@ export function useAccessNavFilter(): <T extends { href: string; id: string; lab
 /**
  * DA-09 (design audit, 19 Oct 2026): whether this desk may open an address, by the same table the
  * menu reads. Chrome links outside the menu (the brand, Policy, Capacity, Handover, an ED's other
- * pages) ask this first, so none of them leads to "Not part of your role". Always true while the
+ * pages) ask this first, so none of them leads to the closed page. Always true while the
  * `role-access` flag is off or for the statewide coordinator.
  */
 export function useCanOpenHref(): (href: string) => boolean {
@@ -885,7 +889,7 @@ function WardRecordViewLog({
 }
 
 /** WF-13 (live test, 4 Nov 2026): a closed page's tab names no ward, ED or team. Unknown and forbidden share it. */
-const CLOSED_TAB_TITLE = "Not part of your role — BedChart";
+const CLOSED_TAB_TITLE = "This page belongs to another desk — BedChart";
 
 /**
  * Replaces the address with the desk's own page, so Back does not return to the closed one (DR-06).
@@ -903,11 +907,26 @@ function OwnHomeRedirect({ href, refused, status }: { href: string; refused: boo
   }, [router, href]);
   return (
     <WardGround>
-      <main className={styles.closed} data-testid="ward-access-own-home">
-        {refused ? <p data-testid="ward-access-own-home-notice">That page is not part of your role.</p> : null}
+      <main className={`${styles.closed} ${styles.opening}`} data-testid="ward-access-own-home">
+        {refused ? <p data-testid="ward-access-own-home-notice">That page belongs to another desk.</p> : null}
         <p role="status">{status}</p>
+        <OpeningRows />
       </main>
     </WardGround>
+  );
+}
+
+/** Grey lines while a desk's page is on its way: placeholders, not data. */
+function OpeningRows() {
+  return (
+    <div className={styles.openingRows} aria-hidden="true">
+      {[38, 62, 54, 70, 46].map((width) => (
+        <div key={width}>
+          <span style={{ width: `${width}%` }} />
+          <span />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -938,6 +957,8 @@ function ClosedScreen({ access, patientId }: { access: WardAccess; patientId?: s
   // that desk's own home instead of saying the screen is not part of the role.
   const pathname = usePathname() ?? "";
   const address = screenForPath(pathname);
+  // Only a menu page is named: a ward, ED or team address stays unnamed (WF-13).
+  const pageName = [...WARD_VIEWS, ...WARD_NAV].find((entry) => entry.href === pathname)?.label ?? "This page";
   const atWardFlowHome = address?.screen === "home";
   // WF-42 (Josh, 5 Nov 2026): bare /statistics stays closed to a ward, ED or team desk (D-80), and
   // its closed screen sends that desk on to its own place's Statistics instead. This runs before the
@@ -962,8 +983,9 @@ function ClosedScreen({ access, patientId }: { access: WardAccess; patientId?: s
   if (opening)
     return (
       <WardGround>
-        <main className={styles.closed}>
+        <main className={`${styles.closed} ${styles.opening}`}>
           <p role="status">Opening the {ACCESS_ROLE_LABELS[access.role]} desk</p>
+          <OpeningRows />
         </main>
       </WardGround>
     );
@@ -972,13 +994,13 @@ function ClosedScreen({ access, patientId }: { access: WardAccess; patientId?: s
       <main className={styles.closed} data-testid="ward-access-closed">
         <GenericClosedTitle />
         <h1 tabIndex={-1} ref={headingRef}>
-          Not part of your role
+          {patientId ? "This patient is not in your care" : "This page belongs to another desk"}
         </h1>
         <p>
           {patientId
-            ? "This patient is not in your care."
-            : "This screen is not part of the " + ACCESS_ROLE_LABELS[access.role] + " desk."}{" "}
-          You are working as {ACCESS_ROLE_LABELS[access.role]}, {shell?.placeLabel}.
+            ? `You are working as ${ACCESS_ROLE_LABELS[access.role]}, ${shell?.placeLabel}.`
+            : `${pageName} is not part of the ${ACCESS_ROLE_LABELS[access.role]} desk.`}{" "}
+          Nothing is wrong, and nothing has changed.
         </p>
         <div className={styles.actions}>
           <Link href={home} className={buttonClass({ variant: "pri" })} data-testid="ward-access-home">
@@ -1268,6 +1290,39 @@ export function WardPrintAttribution({
   );
 }
 
+/**
+ * One small line at the foot of every printed page: synthetic data, not a medical record, who printed
+ * it and when. It is a page-margin box, so it repeats on each page and never sits over a row.
+ * `shared-clinical-output` is the named page of the isolated sheets (globals.css).
+ */
+function WardPrintPageLine() {
+  const access = useEffectiveWardAccess();
+  const shell = useWardShellPublic();
+  const session = useContext(SharedSessionContext);
+  const training = useTrainingMode();
+  const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  if (!shell) return null;
+  const role = ACCESS_ROLE_LABELS[access.role];
+  const persona = access.role === "admin" ? ACCESS_ADMIN_PERSONA : DESK_PERSONAS[access.role];
+  // A signed-in desk is named by its role: the sample names belong to the demo only.
+  const who = session || persona.role === DEMO_DESK_ROLE ? role : `${persona.name}, ${role}`;
+  const day = dayZero
+    ? `, ${perthDateText(calendarDateOf(shell.now, dayZero), { weekday: "short", day: "numeric", month: "short", year: "numeric" })}`
+    : "";
+  const words = [
+    training ? "Training copy, practice patients only" : null,
+    "Synthetic data",
+    "Not a medical record",
+    `Printed by ${who}, ${formatInstant(shell.now)}${day}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const box = `{@bottom-left{content:"${words.replace(/["\\\n<]/gu, " ")}";width:80%;text-align:left;font:7pt/1 sans-serif;color:var(--wf-print-muted)}}`;
+  return (
+    <style data-testid="ward-print-page-line">{`@media print{@page${box}@page shared-clinical-output${box}}`}</style>
+  );
+}
+
 /** Every print names who printed it, from where, and when (feature 11). */
 export function WardPrintFooter({
   clock24 = false,
@@ -1275,6 +1330,7 @@ export function WardPrintFooter({
 }: { clock24?: boolean; reportCoverage?: string } = {}) {
   return (
     <p className={styles.printFooter} data-testid="ward-print-footer">
+      <WardPrintPageLine />
       <WardPrintAttribution clock24={clock24} /> <LocalSettingsNote as="span" testId="ward-print-local-settings" />
       {reportCoverage ? <> {reportCoverage}</> : null}
     </p>

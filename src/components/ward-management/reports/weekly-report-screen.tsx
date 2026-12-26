@@ -477,7 +477,7 @@ function WeeklyReportView({
       : "—";
 
   // Whole hours ("24h") on every device, not "1d 0h" here and "24h" on the phone (UX audit 21 Oct 2026).
-  const hoursText = `${Math.round(report.edWaits.targetMinutes / 60)}h`;
+  const hoursText = `${Math.round(report.edWaits.targetMinutes / 60)} h`;
   const occupancyText = report.occupancy.averagePercent === null ? "—" : `${report.occupancy.averagePercent}%`;
   const weekRange = `${dateOf(week.start, dayZero)} to ${dateOf(week.end - 1, dayZero)}`;
   const outputMoment = (at: Instant) => formatSheetMoment(at, dayZero, { includeYearAndZone: true, zone });

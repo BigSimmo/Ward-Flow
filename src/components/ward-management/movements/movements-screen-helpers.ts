@@ -229,7 +229,7 @@ export type HeroHighlight = { id: string; label: string; tone?: WfTone; test: (m
  * form expiry keeps its own "Next expiry" jump beside the title, and an escort shows on its row.
  */
 export function heroHighlights(now: Instant, accessTarget: number): HeroHighlight[] {
-  const hours = (minutes: number) => `${Math.round(minutes / 60)}h`;
+  const hours = (minutes: number) => `${Math.round(minutes / 60)} h`;
   return [
     { id: "tier1", label: "Tier 1", test: (m) => isOpen(m) && m.urgency === 1 },
     {

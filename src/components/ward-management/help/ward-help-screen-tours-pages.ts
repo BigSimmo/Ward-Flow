@@ -764,7 +764,7 @@ export const MORE_PAGES: readonly Around[] = [
       },
       {
         target: id("bed-meeting-agenda-referrals"),
-        title: "Referrals awaiting decision",
+        title: "Referrals to decide",
         body: "Referrals still waiting for a decision. Copy puts the list on the clipboard.",
       },
     ],

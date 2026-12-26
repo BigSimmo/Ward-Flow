@@ -79,3 +79,12 @@ button.accessLink {
     display: block;
   }
 }
+
+/* The events are buttons on screen; on paper they are the sheet's rows. */
+@media print {
+  .registerBody .eventRow {
+    display: grid !important;
+    min-width: 0;
+    break-inside: avoid;
+  }
+}

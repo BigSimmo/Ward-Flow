@@ -81,7 +81,9 @@ describe("Audit list filters (D-331)", () => {
 describe("Audit list export (D-331)", () => {
   it("is offered to the coordinator and downloads the filtered rows as fixed labels", async () => {
     openAudit();
-    fireEvent.click(screen.getByTestId("governance-audit-export"));
+    fireEvent.click(screen.getByTestId("governance-audit-share"));
+    expect(screen.getByRole("menuitem", { name: "Print list" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Export list" }));
     await waitFor(() => expect(downloaded.blobs).toHaveLength(1));
     const text = await downloaded.blobs[0]!.text();
     expect(text).toContain(AUDIT_EXPORT_HEADER.map((cell) => `"${cell}"`).join(","));
@@ -94,7 +96,7 @@ describe("Audit list export (D-331)", () => {
       setWardAccess({ role: "admin", scope: { kind: "statewide" } });
     });
     openAudit();
-    expect(screen.queryByTestId("governance-audit-export")).toBeNull();
+    expect(screen.queryByTestId("governance-audit-share")).toBeNull();
   });
 });
 

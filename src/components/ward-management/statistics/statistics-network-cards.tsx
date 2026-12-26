@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Network } from "lucide-react";
 
-import { BarList, Donut, Segmented, SrOnly, cx, tableClasses } from "@/components/wf";
+import { Quiet, BarList, Donut, Segmented, SrOnly, cx, tableClasses } from "@/components/wf";
 import { useStatisticsCounts } from "@/components/ward-management/shell/ward-access";
 import {
   admissionStagePosition,
@@ -222,15 +222,21 @@ export function ServiceOccupancyCard({
       </span>
       <span className={styles.serviceFigures}>
         <span>
-          <b>{entry.ready}</b>
+          <b>
+            <Quiet>{entry.ready}</Quiet>
+          </b>
           {BED_STATE_LABELS.ready}
         </span>
         <span>
-          <b>{entry.pulled}</b>
+          <b>
+            <Quiet>{entry.pulled}</Quiet>
+          </b>
           {BED_STATE_LABELS.pulled}
         </span>
         <span>
-          <b>{entry.closed}</b>
+          <b>
+            <Quiet>{entry.closed}</Quiet>
+          </b>
           {BED_STATE_LABELS.closed}
         </span>
       </span>

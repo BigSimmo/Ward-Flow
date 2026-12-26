@@ -151,7 +151,7 @@
 
 /* Workspace container */
 .workspace {
-  padding: 1rem clamp(0.75rem, 2vw, 1.5rem) 2rem;
+  padding: 1rem var(--wf-s-4) 2rem;
   display: grid;
   gap: 1rem;
   min-width: 0;
@@ -623,22 +623,6 @@
   background: var(--sunk);
   color: var(--muted);
   border: 1px solid var(--line);
-}
-
-.answerTier {
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r2);
-  padding: 0.125rem 0.5rem;
-  color: var(--ink-soft);
-  font-family: var(--mono);
-  font-size: var(--t-0);
-  font-weight: 600;
-}
-
-.answerTier[data-flagged-urgent="true"] {
-  border-color: var(--danger);
-  color: var(--danger-ink);
-  background: var(--danger-soft);
 }
 
 .answerIdentityAbsence {
@@ -1230,26 +1214,6 @@ span.bedCell.vacant:hover {
     font-size: var(--wf-fs-12);
     color: var(--wf-ink-3);
     white-space: nowrap;
-  }
-
-  .answerTier {
-    display: inline-grid;
-    place-items: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    padding: 0;
-    border: 1px solid var(--wf-line-ctl);
-    border-radius: var(--wf-r-xs);
-    background: transparent;
-    color: var(--wf-ink-1);
-    font-family: var(--wf-mono);
-    font-size: var(--wf-fs-12);
-    font-weight: 600;
-  }
-
-  .answerTier[data-flagged-urgent="true"] {
-    border-color: var(--wf-danger);
-    color: var(--wf-danger-ink);
   }
 
   /* Referral body: SBAR as labelled rows, then the facts in a four-column grid. */

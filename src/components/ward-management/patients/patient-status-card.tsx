@@ -476,7 +476,7 @@ function holdUpHead(movement: Movement, ctx: PatientStatusContext): Pick<Patient
   const by = ctx.holdUpBy;
   return {
     meta: by ? `${recorded} · ${by.label}, ${clockOn(by.at, ctx.now)}` : recorded,
-    metaAction: { kind: "button", label: "Change", secondary: true, onClick: ctx.onOpenPlacement },
+    metaAction: { kind: "button", label: "Change hold-up", secondary: true, onClick: ctx.onOpenPlacement },
   };
 }
 

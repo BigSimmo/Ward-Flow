@@ -371,7 +371,7 @@ export function CapacityScreen({ openOnLoad }: { openOnLoad?: string } = {}) {
           // and tonight's intake windows are said on each ward's note line.
           <div className={styles.overview}>
             <div className={styles.overviewMain}>{bedMap}</div>
-            <div className={styles.rail}>
+            <div className={styles.rail} data-wf-rail="1201">
               {executive ? null : <HeldUpCard releases={railReleases} now={now} />}
               <ForecastCard
                 model={model}

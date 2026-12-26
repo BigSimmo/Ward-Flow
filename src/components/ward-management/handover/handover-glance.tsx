@@ -3,7 +3,7 @@
 import { Check, ChevronDown, Users } from "lucide-react";
 
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { Icon, Menu, SrOnly, heroChipClassName, type SinceItem } from "@/components/wf";
+import { Quiet, Icon, Menu, SrOnly, heroChipClassName, type SinceItem } from "@/components/wf";
 
 import { HANDOVER_SHIFTS, handoverAt, type HandoverShiftId } from "./handover-model";
 import { HandoverMeetingTimer } from "./handover-sheet-parts";
@@ -65,7 +65,10 @@ export function HandoverSinceLine({
           {shown.map((item, index) => (
             <span key={item.id}>
               {index ? " · " : ""}
-              <b>{item.value}</b> {item.word}
+              <b>
+                <Quiet>{item.value}</Quiet>
+              </b>{" "}
+              {item.word}
             </span>
           ))}
         </>

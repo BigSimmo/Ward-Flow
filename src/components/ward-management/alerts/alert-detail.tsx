@@ -179,7 +179,7 @@ export function AlertDetail({
     : kind === "hold"
       ? "Release needs a reason. Pull again keeps the bed for another pull limit."
       : kind === "nobed"
-        ? "Escalate when the bed search is exhausted. It records that the state desk was rung."
+        ? "Escalate when the bed search is exhausted. It records that the State bed desk was rung."
         : kind === "planned"
           ? "Record the arrival, or open the booking to change the time or cancel it."
           : kind === "transport"

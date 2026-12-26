@@ -46,6 +46,7 @@ import {
   type ReviewTodo,
 } from "./todays-review-derivations";
 import styles from "./todays-review.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 const FILTERS: { id: ReviewFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -401,7 +402,7 @@ const EVERYTHING_TODAY_LIMIT = 8;
 function EverythingTodayList({ model }: { model: TodaysReviewModel }) {
   const { review, filter, setFilter, shown, now, eventRow } = model;
   // Fable batch 3: eight rows, then the kit's Show more row.
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useShowAll();
   const limit = expanded ? shown.length : foldLimit(shown.length, EVERYTHING_TODAY_LIMIT);
   const hidden = foldHidden(shown.length, EVERYTHING_TODAY_LIMIT);
   const listId = `review-events-${filter}`;
@@ -469,7 +470,7 @@ const BEFORE_HANDOVER_LIMIT = 8;
  */
 export function BeforeHandoverReview({ className }: { className?: string }) {
   const model = useTodaysReviewModel({ inHandover: true });
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useShowAll();
   const { review, left, todoRow } = model;
   const total = review.todos.length;
   const limit = expanded ? total : foldLimit(total, BEFORE_HANDOVER_LIMIT);

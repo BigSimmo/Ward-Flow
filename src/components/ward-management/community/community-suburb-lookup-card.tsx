@@ -42,6 +42,7 @@ import type { CatchmentLookup } from "@/components/ward-management/ward-catchmen
 
 import { catchmentLookupsFor, isPostcodeQuery } from "./community-suburb-lookup";
 import styles from "./community-suburb-lookup-card.module.css";
+import { useShowAll } from "@/components/ward-management/use-printing";
 
 /** A postcode can file many suburbs under it: the first few answer, then Show more. */
 const SUBURBS_SHOWN = 3;
@@ -103,7 +104,7 @@ export function SuburbLookupCard({
   const owned = ownedQuery !== undefined;
   const query = owned ? ownedQuery : ownQuery;
   const setQuery = (next: string) => (owned ? onQueryChange?.(next) : setOwnQuery(next));
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useShowAll();
   // A new query from the page's own field starts the answer short again.
   const [shownFor, setShownFor] = useState(query);
   if (shownFor !== query) {

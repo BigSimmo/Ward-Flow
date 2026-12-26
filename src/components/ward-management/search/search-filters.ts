@@ -36,7 +36,7 @@ export const QUICK_CHIPS = [
   { label: "Past patients", query: "Past Patient" },
   { label: "Form 1A", query: "Form 1A" },
   { label: "Unplaced", query: "unplaced" },
-  { label: "Waiting > 24h", query: "over24" },
+  { label: "Waiting > 24 h", query: "over24" },
 ] as const;
 
 // Rebuild only when the scenario changes network identity, never on a clock tick.

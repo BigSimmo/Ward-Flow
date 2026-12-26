@@ -820,6 +820,14 @@ export function ReferralMatchView({
             </Button>
           ) : (
             <div className={styles.confirmActionRow}>
+              <button
+                type="button"
+                className={styles.cancelBtn}
+                data-testid="ward-referral-match-cancel-accept-emergency_department"
+                onClick={() => setEdAcceptConfirmOpen(false)}
+              >
+                Cancel
+              </button>
               <Button
                 variant="pri"
                 size="md"
@@ -830,14 +838,6 @@ export function ReferralMatchView({
               >
                 Confirm: accept ED review
               </Button>
-              <button
-                type="button"
-                className={styles.cancelBtn}
-                data-testid="ward-referral-match-cancel-accept-emergency_department"
-                onClick={() => setEdAcceptConfirmOpen(false)}
-              >
-                Cancel
-              </button>
             </div>
           )}
         </div>

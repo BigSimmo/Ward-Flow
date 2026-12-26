@@ -10,7 +10,7 @@ An operational view of seclusion rooms, seclusion and restraint in use, and inci
 2. Rooms and incidents. How many seclusion rooms are available, and the incidents recorded in the last day.
 3. Start seclusion or restraint. Find the patient, choose what is in use, type the time or press Now, then Record start.
 4. Record incident. Choose the ward and the kind, type the time, then Record incident.
-5. Change a room. Marks a ward's seclusion room available or out of service, for everyone to see.
+5. Room status. Marks a ward's seclusion room available or out of service, for everyone to see.
 6. Part of Legal forms. Seclusion is one view of Legal forms. On a form goes back to the forms list.
 7. The seclusion rooms. Each secure ward's room, who last marked it and when. Change marks it available or out of service.
 8. Ward incidents. Incidents recorded in the last day, by ward and kind. They name no patient.

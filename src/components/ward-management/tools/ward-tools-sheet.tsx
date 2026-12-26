@@ -40,7 +40,6 @@ import {
   Printer,
   Scale,
   SearchCheck,
-  Ambulance,
   Tv,
   UserSearch,
   type LucideIcon,
@@ -103,7 +102,6 @@ export type ToolsSheetToolId =
   | "update-bed"
   | "remind"
   | "call-log"
-  | "book-transport"
   | "feed"
   | "bed-finder"
   | "figures"
@@ -132,7 +130,7 @@ type GroupId = "do" | "look" | "share";
 
 /**
  * Item 80 (Josh's review, 18 Dec 2026): the page links a desk's Menu already lists. Each is dropped
- * from Tools when one of its Menu ids is there for that desk. Find a patient is the Menu's Find (on a
+ * from Tools when one of its Menu ids is there for that desk. Find is the Menu's Find (on a
  * desk whose Find is the hub, People is its tab). The Bed meeting row is gone on every desk (item 82):
  * Capacity's buttons and the Menu's Bed meeting TV are the ways in. Open on TV and the Downtime pack stay.
  */
@@ -168,7 +166,7 @@ export type WardToolsSheetProps = {
  */
 const ROLE_ORDER: Record<WardAccessRole, Record<GroupId, readonly EntryKey[]>> = {
   coordinator: {
-    do: ["call-log", "quick-actions", "new-referral", "update-bed", "remind", "book-transport", "log-delay", "feed"],
+    do: ["call-log", "quick-actions", "new-referral", "update-bed", "remind", "log-delay", "feed"],
     look: [
       "bed-finder",
       "find-patient",
@@ -183,17 +181,17 @@ const ROLE_ORDER: Record<WardAccessRole, Record<GroupId, readonly EntryKey[]>> =
     share: ["messages", "bed-meeting", "tv-board", "handover", "downtime", "chronology"],
   },
   bed_manager: {
-    do: ["update-bed", "remind", "log-delay", "book-transport", "feed"],
+    do: ["update-bed", "remind", "log-delay", "feed"],
     look: ["bed-finder", "find-patient", "leave-due", "figures", "contacts", "form-times", "catchment", "legal-forms"],
     share: ["messages", "bed-meeting", "tv-board", "handover", "downtime"],
   },
   ward: {
-    do: ["update-bed", "remind", "log-delay", "book-transport", "feed"],
+    do: ["update-bed", "remind", "log-delay", "feed"],
     look: ["leave-due", "find-patient", "form-times", "contacts", "bed-finder", "catchment", "legal-forms"],
     share: ["handover", "messages", "tv-board", "downtime"],
   },
   ed: {
-    do: ["new-referral", "book-transport", "remind", "log-delay"],
+    do: ["new-referral", "remind", "log-delay"],
     look: ["bed-finder", "find-patient", "form-times", "contacts", "catchment", "legal-forms"],
     share: ["handover", "tv-board", "downtime"],
   },
@@ -636,17 +634,6 @@ function ToolsSheetView({
             body: <ToolCallLog />,
           }
         : null,
-    // QA 2 Nov: Book transport opens the Transport desk, so it is a link row, like Log a delay.
-    "book-transport":
-      role === "officer" || role === "admin" || role === "executive"
-        ? null
-        : {
-            key: "book-transport",
-            icon: Ambulance,
-            name: "Record transport booking",
-            detail: "Record a transfer",
-            href: canOpen(`${root}/transport/officer`) ? `${root}/transport/officer` : `${root}/movements`,
-          },
     // Friction pass item 6c (Josh, 9 Nov 2026): a short form here in place of the Waiting page.
     "log-delay": canLogDelay
       ? { key: "log-delay", icon: Clock3, name: "Record a delay", detail: "Patient and reason", body: <ToolLogDelay /> }
@@ -677,7 +664,7 @@ function ToolsSheetView({
       ? {
           key: "figures",
           icon: ChartColumn,
-          name: "Key figures",
+          name: "Statistics",
           detail: "Beds, flow and waits",
           body: <ToolFigures onNavigate={onNavigate} />,
         }
@@ -792,7 +779,7 @@ function ToolsSheetView({
     "find-patient": {
       key: "find-patient",
       icon: UserSearch,
-      name: "Find a patient",
+      name: "Find",
       detail: "By name, UMRN or place",
       href: `${root}/search`,
     },
