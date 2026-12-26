@@ -152,7 +152,12 @@ describe("approved four-tab referral drawer journey", () => {
     const confirmation = await screen.findByRole("alertdialog", { name: "Change patient?" });
     fireEvent.click(within(confirmation).getByRole("button", { name: "Discard and change patient" }));
     await waitFor(() => expect(confirmation).not.toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Confirm catchment" })).toBeInTheDocument();
+    // PJ-24: the next person's region comes from their own record with a check note, so the catchment is
+    // one line still to accept, never the last person's confirmed one.
+    const line = screen.getByTestId("ward-referral-catchment-line");
+    expect(line).toHaveTextContent("· suggested");
+    expect(line).toHaveTextContent(/Home region .+\. From .+\. Check it\./);
+    expect(line).not.toHaveTextContent("Inner City Clinic");
     tab("Referral");
     expect(screen.getByLabelText(/Patient story/)).toHaveValue("");
     tab("Clearance");
