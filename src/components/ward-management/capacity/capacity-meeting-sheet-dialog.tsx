@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 
 import { Dialog, SyntheticMark, WindowWord, durMinutes } from "@/components/wf";
+import { useWardsNotLoaded } from "@/components/ward-management/use-wards-not-loaded";
+import { wardsUnknownText } from "@/components/ward-management/ward-not-loaded";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { tvServiceParam } from "@/components/ward-management/bed-meeting/tv-derivations";
@@ -49,6 +51,8 @@ export function BedMeetingSheetDialog({
   now: number;
 }) {
   const { capacity, short, discharges, ed, delays } = sheet;
+  // BL-23 (D-715): wards that did not load are left out of these figures, and said.
+  const wardsLeftOut = wardsUnknownText(useWardsNotLoaded({ service: sheet.service }).length);
   const flow = useOptionalWardFlowSelect("dayZero");
   const dayZero = flow?.dayZero;
   const canOpen = useCanOpenHref();
@@ -79,6 +83,7 @@ export function BedMeetingSheetDialog({
         `of ${capacity.beds}`,
         `${capacity.pulled} pulled`,
         ...(capacity.pendingPreparation ? [`${capacity.pendingPreparation} being made ready`] : []),
+        ...(wardsLeftOut ? [wardsLeftOut] : []),
       ].join(" · "),
     },
     {

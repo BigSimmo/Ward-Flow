@@ -13,6 +13,8 @@ import {
 } from "react";
 import { ChevronDown, Tv } from "lucide-react";
 
+import { useWardsNotLoaded } from "@/components/ward-management/use-wards-not-loaded";
+import { wardsNotLoadedText, wardsUnknownText } from "@/components/ward-management/ward-not-loaded";
 import { bedMeetingSheet, type BedMeetingSheet } from "@/components/ward-management/capacity/bed-meeting-derivations";
 import type { BedKindGap, BedKindId } from "@/components/ward-management/capacity/capacity-derivations";
 import { asAtStamp, type DailySheetPerson } from "@/components/ward-management/board/ward-daily-sheet-model";
@@ -532,10 +534,17 @@ function WardTable({ rows }: { rows: MeetingTvExtras["wards"] }) {
 }
 
 /** Core pages redesign (31 Oct 2026): what the figures leave out, in one line at reading size. */
-function meetingCheckingText(sheet: BedMeetingSheet, extras: MeetingTvExtras, now: number): string {
+function meetingCheckingText(
+  sheet: BedMeetingSheet,
+  extras: MeetingTvExtras,
+  now: number,
+  /** BL-23 (D-715): the wards that did not load, in words, or "". */
+  notLoaded: string,
+): string {
   // TV-12: the printed sheet's stuck referrals, as one count here. Its rows hold places, never people.
   const stuck = sheet.stuckReferrals ? sheet.stuckReferrals.places.length + sheet.stuckReferrals.morePlaces : 0;
   return [
+    notLoaded.replace(/\.$/u, ""),
     upperFirst(bedCountText(extras.bedCount, now)),
     extras.pendingPreparation > 0
       ? upperFirst(preparingSentence(extras.pendingPreparation).replace(/^[.,]\s*/, ""))
@@ -846,6 +855,8 @@ function Trend({ values }: { values: number[] }) {
 
 function EdTvView({ sheet, now, scenario }: { sheet: EdTvSheet; now: number; scenario: string }) {
   const { summary } = sheet;
+  // BL-23 (D-715): this service's wards that did not load are left out of its beds ready.
+  const notLoaded = useWardsNotLoaded({ service: sheet.service });
   const target =
     sheet.accessTargetMinutes % 60 === 0
       ? `${sheet.accessTargetMinutes / 60} hours`
@@ -922,6 +933,7 @@ function EdTvView({ sheet, now, scenario }: { sheet: EdTvSheet; now: number; sce
           <p className={styles.panelFigure} data-testid="ed-tv-beds-ready">
             <b>{sheet.readyInService}</b> ready now{preparingSentence(sheet.pendingPreparation)}
             {sheet.bedCount.oldestAt === undefined ? "" : `. ${bedCountText(sheet.bedCount, now)}`}
+            {notLoaded.length > 0 ? ` · ${wardsUnknownText(notLoaded.length)}` : ""}
           </p>
           {sheet.wards.length === 0 ? (
             <Empty>No ward in this service has a bed ready</Empty>
@@ -1236,6 +1248,8 @@ export function BedMeetingTvScreen({
   const siteService = access.scope.kind === "site" ? siteByCode(access.scope.siteCode)?.service : undefined;
   const service =
     serviceParam === undefined ? (deviceService ?? siteService ?? null) : tvServiceFromParam(serviceParam, units);
+  // BL-23 (D-715): this screen's wards that did not load; its checking line says so.
+  const notLoaded = useWardsNotLoaded({ siteCode: siteScope?.siteCode, service: siteScope ? null : service });
 
   const view = useMemo(() => {
     // Full names, as on every other screen (Josh, 26 Oct 2026), surname first (D-83, core pages redesign).
@@ -1455,7 +1469,7 @@ export function BedMeetingTvScreen({
           sheet={view.sheet}
           scope={meetingScope}
           longestPlace={longestRecordedPlace(view.sheet.ed.longestWaits)}
-          checking={meetingCheckingText(view.sheet, view.extras, shownNow)}
+          checking={meetingCheckingText(view.sheet, view.extras, shownNow, wardsNotLoadedText(notLoaded))}
           live={live}
           demoClock={demoClock}
           asAt={stamp.time}

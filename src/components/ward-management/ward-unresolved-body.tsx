@@ -1,5 +1,6 @@
 "use client";
 
+import { useWardsNotLoaded } from "@/components/ward-management/use-wards-not-loaded";
 import { WardNotFoundBody } from "@/components/ward-management/shell/ward-not-found";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
@@ -17,6 +18,15 @@ function deskNamesWard(access: WardAccess, unitId: string): boolean {
  */
 export function WardUnresolvedBody({ unitId, testId }: { unitId: string; testId?: string }) {
   const access = useEffectiveWardAccess();
+  // BL-23 (D-715): a ward on the network's list that did not load is not a bad link.
+  const missing = useWardsNotLoaded().find((unit) => unit.id === unitId);
+  if (missing) {
+    return (
+      <WardNotFoundBody title="Beds unknown" testId={testId} list={{ href: "/bedchart/wards", label: "All wards" }}>
+        {missing.name} did not load. Refresh the page to try again.
+      </WardNotFoundBody>
+    );
+  }
   if (deskNamesWard(access, unitId)) {
     return (
       <div className={styles.body} data-testid="ward-not-set-up">

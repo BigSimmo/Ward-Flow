@@ -17,6 +17,7 @@ import {
   StatusGlyph,
   type HeroChipItem,
 } from "@/components/wf";
+import { wardsUnknownText } from "@/components/ward-management/ward-not-loaded";
 import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
 import { formatWardOccupancy } from "@/components/ward-management/ward-occupancy";
 import { isBedAlert, occupancyTone } from "@/components/ward-management/shell/ward-service-bed-alerts";
@@ -128,6 +129,9 @@ export function CapacityHero({
     </span>
   );
 
+  // BL-23 (D-715): a ward that did not load is left out of every figure here, and said beside Ready.
+  const wardsLeftOut = wardsUnknownText(model.notLoaded.length);
+  const noneLoaded = model.networkRows.length === 0;
   const chips: HeroChipItem[] = [
     ...(executive
       ? []
@@ -223,8 +227,9 @@ export function CapacityHero({
             items={[
               {
                 id: "ready",
-                value: totals.ready,
-                unit: `/ ${totals.beds}`,
+                // BL-23 (D-715): with no ward loaded the figure is unknown, never 0.
+                value: noneLoaded ? "Unknown" : totals.ready,
+                unit: noneLoaded ? undefined : `/ ${totals.beds}`,
                 // D-179 item 8: Ready leaves out beds still being made ready, which are said beside it,
                 // as the Ward hero says it (`networkTotals` sums each row's `pendingPreparation`).
                 label: (
@@ -238,6 +243,13 @@ export function CapacityHero({
                         className={styles.readySub}
                         data-testid="capacity-hero-being-made-ready"
                       >{` ${totals.pendingPreparation} being made ready`}</span>
+                    ) : null}
+                    {/* A phone's break keeps the two notes on their own lines, so the column stays narrow. */}
+                    {wardsLeftOut && !noneLoaded && isPhone && totals.pendingPreparation ? <br /> : null}
+                    {wardsLeftOut && !noneLoaded ? (
+                      <span className={styles.readySub} data-testid="capacity-hero-wards-unknown">
+                        {isPhone ? wardsLeftOut : `, ${wardsLeftOut}`}
+                      </span>
                     ) : null}
                   </span>
                 ),
