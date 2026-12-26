@@ -1,3 +1,4 @@
+import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { leaveSpanOf } from "@/components/ward-management/ward-model-leave";
 import { recordedByWords } from "@/components/ward-management/ward-flow-roles";
@@ -506,7 +507,7 @@ function divertedStatus(movement: Movement, ctx: PatientStatusContext): PatientS
   return {
     tone: "danger",
     verdict: `Diverted ${where}`,
-    meta: `${recordedByWords(diversion.by)} · ${clock(diversion.at)} · ${diversion.reason}`,
+    meta: `${recordedByWords(diversion.by)} · ${clock(diversion.at)} · ${diversion.reason} · ${newDestinationLine(diversion)}`,
     cells: [
       {
         key: "collected",

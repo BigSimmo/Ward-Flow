@@ -43,6 +43,7 @@ import {
   WARD_INTAKE_CONSTRAINTS,
   WARD_REQUEST_WITHDRAWAL_REASONS,
 } from "@/components/ward-management/ward-change-reasons";
+import { isDiversionDestination, newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import { WARD_FLOW_ROLE_LABELS, type WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { isLegalClockFormCode } from "@/components/ward-management/ward-legal-clock";
 import { examinationOutcomeInSentence } from "@/components/ward-management/ward-legal-forms";
@@ -1127,8 +1128,12 @@ export function reduceRecordedFactEvent(
       if (movement.transport.stoppedAt !== undefined || movement.transport.cancelledAt !== undefined) {
         return reject(state, event, `movement ${movement.id}'s transport was already stopped or cancelled`);
       }
-      if (movement.transport.diversion) {
+      const recorded = movement.transport.diversion;
+      if (recorded && event.changeDestination !== true) {
         return reject(state, event, `movement ${movement.id} was already diverted`);
+      }
+      if (!recorded && event.changeDestination !== undefined) {
+        return reject(state, event, `movement ${movement.id} was not diverted, so it has no new destination to change`);
       }
       if (!DIVERSION_REASONS.includes(event.reason)) {
         return reject(state, event, `RECORD_DIVERSION reason must be chosen from DIVERSION_REASONS`);
@@ -1136,22 +1141,47 @@ export function reduceRecordedFactEvent(
       if (!TRANSPORT_WHEREABOUTS.includes(event.place)) {
         return reject(state, event, `RECORD_DIVERSION place must be chosen from TRANSPORT_WHEREABOUTS`);
       }
+      // FE-02: the destination is one of the network's own places, never typed text.
+      if (event.destination !== undefined && !isDiversionDestination(event.destination, movement.acceptedUnitId)) {
+        return reject(state, event, `RECORD_DIVERSION destination must be chosen from the listed hospitals and wards`);
+      }
+      if (recorded && (recorded.reason !== event.reason || recorded.place !== event.place)) {
+        return reject(state, event, `the diversion on movement ${movement.id} has changed; check it and try again`);
+      }
+      if (recorded && recorded.newDestination === event.destination) {
+        return reject(state, event, `Nothing changed. Choose a different destination first.`);
+      }
 
+      const destination = event.destination === undefined ? {} : { newDestination: event.destination };
+      const { newDestination: previous, ...unchanged } = recorded ?? {
+        at: event.now,
+        by: event.role,
+        place: event.place,
+        reason: event.reason,
+      };
       const diverted: Movement = {
         ...movement,
         transport: {
           ...movement.transport,
           diversion: {
-            at: event.now,
-            by: event.role,
-            place: event.place,
-            reason: event.reason,
+            ...unchanged,
+            ...destination,
+            ...(recorded && {
+              destinationChanges: [
+                ...(recorded.destinationChanges ?? []),
+                { at: event.now, by: event.role, ...(previous === undefined ? {} : { previous }), ...destination },
+              ],
+            }),
           },
         },
         blocker: STAGE_TRANSITION_BLOCKERS.divertedAwaitingRelease,
       };
       const next = replaceMovement(state, movement.id, diverted);
       const diversionNotices: Notice[] = [];
+      const said = recorded
+        ? `The new destination for the diverted patient for ${movement.id} was ${event.destination === undefined ? "cleared" : "changed"}.`
+        : `The patient for ${movement.id} was diverted (${event.reason}). Where they are now: ${event.place}.`;
+      const going = `${newDestinationLine(destination)}.`;
       if (movement.acceptedUnitId !== undefined) {
         const receivingUnitId = movement.acceptedUnitId;
         diversionNotices.push(
@@ -1161,7 +1191,7 @@ export function reduceRecordedFactEvent(
             "diversion_recorded_ward",
             { role: "ward", placeId: receivingUnitId },
             { movementId: movement.id, unitId: receivingUnitId },
-            `The patient for ${movement.id} was diverted (${event.reason}). Where they are now: ${event.place}. The bed stays pulled until it is released.`,
+            `${said} ${going} The bed stays pulled until it is released.`,
           ),
         );
       }
@@ -1172,7 +1202,7 @@ export function reduceRecordedFactEvent(
           "diversion_recorded_ed",
           { role: "ed", placeId: movement.originEdId },
           { movementId: movement.id },
-          `The patient for ${movement.id} was diverted (${event.reason}). Where they are now: ${event.place}.`,
+          `${said} ${going}`,
         ),
       );
       return appendNotices(next, diversionNotices);

@@ -17,7 +17,7 @@ import type { Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { edById } from "@/components/ward-management/ward-sites";
 import type { MovementLegState, TransportLegRow } from "./movements-derivations";
-import { LEG_STATE_LABEL, LEG_STATE_TONE, transportRouteLabels } from "./movements-screen-helpers";
+import { LEG_STATE_LABEL, LEG_STATE_TONE, legStateWord, transportRouteLabels } from "./movements-screen-helpers";
 import tr from "./movements-transport-now.module.css";
 
 const TRANSPORT_HREF = "/bedchart/transport/officer";
@@ -107,7 +107,7 @@ export function TransportFeed({
               const person = resolveSubjectPatient(leg.movement, { patients, referrals });
               const { originLabel, destinationLabel } = transportRouteLabels(leg.movement, units);
               const originEd = edById(leg.movement.originEdId);
-              const next = nextStepWord(leg.state);
+              const next = leg.movement.transport?.diversion ? undefined : nextStepWord(leg.state);
               return (
                 <div
                   key={leg.movement.id}
@@ -149,7 +149,7 @@ export function TransportFeed({
                     </span>
                     <span className={tr.when}>{durMinutes(leg.minutesSinceBooked)}</span>
                     <span className="sr-only">
-                      {`, ${LEG_STATE_LABEL[leg.state]} via ${leg.provider}, booked ${durMinutes(leg.minutesSinceBooked)} ago`}
+                      {`, ${legStateWord(leg.movement, leg.state)} via ${leg.provider}, booked ${durMinutes(leg.minutesSinceBooked)} ago`}
                       {leg.movement.transport?.escortRequired
                         ? `, ${escortText(leg.movement.transport).toLowerCase()}`
                         : ""}

@@ -38,6 +38,11 @@ import {
 } from "@/components/ward-management/ward-arrival-timing";
 import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-am-pm";
 
+import { diversionHistory, newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
+import {
+  DiversionDestinationEdit,
+  DiversionDestinationField,
+} from "@/components/ward-management/transport/diversion-destination";
 import { FormsPack, PACK_SLOTS, packCount, packRequired } from "./officer-forms-pack";
 import { OfficerOnly, crewLimitFor } from "./officer-crew-only";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
@@ -64,6 +69,7 @@ import {
   transportLegalStatusLabel,
 } from "./officer-screen-helpers";
 import type { Dispatch, SetStateAction } from "react";
+import type { WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 import { RISK_FLAG_LABELS } from "@/components/ward-management/referral-risk-flags";
 
@@ -80,6 +86,11 @@ export type OfficerJobDetailContext = {
   diversionOpen: boolean;
   diversionPlace: TransportWhereabouts | undefined;
   diversionReason: DiversionReason | undefined;
+  /** FE-02: the new destination chosen with the diversion, optional. */
+  diversionDestination: string | undefined;
+  setDiversionDestination: Dispatch<SetStateAction<string | undefined>>;
+  /** Says the changed destination was saved, with Undo. */
+  destinationSaved: (movement: Movement, outcome: WardCommandOutcome) => void;
   diversionPending: boolean;
   diversionError?: string;
   recordDiversion: (movement: Movement) => void;
@@ -112,6 +123,12 @@ export type OfficerJobDetailContext = {
 
 /** R-MOVE-3: said in place of the main control once a diversion is recorded. */
 export const DIVERTED_END_LINE = "Nothing more for you on this job. The coordinator or ward releases the bed.";
+/** FE-02: the same, while the new destination is still to be recorded. */
+export const DIVERTED_DESTINATION_LINE =
+  "Add the new destination when you know it. The coordinator or ward releases the bed.";
+export function divertedEndLine(movement: Movement): string {
+  return movement.transport?.diversion?.newDestination === undefined ? DIVERTED_DESTINATION_LINE : DIVERTED_END_LINE;
+}
 
 /** v10 phone: the job sheet's four stage buttons, pinned to its foot; the next one is primary and
  * an unavailable one is greyed with its reason (build guide: "the four stage buttons pinned"). */
@@ -136,7 +153,7 @@ export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailCon
     return (
       <div className={styles.phStageRow}>
         <p className={styles.nextNote} data-testid={`ward-officer-diverted-end-${movement.id}`}>
-          {DIVERTED_END_LINE}
+          {divertedEndLine(movement)}
         </p>
       </div>
     );
@@ -218,6 +235,8 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
     diversionOpen,
     diversionPlace,
     diversionReason,
+    diversionDestination,
+    setDiversionDestination,
     diversionPending,
     diversionError,
     recordDiversion,
@@ -251,13 +270,8 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
   const diversionReady = diversionReason !== undefined && diversionPlace !== undefined;
 
   const activity: TimelineItem[] = [];
-  if (transport.diversion) {
-    activity.push({
-      id: "diverted",
-      at: "Diverted",
-      tone: "warning",
-      text: `Diverted, ${transport.diversion.reason.toLowerCase()}`,
-    });
+  for (const entry of diversionHistory(transport).reverse()) {
+    activity.push({ id: entry.key, at: formatInstantWithDay(entry.at, now), tone: "warning", text: entry.text });
   }
   if (transport.collectedAt !== undefined) {
     activity.push({
@@ -323,8 +337,8 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
           {transport.provider}
           {roadRoute ? ` · about ${roadRoute.min} min by road` : ""}
           {/* Audit three #9: when late, the late notice below carries the ETA, so it is said once. */}
-          {lateWords ? null : " · "}
-          {lateWords ? null : eta !== undefined ? (
+          {lateWords || transport.diversion ? null : " · "}
+          {lateWords || transport.diversion ? null : eta !== undefined ? (
             <>
               {/* States B review: " · " between the clock time and how late it is. */}
               ETA <b className={styles.mono}>{formatInstantWithDay(eta, now)}</b>
@@ -402,8 +416,19 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
       {transport.diversion ? (
         <p className={styles.diverted} data-testid={`ward-officer-diverted-${movement.id}`}>
           <StatusGlyph tone="warning" size={9} />
-          Diverted — {transport.diversion.reason}. Where they are: {transport.diversion.place}.
+          Diverted — {transport.diversion.reason}. Where they are: {transport.diversion.place}.{" "}
+          {newDestinationLine(transport.diversion)}.
         </p>
+      ) : null}
+      {transport.diversion ? (
+        <OfficerOnly>
+          <DiversionDestinationEdit
+            movement={movement}
+            role="officer"
+            testId={`ward-officer-destination-${movement.id}`}
+            onSaved={ctx.destinationSaved}
+          />
+        </OfficerOnly>
       ) : null}
 
       {canDivert && diversionOpen ? (
@@ -452,6 +477,13 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
                 </option>
               ))}
             </Select>
+            <DiversionDestinationField
+              value={diversionDestination}
+              onChange={setDiversionDestination}
+              originalUnitId={movement.acceptedUnitId}
+              disabled={diversionPending}
+              testId={`ward-officer-diversion-destination-${movement.id}`}
+            />
             <span className={styles.divertActions}>
               <Button
                 variant="ghost"

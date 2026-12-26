@@ -31,6 +31,7 @@ import {
   referralForMovement,
   stageCopy,
   transportLeg,
+  transportLegWord,
   transportNeedState,
 } from "@/components/ward-management/ward-derivations";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
@@ -336,10 +337,10 @@ export function MovementDrawer({
 
   // Transport: the leg's latest recorded step and when.
   const leg = movement.transport;
-  const legState = transportLeg(leg);
+  const legState = transportLegWord(leg);
   // The time of the step the derived state names: a cancel or an arrival, not the step before it.
   const legAt = leg
-    ? (leg.cancelledAt ?? leg.arrivedAt ?? leg.collectedAt ?? leg.enRouteAt ?? leg.acceptedAt)
+    ? (leg.cancelledAt ?? leg.arrivedAt ?? leg.diversion?.at ?? leg.collectedAt ?? leg.enRouteAt ?? leg.acceptedAt)
     : undefined;
   const need = transportNeedState(movement);
   const via = leg
@@ -768,6 +769,12 @@ export function MovementDrawer({
                   : "Not recorded"}
             </dd>
           </div>
+          {leg?.diversion ? (
+            <div data-testid="ward-movement-drawer-new-destination">
+              <dt>New destination</dt>
+              <dd>{leg.diversion.newDestination ?? "Not recorded"}</dd>
+            </div>
+          ) : null}
           <div>
             <dt>CAD</dt>
             <dd className={d.mono} data-testid="ward-movement-drawer-cad">
@@ -959,6 +966,7 @@ function MovementPhoneSheet({
     onCheckIn !== undefined &&
     canOpen(CHECK_IN_TRANSPORT_HREF) &&
     movement.transport?.acceptedAt !== undefined &&
+    movement.transport.diversion === undefined &&
     (leg === "Accepted" || leg === "On the way to collect" || leg === "Collected");
   const closure = movement.closure;
   return (

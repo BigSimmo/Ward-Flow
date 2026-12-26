@@ -8,6 +8,7 @@
 // inference, no risk scoring, no diagnoses. Forked from `PatientHistoryTab` in
 // `patient-dossier-tabs.tsx` (removed 1 November 2026, Q141).
 
+import { diversionHistory } from "@/components/ward-management/ward-diversion-destination";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -298,6 +299,7 @@ function movementEvents(movement: Movement, unitName: (id: string) => string | u
   if (job?.enRouteAt !== undefined)
     events.push({ at: job.enRouteAt, tone: "info", text: "Transport on the way to collect" });
   if (job?.collectedAt !== undefined) events.push({ at: job.collectedAt, tone: "info", text: "Collected" });
+  for (const entry of diversionHistory(job)) events.push({ at: entry.at, tone: "warning", text: entry.text });
   if (job?.arrivedAt !== undefined) events.push({ at: job.arrivedAt, tone: "success", text: "Arrived" });
   if (movement.closure)
     events.push({

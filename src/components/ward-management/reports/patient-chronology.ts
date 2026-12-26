@@ -1,3 +1,4 @@
+import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import {
   observationSummary,
   sameObservation,
@@ -601,9 +602,22 @@ function transportRows(
       recordedAt: finite(job.diversion.at),
       who: whoLabel(job.diversion.by),
       action: "Transport diverted",
-      after: job.diversion.place,
+      after: `${job.diversion.place}. ${newDestinationLine({
+        newDestination: job.diversion.destinationChanges?.length
+          ? job.diversion.destinationChanges[0]!.previous
+          : job.diversion.newDestination,
+      })}`,
       reason: job.diversion.reason,
     });
+    for (const change of job.diversion.destinationChanges ?? []) {
+      rows.push({
+        record,
+        recordedAt: finite(change.at),
+        who: whoLabel(change.by),
+        action: "Transport diverted",
+        after: newDestinationLine(change),
+      });
+    }
   }
   if (finite(job.stoppedAt) !== null) {
     rows.push({

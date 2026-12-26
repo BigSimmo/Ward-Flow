@@ -573,7 +573,20 @@ const movement = z
     unwinds: records,
     stageChanges: records,
     referredUnitIds: strings,
-    transport: z.optional(z.looseObject({ id: text, provider: text, escortRequired: bool })),
+    transport: z.optional(
+      z.looseObject({
+        id: text,
+        provider: text,
+        escortRequired: bool,
+        // FE-02 (26 Dec 2026): the new destination, absent in older saves.
+        diversion: z.optional(
+          z.looseObject({
+            newDestination: z.optional(text),
+            destinationChanges: z.optional(z.array(z.looseObject({ at: finite }))),
+          }),
+        ),
+      }),
+    ),
     patientId: link,
     referralId: link,
     admissionId: link,

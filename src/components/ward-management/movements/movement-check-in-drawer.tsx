@@ -143,7 +143,7 @@ export function MovementCheckInDrawer({
               void recordCollected();
             },
           }
-        : leg === "Collected" && !arrivalHidden
+        : leg === "Collected" && !job?.diversion && !arrivalHidden
           ? {
               verb: "Record check-in",
               heading: `Check in at ${destinationLabel}`,
@@ -175,7 +175,7 @@ export function MovementCheckInDrawer({
   // Note 7 polish (9 Nov 2026): the leg's state as a small tag beside the name, and the four facts a
   // crew checks before moving the patient, read from the record ("Not recorded" when missing).
   const delivered = job?.arrivedAt !== undefined;
-  const legLabel = delivered ? "Delivered" : leg === "Accepted" ? "Booked" : leg;
+  const legLabel = delivered ? "Delivered" : job?.diversion ? "Diverted" : leg === "Accepted" ? "Booked" : leg;
   // Review R3: the one paperwork rule decides the order fact, with its "rule not signed" words.
   // D-332 item 8: a recorded order whose typed end time has passed says "Form 4C ended 3:42 pm".
   const order = transportOrderFactWords(movement, units, now, dayZero);

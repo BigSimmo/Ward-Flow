@@ -380,8 +380,8 @@ export type TransportJob = {
   stoppedWhereabouts?: string;
   /**
    * Build plan item 29 (T4a, 2026-09-17) / R2-7: a collected journey diverted to a place other
-   * than the accepting ward. Written only by `RECORD_DIVERSION`, all four fields together or
-   * none. The movement stays OPEN and the bed stays held until `RELEASE_DIVERTED_BED` — unlike
+   * than the accepting ward. Written only by `RECORD_DIVERSION`, `at`, `by`, `place` and `reason`
+   * together or none. The movement stays OPEN and the bed stays held until `RELEASE_DIVERTED_BED` — unlike
    * `STOP_TRANSPORT`, which closes the journey in the same write. `place`/`reason` are plain
    * `string` for the same decoupling reason `stoppedWhereabouts`/`stopReason` are; the reducer's
    * membership checks against `TRANSPORT_WHEREABOUTS` / `DIVERSION_REASONS` enforce the lists.
@@ -391,6 +391,14 @@ export type TransportJob = {
     by: WardFlowRole;
     place: string;
     reason: string;
+    /**
+     * FE-02 (Josh, 26 Dec 2026): where the patient is going now, one of the network's own places
+     * (`ward-diversion-destination.ts`), never typed text. Absent until somebody records it. Not
+     * named `destination`: a saved record may only hold an object under that key.
+     */
+    newDestination?: string;
+    /** Each later change of `newDestination`, oldest first, with what it replaced. Absent when none. */
+    destinationChanges?: { at: Instant; by: WardFlowRole; previous?: string; newDestination?: string }[];
   };
   needed?: boolean;
   /**

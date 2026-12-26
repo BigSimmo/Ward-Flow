@@ -131,7 +131,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     title: "Record a diversion",
     keywords: "divert diverted detour redirected another hospital stopped journey officer",
     answer:
-      "Once the patient is collected, open the job and press Divert. Under Why divert, choose why the journey was diverted and where the patient is now, then Record diversion. The job then says Diverted, with the reason and place, and asks nothing more of you.",
+      "Once the patient is collected, open the job and press Divert. Choose why, where the patient is and any new destination, then press Record diversion. The job, the list and the copied handover then say Diverted, with the new destination or Destination not recorded. Add destination or Change destination updates it later.",
     desks: ["officer"],
     acts: ["RECORD_DIVERSION"],
     go: "home",
@@ -153,14 +153,19 @@ export const DESK_JOBS: readonly HowTo[] = [
         body: "Choose where the patient is now.",
       },
       {
+        target: { sel: '[data-testid^="ward-officer-diversion-destination-"]' },
+        title: "New destination",
+        body: "Optional. Choose the hospital, emergency department or ward they are going to now.",
+      },
+      {
         target: { sel: '[data-testid^="ward-officer-record-diversion-"]' },
         title: "Record diversion",
-        body: "Greyed until both are chosen. Cancel closes the form without saving.",
+        body: "Greyed until the reason and where they are now are chosen. Cancel closes the form without saving.",
       },
       {
         target: { sel: '[data-testid^="ward-officer-diverted-"]' },
         title: "Shown on the job",
-        body: "The job then says Diverted, with the reason and place. The coordinator or ward releases the bed.",
+        body: "The job then says Diverted, with the reason, place and new destination. The coordinator or ward releases the bed.",
       },
     ],
   },

@@ -1,3 +1,4 @@
+import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import {
   clockZoneLabel,
   formatInstant,
@@ -12,7 +13,7 @@ import { MOVEMENT_STAGES } from "@/components/ward-management/ward-model";
 import type { CommunityTreatmentOrder, Patient } from "@/components/ward-management/ward-patients";
 import { activeCommunityTreatmentOrder, patientDisplayName } from "@/components/ward-management/ward-patients";
 import { edById } from "@/components/ward-management/ward-sites";
-import { stageCopy, transportLeg } from "@/components/ward-management/ward-derivations";
+import { stageCopy, transportLeg, transportLegWord } from "@/components/ward-management/ward-derivations";
 import {
   type PatientNowRecord,
   type DocumentRecord,
@@ -195,7 +196,9 @@ function movementVerdict(
     return {
       tone: "good",
       short: "Moving",
-      title: `En route to ${acceptedUnit?.name ?? "receiving unit"}.`,
+      title: movement.transport?.diversion
+        ? `Diverted. ${newDestinationLine(movement.transport.diversion)}.`
+        : `En route to ${acceptedUnit?.name ?? "receiving unit"}.`,
       gates: [],
     };
   if (acceptedUnit) {
@@ -528,7 +531,7 @@ export function resolvePatientNowRecord(
       next: movementNextSteps(movement, acceptedUnit, departed, departureLabel, origin.kind),
       transport: movement.transport
         ? [
-            ["Status", transportLeg(movement.transport) ?? "Booked"],
+            ["Status", transportLegWord(movement.transport) ?? "Booked"],
             ["Provider", movement.transport.provider ?? "Patient transport"],
             ...(movement.transport.cadNumber
               ? [["CAD (dispatch) number", movement.transport.cadNumber] as [string, string]]
@@ -729,7 +732,7 @@ export function resolvePatientNowRecord(
         next: movementNextSteps(activeMovement, acceptedUnit, latestDeparture, departureLabel, origin.kind),
         transport: activeMovement.transport
           ? [
-              ["Status", transportLeg(activeMovement.transport) ?? "Booked"],
+              ["Status", transportLegWord(activeMovement.transport) ?? "Booked"],
               ["Provider", activeMovement.transport.provider ?? "Patient transport"],
               ...(activeMovement.transport.cadNumber
                 ? [["CAD (dispatch) number", activeMovement.transport.cadNumber] as [string, string]]

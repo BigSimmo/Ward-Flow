@@ -8,6 +8,11 @@
  */
 
 "use client";
+import { diversionDestinationWords } from "@/components/ward-management/ward-diversion-destination";
+import {
+  DiversionDestinationEdit,
+  DiversionDestinationField,
+} from "@/components/ward-management/transport/diversion-destination";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { MovementWorkflowActions } from "./movement-workflow-actions";
@@ -182,6 +187,7 @@ export function MovementWorkspaceCockpit({
   const [stopTransportWhereabouts, setStopTransportWhereabouts] = useState<TransportWhereabouts | undefined>(undefined);
   const [diversionReason, setDiversionReason] = useState<DiversionReason | undefined>(undefined);
   const [diversionPlace, setDiversionPlace] = useState<TransportWhereabouts | undefined>(undefined);
+  const [diversionDestination, setDiversionDestination] = useState<string | undefined>(undefined);
   const [urgentFlagReason, setUrgentFlagReason] = useState<UrgentMarkReason | undefined>(undefined);
   // Audit 24-7 (CT-07): releasing a pulled bed asks first, naming the person and the ward.
   const [releaseConfirm, setReleaseConfirm] = useState<"held" | "diverted" | null>(null);
@@ -199,6 +205,7 @@ export function MovementWorkspaceCockpit({
         stopTransportWhereabouts,
         diversionReason,
         diversionPlace,
+        diversionDestination,
         urgentFlagReason,
       ].some((draft) => draft !== undefined) ||
       releaseConfirm !== null,
@@ -1680,6 +1687,12 @@ export function MovementWorkspaceCockpit({
                       </option>
                     ))}
                   </select>
+                  <DiversionDestinationField
+                    value={diversionDestination}
+                    onChange={setDiversionDestination}
+                    originalUnitId={movement.acceptedUnitId}
+                    testId="ward-console-diversion-destination"
+                  />
                   <>
                     <button
                       type="button"
@@ -1705,7 +1718,9 @@ export function MovementWorkspaceCockpit({
                                 movementId: movement.id,
                                 reason: diversionReason,
                                 place: diversionPlace,
+                                ...(diversionDestination === undefined ? {} : { destination: diversionDestination }),
                               });
+                              setDiversionDestination(undefined);
                               setDiversionReason(undefined);
                               setDiversionPlace(undefined);
                             }
@@ -1721,6 +1736,21 @@ export function MovementWorkspaceCockpit({
                     </span>
                   ) : null}
                 </div>
+              </section>
+            ) : null}
+
+            {/* FE-02: where the diverted patient is going now, added or changed until the journey closes. */}
+            {movement.transport?.diversion !== undefined && !movement.closure ? (
+              <section className={styles.actionSection} data-testid="ward-patient-diversion-destination">
+                <h3 className={styles.actionSectionTitle}>New destination</h3>
+                <p className={styles.actionSay}>{diversionDestinationWords(movement.transport.diversion)}.</p>
+                {lock("RECORD_DIVERSION").allowed ? (
+                  <DiversionDestinationEdit
+                    movement={movement}
+                    role={role === "ward" ? "ward" : routeRole}
+                    testId="ward-console-destination"
+                  />
+                ) : null}
               </section>
             ) : null}
 

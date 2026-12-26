@@ -64,6 +64,9 @@ export function movementNextStep(movement: Movement): MovementNextStep | null {
       return { label: "Arrival", owner: "Receiving ward", kind: "wait" };
     }
     case "moving":
+      // FE-02: a diverted person is not coming to the ward, so nobody waits to check them in.
+      if (movement.transport?.diversion)
+        return { label: "Release pulled bed", owner: "Coordinator or ward", kind: "wait" };
       return { label: "Check in", owner: "Receiving ward", kind: "wait" };
     case "arrived":
       return null;

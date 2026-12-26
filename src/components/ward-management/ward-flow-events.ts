@@ -1280,6 +1280,16 @@ export type WardFlowEvent =
       reason: DiversionReason;
       /** From `TRANSPORT_WHEREABOUTS`, membership-checked by the reducer. Never free text. */
       place: TransportWhereabouts;
+      /**
+       * FE-02 (Josh, 26 Dec 2026): the new destination, from `diversionDestinationOptions`,
+       * membership-checked by the reducer. Never free text. Absent when not known yet.
+       */
+      destination?: string;
+      /**
+       * Set only to add, change or clear the destination of a journey already diverted. The reason
+       * and place are then the recorded ones, so an answer from an out-of-date screen is refused.
+       */
+      changeDestination?: true;
     }
   | {
       /**

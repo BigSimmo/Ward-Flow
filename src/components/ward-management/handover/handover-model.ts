@@ -1,3 +1,4 @@
+import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import { inboxOwnerRoles } from "../ward-act-now-items";
 import type { WardChromeRole } from "../ward-chrome-role";
 /**
@@ -9,7 +10,12 @@ import type { WardChromeRole } from "../ward-chrome-role";
  * file never computes a legal time limit.
  */
 import { durMinutes } from "@/components/wf";
-import { deliveredAwaitingWard, movementStatusLabel, stageCopy } from "@/components/ward-management/ward-stage-copy";
+import {
+  deliveredAwaitingWard,
+  divertedAwaitingRelease,
+  movementStatusLabel,
+  stageCopy,
+} from "@/components/ward-management/ward-stage-copy";
 import { bedHold, bedHoldLapsed } from "@/components/ward-management/ward-bed-hold";
 import { pulledBedText } from "@/components/ward-management/ward-pulled-bed-text";
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
@@ -24,7 +30,11 @@ import {
   MINUTES_PER_DAY,
 } from "@/components/ward-management/ward-clock";
 import { typedClock, type LegalClockFace } from "@/components/ward-management/ward-legal-time-as-typed";
-import { isStoppedTransportAwaitingRelease, transportLeg } from "@/components/ward-management/ward-derivations";
+import {
+  isStoppedTransportAwaitingRelease,
+  transportLeg,
+  transportLegWord,
+} from "@/components/ward-management/ward-derivations";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { bedsPendingPreparation } from "@/components/ward-management/ward-bed-availability";
 import type {
@@ -316,6 +326,7 @@ export function toHandoverRow(
         : edNames(movement.originEdId!);
   const accepted = movement.acceptedUnitId;
   const leg = transportLeg(movement.transport);
+  const legWord = transportLegWord(movement.transport);
   // P032: an accepted patient still waiting for the bed is the coordinator's, as on Waiting.
   const recordedOwner = coordinatorOwnsAcceptedAwaitingBed(movement) ? HANDOVER_ME : movement.owner;
   const toUnit = accepted === undefined ? undefined : units.find((unit) => unit.id === accepted);
@@ -377,7 +388,7 @@ export function toHandoverRow(
               provider: movement.transport.provider,
               escort: movement.transport.escortRequired,
               escortType: movement.transport.escortType,
-              leg: movement.transport.cancelledAt !== undefined ? "Stopped" : leg,
+              leg: movement.transport.cancelledAt !== undefined ? "Stopped" : legWord,
             },
     escalated: movement.escalation !== undefined,
     urgent: movement.flaggedUrgent,
@@ -536,6 +547,7 @@ export function dueShort(
     return `${row.formCode ?? "Form"} due ${typedClock(row.formDueAt, now, dayZero, face)}`;
   // AR-1: a delivered journey is still `moving` until the ward confirms, but is no longer in transit.
   if (collected && deliveredAwaitingWard(row.movement)) return movementStatusLabel(row.movement);
+  if (collected && divertedAwaitingRelease(row.movement)) return "Diverted";
   return collected ? "In transit" : null;
 }
 
@@ -576,6 +588,7 @@ export function dueParts(
   // AR-1: the delivered wording, split as movementStatusLabel reads it.
   if (collected && deliveredAwaitingWard(row.movement))
     return { when: "Arrived at ward", what: "Awaiting ward confirmation" };
+  if (collected && divertedAwaitingRelease(row.movement)) return { when: "Diverted", what: "Bed to release" };
   return collected ? { when: "In transit", what: "Collected" } : null;
 }
 
@@ -627,9 +640,11 @@ export function nextStep(
           : "Move to the pulled bed";
   } else if (row.stage === "moving") {
     text =
-      row.transport?.leg === "Collected"
-        ? `Check in at ${row.to?.name ?? "the ward"}`
-        : `Confirm collection for ${row.to?.name ?? "the ward"}`;
+      row.transport?.leg === "Diverted"
+        ? `Release the bed pulled at ${row.to?.name ?? "the ward"}`
+        : row.transport?.leg === "Collected"
+          ? `Check in at ${row.to?.name ?? "the ward"}`
+          : `Confirm collection for ${row.to?.name ?? "the ward"}`;
   } else if (row.stage === "handover_ready") {
     text = `Send to ${row.to?.name ?? "the ward"}`;
   } else if (row.stage === "accepted_awaiting_bed") {
@@ -693,6 +708,8 @@ export function situationState(row: HandoverRow, now: Instant): string {
   const to = row.to?.name ?? "the ward";
   if (isStoppedAwaitingRelease(row)) return `Transport stopped, bed pulled at ${to} awaiting release`;
   if (deliveredAwaitingWard(row.movement)) return movementStatusLabel(row.movement);
+  const diversion = divertedAwaitingRelease(row.movement) ? row.movement.transport?.diversion : undefined;
+  if (diversion) return `Diverted, not going to ${to}. ${newDestinationLine(diversion)}`;
   if (row.stage === "pulled") return pulledBedText(to, row.pullExpiresAt, now);
   if (row.stage === "placement_requested" || row.stage === "destination_review") return destinationText(row);
   if (row.stage === "accepted_awaiting_bed") return `Accepted by ${to}, awaiting a bed`;

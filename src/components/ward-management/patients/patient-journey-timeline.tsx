@@ -8,6 +8,7 @@
  * patient-history-tab.tsx); nothing is inferred between them and no time is computed from them.
  */
 
+import { diversionHistory } from "@/components/ward-management/ward-diversion-destination";
 import { useState } from "react";
 import { Route } from "lucide-react";
 
@@ -87,6 +88,7 @@ export function journeyEvents(movement: Movement, unitName: (id: string) => stri
   if (job?.enRouteAt !== undefined)
     events.push({ at: job.enRouteAt, tone: "info", text: "Transport on the way to collect" });
   if (job?.collectedAt !== undefined) events.push({ at: job.collectedAt, tone: "info", text: "Collected" });
+  for (const entry of diversionHistory(job)) events.push({ at: entry.at, tone: "warning", text: entry.text });
   if (job?.arrivedAt !== undefined) events.push({ at: job.arrivedAt, tone: "success", text: "Arrived" });
   if (movement.closure)
     events.push({

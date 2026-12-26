@@ -2,6 +2,7 @@
 // stage words, hero highlights, worklist caps, search text and transport state labels. Split out
 // of movements-screen.tsx to keep that file under the line cap; movements-screen.tsx re-exports
 // causeOf and inServiceSuffix.
+import { diversionDestinationWords, liveDiversion } from "@/components/ward-management/ward-diversion-destination";
 import { type Instant } from "@/components/ward-management/ward-clock";
 import { bedHoldLapsed } from "@/components/ward-management/ward-bed-hold";
 import { isOpen, transportLeg, transportNeedState } from "@/components/ward-management/ward-derivations";
@@ -309,15 +310,24 @@ export const LEG_STATE_LABEL: Record<MovementLegState, string> = {
   Cancelled: "Cancelled",
 };
 
+/** FE-02: a leg's state in words; a diverted leg reads "Diverted", not the collection it has moved past. */
+export function legStateWord(movement: Movement, state: MovementLegState): string {
+  return state === "Collected" && movement.transport?.diversion ? "Diverted" : LEG_STATE_LABEL[state];
+}
+
 export function transportRouteLabels(movement: Movement, units: Unit[]) {
   const originEd = edById(movement.originEdId);
   const destinationUnit = movement.acceptedUnitId
     ? units.find((unit) => unit.id === movement.acceptedUnitId)
     : undefined;
+  const diversion = liveDiversion(movement);
   return {
     originLabel: movementOriginLabel(movement, originEd?.name),
-    destinationLabel: movement.acceptedUnitId
-      ? wardLabel(movement.acceptedUnitId, destinationUnit?.name)
-      : "No accepted destination recorded",
+    // FE-02: a diverted person is going to the new destination, or nobody has recorded one.
+    destinationLabel: diversion
+      ? diversionDestinationWords(diversion)
+      : movement.acceptedUnitId
+        ? wardLabel(movement.acceptedUnitId, destinationUnit?.name)
+        : "No accepted destination recorded",
   };
 }

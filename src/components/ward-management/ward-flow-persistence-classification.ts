@@ -591,6 +591,9 @@ type WardFlowReviewedStringOrUnknownKey =
   // reducer refuses anything but a short slug. Neither is about a person; neither is typed.
   | "homeHospital"
   | "entryId"
+  // FE-02: `RECORD_DIVERSION.destination` is a site, emergency department or ward id from the app's own
+  // lists, membership-checked by the reducer (`isDiversionDestination`). Picked, never typed.
+  | "destination"
   // Q61 (31 Oct 2026): the site handover sign-off names a site code; the reducer refuses a code with
   // no wards, and the shared server any site but the caller's own. Not about a person; never typed.
   | "siteCode"

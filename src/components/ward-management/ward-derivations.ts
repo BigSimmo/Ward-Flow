@@ -79,6 +79,7 @@ export type WardRole = "flow" | "ed" | "ward";
 
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import { divertedAwaitingRelease, stageCopy } from "@/components/ward-management/ward-stage-copy";
+import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import { supportNotificationInboxItems } from "@/components/ward-management/ward-support-notifications";
 import { INFORMATIONAL_GATES, eligibleCandidatesAmong, shortlistVerdict } from "./ward-derivations-shortlist";
 import { type TransportLeg, transportLeg } from "./ward-derivations-transport";
@@ -88,6 +89,7 @@ export {
   unitSiteCode,
   transportStatusLabel,
   transportLeg,
+  transportLegWord,
   unitCapacity,
   edMedicalTripBedRetention,
 } from "./ward-derivations-transport";
@@ -802,7 +804,7 @@ export function buildActionInbox(
         tone: "danger",
         icon: Ambulance,
         title: "Transport diverted",
-        detail: `${movement.id} · to ${diversion.place} ${formatClockAmPmWithDay(diversion.at, now)}, not to ${ward ?? "the ward"}. Release the pulled bed.`,
+        detail: `${movement.id} · to ${diversion.place} ${formatClockAmPmWithDay(diversion.at, now)}, not to ${ward ?? "the ward"}. ${newDestinationLine(diversion)}. Release the pulled bed.`,
         owner: "Bed coordinator and accepting ward",
         movementId: movement.id,
         since: diversion.at,

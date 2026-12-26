@@ -7,6 +7,13 @@ import {
   wardFlowReducer,
   type WardFlowState,
 } from "../src/components/ward-management/ward-flow-reducer";
+import {
+  DESTINATION_NOT_RECORDED,
+  diversionDestinationOptions,
+  newDestinationLine,
+} from "../src/components/ward-management/ward-diversion-destination";
+import { transportLegWord, transportStatusLabel } from "../src/components/ward-management/ward-derivations";
+import { isValidStoredWardFlowState } from "../src/components/ward-management/ward-flow-storage-validation";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 
 const NOW = NOW_ANCHOR;
@@ -426,5 +433,112 @@ describe("other screens honour a recorded diversion (Together-X1b-3, 14 Nov 2026
     });
     expect(released.rejections).toHaveLength(0);
     expect(divertedAwaitingRelease(movement(released, movementId))).toBe(false);
+  });
+});
+
+describe("the new destination of a diversion (FE-02, OA-29)", () => {
+  const FIRST = "Rockingham General Hospital";
+
+  function record(
+    state: WardFlowState,
+    movementId: string,
+    fields: { destination?: string; changeDestination?: true; place?: (typeof TRANSPORT_WHEREABOUTS)[number] },
+    now = NOW + 8,
+  ) {
+    return wardFlowReducer(state, {
+      type: "RECORD_DIVERSION",
+      role: "officer",
+      now,
+      movementId,
+      reason: DIVERSION_REASONS[0],
+      place: TRANSPORT_WHEREABOUTS[1],
+      ...fields,
+    });
+  }
+
+  it("lists hospitals, emergency departments and wards, without the ward they were going to", () => {
+    const { unitId } = collected(seedWardFlowState());
+    const all = diversionDestinationOptions();
+    expect(new Set(all.map((option) => option.group))).toEqual(
+      new Set(["Hospitals", "Emergency departments", "Wards"]),
+    );
+    expect(all.some((option) => option.value === FIRST)).toBe(true);
+    expect(diversionDestinationOptions(unitId)).toHaveLength(all.length - 1);
+  });
+
+  it("records the destination with the diversion and tells the same ward and ED only", () => {
+    const { state, movementId, unitId } = collected(seedWardFlowState());
+    const next = record(state, movementId, { destination: FIRST });
+    expect(next.rejections).toHaveLength(0);
+    const job = movement(next, movementId).transport!;
+    expect(job.diversion?.newDestination).toBe(FIRST);
+    expect(transportLegWord(job)).toBe("Diverted");
+    expect(transportStatusLabel(job)).toBe("Diverted");
+    const sent = next.notices.filter((notice) => !state.notices.some((old) => old.id === notice.id));
+    expect(sent.map((notice) => notice.kind).sort()).toEqual(["diversion_recorded_ed", "diversion_recorded_ward"]);
+    expect(sent.find((notice) => notice.to.role === "ward")?.to.placeId).toBe(unitId);
+    for (const notice of sent) expect(notice.sentence).toContain(`New destination: ${FIRST}.`);
+  });
+
+  it("says the destination is not recorded when it is left blank", () => {
+    const { state, movementId } = collected(seedWardFlowState());
+    const next = record(state, movementId, {});
+    expect(newDestinationLine(movement(next, movementId).transport!.diversion!)).toBe(DESTINATION_NOT_RECORDED);
+    expect(next.notices.find((notice) => notice.kind === "diversion_recorded_ward")?.sentence).toContain(
+      `${DESTINATION_NOT_RECORDED}.`,
+    );
+  });
+
+  it("adds, changes and clears the destination later, keeping who changed it and when", () => {
+    const { state, movementId } = collected(seedWardFlowState());
+    const second = diversionDestinationOptions().find((option) => option.group === "Emergency departments")!.value;
+    const added = record(record(state, movementId, {}), movementId, { destination: FIRST, changeDestination: true });
+    const changed = record(added, movementId, { destination: second, changeDestination: true }, NOW + 9);
+    const cleared = record(changed, movementId, { changeDestination: true }, NOW + 10);
+    expect(cleared.rejections).toHaveLength(0);
+    expect(movement(changed, movementId).transport?.diversion?.newDestination).toBe(second);
+    const diversion = movement(cleared, movementId).transport!.diversion!;
+    expect(diversion.newDestination).toBeUndefined();
+    expect(diversion.at).toBe(NOW + 8);
+    expect(diversion.destinationChanges).toEqual([
+      { at: NOW + 8, by: "officer", newDestination: FIRST },
+      { at: NOW + 9, by: "officer", previous: FIRST, newDestination: second },
+      { at: NOW + 10, by: "officer", previous: second },
+    ]);
+    // Older and newer saves both still load.
+    for (const saved of [state, added, cleared])
+      expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(saved)))).toBe(true);
+  });
+
+  it("refuses typed text, the original ward, an unchanged or stale change, and a change before a diversion", () => {
+    const { state, movementId, unitId } = collected(seedWardFlowState());
+    const original = diversionDestinationOptions().find(
+      (option) => !diversionDestinationOptions(unitId).some((left) => left.value === option.value),
+    )!.value;
+    for (const destination of ["Somewhere typed", original])
+      expect(record(state, movementId, { destination }).rejections.at(-1)?.reason).toMatch(/must be chosen from/);
+    expect(
+      record(state, movementId, { destination: FIRST, changeDestination: true }).rejections.at(-1)?.reason,
+    ).toMatch(/was not diverted/);
+    const diverted = record(state, movementId, { destination: FIRST });
+    expect(
+      record(diverted, movementId, { destination: FIRST, changeDestination: true }).rejections.at(-1)?.reason,
+    ).toMatch(/Nothing changed/);
+    expect(
+      record(diverted, movementId, {
+        changeDestination: true,
+        place: TRANSPORT_WHEREABOUTS[0],
+      }).rejections.at(-1)?.reason,
+    ).toMatch(/has changed/);
+  });
+
+  it("takes back one destination change at a time with Undo", () => {
+    const { state, movementId } = collected(seedWardFlowState());
+    const diverted = record(state, movementId, {});
+    const added = record(diverted, movementId, { destination: FIRST, changeDestination: true });
+    const undone = wardFlowReducer(added, { type: "UNDO_TRANSPORT_STEP", role: "officer", now: NOW + 9, movementId });
+    expect(undone.rejections).toHaveLength(0);
+    expect(movement(undone, movementId)).toEqual(movement(diverted, movementId));
+    expect(undone.notices).toEqual(diverted.notices);
   });
 });

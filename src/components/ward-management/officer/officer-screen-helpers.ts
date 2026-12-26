@@ -248,7 +248,8 @@ export function nextActionVerb(leg: OfficerLeg): string {
   return "Arrived at ward";
 }
 
-export type HighlightPill = "requested" | "waiting" | "accepted" | "en_route" | "collected" | "late" | "forms";
+export type HighlightPill =
+  "requested" | "waiting" | "accepted" | "en_route" | "collected" | "diverted" | "late" | "forms";
 
 export type SortKey = "next" | "wait" | "eta";
 
@@ -327,8 +328,12 @@ function wardEta(movement: Movement): Instant | undefined {
   return movement.arrivalDetails?.estimatedArrivalAt;
 }
 
-/** When a job is expected: its ward ETA, or else the time typed at booking, saying which. */
+/**
+ * When a job is expected: its ward ETA, or else the time typed at booking, saying which. Neither
+ * holds once the job is diverted, because both were for the ward it is no longer going to.
+ */
 export function expectedArrival(movement: Movement): { at: Instant; booked: boolean } | undefined {
+  if (movement.transport?.diversion !== undefined) return undefined;
   const ward = wardEta(movement);
   if (ward !== undefined) return { at: ward, booked: false };
   const booked = movement.transport?.estimatedAt;

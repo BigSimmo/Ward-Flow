@@ -19,6 +19,7 @@ export function OfficerStageCell({
   bookedAt,
   now,
   delay,
+  diverted = false,
   children,
 }: {
   movementId: string;
@@ -29,10 +30,13 @@ export function OfficerStageCell({
   bookedAt: Instant | undefined;
   now: Instant;
   delay: TransportDelay | null;
+  /** FE-02: a diverted job reads "Diverted", not the collection it has moved past. */
+  diverted?: boolean;
   /** Anything that folds in under the stage, such as the Forms note while the job panel is open. */
   children?: ReactNode;
 }) {
   const legIndex = OFFICER_LEG_STEPS.indexOf(leg);
+  const stageName = diverted ? "Diverted" : leg;
   const delayTag = delay ? (
     <span className={styles.stageDelayed} data-testid={`ward-officer-delayed-${movementId}`}>
       <Badge tone="warning" size="sm" title={TRANSPORT_DELAY_LABEL[delay]}>
@@ -46,7 +50,7 @@ export function OfficerStageCell({
       <span
         className={styles.stepper}
         role="img"
-        aria-label={`Transport stage: ${leg}, ${stepStatusText}`}
+        aria-label={`Transport stage: ${stageName}, ${stepStatusText}`}
         data-testid={`ward-officer-stepper-${movementId}`}
       >
         {OFFICER_LEG_STEPS.map((stepName, index) => (
@@ -58,7 +62,7 @@ export function OfficerStageCell({
         ))}
       </span>
       <p className={styles.stageLine}>
-        <strong>{leg}</strong>
+        <strong>{stageName}</strong>
         <SrOnly>, {stepStatusText}</SrOnly>
       </p>
       {/* V5-36 (13 Dec 2026 audit): the stage time, Booked and Delayed share one line. */}

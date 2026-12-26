@@ -1,5 +1,6 @@
 "use client";
 
+import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 
 import { arrivalTimingPhrase } from "@/components/ward-management/ward-arrival-timing";
@@ -394,9 +395,11 @@ export function WardArrivalsCorridor({
                           ? `Bed pull · ${PULL_NO_LIMIT_RECORDED}` // D-187 (F-46)
                           : deliveredAwaitingWard(movement) && movement.transport?.arrivedAt !== undefined
                             ? `Arrived at ward at ${formatInstantWithDay(movement.transport.arrivedAt, now)}, confirm arrival`
-                            : movement.transport?.collectedAt !== undefined
-                              ? `Collected from ED at ${formatInstantWithDay(movement.transport.collectedAt, now)}`
-                              : arrivalTransportFallbackLine(movement)}
+                            : movement.transport?.diversion !== undefined
+                              ? `Diverted at ${formatInstantWithDay(movement.transport.diversion.at, now)}. ${newDestinationLine(movement.transport.diversion)}`
+                              : movement.transport?.collectedAt !== undefined
+                                ? `Collected from ED at ${formatInstantWithDay(movement.transport.collectedAt, now)}`
+                                : arrivalTransportFallbackLine(movement)}
                     </span>
                   </div>
                 </div>

@@ -124,6 +124,7 @@ export function transportStatusLabel(transport: TransportJob | undefined) {
   if (transport.stoppedAt !== undefined) return "Stopped after collection";
   if (transport.cancelledAt !== undefined) return "Cancelled";
   if (transport.arrivedAt !== undefined) return "Arrived";
+  if (transport.diversion !== undefined) return "Diverted";
   if (transport.collectedAt !== undefined) return "Collected";
   if (transport.enRouteAt !== undefined) return "On the way to collect";
   if (transport.acceptedAt !== undefined) return `${transport.provider} accepted, awaiting departure`;
@@ -156,6 +157,15 @@ export function transportLeg(transport: TransportJob | undefined): TransportLeg 
   if (transport.enRouteAt !== undefined) return "On the way to collect";
   if (transport.acceptedAt !== undefined) return "Accepted";
   return "Requested";
+}
+
+/**
+ * FE-02 (26 Dec 2026): the leg as a screen says it. A diverted job has not stopped being collected,
+ * so its leg stays `Collected` for the machine, but it is not on the way to the ward: it reads "Diverted".
+ */
+export function transportLegWord(transport: TransportJob | undefined): string | undefined {
+  const leg = transportLeg(transport);
+  return leg === "Collected" && transport?.diversion !== undefined ? "Diverted" : leg;
 }
 
 /**
