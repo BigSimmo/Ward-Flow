@@ -4,14 +4,15 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { Button, StatusGlyph, WindowWord, cx } from "@/components/wf";
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
-import type { Movement, Unit } from "@/components/ward-management/ward-model";
+import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import { legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
-import { movementHref } from "@/components/ward-management/shell/ward-facade";
+import { movementHref, patientHref } from "@/components/ward-management/shell/ward-facade";
 import { useWardRecordActors } from "@/components/ward-management/shell/ward-access";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
+import { isAwaitingAnswer } from "@/components/ward-management/ward-referrals";
 import { waitlistStands } from "@/components/ward-management/ward-waitlist";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import styles from "./ward-wait-list.module.css";
@@ -31,6 +32,42 @@ export function wardWaitList(movements: readonly Movement[], unitId: string): Mo
   return movements
     .filter((movement) => !movement.closure && waitlistStands(movement, unitId))
     .sort((a, b) => waitListSince(a) - waitListSince(b) || a.id.localeCompare(b.id));
+}
+
+/** One person on a ward's wait list: a journey, or a referral the ward wait-listed before any journey. */
+export type WaitListEntry =
+  | { id: string; since: Instant; movement: Movement; referral?: undefined }
+  | { id: string; since: Instant; movement?: undefined; referral: Referral };
+
+/**
+ * R2-3-3 (Josh: "A named row stays until a person closes it"): the ward's whole wait list. A referral
+ * the ward put on its waiting list joins the journeys, in the same oldest-first order.
+ */
+export function wardWaitListEntries(
+  movements: readonly Movement[],
+  referrals: readonly Referral[],
+  unitId: string,
+): WaitListEntry[] {
+  const journeys = wardWaitList(movements, unitId).map((movement): WaitListEntry => ({
+    id: movement.id,
+    since: waitListSince(movement),
+    movement,
+  }));
+  const listed = new Set(journeys.map((entry) => entry.movement?.referralId));
+  const asked = referrals.flatMap((referral): WaitListEntry[] => {
+    const arm = referral.destinations.find(
+      ({ destination, waitlistedAt, ...line }) =>
+        destination.kind === "psychiatric_ward" &&
+        destination.unitId === unitId &&
+        waitlistedAt !== undefined &&
+        isAwaitingAnswer(line),
+    );
+    if (!arm || listed.has(referral.id)) return [];
+    // As the referral inbox: a ward asked later waits from when it was asked.
+    const since = arm.addedBy !== undefined && arm.referredAt !== undefined ? arm.referredAt : referral.raisedAt;
+    return [{ id: referral.id, since, referral }];
+  });
+  return [...journeys, ...asked].sort((a, b) => a.since - b.since || a.id.localeCompare(b.id));
 }
 
 /**
@@ -69,8 +106,13 @@ export function nextDischargeWords(admissions: readonly Admission[], unitId: str
  * 0.5: where one person stands on one ward's wait list: how many are ahead of them in the list's own
  * oldest-first order. `undefined` when they are not on that list. It ranks no one.
  */
-export function waitListAhead(movements: readonly Movement[], unitId: string, movementId: string): number | undefined {
-  const ahead = wardWaitList(movements, unitId).findIndex((movement) => movement.id === movementId);
+export function waitListAhead(
+  movements: readonly Movement[],
+  unitId: string,
+  movementId: string,
+  referrals: readonly Referral[] = [],
+): number | undefined {
+  const ahead = wardWaitListEntries(movements, referrals, unitId).findIndex((entry) => entry.id === movementId);
   return ahead < 0 ? undefined : ahead;
 }
 
@@ -113,7 +155,7 @@ export function WardWaitList({
   );
   const role = actor?.role === "ward" ? "ward" : "coordinator";
   const { run } = useUndoableStep({ dispatch, rejections, now, routeRole: role });
-  const list = useMemo(() => wardWaitList(movements, unit.id), [movements, unit.id]);
+  const list = useMemo(() => wardWaitListEntries(movements, referrals, unit.id), [movements, referrals, unit.id]);
   const nextDischarge = nextDischargeWords(admissions, unit.id, now);
   const resolverState = useMemo(() => ({ patients, referrals, movements }), [patients, referrals, movements]);
   const mark = (cancel: boolean) => {
@@ -194,20 +236,28 @@ export function WardWaitList({
             </tr>
           </thead>
           <tbody>
-            {list.map((movement) => {
-              const who = resolveSubjectPatient(movement, resolverState);
-              const since = waitListSince(movement);
+            {list.map(({ id, since, movement, referral }) => {
+              const who = resolveSubjectPatient(movement ?? referral, resolverState);
+              const name = nameFor(who.formalName, who.umrn);
+              const href = movement ? movementHref(movement.id) : who.patient ? patientHref(who.patient.id) : undefined;
               return (
-                <tr key={movement.id} data-testid={`ward-wait-list-row-${movement.id}`}>
+                <tr key={id} data-testid={`ward-wait-list-row-${id}`}>
                   <th scope="row">
-                    <Link href={movementHref(movement.id)} className={styles.name}>
-                      {nameFor(who.formalName, who.umrn)}
-                    </Link>
+                    {href ? (
+                      <Link href={href} className={styles.name}>
+                        {name}
+                      </Link>
+                    ) : (
+                      <span className={styles.name}>{name}</span>
+                    )}
                     <span className={styles.sub}>
-                      <span className={styles.mono}>{who.umrn}</span> · {movement.cohort} · {movement.security}
+                      <span className={styles.mono}>{who.umrn}</span> ·{" "}
+                      {movement ? `${movement.cohort} · ${movement.security}` : "Referral, no movement yet"}
                     </span>
                   </th>
-                  <td>{legalAsRecorded(movement)}</td>
+                  <td>
+                    {movement ? legalAsRecorded(movement) : (who.patient?.legalStatus ?? "Legal status not recorded")}
+                  </td>
                   <td className={styles.end}>
                     <b className={styles.mono}>{splitDuration(Math.max(0, now - since))}</b>
                     <span className={styles.sub}>since {formatInstantWithDay(since, now)}</span>
