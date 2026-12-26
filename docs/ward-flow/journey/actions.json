@@ -3955,8 +3955,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 710,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 711,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -3975,13 +3975,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 712,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 713,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 717,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 718,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen-overlays.tsx",
@@ -4008,7 +4008,7 @@
         "message": "FLAG_BED_RELEASE was raised acting as unit ${event.actingUnitId} but targets unit ${event.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 396
+          "line": 397
         }
       },
       {
@@ -4016,7 +4016,7 @@
         "message": "FLAG_BED_RELEASE blocker must be chosen from BED_RELEASE_BLOCKERS",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 445
+          "line": 446
         }
       },
       {
@@ -4024,7 +4024,7 @@
         "message": "FLAG_BED_RELEASE expectedAt must be a valid timestamp",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 420
+          "line": 421
         }
       }
     ],
@@ -4042,18 +4042,18 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 409,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 410,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 416,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 417,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 465,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 466,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         }
       ]
     }
@@ -4075,7 +4075,7 @@
         "message": "CONFIRM_BED_RELEASE was raised acting as unit ${event.actingUnitId} but release ${release.id} belongs to unit ${release.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 494
+          "line": 495
         }
       },
       {
@@ -4083,7 +4083,7 @@
         "message": "cannot move release ${release.id} from ${release.state} to confirmed",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 500
+          "line": 501
         }
       }
     ],
@@ -4101,8 +4101,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 507,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 508,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -4111,13 +4111,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 516,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 517,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 522,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 523,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         }
       ]
     }
@@ -4139,7 +4139,7 @@
         "message": "REVERT_BED_RELEASE was raised acting as unit ${event.actingUnitId} but release ${release.id} belongs to unit ${release.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 533
+          "line": 534
         }
       },
       {
@@ -4147,7 +4147,7 @@
         "message": "cannot move release ${release.id} from ${release.state} to expected",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 539
+          "line": 540
         }
       },
       {
@@ -4155,7 +4155,7 @@
         "message": "REVERT_BED_RELEASE waitingOn must be chosen from BED_RELEASE_WAITING_ON",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 544
+          "line": 545
         }
       }
     ],
@@ -4173,23 +4173,23 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 546,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 547,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 555,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 556,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 561,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 562,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 566,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 567,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         }
       ]
     }
@@ -4211,7 +4211,7 @@
         "message": "BLOCK_BED_RELEASE was raised acting as unit ${event.actingUnitId} but release ${release.id} belongs to unit ${release.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 570
+          "line": 571
         }
       },
       {
@@ -4219,7 +4219,7 @@
         "message": "BLOCK_BED_RELEASE requires a blocker chosen from BED_RELEASE_BLOCKERS",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 576
+          "line": 577
         }
       },
       {
@@ -4227,7 +4227,7 @@
         "message": "cannot block release ${release.id} because it is already released",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 583
+          "line": 584
         }
       }
     ],
@@ -4245,8 +4245,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 585,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 586,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/board/ward-board-blocker-dialog.tsx",
@@ -4255,18 +4255,18 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 592,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 593,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 603,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 604,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 610,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 611,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         }
       ]
     }
@@ -4288,7 +4288,7 @@
         "message": "CLEAR_BED_RELEASE_BLOCK was raised acting as unit ${event.actingUnitId} but release ${release.id} belongs to unit ${release.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 612
+          "line": 613
         }
       },
       {
@@ -4296,7 +4296,7 @@
         "message": "release ${release.id} carries no blocked flag to clear",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 618
+          "line": 619
         }
       }
     ],
@@ -4314,8 +4314,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 636,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 637,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -4329,13 +4329,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 643,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 644,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 649,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 650,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         }
       ]
     }
@@ -4357,7 +4357,7 @@
         "message": "SET_BED_PREPARATION was raised acting as unit ${event.actingUnitId} but release ${release.id} belongs to unit ${release.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 652
+          "line": 653
         }
       },
       {
@@ -4365,7 +4365,7 @@
         "message": "SET_BED_PREPARATION note must be chosen from BED_PREPARATION_NOTES",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 660
+          "line": 661
         }
       }
     ],
@@ -4383,8 +4383,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 667,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 668,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen-overlays.tsx",
@@ -4393,13 +4393,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 677,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 678,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 685,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 686,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         }
       ]
     }
@@ -4421,7 +4421,7 @@
         "message": "CONFIRM_CAPACITY was raised acting as unit ${event.actingUnitId} but targets unit ${event.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 321
+          "line": 322
         }
       },
       {
@@ -4429,7 +4429,7 @@
         "message": "CONFIRM_CAPACITY says unit ${unit.id} can allocate ${event.value} beds, which is more than the ${unit.beds} beds it has",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 342
+          "line": 343
         }
       }
     ],
@@ -4447,8 +4447,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 337,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 338,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -4457,13 +4457,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 345,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 346,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 372,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 373,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         }
       ]
     }
@@ -4544,7 +4544,7 @@
         "message": "no unit found for id ${event.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 715
+          "line": 716
         }
       }
     ],
@@ -4562,8 +4562,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 741,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 742,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/wards/ward-index.tsx",
@@ -4582,8 +4582,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 745,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 746,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         }
       ]
     }
@@ -5913,7 +5913,7 @@
         "message": "no admission found for id ${event.admissionId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 733
+          "line": 734
         }
       },
       {
@@ -5921,7 +5921,7 @@
         "message": "SET_STEP_DOWN_CANDIDATE was raised acting as unit ${event.actingUnitId} but admission ${admission.id} is at ${admission.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 739
+          "line": 740
         }
       }
     ],
@@ -5939,8 +5939,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 809,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 810,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
@@ -5949,13 +5949,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 811,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 812,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 817,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 818,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         }
       ]
     }
@@ -5977,7 +5977,7 @@
         "message": "no admission found for id ${event.admissionId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 756
+          "line": 757
         }
       },
       {
@@ -5985,7 +5985,7 @@
         "message": "SET_DISCHARGE_BARRIER was raised acting as unit ${event.actingUnitId} but admission ${admission.id} is at ${admission.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 761
+          "line": 762
         }
       }
     ],
@@ -6003,8 +6003,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 832,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 833,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen-overlays.tsx",
@@ -6018,13 +6018,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 834,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 835,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 839,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 840,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         }
       ]
     }
@@ -6046,7 +6046,7 @@
         "message": "no admission found for id ${event.admissionId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 777
+          "line": 778
         }
       },
       {
@@ -6054,7 +6054,7 @@
         "message": "SET_CLINICALLY_READY was raised acting as unit ${event.actingUnitId} but admission ${admission.id} is at ${admission.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 782
+          "line": 783
         }
       },
       {
@@ -6062,7 +6062,7 @@
         "message": "SET_CLINICALLY_READY applies only to a patient on the ward",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 786
+          "line": 787
         }
       },
       {
@@ -6070,7 +6070,7 @@
         "message": "SET_CLINICALLY_READY reason must be chosen from DELAYED_DISCHARGE_REASONS",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 792
+          "line": 793
         }
       },
       {
@@ -6078,7 +6078,7 @@
         "message": "SET_CLINICALLY_READY date must fall between arrival and today",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 800
+          "line": 801
         }
       },
       {
@@ -6086,7 +6086,7 @@
         "message": "SET_CLINICALLY_READY owner must be chosen from DELAY_OWNERS",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 829
+          "line": 830
         }
       },
       {
@@ -6094,7 +6094,7 @@
         "message": "SET_CLINICALLY_READY chase-by date must be today or later",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 835
+          "line": 836
         }
       }
     ],
@@ -6112,8 +6112,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 856,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 857,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/board/ward-board-clinically-ready.tsx",
@@ -6140,7 +6140,7 @@
         "message": "no admission found for id ${event.admissionId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 212
+          "line": 213
         }
       },
       {
@@ -6148,7 +6148,7 @@
         "message": "cannot update expected discharge for departed admission ${event.admissionId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 215
+          "line": 216
         }
       },
       {
@@ -6156,7 +6156,7 @@
         "message": "UPDATE_EXPECTED_DISCHARGE was raised acting as unit ${event.actingUnitId ?? \"unspecified\"} but admission ${admission.id} belongs to unit ${admission.unitId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 221
+          "line": 222
         }
       },
       {
@@ -6164,7 +6164,7 @@
         "message": "UPDATE_EXPECTED_DISCHARGE expectedDischargeAt must be a valid timestamp",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 225
+          "line": 226
         }
       },
       {
@@ -6172,7 +6172,7 @@
         "message": "The expected discharge cannot be before the stay began",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 233
+          "line": 234
         }
       }
     ],
@@ -6190,8 +6190,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 247,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 248,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward/ward-drawer-discharge-date.tsx",
@@ -6215,23 +6215,23 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 250,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 251,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 253,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 254,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 259,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 260,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 263,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 264,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         }
       ]
     }
@@ -6462,7 +6462,7 @@
         "message": "no movement found for id ${event.movementId}",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 802
+          "line": 803
         }
       },
       {
@@ -6470,7 +6470,7 @@
         "message": "Document details need a recognised file type.",
         "source": {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 813
+          "line": 814
         }
       }
     ],
@@ -6488,8 +6488,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 1042,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 1043,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/officer/officer-forms-pack.tsx",
@@ -6503,13 +6503,13 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 923,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 924,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 934,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 935,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         }
       ]
     }
@@ -7216,8 +7216,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
-          "line": 974,
-          "sha256": "1607d6b9e5e2b6f5e4c38f5c8be46835303115c54736e8e18ec1fcf57198d4fc"
+          "line": 975,
+          "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
         },
         {
           "path": "src/components/ward-management/movements/movement-workflow-actions.tsx",
