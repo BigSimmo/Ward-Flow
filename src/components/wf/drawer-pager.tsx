@@ -24,7 +24,13 @@ export type DrawerPagerProps = {
 export function DrawerPager({ index, total, noun, onStep }: DrawerPagerProps) {
   const alone = total < 2;
   return (
-    <span className={s.pager} role="group" aria-label={`Move through the ${noun}s`} data-testid="wf-drawer-pager">
+    <span
+      className={s.pager}
+      role="group"
+      aria-label={`Move through the ${noun}s`}
+      data-drawer-pager=""
+      data-testid="wf-drawer-pager"
+    >
       <button
         type="button"
         className={buttonClass({ variant: "ghost", size: "sm", iconOnly: true })}
