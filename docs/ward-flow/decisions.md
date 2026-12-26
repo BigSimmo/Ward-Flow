@@ -4433,6 +4433,7 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
   8. A discharge, arrival or transfer can be typed up to 24 hours late, not only inside a recorded outage (D-339 item 3).
   9. Capital-letter headings go everywhere, and the figure gaps close with a digits-only font (D-498 item 1; D-48 digits stay).
   10. Every list has one Share button in place of separate Print and Export.
+  11. A clash message says who changed the record, when, and the old and new value, such as a return time (set rest-pilot-1, whose picture shows both times). D-124 named only the record type and the desk. It shows only values that desk already had on screen, and still never the patient's name.
 - **Choices the builders made, for Josh to change if wrong:** a referral row shows its most important note first, in this order: gender review, no reply, not opened, last call, opened. "Already open" treats a referral as finished when it was declined, withdrawn by every ward, or the person arrived. A single missed question on the referral form shows no summary box. The home-region warning does not show once "Catchment not known" is ticked. "Short" for opening every wait group means ten people or fewer.
 - **Boundary:** no clinical rule, threshold or order changes. The colour of long waits is unchanged here and belongs to the clinical update.
 
