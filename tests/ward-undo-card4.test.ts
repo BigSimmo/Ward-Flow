@@ -12,7 +12,16 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { UNDO_WINDOW_MINUTES, undoRecordSeqFor, undoStepSubjectId } from "@/components/ward-management/ward-undo";
 
 const NOW = NOW_ANCHOR;
-const SLICES = ["units", "admissions", "movements", "leaveBeds", "patients", "referrals", "notices"] as const;
+const SLICES = [
+  "units",
+  "bedReleases",
+  "admissions",
+  "movements",
+  "leaveBeds",
+  "patients",
+  "referrals",
+  "notices",
+] as const;
 const strip = (value: unknown): unknown =>
   JSON.parse(JSON.stringify(value ?? null, (key, item: unknown) => (key === "revision" ? undefined : item)));
 const world = (state: WardFlowState) =>
@@ -139,6 +148,70 @@ describe("Undo for steps that had none (bug-hunt card 4)", () => {
       },
       undo(NOW + 1),
     );
+  });
+
+  it("takes back a changed reason in one step: the old reason, the hold-up and the ready reason (PJ-10, REG-52, R2-6-1)", () => {
+    const { state: seeded, occupied, unitId } = stay();
+    const open = seeded.bedReleases.find(
+      (release) =>
+        release.state !== "discharged" &&
+        seeded.admissions.some((admission) => admission.id === release.admissionId && admission.state === "occupied"),
+    )!;
+    const undo = (admissionId: string, actingUnitId: string, now: number): WardFlowEvent => ({
+      type: "UNDO_BED_STEP",
+      role: "ward",
+      now,
+      actingUnitId,
+      admissionId,
+      stayStep: "hold-up",
+    });
+    for (const [admissionId, actingUnitId] of [
+      [occupied.id, unitId],
+      [open.admissionId!, open.unitId],
+    ] as const) {
+      const base = { role: "ward", now: NOW, actingUnitId, admissionId } as const;
+      const state = {
+        ...seeded,
+        admissions: seeded.admissions.map((admission) =>
+          admission.id === admissionId
+            ? {
+                ...admission,
+                dischargeBarrier: "NDIS" as const,
+                clinicallyReadySince: Math.floor(NOW / 1440) * 1440,
+                delayedDischargeReason: "NDIS" as const,
+              }
+            : admission,
+        ),
+      };
+      const held = expectExactUndo(
+        state,
+        {
+          ...base,
+          type: "SET_DISCHARGE_BARRIER",
+          barrier: "SAT / Public Guardian",
+          blocker: "Awaiting pharmacy",
+          readyReason: "SAT / Public Guardian",
+        },
+        undo(admissionId, actingUnitId, NOW + 1),
+      );
+      expect(held.admissions.find((admission) => admission.id === admissionId)).toMatchObject({
+        dischargeBarrier: "SAT / Public Guardian",
+        blockReason: "Awaiting pharmacy",
+        delayedDischargeReason: "SAT / Public Guardian",
+      });
+      for (const release of held.bedReleases)
+        if (release.admissionId === admissionId && release.state !== "discharged")
+          expect(release.blocker).toBe("Awaiting pharmacy");
+      const cleared = expectExactUndo(
+        held,
+        { ...base, now: NOW + 2, type: "SET_DISCHARGE_BARRIER", barrier: null, blocker: null },
+        undo(admissionId, actingUnitId, NOW + 3),
+      );
+      expect(cleared.admissions.find((admission) => admission.id === admissionId)).toMatchObject({
+        dischargeBarrier: null,
+        blockReason: null,
+      });
+    }
   });
 
   it("takes back a seclusion start", () => {
