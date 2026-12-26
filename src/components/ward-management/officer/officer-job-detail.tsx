@@ -38,6 +38,7 @@ import {
 } from "@/components/ward-management/ward-arrival-timing";
 import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-am-pm";
 
+import { CrewClashLine } from "@/components/ward-management/transport/crew-clash-line";
 import { diversionHistory, newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import {
   DiversionDestinationEdit,
@@ -412,6 +413,14 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
           </span>
         </div>
       ) : null}
+
+      <CrewClashLine
+        journey={movement}
+        now={now}
+        className={styles.diverted}
+        testId={`ward-officer-crew-clash-${movement.id}`}
+        nameOf={officerPatientName}
+      />
 
       {transport.diversion ? (
         <p className={styles.diverted} data-testid={`ward-officer-diverted-${movement.id}`}>

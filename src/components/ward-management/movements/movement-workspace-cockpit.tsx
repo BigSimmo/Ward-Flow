@@ -78,6 +78,7 @@ import {
   type StepBackReason,
   DECLINE_REASON_NOT_SHARED,
 } from "@/components/ward-management/ward-model";
+import { CrewClashLine } from "@/components/ward-management/transport/crew-clash-line";
 import { escortText, escortValue } from "@/components/ward-management/ward-model-movement-parts";
 import {
   CANCEL_TRANSPORT_REASONS,
@@ -942,6 +943,12 @@ export function MovementWorkspaceCockpit({
                     <dd className={styles.factValue}>{patient.transport?.formRequired ?? "None recorded."}</dd>
                   </div>
                 </dl>
+                <CrewClashLine
+                  journey={patient}
+                  now={now}
+                  className={styles.factValue}
+                  testId="ward-movement-record-crew-clash"
+                />
               </div>
             </div>
 

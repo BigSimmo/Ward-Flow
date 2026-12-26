@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client-types";
 import type { Rejection } from "@/components/ward-management/ward-model";
+import { CrewClashLine } from "@/components/ward-management/transport/crew-clash-line";
 import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import {
   BedSingle,
@@ -797,6 +798,7 @@ export function MovementDrawer({
             <dd>{movementHealthService(movement) ?? "Not identified"}</dd>
           </div>
         </dl>
+        <CrewClashLine journey={movement} now={now} className={d.text} testId="ward-movement-drawer-crew-clash" />
         {hasBlocker && !closure ? (
           <p className={d.blocker}>
             <StatusGlyph tone={waitTone === "danger" ? "danger" : "warning"} size={9} />
