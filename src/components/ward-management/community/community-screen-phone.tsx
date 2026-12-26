@@ -14,7 +14,7 @@ import { CommunityFollowUp } from "./community-follow-up";
 import { CommunityFollowUpReply } from "./community-follow-up-reply";
 import { CommunityFollowUpReplies } from "./community-follow-up-replies";
 import { FileText, Phone, Users } from "lucide-react";
-import { Badge, Button, PhoneSheet, Radio, SrOnly } from "@/components/wf";
+import { Button, PhoneSheet, Radio } from "@/components/wf";
 import { referralWaitLine } from "@/components/ward-management/referrals/referral-wait";
 import { daysInBed } from "@/components/ward-management/ward-admissions";
 import { daysBetween } from "@/components/ward-management/ward-clock";
@@ -29,7 +29,6 @@ import phoneCss from "./community-team-phone.module.css";
 import { CommunityPhoneFacts, CommunityTeamPhone, type CommunityPhoneList } from "./community-team-phone";
 import {
   unitName,
-  bedStateLabel,
   expectedBackLabel,
   departureLabel,
   referralOriginLabel,
@@ -265,25 +264,10 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
                   id: admission.id,
                   testId: `ward-community-phone-in-bed-${admission.id}`,
                   name: phoneName(person, "No person on file"),
-                  // F-16 (phone review, Oct 2026): legal status is its own chip, amber when it is not
-                  // recorded, so it never reads as part of the grey place line.
-                  meta: (
-                    <span className={phoneCss.legalMeta}>
-                      <span>{unitName(admission.unitId, units)}</span>
-                      {person?.legalStatus ? (
-                        <Badge size="sm" className={phoneCss.legalChip}>
-                          <SrOnly>Legal status: </SrOnly>
-                          {person.legalStatus}
-                        </Badge>
-                      ) : (
-                        <Badge size="sm" tone="warning" className={phoneCss.legalChip}>
-                          Legal status not recorded
-                        </Badge>
-                      )}
-                    </span>
-                  ),
+                  // D-497 item 2: dates only. No ward, legal status or absence for someone in hospital.
+                  meta: person?.umrn ?? "No UMRN",
                   value: stayDays === null ? "Not arrived" : `${stayDays}d`,
-                  time: bedStateLabel(admission),
+                  time: expectedBackLabel(admission, now),
                   onSelect: patientId !== null ? () => openDossier(patientId) : undefined,
                   action: canBook
                     ? { label: "Record booking", onAction: () => openTransportBook(admission.movementId!) }
@@ -320,7 +304,7 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
                 return {
                   id: admission.id,
                   name: phoneName(person, "No person on file"),
-                  meta: `${person?.umrn ?? "No UMRN"} · ${unitName(admission.unitId, units)}`,
+                  meta: person?.umrn ?? "No UMRN",
                   note: expectedBackLabel(admission, now),
                   onSelect: patientId !== null ? () => openDossier(patientId) : undefined,
                 };
@@ -333,7 +317,6 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
                   <CommunityFollowUpReplies
                     admissions={lists.expectedBack}
                     teamId={team.id}
-                    units={units}
                     now={now}
                     umrnLookup={umrnLookup}
                     onMessage={setToastMessage}

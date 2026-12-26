@@ -4,10 +4,9 @@ import { Card, CardHead } from "@/components/wf";
 import type { ActionToast } from "@/components/ward-management/ward-action-toast";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { Instant } from "@/components/ward-management/ward-clock";
-import type { Unit } from "@/components/ward-management/ward-model";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { CommunityFollowUpReply } from "./community-follow-up-reply";
-import { expectedBackLabel, unitName } from "./community-screen-helpers";
+import { expectedBackLabel } from "./community-screen-helpers";
 import styles from "./community.module.css";
 
 /**
@@ -17,7 +16,6 @@ import styles from "./community.module.css";
 export function CommunityFollowUpReplies({
   admissions,
   teamId,
-  units,
   now,
   umrnLookup,
   onMessage,
@@ -25,7 +23,6 @@ export function CommunityFollowUpReplies({
   admissions: readonly Admission[];
   umrnLookup: Parameters<typeof resolveSubjectPatient>[1];
   teamId: string;
-  units: readonly Unit[];
   now: Instant;
   onMessage: (message: ActionToast) => void;
 }) {
@@ -45,7 +42,7 @@ export function CommunityFollowUpReplies({
               <div className={styles.followUpPerson}>
                 <span className={styles.personName}>{person.formalName}</span>
                 <span className={styles.personMeta}>
-                  <span className={styles.personUmrn}>{person.umrn}</span> · {unitName(admission.unitId, units)}
+                  <span className={styles.personUmrn}>{person.umrn}</span>
                 </span>
                 <span className={styles.personMeta}>{expectedBackLabel(admission, now)}</span>
               </div>

@@ -132,31 +132,6 @@ export function unitName(unitId: string, units: readonly Unit[]): string {
 }
 
 /**
- * Which of the two bed states this is, said out loud on every row — and, for an occupied bed, a
- * third fact this function used to miss entirely.
- *
- * `bedIsOccupied` is true for `"pulled"` as well as `"occupied"` — correctly, because the ward has
- * given the bed away — but a person whose bed is pulled may still be in an emergency department. A
- * row that read the same for both would tell a community team somebody is on a ward when they are
- * not.
- *
- * ⚠️ **THAT PARAGRAPH USED TO STOP THERE AND CLAIM A COMPLETENESS IT DID NOT HAVE.** It named only
- * the pulled-but-not-arrived case as the one this function exists to distinguish, and missed the
- * mirror case the model actually records for an OCCUPIED bed: `Admission.awayAtEmergencyDepartmentSince`
- * is a real, non-null-able field, and `ward-admissions.ts` (around `:408`) is explicit that the bed
- * STAYS occupied while it is set — "It is a fact about the PERSON, which is why it is a field and
- * not a state." The seed creates admissions with it set (`ward-admissions-seed.ts`, around `:426`)
- * and the reducer writes it at runtime, but until now this function never read it, so "In the bed"
- * rendered identically for somebody on the ward and somebody who has been sent to an emergency
- * department — the exact confusion the doc comment above claimed to have already prevented.
- */
-export function bedStateLabel(admission: Admission): string {
-  if (admission.state !== "occupied") return "A bed is pulled — not yet arrived";
-  if (admission.awayAtEmergencyDepartmentSince !== null) return "In the bed — currently at an emergency department";
-  return "In the bed";
-}
-
-/**
  * ⚠️ **BOTH FUNCTIONS BELOW NOW RENDER A DURATION, NOT AN INSTANT — A NEW OWNER RULING, NOT A
  * REVERSAL OF THE FINDING BELOW.** The demonstration-clock defect this block used to describe is
  * still closed exactly as stated: `WardFlowProvider` re-anchors the seeded state onto the hour the
