@@ -295,6 +295,10 @@ export function fixedServiceFor(
   units: readonly Unit[],
   deskScope?: WardAccessScope,
 ): HealthService | undefined {
+  // REG-66: a desk held to a place keeps its own service on any page, so a refused address (another
+  // service's ward) never puts that ward's service beside this desk's place.
+  const own = deskScope ? deskScopeService(deskScope, units) : undefined;
+  if (own) return own;
   if (place) {
     if (place.kind === "ward") {
       const unitMatch = /^\/bedchart\/ward\/([^/]+)/.exec(pathname) ?? /^\/bedchart\/board\/([^/]+)/.exec(pathname);
@@ -307,7 +311,7 @@ export function fixedServiceFor(
       if (edMatch) return edHealthService(decodeURIComponent(edMatch[1]));
     }
   }
-  return deskScope ? deskScopeService(deskScope, units) : undefined;
+  return undefined;
 }
 
 /** The one service a desk's scope sits in, or `undefined` for a statewide or unplaced desk. */
