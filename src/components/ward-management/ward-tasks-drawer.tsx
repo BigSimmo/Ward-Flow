@@ -34,7 +34,7 @@ import { currentLegalPosition } from "@/components/ward-management/ward-legal-fo
 import { callRows, type CallRow, type CallTarget } from "./patients/patient-call-list";
 import { edHealthService } from "./ward-service-scope";
 import { resolveSubjectPatient } from "./ward-patient-resolver";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { edById } from "./ward-sites";
 import { stageCopy } from "./ward-derivations";
 import type { Admission } from "./ward-admissions";

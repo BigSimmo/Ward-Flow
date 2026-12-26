@@ -6,7 +6,7 @@
 import type { BedReleaseBlocker } from "@/components/ward-management/ward-change-reasons";
 import { targetText, type EdAccessRisk } from "./ed-access-risk";
 import { BED_KIND_LABEL, kindRangeWord, type ForecastByKind } from "./forecast-by-kind";
-import { forecastLead } from "./forecast-range";
+import { forecastLead } from "../ward-forecast-range";
 import { shortBlocker, type ForecastLever } from "./forecast-levers";
 
 export type BriefLine = { label: string; text: string };

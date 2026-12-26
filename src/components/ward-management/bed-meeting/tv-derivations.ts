@@ -1,4 +1,4 @@
-import { capacityConfirmer } from "@/components/ward-management/capacity/capacity-confirmer";
+import { capacityConfirmer } from "@/components/ward-management/ward-capacity-confirmer";
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import {
   dailySheetGroups,

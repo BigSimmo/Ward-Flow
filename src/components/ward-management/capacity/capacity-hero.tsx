@@ -18,7 +18,7 @@ import {
   type HeroChipItem,
 } from "@/components/wf";
 import { wardsUnknownText } from "@/components/ward-management/ward-not-loaded";
-import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
+import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
 import { formatWardOccupancy } from "@/components/ward-management/ward-occupancy";
 import { isBedAlert, occupancyTone } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import {
@@ -50,7 +50,7 @@ import { MismatchPopup } from "./capacity-mismatch-popup";
 import type { CapacityModel } from "./capacity-model";
 import { waitingHref } from "../delays/waiting-href";
 import type { SiteEdWaiting } from "./capacity-site-ed";
-import { forecastLead } from "@/components/ward-management/forecast/forecast-range";
+import { forecastLead } from "@/components/ward-management/ward-forecast-range";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Unit } from "@/components/ward-management/ward-model";

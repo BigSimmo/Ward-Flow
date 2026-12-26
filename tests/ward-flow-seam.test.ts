@@ -80,6 +80,12 @@ const APPROVED_SHARED_MODULES = new Map([
       "when extracted; it does not approve the rest of components/ui.",
   ],
   [
+    "@/components/wf/sheet-leave",
+    "R2-25-05 (Josh, 26 Dec 2026, card 30): the one rule that asks before an unsaved form closes. Inside the " +
+      "already-approved wf folder, so it travels with the kit. The page guard and the save path read it from its own " +
+      "file because the barrel would pull the whole kit into the first load.",
+  ],
+  [
     "@/components/wf/synthetic-mark",
     "Shared design parts (D-192, 13 Nov 2026): the synthetic-data mark on the loading row, which every route shows at first paint. " +
       "Imported by its own file because the loading boundary is server-rendered on every route, and reaching the kit barrel there " +
@@ -365,7 +371,9 @@ describe("ward flow keeps its seam with the rest of the repository", { timeout: 
     // explanatory tip (D-224), first read by the rail's Ready rule (R-BEDS-5).
     // 17 -> 20 on 2026-11-28 (D-284, Josh): @/components/wf/menu, @/components/wf/overlay.module.css
     // and @/components/wf/phone, leaf paths inside the approved kit folder for the r10 phone size trim.
-    expect(APPROVED_SHARED_MODULES.size).toBe(20);
+    // 20 -> 21 on 2026-12-27: @/components/wf/sheet-leave, the leave question's own file inside the
+    // approved kit folder (R2-25-05), read by the page guard, the hand-built dialogs and the save path.
+    expect(APPROVED_SHARED_MODULES.size).toBe(21);
     // ⚠️ AND THE MEMBERSHIP, NOT ONLY THE COUNT. A size pin cannot tell a widening from a SWAP:
     // remove one approved module, add another, and the count stays unchanged while Ward Flow's seam
     // has changed — which is the thing this list exists to control. The argument is already made
@@ -385,6 +393,7 @@ describe("ward flow keeps its seam with the rest of the repository", { timeout: 
       "@/components/wf/phone",
       "@/components/wf/sheet",
       "@/components/wf/sheet-focus",
+      "@/components/wf/sheet-leave",
       "@/components/wf/synthetic-mark",
       "@/components/wf/tooltip",
       "@/lib/brand-mark",

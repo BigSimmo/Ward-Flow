@@ -7,7 +7,7 @@ import { bedStates, networkNamedHolds } from "@/components/ward-management/ward-
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
 import { wardWaitListEntries } from "./ward-wait-list";
 import styles from "./ward-ready-for-next-lines.module.css";

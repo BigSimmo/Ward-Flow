@@ -71,7 +71,7 @@ CREATE FUNCTION pg_temp.wf_instant_fields() RETURNS text[] LANGUAGE sql IMMUTABL
     'receivedAt', 'recordedAt', 'referralDecisionOpenedAt', 'referredAt', 'registrarSeenAt',
     'reopenedAt', 'requestedAt', 'resumedAt', 'reviewAt', 'reviewBy', 'sendingWardLeftAt', 'wardRangAt', 'setAt', 'shiftStartAt',
     'since', 'startedAt', 'stoodDownAt', 'stoppedAt', 'to', 'triagedAt', 'undoneAt', 'until', 'updatedAt',
-    'uploadedAt', 'waitlistedAt', 'wardConfirmedAt', 'weekendStart', 'withdrawnAt', 'writtenAt'
+    'uploadedAt', 'waitlistedAt', 'wardConfirmedAt', 'wardRangAt', 'weekendStart', 'withdrawnAt', 'writtenAt'
   ]::text[]
 $$;
 

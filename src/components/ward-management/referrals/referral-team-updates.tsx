@@ -4,7 +4,7 @@
 // community desk renders this. It reads the desk's own scoped records.
 import { useState } from "react";
 
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { perthDayLabel, type Instant } from "@/components/ward-management/ward-clock";
 import {
   communityUpdates,

@@ -1,6 +1,6 @@
 "use client";
 
-import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
+import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
 import { bedCountMarker, oldestBedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 

@@ -17,18 +17,20 @@ import { WardScreen } from "@/components/ward-management/ward/ward-screen";
 /** Card 31 (R2-5-01, R2-5-02). Synthetic names only. */
 const midnight = dayOf(NOW_ANCHOR) * MINUTES_PER_DAY;
 const at = (hour: number, day = 0) => midnight + day * MINUTES_PER_DAY + hour * 60;
-const release = (id: string, expectedAt: number, over: Partial<BedRelease> = {}) =>
-  ({
-    id,
-    unitId: "w",
-    admissionId: `AD-${id}`,
-    state: "expected",
-    expectedAt,
-    waitingOn: null,
-    blocker: null,
-    blockedBy: null,
-    ...over,
-  }) as unknown as BedRelease;
+const release = (id: string, expectedAt: number): BedRelease => ({
+  id,
+  unitId: "w",
+  admissionId: `AD-${id}`,
+  state: "expected",
+  expectedAt,
+  waitingOn: null,
+  blocker: null,
+  blockedBy: null,
+  preparing: false,
+  preparationNote: null,
+  confirmedAt: 0,
+  confirmedBy: "Ward",
+});
 const releases = [
   release("late", at(15, 1)),
   release("early", at(10, 1)),

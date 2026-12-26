@@ -62,7 +62,7 @@ import { movementPresentation } from "../ward-partial-view-presenters";
 import type { SenderMovementPartialView } from "../ward-partial-view-contract";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { useRouteRole } from "../ward-role-gate";
-import { usePatientNameDisplay } from "../settings/discreet-names";
+import { usePatientNameDisplay } from "../ward-discreet-names";
 import { canDispatch } from "../ward-role-permissions";
 import { unitInScope } from "../ward-role-access";
 import { wardPlaceLookup } from "../ward-access-places";

@@ -446,6 +446,7 @@ describe("a ward TV's copy of the workspace (D-772)", () => {
         ".movements[].stageChanges",
         ".movements[].statusChanges",
         ".movements[].transport",
+        ".movements[].transport.arrivedAt",
         ".movements[].transport.collectedAt",
         ".movements[].transport.escortRequired",
         ".movements[].transport.estimatedAt",

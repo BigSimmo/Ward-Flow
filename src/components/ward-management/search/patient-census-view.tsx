@@ -33,7 +33,7 @@ import {
 import { type ListPrintChoice } from "@/components/ward-management/ward-list-print-menu";
 import { DownloadRefusedError } from "@/components/ward-management/ward-download";
 import { LegalMismatchChip } from "@/components/ward-management/legal-mismatch-badge";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { printPage, usePrinting } from "@/components/ward-management/use-printing";
 import {
   Button,

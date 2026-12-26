@@ -13,7 +13,7 @@ import {
   type WardFlowContextValue,
 } from "@/components/ward-management/ward-flow-provider";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { movementHref, patientHref } from "@/components/ward-management/shell/ward-facade";
 import { useWardRecordActors } from "@/components/ward-management/shell/ward-access";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";

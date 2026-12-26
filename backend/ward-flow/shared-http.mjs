@@ -561,6 +561,7 @@ export function createSharedHandler({
         // date has no stored role, so the settings list answers for it. Never said to a new account.
         const ended =
           !view.needsService &&
+          !view.tvHeld && // D-772: a TV's role has not ended while TVs are switched off
           !workingAs &&
           (config.coordinatorIds?.includes(actorId) || (await store.roleEnded?.(actorId)) === true);
         return reply(

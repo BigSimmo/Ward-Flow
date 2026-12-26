@@ -4,7 +4,7 @@ import { useId } from "react";
 import { BedSingle } from "lucide-react";
 
 import { Card, CardBody, CardHead } from "@/components/wf";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import {
   useOptionalCommunityScopedReferrals,

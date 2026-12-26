@@ -1,6 +1,6 @@
 "use client";
 
-import { confirmedByText } from "@/components/ward-management/capacity/capacity-confirmer";
+import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
 import Link from "next/link";
 import { useRef, useState } from "react";
 

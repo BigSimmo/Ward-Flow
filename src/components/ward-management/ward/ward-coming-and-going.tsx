@@ -24,7 +24,7 @@ import {
   cx,
 } from "@/components/wf";
 import { bookingsNotTimedNote } from "@/components/ward-management/ward-admissions";
-import { forecastLead, runsShortToSpare } from "@/components/ward-management/forecast/forecast-range";
+import { forecastLead, runsShortToSpare } from "@/components/ward-management/ward-forecast-range";
 import type { WardTomorrowOutlook } from "./ward-home-outlook";
 import { onRowTap } from "@/components/ward-management/row-tap-guard";
 import type { ComingRow } from "./ward-coming-and-going-rows";

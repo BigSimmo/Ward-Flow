@@ -10,8 +10,6 @@ export const NO_LITERAL_DESK_ROLE_BASELINE = {
   "src/components/ward-management/alerts/alerts-screen.tsx": 4,
   "src/components/ward-management/alerts/global-alert-panels.tsx": 1,
   "src/components/ward-management/board/ward-board.tsx": 1,
-  "src/components/ward-management/capacity/capacity-screen.tsx": 1,
-  "src/components/ward-management/capacity/capacity-ward-drawer.tsx": 1,
   "src/components/ward-management/capacity/step-down-board.tsx": 1,
   "src/components/ward-management/community/community-follow-up-reply.tsx": 1,
   "src/components/ward-management/community/community-screen-modals.tsx": 1,

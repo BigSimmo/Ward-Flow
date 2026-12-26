@@ -10,7 +10,7 @@ import { minutesText } from "../alerts/alerts-model";
 import { originPlace } from "../origin-place";
 import { movementHref } from "../shell/ward-facade";
 import { OTHER_TAB_DAY_NOTICE, useOtherTabDayIsStale } from "../shell/ward-other-tab-day";
-import { usePatientNameDisplay } from "../settings/discreet-names";
+import { usePatientNameDisplay } from "../ward-discreet-names";
 import { useWardCommandCompletion, wardCommandFailure } from "../ward/use-ward-command-completion";
 import { legalStatusMismatchWarning } from "../ward-eligibility";
 import { legalFormChoicesByFit, legalFormStatusWarning, NO_LEGAL_FORM_CHOICE } from "../ward-legal-form-fit";

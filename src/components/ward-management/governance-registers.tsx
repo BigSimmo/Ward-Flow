@@ -16,7 +16,7 @@ import {
 } from "@/components/ward-management/ward-clock";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { ListShareMenu } from "@/components/ward-management/ward-list-share-menu";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { WardFlowContext, useOptionalWardFlowSelect } from "./ward-flow-provider";

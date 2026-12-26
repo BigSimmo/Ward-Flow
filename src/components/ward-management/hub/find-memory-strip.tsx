@@ -12,7 +12,7 @@ import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { toggleMyPatient, useMyPatients } from "@/components/ward-management/shell/ward-my-patients-store";
 import { toggleMyWard, useMyWards } from "@/components/ward-management/shell/ward-my-wards-store";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 
 import { recordHubVisit, toggleHubPin, usePinnedHubIds, useRecentHubIds } from "./hub-browser-memory";

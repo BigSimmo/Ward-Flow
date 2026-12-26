@@ -1,7 +1,7 @@
 "use client";
 
 import { isWardTransferJourney } from "@/components/ward-management/ward-left-on-transfer";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { movementHref, unitHref } from "@/components/ward-management/shell/ward-facade";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";

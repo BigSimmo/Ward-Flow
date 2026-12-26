@@ -27,7 +27,7 @@ import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-ti
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import alertStyles from "@/components/ward-management/alerts/alerts.module.css";
 import { withSendingTeam } from "@/components/ward-management/referrals/referral-sending-team";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral, Unit } from "@/components/ward-management/ward-model";
 import { changeReasonLabels } from "@/components/ward-management/ward-change-reasons";
