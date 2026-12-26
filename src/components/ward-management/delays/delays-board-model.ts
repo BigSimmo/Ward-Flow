@@ -8,6 +8,7 @@
  * rest of the screen uses (see `delays-view-model.ts`), not new clinical limits.
  */
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
+import { wardIntakeNote } from "@/components/ward-management/ward-intake-note";
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import { minutesInEd, minutesSinceReferral } from "@/components/ward-management/ward-shared-figures";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
@@ -486,12 +487,14 @@ type CandidateWard = {
   text: string;
   /** In catchment with no free locked bed: kept and marked rather than rejected. */
   waitlist: boolean;
+  /** R2-1-5: the ward's own intake note; information only. */
+  intakeNote?: string;
 };
 
 export type CandidateWards = {
   offerable: CandidateWard[];
   /** Wards no recorded reason can buy, each with the gate that actually blocks it. */
-  unavailable: { unitId: string; name: string; reason: string }[];
+  unavailable: { unitId: string; name: string; reason: string; intakeNote?: string }[];
 };
 
 /**
@@ -533,6 +536,7 @@ export function candidateWards(movement: Movement, units: Unit[], now: Instant):
       tone: candidate.availability === "eligible" ? ("success" as const) : ("warning" as const),
       text: candidateText(candidate),
       waitlist: candidate.waitlist === true,
+      intakeNote: wardIntakeNote(candidate.unit, now),
     }));
   const unavailable = fresh
     .filter((candidate) => candidate.availability === "unavailable")
@@ -540,6 +544,7 @@ export function candidateWards(movement: Movement, units: Unit[], now: Instant):
       unitId: candidate.unit.id,
       name: candidate.unit.name,
       reason: blockingGate(candidate.verdict)?.detail ?? candidateReason(candidate.verdict),
+      intakeNote: wardIntakeNote(candidate.unit, now),
     }));
   return { offerable, unavailable };
 }

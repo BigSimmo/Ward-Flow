@@ -547,6 +547,7 @@ export function WaitingCandidates({
                 {candidate.text}
                 {candidate.waitlist ? ". In catchment, waiting list for a locked bed" : ""}
               </small>
+              {candidate.intakeNote ? <small>{candidate.intakeNote}</small> : null}
             </li>
           ))}
         </ul>
@@ -578,6 +579,7 @@ export function WaitingCandidates({
                     <span className={styles.ell}>{ward.name}</span>
                   </span>
                   <small>{`Unavailable: ${ward.reason}`}</small>
+                  {ward.intakeNote ? <small>{ward.intakeNote}</small> : null}
                 </li>
               ))}
             </ul>
@@ -600,7 +602,7 @@ export function WaitingCandidates({
               type="button"
               className={styles.inlineAction}
               // L11-2 (approved 1 Dec 2026): the finder starts at this patient's age group and
-              // gender; never their legal status (D-309).
+              // gender; never their legal status.
               onClick={(event) =>
                 requestToolsTool("bed-finder", event.currentTarget, {
                   cohort: movement.cohort,

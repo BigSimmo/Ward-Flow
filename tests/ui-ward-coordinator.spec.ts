@@ -96,14 +96,14 @@ async function openShortlistSections(shortlist: Locator) {
 }
 
 /**
- * Wards that take this person only with an override reason (`fitKind` "review" in `home-fit.ts`:
- * an overridable gate, a ward that declined them before, or, Audit S-21, a voluntary patient on a
- * wholly locked ward) sit behind one "N need an override · Show" disclosure, so the wards that fit
- * lead. A coordinator opens it to reach those wards; so does this. Idempotent.
+ * Wards that take this person only with a recorded override reason sit behind one "N need an
+ * override · Show" disclosure, so the wards that fit lead. A ward that needs a check but no reason
+ * (it declined them before, or a voluntary patient on a wholly locked ward) is listed in the open
+ * under "No reason needed, check first" (R2-1-5), so there may be no disclosure. Idempotent.
  */
 async function showOverrideWards(shortlist: Locator) {
   const toggle = shortlist.getByTestId("ward-shortlist-review-toggle");
-  await expect(toggle).toBeVisible();
+  if ((await toggle.count()) === 0) return;
   if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
 }
