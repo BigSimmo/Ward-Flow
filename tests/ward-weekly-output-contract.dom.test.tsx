@@ -128,3 +128,15 @@ it("shows Last week beside each headline figure and a Referral pressure block (D
   expect(within(block).getByTestId("ward-weekly-on-lists")).toHaveTextContent(/^\d+$/);
   expect(within(block).getByTestId("ward-weekly-to-bed")).toBeInTheDocument();
 });
+
+it("N-40: this week so far shows last week as a full week, with no change words on the print", () => {
+  report();
+  chooseWeek(-1);
+  for (const line of screen.getAllByTestId("ward-weekly-last-week"))
+    expect(line).toHaveTextContent(/^Last full week \S/);
+  const print = screen.getByTestId("ward-weekly-one-page");
+  expect(print).toHaveTextContent(/Last full week \d/);
+  expect(print.textContent).not.toMatch(/\b(Up|Down) \d|No change|from .+ last week/);
+  chooseWeek(0);
+  expect(screen.getByTestId("ward-weekly-one-page")).not.toHaveTextContent(/Last full week \d/);
+});
