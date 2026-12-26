@@ -21,6 +21,7 @@ import {
   type Instant,
   isTimePassed,
   minuteOfDay,
+  workingDayOf,
   MINUTES_PER_DAY,
 } from "@/components/ward-management/ward-clock";
 import { typedClock, type LegalClockFace } from "@/components/ward-management/ward-legal-time-as-typed";
@@ -883,7 +884,6 @@ export function toHandoverWard(
   holds: readonly ReservationReferral[] = [],
 ): HandoverWard {
   const here = admissions.filter((admission) => admission.unitId === unit.id && bedIsOccupied(admission));
-  const dayEnd = now - minuteOfDay(now) + MINUTES_PER_DAY;
   return {
     unit,
     id: unit.id,
@@ -907,7 +907,8 @@ export function toHandoverWard(
       (admission) =>
         admission.expectedDischargeAt !== null &&
         admission.expectedDischargeAt >= now &&
-        admission.expectedDischargeAt < dayEnd,
+        // D-338 item 3: "today" runs 7:00 am to 7:00 am, as All wards counts it.
+        workingDayOf(admission.expectedDischargeAt) === workingDayOf(now),
     ).length,
     holds: here.filter((admission) => admission.blockReason !== null).length,
   };

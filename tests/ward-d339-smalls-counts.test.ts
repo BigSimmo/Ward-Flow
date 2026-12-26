@@ -44,6 +44,19 @@ describe("D-339 smalls: counts from recorded times only", () => {
     });
   });
 
+  // N-19 (D-338 item 3): "left today" does not empty at midnight, in the middle of a night shift.
+  it("still counts the day's discharges at 2 am, and never a 1 am departure as left by 11", () => {
+    const counts = dischargeGoalCounts(
+      [
+        { leftAt: 5 * DAY + 10 * 60, expectedDischargeAt: null },
+        { leftAt: 6 * DAY + 60, expectedDischargeAt: null },
+        { leftAt: 5 * DAY + 6 * 60, expectedDischargeAt: null }, // before 7:00 am: the day before
+      ],
+      6 * DAY + 2 * 60,
+    );
+    expect(counts).toMatchObject({ leftToday: 2, leftByEleven: 1 });
+  });
+
   it("the referral footer says Not saved yet only while something is typed", () => {
     const base = {
       view: "new" as const,
