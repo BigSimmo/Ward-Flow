@@ -1102,7 +1102,7 @@ export function WardHomeTab({
   function recordRowArrival(movement: Movement, happenedAt?: number) {
     setArriveRowId(null);
     priorRejectionCountRef.current = rejections.length;
-    const who = resolvePatientIdentity(movement).displayName;
+    const who = resolvePatientIdentity(movement).formalName;
     runStep(
       // Screens send the route's role; the shell's desk stamp decides (D-222).
       arrivedEvent({ role: routeRole, now, movementId: movement.id, actingUnitId: unit.id }, happenedAt),

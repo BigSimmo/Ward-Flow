@@ -184,8 +184,8 @@ export function WardArrivalsCorridor({
         ...(happenedAt === undefined ? {} : { happenedAt }),
       },
       {
-        success: arrivalRecordedWords(resolvePatientIdentity(movement).displayName, movement, beds),
-        who: resolvePatientIdentity(movement).displayName,
+        success: arrivalRecordedWords(resolvePatientIdentity(movement).formalName, movement, beds),
+        who: resolvePatientIdentity(movement).formalName,
         undo: (at) => ({
           type: "UNDO_TRANSPORT_STEP",
           role: "ward",
