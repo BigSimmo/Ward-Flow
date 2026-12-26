@@ -86,9 +86,9 @@ function bundledFiles(live: boolean): Map<string, string> {
 }
 
 /**
- * The synthetic sample people, by their full "Family, Given" name as screens print it: the network's
- * patients. A family name alone is not
- * looked for: some are also suburbs ("Embleton").
+ * The synthetic sample people, by their full "Family, Given" name as screens print it, or as a sample
+ * record holds it (`givenName` then `familyName`). A family name alone is not looked for: some are also
+ * suburbs ("Embleton").
  */
 const samplePeople = combineWardPatients(wardPatients, generatedMovementPatients, generatedOccupantPatients);
 const sampleNames = [
@@ -99,9 +99,13 @@ const sampleNames = [
   ]),
 ];
 
+/** A sample record's two name fields, read as the name a screen would print. */
+const RECORD_NAMES = /givenName:\s*"([^"]+)",\s*familyName:\s*"([^"]+)"/g;
+
 function filesNaming(files: Map<string, string>, names: readonly string[]) {
   const hits: string[] = [];
-  for (const [file, text] of files) {
+  for (const [file, source] of files) {
+    const text = source.replace(RECORD_NAMES, '"$2, $1"');
     for (const name of names) {
       if (text.includes(name)) {
         hits.push(`${path.relative(projectRoot, file)}: ${name}`);

@@ -53,7 +53,8 @@ import {
 } from "@/components/ward-management/ward-discharge-criteria";
 import { LEGAL_STATUS_CHANGED_BED, LEGAL_STATUS_CHANGED_CHIP } from "@/components/ward-management/ward-stay-legal";
 import { HoldUpChaseForm } from "@/components/ward-management/board/ward-hold-up-chase";
-import { delayChaseText, hasHoldUp, holdUpChaseOf } from "@/components/ward-management/ward-delayed-discharge";
+import { delayChaseText, holdUpChaseOf } from "@/components/ward-management/ward-delayed-discharge";
+import { hasHoldUp } from "@/components/ward-management/ward-hold-up";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { dayOf, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { departureFloor } from "@/components/ward-management/ward-entered-late";

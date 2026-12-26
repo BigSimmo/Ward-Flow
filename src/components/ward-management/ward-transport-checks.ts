@@ -46,6 +46,10 @@ import {
   type Unit,
 } from "@/components/ward-management/ward-model";
 import {
+  TRANSPORT_EXCEPTION_GAP_LABELS,
+  TRANSPORT_EXCEPTION_REASON_LABELS,
+} from "@/components/ward-management/ward-transport-exception-words";
+import {
   arrivalGaps,
   fitToTravelGaps,
   type FitToTravelClearance,
@@ -56,15 +60,7 @@ export { arrivalGaps, fitToTravelGaps, type FitToTravelClearance };
 /** The paperwork rule's reads, kept importable from here (`ward-transport-paperwork.ts`). */
 export { legalNowTransportStatus, packRequirement };
 
-export const TRANSPORT_EXCEPTION_GAP_LABELS: Record<TransportExceptionGap, string> = {
-  legal_status_differs: "Transport status differs from Legal now",
-  // D-170 item 5: no form number. D-189 item 8(b): the paperwork table is not signed, so the check
-  // says so (`ward-transport-paperwork.ts`).
-  transport_order_missing: `Transport or transfer order not uploaded · ${TRANSPORT_PAPERWORK_STATUS_WORDS}`,
-  fit_to_travel_missing: "Fit to travel not recorded",
-  // D-205: clearance recorded as not cleared is its own line, never "not recorded".
-  fit_to_travel_not_cleared: "Fit to travel: not cleared",
-};
+export { TRANSPORT_EXCEPTION_GAP_LABELS, TRANSPORT_EXCEPTION_REASON_LABELS };
 
 /** D-211 (Josh, 14 Nov 2026): not medically cleared stops the transfer; no reason lets it go on. */
 export const TRANSFER_PAUSED_TEXT = "Onward transfer is paused until re-clearance.";
@@ -75,12 +71,6 @@ export const TRANSPORT_EXCEPTION_STEP_LABELS: Record<TransportException["step"],
   handover_ready: "Ready to move",
   collected: "Collected",
   arrived: "Arrived",
-};
-
-export const TRANSPORT_EXCEPTION_REASON_LABELS: Record<TransportExceptionReason, string> = {
-  paper_sighted: "Paper copy sighted",
-  treating_team_confirmed: "Confirmed with the treating team",
-  urgent_to_follow: "Urgent move, record to follow",
 };
 
 /**

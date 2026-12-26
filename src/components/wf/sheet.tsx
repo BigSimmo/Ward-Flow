@@ -15,7 +15,7 @@ import {
 import { ArrowLeft, X } from "lucide-react";
 import { Button } from "./button";
 import { OverlayPortal } from "./overlay-root";
-import { cn } from "@/components/ui-primitives";
+import { cx } from "./cx";
 import styles from "./sheet.module.css";
 import { handleModalKeyDown, openingFocusTarget, redrawnOpener } from "./use-modal-focus";
 import { rememberOpener } from "./focus-opener";
@@ -451,7 +451,7 @@ export function Sheet({
     <div
       ref={setBackdropRef}
       data-wf-layer-surface=""
-      className={cn(
+      className={cx(
         // The modal rung is kept on the backdrop itself so the non-portal
         // branch still stacks above sibling chrome.
         "pointer-events-auto fixed inset-0 z-[var(--wf-z-modal)] flex motion-reduce:animate-none motion-reduce:transition-none",
@@ -505,8 +505,9 @@ export function Sheet({
           event.stopPropagation();
         }}
         style={contentStyle}
-        className={cn(
-          "flex min-w-0 w-full flex-col overflow-hidden border pb-safe",
+        className={cx(
+          "flex min-w-0 w-full flex-col overflow-hidden pb-safe",
+          !defaultSheetIsFullscreen && "border",
           styles.panel,
           "transition duration-[var(--duration-moderate)] motion-reduce:transition-none sm:duration-[var(--duration-quick)]",
           placement === "left"
@@ -515,24 +516,24 @@ export function Sheet({
               ? "h-full max-h-full max-w-[min(var(--wf-sheet-md),calc(100vw-1rem))] rounded-l-2xl border-y-0 border-r-0 pt-safe sm:max-h-dvh sm:max-w-[var(--wf-sheet-md)] sm:rounded-l-2xl sm:rounded-r-none sm:pb-0"
               : placement === "responsive-right"
                 ? "max-h-[calc(100dvh-2rem)] rounded-t-2xl motion-safe:animate-sheet-up sm:h-full sm:max-h-full sm:max-w-[var(--wf-sheet-md)] sm:rounded-l-2xl sm:rounded-r-none sm:border-y-0 sm:border-r-0 sm:pb-0 sm:motion-safe:animate-dialog-rise"
-                : cn(
+                : cx(
                     defaultSheetIsFullscreen
                       ? // Fullscreen panels size from the inset-0 backdrop (h-full), not
                         // 100dvh: iOS Safari resolves dvh stale across toolbar
                         // collapse, which strands a dead band under the sheet.
                         "h-full max-h-full rounded-none border-0 motion-safe:animate-pop-in sm:max-w-none sm:rounded-none lg:h-auto lg:max-h-[calc(100dvh-3rem)] lg:rounded-2xl lg:border lg:pb-0 lg:motion-safe:animate-dialog-rise"
-                      : cn(
+                      : cx(
                           "sm:max-w-[var(--wf-sheet-md)] sm:rounded-2xl sm:pb-0 sm:motion-safe:animate-dialog-rise",
                           defaultSheetIsTopAligned
-                            ? cn(
+                            ? cx(
                                 "max-h-[calc(100dvh-1.5rem)] rounded-2xl motion-safe:animate-pop-in",
                                 defaultSheetUsesViewportSize && "min-h-[calc(100dvh-2rem)] sm:min-h-0",
                               )
-                            : cn(
+                            : cx(
                                 "rounded-t-2xl motion-safe:animate-sheet-up",
                                 defaultSheetUsesViewportSize
                                   ? "min-h-[calc(100dvh-2rem)] max-h-[calc(100dvh-1rem)] sm:min-h-0"
-                                  : cn(
+                                  : cx(
                                       !hasMobileMaxHeight && "max-h-[calc(100dvh-2rem)]",
                                       !hasSmallScreenMaxHeight && "sm:max-h-[88dvh]",
                                     ),
@@ -545,12 +546,9 @@ export function Sheet({
         )}
       >
         <div
-          className={cn(
-            "mx-auto flex w-full shrink-0 cursor-grab touch-none justify-center pb-1 pt-2 active:cursor-grabbing sm:hidden",
-            sideSheet && "hidden",
-            defaultSheetIsFullscreen && "hidden",
-            defaultSheetIsTopAligned && "hidden",
-            mobilePage && "hidden",
+          className={cx(
+            "mx-auto w-full shrink-0 cursor-grab touch-none justify-center pb-1 pt-2 active:cursor-grabbing sm:hidden",
+            sideSheet || defaultSheetIsFullscreen || defaultSheetIsTopAligned || mobilePage ? "hidden" : "flex",
           )}
           aria-hidden
           onPointerDown={handleGripPointerDown}
@@ -558,7 +556,7 @@ export function Sheet({
           onPointerUp={handleGripPointerUp}
           onPointerCancel={resetGripDrag}
         >
-          <span className={cn("h-1 w-9 rounded-full", styles.grip)} />
+          <span className={cx("h-1 w-9 rounded-full", styles.grip)} />
         </div>
         {mobilePage && !title ? (
           <div className={styles.pageBar} data-sheet-page-bar="">
@@ -586,7 +584,7 @@ export function Sheet({
             data-sheet-header="true"
             aria-hidden={headerHidden}
             inert={headerHidden || undefined}
-            className={cn(
+            className={cx(
               "flex items-center justify-between gap-x-3 border-b p-4 sm:p-5",
               styles.header,
               Boolean(headerBottom) && "flex-wrap",
@@ -603,7 +601,7 @@ export function Sheet({
               {headerLeading ? <div className="shrink-0">{headerLeading}</div> : null}
               <div className="min-w-0">
                 <div className="flex min-w-0 items-center gap-2">
-                  <h2 id={titleId} className={cn("break-words", styles.title, titleClassName)}>
+                  <h2 id={titleId} className={cx("break-words", styles.title, titleClassName)}>
                     {title}
                   </h2>
                   {titleAccessory}
@@ -613,7 +611,7 @@ export function Sheet({
                     {descriptionContent}
                   </div>
                 ) : description ? (
-                  <p id={descId} className={cn("mt-1", styles.description)}>
+                  <p id={descId} className={cx("mt-1", styles.description)}>
                     {description}
                   </p>
                 ) : null}
@@ -648,7 +646,7 @@ export function Sheet({
           // overscroll-contain: without it a gesture that reaches the end of this
           // body continues into the page behind the sheet. `.polished-scroll` is
           // scrollbar styling only and never carried this.
-          className={cn(
+          className={cx(
             "min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 polished-scroll sm:p-5",
             bodyClassName,
           )}
@@ -661,7 +659,7 @@ export function Sheet({
           <div
             data-footer-variant={footerVariant}
             data-sheet-footer="true"
-            className={cn("shrink-0 border-t p-3 sm:p-4", styles.footer, footerClassName)}
+            className={cx("shrink-0 border-t p-3 sm:p-4", styles.footer, footerClassName)}
           >
             <Suspense fallback={null}>{footer}</Suspense>
           </div>

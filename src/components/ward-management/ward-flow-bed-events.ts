@@ -25,7 +25,8 @@ import {
   type DischargeDelayClearReason,
 } from "@/components/ward-management/ward-change-reasons";
 import { nextDischargeCriteria } from "@/components/ward-management/ward-discharge-criteria";
-import { hasHoldUp, withDelayEnded, withoutSpentChase } from "@/components/ward-management/ward-delayed-discharge";
+import { withDelayEnded } from "@/components/ward-management/ward-delayed-discharge";
+import { hasHoldUp, withoutSpentChase } from "@/components/ward-management/ward-hold-up";
 import { type WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { leaveBedNeedsOpenWarning } from "@/components/ward-management/ward-legal-clock";
 import { CLINICAL_VALUES, formatClinicalFigure } from "@/components/ward-management/ward-clinical-values";

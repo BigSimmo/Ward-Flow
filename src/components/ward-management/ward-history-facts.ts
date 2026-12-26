@@ -9,7 +9,7 @@ import { LEAVING_DESTINATIONS } from "./ward-admissions";
 import { changeReasonLabels, legalFormReceiptCorrectionReasonLabels } from "./ward-change-reasons";
 import type { Instant } from "./ward-clock";
 import type { TransportExceptionGap, TransportExceptionReason } from "./ward-model-movement-parts";
-import { TRANSPORT_EXCEPTION_GAP_LABELS, TRANSPORT_EXCEPTION_REASON_LABELS } from "./ward-transport-checks";
+import { TRANSPORT_EXCEPTION_GAP_LABELS, TRANSPORT_EXCEPTION_REASON_LABELS } from "./ward-transport-exception-words";
 
 export type HistoryFact =
   /** Words from a fixed list, as the list worded them on the day. */

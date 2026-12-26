@@ -2,7 +2,7 @@ import type { Instant } from "./ward-clock";
 import type { BedReleaseBlocker } from "./ward-change-reasons";
 import type { WardFlowRole } from "./ward-flow-events";
 import type { WardFlowState } from "./ward-flow-reducer";
-import { withoutSpentChase } from "./ward-delayed-discharge";
+import { withoutSpentChase } from "./ward-hold-up";
 import { DISCHARGE_ROLE_LABELS, type Admission } from "./ward-admissions";
 import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "./ward-model";
 

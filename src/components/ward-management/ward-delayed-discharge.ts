@@ -2,6 +2,7 @@
 // `DELAYED_DISCHARGE_REASONS` in `ward-admissions.ts`): a stay recorded "clinically ready since" a
 // day, with the one reason it has not ended. Pure derivations, plus the two discharge-reason event
 // shapes (moved out of `ward-flow-events.ts` to keep it under its line cap).
+import { hasHoldUp, withoutSpentChase } from "./ward-hold-up";
 import {
   DELAY_OWNER_LABELS,
   DELAYED_DISCHARGE_REASON_SHORT,
@@ -95,25 +96,11 @@ function recordedChase(
   };
 }
 
-/** True while anything is recorded holding this stay up: a hold-up, a long-stay reason or a delay. */
-export function hasHoldUp(
-  admission: Pick<Admission, "blockReason" | "dischargeBarrier" | "clinicallyReadySince">,
-): boolean {
-  return Boolean(admission.blockReason || admission.dischargeBarrier) || admission.clinicallyReadySince != null;
-}
-
 /** FR-18 (D-708): who chases the hold-up of somebody still on the ward, or null when none is recorded. */
 export function holdUpChaseOf(admission: Admission | undefined, now: Instant): HoldUpChase | null {
   if (!admission || admission.state !== "occupied" || !hasHoldUp(admission)) return null;
   const chase = recordedChase(admission, now);
   return chase.owner === undefined && chase.chaseBy === undefined ? null : chase;
-}
-
-/** FR-18: a stay with nothing left holding it up has nobody left to chase, so the owner and day go too. */
-export function withoutSpentChase(admission: Admission): Admission {
-  if (hasHoldUp(admission) || (admission.delayedDischargeOwner == null && admission.delayedDischargeChaseBy == null))
-    return admission;
-  return { ...admission, delayedDischargeOwner: null, delayedDischargeChaseBy: null };
 }
 
 /**

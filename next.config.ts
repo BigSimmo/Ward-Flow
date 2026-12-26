@@ -221,6 +221,16 @@ const nextConfig: NextConfig = {
           enforce: true,
           priority: 25,
         },
+        // Phone size trim 8 (27 Dec 2026): the kit's button, tooltip and small shared pieces had a copy
+        // in the page's own chunk, the error panel's and the Statistics layout's. One copy each.
+        // Scripts only.
+        wfKitBase: {
+          test: /[\\/]src[\\/]components[\\/]wf[\\/](button|tooltip|primitives|icon|design-system-diagnostics|cx)\.tsx?$/,
+          name: "wf-kit-base",
+          chunks: "all",
+          enforce: true,
+          priority: 25,
+        },
         // Phone size trim 4 (PR #1742, 28 Nov 2026): the kit Menu and the Statistics share menu are
         // under the same 20 KB minimum, and the Statistics layout and page each drew a copy (about
         // 14 KB on Statistics). One copy each; same code, same behaviour. Scripts only.

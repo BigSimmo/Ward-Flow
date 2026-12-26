@@ -42,7 +42,7 @@ describe("Mismatch drawer figure", () => {
         waiting={2}
         bedsThatFit={2}
         freeingToday={0}
-        tomorrow={{ low: -1, likely: 0, high: 1 }}
+        tomorrow={{ low: -1, likely: 0, high: 0 }}
       />,
     );
     expect(screen.getByTestId("capacity-mismatch-figure")).toHaveTextContent("exactly enough");
