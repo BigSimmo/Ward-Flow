@@ -27,7 +27,7 @@ export type BedListRow = {
 
 export function bedListRow(bed: WardScreenBed, now: Instant, dayZero: Date): BedListRow {
   const person = bedHasPerson(bed);
-  const note = bedNote(bed);
+  const note = bedNote(bed, dayZero);
   return {
     bedNumber: Number(bed.bedNumber),
     bed: String(bed.bedNumber).padStart(2, "0"),
@@ -63,10 +63,17 @@ function bedState(bed: WardScreenBed): string {
   return "Occupied";
 }
 
-/** The one thing to look at for this bed, in words. */
-function bedNote(bed: WardScreenBed): string | undefined {
-  if (bed.status === "incoming") return bed.bedHold?.label;
-  if (bed.awayAtEdHours != null) return `Away at an ED ${bed.awayAtEdHours} h`;
+/**
+ * The one thing to look at for this bed, in words. R2-50-09 (D-269 item 1): a pull's end and when
+ * somebody left for an ED are dated times, never "20 min left", which is wrong a minute after printing.
+ */
+function bedNote(bed: WardScreenBed, dayZero: Date): string | undefined {
+  if (bed.status === "incoming")
+    return bed.bedHold ? `Pulled until ${formatSheetMoment(bed.bedHold.expiresAt, dayZero)}` : undefined;
+  if (bed.awayAtEdHours != null)
+    return typeof bed.awayAtEdSince === "number"
+      ? `Away at an ED since ${formatSheetMoment(bed.awayAtEdSince, dayZero)}`
+      : "Away at an ED";
   if (bed.blockReason) return `Held up, ${String(bed.blockReason)}`;
   if (bed.dischargeBarrier) return String(bed.dischargeBarrier);
   if (bed.pastDate) return "Past expected date";

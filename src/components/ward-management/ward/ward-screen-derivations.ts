@@ -292,6 +292,7 @@ export function wardBedRoster({
       stayBand: stayBandObj?.label,
       pastDate: isPastDate,
       awayAtEdHours: awayHours,
+      awayAtEdSince: admission?.awayAtEmergencyDepartmentSince ?? undefined,
       expectedDays: expDays,
       tentativeDiagnosis: tentDiag,
       blockReason: releaseBlocker ?? admission?.blockReason ?? undefined,
