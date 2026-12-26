@@ -446,7 +446,6 @@
     "tests/ward-bar-single-row-stress.dom.test.tsx": 7.1,
     "tests/ward-bar-statistics-phone-titles.dom.test.tsx": 4,
     "tests/ward-bar-tasks-role-message.dom.test.tsx": 3.8,
-    "tests/ward-bar-zero-is-reachable.test.ts": 0.5,
     "tests/ward-bed-availability-model.test.ts": 0.8,
     "tests/ward-bed-availability.test.ts": 0.6,
     "tests/ward-bed-board-lookalike.dom.test.tsx": 1.4,

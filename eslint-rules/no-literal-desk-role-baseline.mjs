@@ -37,7 +37,6 @@ export const NO_LITERAL_DESK_ROLE_BASELINE = {
   "src/components/ward-management/ed/use-ed-record-save.ts": 2,
   "src/components/ward-management/ed/use-ed-screen-decline.ts": 1,
   "src/components/ward-management/governance-registers.tsx": 2,
-  "src/components/ward-management/hub/hub-screen.tsx": 2,
   "src/components/ward-management/movements/movement-drawer.tsx": 2,
   "src/components/ward-management/officer/officer-forms-pack.tsx": 1,
   "src/components/ward-management/out-of-area/home-service-return-panel.tsx": 1,
