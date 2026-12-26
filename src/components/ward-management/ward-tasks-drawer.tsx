@@ -35,7 +35,7 @@ import { callRows, type CallRow, type CallTarget } from "./patients/patient-call
 import { edHealthService } from "./ward-service-scope";
 import { resolveSubjectPatient } from "./ward-patient-resolver";
 import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
-import { edById, unitById } from "./ward-sites";
+import { edById } from "./ward-sites";
 import { stageCopy } from "./ward-derivations";
 import type { Admission } from "./ward-admissions";
 import { useOptionalWardFlowSelect } from "./ward-flow-provider";
@@ -78,7 +78,12 @@ import { AcknowledgeVisibleButton, acknowledgeVisibleRow, useHeldAcknowledgement
 
 import styles from "./ward-tasks-drawer.module.css";
 import { AlertKindGroupRow, groupByTitle } from "./ward-tasks-drawer-group";
-import { originName, originSiteCode, sendingWardService } from "@/components/ward-management/ward-movement-origin";
+import {
+  originName,
+  originSiteCode,
+  sendingWardName,
+  sendingWardService,
+} from "@/components/ward-management/ward-movement-origin";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 type WardTasksDrawerProps = {
@@ -183,9 +188,9 @@ function contactTargets(item: InboxItem, movement: Movement, units: readonly Uni
       line: "liaison",
     });
   }
-  const sendingWard = movement.originUnitId === undefined ? undefined : unitById(movement.originUnitId);
-  if (sendingWard)
-    targets.push({ kind: "ward", name: sendingWard.name, role: "Nurse in charge", unitId: sendingWard.id });
+  const sendingWard = sendingWardName(movement);
+  if (sendingWard && movement.originUnitId)
+    targets.push({ kind: "ward", name: sendingWard, role: "Nurse in charge", unitId: movement.originUnitId });
   const ward = movement.acceptedUnitId
     ? units?.find((candidate) => candidate.id === movement.acceptedUnitId)
     : undefined;

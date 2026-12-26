@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
-  ENDED_SEARCH_NOT_RECORDED,
   ENDED_SEARCH_OTHER,
   endedBedSearches,
   endedSearchReason,
@@ -52,8 +51,8 @@ describe("R2-39-05: bed searches that ended without a bed", () => {
       "Withdrawn by the coordinator": 1,
       "Examination outcome": 2,
       "For community follow-up": 1,
-      [ENDED_SEARCH_OTHER]: 1,
-      [ENDED_SEARCH_NOT_RECORDED]: 1,
+      // The words nobody recognises, and the record with none (or a copy that withholds them).
+      [ENDED_SEARCH_OTHER]: 2,
     });
   });
 

@@ -48,6 +48,11 @@ export function waitPlaceWords(movement: Pick<Movement, "originUnitId">): "in ED
   return movement.originUnitId === undefined ? "in ED" : "waiting";
 }
 
+/** The sending ward's name, on a journey that starts at a ward the network knows. */
+export function sendingWardName(movement: Pick<Movement, "originUnitId">): string | undefined {
+  return movement.originUnitId === undefined ? undefined : unitById(movement.originUnitId)?.name;
+}
+
 /** The health service of the sending ward, on a journey that starts at one. */
 export function sendingWardService(movement: Pick<Movement, "originUnitId">): HealthService | undefined {
   return movement.originUnitId === undefined ? undefined : siteByCode(originSiteCode(movement))?.service;

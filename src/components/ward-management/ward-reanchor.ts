@@ -66,6 +66,8 @@ export const INSTANT_FIELDS: ReadonlySet<string> = new Set([
   "auditCaptureStartedAt",
   // v10 pass 2: when Add patient created a record (`Patient.addedAt`).
   "addedAt",
+  // PJ-02 (26 Dec 2026): when the sending ward recorded a transfer leaving.
+  "sendingWardLeftAt",
   "acceptedAt",
   "waitlistedAt",
   "referredAt",

@@ -252,6 +252,10 @@ const UNITS_FIXTURE_ALLOWLIST = new Set([
   // the active network's catalogue. `id`, `name` and `siteCode` only, never capacity; the mutable-field
   // guard below applies to it in full.
   "src/components/ward-management/ward-diversion-destination.ts",
+  // TENTH ENTRY, 26 Dec 2026 (PJ-25), the same shape as the ninth: a journey that
+  // starts at a ward names its sending ward, which another desk's scoped unit list may not hold.
+  // `id`, `name` and `siteCode` only, never capacity; the mutable-field guard applies in full.
+  "src/components/ward-management/ward-movement-origin.ts",
 ]);
 
 /**

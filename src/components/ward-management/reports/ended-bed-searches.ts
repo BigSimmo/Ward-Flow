@@ -10,7 +10,6 @@ import { isUndonePullJourney } from "@/components/ward-management/ward-undone-pu
  * come from several events, so they are grouped here; the words themselves are never shown, and a
  * reason nobody recognises is still counted, so the groups always add up to the total.
  */
-export const ENDED_SEARCH_NOT_RECORDED = "Reason not recorded";
 export const ENDED_SEARCH_OTHER = "Other";
 
 export type EndedBedSearches = { total: number; byReason: { reason: string; count: number }[] };
@@ -43,7 +42,8 @@ export function endedSearchReason(movement: Movement): string {
     if (withdrawn === "referrer_withdrew") return BY_REFERRER;
     if (withdrawn === "coordinator_withdrew") return BY_COORDINATOR;
     if (closure !== undefined && movement.transport?.stoppedAt === closure.at) return TRANSPORT_STOPPED;
-    return ENDED_SEARCH_NOT_RECORDED;
+    // Withheld from this copy, or never written: neither can be told from here, so never "not recorded".
+    return ENDED_SEARCH_OTHER;
   }
   const known = SENTENCES.get(reason);
   if (known !== undefined) return known;

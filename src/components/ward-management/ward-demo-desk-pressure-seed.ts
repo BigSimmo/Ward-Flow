@@ -228,7 +228,7 @@ const STEP_BLOCKER: Record<JourneyStep, string> = {
   booked: "Awaiting a transport provider response",
   ready: "Awaiting a transport provider response",
   accepted: "Awaiting the transport provider's departure",
-  en_route: "Awaiting collection — transport is en route",
+  en_route: "Awaiting collection — transport is on the way to collect",
   collected: "None — in transit",
   delivered: "None — in transit",
 };
