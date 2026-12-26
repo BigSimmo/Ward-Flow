@@ -15,6 +15,7 @@ import { ArrowLeft, FlaskConical, Info, Lock, Mail, Tv, User } from "lucide-reac
 import type { WardCredentialForm } from "@/components/ward-management/use-ward-supabase-shared";
 
 import { frontDoorNotice } from "./front-door-notice";
+import { onTvSetupChange, setTvSetup, tvSetupOn, wardTvSignInOffered } from "./ward-tv-sign-in";
 import {
   Arrow,
   BedBoardTexture,
@@ -116,6 +117,13 @@ export function FrontDoor({
 }: FrontDoorProps) {
   const [view, setView] = useState<View>("sign-in");
   const [email, setEmail] = useState("");
+  // D-772: the ward TV's own sign-in, kept for the tab so a refused account comes back to it.
+  const tvSetup = useSyncExternalStore(onTvSetupChange, tvSetupOn, () => false);
+  const showTvSetup = (on: boolean) => {
+    form?.cancel();
+    setTvSetup(on);
+    setEmail("");
+  };
   // P190: a tab signed out from a page must not keep that page's name in its title.
   // The page it replaces reopens at the same address after sign-in without a reload, so the title it
   // had comes back when this screen goes.
@@ -127,6 +135,7 @@ export function FrontDoor({
     };
   }, []);
   if (form?.recovery) return <NewPasswordDoor form={form} />;
+  if (form && tvSetup) return <TvSetupDoor form={form} notice={notice} back={() => showTvSetup(false)} />;
   if (tv && view === "sign-in") return <TvDoor form={form} notice={notice} email={email} setEmail={setEmail} />;
   if (form && view === "forgot")
     return <ForgotDoor form={form} email={email} setEmail={setEmail} back={() => setView("sign-in")} />;
@@ -145,6 +154,7 @@ export function FrontDoor({
         setView("forgot");
       }}
       signup={() => setView("signup")}
+      setUpTv={form && wardTvSignInOffered() ? () => showTvSetup(true) : undefined}
     />
   );
 }
@@ -235,6 +245,7 @@ function SignInDoor({
   accountLabel,
   forgot,
   signup,
+  setUpTv,
 }: {
   form: WardCredentialForm | undefined;
   notice?: string | null;
@@ -244,6 +255,8 @@ function SignInDoor({
   accountLabel: AccountLabel;
   forgot: () => void;
   signup: () => void;
+  /** Present only where ward TVs are switched on. */
+  setUpTv?: () => void;
 }) {
   const uid = useId();
   const [password, setPassword] = useState("");
@@ -301,22 +314,7 @@ function SignInDoor({
             className={`${styles.btn} ${styles.btnPrimary}`}
             disabled={busy || !form || !online}
           >
-            {!online ? (
-              <>
-                <Spinner dim />
-                Waiting for a connection
-              </>
-            ) : busy ? (
-              <>
-                <Spinner />
-                Signing in…
-              </>
-            ) : (
-              <>
-                {serviceBusy ? "Try again" : "Sign in"}
-                <Arrow />
-              </>
-            )}
+            <SignInWords busy={busy} online={online} words={serviceBusy ? "Try again" : "Sign in"} />
           </button>
           <SessionNote>
             Stays signed in for up to {SESSION_HOURS} hours in this tab. Locks after {IDLE_MINUTES} minutes without use.
@@ -327,6 +325,22 @@ function SignInDoor({
               <Info aria-hidden="true" />
               <span>Opening a patient&apos;s record is logged.</span>
             </p>
+          )}
+          {setUpTv && (
+            <div className={styles.tvSetup}>
+              <button
+                type="button"
+                className={`${styles.btn} ${styles.btnSecondary}`}
+                onClick={setUpTv}
+                aria-describedby={`${uid}-tv`}
+              >
+                <Tv aria-hidden="true" />
+                Set up a ward TV
+              </button>
+              <p id={`${uid}-tv`}>
+                Shows one ward&apos;s board, read only. It belongs to the ward, not a person, and stays on.
+              </p>
+            </div>
           )}
           <div className={styles.cardFoot}>
             <p>No account yet? Ask the BedChart coordinator.</p>
@@ -343,6 +357,94 @@ function SignInDoor({
               </a>
             )}
           </div>
+        </form>
+      </div>
+    </DoorScreen>
+  );
+}
+
+/** What the sign-in button says: waiting for a connection, signing in, or its own words. */
+function SignInWords({ busy, online, words }: { busy: boolean; online: boolean; words: string }) {
+  if (!online)
+    return (
+      <>
+        <Spinner dim />
+        Waiting for a connection
+      </>
+    );
+  if (busy)
+    return (
+      <>
+        <Spinner />
+        Signing in…
+      </>
+    );
+  return (
+    <>
+      {words}
+      <Arrow />
+    </>
+  );
+}
+
+/** D-772: the same sign-in for a ward's TV account. Any other account is signed straight out again. */
+function TvSetupDoor({ form, notice, back }: { form: WardCredentialForm; notice?: string | null; back: () => void }) {
+  const uid = useId();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const online = useOnline();
+  const emailRef = useRef<HTMLInputElement>(null);
+  useDeskFocus(emailRef, true);
+  const refused = form.message != null && form.messageKind === "credentials";
+  return (
+    <DoorScreen label="Set up a ward TV" note tv focusTarget={emailRef}>
+      <div className={styles.card}>
+        <form
+          className={styles.form}
+          aria-busy={form.busy || undefined}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (form.busy || !online) return;
+            const entered = password;
+            setPassword("");
+            void form.signIn(email.trim(), entered);
+          }}
+        >
+          <BackButton onClick={back} disabled={form.busy} />
+          <header className={styles.cardHead}>
+            <h1>Set up a ward TV</h1>
+            <p>Use the ward&apos;s TV account, not your own.</p>
+          </header>
+          <SignInMessage form={form} notice={notice} online={online} accountLabel="Username" />
+          <EmailField
+            id={`${uid}-email`}
+            label="Username"
+            icon="user"
+            value={email}
+            onChange={setEmail}
+            disabled={form.busy}
+            invalid={refused}
+            inputRef={emailRef}
+          />
+          <PasswordField
+            id={`${uid}-password`}
+            value={password}
+            onChange={setPassword}
+            disabled={form.busy}
+            invalid={refused}
+          />
+          {/* The form itself refuses a second press or an offline one. */}
+          <button
+            type="submit"
+            className={`${styles.btn} ${styles.btnPrimary}`}
+            aria-disabled={form.busy || !online || undefined}
+            onClick={form.busy || !online ? (event) => event.preventDefault() : undefined}
+          >
+            <SignInWords busy={form.busy} online={online} words="Sign in this TV" />
+          </button>
+          <SessionNote>
+            Stays on until someone signs out, this browser closes or its access ends. Patient names show in full.
+          </SessionNote>
         </form>
       </div>
     </DoorScreen>
@@ -817,7 +919,11 @@ function TvDoor({
             >
               <header className={styles.cardHead}>
                 <h2>Sign in this TV</h2>
-                <p>Use a Coordinator or Site Bed Manager account.</p>
+                <p>
+                  {wardTvSignInOffered()
+                    ? "Use a ward TV, Coordinator or Site Bed Manager account."
+                    : "Use a Coordinator or Site Bed Manager account."}
+                </p>
               </header>
               <SignInMessage form={form} notice={notice} online={online} />
               <EmailField

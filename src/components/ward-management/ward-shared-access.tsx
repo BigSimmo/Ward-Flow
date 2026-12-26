@@ -27,7 +27,7 @@ import {
 } from "@/components/ward-management/front-door/front-door-lazy";
 import { PUSH_ROLES } from "./ward-access-shell-rules";
 import { WardSharedReceivedAtContext } from "./ward-shared-freshness";
-import { accessIsWholeNetwork, type WardAccess } from "./ward-role-access";
+import { accessIsWholeNetwork, isTvAccess, type WardAccess } from "./ward-role-access";
 import {
   markSignInLanding,
   parseStoredAccess,
@@ -349,7 +349,8 @@ export function WardSharedAccess({ connection, children }: { connection: WardSha
       if (isNewDesk && landingPath) markSignInLanding(landingPath);
     }
   }, [serverAccess]);
-  const hearsAlerts = !serverAccess || PUSH_ROLES.includes(serverAccess.role);
+  const tvAccess = isTvAccess(serverAccess);
+  const hearsAlerts = !serverAccess || (PUSH_ROLES.includes(serverAccess.role) && !tvAccess);
   const pushKind = !connection.enabled
     ? "local"
     : connection.signedIn && hasSnapshot && connection.status !== "not-authorised"
@@ -531,7 +532,9 @@ export function WardSharedAccess({ connection, children }: { connection: WardSha
                         currentAccessContext={displayReady ? packAccessContext : null}
                         currentNow={displayReady ? (connection.snapshot?.now ?? null) : null}
                         previewAllowed={displayReady && serverAccess?.role === "coordinator"}
-                        senderRequired={serverAccess?.role === "ward" || serverAccess?.role === "bed_manager"}
+                        senderRequired={
+                          !tvAccess && (serverAccess?.role === "ward" || serverAccess?.role === "bed_manager")
+                        }
                         readSource={displayReadSource}
                       >
                         <WardSharedWorkspaceContent connection={connection} access={serverAccess}>

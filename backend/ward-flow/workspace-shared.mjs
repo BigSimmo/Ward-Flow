@@ -70,3 +70,10 @@ export function canonical(value) {
 /** Minutes from `at` to a stored time, so a screen can place it on its own clock. */
 export const minutesFrom = (value, at) =>
   value ? Math.round((new Date(value).getTime() - at.getTime()) / 60_000) : null;
+
+/**
+ * A ward's wall TV (D-772): role "ward" held for a "tv" place. It reads its own ward's TV board and
+ * nothing else, so everything that acts on a nurse in charge's role leaves it out by this.
+ * @param {{ scope?: { kind?: string } } | null | undefined} access
+ */
+export const isWardTv = (access) => access?.scope?.kind === "tv";

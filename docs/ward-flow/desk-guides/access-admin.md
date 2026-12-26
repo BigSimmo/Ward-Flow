@@ -24,6 +24,27 @@ is under **Menu**.
    any hour, to get access or to end someone's access. That desk can also give and remove roles.
 5. **Check the list.** Review who holds which desk and place, and when each grant ends.
 
+## A ward TV account
+
+Off until Josh switches it on. A ward TV shows one ward's board, read only, and stays signed in. It
+belongs to the ward, not a person. Patient names show in full, as on the wall now.
+
+To switch it on (Josh, once):
+
+1. Set `WARD_TV_SIGN_IN` to `on` on the backend service.
+2. Set `NEXT_PUBLIC_WARD_TV_SIGN_IN` to `on` on the website, then rebuild it.
+
+For each TV:
+
+1. Josh creates a new sign-in account for the TV. Never reuse a person's account.
+2. Under **Staff access**, **Give a role**: enter the TV's account id, choose **Ward TV** and one ward.
+   An account that holds any other role is refused.
+3. On the TV, open the sign-in page, press **Set up a ward TV** and sign in with the TV's account.
+   Any other account is signed straight out.
+
+To cut a TV off, press **Remove** beside its role. The TV loses the board at its next read. A TV that
+is offline keeps its last board until it reconnects, so switch it off as well.
+
 ## What you cannot do
 
 - You cannot open patient records, referrals or bed boards.

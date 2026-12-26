@@ -63,7 +63,12 @@ import { UNDO_WINDOW_TOAST_MS } from "@/components/ward-management/ward-operatio
 import { MINUTES_PER_DAY, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { useUnscopedWardFlow } from "@/components/ward-management/shell/ward-access";
-import { accessPlaceLabel, placeOptions } from "@/components/ward-management/shell/ward-access-labels";
+import {
+  accessPlaceLabel,
+  accessRoleLabel,
+  placeOptions,
+  tvPlaceOptions,
+} from "@/components/ward-management/shell/ward-access-labels";
 import {
   endCover,
   giveCover,
@@ -80,6 +85,7 @@ import {
   localRevoke,
   useLocalAccessAdmin,
 } from "@/components/ward-management/shell/ward-access-admin-store";
+import { wardTvSignInOffered } from "@/components/ward-management/front-door/ward-tv-sign-in";
 import { useStepUp, type StepUpResult } from "@/components/ward-management/shell/ward-step-up";
 import { useSharedAdminSource, useSharedCoverSource } from "@/components/ward-management/settings/access-shared-source";
 import { SiteFeaturesCard } from "@/components/ward-management/settings/site-features-card";
@@ -279,7 +285,7 @@ function AccessAdminPanel() {
     source.reopen ? { run: () => guard(() => source.reopen!(request.id)), done: undone } : undefined;
   // Polish r2: the place's synthetic "(placeholder)" tag is left off; the footer says every record is synthetic.
   const place = (access: WardAccess) => accessPlaceLabel(access, units).replace(/ \(placeholder\)$/, "");
-  const describe = (access: WardAccess) => `${ACCESS_ROLE_LABELS[access.role]}, ${place(access)}`;
+  const describe = (access: WardAccess) => `${accessRoleLabel(access)}, ${place(access)}`;
   const live = source.memberships.filter((m) => membershipStatus(m, now) !== "ended");
   const open = source.requests.filter((r) => r.decision === null);
   // Read from the register (D-106, 9 Nov 2026); synthetic until signed.
@@ -389,7 +395,7 @@ function AccessAdminPanel() {
                     <span className={styles.name}>{source.label(m.actorId)}</span>
                     {/* Polish r2: the app's " · " meta line, not three sentences. */}
                     <span className={styles.meta}>
-                      {ACCESS_ROLE_LABELS[m.access.role]} · {place(m.access)} · ends {whenText(m.expiresAt, now)} ·{" "}
+                      {accessRoleLabel(m.access)} · {place(m.access)} · ends {whenText(m.expiresAt, now)} ·{" "}
                       {m.lastUsedAt === null ? "never used" : `used ${whenText(m.lastUsedAt, now)}`}
                     </span>
                   </span>
@@ -470,8 +476,12 @@ function GrantForm({
   // Audit (31 Oct 2026): nothing is chosen for the admin. Each field starts empty, so a role is never
   // given to whoever happened to be first in a list.
   const [person, setPerson] = useState("");
-  const [role, setRole] = useState<WardAccessRole | "">("");
-  const options = useMemo(() => (role ? placeOptions(role, units) : []), [role, units]);
+  // "tv" is not a role of its own: it is a ward role that opens one ward's TV board and nothing else (D-772).
+  const [role, setRole] = useState<WardAccessRole | "tv" | "">("");
+  const options = useMemo(
+    () => (role === "tv" ? tvPlaceOptions(units) : role ? placeOptions(role, units) : []),
+    [role, units],
+  );
   const [placeKey, setPlaceKey] = useState<string>("");
   const [days, setDays] = useState<number | null>(null);
   // A role with only one place (statewide) needs no choice.
@@ -511,7 +521,7 @@ function GrantForm({
           <Select
             value={role}
             onChange={(event) => {
-              setRole(event.target.value as WardAccessRole);
+              setRole(event.target.value as WardAccessRole | "tv");
               setPlaceKey("");
             }}
           >
@@ -523,6 +533,7 @@ function GrantForm({
                 {ACCESS_ROLE_LABELS[option]}
               </option>
             ))}
+            {wardTvSignInOffered() ? <option value="tv">Ward TV</option> : null}
           </Select>
         </Field>
         <Field label="Place">
@@ -557,10 +568,10 @@ function GrantForm({
           disabledReason={missing}
           onClick={() => {
             if (!place || !person || !role || days === null) return;
-            const access: WardAccess = { role, scope: place.scope };
+            const access: WardAccess = { role: role === "tv" ? "ward" : role, scope: place.scope };
             onRun(
               () => source.grant({ actorId: person, access, expiresAt: now + days * MINUTES_PER_DAY }),
-              `Given: ${source.label(person)}, ${ACCESS_ROLE_LABELS[role]}, ${place.label}, for ${days} days.`,
+              `Given: ${source.label(person)}, ${accessRoleLabel(access)}, ${place.label}, for ${days} days.`,
             );
           }}
           data-testid="ward-access-grant-submit"
@@ -634,7 +645,7 @@ function CoverPanel() {
       sameDesk(cover.recipient, desk) ||
       (desk.role === "coordinator" && scopeWithinScope(cover.scope, desk.scope, places)),
   );
-  const label = (access: WardAccess) => `${ACCESS_ROLE_LABELS[access.role]}, ${accessPlaceLabel(access, units)}`;
+  const label = (access: WardAccess) => `${accessRoleLabel(access)}, ${accessPlaceLabel(access, units)}`;
 
   const give = () => {
     if (hours === null || !reason) return;

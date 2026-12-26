@@ -56,6 +56,17 @@ these source contracts; they do not establish the deployed token, database or al
   and talks to this backend's `/v1/workspace`, `/v1/workspace/commands`, `/v1/workspace/audit`
   and `/v1/workspace/push-*` routes through `ward-shared-client.ts`.
 
+## Ward TV accounts (D-772, off by default)
+
+- `WARD_TV_SIGN_IN=on` allows them. Anything else, or unset, refuses the grant and the sign-in.
+- A ward TV is a membership with role `ward` and scope `{ "kind": "tv", "unitId": … }`: one ward,
+  held by an account with no other role. No migration is needed, and an older build refuses the scope.
+- It may only read `GET /v1/workspace`, sign out and give up a phone alert address. Every command and
+  every other route answers 403.
+- That read is the ward desk's own copy, cut again by `ward-tv-projection.ts` to a fixed list of
+  fields the ward's TV views draw.
+- The 12-hour and idle limits do not end a TV. Its role does: removed or ended, the next read is refused.
+
 ## Roles and places (migrations 8 and 9)
 
 - Sign-in proves only who the account is. The server decides who each account is working as on

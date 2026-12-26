@@ -11,13 +11,17 @@ import { ExecutiveStatisticsProvider, useExecutiveStatisticsControl } from "../s
 import { ExecutiveStatisticsUnavailable } from "../statistics/statistics-small-numbers";
 import { parseStoredAccess } from "./ward-access-store";
 import { WardShellAuthorityProvider, WardShellPublicProvider, executiveShellPlaces } from "./ward-shell-public-context";
-import type { WardAccess } from "../ward-role-access";
+import { isTvAccess, type WardAccess } from "../ward-role-access";
 const ExecutiveChrome = dynamic(
   withLoadRetry(() => import("./ward-executive-chrome").then((module) => module.WardExecutiveChrome)),
   {
     // While the executive chrome's code loads, say so calmly, not "unavailable" (Josh, 31 Oct 2026).
     loading: () => <ExecutiveStatisticsUnavailable loading />,
   },
+);
+const WardTvWorkspace = dynamic(
+  withLoadRetry(() => import("../bed-meeting/ward-tv-workspace").then((module) => module.WardTvWorkspace)),
+  { ssr: false, loading: () => null },
 );
 /** Code-split independently of the operational phone chrome. */
 export function WardExecutiveChromeMount({ children }: { children: ReactNode }) {
@@ -111,6 +115,15 @@ function ConnectedWorkspaceHost({
       </WardFlowProvider>
     );
   if (!connection.signedIn || !access) return <WardSharedAccess connection={connection}>{null}</WardSharedAccess>;
+  // D-772: a ward TV gets its own board and nothing else. The page and the shell are never drawn for it.
+  if (isTvAccess(access))
+    return (
+      <WardShellAuthorityProvider access={access}>
+        <WardFlowProvider sharedConnection={connection} initialDayZero={initialDayZero}>
+          <WardTvWorkspace unitId={access.scope.unitId} />
+        </WardFlowProvider>
+      </WardShellAuthorityProvider>
+    );
   if (access.role !== "executive") {
     return (
       <WardShellAuthorityProvider access={access}>

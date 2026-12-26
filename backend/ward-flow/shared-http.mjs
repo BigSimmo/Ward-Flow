@@ -9,6 +9,7 @@ import { COMMAND_LIMIT, PUSH_SUBSCRIBE_LIMIT, READ_LIMIT, createWindowLimiter } 
 import { reportFailure } from "./error-report.mjs";
 import { isRecordSizeConstraintError } from "./records.mjs";
 import { createWorkspaceDelta } from "./workspace-delta.mjs";
+import { isWardTv } from "./workspace-shared.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Each shared path and the closed route name it is logged under. */
@@ -338,12 +339,12 @@ export function createSharedHandler({
     const started = session.startedAt;
     if (Number.isFinite(limitMinutes) && typeof started === "number" && Number.isFinite(started))
       sessionAccessUntil = started + limitMinutes * 60_000;
-    if (
+    const overLimit =
       Number.isFinite(limitMinutes) &&
       !(typeof started === "number" && Number.isFinite(started) && started >= Date.now() - limitMinutes * 60_000) &&
-      path !== "/v1/workspace/push-unsubscribe"
-    )
-      return reply(
+      path !== "/v1/workspace/push-unsubscribe";
+    const limitReached = () =>
+      reply(
         401,
         {
           code: "session-limit",
@@ -353,6 +354,13 @@ export function createSharedHandler({
         },
         "session_limit",
       );
+    // D-772: a ward TV stays on past the limit and is not timed as idle, for its one read (and to
+    // sign out). Whose sign-in this is comes from the role lookup, so for these two paths, and only
+    // where TVs are switched on, both checks wait for it. Anyone else then gets the same refusal.
+    const tvRead = store.tvSignIn === true && path === "/v1/workspace" && request.method === "GET";
+    const tvSignOut = store.tvSignIn === true && path === "/v1/workspace/sign-out";
+    if (overLimit && !((tvRead || tvSignOut) && typeof started === "number" && Number.isFinite(started)))
+      return limitReached();
     // A signed-out sign-in is refused at once, not when its token expires (readiness review item
     // 8). Turning this device's phone alerts off still goes through, as for the session limit.
     if (store.sessionSignedOut && path !== "/v1/workspace/push-unsubscribe") {
@@ -400,7 +408,7 @@ export function createSharedHandler({
       return null;
     };
     const tvHeader = request.headers.get(SCREEN) === "tv";
-    if (!tvHeader) {
+    if (!tvHeader && !tvRead) {
       const idle = idleCheck();
       if (idle) return idle;
     }
@@ -461,10 +469,12 @@ export function createSharedHandler({
         workingAs,
         // Fresh audit X-2: the push opt-out skips the sign-in checks above, so it must not count
         // as working the role, or a signed-out phone could keep an unused role on for good.
-        ...(path === "/v1/workspace/push-unsubscribe" ? { touch: false } : {}),
+        ...(path === "/v1/workspace/push-unsubscribe" ? { touch: false } : overLimit ? { touch: "tv" } : {}),
       });
+      const tv = view.status === "ok" && isWardTv(view.access);
+      if (overLimit && !tv) return limitReached();
       // A TV screen header exempts the idle check only for a role that may use the TV board.
-      if (tvHeader && !(view.status === "ok" && TV_BOARD_ROLES.has(view.access.role))) {
+      if ((tvHeader || tvRead) && !tv && !(tvHeader && view.status === "ok" && TV_BOARD_ROLES.has(view.access.role))) {
         const idle = idleCheck();
         if (idle) return idle;
       }
@@ -498,7 +508,8 @@ export function createSharedHandler({
       // Asking for access is for a signed-in account with no role (feature 7), so it is answered
       // before the role checks below. An account that already holds a role is given another by an
       // access admin, never by a request it files itself.
-      if (path === "/v1/workspace/access/request" && store.requestAccess) {
+      if (path === "/v1/workspace/access/request" && store.requestAccess && !tv) {
+        if (view.tvHeld) return reply(403, { error: "A ward TV does not ask for a role." }, "role_denied");
         if (request.method === "GET") {
           const result = await store.ownRequest(actorId);
           return reply(result.status, result.body);
@@ -538,13 +549,21 @@ export function createSharedHandler({
             ...(store.requestAccess || view.needsService
               ? {
                   code: view.needsService ? "role-needs-service" : "no-role",
-                  canRequest: !store.requestAccess ? false : store.takesRequests ? await store.takesRequests() : true,
+                  canRequest:
+                    !store.requestAccess || view.tvHeld
+                      ? false
+                      : store.takesRequests
+                        ? await store.takesRequests()
+                        : true,
                 }
               : {}),
           },
           "auth_denied",
         );
       note.role = view.access.role;
+      // D-772: a ward TV reads its own board and nothing else, whatever is added below.
+      if (tv && !(path === "/v1/workspace" && request.method === "GET"))
+        return reply(403, { error: "A ward TV only shows its ward's board." }, "role_denied");
       // A recent sign-in for the powerful steps. The window comes from the clinical values module
       // through the store; a store that names none asks every time.
       if (STEP_UP_PATHS.has(path) && request.method === "POST") {
@@ -584,7 +603,7 @@ export function createSharedHandler({
           // No session limit configured means no sign-in deadline (a set limit with no start time was
           // already refused above), so only a role or grant expiry can bound access here.
           accessUntil: Math.min(
-            typeof started === "number" && Number.isFinite(started) && Number.isFinite(limitMinutes)
+            !tv && typeof started === "number" && Number.isFinite(started) && Number.isFinite(limitMinutes)
               ? started + limitMinutes * 60_000
               : Infinity,
             view.accessUntil ?? Infinity,
@@ -603,7 +622,7 @@ export function createSharedHandler({
         // unchanged poll sends none, so it is not logged, except on the TV board: a desk that moves
         // to the TV keeps showing the records it already holds, so the TV logs its own polls too
         // (the store logs at most once a window). A failed log write fails the read.
-        const tvScreen = request.headers.get(SCREEN) === "tv" && TV_BOARD_ROLES.has(view.access.role);
+        const tvScreen = tv || (request.headers.get(SCREEN) === "tv" && TV_BOARD_ROLES.has(view.access.role));
         // Item 38 (30 Nov 2026 rulings): the row names the board revision this desk was sent.
         const logListRead = async (revision) => {
           if (view.access.role !== "executive" && store.logList)

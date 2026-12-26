@@ -54,6 +54,12 @@ import type { WardBrowserAuthAdapter } from "./ward-supabase-auth";
 import { createWardAuth, tabStorage } from "./ward-auth-session";
 import { renewFrontDoorPass } from "@/components/ward-management/front-door/front-door-pass-client";
 import { signedOutNotice } from "@/components/ward-management/front-door/front-door-notice";
+import {
+  NOT_A_TV_ACCOUNT,
+  setTvSetup,
+  tvAnswer,
+  tvSetupOn,
+} from "@/components/ward-management/front-door/ward-tv-sign-in";
 import { heldActionsCount, heldActionsWaiting, sendHeldActions } from "./ward-held-actions";
 import { COMMAND_RECOVERY_KEY } from "./ward-command-recovery-words";
 import {
@@ -358,6 +364,8 @@ export function useWardSupabaseShared(
       const baseUrl = process.env.NEXT_PUBLIC_WARD_API_BASE_URL!;
       const instance = auth;
       let landed = false;
+      // D-772: a ward TV reads its board and nothing else, so none of the desk's other calls are made.
+      let wardTv = false;
       let latestEpoch: number | undefined;
       const client = new SharedWorkspaceClient({
         baseUrl: baseUrl.replace(/\/$/, ""),
@@ -392,6 +400,16 @@ export function useWardSupabaseShared(
             releasePhoneAlerts(baseUrl, token, workingAs.get(), actorId);
             void instance.signOut().catch(() => {});
           }
+          const answer = tvAnswer(next);
+          if (answer) wardTv = answer === "tv";
+          if (answer && tvSetupOn()) {
+            if (answer === "other") {
+              // Signed out before anything of this account's is drawn, and the sign-in page stays in TV mode.
+              void actions.current?.signOut(NOT_A_TV_ACCOUNT, false);
+              return;
+            }
+            setTvSetup(false);
+          }
           unconfirmedNow.current = !!next.unconfirmedSave;
           // The state and this ownership receipt must match in the very render that publishes data.
           // An effect that clears the previous account after rendering would be one frame too late.
@@ -404,7 +422,7 @@ export function useWardSupabaseShared(
           }
           latestEpoch = next.viewEpoch;
           publishedEpoch.current = next.viewEpoch;
-          if (!landed && next.status === "ready" && next.snapshot && next.access) {
+          if (!landed && !wardTv && next.status === "ready" && next.snapshot && next.access) {
             landed = true;
             void Promise.all([
               import("./ward-screen-return"),
@@ -468,7 +486,7 @@ export function useWardSupabaseShared(
       // Item 39 (30 Nov 2026 rulings): each print, copy and download on this board is logged.
       stopExportLog = setWardExportReporter(
         (kind, revision) => {
-          if (connection.current === client) void client.logExport(kind, revision);
+          if (connection.current === client && !wardTv) void client.logExport(kind, revision);
         },
         () => (connection.current === client ? client.heldRevision() : null),
       );
@@ -482,21 +500,23 @@ export function useWardSupabaseShared(
       // Time audit C2 (13 Nov 2026): the limit is a moment on the server's clock, so it moves onto
       // this device's clock by the offset the first read saw, as the access deadline does (TC2-05).
       // The notice and the report lifetime then compare it with `Date.now()` like every other deadline.
+      // A ward TV has no such limit (D-772): the server ends it with its role.
       void instance.token().then(
         (token) => {
-          if (closed || connection.current !== client) return;
+          if (closed || connection.current !== client || wardTv) return;
           const end = sessionEndsAt(token);
           setEndsAt(end === null ? null : client.toDeviceClock(end));
         },
         () => {},
       );
-      void rememberPhonePushOwnership({
-        ownerId: actorId,
-        pushKey: () => client.pushKey(),
-        pushStatus: (endpoint) => client.pushStatus(endpoint),
-        pushSubscribe: (subscription) => client.pushSubscribe(subscription),
-        pushUnsubscribe: (endpoint) => client.pushUnsubscribe(endpoint),
-      });
+      if (!wardTv)
+        void rememberPhonePushOwnership({
+          ownerId: actorId,
+          pushKey: () => client.pushKey(),
+          pushStatus: (endpoint) => client.pushStatus(endpoint),
+          pushSubscribe: (subscription) => client.pushSubscribe(subscription),
+          pushUnsubscribe: (endpoint) => client.pushUnsubscribe(endpoint),
+        });
       onVisibilityChange = () => {
         if (!closed && connection.current === client && document.visibilityState === "visible") {
           if (sessionEnded()) return;

@@ -965,6 +965,9 @@ function noticeInScope(notice: Notice, access: WardAccess, places: PlaceLookup):
       return places.unitSiteCode(placeId) === scope.siteCode || places.edSiteCode(placeId) === scope.siteCode;
     case "jobs":
       return true;
+    // A ward TV has no inbox (D-772).
+    case "tv":
+      return false;
   }
 }
 
