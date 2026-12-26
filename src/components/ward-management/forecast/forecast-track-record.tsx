@@ -18,7 +18,7 @@ import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { wardLabel } from "@/components/ward-management/ward-absence-labels";
 import { kindRangeWord } from "./forecast-by-kind";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
-import { referralsByHour } from "./forecast-history";
+import { dayDiffered, referralsByHour, type TrackRecord, type TrackRecordDay } from "./forecast-history";
 import {
   FORECAST_MISS_REASON_LABELS,
   latestMissReasons,
@@ -35,6 +35,31 @@ import { withLoadRetry } from "@/components/ward-management/load-retry";
 const ForecastMissReasonControl = dynamic(
   withLoadRetry(() => import("./forecast-miss-reason-control").then((m) => m.ForecastMissReasonControl)),
 );
+
+const beds = (count: number) => `${count} ${count === 1 ? "bed" : "beds"}`;
+const daysText = (count: number) => `${count} ${count === 1 ? "day" : "days"}`;
+
+/** R2-42-01 and R2-42-02: the average miss, each bed type scored on its own, and which way it leans. */
+export function trackRecordMissText(record: TrackRecord): string {
+  const { averageMiss, scoredDays, lean } = record;
+  if (averageMiss === null) return "Average miss not shown: no day has its bed type figures saved.";
+  const unscored = record.days.length - scoredDays;
+  const leanText = {
+    high: `Usually expects too many beds (${lean.high} of ${daysText(scoredDays)}).`,
+    low: `Usually expects too few beds (${lean.low} of ${daysText(scoredDays)}).`,
+    none: `No clear lean: too many beds expected on ${lean.high} of ${daysText(scoredDays)}, too few on ${lean.low}.`,
+    "too-few-days": "Too few days scored to say if it usually expects too many or too few.",
+  }[lean.kind];
+  const unscoredText =
+    unscored === 0 ? "" : ` ${daysText(unscored)} not scored by bed type: those figures were not saved.`;
+  return `Average miss ${beds(averageMiss)} for each bed type. ${leanText}${unscoredText}`;
+}
+
+/** R2-42-04: the time between a day's two readings, which can be far from the 24 hours forecast. */
+export function readingGapText(day: Pick<TrackRecordDay, "forecastAt" | "actualAt">): string {
+  const hours = Math.round((day.actualAt - day.forecastAt) / 60);
+  return hours < 1 ? "Under 1 hour between readings" : `${hours} ${hours === 1 ? "hour" : "hours"} between readings`;
+}
 
 /**
  * Discharge dates that were met, one row per ward with a recorded planned date, in the wards' own order.
@@ -137,7 +162,10 @@ export function ForecastTrackRecordTiles({
             <>
               <p className={styles.caption}>
                 {record.inRange} of {record.days.length} {record.days.length === 1 ? "day" : "days"} landed inside the
-                expected range. Average miss {record.averageMiss} {record.averageMiss === 1 ? "bed" : "beds"}.
+                expected range.
+              </p>
+              <p className={styles.caption} data-testid="ward-statistics-forecast-miss">
+                {trackRecordMissText(record)}
               </p>
               <p className={styles.caption} data-testid="ward-statistics-forecast-reasons">
                 {missSummary.missed === 0
@@ -160,8 +188,14 @@ export function ForecastTrackRecordTiles({
                         {day.inRange ? "" : ", outside the range"}
                       </span>
                     </div>
+                    <p className={styles.caption}>
+                      {readingGapText(day)} ·{" "}
+                      {day.typeMiss === null
+                        ? "not scored by bed type"
+                        : `average miss ${beds(Math.round(day.typeMiss * 10) / 10)} for each bed type`}
+                    </p>
                     {/* Closing-the-loop features (Josh, 24 Oct 2026): a person records why a day differed. */}
-                    {day.miss === 0 ? null : (
+                    {!dayDiffered(day) ? null : (
                       <ForecastMissReasonControl
                         now={now}
                         day={day.day}
