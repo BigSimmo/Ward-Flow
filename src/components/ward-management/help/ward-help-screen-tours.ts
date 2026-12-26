@@ -267,7 +267,7 @@ const MORE_SCREENS: readonly Around[] = [
       }),
       step([id("ward-officer-need"), id("ward-officer-act"), id("ward-officer-top")], {
         title: "Needs transport",
-        body: "Beds pulled with no transport logged yet, most urgent first. The list shows only while a pulled bed has none.",
+        body: "Beds pulled with no transport logged yet, most urgent first, then longest wait. The list shows only while a pulled bed has none.",
       }),
       step(named("Find transport jobs", '[role="search"]'), {
         device: "desk",
@@ -1129,7 +1129,7 @@ const AROUND: readonly Around[] = [
       }),
       step(id("ward-coming-and-going"), {
         title: "Coming and going",
-        body: "Arrivals today and the patients due to leave, past their date first.",
+        body: "Arrivals today and the patients due to leave, past their date first. From midday it names who leaves tomorrow. This shift at its foot opens the to do list.",
       }),
       step(id("ward-walk-round"), {
         device: "phone",

@@ -1,6 +1,7 @@
 import type { AuditEvent } from "./ward-audit";
 import { admissionBelongsToTeam, communityTeamById } from "./community/community-derivations";
 import type { Admission } from "./ward-admissions";
+import { dischargeStillOpen, type DischargeStillOpen } from "./ward-discharge-still-open";
 import { stayIsHeldUp } from "./ward-bed-availability";
 import { recordedCommunityTransition } from "./ward-care-journey";
 import { criteriaEligibility, communityDischargeCriteria, type CriteriaEligibility } from "./ward-discharge-criteria";
@@ -35,6 +36,8 @@ export type DischargeRecord = Readonly<
     admissionState: Admission["state"];
     /** D-64: whether criteria led discharge may be used, read the same way as the ward's criteria card. */
     criteriaEligibility: CriteriaEligibility;
+    /** R2-3-5, R2-3-6: why this recorded discharge stays listed. Absent when nothing is still to do. */
+    stillOpen?: DischargeStillOpen;
   } & Pick<
     Admission,
     | "expectedDischargeAt"
@@ -205,13 +208,15 @@ function criteriaFor(
 }
 
 function project(state: WardFlowState, admission: Admission, actor: WardRecordActor): DischargeRecord {
+  const identity = dischargeIdentity(state, admission);
+  const stillOpen = identity.kind === "linked" ? dischargeStillOpen(admission, state) : undefined;
   return structuredClone({
     id: `discharge-${admission.id}`,
     generation: state.worldGeneration,
     revision: state.dischargeRevisions[admission.id] ?? 0,
     admissionId: admission.id,
     unitId: admission.unitId,
-    identity: dischargeIdentity(state, admission),
+    identity,
     admissionState: admission.state,
     expectedDischargeAt: admission.expectedDischargeAt,
     dischargeConfirmedAt: admission.dischargeConfirmedAt,
@@ -234,6 +239,7 @@ function project(state: WardFlowState, admission: Admission, actor: WardRecordAc
     ...(admission.dischargeDateTrail ? { dischargeDateTrail: admission.dischargeDateTrail } : {}),
     ...(admission.dischargeChecks ? { dischargeChecks: admission.dischargeChecks } : {}),
     ...(admission.followUpReply ? { followUpReply: admission.followUpReply } : {}),
+    ...(stillOpen ? { stillOpen } : {}),
   });
 }
 

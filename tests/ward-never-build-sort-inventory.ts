@@ -3,9 +3,10 @@
  *
  * D-71: no suggested, ranked, capped or pre-selected ward anywhere; waiting lists in wait order;
  * candidate wards in a fixed order within each fit group; "nearest ready beds" only as distance.
- * This file declares the order of the lists of wards, beds and patients in
- * `src/components/ward-management`, one entry per `.sort(` or `.toSorted(` call, so the order is a
- * written decision rather than an accident. `ward-never-build-sort-inventory.test.ts` fails when a
+ * This file declares only the sorts whose comparator uses a capacity, fit or score word, which in
+ * practice are lists of wards and beds. It does not cover every sort: a patient list sorted by a
+ * recorded time or date is not checked here. The patient list orders Josh ruled on (card 28,
+ * 26 Dec 2026) are in `RULED_PATIENT_ORDERS` at the end of this file. `ward-never-build-sort-inventory.test.ts` fails when a
  * comparator keyed on ready, free, occupancy, fit, score, rank or a like word appears without an
  * entry here, and when an entry no longer matches its file.
  *
@@ -341,7 +342,7 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
     reason: "Ask more wards: wards not yet asked, A to Z (D-71 item 2).",
   },
   {
-    file: "referrals/use-ward-referral-drawer-state.ts",
+    file: "referrals/referral-ward-match.ts",
     match: '(a.healthService ?? "~").localeCompare(b.healthService ?? "~") || a.name.localeCompare(b.name)',
     list: "wards",
     key: "health service, then ward name",
@@ -648,14 +649,6 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
     reason: "Ward call sheet in call order by recorded times only (Josh's notes 4, 9 Nov 2026).",
   },
   {
-    file: "search/patient-search.tsx",
-    match: "const rank: Record<string, number>",
-    list: "patients",
-    key: "longest wait (the only order in use)",
-    order: "wait order",
-    reason: "sortBy is fixed to wait-desc; the other branches are unreachable.",
-  },
-  {
     file: "ward/ward-wait-list.tsx",
     match: "waitListSince(a) - waitListSince(b) || a.id.localeCompare(b.id)",
     list: "patients",
@@ -755,5 +748,38 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
     key: "time raised, oldest first, then id",
     order: "wait order",
     reason: "Referral list first in first out; the coordinator's queue (R-BEDS-13) keeps the same wait order.",
+  },
+];
+
+/**
+ * Patient list orders Josh ruled on (card 28, 26 Dec 2026): Discharges and the bed meeting agenda go
+ * by date, waits stay longest first, and Needs transport keeps its order until he rules on it.
+ * `match` is the code that sets the order, white space folded.
+ */
+export const RULED_PATIENT_ORDERS: readonly { file: string; list: string; match: string }[] = [
+  {
+    file: "discharges/use-discharge-workspace-state.tsx",
+    list: "Discharges start by date",
+    match: 'useAddressFilter<DueSortMode>("order", ["default", "due-first"], "due-first")',
+  },
+  {
+    file: "bed-meeting/bed-meeting-agenda.ts",
+    list: "Agenda discharges by date",
+    match: "rows.sort( (a, b) => a.expected - b.expected ||",
+  },
+  {
+    file: "bed-meeting/bed-meeting-agenda.ts",
+    list: "Agenda ED waits longest first",
+    match: ".sort((a, b) => edSortStart(a) - edSortStart(b) || a.id.localeCompare(b.id))",
+  },
+  {
+    file: "officer/officer-needs-transport.tsx",
+    list: "Needs transport by urgency, then longest wait",
+    match: ".sort((a, b) => a.urgency - b.urgency || a.openedAt - b.openedAt)",
+  },
+  {
+    file: "ward-referrals.ts",
+    list: "Referral queue longest wait first",
+    match: ".sort((a, b) => a.raisedAt - b.raisedAt ||",
   },
 ];

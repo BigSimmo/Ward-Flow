@@ -26,6 +26,7 @@ import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search
 import { referralIntakeExpected } from "@/components/ward-management/ward-referral-seed-time";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
+import { ReferralAlsoOpen } from "./referral-also-open";
 import { REFERRAL_SOURCE_WORDS, askingForShort, waitWords } from "./referral-board-parts";
 import { isbarText, type IsbarRecorded } from "./referral-board-sheets";
 import { UNIDENTIFIED_REFERRAL_PREFIX } from "./referral-inbox";
@@ -211,6 +212,7 @@ export function ReferralSummarySheet({
         </>
       }
     >
+      <ReferralAlsoOpen id={referral.id} />
       <div className={s.sum}>
         {/* The wait strip: one hero band, the tier tile then how long they have waited and when it
             is due. The name and UMRN are in the head. */}

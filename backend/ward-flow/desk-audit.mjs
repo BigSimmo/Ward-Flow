@@ -7,7 +7,7 @@
  * openings stay with the readers who already have them. A row whose sender's place is missing or
  * unreadable, or a world that cannot be read, gives fewer events, never more.
  */
-const WITHHELD_ACTIONS = /^(ACCESS_|BREAK_GLASS)/;
+const WITHHELD_ACTIONS = /^(ACCESS_|BREAK_GLASS|RECORD_VIEW_REASON)/;
 
 /**
  * Whether a sender's place lies wholly inside the reading desk's place. A statewide or service desk

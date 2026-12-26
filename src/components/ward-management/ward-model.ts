@@ -1520,6 +1520,8 @@ export type Referral = {
   ownerHistory?: ReadonlyArray<ReferralOwnerEntry>;
   /** Fix plan item 4: every call logged about this referral, oldest first. Append-only. */
   contactLog?: ReadonlyArray<ReferralContactEntry>;
+  /** R2-15-06: each override used to accept this referral, oldest first. An Undo marks its entry. */
+  acceptOverrides?: ReadonlyArray<import("./ward-model-movement-parts").ReferralAcceptOverride>;
   /** Confirmed drawer submission; typed text and chart bytes stay in memory under D-18. */
   intake?: import("./referrals/referral-submission").ReferralIntakeDetails;
   id: string;

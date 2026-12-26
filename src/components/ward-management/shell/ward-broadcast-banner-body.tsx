@@ -78,12 +78,15 @@ export function BannerBody({
   more,
   others = [],
   desk,
+  askedWard = null,
   now,
   units,
   lookup,
   onDispatch,
   lifecycle,
 }: {
+  /** R2-24-9: the ward this call is for, and its page when it is answered there and not here. */
+  askedWard?: { name: string; href: string | null } | null;
   /** Top 25 item 25 (flagged): extend or stand down this alert, when this desk may. */
   lifecycle?: { extend?: () => void; standDown?: () => void };
   entry: BannerEntry;
@@ -99,6 +102,12 @@ export function BannerBody({
   const { alert, tone, needsAnswer } = entry;
   const confirmStandDown = useConfirmBroadcastStandDown(alert, lifecycle?.standDown);
   const kind = broadcastKind(alert);
+  const kindFor = askedWard ? `${kindLabel(alert)} for ${askedWard.name}` : kindLabel(alert);
+  const openAskedWard = askedWard?.href ? (
+    <Link href={askedWard.href} className={buttonClass({ size: "sm" })}>
+      Open ward to answer
+    </Link>
+  ) : null;
   const [choosing, setChoosing] = useState<BroadcastAnswer | null>(null);
   const [changing, setChanging] = useState(false);
   const isPhone = useIsPhone();
@@ -202,13 +211,13 @@ export function BannerBody({
         role={isRed || alert.severity === "critical" ? "alert" : "status"}
         aria-live={isRed ? "assertive" : "polite"}
         aria-atomic="true"
-        aria-label={`${kindLabel(alert)}: ${headline}`}
+        aria-label={`${kindFor}: ${headline}`}
       >
         <span className="sr-only">These counts are invented figures.</span>
         {canOpenAlerts ? (
           <Link href={WARD_ALERTS_HREF} className={styles.phoneLine}>
             <StatusGlyph tone={TONE_GLYPH[tone]} size={12} />
-            <span className={styles.kind}>{kindLabel(alert)}</span>
+            <span className={styles.kind}>{kindFor}</span>
             <strong className={styles.headline}>{headline}</strong>
             {countText ? <span className={styles.count}>{countText}</span> : null}
             {more > 0 ? <span className={styles.count}>{more} more</span> : null}
@@ -218,7 +227,7 @@ export function BannerBody({
         ) : (
           <span className={styles.phoneLine}>
             <StatusGlyph tone={TONE_GLYPH[tone]} size={12} />
-            <span className={styles.kind}>{kindLabel(alert)}</span>
+            <span className={styles.kind}>{kindFor}</span>
             <strong className={styles.headline}>{headline}</strong>
             {countText ? <span className={styles.count}>{countText}</span> : null}
             {more > 0 ? <span className={styles.count}>{more} more</span> : null}
@@ -234,6 +243,7 @@ export function BannerBody({
         {showAnswers ? (
           <AnswerRow kind={kind} choosing={choosing} setChoosing={setChoosing} reply={reply} now={now} />
         ) : null}
+        {openAskedWard}
         {moreNotices}
       </section>
     );
@@ -249,7 +259,7 @@ export function BannerBody({
       role={isRed || alert.severity === "critical" ? "alert" : "status"}
       aria-live={isRed ? "assertive" : "polite"}
       aria-atomic="true"
-      aria-label={`${kindLabel(alert)}: ${subject ? subject.displayName : alert.title}`}
+      aria-label={`${kindFor}: ${subject ? subject.displayName : alert.title}`}
     >
       {/* Counts below are announced; this sentence travels with them
           (tests/ward-announced-figures-carry-their-marker, tier b). Screen readers only. */}
@@ -257,7 +267,7 @@ export function BannerBody({
       <div className={styles.row}>
         <div className={styles.lead}>
           <StatusGlyph tone={TONE_GLYPH[tone]} size={12} />
-          <span className={styles.kind}>{kindLabel(alert)}</span>
+          <span className={styles.kind}>{kindFor}</span>
           {subject ? (
             <>
               <strong className={styles.headline}>{subject.displayName}</strong>
@@ -335,6 +345,8 @@ export function BannerBody({
               Open patient
             </Link>
           ) : null}
+
+          {openAskedWard}
 
           {lifecycle?.extend ? (
             <Button size="sm" onClick={lifecycle.extend} data-testid="ward-broadcast-extend">

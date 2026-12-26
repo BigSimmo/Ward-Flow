@@ -92,6 +92,8 @@ export const WARD_FLOW_TYPED_TEXT_EVENT_TYPES: ReadonlySet<WardFlowEvent["type"]
   "AMEND_TRANSPORT_BOOKING",
   // FLOW-17 (D-441 item 5): a UMRN allocated later is typed, as on ADD_PATIENT.
   "RECORD_PATIENT_UMRN",
+  // R2-14-6: the corrected UMRN, name and date of birth are typed, as on ADD_PATIENT.
+  "CORRECT_PATIENT_IDENTITY",
   "SET_ARRIVAL_DETAILS",
   "UPLOAD_PATIENT_FORM",
   "DISPATCH_BROADCAST_ALERT",
@@ -285,6 +287,10 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   "RECORD_LEAVING",
   // Item 18: an admission id, the acting unit id, a time and the caller's role. No typed text.
   "MARK_TRANSPORT_COLLECTED",
+  // R2-3-6: the same four facts. No typed text.
+  "CLOSE_TRANSFER_ARRIVAL_CHECK",
+  // R2-14-7: the same ids, time and role as RECORD_LEAVING. No typed text.
+  "CORRECT_DEPARTURE",
   "RECORD_LEFT_DEPARTMENT",
   // Item 9 (10 Nov 2026): a movement id and up to three typed clock times. No typed text.
   "RECORD_CREW_TIMES",
@@ -374,6 +380,8 @@ const WARD_FLOW_TEXT_SAFE_EVENT_TYPE_TUPLE = [
   "SET_SITE_FEATURE_SWITCH",
   "RECORD_DOWNTIME_PACK_PRINTED",
   "RECORD_OUTAGE_WINDOW",
+  // R2-50-02: ward ids, a listed item and a listed answer, all checked by the reducer. No typed text.
+  "RECORD_OUTAGE_ENTRIES",
   // Batch 3 item 21: an item reference (ids and a closed bed meeting action kind, rebuilt by the
   // reducer from its checked fields), a closed role, a reducer-minted "HI-N" id and a ward id.
   "HAND_OVER_ITEM",

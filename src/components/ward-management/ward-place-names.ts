@@ -1,3 +1,4 @@
+import { WARD_WITHHELD_ID, WARD_WITHHELD_TEXT } from "@/components/ward-management/ward-withheld";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { activeWardNetwork, edById, siteByCode } from "@/components/ward-management/ward-sites";
 
@@ -10,6 +11,7 @@ export const PLACE_NOT_RECORDED = "Place not recorded";
 
 export function placeDisplayName(id: string | undefined, units: readonly Pick<Unit, "id" | "name">[] = []): string {
   if (!id) return PLACE_NOT_RECORDED;
+  if (id === WARD_WITHHELD_ID) return WARD_WITHHELD_TEXT;
   return (
     units.find((unit) => unit.id === id)?.name ??
     // Name only: never read capacity off the network catalogue (single-source guard).

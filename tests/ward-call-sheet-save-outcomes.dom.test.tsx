@@ -52,12 +52,14 @@ function Group() {
     </WardFlowOverride>
   );
 }
-function setup(promise = false) {
+const about = (id: string) => screen.getByTestId(`ward-call-sheet-about-${unit.id}-${id}`);
+function setup(promise = false, tick: readonly string[] = ids) {
   render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
       <Group />
     </WardFlowProvider>,
   );
+  for (const id of tick) fireEvent.click(about(id));
   fireEvent.change(screen.getByTestId(`ward-call-sheet-outcome-${unit.id}`), {
     target: { value: REFERRAL_CONTACT_OUTCOMES[0]!.id },
   });
@@ -77,6 +79,19 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("call-sheet completion belongs to every requested referral step", () => {
+  it("saves the answer only on the referral ticked, with nothing ticked in advance (R2-28-02)", async () => {
+    setup(false, []);
+    for (const id of ids) expect(about(id)).not.toBeChecked();
+    expect(screen.getByText("Tick who the call was about")).toBeInTheDocument();
+    await press();
+    expect(commands.raise).not.toHaveBeenCalled();
+    fireEvent.click(about(ids[1]!));
+    await press();
+    expect(commands.raise.mock.calls.map(([, payload]) => payload.referralId)).toEqual([ids[1]]);
+    expect(screen.getByRole("status")).toHaveTextContent("Recorded against 1 referral.");
+    expect(about(ids[1]!)).not.toBeChecked();
+  });
+
   it("reports partial completion, keeps choices and retries only the refused referral", async () => {
     commands.raise.mockImplementation((_type, payload) =>
       payload.referralId === ids[1]

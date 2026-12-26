@@ -403,7 +403,10 @@ export function reduceProtectedRecordEvent(
       next = {
         ...next,
         admissions: [
-          ...next.admissions,
+          // R2-3-6: this step records the arrival, so the stay it ends never reads "No arrival recorded".
+          ...next.admissions.map((stay) =>
+            stay.id === admission.id ? { ...stay, transferArrival: { state: "arrived" as const } } : stay,
+          ),
           {
             ...admissionWithoutBedNumber,
             id,

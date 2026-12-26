@@ -31,6 +31,7 @@ import type {
 import type { BedStateCounts } from "@/components/ward-management/ward-bed-states";
 import type { PatientResolutionSubject, ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
 import type { OverrideEntry } from "@/components/ward-management/ward-derivations";
+import type { ReferralOverrideEntry } from "@/components/ward-management/ward-referral-overrides";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import type { CapacityBreakdown } from "@/components/ward-management/ward-bed-availability";
 import { wardLiveFormAlerts, type WardScreenBed } from "./ward-screen-derivations";
@@ -67,7 +68,7 @@ type WardScreenHomeSectionProps = {
   heldAfterStop: Movement[];
   incoming: Movement[];
   withdrawn: Movement[];
-  overridesHere: OverrideEntry[];
+  overridesHere: (OverrideEntry | ReferralOverrideEntry)[];
   visibleIncoming: Movement[];
   declineOpenFor: string | undefined;
   toggleDecline: (movementId: string) => void;
@@ -244,7 +245,7 @@ export function WardScreenHomeSection({
       aria-labelledby="tabBtn-attn"
       data-active={activeTab === "attn" || activeTab === "board"}
     >
-      {/* Batch 4 item 25 (D-142): after a recorded outage, until this ward confirms its beds. Each
+      {/* Batch 4 item 25 (D-142): after a recorded outage, until this ward has caught up. Each
           row opens the ward's existing place for that work. */}
       <WardOutageCatchUpCard
         unit={unit}
@@ -383,7 +384,8 @@ export function WardScreenHomeSection({
         refreshMark={
           latestRefreshRequest ? (
             <p className={styles.refreshRequestMark} data-testid="ward-refresh-request-mark">
-              Asked to refresh at {formatInstant(latestRefreshRequest.at)} by {latestRefreshRequest.byRole}
+              Asked to refresh at {formatInstant(latestRefreshRequest.at)} by{" "}
+              {latestRefreshRequest.byRole === "bed_manager" ? "site bed manager" : latestRefreshRequest.byRole}
             </p>
           ) : null
         }
@@ -391,7 +393,8 @@ export function WardScreenHomeSection({
           <>
             {latestRefreshRequest ? (
               <p className={styles.refreshRequestMark} data-testid="ward-refresh-request-mark">
-                Asked to refresh at {formatInstant(latestRefreshRequest.at)} by {latestRefreshRequest.byRole}
+                Asked to refresh at {formatInstant(latestRefreshRequest.at)} by{" "}
+                {latestRefreshRequest.byRole === "bed_manager" ? "site bed manager" : latestRefreshRequest.byRole}
               </p>
             ) : null}
             {/* Wave 4 (D-191): the mock's "What the squares mean", keeping the old figures' explanation.

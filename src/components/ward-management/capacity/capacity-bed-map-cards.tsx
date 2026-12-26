@@ -46,6 +46,7 @@ import styles from "./capacity-page.module.css";
 // Area 3 item 17 (mock-up, 26 Nov 2026): Locked ready and Open ready are gone. The hero's bed-type
 // band says the same per bed type and each cell opens who is waiting; the bed map key stays at the
 // map's top, so a held bed never reads as ready.
+
 export type Highlight = "any" | "stale";
 
 const HIGHLIGHTS: readonly { id: Highlight; label: string; test: (row: NetworkWardRow, fresh: boolean) => boolean }[] =

@@ -38,7 +38,7 @@ import {
 import { StepUpReauthContext } from "./shell/ward-step-up-context";
 import { SharedAccessContext, type SharedAccessApi } from "./shell/ward-shared-access-context";
 import { navigateWithDirtyGuard } from "./use-dirty-state-guard";
-import { SharedSessionContext, type RecordViewSurface, type SharedSession } from "./shell/ward-shared-session-context";
+import { SharedSessionContext, type SharedSession } from "./shell/ward-shared-session-context";
 import { sharedDeskLabel } from "./shell/ward-access-labels";
 import styles from "./ward-shared-access.module.css";
 import { CLINICAL_VALUES } from "./ward-clinical-values";
@@ -139,7 +139,8 @@ export type WardSharedConnection = SharedView & {
   /** The step-up sign-in with the account's own password. */
   reauthenticate?: (password: string) => Promise<void>;
   /** Tells the server this desk opened a patient's record. Best effort; nothing when not connected. */
-  logRecordView?: (patientId: string, surface: RecordViewSurface) => Promise<boolean> | void;
+  logRecordView?: SharedSession["logRecordView"];
+  referralOpen?: SharedSession["referralOpen"];
 };
 
 /**
@@ -264,7 +265,8 @@ export function useWardShared(enabled: boolean): WardSharedConnection {
     enabled,
     pushApi,
     accessApi,
-    logRecordView: (patientId, surface) => supabase.client.current?.logRecordView(patientId, surface),
+    logRecordView: (...view) => supabase.client.current?.logRecordView(...view),
+    referralOpen: (id) => supabase.client.current?.referralOpen(id) ?? Promise.resolve([]),
     dispatch: (event) =>
       supabase.client.current?.dispatchConfirmed(event) ??
       Promise.resolve({
@@ -379,7 +381,8 @@ export function WardSharedAccess({ connection, children }: { connection: WardSha
       sessionOpen
         ? {
             signOut: (reason) => latest.current.signOut(reason),
-            logRecordView: (patientId, surface) => latest.current.logRecordView?.(patientId, surface),
+            logRecordView: (...view) => latest.current.logRecordView?.(...view),
+            referralOpen: (id) => latest.current.referralOpen?.(id) ?? Promise.resolve([]),
             accountEmail,
             // R2-24-6 (D-94 item 3): the desk change clears a half-typed form, so it asks as leaving a page does.
             switchRole: canSwitchRole ? () => navigateWithDirtyGuard(() => latest.current.switchRole?.()) : undefined,

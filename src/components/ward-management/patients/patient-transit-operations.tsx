@@ -1,5 +1,7 @@
 "use client";
 
+import { crewStepFloor } from "@/components/ward-management/ward-entered-late";
+import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import { usePermit } from "@/components/ward-management/shell/use-permit";
 import type { Change } from "@/components/ward-management/ward-permit";
 import { journeySentByKind } from "@/components/ward-management/ward-journey-sender";
@@ -18,7 +20,7 @@ import { chooseFactsLine, pullAsksLegalForm } from "../pull-bed-facts";
 import { PullBedLegalFacts } from "./patient-transit-pull-legal-facts";
 import { currentLegalPosition, FORM_RECORDED_ENDED } from "../ward-legal-form-progression";
 import { typedClock } from "../ward-legal-time-as-typed";
-import { CAD_TO_FOLLOW, cadNumberLine, cadNumberToFollow } from "../ward-cad-number";
+import { transitCadLine } from "./patient-transit-cad";
 import {
   MOVEMENT_STAGES,
   genderReviewNeeded,
@@ -79,6 +81,7 @@ import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-iden
 import { originName, sourceWardName } from "@/components/ward-management/ward-movement-origin";
 import ph from "../referrals/referral-match-phone.module.css";
 import styles from "./patient-transit-operations.module.css";
+import { WardIntakeNote } from "@/components/ward-management/ward-intake-note";
 import {
   askTargets,
   FindAWard,
@@ -221,13 +224,8 @@ export function PatientTransitOperations({
   // One raise for Mark ready to move, with the fit to travel reason when one was asked (D-187 item 10).
   const readyHandover = (exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason }) => {
     noteAttempt();
-    dispatch({
-      type: "HANDOVER_READY",
-      role: routeRole,
-      now,
-      movementId: movement.id,
-      ...(exception ? { exception } : {}),
-    });
+    const extra = exception && { exception };
+    dispatch({ type: "HANDOVER_READY", role: routeRole, now, movementId: movement.id, ...extra });
   };
   // Walk-through WT-11: an arrival with nothing open still checks the name and UMRN first.
   const [arrivalDialog, setArrivalDialog] = useState<"exception" | "identity" | null>(null);
@@ -333,6 +331,19 @@ export function PatientTransitOperations({
     ["placement_requested", "destination_review"].includes(movement.stage) &&
     !movement.acceptedUnitId;
   const job = movement.transport;
+  // R2-50-01: the crew and collection steps' real time, after a recorded outage. A new step clears it.
+  const crewLate = useEnteredLateField(
+    "ward-patient-crew-happened-at",
+    `${movement.id}:${job?.acceptedAt ?? ""}:${job?.enRouteAt ?? ""}`,
+    crewStepFloor(movement),
+    { afterOutageOnly: true },
+  );
+  const lateTime = crewLate.happenedAt === undefined ? {} : { happenedAt: crewLate.happenedAt };
+  const lateBlocked = crewLate.block !== undefined;
+  const acceptedOff = job?.acceptedAt !== undefined || !acceptedGate.allowed || lateBlocked;
+  const enRouteOff =
+    job?.acceptedAt === undefined || job.enRouteAt !== undefined || !enRouteGate.allowed || lateBlocked;
+  const collectedOff = job?.enRouteAt === undefined || !collectedGate.allowed || lateBlocked;
   const activeJob = job && job.cancelledAt === undefined;
   const canAttemptBooking =
     open && (movement.stage === "pulled" || movement.stage === "handover_ready") && !activeJob && bookOffered;
@@ -558,8 +569,8 @@ export function PatientTransitOperations({
           <button
             type="button"
             className={styles.secondary}
-            // L11-2: the finder starts at this patient's age group and gender, never legal status (D-309).
-            // The finder reads only the age group and gender from the movement (L11-2, D-309).
+            // L11-2: the finder starts at this patient's age group and gender, never legal status.
+            // The finder reads only the age group and gender from the movement (L11-2).
             onClick={(event) => requestToolsTool("bed-finder", event.currentTarget, movement)}
             data-testid="ward-ask-find-elsewhere"
           >
@@ -591,6 +602,7 @@ export function PatientTransitOperations({
                     <span className={ph.who}>
                       <span className={ph.nm}>{unit.name}</span>
                       <span className={ph.sub}>{decidingReason(verdict)}</span>
+                      <WardIntakeNote unit={unit} now={now} className={ph.sub} />
                     </span>
                     <span className={ph.lab}>
                       <StatusGlyph tone={accepted ? "success" : "neutral"} size={9} />
@@ -1093,15 +1105,15 @@ export function PatientTransitOperations({
               <button
                 type="button"
                 className={styles.secondary}
-                aria-disabled={job.acceptedAt !== undefined || !acceptedGate.allowed ? "true" : undefined}
+                aria-disabled={acceptedOff || undefined}
                 aria-describedby={acceptedGate.buttonProps["aria-describedby"]}
                 onClick={(e) => {
-                  if (job.acceptedAt !== undefined || !acceptedGate.allowed) {
+                  if (acceptedOff) {
                     ignoreUnavailableActivation(e);
                     return;
                   }
                   noteAttempt();
-                  dispatch({ type: "TRANSPORT_ACCEPTED", role: routeRole, now, movementId: movement.id });
+                  dispatch({ type: "TRANSPORT_ACCEPTED", role: routeRole, now, movementId: movement.id, ...lateTime });
                 }}
               >
                 Provider accepted job
@@ -1109,19 +1121,15 @@ export function PatientTransitOperations({
               <button
                 type="button"
                 className={styles.secondary}
-                aria-disabled={
-                  job.acceptedAt === undefined || job.enRouteAt !== undefined || !enRouteGate.allowed
-                    ? "true"
-                    : undefined
-                }
+                aria-disabled={enRouteOff || undefined}
                 aria-describedby={enRouteGate.buttonProps["aria-describedby"]}
                 onClick={(e) => {
-                  if (job.acceptedAt === undefined || job.enRouteAt !== undefined || !enRouteGate.allowed) {
+                  if (enRouteOff) {
                     ignoreUnavailableActivation(e);
                     return;
                   }
                   noteAttempt();
-                  dispatch({ type: "TRANSPORT_EN_ROUTE", role: routeRole, now, movementId: movement.id });
+                  dispatch({ type: "TRANSPORT_EN_ROUTE", role: routeRole, now, movementId: movement.id, ...lateTime });
                 }}
               >
                 Mark en route
@@ -1129,10 +1137,10 @@ export function PatientTransitOperations({
               <button
                 type="button"
                 className={styles.primary}
-                aria-disabled={job.enRouteAt === undefined || !collectedGate.allowed ? "true" : undefined}
+                aria-disabled={collectedOff || undefined}
                 aria-describedby={collectedGate.buttonProps["aria-describedby"]}
                 onClick={(e) => {
-                  if (job.enRouteAt === undefined || !collectedGate.allowed) {
+                  if (collectedOff) {
                     ignoreUnavailableActivation(e);
                     return;
                   }
@@ -1163,6 +1171,7 @@ export function PatientTransitOperations({
                     now,
                     movementId: movement.id,
                     identityChecked: true,
+                    ...lateTime,
                   });
                 }}
                 testId="ward-patient-collect-identity"
@@ -1184,10 +1193,12 @@ export function PatientTransitOperations({
                     exception: { gaps: collectionGaps(movement, units), reason },
                     // Reached only after the identity check above (item 5, 30 Nov 2026 rulings).
                     identityChecked: true,
+                    ...lateTime,
                   });
                 }}
                 testId="ward-patient-collect-check"
               />
+              {crewLate.field}
               {acceptedGate.note}
               {enRouteGate.note}
               {collectedGate.note}
@@ -1542,18 +1553,7 @@ export function PatientTransitOperations({
             <Ambulance size={18} aria-hidden="true" />
             <span>Transport</span>
             <strong>{activeJob ? job.provider : noTransport ? "Not required" : "Awaiting booking"}</strong>
-            <small>
-              {activeJob
-                ? /^CAD/i.test(job.cadNumber ?? "")
-                  ? job.cadNumber
-                  : cadNumberToFollow(job)
-                    ? // CAD to follow (Josh, 27 Oct 2026): a dispatched job booked before the number came.
-                      CAD_TO_FOLLOW
-                    : job.cadNumber
-                      ? cadNumberLine(job.cadNumber)
-                      : "CAD not recorded"
-                : "Sending team records booking"}
-            </small>
+            <small>{activeJob ? transitCadLine(job) : "Sending team records booking"}</small>
           </div>
         </div>
       ) : null}

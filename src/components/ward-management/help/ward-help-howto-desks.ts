@@ -106,7 +106,7 @@ export const DESK_JOBS: readonly HowTo[] = [
     id: "officer-undo-step",
     topic: "Transport",
     title: "Undo a job step pressed by mistake",
-    keywords: "undo wrong step mistake accepted en route collected arrived back officer",
+    keywords: "undo pressed wrong button step mistake accepted en route collected arrived back officer",
     answer:
       "Each step you record shows a message at the foot of the screen with Undo. Press Undo while it shows and the job goes back as it was; its stage in the list says so. After the message has gone, ask the bed coordinator to correct the record.",
     desks: ["officer"],

@@ -7,17 +7,20 @@ import { currentShiftStartInstant } from "@/components/ward-management/ward-boar
 import { PLACES_HREF } from "@/components/ward-management/hub/places-hrefs";
 import { useLocationSearch } from "@/components/ward-management/ward-url-state";
 import { lastViewQuery, rememberLastView } from "./ward-last-view";
-import { savableView } from "./ward-saved-views";
+import { filterPartOf, savableView } from "./ward-saved-views";
 import styles from "./ward-last-view.module.css";
 
 /** The filter-only part of an address, in the fixed order a saved view uses; "" when none. */
 function filterQueryOf(pathname: string, search: string): { screen: boolean; query: string } {
   // DA-004: Find always opens on patient search, so its last tab is never remembered or reopened. A view
   // someone chose to save still opens as saved.
-  const view = pathname === PLACES_HREF ? null : savableView(pathname, search);
-  if (!view) return { screen: false, query: "" };
-  return { screen: true, query: view.href.split("?")[1] ?? "" };
+  if (pathname === PLACES_HREF) return { screen: false, query: "" };
+  if (savableView(pathname, search) === null && !DESK_BOARD.test(pathname)) return { screen: false, query: "" };
+  return { screen: true, query: filterPartOf(search) };
 }
+
+/** An ED's or community team's own board: it keeps its filters for the shift as the main screens do (card 30). */
+const DESK_BOARD = /^\/bedchart\/(?:ed|community)\/[a-z0-9-]+$/u;
 
 /** Address parts the page already shows as its own tab or order; neither leaves anyone out. */
 const NOT_A_FILTER = new Set(["tab", "order"]);
@@ -59,8 +62,8 @@ export function WardLastViewBody() {
     const search = addressSearch(pathname, routed);
     const { screen, query } = filterQueryOf(pathname, search);
     if (!screen) return;
-    // Only a bare arrival is restored: a link that names its own filter, or a record, is left alone.
-    if (arrived && search === "") {
+    // Only a bare arrival is restored: a link that names its own filter, tab (`#`) or record is left alone.
+    if (arrived && search === "" && window.location.hash === "") {
       const saved = lastViewQuery(pathname, shift);
       if (saved) {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- records that this arrival reopened a saved filter, so the chip can say so

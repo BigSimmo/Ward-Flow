@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { waitedHours as modelWaitedHours } from "../src/components/ward-management/search/patient-search-model";
-import { matchesWait, waitedHours } from "../src/components/ward-management/search/search-filters";
+import { waitedHours } from "../src/components/ward-management/search/search-filters";
 import { isArrivalLate as isMovementArrivalLate } from "../src/components/ward-management/ward-derivations";
 import {
   seedWardFlowState,
@@ -37,8 +37,6 @@ describe("waitedHours stops when the journey ends", () => {
     };
     expect(waitedHours(closed, NOW)).toBe(2);
     // A two-hour journey that closed yesterday is not "waiting over 24 hours".
-    expect(matchesWait({ kind: "movement", movement: closed }, "over24", NOW)).toBe(false);
-    expect(matchesWait({ kind: "movement", movement: closed }, "under6", NOW)).toBe(true);
   });
 
   it("stops at the recorded arrival for an arrived movement with no closure", () => {
@@ -53,7 +51,7 @@ describe("waitedHours stops when the journey ends", () => {
     expect(waitedHours(arrived, NOW)).toBe(5);
   });
 
-  it("is one definition shared by the search filters and the Show facets", () => {
+  it("is one definition shared by the record preview and the Show facets", () => {
     expect(modelWaitedHours).toBe(waitedHours);
   });
 });

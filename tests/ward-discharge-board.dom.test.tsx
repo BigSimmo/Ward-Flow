@@ -490,8 +490,8 @@ describe("DischargeBoard", () => {
     const detail = screen.getByRole("region", { name: "Selected discharge details" });
     // Audit three: the freshness stamp sits in the drawer head as "Last reported ...", above the details.
     const drawer = detail.closest('[role="dialog"], aside') ?? document.body;
-    const stamp = within(drawer as HTMLElement).getByText(/^Confirmed \d{1,2}:\d{2} [ap]m · .+$/);
-    const role = stamp.textContent?.replace(/^Confirmed \d{1,2}:\d{2} [ap]m · /, "") ?? "";
+    const stamp = within(drawer as HTMLElement).getByText(/^Confirmed \d{1,2}:\d{2} [ap]m(?:,? [^·]+)? · .+$/);
+    const role = stamp.textContent?.replace(/^Confirmed \d{1,2}:\d{2} [ap]m(?:,? [^·]+)? · /, "") ?? "";
     expect(role.length).toBeGreaterThan(0);
     expect((drawer.textContent ?? "").match(new RegExp(escapeRegExp(role), "g")) ?? []).toHaveLength(1);
   });
@@ -532,7 +532,7 @@ describe("DischargeBoard", () => {
       for (const row of rows) {
         fireEvent.click(rowOpener(row));
         const details = screen.getByTestId("ward-discharge-detail");
-        expect(within(details).getByText(/^Confirmed \d{1,2}:\d{2} [ap]m ·/)).toBeInTheDocument();
+        expect(within(details).getByText(/^Confirmed \d{1,2}:\d{2} [ap]m(?:,? [^·]+)? ·/)).toBeInTheDocument();
         inspected += 1;
       }
     }

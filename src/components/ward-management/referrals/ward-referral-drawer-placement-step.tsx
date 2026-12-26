@@ -293,6 +293,7 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                 {effectiveCohort || currentPatient.cohort} ·{" "}
                 {security ? `${securityWord(security).toLowerCase()} · ` : "bed security not chosen · "}
                 {realTimeMatch.sortedUnits.length} {realTimeMatch.sortedUnits.length === 1 ? "ward" : "wards"}
+                {realTimeMatch.lockedUnitIds.size > 0 ? `, ${realTimeMatch.lockedUnitIds.size} locked` : ""}
               </span>
             </div>
             {/*
@@ -368,6 +369,12 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                         <strong>{unit.name}</strong> <span className={styles.wardHospital}>{unit.hospital}</span>
                       </span>
                       <span className={styles.wardMeta}>
+                        {realTimeMatch.lockedUnitIds.has(unit.unitId) ? (
+                          <span className={styles.fit} data-fit="none">
+                            <StatusGlyph tone="warning" size={9} />
+                            Locked
+                          </span>
+                        ) : null}
                         {/* Audit 1 (CS-06, Josh 20 Oct): green only when the engine's own check passes;
                                         a refusal is said in words, and the ward stays listed. */}
                         <span className={styles.fit} data-fit={unit.readyBeds > 0 && !refusal ? "bed" : "none"}>

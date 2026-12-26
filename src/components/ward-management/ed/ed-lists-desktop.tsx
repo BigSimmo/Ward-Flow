@@ -450,7 +450,9 @@ export function EdFormsTable({ ctx }: { ctx: EdScreenContext }) {
       </colgroup>
       <thead>
         <tr>
-          <th scope="col">Person</th>
+          <th scope="col">
+            Person <span className={handover.bandNote}>in the order recorded</span>
+          </th>
           <th scope="col">Bay</th>
           <th scope="col">Form</th>
           <th scope="col">End time</th>

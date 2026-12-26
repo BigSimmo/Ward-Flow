@@ -15,6 +15,7 @@
  * page's own cause ranking (`delayGroups` and `ownerOf`), so the two pages never disagree about why
  * somebody is waiting. Nothing here ranks people by need; the sort is wait, tier or name only.
  */
+import { noWardText } from "@/components/ward-management/ward-withheld";
 import { ORIGIN_NOT_RECORDED, heldBedLabel } from "@/components/ward-management/ward-model";
 import {
   delayGroups,
@@ -55,6 +56,7 @@ import {
   foldPatientSearchHaystack,
   foldPatientSearchText,
   patientAgeYears,
+  patientGoesBy,
   type Patient,
 } from "@/components/ward-management/ward-patients";
 import { isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
@@ -112,6 +114,8 @@ export type CensusRow = {
   /** Recorded date of birth, ISO `YYYY-MM-DD`, or `null`. */
   dob: string | null;
   patientRecordId: string | null;
+  /** The recorded preferred name, shown as "Goes by" while a search runs. */
+  goesBy?: string;
   communityTeam: string | null;
   /** The origin's health service for a movement or referral ("North Metro"), else `null`. */
   service: string | null;
@@ -294,6 +298,7 @@ export function buildCensus(state: {
       sex: patient?.sex ?? patient?.gender ?? null,
       dob: patient?.dateOfBirth ?? null,
       patientRecordId: patient?.id ?? null,
+      goesBy: patientGoesBy(patient),
       communityTeam: patient?.catchmentCommunityTeam ?? null,
       searchText: foldPatientSearchHaystack(`${info.displayName} ${info.formalName} ${info.umrn}`),
     };
@@ -554,7 +559,7 @@ export function buildCensus(state: {
         escort: false,
         where: "Not in hospital",
         whereSub: who.communityTeam ?? "No team recorded",
-        to: unit?.name ?? "Ward not recorded",
+        to: unit?.name ?? noWardText(admission.unitId),
         // F-91 (K23): a bed for an incoming patient is pulled, never "reserved".
         toSub: pulled ? "Bed pulled" : "On the waiting list",
         bedReserved: pulled,
@@ -611,7 +616,7 @@ export function buildCensus(state: {
       transport: null,
       escort: false,
       // At ED for review the person is in ED while the ward keeps their bed.
-      where: away ? "At ED" : leave ? heldBedLabel(leave) : (unit?.name ?? "Ward not recorded"),
+      where: away ? "At ED" : leave ? heldBedLabel(leave) : (unit?.name ?? noWardText(admission.unitId)),
       whereSub: away || leave ? `${unit?.name ?? "Ward"} bed kept` : siteName(unit?.siteCode),
       to:
         edd === null
@@ -663,6 +668,7 @@ export function buildCensus(state: {
       sex: patient.sex ?? patient.gender ?? null,
       dob: patient.dateOfBirth ?? null,
       patientRecordId: patient.id,
+      goesBy: patientGoesBy(patient),
       communityTeam: patient.catchmentCommunityTeam ?? null,
       service: null,
       transport: null,

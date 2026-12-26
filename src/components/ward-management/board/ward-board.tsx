@@ -1,10 +1,11 @@
 "use client";
 
+import { useFormModalFocus } from "@/components/ward-management/ward-modal-focus";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import type { WardCommandDispatch, WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
 import { WardUnresolvedBody } from "@/components/ward-management/ward-unresolved-body";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
-import { Checkbox, Dialog, useIsPhone, useModalFocus } from "@/components/wf";
+import { Checkbox, Dialog, useIsPhone } from "@/components/wf";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import {
@@ -270,7 +271,7 @@ export function WardBoard({
   // Both dialogs follow the shared modal contract: the page behind is inert and held still, focus
   // starts on the close button, Tab wraps inside, Escape closes only the dialog (handled first, so
   // the board's own Escape for the slide-out never also fires), and focus returns to the trigger.
-  useModalFocus({
+  useFormModalFocus({
     open: blockerDialogItem !== null,
     onClose: closeBlockerDialog,
     panelRef: blockerDialogRef,

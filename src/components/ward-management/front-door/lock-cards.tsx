@@ -2,9 +2,12 @@
 
 import { BrandMark, BrandName } from "@/components/ward-management/brand-mark";
 import type { ReactNode, RefObject } from "react";
+import Link from "next/link";
 import { ArrowRight, Lock } from "lucide-react";
 
 import { Button } from "@/components/wf";
+import { UNPRINTED_PACK_WORDS, useUnprintedPackWarning } from "@/components/ward-management/ward-unprinted-pack";
+import { DOWNTIME_PACK_HREF } from "@/components/ward-management/reports/report-routes";
 
 import styles from "./lock-cards.module.css";
 
@@ -35,6 +38,8 @@ export function IdleWarningSheet({
   onStillHere: () => void;
   onSignOutNow?: () => void;
 }) {
+  // R2-50-03: an idle sign-out clears the pack held here, so the warning says so while there is time.
+  const packUnprinted = useUnprintedPackWarning() && onSignOutNow !== undefined;
   const share = Math.max(0, Math.min(1, secondsLeft / warningSeconds));
   return (
     <div className={styles.veil}>
@@ -66,6 +71,15 @@ export function IdleWarningSheet({
           <p id="ward-idle-warn-text" data-testid="ward-idle-countdown" className={styles.warnText}>
             This desk has not been used for {minutes - 1} minutes. You will be signed out in{" "}
             <span className={styles.tabular}>{secondsLeft === 1 ? "1 second" : `${secondsLeft} seconds`}</span>.
+            {packUnprinted ? (
+              <span data-testid="ward-idle-pack-unprinted">
+                {" "}
+                {UNPRINTED_PACK_WORDS}{" "}
+                <Link href={DOWNTIME_PACK_HREF} onClick={onStillHere}>
+                  Open pack to print
+                </Link>
+              </span>
+            ) : null}
           </p>
         </div>
         <div className={styles.warnActions}>

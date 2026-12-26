@@ -54,7 +54,7 @@ export function DischargeSlippingList({
         </h2>
         <p className={styles.summary}>
           {rows.length} {rows.length === 1 ? "stay" : "stays"} more than {EDD_SLIP_FLAG_DAYS} days later than first set.
-          Most slipped first.
+          Most slipped first.{rows.length > FIRST_ROWS ? ` Showing ${shown.length} of ${rows.length}.` : null}
         </p>
       </header>
       <ul className={styles.list}>

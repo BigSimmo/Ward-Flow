@@ -130,6 +130,7 @@ export function exportDischargeList<
   readonly nowView: boolean;
   readonly narrowed: boolean;
   readonly recordedDays: number;
+  readonly olderOpen: number;
   readonly asAt: string;
   readonly at: (instant: Instant) => string;
   readonly wardName: (unitId: string) => string;
@@ -139,7 +140,9 @@ export function exportDischargeList<
   readonly destinationOf: (record: Rec) => string;
   readonly followUpOf: (record: Rec) => FollowUpCheck["status"];
 }): void {
-  const what = o.nowView ? "Discharges, Now" : `Discharges, Recorded in the last ${o.recordedDays} days`;
+  const what = o.nowView
+    ? "Discharges, Now"
+    : `Discharges, Recorded in the last ${o.recordedDays} days${o.olderOpen > 0 ? " and older ones still open" : ""}`;
   // Now exports the release groups the list shows, not every record in scope; the header says so.
   const shownWords = o.nowView
     ? `the discharges by bed ${o.narrowed ? "the current filters show" : "the list shows"}, by status`

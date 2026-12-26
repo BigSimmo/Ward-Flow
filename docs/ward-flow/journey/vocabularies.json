@@ -731,6 +731,7 @@
     "communityTreatmentOrder",
     "addedAt",
     "registrationScope",
+    "identityCorrections",
     "mobilePhone",
     "otherPhone",
     "email",
