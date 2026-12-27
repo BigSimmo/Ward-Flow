@@ -66,6 +66,7 @@ import { DUE_SORT_OPTIONS, sortDueFirst, type DueSortMode } from "./ward-due-sor
 import { inboxItemIsActNow, inboxItemSnoozeCapsAtShiftEnd, wardReminderUnitId } from "./ward-inbox-reducer";
 import {
   activeSnooze,
+  currentAcknowledgements,
   currentInboxOwner,
   partitionSnoozed,
   type InboxOwnershipEntry,
@@ -515,7 +516,7 @@ export function WardTasksDrawer({
     if (taskFilter === "critical" && group !== "act") return false;
     if (taskFilter === "review" && group !== "wait") return false;
     if (taskFilter === "running" && group !== "running") return false;
-    const acknowledged = Boolean(acknowledgements[item.id]?.length);
+    const acknowledged = Boolean(currentAcknowledgements(acknowledgements[item.id], item.since).length);
     if (ackFilter === "unacknowledged" && (item.kind !== "fact" || acknowledged)) return false;
     if (ackFilter === "acknowledged" && (item.kind !== "fact" || !acknowledged)) return false;
     const completed = isComplete(item);
@@ -535,7 +536,7 @@ export function WardTasksDrawer({
       item.kind === "fact" &&
       item.tone !== "danger" &&
       !isAcceptedPullRow(item.id) &&
-      !acknowledgements[item.id]?.length,
+      !currentAcknowledgements(acknowledgements[item.id], item.since).length,
   );
   // One row at a time shows its full detail; the first visible row until someone picks another.
   const expanded = filteredItems.some((item) => item.id === expandedId) ? expandedId : (filteredItems[0]?.id ?? null);
@@ -618,7 +619,7 @@ export function WardTasksDrawer({
     const name = placeOnlyName(item) ?? patient?.formalName ?? "Patient not linked";
     // A grouped alert keeps its own acknowledgement line, worded as a single row's, so staff can
     // still tell seen from unseen after "Acknowledge visible".
-    const ackHistory = acknowledgements[item.id] ?? [];
+    const ackHistory = currentAcknowledgements(acknowledgements[item.id], item.since);
     const latestAck = ackHistory.at(-1);
     return (
       <li key={item.id} className={styles.groupMember} data-testid={`ward-task-member-${item.id}`}>
@@ -900,7 +901,7 @@ export function WardTasksDrawer({
       : undefined;
     const Icon = rowIcon(item);
     const isFact = item.kind === "fact";
-    const ackHistory = acknowledgements[item.id] ?? [];
+    const ackHistory = currentAcknowledgements(acknowledgements[item.id], item.since);
     const latestAck = ackHistory.at(-1);
     const completionHistory = completions[item.id];
     const done = isComplete(item);

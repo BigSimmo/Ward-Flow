@@ -1740,7 +1740,7 @@
       "control": "Record escalation"
     },
     "review": {
-      "reviewedOn": "2026-11-28",
+      "reviewedOn": "2026-12-27",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -1754,13 +1754,13 @@
         },
         {
           "path": "src/components/ward-management/ward-tasks-drawer.tsx",
-          "line": 756,
-          "sha256": "aef5d62fb46f236b1096b5d7ea358613232106b9b2b25652933410906327b04a"
+          "line": 757,
+          "sha256": "14df8fbb48965f378afce87d515bab7105e6705177dd70e439bd524aa164b94e"
         },
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
-          "line": 767,
-          "sha256": "42045e63c0956203dbce3e09674faa7905beaf3189897398a07fe08f64521f5a"
+          "line": 759,
+          "sha256": "a6a20b4824e96b7bb3028e8abf90f558d788d906b0f9c972efb6247a4f13c2f1"
         },
         {
           "path": "src/components/ward-management/delays/delays-screen.tsx",
@@ -2034,7 +2034,7 @@
       "control": "Release the pulled bed M9 (D-210): a ward desk acts as its own ward; the patient page offers Release bed only when the pulled bed is at one of the desk's wards. The Alerts release opens the one shared Release pulled bed sheet (release-pulled-bed-sheet.tsx, r10 build, 28 Nov 2026; the screens import it through release-pulled-bed-sheet-lazy.tsx, which loads the sheet when the browser is idle or the sheet is first opened and changes no dispatch) instead of a reason box in the alert drawer: the reason is chosen in the sheet, its button names the patient, and the toast’s Undo (UNDO_RELEASE_STEP) brings the pull back. The dispatch and its payload are unchanged. On the patient page and in the Home drawer's Review and corrections, Release bed sits beside Extend pull. One tap on a release reason, shown with the person's identity line (CT-19), sends RELEASE_PULL under the desk's role (a ward acting as its accepted ward). The toast names the person and offers Undo (UNDO_RELEASE_STEP). While a transport is booked, Release bed is disabled with the reason 'Cancel the active transport booking first'."
     },
     "review": {
-      "reviewedOn": "2026-11-28",
+      "reviewedOn": "2026-12-27",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -2049,7 +2049,7 @@
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
           "line": 745,
-          "sha256": "42045e63c0956203dbce3e09674faa7905beaf3189897398a07fe08f64521f5a"
+          "sha256": "a6a20b4824e96b7bb3028e8abf90f558d788d906b0f9c972efb6247a4f13c2f1"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -5014,7 +5014,7 @@
     "roles": ["coordinator"],
     "does": "Records that the coordinator has seen a row and is on top of it, without removing or hiding it.",
     "needs": "The row names a real category and a real record. Two categories joined on 14 Nov 2026 (D-210): pull_now_overdue, an overdue Pull now named by its movement (M2), and the coordinator-only bed_held_elsewhere, named by its referral and a real row only while that bed is held for someone in a bed on another journey (M11).",
-    "changes": "Logs the acknowledgement once per role for each time the row appears; a repeat by the same role is accepted and saves nothing. Touches nothing else. A no-reply reminder starts at the earlier of the configured answer target and the four-hour reminder. The selected recipient’s wait counts open minutes when the board has team hours. For acknowledgements, taking or releasing ownership, and returning snoozed items, the local board or the shared server supplies its own calendar.",
+    "changes": "Logs the acknowledgement once per role for each time the row appears; a repeat by the same role is accepted and saves nothing. Touches nothing else. A no-reply reminder starts at the earlier of the configured answer target and the four-hour reminder. The selected recipient’s wait counts open minutes when the board has team hours. For acknowledgements, taking or releasing ownership, and returning snoozed items, the local board or the shared server supplies its own calendar. The coordinator, Alerts and the drawer count acknowledgements from the current occurrence only. Earlier entries remain in history.",
     "reasons": [],
     "refuses": [
       {
@@ -5053,13 +5053,13 @@
         },
         {
           "path": "src/components/ward-management/ward-tasks-drawer.tsx",
-          "line": 463,
-          "sha256": "aef5d62fb46f236b1096b5d7ea358613232106b9b2b25652933410906327b04a"
+          "line": 469,
+          "sha256": "14df8fbb48965f378afce87d515bab7105e6705177dd70e439bd524aa164b94e"
         },
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
-          "line": 701,
-          "sha256": "42045e63c0956203dbce3e09674faa7905beaf3189897398a07fe08f64521f5a"
+          "line": 705,
+          "sha256": "a6a20b4824e96b7bb3028e8abf90f558d788d906b0f9c972efb6247a4f13c2f1"
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
@@ -5130,8 +5130,8 @@
         },
         {
           "path": "src/components/ward-management/ward-tasks-drawer.tsx",
-          "line": 467,
-          "sha256": "aef5d62fb46f236b1096b5d7ea358613232106b9b2b25652933410906327b04a"
+          "line": 473,
+          "sha256": "14df8fbb48965f378afce87d515bab7105e6705177dd70e439bd524aa164b94e"
         },
         {
           "path": "src/components/ward-management/delays/daily-check-line.tsx",
@@ -5204,8 +5204,8 @@
         },
         {
           "path": "src/components/ward-management/ward-tasks-drawer.tsx",
-          "line": 471,
-          "sha256": "aef5d62fb46f236b1096b5d7ea358613232106b9b2b25652933410906327b04a"
+          "line": 477,
+          "sha256": "14df8fbb48965f378afce87d515bab7105e6705177dd70e439bd524aa164b94e"
         },
         {
           "path": "src/components/ward-management/delays/daily-check-line.tsx",
@@ -7516,7 +7516,7 @@
       "control": "+ Broadcast Network Alert"
     },
     "review": {
-      "reviewedOn": "2026-11-28",
+      "reviewedOn": "2026-12-27",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -7530,8 +7530,8 @@
         },
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
-          "line": 893,
-          "sha256": "42045e63c0956203dbce3e09674faa7905beaf3189897398a07fe08f64521f5a"
+          "line": 885,
+          "sha256": "a6a20b4824e96b7bb3028e8abf90f558d788d906b0f9c972efb6247a4f13c2f1"
         },
         {
           "path": "src/components/ward-management/alerts/ward-broadcast-reducer.ts",
@@ -7644,7 +7644,7 @@
       "control": "Stand Down Directive"
     },
     "review": {
-      "reviewedOn": "2026-11-28",
+      "reviewedOn": "2026-12-27",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -7658,8 +7658,8 @@
         },
         {
           "path": "src/components/ward-management/alerts/alerts-screen.tsx",
-          "line": 910,
-          "sha256": "42045e63c0956203dbce3e09674faa7905beaf3189897398a07fe08f64521f5a"
+          "line": 920,
+          "sha256": "a6a20b4824e96b7bb3028e8abf90f558d788d906b0f9c972efb6247a4f13c2f1"
         },
         {
           "path": "src/components/ward-management/shell/ward-broadcast-banner.tsx",

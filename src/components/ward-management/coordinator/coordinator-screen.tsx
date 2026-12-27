@@ -47,7 +47,11 @@ import {
   useWardNetwork,
 } from "@/components/ward-management/ward-flow-provider";
 import { WARD_FLOW_ROLE_LABELS } from "@/components/ward-management/ward-flow-roles";
-import { currentInboxOwner, partitionSnoozed } from "@/components/ward-management/ward-inbox-snooze";
+import {
+  currentAcknowledgements,
+  currentInboxOwner,
+  partitionSnoozed,
+} from "@/components/ward-management/ward-inbox-snooze";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { wardNavCounts } from "@/components/ward-management/ward-nav-counts";
 import { wardOccupancy } from "@/components/ward-management/ward-occupancy";
@@ -487,7 +491,7 @@ export function CoordinatorScreen() {
             owner,
             mine: owner === coordinator,
             raised: raisedAt(item, movement),
-            seen: inboxAcknowledgements[item.id]?.at(-1),
+            seen: currentAcknowledgements(inboxAcknowledgements[item.id], item.since).at(-1),
             ownedSince: currentInboxOwner(inboxOwnership[item.id], item.since)?.at,
             snooze: undefined,
             // On Home the placement alerts act in place (Placement opens beside the list),

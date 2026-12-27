@@ -15,6 +15,7 @@ import { isOpen } from "@/components/ward-management/ward-derivations";
 import { taskItems } from "@/components/ward-management/ward-act-now-items";
 import {
   activeSnooze,
+  currentAcknowledgements,
   currentInboxOwner,
   isSnoozeReason,
   partitionSnoozed,
@@ -494,7 +495,7 @@ function AlertsWorkspace() {
         mine: coordDesk && recorded === COORDINATOR,
         owned: deskCountsAlert(item, access, inboxOwnership),
         raised: raisedAt(item, movement),
-        seen: inboxAcknowledgements[item.id]?.at(-1),
+        seen: currentAcknowledgements(inboxAcknowledgements[item.id], item.since).at(-1),
         ownedSince: currentInboxOwner(inboxOwnership[item.id], item.since)?.at,
         snooze: snoozed ? activeSnooze(inboxSnoozes[item.id], now, item.since) : undefined,
         action: deskActionFor(item, subject, access, movement),
@@ -1297,7 +1298,7 @@ function AlertsWorkspace() {
         units={units}
         now={now}
         mine={selected.mine}
-        acknowledgements={inboxAcknowledgements[selected.item.id]}
+        acknowledgements={currentAcknowledgements(inboxAcknowledgements[selected.item.id], selected.item.since)}
         ownership={inboxOwnership[selected.item.id]}
         snoozeEntries={inboxSnoozes[selected.item.id]}
         snoozedUntil={selected.snooze}

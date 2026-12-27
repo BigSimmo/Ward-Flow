@@ -190,6 +190,19 @@ describe("the Alerts drawer redesign (pop-alerts, approved 31 Oct 2026)", () => 
     expect(member.querySelector("button")?.textContent).toMatch(/^[^,]+, [^,]+$/u);
   });
 
+  it("ignores a previous occurrence's acknowledgement but keeps one at the new start", () => {
+    const [old, current] = single
+      .filter((item) => item.kind === "fact")
+      .slice(0, 2)
+      .map((item) => ({ ...item, since: NOW_ANCHOR }));
+    const drawer = renderDrawer([old!, current!], {
+      [old!.id]: [{ at: NOW_ANCHOR - 1, by: "Bed coordinator" }],
+      [current!.id]: [{ at: NOW_ANCHOR, by: "Bed coordinator" }],
+    });
+    expect(within(drawer).queryByTestId(`ward-task-ack-${old!.id}`)).toBeNull();
+    expect(within(drawer).getByTestId(`ward-task-ack-${current!.id}`)).toHaveTextContent("Acknowledged");
+  });
+
   it("keeps each grouped alert's acknowledgement status, so seen and unseen still differ", () => {
     const counts = new Map<string, number>();
     for (const item of items) counts.set(item.title, (counts.get(item.title) ?? 0) + 1);

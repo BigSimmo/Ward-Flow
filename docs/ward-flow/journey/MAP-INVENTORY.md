@@ -1549,7 +1549,7 @@ Source-contract SHA256: 13f9d60be257550590552438a0a2f904d64e20914d4bc3d6b8e2df7a
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:565; SHA256 7f518e20e4fa7e4707bf02458699b2bac2c39481b393e1d24db9a16fd60ab321
   Reviewed source: src/components/ward-management/ward-inbox-events.ts:114; SHA256 87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748
   Reviewed source: src/components/ward-management/ward-access-state.ts:724; SHA256 6f01f5265062c1b761a14779e3a2f81c17a677388093cb81d218530a02ec9efc
-  Reviewed source: src/components/ward-management/ward-inbox-snooze.ts:87; SHA256 ccc68c75479abd6b596d5a1b88438d68ffbf75faa0c4bd945ab361ba85ca6499
+  Reviewed source: src/components/ward-management/ward-inbox-snooze.ts:87; SHA256 4920bab6295caed33f272373bbc2b78728178cc1678073857fdd83e1b6e92b68
 - RELEASE_INBOX_ITEM_OWNERSHIP — modelled; event roles: coordinator
   Source-reviewed command model: Ownership history appended with kind=released; ownership relinquished.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:569
@@ -1572,7 +1572,7 @@ Source-contract SHA256: 13f9d60be257550590552438a0a2f904d64e20914d4bc3d6b8e2df7a
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:566; SHA256 7f518e20e4fa7e4707bf02458699b2bac2c39481b393e1d24db9a16fd60ab321
   Reviewed source: src/components/ward-management/ward-inbox-events.ts:125; SHA256 87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748
   Reviewed source: src/components/ward-management/ward-access-state.ts:724; SHA256 6f01f5265062c1b761a14779e3a2f81c17a677388093cb81d218530a02ec9efc
-  Reviewed source: src/components/ward-management/ward-inbox-snooze.ts:87; SHA256 ccc68c75479abd6b596d5a1b88438d68ffbf75faa0c4bd945ab361ba85ca6499
+  Reviewed source: src/components/ward-management/ward-inbox-snooze.ts:87; SHA256 4920bab6295caed33f272373bbc2b78728178cc1678073857fdd83e1b6e92b68
 - SNOOZE_INBOX_ITEM — modelled; event roles: coordinator
   Source-reviewed command model: Latest snoozed entry hides row until chosen return time while fact remains.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:570
@@ -1594,7 +1594,7 @@ Source-contract SHA256: 13f9d60be257550590552438a0a2f904d64e20914d4bc3d6b8e2df7a
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:567; SHA256 7f518e20e4fa7e4707bf02458699b2bac2c39481b393e1d24db9a16fd60ab321
   Reviewed source: src/components/ward-management/ward-inbox-events.ts:138; SHA256 87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748
   Reviewed source: src/components/ward-management/ward-access-state.ts:724; SHA256 6f01f5265062c1b761a14779e3a2f81c17a677388093cb81d218530a02ec9efc
-  Reviewed source: src/components/ward-management/ward-inbox-snooze.ts:87; SHA256 ccc68c75479abd6b596d5a1b88438d68ffbf75faa0c4bd945ab361ba85ca6499
+  Reviewed source: src/components/ward-management/ward-inbox-snooze.ts:87; SHA256 4920bab6295caed33f272373bbc2b78728178cc1678073857fdd83e1b6e92b68
 - UNSNOOZE_INBOX_ITEM — modelled; event roles: coordinator
   Source-reviewed command model: Snooze history appended with kind=returned; active snooze ends now.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:571
@@ -1616,7 +1616,7 @@ Source-contract SHA256: 13f9d60be257550590552438a0a2f904d64e20914d4bc3d6b8e2df7a
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:568; SHA256 7f518e20e4fa7e4707bf02458699b2bac2c39481b393e1d24db9a16fd60ab321
   Reviewed source: src/components/ward-management/ward-inbox-events.ts:147; SHA256 87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748
   Reviewed source: src/components/ward-management/ward-access-state.ts:724; SHA256 6f01f5265062c1b761a14779e3a2f81c17a677388093cb81d218530a02ec9efc
-  Reviewed source: src/components/ward-management/ward-inbox-snooze.ts:87; SHA256 ccc68c75479abd6b596d5a1b88438d68ffbf75faa0c4bd945ab361ba85ca6499
+  Reviewed source: src/components/ward-management/ward-inbox-snooze.ts:87; SHA256 4920bab6295caed33f272373bbc2b78728178cc1678073857fdd83e1b6e92b68
 - SET_ARRIVAL_DETAILS — diagram-reviewed; event roles: coordinator, ed, ward, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:572
