@@ -676,7 +676,7 @@ export function reduceInboxEvent(
       }
       const by = WARD_FLOW_ROLE_LABELS[event.role];
       const history = state.inboxOwnership[inboxItemId] ?? [];
-      if (currentInboxOwner(history, inboxRowSince(state, inboxItemId, event.now))?.by === by) {
+      if (currentInboxOwner(history, inboxRowSince(state, inboxItemId, event.now, event.dayZeroMs))?.by === by) {
         return reject(state, event, `inbox row ${inboxItemId} is already owned by ${by}`);
       }
       decision.outcome = "accepted";
@@ -692,7 +692,7 @@ export function reduceInboxEvent(
       }
       const by = WARD_FLOW_ROLE_LABELS[event.role];
       const history = state.inboxOwnership[inboxItemId] ?? [];
-      if (currentInboxOwner(history, inboxRowSince(state, inboxItemId, event.now))?.by !== by) {
+      if (currentInboxOwner(history, inboxRowSince(state, inboxItemId, event.now, event.dayZeroMs))?.by !== by) {
         return reject(state, event, `inbox row ${inboxItemId} is not owned by ${by}, so there is nothing to release`);
       }
       decision.outcome = "accepted";
@@ -750,7 +750,10 @@ export function reduceInboxEvent(
         return reject(state, event, "UNSNOOZE_INBOX_ITEM inboxItemId must name a row — a blank names nothing");
       }
       const history = state.inboxSnoozes[inboxItemId];
-      if (!history || !activeSnooze(history, event.now, inboxRowSince(state, inboxItemId, event.now))) {
+      if (
+        !history ||
+        !activeSnooze(history, event.now, inboxRowSince(state, inboxItemId, event.now, event.dayZeroMs))
+      ) {
         return reject(state, event, `inbox row ${inboxItemId} is not snoozed, so there is nothing to return`);
       }
       decision.outcome = "accepted";

@@ -1605,13 +1605,13 @@
       "guards": ["Row must exist; same current owner for this occurrence refused"],
       "effects": [
         "Appends {at,by} to inboxOwnership; underlying row/fact and its visibility unchanged",
-        "For no-reply rows the occurrence check uses the selected wait and the earlier reminder threshold. This command carries no team calendar anchor."
+        "For no-reply rows the occurrence check uses the selected wait and the earlier reminder threshold. The local board or shared server supplies the team calendar anchor so earlier ownership and snoozes do not carry over."
       ],
       "sources": [
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
           "line": 668,
-          "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
+          "sha256": "02cc97ec3a8b5aa226aec73e1a7338c7848703cfea5d2ec672bc8d9b73171c49"
         },
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -1621,7 +1621,7 @@
         {
           "path": "src/components/ward-management/ward-inbox-events.ts",
           "line": 114,
-          "sha256": "ec6988c660230c0b00b9dcbde1399e91e9864de3f27f3162d0f5f0e192daaa2b"
+          "sha256": "87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -1654,13 +1654,13 @@
       ],
       "effects": [
         "Appends released history entry; does not delete prior ownership, resolve fact or hide row",
-        "For no-reply rows the occurrence check uses the selected wait and the earlier reminder threshold. This command carries no team calendar anchor."
+        "For no-reply rows the occurrence check uses the selected wait and the earlier reminder threshold. The local board or shared server supplies the team calendar anchor so earlier ownership and snoozes do not carry over."
       ],
       "sources": [
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
           "line": 688,
-          "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
+          "sha256": "02cc97ec3a8b5aa226aec73e1a7338c7848703cfea5d2ec672bc8d9b73171c49"
         },
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -1669,8 +1669,8 @@
         },
         {
           "path": "src/components/ward-management/ward-inbox-events.ts",
-          "line": 124,
-          "sha256": "ec6988c660230c0b00b9dcbde1399e91e9864de3f27f3162d0f5f0e192daaa2b"
+          "line": 125,
+          "sha256": "87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -1713,7 +1713,7 @@
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
           "line": 704,
-          "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
+          "sha256": "02cc97ec3a8b5aa226aec73e1a7338c7848703cfea5d2ec672bc8d9b73171c49"
         },
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -1722,8 +1722,8 @@
         },
         {
           "path": "src/components/ward-management/ward-inbox-events.ts",
-          "line": 136,
-          "sha256": "ec6988c660230c0b00b9dcbde1399e91e9864de3f27f3162d0f5f0e192daaa2b"
+          "line": 138,
+          "sha256": "87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",
@@ -1756,13 +1756,13 @@
       ],
       "effects": [
         "Appends returned entry, retaining earlier history; an underlying row, if still present, returns to the active list without resolving its fact",
-        "For no-reply rows the occurrence check uses the selected wait and the earlier reminder threshold. This command carries no team calendar anchor."
+        "For no-reply rows the occurrence check uses the selected wait and the earlier reminder threshold. The local board or shared server supplies the team calendar anchor so earlier ownership and snoozes do not carry over."
       ],
       "sources": [
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
           "line": 747,
-          "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
+          "sha256": "02cc97ec3a8b5aa226aec73e1a7338c7848703cfea5d2ec672bc8d9b73171c49"
         },
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -1771,8 +1771,8 @@
         },
         {
           "path": "src/components/ward-management/ward-inbox-events.ts",
-          "line": 145,
-          "sha256": "ec6988c660230c0b00b9dcbde1399e91e9864de3f27f3162d0f5f0e192daaa2b"
+          "line": 147,
+          "sha256": "87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748"
         },
         {
           "path": "src/components/ward-management/ward-access-state.ts",

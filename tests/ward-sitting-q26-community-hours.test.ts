@@ -161,3 +161,27 @@ it("uses the actual four-open-hour trigger for repeated acknowledgements at a tw
   const twice = wardFlowReducer(once, { ...event, now: now + 1 });
   expect(twice.inboxAcknowledgements[row!.id]).toHaveLength(1);
 });
+
+it("ignores ownership and snoozes before the open-hours reminder began", () => {
+  const configuration = { ...defaultWardConfiguration(), communityTeamHours: { [TEAM]: HOURS } };
+  const source = { ...seedWardFlowState(), configuration, referrals: [referral("community_team")] };
+  const now = DAY + 10 * 60 + 1;
+  const [row] = silentWardReminderInboxItems({ ...source, dayZero: DAY_ZERO }, now);
+  expect(row?.since).toBe(now - 1);
+  const inboxItemId = row!.id;
+  const old = { at: now - 2, by: "Bed coordinator" };
+  const state = {
+    ...source,
+    inboxOwnership: { [inboxItemId]: [old] },
+    inboxSnoozes: {
+      [inboxItemId]: [{ ...old, kind: "snoozed" as const, until: now + 20, reason: "awaiting_call_back" as const }],
+    },
+  };
+  const event = { role: "coordinator" as const, now, dayZeroMs: DAY_ZERO.getTime(), inboxItemId };
+  const release = { ...event, type: "RELEASE_INBOX_ITEM_OWNERSHIP" as const };
+  expect(wardFlowReducer(state, release).inboxOwnership[inboxItemId]).toHaveLength(1);
+  expect(wardFlowReducer(state, { ...event, type: "UNSNOOZE_INBOX_ITEM" }).inboxSnoozes[inboxItemId]).toHaveLength(1);
+  const taken = wardFlowReducer(state, { ...event, type: "TAKE_INBOX_ITEM_OWNERSHIP" });
+  expect(taken.inboxOwnership[inboxItemId]).toHaveLength(2);
+  expect(wardFlowReducer(taken, release).inboxOwnership[inboxItemId]).toHaveLength(3);
+});

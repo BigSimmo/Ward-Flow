@@ -1892,7 +1892,7 @@
       {
         "path": "src/components/ward-management/ward-inbox-reducer.ts",
         "line": 528,
-        "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
+        "sha256": "02cc97ec3a8b5aa226aec73e1a7338c7848703cfea5d2ec672bc8d9b73171c49"
       },
       {
         "path": "src/components/ward-management/ward-model-leave.ts",

@@ -1055,7 +1055,13 @@ export function applyCommand(
   // hold a display name). After the fingerprint, so a retried save still matches its receipt.
   const sent = { ...fields, type, role, now: entered.now } as WardFlowEvent;
   // The shared board owns the calendar even if a browser supplied a different anchor.
-  if (sent.type === "ACKNOWLEDGE_INBOX_ITEM") sent.dayZeroMs = Date.parse(world.dayZero);
+  if (
+    sent.type === "ACKNOWLEDGE_INBOX_ITEM" ||
+    sent.type === "TAKE_INBOX_ITEM_OWNERSHIP" ||
+    sent.type === "RELEASE_INBOX_ITEM_OWNERSHIP" ||
+    sent.type === "UNSNOOZE_INBOX_ITEM"
+  )
+    sent.dayZeroMs = Date.parse(world.dayZero);
   const event = options.access ? stampDesk(sent, deskFor(options.access), options.account) : sent;
   // H1: an accepted save that waited says so in its reply, receipt and audit row.
   const enteredOffline = entered.offline ? { actedAt: entered.now, sentAt: entered.sentAt } : null;

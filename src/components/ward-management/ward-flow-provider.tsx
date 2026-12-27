@@ -794,7 +794,13 @@ function WardFlowWorld({
   // Screens dispatch only `WardFlowEvent`s; the file-load action stays internal to this provider.
   const dispatchLocal = useCallback(
     (event: WardFlowEvent): WardCommandOutcome | Promise<WardCommandOutcome> => {
-      if (event.type === "ACKNOWLEDGE_INBOX_ITEM") event = { ...event, dayZeroMs: dayZero.getTime() };
+      if (
+        event.type === "ACKNOWLEDGE_INBOX_ITEM" ||
+        event.type === "TAKE_INBOX_ITEM_OWNERSHIP" ||
+        event.type === "RELEASE_INBOX_ITEM_OWNERSHIP" ||
+        event.type === "UNSNOOZE_INBOX_ITEM"
+      )
+        event = { ...event, dayZeroMs: dayZero.getTime() };
       // Acceptance precedes durability: only an actual device write may mark this command saved.
       savesOnDeviceRef.current = false;
       if (event.type === "RESET_SCENARIO" || event.type === "SET_SCENARIO") localReplacementSequence.current += 1;

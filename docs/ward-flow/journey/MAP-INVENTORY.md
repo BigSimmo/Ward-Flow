@@ -3,7 +3,7 @@
 The route is selective. Its action notes and the additional command models have source review evidence; source digests detect later edits. This does not establish runtime or clinical acceptance.
 
 ## 226 CURRENT ENGINE EVENTS
-Source-contract SHA256: c099606793186ed7267a8e202cae7ea0be25c56c12b7fcb4b696913e074d49cf
+Source-contract SHA256: 13f9d60be257550590552438a0a2f904d64e20914d4bc3d6b8e2df7a42276a60
 - RECORD_ADMISSION_CARE — diagram-reviewed; event roles: ward, coordinator, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:20
@@ -1542,19 +1542,19 @@ Source-contract SHA256: c099606793186ed7267a8e202cae7ea0be25c56c12b7fcb4b696913e
   payload: inboxItemId trimmed before lookup; role and now
   guards: Row must exist; same current owner for this occurrence refused
   effects: Appends {at,by} to inboxOwnership; underlying row/fact and its visibility unchanged
-  effects: For no-reply rows the occurrence check uses the selected wait and the earlier reminder threshold. This command carries no team calendar anchor.
+  effects: For no-reply rows the occurrence check uses the selected wait and the earlier reminder threshold. The local board or shared server supplies the team calendar anchor so earlier ownership and snoozes do not carry over.
   tests: tests/ward-inbox-snooze.test.ts
   tests: tests/ward-consolidated-census-20261104.test.ts
-  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:668; SHA256 5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3
+  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:668; SHA256 02cc97ec3a8b5aa226aec73e1a7338c7848703cfea5d2ec672bc8d9b73171c49
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:565; SHA256 7f518e20e4fa7e4707bf02458699b2bac2c39481b393e1d24db9a16fd60ab321
-  Reviewed source: src/components/ward-management/ward-inbox-events.ts:114; SHA256 ec6988c660230c0b00b9dcbde1399e91e9864de3f27f3162d0f5f0e192daaa2b
+  Reviewed source: src/components/ward-management/ward-inbox-events.ts:114; SHA256 87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748
   Reviewed source: src/components/ward-management/ward-access-state.ts:724; SHA256 6f01f5265062c1b761a14779e3a2f81c17a677388093cb81d218530a02ec9efc
   Reviewed source: src/components/ward-management/ward-inbox-snooze.ts:87; SHA256 ccc68c75479abd6b596d5a1b88438d68ffbf75faa0c4bd945ab361ba85ca6499
 - RELEASE_INBOX_ITEM_OWNERSHIP — modelled; event roles: coordinator
   Source-reviewed command model: Ownership history appended with kind=released; ownership relinquished.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:569
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2147
-  Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:124
+  Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:125
   Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:688
   Subject: A coordinator inbox row and its occurrence-specific history
   Before: Ownership historyâ€™s current entry belongs to acting role, applying a current-row start when available
@@ -1564,20 +1564,20 @@ Source-contract SHA256: c099606793186ed7267a8e202cae7ea0be25c56c12b7fcb4b696913e
   guards: A blank or non-text inboxItemId is refused before any history is read
   guards: Current owner must match acting role after filtering entries older than the rowâ€™s current occurrence, if a start is available; this branch does not independently require row existence
   effects: Appends released history entry; does not delete prior ownership, resolve fact or hide row
-  effects: For no-reply rows the occurrence check uses the selected wait and the earlier reminder threshold. This command carries no team calendar anchor.
+  effects: For no-reply rows the occurrence check uses the selected wait and the earlier reminder threshold. The local board or shared server supplies the team calendar anchor so earlier ownership and snoozes do not carry over.
   tests: tests/ward-inbox-snooze.test.ts
   tests: tests/ward-alerts-release-ownership.dom.test.tsx
   tests: tests/ward-consolidated-census-20261104.test.ts
-  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:688; SHA256 5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3
+  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:688; SHA256 02cc97ec3a8b5aa226aec73e1a7338c7848703cfea5d2ec672bc8d9b73171c49
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:566; SHA256 7f518e20e4fa7e4707bf02458699b2bac2c39481b393e1d24db9a16fd60ab321
-  Reviewed source: src/components/ward-management/ward-inbox-events.ts:124; SHA256 ec6988c660230c0b00b9dcbde1399e91e9864de3f27f3162d0f5f0e192daaa2b
+  Reviewed source: src/components/ward-management/ward-inbox-events.ts:125; SHA256 87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748
   Reviewed source: src/components/ward-management/ward-access-state.ts:724; SHA256 6f01f5265062c1b761a14779e3a2f81c17a677388093cb81d218530a02ec9efc
   Reviewed source: src/components/ward-management/ward-inbox-snooze.ts:87; SHA256 ccc68c75479abd6b596d5a1b88438d68ffbf75faa0c4bd945ab361ba85ca6499
 - SNOOZE_INBOX_ITEM — modelled; event roles: coordinator
   Source-reviewed command model: Latest snoozed entry hides row until chosen return time while fact remains.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:570
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2148
-  Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:136
+  Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:138
   Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:704
   Subject: A coordinator inbox row and its occurrence-specific history
   Before: Real current inbox row visible or previously snoozed
@@ -1590,16 +1590,16 @@ Source-contract SHA256: c099606793186ed7267a8e202cae7ea0be25c56c12b7fcb4b696913e
   effects: Current-occurrence selectors return row when until passes or a newer occurrence starts
   tests: tests/ward-inbox-snooze.test.ts
   tests: tests/ward-consolidated-census-20261104.test.ts
-  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:704; SHA256 5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3
+  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:704; SHA256 02cc97ec3a8b5aa226aec73e1a7338c7848703cfea5d2ec672bc8d9b73171c49
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:567; SHA256 7f518e20e4fa7e4707bf02458699b2bac2c39481b393e1d24db9a16fd60ab321
-  Reviewed source: src/components/ward-management/ward-inbox-events.ts:136; SHA256 ec6988c660230c0b00b9dcbde1399e91e9864de3f27f3162d0f5f0e192daaa2b
+  Reviewed source: src/components/ward-management/ward-inbox-events.ts:138; SHA256 87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748
   Reviewed source: src/components/ward-management/ward-access-state.ts:724; SHA256 6f01f5265062c1b761a14779e3a2f81c17a677388093cb81d218530a02ec9efc
   Reviewed source: src/components/ward-management/ward-inbox-snooze.ts:87; SHA256 ccc68c75479abd6b596d5a1b88438d68ffbf75faa0c4bd945ab361ba85ca6499
 - UNSNOOZE_INBOX_ITEM — modelled; event roles: coordinator
   Source-reviewed command model: Snooze history appended with kind=returned; active snooze ends now.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:571
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2149
-  Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:145
+  Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:147
   Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:747
   Subject: A coordinator inbox row and its occurrence-specific history
   Before: History has an active snooze, applying a current-row start when available
@@ -1609,12 +1609,12 @@ Source-contract SHA256: c099606793186ed7267a8e202cae7ea0be25c56c12b7fcb4b696913e
   guards: A blank or non-text inboxItemId is refused before any history is read
   guards: Active snooze must exist after occurrence filtering; expired or older-occurrence entry refused; this branch does not independently require row existence
   effects: Appends returned entry, retaining earlier history; an underlying row, if still present, returns to the active list without resolving its fact
-  effects: For no-reply rows the occurrence check uses the selected wait and the earlier reminder threshold. This command carries no team calendar anchor.
+  effects: For no-reply rows the occurrence check uses the selected wait and the earlier reminder threshold. The local board or shared server supplies the team calendar anchor so earlier ownership and snoozes do not carry over.
   tests: tests/ward-inbox-snooze.test.ts
   tests: tests/ward-consolidated-census-20261104.test.ts
-  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:747; SHA256 5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3
+  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:747; SHA256 02cc97ec3a8b5aa226aec73e1a7338c7848703cfea5d2ec672bc8d9b73171c49
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:568; SHA256 7f518e20e4fa7e4707bf02458699b2bac2c39481b393e1d24db9a16fd60ab321
-  Reviewed source: src/components/ward-management/ward-inbox-events.ts:145; SHA256 ec6988c660230c0b00b9dcbde1399e91e9864de3f27f3162d0f5f0e192daaa2b
+  Reviewed source: src/components/ward-management/ward-inbox-events.ts:147; SHA256 87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748
   Reviewed source: src/components/ward-management/ward-access-state.ts:724; SHA256 6f01f5265062c1b761a14779e3a2f81c17a677388093cb81d218530a02ec9efc
   Reviewed source: src/components/ward-management/ward-inbox-snooze.ts:87; SHA256 ccc68c75479abd6b596d5a1b88438d68ffbf75faa0c4bd945ab361ba85ca6499
 - SET_ARRIVAL_DETAILS — diagram-reviewed; event roles: coordinator, ed, ward, community
