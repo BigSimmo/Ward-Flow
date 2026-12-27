@@ -9,7 +9,9 @@ describe("Community team hours in Settings (clinical sitting 26 Dec 2026, Q26)",
   it("fills nothing in, asks for every day and the holidays, then saves one team's hours", () => {
     const raise = vi.fn(() => ({ commandId: "a", status: "accepted" as const }));
     const team = communityTeamOptions()[0]!;
-    render(<SettingsCommunityHours configuration={defaultWardConfiguration()} raise={raise as never} />);
+    const { rerender } = render(
+      <SettingsCommunityHours configuration={defaultWardConfiguration()} raise={raise as never} />,
+    );
     expect(screen.getByText(/No team has hours entered/)).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("ward-settings-community-hours-team"));
     fireEvent.click(screen.getByRole("option", { name: team }));
@@ -41,5 +43,26 @@ describe("Community team hours in Settings (clinical sitting 26 Dec 2026, Q26)",
       },
     });
     expect(screen.getByRole("status")).toHaveTextContent(`Hours saved for ${team}.`);
+    const other = communityTeamOptions()[1]!;
+    const original = event.payload.communityTeamHours![team]!;
+    const concurrent = { ...original, closedPublicHolidays: false };
+    rerender(
+      <SettingsCommunityHours
+        configuration={{
+          ...defaultWardConfiguration(),
+          communityTeamHours: { [team]: concurrent, [other]: concurrent },
+        }}
+        raise={raise as never}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Monday closes"), { target: { value: "5 pm" } });
+    fireEvent.click(screen.getByTestId("ward-settings-community-hours-save"));
+    expect(raise).toHaveBeenLastCalledWith(
+      "SET_CONFIGURATION",
+      expect.objectContaining({
+        baseConfiguration: expect.objectContaining({ communityTeamHours: { [team]: original, [other]: concurrent } }),
+        payload: expect.objectContaining({ communityTeamHours: expect.objectContaining({ [other]: concurrent }) }),
+      }),
+    );
   });
 });

@@ -701,7 +701,14 @@ function AlertsWorkspace() {
           ok: `"${item.title}" acknowledged and kept on watch.`,
           refused: "Acknowledge was not accepted.",
         },
-        () => dispatch({ type: "ACKNOWLEDGE_INBOX_ITEM", role: "coordinator", now: clockNow, inboxItemId: item.id }),
+        () =>
+          dispatch({
+            type: "ACKNOWLEDGE_INBOX_ITEM",
+            role: "coordinator",
+            now: clockNow,
+            inboxItemId: item.id,
+            dayZeroMs: state.dayZero?.getTime(),
+          }),
       );
     },
     onSnooze: (item, until, reason) => {

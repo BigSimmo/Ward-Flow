@@ -11,7 +11,7 @@ import { ARRIVAL_LATE_GRACE_MINUTES, expectedArrival } from "./ward-arrival-timi
 import { declinedByManySince } from "./ward-waitlist";
 import { duplicateBedRequestSince } from "./ward-duplicate-bed-requests";
 import { heldBedElsewhereOf } from "./ward-held-bed-elsewhere";
-import { leaveBedReminderAt, silentWardAskedAt } from "./ward-timed-reminders";
+import { leaveBedReminderAt, silentWardAskedAt, silentWardReminderWait } from "./ward-timed-reminders";
 import { dischargeDatePromptSince, morningNumbersLateSince } from "./ward-own-reminders";
 import {
   BED_MEETING_ACTION_INBOX_PREFIX,
@@ -446,7 +446,12 @@ export function inboxOccurrenceSince(movement: Movement, inboxItemId: string): I
   return undefined;
 }
 
-function inboxRowSince(state: WardFlowState, inboxItemId: string, now: Instant): Instant | undefined {
+function inboxRowSince(
+  state: WardFlowState,
+  inboxItemId: string,
+  now: Instant,
+  dayZeroMs?: number,
+): Instant | undefined {
   // A planned arrival row's occurrence starts at its expected arrival, so moving the booking starts
   // a new one and an earlier snooze or owner no longer applies.
   const planned = plannedRowBooking(state, inboxItemId);
@@ -474,8 +479,13 @@ function inboxRowSince(state: WardFlowState, inboxItemId: string, now: Instant):
   }
   // R-HOME-10: a reminder's occurrence starts when it reached its signed time.
   if (inboxItemId.startsWith(INBOX_CATEGORIES.silent_ward_reminder.idPrefix)) {
-    const askedAt = silentReminderAskedAt(state, inboxItemId);
-    return askedAt === undefined ? undefined : askedAt + state.configuration.referralDecisionTargetMinutes;
+    const referralId = inboxItemId.slice(INBOX_CATEGORIES.silent_ward_reminder.idPrefix.length);
+    const referral = state.referrals.find((candidate) => candidate.id === referralId);
+    const anchor = dayZeroMs === undefined ? undefined : new Date(dayZeroMs);
+    const dayZero = anchor && Number.isFinite(anchor.getTime()) ? anchor : undefined;
+    return referral
+      ? silentWardReminderWait(referral, now, state.configuration, state.units, dayZero)?.dueAt
+      : undefined;
   }
   if (inboxItemId.startsWith(INBOX_CATEGORIES.leave_bed_reminder.idPrefix)) {
     const leaveBed = leaveBedOfReminderRow(state, inboxItemId);
@@ -589,7 +599,7 @@ export function reduceInboxEvent(
       // new occurrence can be acknowledged again. Stored labels are read through
       // `roleOfRecordedLabel` (Q66). Accepted, not refused: the role's acknowledgement is on record,
       // and a refusal would tell the drawer (and a held sign-out, D-125) that it failed.
-      const since = inboxRowSince(state, inboxItemId, event.now);
+      const since = inboxRowSince(state, inboxItemId, event.now, event.dayZeroMs);
       const alreadyByRole = existing.some(
         (entry) => roleOfRecordedLabel(entry.by) === event.role && (since === undefined || entry.at >= since),
       );

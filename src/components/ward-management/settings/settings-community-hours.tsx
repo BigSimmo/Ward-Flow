@@ -67,6 +67,7 @@ export function SettingsCommunityHours({
 }) {
   const teams = useMemo(() => communityTeamOptions(), []);
   const saved: CommunityTeamHoursByTeam = configuration.communityTeamHours ?? {};
+  const [baseline, setBaseline] = useState<CommunityTeamHours>();
   const [team, setTeam] = useState("");
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [date, setDate] = useState("");
@@ -81,6 +82,7 @@ export function SettingsCommunityHours({
   };
   const choose = (next: string) => {
     setTeam(next);
+    setBaseline(saved[next]);
     change(draftOf(saved[next]));
     setDate("");
     setShowErrors(false);
@@ -93,16 +95,20 @@ export function SettingsCommunityHours({
   const ready = spans.every((span) => typeof span !== "string") && !allClosed && draft.holidays !== "";
 
   const write = (hours: CommunityTeamHours | undefined, words: string) => {
-    const next: Record<string, CommunityTeamHours> = { ...saved };
+    const base = { ...saved };
+    if (baseline) base[team] = baseline;
+    else delete base[team];
+    const next: Record<string, CommunityTeamHours> = { ...base };
     if (hours) next[team] = hours;
     else delete next[team];
     save.submit(
       () =>
         raise("SET_CONFIGURATION", {
           payload: { ...configuration, communityTeamHours: next },
-          baseConfiguration: { ...configuration, communityTeamHours: saved },
+          baseConfiguration: { ...configuration, communityTeamHours: base },
         }),
       () => {
+        setBaseline(hours);
         setNote(words);
         setShowErrors(false);
         if (!hours) setDraft(EMPTY);

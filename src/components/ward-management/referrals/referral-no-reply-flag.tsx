@@ -26,25 +26,26 @@ import {
  * The "Stuck: no reply" flag on a waiting referral's row (item 17). A highlight only: it never
  * moves the row, and outside a provider it shows nothing.
  */
-function ReferralNoReplyFlag({
+function referralNoReplyFlag({
+  waits,
+  dayZero,
   referral,
   now,
   className,
   testId,
 }: {
+  waits: ReturnType<typeof referralNoReplyWaits>;
+  dayZero?: Date;
   referral: Referral;
   now: Instant;
   className?: string;
   testId: string;
 }) {
-  const flow = useOptionalWardFlowSelect("configuration", "units", "dayZero");
-  if (!flow) return null;
-  const waits = referralNoReplyWaits(referral, now, flow.configuration, flow.units, flow.dayZero);
   const line = noReplyLine(waits);
   // Q26 (clinical sitting 26 Dec 2026): an urgent referral to a closed team is never hidden by the
   // paused clock, so its row says when the team opens.
   const urgent = referral.urgency === 1 || referral.urgency === 2;
-  const closed = urgent ? waits.filter((wait) => wait.closedUntil !== undefined) : [];
+  const closed = urgent && dayZero ? waits.filter((wait) => wait.closedUntil !== undefined) : [];
   if (!line && closed.length === 0) return null;
   return (
     <>
@@ -55,7 +56,7 @@ function ReferralNoReplyFlag({
       ) : null}
       {closed.map((wait) => (
         <span key={wait.place} className={className} data-testid={`${testId}-closed`}>
-          <StatusGlyph tone="warning" size={8} /> {teamClosedLine(wait.closedUntil!, now, flow.dayZero)}
+          <StatusGlyph tone="warning" size={8} /> {teamClosedLine(wait.closedUntil!, now, dayZero!)}
         </span>
       ))}
     </>
@@ -172,7 +173,7 @@ export function ReferralRowNotes({
   className?: string;
   testIdPrefix: string;
 }) {
-  const flow = useOptionalWardFlowSelect("configuration", "units");
+  const flow = useOptionalWardFlowSelect("configuration", "units", "dayZero");
   const receipts = useOpenedLineShown() && flow !== undefined && flow !== null;
   const props = { referral, now };
   const id = (note: string) => `${testIdPrefix}-${note}-${referral.id}`;
@@ -187,8 +188,11 @@ export function ReferralRowNotes({
         </span>
       ),
     });
-  if (flow && noReplyLine(referralNoReplyWaits(referral, now, flow.configuration, flow.units)))
-    notes.push({ key: "no-reply", node: <ReferralNoReplyFlag {...props} testId={id("no-reply")} /> });
+  if (flow) {
+    const waits = referralNoReplyWaits(referral, now, flow.configuration, flow.units, flow.dayZero);
+    const node = referralNoReplyFlag({ ...props, waits, dayZero: flow.dayZero, testId: id("no-reply") });
+    if (node) notes.push({ key: "no-reply", node });
+  }
   if (receipts && referralNotOpenedUnitIds(referral, now).length > 0)
     notes.push({ key: "not-opened", node: <ReferralNotOpenedTag {...props} testId={id("not-opened")} /> });
   if (followUp) notes.push({ key: "follow-up", node: <span data-testid={id("follow-up")}>{followUp}</span> });

@@ -32,7 +32,16 @@ export function silentWardReminderWait(
   units: readonly Pick<Unit, "id" | "name">[],
   dayZero?: Date,
 ): NoReplyWait | undefined {
-  const due = referralNoReplyWaits(referral, now, configuration, units, dayZero).filter(
+  // The second reminder still fires at four hours for a longer target. Count the same
+  // open minutes for the occurrence time that we count for the trigger.
+  const rules = {
+    ...configuration,
+    referralDecisionTargetMinutes: Math.min(
+      configuration.referralDecisionTargetMinutes,
+      SILENT_WARD_SECOND_REMINDER_MINUTES,
+    ),
+  };
+  const due = referralNoReplyWaits(referral, now, rules, units, dayZero).filter(
     (wait) => wait.pastLimit || wait.waitedMinutes >= SILENT_WARD_SECOND_REMINDER_MINUTES,
   );
   return due.length === 0 ? undefined : due.reduce((a, b) => (b.waitedMinutes > a.waitedMinutes ? b : a));

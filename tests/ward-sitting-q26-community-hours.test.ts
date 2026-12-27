@@ -138,3 +138,26 @@ describe("a community team's reply clock counts open hours only (clinical sittin
     ).toBe("conflict");
   });
 });
+
+it("uses the actual four-open-hour trigger for repeated acknowledgements at a twelve-hour target", () => {
+  const sent = referral("community_team");
+  const configuration = {
+    ...defaultWardConfiguration(),
+    referralDecisionTargetMinutes: 720,
+    communityTeamHours: { [TEAM]: HOURS },
+  };
+  const state = { ...seedWardFlowState(), configuration, referrals: [sent] };
+  const now = DAY + 12 * 60;
+  const [row] = silentWardReminderInboxItems({ ...state, dayZero: DAY_ZERO }, now);
+  expect(row?.since).toBe(now);
+  const event = {
+    type: "ACKNOWLEDGE_INBOX_ITEM" as const,
+    role: "coordinator" as const,
+    inboxItemId: row!.id,
+    dayZeroMs: DAY_ZERO.getTime(),
+    now,
+  };
+  const once = wardFlowReducer(state, event);
+  const twice = wardFlowReducer(once, { ...event, now: now + 1 });
+  expect(twice.inboxAcknowledgements[row!.id]).toHaveLength(1);
+});
