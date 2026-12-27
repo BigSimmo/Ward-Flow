@@ -98,7 +98,7 @@ production patterns carry `!` in `knip.json`; front-end audit CB-13).
 
 The dependency audit is the `npm audit` step in `.github/workflows/dependency-audit.yml`, and the
 secret history scan is the gitleaks job in `.github/workflows/ward-flow.yml`. CodeQL code scanning
-is `.github/workflows/codeql.yml`, which blocks a pull request only on findings it introduces (D-124).
+is `.github/workflows/codeql.yml`, which blocks a pull request only on findings it introduces (D-128 item 7).
 None of these needs a script here.
 
 ## Documents and generated indexes
