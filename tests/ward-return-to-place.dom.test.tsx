@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 // The movement pop-up now reads the router, so the screen needs one (as the other screen suites mock it).
@@ -18,7 +18,7 @@ import {
   useReturnToPlace,
 } from "@/components/ward-management/use-return-to-place";
 import { endWardFlowBrowserSession } from "@/components/ward-management/ward-browser-data";
-import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { WardFlowOverride, WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { STATEWIDE_COORDINATOR } from "@/components/ward-management/ward-role-access";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -117,6 +117,35 @@ it("the end of the session forgets the place", () => {
   back("/list-session");
   render(<List route="/list-session" />);
   expect(screen.getByRole("button", { name: "Closed" })).toHaveAttribute("aria-pressed", "false");
+});
+
+/** The list under a world whose generation the test sets, as a demo reset or a scenario load moves it. */
+function InWorld({ generation, children }: { generation: number; children: ReactNode }) {
+  const value = useWardFlow();
+  return <WardFlowOverride value={{ ...value, worldGeneration: generation }}>{children}</WardFlowOverride>;
+}
+
+it("a world change while the list is open forgets the row opened before it", async () => {
+  const route = "/list-world";
+  const listIn = (generation: number) => (
+    <WardFlowProvider initialNow={NOW_ANCHOR}>
+      <InWorld generation={generation}>
+        <List route={route} />
+      </InWorld>
+    </WardFlowProvider>
+  );
+  go(route);
+  const view = render(listIn(1));
+  fireEvent.click(screen.getByRole("button", { name: "Open b" }));
+  // A demo reset while the list stays on screen: the opened row belonged to the old world.
+  view.rerender(listIn(2));
+  view.unmount();
+  go("/bedchart/people/P-1");
+
+  back(route);
+  render(listIn(2));
+  await new Promise((resolve) => window.setTimeout(resolve, 50));
+  expect(document.activeElement).not.toBe(findRow("b"));
 });
 
 it("Movements keeps its order and focuses the opened worklist row on Back", async () => {

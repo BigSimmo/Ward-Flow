@@ -422,6 +422,24 @@ describe("needs cards and the clearance checklist", () => {
     expect(within(panel).queryByLabelText("ATS category (optional)")).not.toBeInTheDocument();
   });
 
+  it("clears a chosen ATS category when the referral moves to Community, which hides it", () => {
+    renderDrawer();
+    const openClinicalDetail = () => {
+      fireEvent.click(steps().getByRole("button", { name: "Referral" }));
+      fireEvent.click(within(screen.getByTestId("ward-referral-fold-clinical")).getByText("More clinical detail"));
+      return screen.getByRole("combobox", { name: "ATS category" });
+    };
+    fireEvent.change(openClinicalDetail(), { target: { value: "3" } });
+    expect(screen.getByRole("combobox", { name: "ATS category" })).toHaveValue("3");
+
+    fireEvent.click(referTo().getByRole("button", { name: "Community" }));
+    expect(screen.queryByRole("combobox", { name: "ATS category" })).not.toBeInTheDocument();
+    // Back to a ward: the hidden answer did not survive the Community detour, so it cannot be sent.
+    fireEvent.click(referTo().getByRole("button", { name: "Ward" }));
+    const chooser = screen.queryByRole("combobox", { name: "ATS category" }) ?? openClinicalDetail();
+    expect(chooser).toHaveValue("");
+  });
+
   it("sets a community referral's urgency from its first contact time", () => {
     renderDrawer({ initialDestination: "community" });
     fireEvent.click(steps().getByRole("button", { name: "Referral" }));
