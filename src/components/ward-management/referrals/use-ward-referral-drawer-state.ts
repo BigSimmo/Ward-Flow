@@ -350,7 +350,9 @@ export function useWardReferralDrawerState({
   );
   const openedRegion = region.fact.note ? undefined : region.fact.region; // PJ-24: a noted one is checked first.
   const [activeSection, setActiveSection] = useState<DrawerSection>(
-    (kept?.destType === "community" && kept.activeSection === "documentation" ? "referral" : kept?.activeSection) ??
+    ((initialDestination ?? kept?.destType) === "community" && kept?.activeSection === "documentation"
+      ? "referral"
+      : kept?.activeSection) ??
       (confirmedOnOpen && !!(kept?.homeRegion ?? openedRegion) && !!liveMovement?.cohort ? "referral" : "patient"),
   );
   const [unidentified, setUnidentified] = useState<string | null>(kept?.unidentified ?? null);
@@ -408,7 +410,9 @@ export function useWardReferralDrawerState({
     kept?.urgency ??
       (urlPrefill?.ats ? (urlPrefill.ats <= 2 ? "1" : urlPrefill.ats === 3 ? "2" : "3") : defaultPatient.urgency),
   );
-  const [atsCategory, setAtsCategory] = useState<AtsCategory | undefined>(kept?.atsCategory ?? urlPrefill?.ats);
+  const [atsCategory, setAtsCategory] = useState<AtsCategory | undefined>(
+    destType === "community" ? undefined : (kept?.atsCategory ?? urlPrefill?.ats),
+  );
   // A9-10: from the record, or empty until the referrer answers (never "Open" by default).
   const [security, setSecurity] = useState<string>(start.security ?? recordedBedSecurity(defaultPatient.security));
   const [provisionalDiag, setProvisionalDiag] = useState(
@@ -1071,7 +1075,7 @@ export function useWardReferralDrawerState({
       ...(sendingWard ? { originUnitId: sendingWard.id, actingUnitId: sendingWard.id } : {}),
       sendingTeamName: needsSendingTeam && sendingTeam.trim() ? cleanReferralText(sendingTeam) : undefined,
       urgency: tier,
-      ...(atsCategory === undefined ? {} : { atsCategory }),
+      ...(community || atsCategory === undefined ? {} : { atsCategory }),
       // A9-11: only a chosen vehicle is a transport request; "Not chosen" ("") asks for nothing.
       transportNeeded: transportRequested(destType, transport),
       history: cleanReferralText(unidentifiedHistory),
@@ -1212,6 +1216,7 @@ export function useWardReferralDrawerState({
   function chooseDestination(kind: DrawerCategory) {
     if (kind === destType || sendPending || sentReferralId) return;
     setDestType(kind);
+    if (kind === "community") setAtsCategory(undefined);
     if (kind === "community" && activeSection === "documentation") setActiveSection("referral");
     setSelectedUnitIds([]);
     setSelectedRecipient("");

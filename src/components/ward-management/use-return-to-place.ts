@@ -94,7 +94,11 @@ export function useReturnToPlace<T>(
   });
   useEffect(() => {
     latest.current.view = view;
-    latest.current.world = world;
+    if (latest.current.world !== world) {
+      openedRows.delete(route);
+      returned.current = null;
+      latest.current.world = world;
+    }
     latest.current.find = findRow;
     latest.current.capture = captureView;
   });
@@ -139,5 +143,5 @@ export function useReturnToPlace<T>(
         world: state.world,
       });
     };
-  }, [route]);
+  }, [route, world]);
 }

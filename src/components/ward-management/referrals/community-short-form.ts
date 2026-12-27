@@ -42,7 +42,11 @@ export function communityTeamsMatching(teams: readonly string[], search: string)
   const query = normaliseSuburbKey(search);
   if (!query) return teams;
   const bySuburb = teamKeysForSuburbQuery(query);
-  return teams.filter((team) => team.toLowerCase().includes(query) || bySuburb.has(communityTeamKey(team)));
+  const nameQuery = communityTeamKey(search).replaceAll(" ", "");
+  return teams.filter((team) => {
+    const key = communityTeamKey(team);
+    return (nameQuery.length > 0 && key.replaceAll(" ", "").includes(nameQuery)) || bySuburb.has(key);
+  });
 }
 
 /*
