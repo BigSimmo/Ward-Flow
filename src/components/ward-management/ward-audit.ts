@@ -1,3 +1,4 @@
+import { unlistedTeamHours } from "./referrals/listed-team-hours";
 import { isObservation, type Observation } from "./ward-observation";
 import { communityTeamById, communityTeamSlug } from "./community/community-derivations";
 import { stepUndoSubjectId } from "./ward-flow-subject-id";
@@ -1047,18 +1048,20 @@ export function captureAuditEvent(
       };
       break;
     }
-    case "SET_CONFIGURATION":
+    case "SET_CONFIGURATION": {
+      const requested = validateConfiguration(event.payload);
       captured = {
         ...base,
         category: "configuration",
         action: event.type,
         details: {
           before: before.configuration,
-          requested: validateConfiguration(event.payload),
+          requested: requested && !unlistedTeamHours(requested) ? requested : null,
           after: after.configuration,
         },
       };
       break;
+    }
     case "REFER_TO_UNITS":
     case "PULL_PATIENT":
     case "ACCEPT_IN_PRINCIPLE":

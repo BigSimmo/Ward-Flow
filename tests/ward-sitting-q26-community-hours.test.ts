@@ -1,3 +1,4 @@
+import { isValidSharedWardFlowState } from "@/components/ward-management/ward-shared-state-validation";
 import { describe, expect, it } from "vitest";
 import {
   mergeCommunityTeamHours,
@@ -184,4 +185,27 @@ it("ignores ownership and snoozes before the open-hours reminder began", () => {
   const taken = wardFlowReducer(state, { ...event, type: "TAKE_INBOX_ITEM_OWNERSHIP" });
   expect(taken.inboxOwnership[inboxItemId]).toHaveLength(2);
   expect(wardFlowReducer(taken, release).inboxOwnership[inboxItemId]).toHaveLength(3);
+});
+
+it("round trips closed weekdays and their audit entries without accepting invalid calendars or other null rows", () => {
+  const save = (team: string) =>
+    wardFlowReducer(seedWardFlowState(), {
+      type: "SET_CONFIGURATION",
+      role: "coordinator",
+      now: SEVEN_PM,
+      payload: { ...defaultWardConfiguration(), communityTeamHours: { [team]: HOURS } },
+    });
+  const saved = JSON.parse(JSON.stringify(save(TEAM)));
+  expect(isValidSharedWardFlowState(saved)).toBe(true);
+  expect(saved.configuration.communityTeamHours[TEAM].week[6]).toBeNull();
+  expect(isValidSharedWardFlowState({ ...saved, unexpected: [null] })).toBe(false);
+  expect(
+    isValidSharedWardFlowState({
+      ...saved,
+      configuration: { ...saved.configuration, communityTeamHours: { "Typed words": HOURS } },
+    }),
+  ).toBe(false);
+  saved.configuration.communityTeamHours[TEAM].week[0] = { open: 1000, close: 300 };
+  expect(isValidSharedWardFlowState(saved)).toBe(false);
+  expect(JSON.stringify(save("Typed words").auditEvents)).not.toContain("Typed words");
 });

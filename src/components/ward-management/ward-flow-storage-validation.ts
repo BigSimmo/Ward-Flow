@@ -1,3 +1,4 @@
+import { unlistedTeamHours } from "./referrals/listed-team-hours";
 import { isOutOfAreaReasonRecord } from "@/components/ward-management/out-of-area/out-of-area-reason";
 import { validDischargeRequestNamespace } from "./ward-discharge-records";
 import { isOnBehalfReason } from "./ward-on-behalf-reason";
@@ -269,6 +270,13 @@ function nested(value: unknown, depth = 0): boolean {
     // refused every world holding one, so no such scenario could be saved (review finding A2-1).
     if (key === "intake") {
       if (!isReferralIntakeCandidate(item) || referralIntakeError(item) !== null) return false;
+      continue;
+    }
+    // A validated settings record (including its audit copies) uses null for a closed weekday.
+    // All other arrays still refuse nulls. Only listed teams may be stored.
+    if (key === "communityTeamHours") {
+      const configuration = validateConfiguration(value);
+      if (!configuration || unlistedTeamHours(configuration)) return false;
       continue;
     }
     const rule = NESTED_KEY_RULES.get(key);
