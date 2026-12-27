@@ -1,8 +1,8 @@
 # Ward Flow backlog
 
-<!-- last-checked: 2026-11-10 -->
+<!-- last-checked: 2026-12-27 -->
 
-_Updated 2026-11-10 - D-108 items moved to Done, Q344, Q383 and Q384 given a home (D-121); first version 9 November 2026 (Josh); Documentation owns._
+_Updated 2026-12-27 - brief doc check only (D-787 present; remote branch `claude/ituetd-audit2` absent; full item-by-item live status not re-verified since 9–10 November 2026, D-121); first version 9 November 2026 (Josh); Documentation owns._
 
 **The one list of work.** Audience: Josh and every builder. Questions for Josh live in
 [STATUS "Waiting on Josh"](STATUS.md#waiting-on-josh); decisions live in [decisions.md](decisions.md); the plan
