@@ -3635,7 +3635,7 @@
       "control": "Record that they have left The ward departure caller retains one pending subject through an uncertain failed outcome that carries confirmation, follows only the same command receipt and scopes Undo to the receipt-created departure step. Old-world completions must not free a replacement world command or advertise stale Undo; ordinary reset keeps the screen DOM so opener focus can be restored."
     },
     "review": {
-      "reviewedOn": "2026-11-28",
+      "reviewedOn": "2026-12-27",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -3649,8 +3649,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
-          "line": 1378,
-          "sha256": "def58c715b04b1f24b5495fcc410e555ad5ac154f8a550ddfbe5c3832243193d"
+          "line": 1422,
+          "sha256": "56a155bfa5f0b860d54ca2fb929049db16309e76678a01d53e4009080f31af3c"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -4960,7 +4960,7 @@
       "control": "Mark as read"
     },
     "review": {
-      "reviewedOn": "2026-11-28",
+      "reviewedOn": "2026-12-27",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -4969,8 +4969,8 @@
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
-          "line": 457,
-          "sha256": "afdfcf5598b078f32a52962f89b9d80c6131884794b48aaf08094f599c84d980"
+          "line": 537,
+          "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
         },
         {
           "path": "src/components/ward-management/shell/ward-bar-state.ts",
@@ -4989,13 +4989,13 @@
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
-          "line": 464,
-          "sha256": "afdfcf5598b078f32a52962f89b9d80c6131884794b48aaf08094f599c84d980"
+          "line": 542,
+          "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
-          "line": 468,
-          "sha256": "afdfcf5598b078f32a52962f89b9d80c6131884794b48aaf08094f599c84d980"
+          "line": 546,
+          "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
@@ -5014,7 +5014,7 @@
     "roles": ["coordinator"],
     "does": "Records that the coordinator has seen a row and is on top of it, without removing or hiding it.",
     "needs": "The row names a real category and a real record. Two categories joined on 14 Nov 2026 (D-210): pull_now_overdue, an overdue Pull now named by its movement (M2), and the coordinator-only bed_held_elsewhere, named by its referral and a real row only while that bed is held for someone in a bed on another journey (M11).",
-    "changes": "Logs the acknowledgement once per role for each time the row appears; a repeat by the same role is accepted and saves nothing. Touches nothing else.",
+    "changes": "Logs the acknowledgement once per role for each time the row appears; a repeat by the same role is accepted and saves nothing. Touches nothing else. A no-reply reminder starts at the earlier of the configured answer target and the four-hour reminder. The selected recipient’s wait counts open minutes when the board has team hours. For acknowledgements, the local board or the shared server supplies its own calendar.",
     "reasons": [],
     "refuses": [
       {
@@ -5039,7 +5039,7 @@
       "control": "Acknowledge Alert"
     },
     "review": {
-      "reviewedOn": "2026-11-28",
+      "reviewedOn": "2026-12-27",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -5048,8 +5048,8 @@
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
-          "line": 479,
-          "sha256": "afdfcf5598b078f32a52962f89b9d80c6131884794b48aaf08094f599c84d980"
+          "line": 557,
+          "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
         },
         {
           "path": "src/components/ward-management/ward-tasks-drawer.tsx",
@@ -5063,13 +5063,13 @@
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
-          "line": 483,
-          "sha256": "afdfcf5598b078f32a52962f89b9d80c6131884794b48aaf08094f599c84d980"
+          "line": 561,
+          "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
-          "line": 512,
-          "sha256": "afdfcf5598b078f32a52962f89b9d80c6131884794b48aaf08094f599c84d980"
+          "line": 587,
+          "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
         }
       ]
     }
@@ -5116,7 +5116,7 @@
       "control": "Daily check completion; generic commitment action when supplied"
     },
     "review": {
-      "reviewedOn": "2026-11-28",
+      "reviewedOn": "2026-12-27",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -5125,8 +5125,8 @@
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
-          "line": 525,
-          "sha256": "afdfcf5598b078f32a52962f89b9d80c6131884794b48aaf08094f599c84d980"
+          "line": 615,
+          "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
         },
         {
           "path": "src/components/ward-management/ward-tasks-drawer.tsx",
@@ -5140,18 +5140,18 @@
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
-          "line": 528,
-          "sha256": "afdfcf5598b078f32a52962f89b9d80c6131884794b48aaf08094f599c84d980"
+          "line": 618,
+          "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
-          "line": 545,
-          "sha256": "afdfcf5598b078f32a52962f89b9d80c6131884794b48aaf08094f599c84d980"
+          "line": 626,
+          "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
-          "line": 549,
-          "sha256": "afdfcf5598b078f32a52962f89b9d80c6131884794b48aaf08094f599c84d980"
+          "line": 635,
+          "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
         }
       ]
     }
@@ -5190,7 +5190,7 @@
       "control": "Reopen beside a ticked daily check (D-240); generic completion-history reopening action when a completed commitment is supplied"
     },
     "review": {
-      "reviewedOn": "2026-11-28",
+      "reviewedOn": "2026-12-27",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -5199,8 +5199,8 @@
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
-          "line": 561,
-          "sha256": "afdfcf5598b078f32a52962f89b9d80c6131884794b48aaf08094f599c84d980"
+          "line": 650,
+          "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
         },
         {
           "path": "src/components/ward-management/ward-tasks-drawer.tsx",
@@ -5214,13 +5214,13 @@
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
-          "line": 564,
-          "sha256": "afdfcf5598b078f32a52962f89b9d80c6131884794b48aaf08094f599c84d980"
+          "line": 653,
+          "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
         },
         {
           "path": "src/components/ward-management/ward-inbox-reducer.ts",
-          "line": 568,
-          "sha256": "afdfcf5598b078f32a52962f89b9d80c6131884794b48aaf08094f599c84d980"
+          "line": 657,
+          "sha256": "5ee6258345a11e20ae41e191f3dc9053da2a016dff24eb8c55af5331c1e309d3"
         }
       ]
     }
@@ -5251,7 +5251,7 @@
       "control": "Global Search offers Advance demo clock (+15m), dispatching minutes=15 under role demo; the Demo panel also offers +15 min and +1 hour. D-150 (11 Nov 2026): the signed-in shared site runs on real Perth time, so both controls are hidden in shared mode and remain on the public demo only. Imperative search navigation and desk switching first consult the composed unsaved-work guard."
     },
     "review": {
-      "reviewedOn": "2026-11-28",
+      "reviewedOn": "2026-12-27",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -5275,8 +5275,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
-          "line": 481,
-          "sha256": "def58c715b04b1f24b5495fcc410e555ad5ac154f8a550ddfbe5c3832243193d"
+          "line": 921,
+          "sha256": "56a155bfa5f0b860d54ca2fb929049db16309e76678a01d53e4009080f31af3c"
         },
         {
           "path": "src/components/ward-management/use-ward-minute-tick.ts",
@@ -5308,7 +5308,7 @@
       "control": "Reset demo in Tools, Demo; its confirm says the demo clock keeps running (F-34). An accepted reset also clears this browser's demo-day leftovers (Midland decisions, TV lock, My list and pins, Home ED filter, last-look pictures, census bed opener) and the Tools reminders and call log, and on the local demo returns the tab to the bed coordinator's desk (F-65, D-197 item 2). K8 (Josh, 4 Dec 2026): in Tools, Demo, Reset on this device's own demo also runs the provider's clear-down (cancels a save still waiting and clears the saved demo day), as Settings' Clear session data does; a shared workspace does not."
     },
     "review": {
-      "reviewedOn": "2026-11-14",
+      "reviewedOn": "2026-12-27",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -5322,8 +5322,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
-          "line": 1278,
-          "sha256": "def58c715b04b1f24b5495fcc410e555ad5ac154f8a550ddfbe5c3832243193d"
+          "line": 1317,
+          "sha256": "56a155bfa5f0b860d54ca2fb929049db16309e76678a01d53e4009080f31af3c"
         },
         {
           "path": "src/components/ward-management/tools/ward-demo-panel.tsx",
@@ -5452,7 +5452,7 @@
       "control": "Record departure through the discharge record context"
     },
     "review": {
-      "reviewedOn": "2026-11-14",
+      "reviewedOn": "2026-12-27",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -5466,8 +5466,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
-          "line": 1405,
-          "sha256": "def58c715b04b1f24b5495fcc410e555ad5ac154f8a550ddfbe5c3832243193d"
+          "line": 1442,
+          "sha256": "56a155bfa5f0b860d54ca2fb929049db16309e76678a01d53e4009080f31af3c"
         },
         {
           "path": "src/components/ward-management/ward-flow-protected-record-events.ts",
@@ -5503,7 +5503,7 @@
       "control": "Open the discharge record through its audited context; the Discharges board and the Capacity ward drawer ask a coordinator for the reason first"
     },
     "review": {
-      "reviewedOn": "2026-11-14",
+      "reviewedOn": "2026-12-27",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -5517,8 +5517,8 @@
         },
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
-          "line": 1438,
-          "sha256": "def58c715b04b1f24b5495fcc410e555ad5ac154f8a550ddfbe5c3832243193d"
+          "line": 1472,
+          "sha256": "56a155bfa5f0b860d54ca2fb929049db16309e76678a01d53e4009080f31af3c"
         }
       ]
     }
