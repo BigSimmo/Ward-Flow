@@ -9,3 +9,5 @@
 - `Run PR`: disabled here. It targeted PsychSift's PR queue.
 
 When the user says `safely`, preserve unrelated staged, unstaged and untracked work, stop only processes you clearly own, and verify the result instead of cleaning up broadly.
+
+<!-- verified: 2026-12-27 -->

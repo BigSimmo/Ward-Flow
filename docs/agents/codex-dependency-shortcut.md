@@ -75,3 +75,5 @@ Final response for `dependency` must include:
 - Confirmation that no commit or push was made unless explicitly requested.
 
 <!-- END:dependency-shortcut -->
+
+<!-- verified: 2026-12-27 -->

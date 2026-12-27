@@ -52,3 +52,5 @@ A deliberate reduction is a **reviewed** change, not a silent one: add the exact
 counts, so it cannot quietly cover a later, larger cut. Do not raise the thresholds to clear a
 diff — that is the move this gate exists to prevent. The gate fails closed: an unresolvable
 base or an unreadable blob is a failure, never a pass.
+
+<!-- verified: 2026-12-27 -->
