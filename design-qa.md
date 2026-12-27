@@ -2,8 +2,10 @@
 
 > **Superseded (2026-09-02).** Point-in-time QA handoff from 2026-08-19 (PR #2140), kept as the
 > record of that review. The constellation view it passes was retired in Ward Flow Phase 2:
-> `src/app/ward-flow/constellation/page.tsx` is now a redirect-only stub to
-> `/ward-flow/network` (see `docs/archive/ward-management-mode-map.md`, removed in the 15 Oct 2026 docs trim). The evidence paths below
+> `src/app/ward-flow/constellation/page.tsx` became a redirect-only stub to
+> `/ward-flow/network` (see `docs/archive/ward-management-mode-map.md`, removed in the 15 Oct 2026 docs trim).
+> The whole `src/app/ward-flow/` route tree has since gone; current screens live under
+> `src/app/bedchart/` (checked 27 December 2026). The evidence paths below
 > (`artifacts/ward-management/*.png` and a workstation-local generated image) are not tracked in
 > this repository and cannot be opened from it. Do not treat the verdict as current.
 
