@@ -37,7 +37,8 @@ full-history Gitleaks with a pinned, checksum-verified release and required appl
 checks. The read-only 8 October 2026 audit verified successful checks for main at
 `e7b7f325346ea7abb5004bd2e60e63f64f5c9f95`, including identical-tree PR result reuse.
 No Ward Semgrep workflow was found. Since 10 November 2026 (D-128 item 7),
-[Ward Flow CodeQL](.github/workflows/codeql.yml) also scans the JavaScript and TypeScript on
-every pull request into `main` and every push to `main`; its check fails only for alerts a pull
-request introduces. Newer main commits include source changes;
+[Ward Flow CodeQL](.github/workflows/codeql.yml) also scans the JavaScript and TypeScript
+(`build-mode: none`) on every pull request into `main` and every push to `main`; the workflow job
+uploads results to GitHub code scanning, and GitHub's `CodeQL` check fails only for alerts a pull
+request introduces compared with `main`. Newer main commits include source changes;
 that dated verdict does not establish their hosted scan, application checks or deployment.
