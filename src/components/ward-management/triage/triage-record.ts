@@ -14,7 +14,16 @@ import {
 } from "./triage-psolis-lists";
 import { LEGAL } from "./triage-legal-and-latest";
 
-export { LEGAL, triagesFor } from "./triage-legal-and-latest";
+export { LEGAL } from "./triage-legal-and-latest";
+
+/** A person's signed triages, newest first. */
+export function triagesFor(
+  records: readonly TriageSignedRecord[] | undefined,
+  patientId: string | undefined,
+): TriageSignedRecord[] {
+  if (!patientId) return [];
+  return (records ?? []).filter((record) => record.patientId === patientId).sort((a, b) => b.at - a.at);
+}
 
 /**
  * TRIAGE SIGNED (Josh's approved triage and risk mock-up, built 7 Nov 2026).

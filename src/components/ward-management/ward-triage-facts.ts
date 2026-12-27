@@ -4,8 +4,8 @@
  * no triage does not load the triage lists.
  */
 import { FACT_NOT_RECORDED, type RecordedFact } from "@/components/ward-management/ward-recorded-facts";
-import { LEGAL, triagesFor } from "@/components/ward-management/triage/triage-legal-and-latest";
-import type { TriageSignedRecord } from "@/components/ward-management/triage/triage-record";
+import { LEGAL } from "@/components/ward-management/triage/triage-legal-and-latest";
+import { triagesFor, type TriageSignedRecord } from "@/components/ward-management/triage/triage-record";
 import { FACTOR_NAME } from "@/components/ward-management/triage/triage-risk-areas";
 
 /** The risks a signed triage marked present, by name; past ones are said to be past. */
