@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button, cx, Segmented, StatusGlyph } from "@/components/wf";
 import { dayOf, formatInstantWithDay, minuteOfDay, type Instant } from "@/components/ward-management/ward-clock";
 import { instantFromEstimatedTimeInputs } from "@/components/ward-management/ward-transport-checks";
@@ -123,6 +123,7 @@ export function WardObservationControl({
   const unsaved = open && (level !== observation.level || interval !== observation.intervalMinutes || reviewEdited);
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
+  const discardQuestionId = useId();
   useEffect(() => {
     if (leaving) keepRef.current?.focus();
   }, [leaving]);
@@ -263,13 +264,16 @@ export function WardObservationControl({
             </p>
           ) : null}
           {leaving && !recording.pending ? (
+            // An inline alert dialog: focus moves to Keep editing, so the question is read out with
+            // its description, and no raw role="alert" is added outside the kit (M109).
             <div
-              role="group"
+              role="alertdialog"
               aria-label="Discard the observation level?"
+              aria-describedby={discardQuestionId}
               className={styles.editor}
               data-testid="ward-observation-discard"
             >
-              <p role="alert" className={styles.meta}>
+              <p id={discardQuestionId} className={styles.meta}>
                 Discard the observation level? The level you chose is not recorded yet.
               </p>
               <Button variant="sec" size="sm" ref={keepRef} onClick={() => setLeaving(null)}>

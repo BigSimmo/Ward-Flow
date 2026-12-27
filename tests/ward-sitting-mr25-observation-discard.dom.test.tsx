@@ -28,9 +28,11 @@ describe("an observation level chosen but not recorded", () => {
     const leave = vi.fn();
     act(() => void askBeforeLosingObservation(leave));
     expect(leave).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent("The level you chose is not recorded yet.");
+    const question = screen.getByRole("alertdialog", { name: "Discard the observation level?" });
+    expect(question).toHaveAccessibleDescription(/The level you chose is not recorded yet\./);
+    expect(question).toContainElement(document.activeElement as HTMLElement);
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(screen.getByTestId("ward-observation-save")).toBeVisible();
     act(() => void askBeforeLosingObservation(leave));
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
