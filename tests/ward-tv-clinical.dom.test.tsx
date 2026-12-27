@@ -18,7 +18,7 @@ import {
   wardClinicalRows,
   type WardClinicalRow,
 } from "@/components/ward-management/bed-meeting/tv-clinical-derivations";
-import { WardClinicalTvView } from "@/components/ward-management/bed-meeting/tv-clinical-views";
+import { WardClinicalTvView, WardHandoverTvView } from "@/components/ward-management/bed-meeting/tv-clinical-views";
 import { WardTodayTvView } from "@/components/ward-management/bed-meeting/tv-function-views";
 import {
   DEFAULT_DUE_SOON_THRESHOLDS,
@@ -547,6 +547,19 @@ describe("clinical TV paging can be stopped (WCAG 2.2.2)", () => {
     }));
   }
   const pageText = () => screen.getByTestId("tv-clinical-page").textContent ?? "";
+
+  it("pages through attention entries even when every bed fits on one page", () => {
+    const rows = syntheticRows(9);
+    for (const row of rows) row.attention.push({ group: "leave", text: "Due", tone: "warning" });
+    render(<WardHandoverTvView rows={rows} footer={null} />);
+    const attention = within(screen.getByTestId("ward-handover-attention"));
+    const beds = within(screen.getByTestId("ward-handover-beds"));
+    for (const expected of [1, 5, 9, 1]) {
+      expect(attention.getByText(`Synthetic ${expected}`)).toBeInTheDocument();
+      expect(beds.getAllByRole("listitem")).toHaveLength(9);
+      fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    }
+  });
 
   it("turns on its own, holds while paused or focused, and pages by hand", () => {
     vi.useFakeTimers();

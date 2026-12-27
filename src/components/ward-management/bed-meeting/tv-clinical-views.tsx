@@ -59,13 +59,13 @@ type Paging = {
  * The page turns every TV_PAGE_SECONDS unless the viewer paused it, the pointer or focus is inside
  * the board, or reduced motion is asked for (WCAG 2.2.2).
  */
-function usePage(target: RefObject<HTMLElement | null>, count: number, most: number): Paging {
+function usePage(target: RefObject<HTMLElement | null>, count: number, most: number, minimumPages = 1): Paging {
   const [perPage, setPerPage] = useState(most);
   const [page, setPage] = useState(0);
   const [paused, setPaused] = useState(false);
   const [still, setStill] = useState(false);
   const held = useRef(false);
-  const pages = Math.max(1, Math.ceil(count / perPage));
+  const pages = Math.max(minimumPages, Math.ceil(count / perPage));
   useLayoutEffect(() => {
     const element = target.current;
     if (!element || perPage <= 3) return;
@@ -333,12 +333,16 @@ export function WardClinicalTvView({ rows, footer }: { rows: WardClinicalRow[]; 
  * --------------------------------------------------------------------------------------------- */
 
 const HANDOVER_ROWS_MOST = 20;
+const ATTENTION_ROWS = 4;
+
+/** A shorter list repeats while the other pane finishes its cycle. */
+function handoverPage<T>(items: T[], page: number, size: number) {
+  const start = (page % Math.max(1, Math.ceil(items.length / size))) * size;
+  return items.slice(start, start + size);
+}
 
 export function WardHandoverTvView({ rows, footer }: { rows: WardClinicalRow[]; footer: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
-  const paging = usePage(ref, rows.length, HANDOVER_ROWS_MOST);
-  const { page, perPage } = paging;
-  const shown = rows.slice(page * perPage, (page + 1) * perPage);
   const groups = HANDOVER_GROUPS.map((group) => ({
     ...group,
     items: rows.flatMap((row) =>
@@ -347,6 +351,10 @@ export function WardHandoverTvView({ rows, footer }: { rows: WardClinicalRow[]; 
         .map((item) => ({ ...item, key: `${row.key}-${group.id}`, bed: row.bed, name: row.name })),
     ),
   })).filter((group) => group.items.length > 0);
+
+  const attentionPages = Math.max(1, ...groups.map((group) => Math.ceil(group.items.length / ATTENTION_ROWS)));
+  const paging = usePage(ref, rows.length, HANDOVER_ROWS_MOST, attentionPages);
+  const shown = handoverPage(rows, paging.page, paging.perPage);
 
   return (
     <>
@@ -369,7 +377,7 @@ export function WardHandoverTvView({ rows, footer }: { rows: WardClinicalRow[]; 
                     {group.title} <span className={styles.groupCount}>{group.items.length}</span>
                   </h3>
                   <ol>
-                    {group.items.slice(0, 4).map((item) => (
+                    {handoverPage(group.items, paging.page, ATTENTION_ROWS).map((item) => (
                       <li key={item.key}>
                         <span className={styles.groupBed}>{item.bed}</span>
                         <span className={styles.groupWho}>{item.name}</span>
@@ -379,7 +387,12 @@ export function WardHandoverTvView({ rows, footer }: { rows: WardClinicalRow[]; 
                       </li>
                     ))}
                   </ol>
-                  {group.items.length > 4 ? <p className={styles.more}>and {group.items.length - 4} more</p> : null}
+                  {group.items.length > ATTENTION_ROWS ? (
+                    <p className={styles.more}>
+                      Page {(paging.page % Math.ceil(group.items.length / ATTENTION_ROWS)) + 1} of{" "}
+                      {Math.ceil(group.items.length / ATTENTION_ROWS)}
+                    </p>
+                  ) : null}
                 </section>
               ))}
             </div>
@@ -405,7 +418,7 @@ export function WardHandoverTvView({ rows, footer }: { rows: WardClinicalRow[]; 
               </li>
             ))}
           </ol>
-          <PageMark paging={paging} noun="beds" />
+          <PageMark paging={paging} noun="beds and attention" />
         </section>
       </div>
       {footer}
