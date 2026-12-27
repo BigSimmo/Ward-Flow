@@ -6,7 +6,8 @@ import { Dialog, ListPicker, StateLine } from "@/components/wf";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import { FORM_ENDING_CHOICES } from "@/components/ward-management/ward-earlier-form-lines";
 import type { LegalFormEnding } from "@/components/ward-management/ward-model";
-import { endableFormCode, type EdEndFormDialogProps } from "./ed-end-form";
+import { endableFormCode } from "./ed-endable-form";
+import type { EdEndFormDialogProps } from "./ed-end-form";
 
 /**
  * END THIS FORM (clinical sitting, 26 Dec 2026, REG-139). The board menu records how the current

@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 
-import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import type { LegalFormEnding, Movement } from "@/components/ward-management/ward-model";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
+import { endableFormCode } from "./ed-endable-form";
 import { EdEndFormDialog } from "./ed-row-dialogs-lazy";
 
 export type EndLegalForm = (input: {
@@ -15,11 +15,7 @@ export type EndLegalForm = (input: {
   earlierFormIndex?: number;
 }) => ReturnType<WardCommandDispatch> | undefined;
 
-/** The current form a person may still end from the board, or undefined. */
-export function endableFormCode(movement: Movement): string | undefined {
-  const position = currentLegalPosition(movement);
-  return position.ended || movement.closure ? undefined : position.form?.code;
-}
+export { endableFormCode };
 
 export type EdEndFormDialogProps = {
   movement: Movement;

@@ -7,7 +7,7 @@ import { SHOWN_TRAVEL_BANDS, type TravelBandTable } from "@/components/ward-mana
  * The app shows only bands someone has checked (`CHECKED_TRAVEL_BANDS` in `ward-travel-bands.ts`),
  * and today nobody has, so every pair on screen reads as not recorded. Tests that need bands to
  * exercise a mechanism (the out-of-area ledger, grouping by band, the four band headings) swap
- * this table in by importing this module (`import "./helpers/ward-test-travel-bands";`), so no test
+ * this table in by importing this helper for its side effects, so no test
  * ever needs a value on screen to be wrong. Each test file loads its own copy of the app's modules,
  * so the swap reaches only the file that imports this helper.
  *

@@ -115,7 +115,7 @@ describe("Arrived at ward on a pulled-bed alert (P069)", () => {
   it("offers the optional It happened at box, and will not record a time it cannot read (S5)", async () => {
     renderFor(false);
     fireEvent.click(screen.getByRole("button", { name: "Check in" }));
-    const box = screen.getByRole("textbox", { name: /It happened at/u });
+    const box = screen.getByRole("textbox", { name: /When it happened/u });
     fireEvent.change(box, { target: { value: "soon" } });
     const record = screen.getByRole("button", { name: /Record check-in/u });
     expect(record).toHaveAttribute("aria-disabled", "true");
@@ -130,7 +130,7 @@ describe("Arrived at ward on a pulled-bed alert (P069)", () => {
     const at = NOW + 5;
     const minutes = ((at % 1440) + 1440) % 1440;
     const text = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-    const box = screen.getByRole("textbox", { name: /It happened at/u });
+    const box = screen.getByRole("textbox", { name: /When it happened/u });
     fireEvent.change(box, { target: { value: text } });
     fireEvent.blur(box);
     await act(async () => {

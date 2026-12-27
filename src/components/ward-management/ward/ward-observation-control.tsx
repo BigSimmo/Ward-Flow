@@ -269,7 +269,9 @@ export function WardObservationControl({
               className={styles.editor}
               data-testid="ward-observation-discard"
             >
-              <p className={styles.meta}>Discard the observation level? The level you chose is not recorded yet.</p>
+              <p role="alert" className={styles.meta}>
+                Discard the observation level? The level you chose is not recorded yet.
+              </p>
               <Button variant="sec" size="sm" ref={keepRef} onClick={() => setLeaving(null)}>
                 Keep editing
               </Button>
