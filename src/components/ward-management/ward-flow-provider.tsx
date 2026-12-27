@@ -794,6 +794,7 @@ function WardFlowWorld({
   // Screens dispatch only `WardFlowEvent`s; the file-load action stays internal to this provider.
   const dispatchLocal = useCallback(
     (event: WardFlowEvent): WardCommandOutcome | Promise<WardCommandOutcome> => {
+      if (event.type === "ACKNOWLEDGE_INBOX_ITEM") event = { ...event, dayZeroMs: dayZero.getTime() };
       // Acceptance precedes durability: only an actual device write may mark this command saved.
       savesOnDeviceRef.current = false;
       if (event.type === "RESET_SCENARIO" || event.type === "SET_SCENARIO") localReplacementSequence.current += 1;
@@ -833,7 +834,7 @@ function WardFlowWorld({
         ),
       };
     },
-    [dispatchContainer, container.sessionAdopted, inTraining],
+    [dispatchContainer, container.sessionAdopted, inTraining, dayZero],
   );
   // THE ROUTING POINT. Training always dispatches locally, even if a shared connection is enabled.
   const dispatch = useSliceGatedDispatch(
