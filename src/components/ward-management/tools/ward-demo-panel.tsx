@@ -389,7 +389,7 @@ function OperationalDemoPanel({ oneList = false, grow = false }: { oneList?: boo
           </summary>
           <WardPracticeMode className={demo.practiceBody} headingClassName={demo.practiceHeading} />
         </details>
-        {savingOnDevice === false ? (
+        {savingOnDevice === false && !shared?.enabled ? (
           <p className={styles.note} data-testid="ward-tools-device-save-paused">
             Not saved on this device, because this world holds typed text. Reloading loses it, so use Save to file to
             keep it.

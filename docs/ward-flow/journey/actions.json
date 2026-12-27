@@ -19,7 +19,7 @@
       "srcGp"
     ],
     "roles": ["community", "ed", "ward", "coordinator"],
-    "does": "Creates a front-door referral to the chosen destinations, bounded by the configured parallel-referral cap. Distinct named wards may be asked together; duplicate recipients and a broad ward arm mixed with named ward arms are refused. Item 28 (D-305): a referrer with no ward to ask may send one ward request marked for the bed coordinator to place (coordinatorToPlace); no ward desk sees or answers it until the coordinator accepts it into a ward.",
+    "does": "Creates a front-door referral to the chosen destinations, bounded by the configured parallel-referral cap. Distinct named wards may be asked together; duplicate recipients and a broad ward arm mixed with named ward arms are refused. Item 28 (D-305): a referrer with no ward to ask may send one ward request marked for the bed coordinator to place (coordinatorToPlace); no ward desk sees or answers it until the coordinator accepts it into a ward. A Community destination clears the ATS category and omits it on submission. When the drawer opens with a destination already chosen, it uses that destination to decide which saved section can reopen.",
     "needs": "A known patient and source, valid destination/intake answers and a unique submission id when supplied. An ED uses ed_medical; a ward uses psychiatric_ward and its own origin ward, and must carry that ward's site. Form rule (design audit FORM-REF, 5 Nov 2026): the home region may be left out (it warns in the drawer and shows as not recorded), and the engine also accepts a referral with no origin site, though the drawer fills an ED or community referral's location and referring service from the sending desk and blocks Send when it cannot (Josh, 5 Nov 2026); one that is given must be listed, and a supplied originSiteCode must resolve in the world's state.scenario network, including a fictional-network scenario. The intake may carry an unconfirmed catchment, a pending clearance with no expected time or contact, and blank referrer contact details, but a referrer phone that is typed must be a phone number (digits and the form's own characters; audit M39, 10 Nov 2026); charts may be marked not needed only when every destination is a community team (A9-06), otherwise attach them or mark them to follow; the legal status, a ward referral's bed security (no longer defaulted to Open, A9-10), clearance answer, age band, urgency and gender still block in the drawer.",
     "changes": "Creates the referral with every destination set to waiting.",
     "reasons": [
@@ -118,7 +118,7 @@
       "control": "Send referral D-330 Q2 follow-on: the drawer states a sex or a gender taken from the patient record and asks only the one the record lacks, instead of all-or-nothing. A recoverable draft keeps one submission id, so reopening the sheet after an uncertain send reconciles that same submission instead of minting another referral."
     },
     "review": {
-      "reviewedOn": "2026-11-28",
+      "reviewedOn": "2026-12-27",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -132,8 +132,8 @@
         },
         {
           "path": "src/components/ward-management/referrals/use-ward-referral-drawer-state.ts",
-          "line": 1082,
-          "sha256": "2e5496bc56c3ef8c873a87f06748eb6d1cc9413ffec3bca2f88d3ba69b19363a"
+          "line": 1078,
+          "sha256": "4bf30627f619f0578a3f57d6300480d924cb26d6e06e91744e65615509ec33a1"
         },
         {
           "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
@@ -5232,7 +5232,7 @@
     "lane": "record",
     "nodes": ["rkClock"],
     "roles": ["demo"],
-    "does": "Adds a finite nonnegative simulation offset to the app clock. Ordinary provider time follows wall time, refreshing at minute boundaries while visible and catching up on return; a device clock set back while the page is open holds the board at the furthest minute shown until the device catches up (time audit C1); initialNow pins deterministic test/render time. In shared mode the board counts from the server's time in its last answer, never shows a minute earlier than it has shown, and ticks when the server's minute turns (audit L1, D-210). Pause in the Tools demonstration panel holds this local board time at the paused minute (+15 min still adds while paused) and Resume carries on from there; the held minutes are kept for a reload. Shared mode has no Pause (D-229).",
+    "does": "Adds a finite nonnegative simulation offset to the app clock. Ordinary provider time follows wall time, refreshing at minute boundaries while visible and catching up on return; a device clock set back while the page is open holds the board at the furthest minute shown until the device catches up (time audit C1); initialNow pins deterministic test/render time. In shared mode the board counts from the server's time in its last answer, never shows a minute earlier than it has shown, and ticks when the server's minute turns (audit L1, D-210). Pause in the Tools demonstration panel holds this local board time at the paused minute (+15 min still adds while paused) and Resume carries on from there; the held minutes are kept for a reload. Shared mode has no Pause (D-229). Advancing the clock leaves the save mode unchanged. The Demo panel shows a device-save warning only for a local board.",
     "needs": "The demo role and finite nonnegative minutes; coordinator is not in this event’s permission list.",
     "changes": "Increases clockOffsetMinutes; Reset demo and a scenario load take that offset off again; it does not itself create a legal expiry or resolve a timed task. In the local provider, command acceptance precedes device durability: the saved-on-device flag remains false until the matching committed safe copy is written, and owned unsaved work is protected on unload. These persistence indicators do not add an engine transition.",
     "reasons": [],
@@ -5251,7 +5251,7 @@
       "control": "Global Search offers Advance demo clock (+15m), dispatching minutes=15 under role demo; the Demo panel also offers +15 min and +1 hour. D-150 (11 Nov 2026): the signed-in shared site runs on real Perth time, so both controls are hidden in shared mode and remain on the public demo only. Imperative search navigation and desk switching first consult the composed unsaved-work guard."
     },
     "review": {
-      "reviewedOn": "2026-11-28",
+      "reviewedOn": "2026-12-27",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -5271,7 +5271,7 @@
         {
           "path": "src/components/ward-management/tools/ward-demo-panel.tsx",
           "line": 304,
-          "sha256": "b105446a71f74e34a4450b9698cd981bde8e7c1008d31d720972ab2a398c61ad"
+          "sha256": "8bcaca1583a7d1de40ce620a66645b9adb14e29f584decd7719a97e0f06cdadf"
         },
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
@@ -5298,7 +5298,7 @@
     "lane": "record",
     "nodes": [],
     "roles": ["demo"],
-    "does": "Restores the currently loaded recognised scenario, falling back to standard for a damaged scenario value. It keeps the legal-form worked examples when they were on (A16-14), read from the world's own workedExamples flag (M12), not from the example records a scoped desk may not hold.",
+    "does": "Restores the currently loaded recognised scenario, falling back to standard for a damaged scenario value. It keeps the legal-form worked examples when they were on (A16-14), read from the world's own workedExamples flag (M12), not from the example records a scoped desk may not hold. The reset control stays available under the same rules. A shared board does not show the local device-save warning.",
     "needs": "Nothing.",
     "changes": "Re-seeds all board state at the current time less the simulation offset, rather than always selecting the standard scenario: hours added with ADVANCE_CLOCK come off, but the clock is not set back to the scenario's start and keeps running (F-34). Calendar-day seed fields move by whole Perth days and clock-face records (intake windows, the shift's staff request) are built from that time (time audit G1). A genuine accepted reseed advances worldGeneration exactly once; wrong-role/rejected reseeds do not. A non-safe or exhausted generation refuses replacement by retaining the old state, so generation is never wrapped or reused. Reset also invalidates older asynchronous local scenario-file import requests. A newer import, reset, changed world generation or retired provider lifetime prevents an older read from replacing the current day. Imported local state is not reported durable before its device copy is written. H10 (D-210): the authored seed gives its stays no bed kind or number; each seeded stay takes them once, from its seat and the ward's own free locked and open figures. A reseed while the demonstration is paused ends the pause and starts the new day at the paused minute, so the paused minutes do not age it (D-229).",
     "reasons": [],
@@ -5308,7 +5308,7 @@
       "control": "Reset demo in the account menu; its confirm says the demo clock keeps running (F-34). An accepted reset also clears this browser's demo-day leftovers (Midland decisions, TV lock, My list and pins, Home ED filter, last-look pictures, census bed opener) and the Tools reminders and call log, and on the local demo returns the tab to the bed coordinator's desk (F-65, D-197 item 2). K8 (Josh, 4 Dec 2026): in Tools, Demo, Reset on this device's own demo also runs the provider's clear-down (cancels a save still waiting and clears the saved demo day), as Settings' Clear session data does; a shared workspace does not."
     },
     "review": {
-      "reviewedOn": "2026-11-14",
+      "reviewedOn": "2026-12-27",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -5327,8 +5327,8 @@
         },
         {
           "path": "src/components/ward-management/tools/ward-demo-panel.tsx",
-          "line": 269,
-          "sha256": "b105446a71f74e34a4450b9698cd981bde8e7c1008d31d720972ab2a398c61ad"
+          "line": 383,
+          "sha256": "8bcaca1583a7d1de40ce620a66645b9adb14e29f584decd7719a97e0f06cdadf"
         }
       ]
     }
@@ -5340,7 +5340,7 @@
     "lane": "record",
     "nodes": [],
     "roles": ["demo"],
-    "does": "Switches to a different pre-built simulated night, resetting every patient, ward and record.",
+    "does": "Switches to a different pre-built simulated night, resetting every patient, ward and record. Switching scenario does not change the save mode. Only local boards show the device-save warning.",
     "needs": "A recognised scenario. Optional workedExamples: only true adds the legal-form worked examples (off by default, A16-14); only the standard and scarce days carry them, and any other value loads without them.",
     "changes": "Replaces the whole state with a fresh seed at the current time less any Tools clock offset: hours added with ADVANCE_CLOCK come off, but the clock is not set back to the scenario's start and keeps running (F-34). Calendar-day seed fields move by whole Perth days, and tonight's intake windows and the shift's staff request are built from that time (time audit G1). A genuine accepted reseed advances worldGeneration exactly once; wrong-role/rejected reseeds do not. A non-safe or exhausted generation refuses replacement by retaining the old state, so generation is never wrapped or reused. Sets the world's workedExamples flag (M12), which Reset demo keeps, the access projection sends to every desk, and a save from before the flag derives once from its records. H10 (D-210): the authored seed gives its stays no bed kind or number; each seeded stay takes them once, from its seat and the ward's own free locked and open figures. A reseed while the demonstration is paused ends the pause and starts the new day at the paused minute, so the paused minutes do not age it (D-229).",
     "reasons": ["WARD_SCENARIOS"],
@@ -5359,7 +5359,7 @@
       "control": "Both pickers ask before replacing the synthetic world. The separate Demo reset waits for the command outcome, keeps choices unavailable while it is pending, and reports a current accepted replacement as complete. Failed, refused, cancelled or unknown completion is not reported as success, and obsolete or unmounted results do not announce into a replacement workspace. Tools, Demo also offers Show or Hide worked examples on the standard and scarce days, on a whole-network desk or in single-browser mode only (a scoped desk cannot see the example records, and the switch changes the whole network's demo): it reloads the current day with workedExamples set, after its own confirm. The one-tap Demo reset's confirm says the demo clock keeps running, and an accepted one-tap load also clears this browser's demo-day leftovers and the Tools reminders and call log, and on the local demo returns the tab to the coordinator's desk (F-65). The panel reads the world's own workedExamples flag (M12), so it shows the true setting."
     },
     "review": {
-      "reviewedOn": "2026-11-14",
+      "reviewedOn": "2026-12-27",
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -5378,8 +5378,8 @@
         },
         {
           "path": "src/components/ward-management/tools/ward-demo-panel.tsx",
-          "line": 270,
-          "sha256": "b105446a71f74e34a4450b9698cd981bde8e7c1008d31d720972ab2a398c61ad"
+          "line": 248,
+          "sha256": "8bcaca1583a7d1de40ce620a66645b9adb14e29f584decd7719a97e0f06cdadf"
         },
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",

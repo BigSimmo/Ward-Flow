@@ -35,6 +35,9 @@ describe("community short form", () => {
     const teams = communityTeamOptions();
     expect(communityTeamsMatching(teams, "  ")).toBe(teams);
     expect(communityTeamsMatching(teams, "albany")).toContain("Albany");
+    const dotted = ["Central Wheatbelt H.S."];
+    expect(communityTeamsMatching(dotted, "Central Wheatbelt HS")).toEqual(dotted);
+    expect(communityTeamsMatching(dotted, "!!")).toEqual([]);
     // A suburb finds its team even when no team's name contains it.
     const row = S2015_CATCHMENT_ROWS.find(
       (entry) => !teams.some((team) => team.toLowerCase().includes(entry.suburb.toLowerCase())),
