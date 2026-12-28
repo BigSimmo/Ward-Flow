@@ -29,6 +29,9 @@ async function freshProvider() {
   const provider = await import("@/components/ward-management/ward-flow-provider");
   const { WardDemoNotSavedNote } = await import("@/components/ward-management/shell/ward-demo-saving");
   const { TYPED_TEXT_NOT_KEPT } = await import("@/components/ward-management/ward-flow-typed-text-ledger");
+  // Warm the module after resetModules without populating the app's scrub cache. The scenario
+  // network mock still controls whether the app can load the copy, even on a busy CI worker.
+  await import("@/components/ward-management/ward-flow-typed-text-scrub");
   let current: ReturnType<typeof provider.useWardFlow> | undefined;
   function Capture() {
     current = provider.useWardFlow();
@@ -75,10 +78,8 @@ describe("typed-text copy whose code failed to load (A4-02)", () => {
     expect(now().savingOnDevice).toBe(false);
     expect(window.sessionStorage.getItem(storageKey)).not.toContain(typed);
 
-    await act(async () => {
+    act(() => {
       window.dispatchEvent(new Event("online"));
-      // The online listener starts a lazy import and does not return its promise.
-      await vi.dynamicImportSettled();
     });
     await waitFor(() => expect(window.sessionStorage.getItem(storageKey)).toContain(TYPED_TEXT_NOT_KEPT));
     expect(window.sessionStorage.getItem(storageKey)).not.toContain(typed);
@@ -95,7 +96,6 @@ describe("typed-text copy whose code failed to load (A4-02)", () => {
     // The server is back but the browser never went offline: the next step loads the copy.
     const later = "Synthetic typed blocker words 5rf";
     typeBlocker(later);
-    await act(vi.dynamicImportSettled);
     await waitFor(() => expect(window.sessionStorage.getItem(storageKey)).toContain(TYPED_TEXT_NOT_KEPT));
     expect(window.sessionStorage.getItem(storageKey)).not.toContain(later);
     expect(now().savingOnDevice).toBe(true);
