@@ -1464,24 +1464,6 @@
   }
 }
 
-/* DA-002: between the phone and the desktop the row sits on the navy band, so it takes the band's ink. */
-@media (min-width: 46.5rem) and (max-width: 63.99rem) {
-  .serviceSeg.serviceSeg {
-    border-color: transparent;
-    background: none;
-    box-shadow: none;
-  }
-
-  /* The folder shape behind it marks the chosen service, so it carries no pill of its own. */
-  .serviceSeg.serviceSeg > [aria-checked="true"] {
-    border-color: transparent;
-    background: none;
-    box-shadow: none;
-  }
-
-  .serviceSeg.serviceSeg > [aria-checked="false"],
-  .serviceSeg.serviceSeg > [aria-checked="false"] > * {
-    background: none;
-    color: var(--wf-hero-ink);
-  }
-}
+/* #1869: between the phone and the desktop the service filter row wraps below the folder edge onto
+   the page canvas (#e8ecf0 in light theme), not the navy band. Keep the segmented control's own
+   track and readable page ink (default choice.module.css styles) so contrast stays >= 4.5:1. */
