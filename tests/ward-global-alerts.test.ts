@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   bannerEntriesForDesk,
+  bannerForDesks,
   directiveAcknowledgeDesk,
   directiveAcknowledgements,
   directiveDesks,
@@ -389,5 +390,23 @@ describe("a ward acknowledges a directive from the Broadcasts tab (Together-X2-6
     expect(acked.rejections).toHaveLength(0);
     const after = acked.broadcastAlerts.find((candidate) => candidate.id === alert.id)!;
     expect(directiveAcknowledgeDesk(after, ward, acked.movements, NOW + 1, acked.units)).toBeNull();
+  });
+});
+
+describe("a nurse covering another ward (R2-24-9)", () => {
+  const own = { role: "ward", id: "fsh-older-adult" };
+  const covered = { role: "ward", id: "rph-adult-secure" };
+
+  it("speaks for the covered ward when only it is asked to Pull now", () => {
+    const raised = raise(seedWardFlowState(), "WF-003");
+    const shown = bannerForDesks(raised.broadcastAlerts, raised.movements, [own, covered], NOW);
+    expect(shown.desk).toEqual(covered);
+    expect(shown.entries[0]).toMatchObject({ tone: "act_now", needsAnswer: true });
+  });
+
+  it("stays with the own ward when the covered one has nothing more urgent", () => {
+    const raised = raise(seedWardFlowState(), "WF-003");
+    expect(bannerForDesks(raised.broadcastAlerts, raised.movements, [covered, own], NOW).desk).toEqual(covered);
+    expect(bannerForDesks([], raised.movements, [own, covered], NOW).desk).toEqual(own);
   });
 });

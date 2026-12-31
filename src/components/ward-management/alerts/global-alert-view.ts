@@ -141,13 +141,42 @@ export function bannerEntriesForDesk(
     }
     entries.push({ alert, tone: alert.severity, needsAnswer });
   }
-  return entries.sort(
-    (a, b) =>
-      Number(b.tone === "act_now") - Number(a.tone === "act_now") ||
-      Number(b.needsAnswer) - Number(a.needsAnswer) ||
-      TONE_RANK[a.tone] - TONE_RANK[b.tone] ||
-      b.alert.dispatchedAt - a.alert.dispatchedAt,
+  return entries.sort(byUrgency);
+}
+
+/** Most urgent first: what must be acted on now, then what needs an answer, then tone, then newest. */
+function byUrgency(a: BannerEntry, b: BannerEntry): number {
+  return (
+    Number(b.tone === "act_now") - Number(a.tone === "act_now") ||
+    Number(b.needsAnswer) - Number(a.needsAnswer) ||
+    TONE_RANK[a.tone] - TONE_RANK[b.tone] ||
+    b.alert.dispatchedAt - a.alert.dispatchedAt
   );
+}
+
+/**
+ * R2-24-9: the banner for someone holding several desks. It speaks for the first desk listed, unless
+ * another of their desks has something more urgent (a Pull now or bed call for a covered ward).
+ */
+export function bannerForDesks(
+  alerts: readonly BroadcastAlert[],
+  movements: readonly Movement[],
+  desks: readonly [AlertDesk, ...AlertDesk[]],
+  now: Instant,
+  units?: readonly Unit[],
+): { desk: AlertDesk; entries: BannerEntry[] } {
+  let best = { desk: desks[0], entries: bannerEntriesForDesk(alerts, movements, desks[0], now, units) };
+  for (const desk of desks.slice(1)) {
+    const entries = bannerEntriesForDesk(alerts, movements, desk, now, units);
+    const [top, held] = [entries[0], best.entries[0]];
+    // Newest alone never moves the banner off the first desk: only a more urgent kind of entry does.
+    if (
+      top &&
+      (!held || byUrgency(top, { ...held, alert: { ...held.alert, dispatchedAt: top.alert.dispatchedAt } }) < 0)
+    )
+      best = { desk, entries };
+  }
+  return best;
 }
 
 /**
