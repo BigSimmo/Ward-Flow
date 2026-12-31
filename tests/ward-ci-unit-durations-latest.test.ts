@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   chooseUnitDurations,
+  measuredCount,
   newestMainArtifact,
+  unitTestPopulation,
   validSeconds,
 } from "../scripts/ward-ci-public/unit-durations-latest.mjs";
 import { readUnitDurations } from "../scripts/ward-flow/unit-durations.mjs";
@@ -80,7 +82,7 @@ describe("unit shard timings for this run", () => {
       );
       return "";
     };
-    const chosen = chooseUnitDurations({ repo: "BigSimmo/Ward-Flow", exec });
+    const chosen = chooseUnitDurations({ repo: "BigSimmo/Ward-Flow", exec, population: ["tests/a.test.ts"] });
     expect(chosen.seconds).toEqual({ "tests/a.test.ts": 3 });
     expect(chosen.source).toContain("main run 43257104889");
     expect(calls[1]).toEqual(
@@ -109,6 +111,57 @@ describe("unit shard timings for this run", () => {
     expect(chooseUnitDurations({ repo: "BigSimmo/Ward-Flow", exec: malformed, committed }).seconds).toEqual({
       "tests/c.test.ts": 1,
     });
+  });
+
+  it("prefers a committed record that measures more of today's files than main's (a stale main record)", () => {
+    const committed = path.join(scratch(), "committed.json");
+    writeFileSync(committed, JSON.stringify({ seconds: { "tests/a.test.ts": 1, "tests/b.test.ts": 2 } }));
+    const mainRecord = (seconds: Record<string, number>) => (_command: string, args: string[]) => {
+      if (args[0] === "api") return JSON.stringify({ artifacts: [artifact()] });
+      writeFileSync(path.join(args[args.indexOf("--dir") + 1], "r.json"), JSON.stringify({ seconds }));
+      return "";
+    };
+    const population = ["tests/a.test.ts", "tests/b.test.ts"];
+    // Main's record from before a split misses the new file: the committed record wins.
+    const stale = chooseUnitDurations({
+      repo: "BigSimmo/Ward-Flow",
+      exec: mainRecord({ "tests/a.test.ts": 9, "tests/old.test.ts": 9 }),
+      committed,
+      population,
+    });
+    expect(stale.seconds).toEqual({ "tests/a.test.ts": 1, "tests/b.test.ts": 2 });
+    expect(stale.source).toContain("measures 2 of 2 test files");
+    expect(stale.source).toContain("main run 43257104889");
+    // Measuring as many keeps main's newer numbers.
+    const level = chooseUnitDurations({
+      repo: "BigSimmo/Ward-Flow",
+      exec: mainRecord({ "tests/a.test.ts": 5, "tests/b.test.ts": 6 }),
+      committed,
+      population,
+    });
+    expect(level.seconds).toEqual({ "tests/a.test.ts": 5, "tests/b.test.ts": 6 });
+    // A population that cannot be listed keeps main's record.
+    const unlisted = chooseUnitDurations({
+      repo: "BigSimmo/Ward-Flow",
+      exec: mainRecord({ "tests/a.test.ts": 5 }),
+      committed,
+      population: () => {
+        throw new Error("no tests directory");
+      },
+    });
+    expect(unlisted.seconds).toEqual({ "tests/a.test.ts": 5 });
+  });
+
+  it("lists today's offline unit test files and counts the ones a record measures", () => {
+    const population = unitTestPopulation();
+    expect(population).toContain("tests/ward-ci-unit-durations-latest.test.ts");
+    expect(population.every((file) => /^tests\/.+\.(test\.ts|dom\.test\.tsx|contract\.test\.tsx)$/u.test(file))).toBe(
+      true,
+    );
+    expect(population.some((file) => file.endsWith(".live.test.ts"))).toBe(false);
+    expect(measuredCount({ "tests/a.test.ts": 1, "tests/z.test.ts": 1 }, ["tests/a.test.ts", "tests/b.test.ts"])).toBe(
+      1,
+    );
   });
 
   it("makes every shard read the named record, and fails loudly rather than deal a different split", () => {
