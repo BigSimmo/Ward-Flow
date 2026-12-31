@@ -2,6 +2,9 @@ import type { AuditActor, AuditEvent } from "./ward-audit";
 import { OVERRIDE_REASONS } from "./ward-change-reasons";
 import type { WardFlowRole } from "./ward-flow-roles";
 import type { WardFlowState } from "./ward-flow-reducer";
+import type { OverrideEntry } from "./ward-derivations";
+import type { Movement, Override } from "./ward-model";
+import type { ReferralOverrideEntry } from "./ward-referral-overrides";
 
 /**
  * **SYNTHETIC GOVERNANCE ENTRIES — v10 pass 2 (Josh, 10 Oct 2026).** The Governance page opened
@@ -164,6 +167,38 @@ export function syntheticGovernanceAuditEvents(state: WardFlowState): AuditEvent
       details: { before: "Involuntary inpatient", requested: "Voluntary", after: "Involuntary inpatient" },
     });
   return entries.filter((entry): entry is AuditEvent => entry !== undefined);
+}
+
+/**
+ * NEW-42: the seeded entries that record an override, as the Overrides register reads one, so a
+ * sample override Review shows is in the register too. Derived from the entries, never stored.
+ */
+export function seededOverrideEntries(
+  events: readonly AuditEvent[],
+  movements: readonly Movement[],
+): (OverrideEntry | ReferralOverrideEntry)[] {
+  return events.flatMap((event): (OverrideEntry | ReferralOverrideEntry)[] => {
+    if (event.origin !== "synthetic-seed" || event.category !== "override") return [];
+    const details = event.details as {
+      reason?: Override["reason"] | null;
+      overrideFactRecorded?: boolean;
+      targets?: readonly { unitId: string }[];
+    };
+    const { at } = event;
+    const by = event.actor.role;
+    if (!details.overrideFactRecorded || !details.reason || at === null || by === null) return [];
+    const override = {
+      at,
+      by,
+      reason: details.reason,
+      unitIds: (details.targets ?? []).map((target) => target.unitId),
+    };
+    const subject = event.subject;
+    if (subject.kind === "referral") return [{ referralId: subject.referralId, override }];
+    const movement =
+      subject.kind === "movement" ? movements.find((candidate) => candidate.id === subject.movementId) : undefined;
+    return movement ? [{ movement, override }] : [];
+  });
 }
 
 /**
