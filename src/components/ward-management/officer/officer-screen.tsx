@@ -816,6 +816,7 @@ export function OfficerScreen() {
     lateField: enteredLate.field,
     lateBlock: enteredLate.block,
     blockedNote,
+    crewLimit: booking.crewLimit,
     destinationLabelFor,
     detailTab,
     setDetailTab,
