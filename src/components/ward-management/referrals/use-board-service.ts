@@ -83,13 +83,17 @@ export function longestWaiting(listed: Referral[]): Referral | undefined {
     : undefined;
 }
 
-/** The next overdue referral after the chosen one in the queue, else the first overdue. */
+/**
+ * The next overdue referral after the chosen one in the queue, else the first overdue. With nothing
+ * chosen, the one waiting longest, so the banner carries the longest wait (LE-08).
+ */
 export function nextOverdueAfter(
   selectedId: string | null | undefined,
   queued: Referral[],
   overdue: Referral[],
 ): Referral | undefined {
   const index = queued.findIndex((referral) => referral.id === selectedId);
+  if (index === -1) return longestWaiting(overdue);
   return queued.slice(index + 1).find((referral) => overdue.includes(referral)) ?? overdue[0];
 }
 
