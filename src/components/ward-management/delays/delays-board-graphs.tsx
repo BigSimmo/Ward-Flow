@@ -176,10 +176,13 @@ function Spread({
       <span className={styles.g8} style={{ left: `${spreadX(OVER_8H)}%` }} />
     </>
   );
-  return (
+  // N-08: the lane counts include people the time line cannot place, so say how many.
+  const unplotted = laneList.reduce((sum, lane) => sum + lane.rows.filter((row) => row.arrivalNotRecorded).length, 0);
+  const chart = (
     <div className={`${styles.gDots} ${polish.spread}`}>
       {laneList.map((lane, laneIndex) => {
-        const sorted = [...lane.rows].sort(byWait);
+        // N-08: no arrival time means no place on the time line.
+        const sorted = lane.rows.filter((row) => !row.arrivalNotRecorded).sort(byWait);
         const placed: { x: number; y: number; row: BoardRow }[] = [];
         const overflow: { x: number; n: number; laneIndex: number }[] = [];
         for (const row of sorted) {
@@ -298,6 +301,12 @@ function Spread({
         </div>
       </div>
     </div>
+  );
+  return (
+    <>
+      {chart}
+      {unplotted > 0 ? <p className={polish.unplotted}>{`${unplotted} with no arrival time, not plotted`}</p> : null}
+    </>
   );
 }
 

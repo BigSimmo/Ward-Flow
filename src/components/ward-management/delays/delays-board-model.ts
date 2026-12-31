@@ -171,7 +171,7 @@ export function byWait(a: BoardRow, b: BoardRow): number {
 
 export function bandCounts(rows: readonly BoardRow[]): BandCounts {
   const counts: BandCounts = [0, 0, 0, 0];
-  for (const row of rows) counts[waitBand(row.waited)] += 1;
+  for (const row of rows) if (!row.arrivalNotRecorded) counts[waitBand(row.waited)] += 1;
   return counts;
 }
 

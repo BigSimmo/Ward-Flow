@@ -116,6 +116,11 @@ describe("current-capacity explorer", () => {
     expect(screen.getAllByRole("button", { name: /^Ward \d: / })).toHaveLength(7);
   });
 
+  it("draws no percentage axis ticks, like the other bar charts (B-53)", () => {
+    chart();
+    for (const tick of ["0%", "25%", "50%", "75%", "100%"]) expect(screen.queryByText(tick)).toBeNull();
+  });
+
   it("normalises each bar to its own denominator in percentage mode", () => {
     chart();
     // v6 opens on the percentage scale; switch to beds first to see the shared denominator.

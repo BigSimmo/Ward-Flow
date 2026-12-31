@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { wardAdmissions } from "@/components/ward-management/ward-admissions-seed";
@@ -116,5 +117,14 @@ describe("Tools sheet, Find a bed", () => {
     expect(matches.map((match) => match.unit.id)).toEqual(
       findBeds(seed.units, wardAdmissions, bedReleases, VOLUNTARY, holds).map((match) => match.unit.id),
     );
+  });
+});
+
+describe("REG-244: the Tools area label is plain text", () => {
+  it("has no filled pill that reads as a button", () => {
+    const css = readFileSync("src/components/ward-management/shell-next/next-bar.module.css", "utf8");
+    const rule = /\n\.toolsDesk \{([^}]*)\}/u.exec(css)?.[1];
+    expect(rule).toBeDefined();
+    expect(rule).not.toMatch(/background|border-radius|padding:/u);
   });
 });

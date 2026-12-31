@@ -174,27 +174,6 @@
   color: var(--wf-ink-3);
 }
 
-.axisTicks {
-  position: relative;
-  height: 100%;
-}
-
-.axisTicks span {
-  position: absolute;
-  top: 50%;
-  /* V4-1: an absolutely placed tick at the track's end has no room to its right, so it never wraps. */
-  white-space: nowrap;
-  transform: translate(-50%, -50%);
-}
-
-.axisTicks span:first-child {
-  transform: translate(0, -50%);
-}
-
-.axisTicks span:last-child {
-  transform: translate(-100%, -50%);
-}
-
 .axisReady {
   text-align: right;
   font-family: var(--wf-font);
@@ -259,13 +238,6 @@
   align-items: center;
   height: 100%;
   min-height: 24px;
-}
-
-.guide {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-left: 1px solid var(--wf-line);
 }
 
 .alertMark {
@@ -522,10 +494,6 @@
     grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) 2.25rem 14px;
     column-gap: var(--wf-s-2);
     padding: 0 var(--wf-s-2) 0 var(--wf-s-3);
-  }
-
-  .axisTicks span:not(:first-child, :last-child) {
-    display: none;
   }
 
   .row {
