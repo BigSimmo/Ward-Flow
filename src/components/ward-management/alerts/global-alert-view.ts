@@ -155,28 +155,23 @@ function byUrgency(a: BannerEntry, b: BannerEntry): number {
 }
 
 /**
- * R2-24-9: the banner for someone holding several desks. It speaks for the first desk listed, unless
- * another of their desks has something more urgent (a Pull now or bed call for a covered ward).
+ * R2-24-9: the desk's banner entries, plus a Pull now asked only of a ward it covers. Its answer
+ * buttons stay on that ward's page (`needsAnswer` false), as a covered ward's bed call does.
  */
-export function bannerForDesks(
+export function bannerWithCovered(
   alerts: readonly BroadcastAlert[],
   movements: readonly Movement[],
-  desks: readonly [AlertDesk, ...AlertDesk[]],
+  desk: AlertDesk,
+  covered: readonly AlertDesk[],
   now: Instant,
   units?: readonly Unit[],
-): { desk: AlertDesk; entries: BannerEntry[] } {
-  let best = { desk: desks[0], entries: bannerEntriesForDesk(alerts, movements, desks[0], now, units) };
-  for (const desk of desks.slice(1)) {
-    const entries = bannerEntriesForDesk(alerts, movements, desk, now, units);
-    const [top, held] = [entries[0], best.entries[0]];
-    // Newest alone never moves the banner off the first desk: only a more urgent kind of entry does.
-    if (
-      top &&
-      (!held || byUrgency(top, { ...held, alert: { ...held.alert, dispatchedAt: top.alert.dispatchedAt } }) < 0)
-    )
-      best = { desk, entries };
-  }
-  return best;
+): BannerEntry[] {
+  const entries = bannerEntriesForDesk(alerts, movements, desk, now, units);
+  for (const other of covered)
+    for (const entry of bannerEntriesForDesk(alerts, movements, other, now, units))
+      if (broadcastKind(entry.alert) === "pull_now" && !entries.some((held) => held.alert.id === entry.alert.id))
+        entries.push({ ...entry, needsAnswer: false });
+  return entries.sort(byUrgency);
 }
 
 /**

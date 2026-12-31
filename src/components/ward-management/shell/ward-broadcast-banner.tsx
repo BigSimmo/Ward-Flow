@@ -11,7 +11,7 @@ import {
   broadcastKind,
 } from "@/components/ward-management/alerts/ward-broadcast-model";
 import {
-  bannerForDesks,
+  bannerWithCovered,
   deskName,
   type AlertDesk,
   type BannerEntry,
@@ -112,16 +112,16 @@ function ContextBroadcastBanner({ currentUnitId }: { currentUnitId?: string }) {
   const routeRole = wardChromeRole(pathname);
   const access = useEffectiveWardAccess();
   const accessRole = useAccessShellRole(routeRole);
-  const ownDesk: AlertDesk = currentUnitId
+  const desk: AlertDesk = currentUnitId
     ? { role: "ward", id: currentUnitId }
     : bannerDesk(routeRole, currentDeskId(pathname), access, accessRole);
-  // R2-24-9: a nurse covering another ward hears its calls on every page, under that ward's name.
+  // R2-24-9: a nurse covering another ward also hears a Pull now asked only of that ward.
   const covered =
-    !currentUnitId && ownDesk.role === "ward" && access.scope.kind === "ward"
-      ? access.scope.unitIds.filter((id) => id !== ownDesk.id).map((id) => ({ role: "ward", id }))
+    !currentUnitId && desk.role === "ward" && access.scope.kind === "ward"
+      ? access.scope.unitIds.filter((id) => id !== desk.id).map((id) => ({ role: "ward", id }))
       : [];
 
-  const { desk, entries } = bannerForDesks(broadcastAlerts, movements, [ownDesk, ...covered], now, units);
+  const entries = bannerWithCovered(broadcastAlerts, movements, desk, covered, now, units);
   const top = entries[0];
   const named = top && desk.role === "ward" ? askedWards(top, desk.id, access) : [];
   const wardNames = named.map((id) => deskName(id, units)).join(", ");
@@ -156,7 +156,7 @@ function ContextBroadcastBanner({ currentUnitId }: { currentUnitId?: string }) {
       more={more}
       others={entries.slice(1)}
       desk={desk}
-      askedWard={wardNames ? { name: wardNames, href: named[0] === ownDesk.id ? null : unitHref(named[0]) } : null}
+      askedWard={wardNames ? { name: wardNames, href: named[0] === desk.id ? null : unitHref(named[0]) } : null}
       now={now}
       units={units}
       lookup={{ patients, referrals, movements }}
