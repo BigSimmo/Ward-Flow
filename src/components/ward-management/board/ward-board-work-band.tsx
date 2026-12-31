@@ -126,7 +126,7 @@ export function WardBoardWorkBand({
                   {item.chip ? <span className={styles.shiftTag}>{item.chip}</span> : null}
                   {item.when ? <span className={styles.shiftWhen}>{item.when}</span> : null}
                 </div>
-                <span className={styles.shiftSub}>{item.text}</span>
+                {item.text ? <span className={styles.shiftSub}>{item.text}</span> : null}
                 <div className={styles.shiftRowActs}>{actButtons(item)}</div>
               </div>
             ))}

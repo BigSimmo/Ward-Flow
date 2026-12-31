@@ -500,9 +500,10 @@ export function WardBedsMatrix({
           badgeTone: shownTone,
           tag: atEd && bed.awayAtEdHours! >= 4 ? "Left earlier" : "Just left",
           desc: atEd
-            ? "Patient at ED. Bed still held for them."
+            ? "Patient at ED."
             : [
-                `${bed.patientAlias ?? "Patient"} away from ${unit.name}. Bed still held for them.`,
+                // RR-16: only a leave is said to hold the bed; an absence without leave is not.
+                `${bed.patientAlias ?? "Patient"} away from ${unit.name}.${isAwol ? "" : " Bed still held for them."}`,
                 // The signed 24-hour rule, the same words as the Leave page.
                 (() => {
                   const leave = leaveBedsList.find((entry) => entry.admissionId === bed.admissionId);
