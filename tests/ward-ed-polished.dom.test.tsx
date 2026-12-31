@@ -38,8 +38,9 @@ function PlanHarness() {
 describe("ED plan labels", () => {
   it("adds presets and custom labels without case-insensitive duplicates, and removes labels", () => {
     render(<PlanHarness />);
-    const open = () => fireEvent.click(screen.getByRole("button", { name: "Edit plan for Synthetic patient" }));
-    open();
+    const open = (words = "Add a plan") =>
+      fireEvent.click(screen.getByRole("button", { name: `${words} for Synthetic patient` }));
+    open("Choose or type a plan");
     fireEvent.click(screen.getByRole("option", { name: "Social work review" }));
     open();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "  Contact guardian  " } });
@@ -55,7 +56,7 @@ describe("ED plan labels", () => {
 
   it("selects a filtered preset using arrows and Enter instead of creating the partial search text", () => {
     render(<PlanHarness />);
-    fireEvent.click(screen.getByRole("button", { name: "Edit plan for Synthetic patient" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose or type a plan for Synthetic patient" }));
     const input = screen.getByRole("combobox");
     fireEvent.change(input, { target: { value: "Social" } });
     fireEvent.keyDown(input, { key: "ArrowDown" });
@@ -65,7 +66,7 @@ describe("ED plan labels", () => {
 
   it("creates typed labels when leaving the picker and cancels uncommitted text on Escape", () => {
     render(<PlanHarness />);
-    const trigger = screen.getByRole("button", { name: "Edit plan for Synthetic patient" });
+    const trigger = screen.getByRole("button", { name: "Choose or type a plan for Synthetic patient" });
     fireEvent.click(trigger);
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "Review with liaison team" } });
     fireEvent.pointerDown(screen.getByRole("button", { name: "Outside picker" }));
