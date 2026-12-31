@@ -312,7 +312,7 @@
   width: 44px;
 }
 .colRole {
-  width: 36%;
+  width: 32%;
 }
 .colNumber {
   width: 22%;
@@ -643,6 +643,12 @@ html .row[data-dim="true"] td *,
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* NEW-26: the longer "not confirmed" words wrap onto two even lines rather than being cut. */
+.untilOff .untilMain {
+  white-space: normal;
+  text-wrap: balance;
 }
 
 .untilOff .untilMain,
@@ -2005,7 +2011,7 @@ html .downtimeTable td:first-child {
     display: none;
   }
   .main {
-    padding: var(--wf-s-3) var(--wf-s-3) var(--wf-s-4);
+    padding: var(--wf-s-3) var(--wf-s-4) var(--wf-s-4);
   }
   .lineRow {
     grid-template-columns: minmax(0, 1fr) auto var(--ward-tap, 3rem);
