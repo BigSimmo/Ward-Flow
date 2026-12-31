@@ -374,7 +374,7 @@ function edUnavailableLines(row: EdBoardRowModel, ctx: EdScreenContext) {
       waitsOnExam && !examBlocked && (ctx.boardTable || row.primaryAction !== "exam") ? recordExam : undefined,
       waitsOnExam
         ? {
-            why: `${currentLegalPosition(movement).form ? `On ${currentLegalPosition(movement).formWords}` : `Recorded as ${movement.legalStatus.toLowerCase()}`}, so a community referral needs the outcome first.`,
+            why: `${currentLegalPosition(movement).form ? `On ${currentLegalPosition(movement).formWords}` : `Recorded as ${movement.legalStatus?.toLowerCase() ?? "not recorded"}`}, so a community referral needs the outcome first.`,
             next: `ED clinician, ${edName}`,
           }
         : undefined,

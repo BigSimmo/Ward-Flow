@@ -1,4 +1,5 @@
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
+import { stayExpectedDischarge } from "@/components/ward-management/ward-releases-expected-to-free";
 import { stayIsHeldUp } from "@/components/ward-management/ward-bed-availability";
 import { durMinutes } from "@/components/wf";
 
@@ -289,15 +290,10 @@ export function dischargesTodayAndTomorrow(
   const rows: { admission: Admission; expected: Instant; entry: DischargeAgendaEntry }[] = [];
   for (const admission of admissions) {
     if (admission.state !== "occupied") continue;
-    const release = bedReleases.find((r) => r.admissionId === admission.id && r.state !== "discharged");
-    const expected = release?.expectedAt ?? admission.expectedDischargeAt;
-    if (expected === null || expected === undefined || !Number.isFinite(expected)) continue;
+    const { expected, heldUpReason: reason } = stayExpectedDischarge(admission, bedReleases);
+    if (expected === undefined) continue;
     const dayDifference = workingDayOf(expected) - today;
     if (dayDifference !== 0 && dayDifference !== 1) continue;
-    const reason =
-      release?.blocker ??
-      admission.blockReason ??
-      (admission.clinicallyReadySince != null ? (admission.delayedDischargeReason ?? null) : null);
     const ward = unitName.get(admission.unitId);
     rows.push({
       admission,

@@ -60,7 +60,7 @@ export function PhoneOverview({
   const checkIds = new Set([...wardsToCheck.map((row) => row.unit.id), ...pastReview]);
   const toCheck = networkRows.filter((row) => checkIds.has(row.unit.id));
   const staffAsked = useStaffAsked(now);
-  const extras = wardExtras(units, model.bedReleases ?? [], now);
+  const extras = wardExtras(units, model.bedReleases ?? [], now, model.admissions);
   const detailIdBase = useId();
   // D-251: the first 8 wards, then a Show more row, so the list matches its count.
   const [showAllToCheck, setShowAllToCheck] = useShowAll();

@@ -90,6 +90,7 @@ export function CapacityWardSidebar({
   const toast = useOptionalToast();
   const {
     bedReleases,
+    admissions,
     refreshRequests,
     broadcastAlerts,
     dispatch,
@@ -101,6 +102,7 @@ export function CapacityWardSidebar({
     referrals,
   } = useWardFlowSelect(
     "bedReleases",
+    "admissions",
     "refreshRequests",
     "broadcastAlerts",
     "dispatch",
@@ -168,7 +170,7 @@ export function CapacityWardSidebar({
   const fresh = isConfirmationFresh(row.unit, now);
   // Wave 4 (D-191, ruling 7): the shared bed squares replace the 4 Nov discharge colours (C4). A
   // discharge due later today and not held up is hatched; held up is said in words.
-  const extra = wardExtras([row.unit], bedReleases, now).get(row.unit.id);
+  const extra = wardExtras([row.unit], bedReleases, now, admissions).get(row.unit.id);
   // D-179 item 8 (PR C): `row.ready` no longer counts a bed being made ready; those are
   // `row.beingMadeReady`, drawn hollow.
   const squares = bedSquareCounts({

@@ -6,7 +6,7 @@ export function DischargeDateForecastNote() {
   return (
     <p className={styles.note} data-testid="ward-discharge-date-forecast-note">
       <Info size={14} aria-hidden="true" />
-      <span>This date counts as an expected bed. Changing it moves the bed in the forecast.</span>
+      <span>A saved date counts as an expected discharge in the forecast.</span>
     </p>
   );
 }

@@ -1,4 +1,5 @@
 import { dayOf, workingDayOf, type Instant } from "@/components/ward-management/ward-clock";
+import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 
 /*
@@ -63,4 +64,44 @@ export function isHeldUpToday(release: BedRelease, now: Instant): boolean {
 /** "+1 held up" beside an expected to leave today figure, or undefined when nobody due today is held up. */
 export function heldUpBeside(count: number): string | undefined {
   return count > 0 ? `+${count} held up` : undefined;
+}
+
+/**
+ * A stay's expected discharge, read one way (REG-134) by the bed meeting agenda and Capacity: the
+ * open release's time when one is recorded, else the stay's own date. `heldUpReason` is the ward's
+ * hold, else the D-101 delay reason of a clinically ready person.
+ */
+export function stayExpectedDischarge(admission: Admission, releases: readonly BedRelease[]) {
+  const release = releases.find((each) => each.admissionId === admission.id && each.state !== "discharged");
+  const expected = release?.expectedAt ?? admission.expectedDischargeAt;
+  return {
+    release,
+    expected: expected === null || expected === undefined || !Number.isFinite(expected) ? undefined : expected,
+    heldUpReason:
+      release?.blocker ??
+      admission.blockReason ??
+      (admission.clinicallyReadySince != null ? (admission.delayedDischargeReason ?? null) : null),
+  };
+}
+
+/**
+ * Stays leaving later today with only a discharge date (no open release), not held up: the ones
+ * `isLeavingToday` cannot see, counted beside it so Capacity and the agenda agree (REG-134).
+ */
+export function datedStaysLeavingToday(
+  admissions: readonly Admission[],
+  releases: readonly BedRelease[],
+  now: Instant,
+): Admission[] {
+  return admissions.filter((admission) => {
+    if (admission.state !== "occupied") return false;
+    const { release, expected, heldUpReason } = stayExpectedDischarge(admission, releases);
+    return (
+      release === undefined &&
+      !heldUpReason &&
+      expected !== undefined &&
+      expected >= now &&
+      workingDayOf(expected) === workingDayOf(now)
+    );
+  });
 }
