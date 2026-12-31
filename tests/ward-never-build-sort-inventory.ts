@@ -491,7 +491,7 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
   },
   {
     file: "alerts/global-alert-view.ts",
-    match: "entries.sort(byUrgency)",
+    match: "byUrgency",
     occurrences: 2,
     list: "other",
     key: "act now, needs an answer, fixed tone table, then newest",
