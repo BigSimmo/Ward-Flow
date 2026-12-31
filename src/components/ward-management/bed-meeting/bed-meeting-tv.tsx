@@ -15,7 +15,11 @@ import { ChevronDown, LogOut, Tv } from "lucide-react";
 
 import { useWardsNotLoaded } from "@/components/ward-management/use-wards-not-loaded";
 import { wardsNotLoadedText, wardsUnknownText } from "@/components/ward-management/ward-not-loaded";
-import { bedMeetingSheet, type BedMeetingSheet } from "@/components/ward-management/capacity/bed-meeting-derivations";
+import {
+  bedMeetingSheet,
+  type BedMeetingSheet,
+  peopleScopeWords,
+} from "@/components/ward-management/capacity/bed-meeting-derivations";
 import type { BedKindGap, BedKindId } from "@/components/ward-management/capacity/capacity-derivations";
 import { asAtStamp, type DailySheetPerson } from "@/components/ward-management/board/ward-daily-sheet-model";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
@@ -1465,7 +1469,7 @@ export function BedMeetingTvScreen({
       : view.site
         ? view.site.name
         : view.sheet.service === null
-          ? "All services"
+          ? `All services${peopleScopeWords(view.sheet)}`
           : view.sheet.service;
   const title =
     view.kind === "ward"
