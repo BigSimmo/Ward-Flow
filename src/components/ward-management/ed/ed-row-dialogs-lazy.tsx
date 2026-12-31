@@ -32,4 +32,9 @@ export const TransportExceptionDialog = dynamic(
   { loading: () => null },
 );
 
+export const EdTransportDialog = dynamic(
+  withLoadRetry(() => loadDialogs().then((m) => m.EdTransportDialog)),
+  { loading: () => null },
+);
+
 preloadWhenIdle(loadDialogs);
