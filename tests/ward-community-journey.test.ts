@@ -6,7 +6,8 @@ import { commandScopeRefusal } from "@/components/ward-management/ward-access-st
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { isValidSharedWardFlowState } from "@/components/ward-management/ward-shared-state-validation";
 import { isEdOriginJourney } from "@/components/ward-management/ward-ed-presence";
-import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { movementOriginLabel, originSiteCode } from "@/components/ward-management/ward-movement-origin";
+import { TRANSPORT_PROVIDERS } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR, allEmergencyDepartments } from "@/components/ward-management/ward-sites";
 import { GENERAL_OBSERVATION } from "@/components/ward-management/ward-observation";
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
@@ -248,6 +249,46 @@ describe("a journey from an accepted community referral (D-76)", () => {
     });
     expect(pulled.movements.at(-1)!.stage).toBe("pulled");
   });
+
+  // REG-175: with no location, the booking still goes through (the form asks for no pickup place);
+  // every transport screen reads "Collect from" off the journey's origin, which is the team's name.
+  it.each(["community", "coordinator"] as const)(
+    "books transport with no location recorded (%s), collecting from the named team",
+    (role) => {
+      const { state, event, referral } = acceptedCommunityReferral();
+      const unplaced = {
+        ...state,
+        referrals: state.referrals.map((r) => (r.id === referral.id ? { ...r, originSiteCode: undefined } : r)),
+      };
+      const started = apply(unplaced, event);
+      const id = started.movements.at(-1)!.id;
+      const pulled = apply(started, {
+        type: "PULL_PATIENT",
+        role: "ward",
+        now: now + 2,
+        movementId: id,
+        unitId: UNIT_ID,
+        actingUnitId: UNIT_ID,
+      });
+      const booked = apply(pulled, {
+        type: "BOOK_TRANSPORT",
+        role,
+        now: now + 3,
+        movementId: id,
+        provider: TRANSPORT_PROVIDERS[0],
+        escortRequired: false,
+        transportLegalStatus: "voluntary",
+        cadNumber: "",
+        ...(role === "community" ? { actingPlaceId: communityTeamSlug(TEAM_NAME) } : {}),
+      });
+      const movement = booked.movements.find((m) => m.id === id)!;
+      expect(movement.transport).toMatchObject({ provider: TRANSPORT_PROVIDERS[0], bookedAt: now + 3 });
+      expect(movement.originCommunity).toStrictEqual({ teamName: TEAM_NAME });
+      expect(movementOriginLabel(movement, undefined)).toBe(`${TEAM_NAME} (community)`);
+      expect(originSiteCode(movement)).toBeUndefined();
+      expect(validOnTheWire(booked)).toBe(true);
+    },
+  );
 
   it("names a missing location in Patients and never matches a search for undefined", () => {
     let state = seedWardFlowState();
