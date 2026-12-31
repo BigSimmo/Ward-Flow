@@ -1,5 +1,6 @@
 "use client";
 
+import { inUseBeds } from "@/components/ward-management/ward-occupancy";
 import { Fragment, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Check, ChevronRight, Download, ListFilter } from "lucide-react";
@@ -189,7 +190,7 @@ export function StatisticsCapacityChart(props: CapacityInput) {
             ),
             pending: bedsPendingPreparationToOffer(unit, props.bedReleases!),
             available: readyBedsNow(unit, props.admissions ?? [], props.bedReleases!, props.holds ?? []),
-            inUse: unheld.occupied + unheld.pulled,
+            inUse: inUseBeds(unheld),
           };
         });
   return (
