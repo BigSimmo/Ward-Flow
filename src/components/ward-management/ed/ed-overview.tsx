@@ -101,7 +101,7 @@ type Props = {
 
 // REG-141 (signed by Josh, 31 Dec 2026): the two short screens, matching ed-overview.module.css.
 const SHORT_DESKTOP_QUERY = "screen and (min-width: 64rem) and (max-height: 760px)";
-const SHORT_ZOOM_QUERY = "screen and (max-width: 46.4375rem) and (max-height: 500px)";
+const SHORT_ZOOM_QUERY = "screen and (max-width: 46.4375rem) and (max-height: 500px) and (pointer: fine)";
 
 const shortName = (name: string) => name.replace(/ Emergency Department$/, "");
 

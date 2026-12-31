@@ -5903,7 +5903,7 @@
 }
 
 /* REG-141: at 200% zoom the board's list heading sits closer to the list. */
-@media screen and (max-width: 46.4375rem) and (max-height: 500px) {
+@media screen and (max-width: 46.4375rem) and (max-height: 500px) and (pointer: fine) {
   .phoneListHead {
     min-height: 0;
     margin-block: 0;
