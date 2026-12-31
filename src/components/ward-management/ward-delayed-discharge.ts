@@ -12,7 +12,7 @@ import {
   type DelayedDischargeReason,
   type DischargeBarrier,
 } from "./ward-admissions";
-import { daysBetween, dayOf, MINUTES_PER_DAY, perthDateLabel, type Instant } from "./ward-clock";
+import { daysBetween, dayOf, formatInstantWithDay, MINUTES_PER_DAY, perthDateLabel, type Instant } from "./ward-clock";
 import type { BedReleaseBlocker } from "./ward-change-reasons";
 import type { WardFlowRole } from "./ward-flow-roles";
 
@@ -52,6 +52,14 @@ export type DischargeReasonEvent =
       admissionId: string;
       owner: DelayOwner | null;
       chaseBy: Instant | null;
+    }
+  | {
+      /** FE-06: the stay's hold-up was chased now. Who was chased is the recorded owner; nothing typed. */
+      type: "RECORD_HOLD_UP_CHASED";
+      role: WardFlowRole;
+      now: Instant;
+      actingUnitId: string;
+      admissionId: string;
     };
 
 /** One stay's current record: since when, why not gone, and whole days delayed so far. */
@@ -64,13 +72,19 @@ export type ClinicallyReadyLine = {
   chaseBy?: Instant;
   /** True once the chase-by day has passed with the person still on the ward. */
   chaseOverdue?: boolean;
+  /** FE-06: when it was last chased ("10:42", or with "yesterday" or the date). */
+  chasedWhen?: string;
 };
 
 /** The stay's clinically ready record, or null when none is recorded (or it is half recorded). */
 export function clinicallyReadyOf(
   admission: Pick<
     Admission,
-    "clinicallyReadySince" | "delayedDischargeReason" | "delayedDischargeOwner" | "delayedDischargeChaseBy"
+    | "clinicallyReadySince"
+    | "delayedDischargeReason"
+    | "delayedDischargeOwner"
+    | "delayedDischargeChaseBy"
+    | "delayedDischargeChasedAt"
   >,
   now: Instant,
 ): ClinicallyReadyLine | null {
@@ -81,17 +95,21 @@ export function clinicallyReadyOf(
 }
 
 /** Who chases a hold-up and by which day, each only when recorded. */
-export type HoldUpChase = Pick<ClinicallyReadyLine, "owner" | "chaseBy" | "chaseOverdue">;
+export type HoldUpChase = Pick<ClinicallyReadyLine, "owner" | "chaseBy" | "chaseOverdue" | "chasedWhen">;
 
 function recordedChase(
-  admission: Pick<Admission, "delayedDischargeOwner" | "delayedDischargeChaseBy">,
+  admission: Pick<Admission, "delayedDischargeOwner" | "delayedDischargeChaseBy" | "delayedDischargeChasedAt">,
   now: Instant,
 ): HoldUpChase {
   const chaseBy = admission.delayedDischargeChaseBy;
+  const chasedAt = admission.delayedDischargeChasedAt;
   return {
     ...(admission.delayedDischargeOwner ? { owner: admission.delayedDischargeOwner } : {}),
     ...(typeof chaseBy === "number" && Number.isFinite(chaseBy)
       ? { chaseBy, chaseOverdue: dayOf(now) > dayOf(chaseBy) }
+      : {}),
+    ...(typeof chasedAt === "number" && Number.isFinite(chasedAt)
+      ? { chasedWhen: formatInstantWithDay(chasedAt, now) }
       : {}),
   };
 }
@@ -100,7 +118,7 @@ function recordedChase(
 export function holdUpChaseOf(admission: Admission | undefined, now: Instant): HoldUpChase | null {
   if (!admission || admission.state !== "occupied" || !hasHoldUp(admission)) return null;
   const chase = recordedChase(admission, now);
-  return chase.owner === undefined && chase.chaseBy === undefined ? null : chase;
+  return Object.keys(chase).length === 0 ? null : chase;
 }
 
 /**
@@ -137,13 +155,17 @@ function uncovered(span: Span, covered: readonly Span[]): Span[] {
   );
 }
 
-/** "Social work · chase by 6 Dec", "Chase by 6 Dec has passed", or null when neither is recorded. */
+/** "Social work · chase by 6 Dec · chased 10:42", each part only when recorded, or null. */
 export function delayChaseText(line: HoldUpChase, dayZero: Date | null): string | null {
-  const owner = line.owner ? DELAY_OWNER_LABELS[line.owner] : null;
-  if (line.chaseBy === undefined || !dayZero) return owner;
-  const day = perthDateLabel(line.chaseBy, dayZero, { day: "numeric", month: "short" });
-  const chase = line.chaseOverdue ? `chase by ${day} has passed` : `chase by ${day}`;
-  return owner ? `${owner} · ${chase}` : chase.charAt(0).toUpperCase() + chase.slice(1);
+  const parts: string[] = [];
+  if (line.owner) parts.push(DELAY_OWNER_LABELS[line.owner]);
+  if (line.chaseBy !== undefined && dayZero) {
+    const day = perthDateLabel(line.chaseBy, dayZero, { day: "numeric", month: "short" });
+    parts.push(line.chaseOverdue ? `chase by ${day} has passed` : `chase by ${day}`);
+  }
+  if (line.chasedWhen) parts.push(`chased ${line.chasedWhen}`);
+  const text = parts.join(" · ");
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : null;
 }
 
 /** "Ready since 4 Nov · Housing · 5 days"; without a calendar, "Ready 5 days · Housing". */

@@ -504,6 +504,7 @@ describe("who may raise which event", () => {
     SET_DISCHARGE_BARRIER: ["ward", "coordinator"],
     SET_CLINICALLY_READY: ["ward", "coordinator"],
     SET_HOLD_UP_CHASE: ["ward", "bed_manager", "coordinator"],
+    RECORD_HOLD_UP_CHASED: ["ward", "bed_manager", "coordinator"],
     SET_DISCHARGE_CRITERIA: ["ward", "coordinator"],
     RECORD_ED_MEDICAL_DETERIORATION: ["ed", "coordinator"],
     RECORD_MOVEMENT_MEDICAL_CLEARANCE: ["ed", "coordinator"],

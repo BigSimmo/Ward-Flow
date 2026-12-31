@@ -1451,6 +1451,13 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
     1,
     (state, random) => {
       const stay = stayFor(state, random, occupied);
+      return { type: "RECORD_HOLD_UP_CHASED", admissionId: id(stay), actingUnitId: stay?.unitId ?? MISSING_ID };
+    },
+  ],
+  [
+    1,
+    (state, random) => {
+      const stay = stayFor(state, random, occupied);
       return {
         type: "SET_HOLD_UP_CHASE",
         admissionId: id(stay),

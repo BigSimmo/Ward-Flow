@@ -1719,6 +1719,7 @@ export function reduceClinicalEvent(
     case "SET_DISCHARGE_BARRIER":
     case "SET_CLINICALLY_READY":
     case "SET_HOLD_UP_CHASE":
+    case "RECORD_HOLD_UP_CHASED":
     case "SET_DISCHARGE_CRITERIA":
     case "UPLOAD_PATIENT_FORM":
     case "EVALUATE_LEAVE_BED_WARNINGS":

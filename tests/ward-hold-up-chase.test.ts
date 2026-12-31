@@ -102,4 +102,25 @@ describe("who chases a hold-up, and by when", () => {
     expect(validSharedCommand({ ...command, owner: "ward", chaseBy: null })).toBe(true);
     expect(validSharedCommand({ ...command, owner: "ward", chaseBy: "tomorrow" })).toBe(false);
   });
+
+  it("records a chase with its time, drops it for a new owner, and Undo takes it back (FE-06)", () => {
+    const { state, stayOf, base, set } = heldUp();
+    const chase = (from: WardFlowState, over: Partial<typeof base> | { role: "ed" | "bed_manager" } = {}) =>
+      wardFlowReducer(from, { type: "RECORD_HOLD_UP_CHASED", ...base, ...over });
+    const owned = set(state);
+    const chased = chase(owned, { role: "bed_manager" });
+    expect(stayOf(chased).delayedDischargeChasedAt).toBe(NOW);
+    expect(delayChaseText(holdUpChaseOf(stayOf(chased), NOW)!, null)).toMatch(/^Social work · chased /);
+    expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(chased)))).toBe(true);
+    expect(stayOf(set(chased)).delayedDischargeChasedAt).toBe(NOW);
+    expect(stayOf(set(chased, { owner: "ward" })).delayedDischargeChasedAt).toBeNull();
+    const cleared = wardFlowReducer(chased, { type: "CLEAR_STAY_DISCHARGE_BLOCKER", ...base });
+    expect(stayOf(cleared).delayedDischargeChasedAt).toBeNull();
+    const undo = { type: "UNDO_BED_STEP", ...base, role: "bed_manager", stayStep: "hold-up-chased" } as const;
+    const undone = wardFlowReducer(chased, undo);
+    expect(stayOf(undone)).toEqual(stayOf(owned));
+    for (const refused of [chase(state, { role: "ed" }), chase(state, { actingUnitId: "another-ward" })])
+      expect(stayOf(refused)).toEqual(stayOf(state));
+    expect(validSharedCommand({ ...base, type: "RECORD_HOLD_UP_CHASED" })).toBe(true);
+  });
 });

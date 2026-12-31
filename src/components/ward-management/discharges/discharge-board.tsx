@@ -302,7 +302,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
   // release offers Open (on its milestones), not Confirm date (Josh, 30 Oct).
   const canChangeDate = siteName === undefined;
   // Mechanism review (1 Dec 2026), item 10: Confirm date confirms the date the row shows, with Undo.
-  const { confirmDate, confirmsDate, clearHoldUp } = useConfirmReleaseDate(s, records, canChangeDate);
+  const { confirmDate, confirmsDate, clearHoldUp, recordChase } = useConfirmReleaseDate(s, records, canChangeDate);
   const placeLine = (unit: (typeof units)[number] | undefined, unitId: string) =>
     siteName ? unitLabel(unit, unitId) : `${unitLabel(unit, unitId)} · ${healthServiceLabel(unit)}`;
   const chartDays = dischargeChartDays({
@@ -1232,6 +1232,7 @@ function DischargeWorkspace({ initialAdmissionId }: { initialAdmissionId?: strin
                                   lit={rowLit(release)}
                                   dim={dimmed(rowLit(release))}
                                   onOpen={openHeldStay}
+                                  onChase={recordChase}
                                 />
                               );
                             }

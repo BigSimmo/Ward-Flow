@@ -650,6 +650,14 @@ function candidatesForMovements(
         actingUnitId: admission.unitId,
         ready: { since: admission.arrivedAt ?? now, reason: "Accommodation / Housing" },
       }));
+    case "RECORD_HOLD_UP_CHASED":
+      return state.admissions.map((admission) => ({
+        type,
+        role,
+        now,
+        admissionId: admission.id,
+        actingUnitId: admission.unitId,
+      }));
     case "SET_HOLD_UP_CHASE":
       return state.admissions.map((admission) => ({
         type,

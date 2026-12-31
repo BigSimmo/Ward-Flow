@@ -99,6 +99,7 @@ function anAdmission(overrides: Partial<Admission> = {}): Admission {
     delayedDischargeReason: null,
     delayedDischargeOwner: null,
     delayedDischargeChaseBy: null,
+    delayedDischargeChasedAt: null,
     endedDischargeDelays: [],
     dischargeCriteria: null,
     stepDownCandidate: false,
@@ -614,6 +615,8 @@ describe("Admission privacy — structural", () => {
     // role from a fixed list) and the day to chase it by. Chosen, never typed.
     "delayedDischargeOwner",
     "delayedDischargeChaseBy",
+    // FE-06: when the hold-up was last chased. A time only.
+    "delayedDischargeChasedAt",
     // FE-68 (D-707): delays ended by clearing their hold-up. Two times and a listed reason, no free text.
     "endedDischargeDelays",
     "dischargeCriteria",
@@ -739,6 +742,7 @@ describe("Admission privacy — structural", () => {
       delayedDischargeReason: "Accommodation / Housing",
       delayedDischargeOwner: "social_work",
       delayedDischargeChaseBy: DAY_ZERO + 27 * MINUTES_PER_DAY,
+      delayedDischargeChasedAt: DAY_ZERO,
       endedDischargeDelays: [],
       dischargeCriteria: { setAt: DAY_ZERO, items: [{ criterion: "Accommodation confirmed", metAt: null }] },
       stepDownCandidate: true,
