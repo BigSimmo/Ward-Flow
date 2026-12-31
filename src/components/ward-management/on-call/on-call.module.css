@@ -651,6 +651,12 @@ html .row[data-dim="true"] td *,
   text-wrap: balance;
 }
 
+/* The status glyph sits with the first line, not floating between two. */
+.untilOff .untilMain > svg {
+  align-self: flex-start;
+  margin-top: calc((1lh - 10px) / 2);
+}
+
 .untilOff .untilMain,
 .untilOff b {
   color: var(--wf-ink-2);
