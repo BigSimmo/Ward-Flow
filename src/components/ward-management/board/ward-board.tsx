@@ -110,7 +110,7 @@ import { SAVE_NOT_CONFIRMED, saveProblem } from "@/components/ward-management/wa
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 
 const WardArrivalBed = dynamic(
-  withLoadRetry(() => import("@/components/ward-management/ward/ward-arrival-bed").then((m) => m.WardArrivalBed)),
+  withLoadRetry(() => import("@/components/ward-management/ward-arrival-bed").then((m) => m.WardArrivalBed)),
   { ssr: false },
 );
 export { boardArrivalAllowed, movementForBoardArrival } from "./ward-board-model";

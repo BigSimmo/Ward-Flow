@@ -2800,7 +2800,7 @@
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
           "line": 460,
-          "sha256": "0344ebf6436d23672fb52abaceda4683b21e178a4d524b1f6e4bac33a00031b2"
+          "sha256": "f108b1366d7ae0fca3a691ccf1cf3ee5940bdac405f9e3497b108adf61db7ebb"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -2835,7 +2835,7 @@
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
           "line": 1660,
-          "sha256": "0344ebf6436d23672fb52abaceda4683b21e178a4d524b1f6e4bac33a00031b2"
+          "sha256": "f108b1366d7ae0fca3a691ccf1cf3ee5940bdac405f9e3497b108adf61db7ebb"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -3665,7 +3665,7 @@
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
           "line": 1080,
-          "sha256": "0344ebf6436d23672fb52abaceda4683b21e178a4d524b1f6e4bac33a00031b2"
+          "sha256": "f108b1366d7ae0fca3a691ccf1cf3ee5940bdac405f9e3497b108adf61db7ebb"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
@@ -3744,7 +3744,7 @@
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
           "line": 1103,
-          "sha256": "0344ebf6436d23672fb52abaceda4683b21e178a4d524b1f6e4bac33a00031b2"
+          "sha256": "f108b1366d7ae0fca3a691ccf1cf3ee5940bdac405f9e3497b108adf61db7ebb"
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
@@ -3823,7 +3823,7 @@
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
           "line": 1199,
-          "sha256": "0344ebf6436d23672fb52abaceda4683b21e178a4d524b1f6e4bac33a00031b2"
+          "sha256": "f108b1366d7ae0fca3a691ccf1cf3ee5940bdac405f9e3497b108adf61db7ebb"
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
@@ -3961,7 +3961,7 @@
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
           "line": 1183,
-          "sha256": "0344ebf6436d23672fb52abaceda4683b21e178a4d524b1f6e4bac33a00031b2"
+          "sha256": "f108b1366d7ae0fca3a691ccf1cf3ee5940bdac405f9e3497b108adf61db7ebb"
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",

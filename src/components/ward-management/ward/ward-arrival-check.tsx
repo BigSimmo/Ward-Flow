@@ -6,7 +6,7 @@ import { crewArrivalTime } from "@/components/ward-management/ward-crew-arrival-
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { patientIdentityLine } from "@/components/ward-management/ward-patient-resolver";
-import { ArrivalBed } from "./ward-arrival-bed";
+import { ArrivalBed } from "../ward-arrival-bed";
 import type { BedItem } from "./ward-bed-tone";
 
 /**

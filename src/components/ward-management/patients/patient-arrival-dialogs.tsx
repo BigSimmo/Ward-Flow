@@ -17,7 +17,7 @@ import type { WardFlowEvent } from "@/components/ward-management/ward-flow-event
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 
 const WardArrivalBed = dynamic(
-  withLoadRetry(() => import("@/components/ward-management/ward/ward-arrival-bed").then((m) => m.WardArrivalBed)),
+  withLoadRetry(() => import("@/components/ward-management/ward-arrival-bed").then((m) => m.WardArrivalBed)),
   { ssr: false },
 );
 

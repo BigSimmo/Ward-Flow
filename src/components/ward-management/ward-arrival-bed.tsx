@@ -10,11 +10,11 @@ import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { wardBedItems } from "@/components/ward-management/ward-bed-list-pack-rows";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
-import { bedAtCheckIn, bedWords, NO_BED_READY_AT_CHECK_IN } from "./ward-bed-at-check-in";
-import type { BedItem } from "./ward-bed-tone";
+import { bedAtCheckIn, bedWords, NO_BED_READY_AT_CHECK_IN } from "./ward/ward-bed-at-check-in";
+import type { BedItem } from "./ward/ward-bed-tone";
 
 const PullBedChoiceSheet = dynamic(
-  withLoadRetry(() => import("./ward-pull-bed-choice-sheet").then((m) => m.PullBedChoiceSheet)),
+  withLoadRetry(() => import("./ward/ward-pull-bed-choice-sheet").then((m) => m.PullBedChoiceSheet)),
   { ssr: false },
 );
 
