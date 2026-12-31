@@ -183,7 +183,13 @@ import { movementHasBedHold } from "@/components/ward-management/ward-movement-b
 import { type PatientNowRecord, STAGES, clock, fillTemplate, clockOn } from "./patient-now-records";
 import styles from "./patient-now.module.css";
 import { PatientGlance, patientStateTag } from "./patient-glance";
-import { bookedPlannedAdmissionFor, openReferralFor, openReferralNote, waitlistedStayFor } from "./patient-open-work";
+import {
+  bookedPlannedAdmissionFor,
+  openReferralFor,
+  openReferralNote,
+  waitlistedStayFor,
+  acceptedSentReferralFor,
+} from "./patient-open-work";
 import { referralSafetyFacts } from "./patient-referral-safety";
 import { patientCareJourney } from "./patient-care-journey";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
@@ -918,8 +924,11 @@ export function PatientNowScreen({
   const acceptedWardFor = acceptedWardReferralFor(livePatient?.id, referrals, units, { movements, admissions });
   // A16-11 (Josh, 13 Nov 2026): a referral awaiting an answer and a booked planned admission are open
   // work, so a person with only those is never "Not active".
-  const openReferral = acceptedWardFor ? undefined : openReferralFor(livePatient?.id, referrals);
-  const nothingOpen = (mode === "idle" || mode === "cto") && !openReferral && !acceptedWardFor && !waitlistStay;
+  // NEW-32: a sending community team is told "accepted" with no ward, so its copy names none.
+  const acceptedSent = acceptedWardFor ? undefined : acceptedSentReferralFor(livePatient?.id, referrals);
+  const openReferral = acceptedWardFor || acceptedSent ? undefined : openReferralFor(livePatient?.id, referrals);
+  const nothingOpen =
+    (mode === "idle" || mode === "cto") && !openReferral && !acceptedWardFor && !acceptedSent && !waitlistStay;
   const plannedBooking = bookedPlannedAdmissionFor(livePatient?.id, plannedAdmissions);
   const waitingForTriage = referralWaitingForTriage(livePatient?.id, referrals, triages);
   const acceptedBoardHref =
@@ -965,6 +974,7 @@ export function PatientNowScreen({
           }
         : undefined,
     openReferral: openReferral && openReferralNote(openReferral),
+    acceptedWardNotShown: acceptedSent !== undefined,
     // A9-20(a): only read when nothing else is open, so a ward answer or a stay still leads.
     referralWaitingForTriage: waitingForTriage,
     plannedAdmission: plannedBooking && {
@@ -1205,7 +1215,7 @@ export function PatientNowScreen({
     movement: liveMovement,
     communityActive: Boolean(ctoInForce || activeCommunityEpisode),
     openWork:
-      acceptedWardFor || waitlistUnit || (openReferral && !openReferral.communityOnly)
+      acceptedWardFor || acceptedSent || waitlistUnit || (openReferral && !openReferral.communityOnly)
         ? "bed"
         : plannedBooking
           ? "planned"

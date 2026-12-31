@@ -36,6 +36,7 @@ import { communityTeamById } from "../community/community-derivations";
 import styles from "./referral-board.module.css";
 import { useSenderPresentation } from "../ward-sender-presentation";
 import { referralPresentation, type SenderReferralPresentation } from "../ward-partial-view-presenters";
+import { isCommunitySenderCopy } from "@/components/ward-management/ward-referral-visibility";
 
 /** The page's one link for counts that open the bed picture. Places lists every ward's ready beds. */
 const REFERRAL_BEDS_HREF = "/bedchart/hub";
@@ -144,8 +145,11 @@ export function staleOnlyUnitCount(
   return stale.size;
 }
 
-export function declineReasonWords(reason: string | undefined): string {
-  if (!reason) return "Reason not recorded";
+/** NEW-30: said to a community team, which is never sent the reason (D-657). */
+export const REASON_NOT_SHOWN = "Reason not shown to community teams";
+
+export function declineReasonWords(reason: string | undefined, hiddenFromDesk = false): string {
+  if (!reason) return hiddenFromDesk ? REASON_NOT_SHOWN : "Reason not recorded";
   return (
     (DECLINE_REASON_LABELS as Record<string, string>)[reason] ??
     (COMMUNITY_DECLINE_REASON_LABELS as Record<string, string>)[reason] ??
@@ -409,7 +413,10 @@ export function referralTimeline(
       entries.push({
         at: arm.decidedAt,
         tone: "closed",
-        text: withWardRang(`${where} refused: ${declineReasonWords(arm.declineReason)}`, arm.wardRang),
+        text: withWardRang(
+          `${where} refused: ${declineReasonWords(arm.declineReason, isCommunitySenderCopy(referral))}`,
+          arm.wardRang,
+        ),
       });
     } else if (arm.state === "cancelled") {
       entries.push({

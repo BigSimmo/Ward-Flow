@@ -118,9 +118,10 @@ import { readyPartition } from "@/components/ward-management/ward-shared-ready";
 import { wardRaise } from "@/components/ward-management/ward-flow-raise";
 import { outcomeLabel } from "./referral-board-model";
 import { communityReferralSide, referralWaitsOn, useCommunityTeamDesk } from "./referral-community-desk";
-import { openArms } from "./referral-board-parts";
+import { openArms, REASON_NOT_SHOWN } from "./referral-board-parts";
 import { destinationWords, outcomeDetail } from "./referral-ward-names";
 import { ReferralInformationNeedsPanel } from "./referral-information-needs-lazy";
+import { isCommunitySenderCopy } from "@/components/ward-management/ward-referral-visibility";
 
 type ReferralMatchViewProps = {
   referral: Referral;
@@ -664,6 +665,13 @@ export function ReferralMatchView({
     setCheckToken((token) => token + 1);
   }
 
+  // NEW-30: a sending community team's copy holds no reason or ward name, so it says they are withheld.
+  const senderCopy = isCommunitySenderCopy(referral);
+  const armStateWords = (arm: (typeof wardArms)[number]) =>
+    senderCopy && arm.state === "declined" && !arm.declineReason
+      ? `Declined. ${REASON_NOT_SHOWN}.`
+      : referralAddressingStateLabel(arm);
+
   // This panel answers "what happened to the WARD ask", not "what happened to the referral" —
   // the ward declining leaves the other destinations live (FD-24), so the referral itself may
   // still be queued while this screen has nothing left to offer.
@@ -686,7 +694,7 @@ export function ReferralMatchView({
           <ReferralIntakeSummary intake={referral.intake} />
         </Disclosure>
         <ReferralAlternativesFacts list={referral.alternativesConsidered} />
-        {wardArms.length > 1 && (
+        {wardArms.length > 1 && !senderCopy && (
           <label className={styles.fieldLabel}>
             Review recipient ward
             <Select
@@ -699,7 +707,7 @@ export function ReferralMatchView({
                   arm.destination.kind === "psychiatric_ward" && (
                     <option key={arm.destination.unitId} value={arm.destination.unitId}>
                       {units.find((unit) => unit.id === arm.destination.unitId)?.name ?? arm.destination.unitId} ·{" "}
-                      {referralAddressingStateLabel(arm).replace(/\.$/u, "")}
+                      {armStateWords(arm).replace(/\.$/u, "")}
                     </option>
                   ),
               )}
@@ -736,8 +744,10 @@ export function ReferralMatchView({
                     // recorded") rather than a second one. The previous text — `Accepted, but no
                     // synthetic unit matches "<id>"` — was developer prose on a clinical screen: it
                     // named an internal id and the word "synthetic" to somebody deciding about a bed.
-                    "Accepted — unit not recorded."
-                : referralAddressingStateLabel(ward)}
+                    senderCopy
+                    ? "Accepted. Ward not shown to community teams."
+                    : "Accepted — unit not recorded."
+                : armStateWords(ward)}
             </b>
             {ward.decidedAt !== undefined ? (
               <span>{withWardRang(`Recorded ${formatInstantWithDay(ward.decidedAt, now)}`, ward.wardRang)}</span>
@@ -1155,7 +1165,7 @@ export function ReferralMatchView({
 
   // Desk and phone both choose which asked ward to answer for, since Ask more wards (D-76) can leave several waiting.
   const recipientSelect =
-    wardArms.length > 1 ? (
+    wardArms.length > 1 && !senderCopy ? (
       <label className={styles.fieldLabel}>
         Review recipient ward
         <Select
@@ -1168,7 +1178,7 @@ export function ReferralMatchView({
               arm.destination.kind === "psychiatric_ward" && (
                 <option key={arm.destination.unitId} value={arm.destination.unitId}>
                   {units.find((unit) => unit.id === arm.destination.unitId)?.name ?? arm.destination.unitId} ·{" "}
-                  {referralAddressingStateLabel(arm).replace(/\.$/u, "")}
+                  {armStateWords(arm).replace(/\.$/u, "")}
                 </option>
               ),
           )}

@@ -1417,7 +1417,7 @@ export function ReferralBoard({
                         {/* Shown, never copied: no UMRN goes on the clipboard (D-71 item 7, 21 Oct 2026). */}
                         <span className={umrnCopyable ? a.mono : undefined}>{selectedUmrn}</span>
                         <span aria-hidden="true"> · </span>
-                        <span>{personLine(selectedReferral)}</span>
+                        <span>{personLine(selectedReferral, sender.referralFor(selectedReferral) !== undefined)}</span>
                       </span>
                     </span>
                   }
