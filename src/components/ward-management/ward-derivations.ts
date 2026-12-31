@@ -721,6 +721,8 @@ export function buildActionInbox(
     items.push({
       id: `${INBOX_CATEGORIES.destinations_declined.idPrefix}${movement.id}`,
       kind: INBOX_CATEGORIES.destinations_declined.kind,
+      // D-562 item 3 (Josh, 31 Dec 2026): still Act now, but drawn amber (`actNowRowIsRed`) and never a
+      // phone alert (NEVER_PUSHED in `ward-alert-owners.ts`).
       tone: "danger",
       icon: CircleAlert,
       title: "Multiple destinations declined",

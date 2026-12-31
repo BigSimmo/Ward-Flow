@@ -9,6 +9,7 @@ import {
   edJourneyState,
   EVERY_WARD_DECLINED,
   openWardReferralFor,
+  referralBoardHref,
   wardReferralAllDeclined,
 } from "@/components/ward-management/ed/ed-bed-search-step";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
@@ -19,6 +20,7 @@ import type { WardFlowState } from "@/components/ward-management/ward-flow-reduc
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
 import { awaitsArrivalTime, searchWait } from "@/components/ward-management/ward-stuck-facts";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
+import { referralAllWardsDeclined } from "@/components/ward-management/ward-referrals";
 import { isPastLimit } from "@/components/ward-management/ward-timed-rule";
 
 type StuckSource = Pick<WardFlowState, "movements" | "units"> & {
@@ -68,6 +70,41 @@ function searchStuckItems(source: StuckSource, now: Instant): InboxItem[] {
   });
 }
 
+/**
+ * D-562 item 2 (Josh, 31 Dec 2026): a referral sent straight from an ED or a community team, with no bed
+ * journey, that every ward declined. One amber row for the bed coordinator, as D-549's stuck rows; never a
+ * phone alert. A person with an open journey is on that journey's own row instead.
+ */
+function declinedReferralItems(source: StuckSource): InboxItem[] {
+  const onJourney = new Set<string>();
+  for (const movement of source.movements) {
+    if (movement.referralId !== undefined) onJourney.add(movement.referralId);
+    const person = isOpen(movement) ? resolveSubjectPatient(movement, source).patient?.id : undefined;
+    if (person !== undefined) onJourney.add(person);
+  }
+  return (source.referrals ?? []).flatMap((referral): InboxItem[] => {
+    if (onJourney.has(referral.id) || !referralAllWardsDeclined(referral)) return [];
+    const patient = resolveSubjectPatient(referral, source).patient;
+    if (patient !== undefined && onJourney.has(patient.id)) return [];
+    return [
+      {
+        id: `${INBOX_CATEGORIES.no_ward_asked.idPrefix}${referral.id}`,
+        kind: INBOX_CATEGORIES.no_ward_asked.kind,
+        tone: "warning",
+        icon: BedSingle,
+        title: EVERY_WARD_DECLINED,
+        detail: "No other ward has been asked",
+        owner: "Bed coordinator",
+        movementId: "",
+        ...(patient ? { personId: patient.id } : { personKey: referral.id }),
+        href: referralBoardHref(referral.id),
+        waitFrom: referral.raisedAt,
+        waitClock: "since referred",
+      },
+    ];
+  });
+}
+
 /** Booked and no crew has taken it, or a crew has it, has not left and nobody recorded an arrival time. */
 function transportStuckItems(source: StuckSource, now: Instant): InboxItem[] {
   return source.movements.flatMap((movement): InboxItem[] => {
@@ -112,5 +149,5 @@ function transportStuckItems(source: StuckSource, now: Instant): InboxItem[] {
 }
 
 export function stuckRowItems(source: StuckSource, now: Instant): InboxItem[] {
-  return [...searchStuckItems(source, now), ...transportStuckItems(source, now)];
+  return [...searchStuckItems(source, now), ...declinedReferralItems(source), ...transportStuckItems(source, now)];
 }

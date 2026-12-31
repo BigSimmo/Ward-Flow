@@ -10,7 +10,7 @@ import { Button, Menu, SrOnly, StatusGlyph, foldHidden, type WfTone } from "@/co
 
 import { alertKindOf, minutesText, shownAgeFrom, waitStart } from "@/components/ward-management/alerts/alerts-model";
 import { leadAlert, type LinkedQueueItem } from "@/components/ward-management/ward-alert-linked-groups";
-import type { QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
+import { useQueueEntryTone, type QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
 import { usePrinting } from "@/components/ward-management/use-printing";
 import styles from "@/components/ward-management/alerts/alerts-screen-parts.module.css";
 
@@ -185,14 +185,8 @@ function KindGroupRow({
   const printing = usePrinting();
   // The group row reads like its members: their glyph first, the oldest wait on the right.
   const first = group.entries[0];
-  const tone: WfTone =
-    first?.item.tone === "danger"
-      ? "danger"
-      : first?.group === "act"
-        ? "danger"
-        : first?.group === "wait"
-          ? "warning"
-          : "neutral";
+  // D-562 item 3: the first member's own colour, so a group of amber Act now rows is amber.
+  const tone: WfTone = useQueueEntryTone(first, now);
   // A passed legal form adds no age here: its time reads as typed (D-93).
   const raised = group.entries.flatMap((entry) => {
     const from = shownAgeFrom(entry.item, waitStart(entry.item, entry.raised));

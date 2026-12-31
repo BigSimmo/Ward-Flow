@@ -1,4 +1,5 @@
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-flow-reducer";
+import { ALL_WARDS_FULL_INBOX_ID } from "@/components/ward-management/ward-inbox-reducer";
 import {
   alertGroupOfId,
   alertsNowFigures,
@@ -7,7 +8,7 @@ import {
   type AlertGroup,
 } from "@/components/ward-management/ward-alerts-figures";
 import { eligibleCandidatesAmong, isOpen, type InboxItem } from "@/components/ward-management/ward-derivations";
-import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
+import { minutesUntil, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import { RECORDED_END_TIME_PASSED_SHORT } from "@/components/ward-management/ward-legal-end-time";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
@@ -403,7 +404,10 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
         href: item.movementId ? askWardsHref(item.movementId) : (item.href ?? "/bedchart/movements"),
       };
     case "unasked":
-      return { kind: "link", label: "Ask wards", href: askWardsHref(item.movementId) };
+      // D-562 item 2: a referral with no bed journey opens on the Referrals board.
+      return item.movementId
+        ? { kind: "link", label: "Ask wards", href: askWardsHref(item.movementId) }
+        : { kind: "link", label: "Open referral", href: item.href ?? "/bedchart/referrals" };
     case "arrived":
       return { kind: "link", label: "Check in", href: item.href ?? ownMovementHref };
     case "morning":
@@ -528,6 +532,34 @@ export function groupNotices(notices: readonly Notice[]): Notice[][] {
  */
 export function minutesText(minutes: number): string {
   return splitDuration(Math.max(0, Math.round(minutes)));
+}
+
+/** Kinds that are overdue, due now, or no ward suits, by what they are (D-562 item 3). */
+const RED_ACT_NOW_KEYS = [
+  "legal_timing_breached",
+  "form_ending_now",
+  "earlier_form_ending_now",
+  "earlier_form_end_passed",
+  "bed_pull_expired",
+  "arrival_late",
+  "target_referral_decision",
+  "target_transfer_acceptance",
+  "target_transport_booked",
+  "leave_return_passed",
+  "pull_now_overdue",
+  "no_eligible_bed",
+] as const satisfies readonly (keyof typeof INBOX_CATEGORIES)[];
+
+/**
+ * D-562 item 3 (Josh, 31 Dec 2026): an Act now row is red only when it is overdue, due now (within the
+ * Settings urgent window) or no ward suits the person ("No eligible bed"). Every other Act now row is
+ * amber. Colour only: the row's group, words, count and order do not change.
+ */
+export function actNowRowIsRed(item: Pick<InboxItem, "id" | "detail" | "dueAt">, now: Instant, urgentMinutes: number) {
+  if (item.id === ALL_WARDS_FULL_INBOX_ID) return false;
+  if (RED_ACT_NOW_KEYS.some((key) => item.id.startsWith(INBOX_CATEGORIES[key].idPrefix))) return true;
+  if (extractOverdue(item.detail) !== null) return true;
+  return item.dueAt !== undefined && minutesUntil(item.dueAt, now) <= urgentMinutes;
 }
 
 /** The whole overdue duration the engine wrote into a row's detail, such as `1d 3h overdue`. */

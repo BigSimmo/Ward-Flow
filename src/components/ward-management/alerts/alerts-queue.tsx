@@ -8,7 +8,7 @@ import { AlarmClock, Check } from "lucide-react";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { ageSexText, SameNameTag } from "@/components/ward-management/ward-tell-apart";
 import type { InboxSnoozeEntry } from "@/components/ward-management/ward-inbox-snooze";
 import { snoozedLine } from "@/components/ward-management/inbox-snooze-control";
@@ -16,6 +16,7 @@ import { InfoTip, Badge, Button, Count, RowEnd, SrOnly, StatusGlyph, buttonClass
 
 import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import {
+  actNowRowIsRed,
   extractOverdue,
   isFormEndingRow,
   withFormWords,
@@ -89,7 +90,9 @@ export function ownerShort(owner: string, onCoordinatorDesk = true): string {
   return short;
 }
 
-function groupTone(group: AlertGroup): WfTone {
+type EntryTone = Extract<WfTone, "danger" | "warning" | "neutral">;
+
+function groupTone(group: AlertGroup): EntryTone {
   return group === "act" ? "danger" : group === "wait" ? "warning" : "neutral";
 }
 
@@ -112,9 +115,24 @@ function EntryTier({ entry }: { entry: QueueEntry }) {
   );
 }
 
-/** The row's severity glyph: red for act now, amber for waiting, neutral for a running target. */
-function glyphTone(entry: QueueEntry): WfTone {
-  return entry.item.tone === "danger" ? "danger" : groupTone(entry.group);
+/**
+ * A row's colour on Home and Alerts. D-562 item 3 (Josh, 31 Dec 2026): an Act now row is red only when
+ * it is overdue, due now or no ward suits; every other Act now row is amber. A wait is amber, an
+ * accepted person and a running target neutral (Q16).
+ */
+export function queueEntryTone(
+  entry: Pick<QueueEntry, "item" | "group">,
+  now: Instant,
+  urgentMinutes: number,
+): EntryTone {
+  if (entry.group === "act") return actNowRowIsRed(entry.item, now, urgentMinutes) ? "danger" : "warning";
+  return groupTone(entry.group);
+}
+
+/** `queueEntryTone` with the Settings urgent window; neutral with no row. */
+export function useQueueEntryTone(entry: Pick<QueueEntry, "item" | "group"> | undefined, now: Instant): EntryTone {
+  const { urgentMinutes } = useDueSoonThresholds();
+  return entry ? queueEntryTone(entry, now, urgentMinutes) : "neutral";
 }
 
 function stateLine(entry: QueueEntry, now: Instant): string | undefined {
@@ -228,6 +246,7 @@ export function AlertRow({
   handlers: QueueHandlers;
 }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  const tone = useQueueEntryTone(entry, now);
   const { subject } = entry;
   const where = withFormWords(entry.item, subject.to ? `${subject.to}, from ${subject.from}` : subject.from);
   // An alert about a ward or ED, not a person: no movement, booking, stay or person behind it.
@@ -252,7 +271,7 @@ export function AlertRow({
       }}
     >
       <span className={homeStyles.hrowGlyph}>
-        <StatusGlyph tone={glyphTone(entry)} />
+        <StatusGlyph tone={tone} />
       </span>
       {/* Audit four item 108: one row grammar, Home's. Who or where first (the person, or the ward or
           ED on an alert about a unit), then the alert as a tag, then the detail. */}
@@ -431,6 +450,7 @@ export function AlertPhoneRowLayout({
 /** Phone row (v10) for one alert: the title opens the alert's sheet. */
 export function AlertPhoneRow({ entry, now, handlers }: { entry: QueueEntry; now: Instant; handlers: QueueHandlers }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  const tone = useQueueEntryTone(entry, now);
   const route = withFormWords(
     entry.item,
     entry.subject.to ? `${entry.subject.from} to ${entry.subject.to}` : entry.subject.from,
@@ -446,7 +466,7 @@ export function AlertPhoneRow({ entry, now, handlers }: { entry: QueueEntry; now
   return (
     <AlertPhoneRowLayout
       data={rowData(entry, handlers)}
-      glyph={entry.snooze ? <AlarmClock size={14} aria-hidden="true" /> : <StatusGlyph tone={glyphTone(entry)} />}
+      glyph={entry.snooze ? <AlarmClock size={14} aria-hidden="true" /> : <StatusGlyph tone={tone} />}
       // Gate r10 F8: the phone row speaks the desktop and Home grammar. The person (or the ward or
       // ED on an alert about a unit) opens the row; the record number and the alert, as a tag, follow.
       open={

@@ -22,7 +22,7 @@ import Link from "next/link";
 import { BookingsPeekLink } from "@/components/ward-management/alerts/bookings-peek";
 import { useId, useState } from "react";
 
-import { ownerShort, type QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
+import { ownerShort, useQueueEntryTone, type QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
 import d from "@/components/ward-management/movements/movement-drawer.module.css";
 import { MovementStatusSentence } from "@/components/ward-management/movement-status-sentence";
 import { movementHref, patientHref, wardBoardHref } from "@/components/ward-management/shell/ward-facade";
@@ -112,6 +112,8 @@ export function HomePlacementDrawer({
   );
 
   const entry = subject.kind === "alert" ? subject.entry : undefined;
+  // D-562 item 3: the chosen alert's colour, as its row in My list.
+  const entryTone = useQueueEntryTone(entry, now);
   // A retained discharge task belongs to the departed stay, even when its old journey remains.
   const movement =
     subject.kind === "movement" ? subject.movement : entry?.item.admissionId ? undefined : entry?.movement;
@@ -230,13 +232,7 @@ export function HomePlacementDrawer({
       {/* Item 169: the alert, then the wait with its referral-time and journey step lines, on every width
           (Josh, 19 Dec 2026, kept the step line on the phone). The ward list below scrolls with the sheet. */}
       {entry || movement ? (
-        <div
-          className={p.summary}
-          data-testid="home-placement-summary"
-          data-tone={
-            entry ? (entry.group === "act" ? "danger" : entry.group === "accepted" ? "neutral" : "warning") : undefined
-          }
-        >
+        <div className={p.summary} data-testid="home-placement-summary" data-tone={entry ? entryTone : undefined}>
           {entry ? <ChosenAlertCard entry={entry} now={now} /> : null}
           {movement ? (
             <WaitStatus
@@ -310,7 +306,9 @@ function WaitStatus({
   const waited = minutesInEd(movement, now);
   const overdue = tierOverdueAfterMinutes(movement.urgency);
   const tierWait = tierWaitFromReferral(movement, now);
-  const tone = !tierWait.recorded ? undefined : tierWait.overdue ? "danger" : tierWait.dueSoon ? "warning" : undefined;
+  // D-562 item 4 (Josh, 31 Dec 2026): past the tier target is amber with words, never red.
+  const overTarget = tierWait.recorded && tierWait.overdue;
+  const tone = overTarget || (tierWait.recorded && tierWait.dueSoon) ? "warning" : undefined;
   const sinceReferral = tierWait.recorded ? tierWait.waited : 0;
   return (
     <div className={`${d.status} ${p.waitStatus}`}>
@@ -321,9 +319,9 @@ function WaitStatus({
         <span className={d.waitValue}>
           <Units>{waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}</Units>
         </span>
-        {waited === undefined && tone !== "danger" ? null : (
+        {waited === undefined && !overTarget ? null : (
           <span className={d.waitWord} data-tone={tone}>
-            {tone === "danger" ? "over target" : "waited"}
+            {overTarget ? "over target" : "waited"}
           </span>
         )}
       </p>

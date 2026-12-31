@@ -10,7 +10,12 @@ import {
   alertsNowFigures,
 } from "@/components/ward-management/ward-alerts-figures";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
-import { deskCanReadRow, deskCountsAlert, deskHasAlertsBell } from "@/components/ward-management/ward-alert-owners";
+import {
+  bedManagerCountsAlert,
+  deskCanReadRow,
+  deskCountsAlert,
+  deskHasAlertsBell,
+} from "@/components/ward-management/ward-alert-owners";
 import {
   noticeIsForWardChrome,
   type NoticePlaces,
@@ -145,9 +150,16 @@ export function useWardBarTasks({
     leaveBeds,
     homeServiceReturns,
   ]);
+  // D-562 item 5: a site bed manager's bell counts the bed problems at their own hospital, view only.
   const tasksItems = useMemo(
-    () => everyItem.filter((item) => !isRunningAlert(item) && deskCountsAlert(item, access, inboxOwnership)),
-    [everyItem, access, inboxOwnership],
+    () =>
+      everyItem.filter(
+        (item) =>
+          !isRunningAlert(item) &&
+          (deskCountsAlert(item, access, inboxOwnership) ||
+            bedManagerCountsAlert({ movements, units, configuration, admissions, leaveBeds }, item, access)),
+      ),
+    [everyItem, access, inboxOwnership, movements, units, configuration, admissions, leaveBeds],
   );
   // Snoozed rows stay in the drawer's own Snoozed section and leave the badge until they return.
   const tasksActiveItems = useMemo(

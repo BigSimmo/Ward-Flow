@@ -7,7 +7,7 @@ import { commandMetadata } from "../../src/components/ward-management/ward-comma
 import { projectWardPartialView } from "../../src/components/ward-management/ward-partial-view-projector";
 import { projectExecutiveReportingFoundation } from "../../src/components/ward-management/statistics/executive-statistics-projector";
 import { activeActNowItems } from "../../src/components/ward-management/ward-act-now-items";
-import { alertPushId, deskCountsAlert } from "../../src/components/ward-management/ward-alert-owners";
+import { alertMayPush, alertPushId, deskCountsAlert } from "../../src/components/ward-management/ward-alert-owners";
 import {
   communityAlerts,
   jobAlerts,
@@ -1290,11 +1290,14 @@ export function actNowAlerts(world: SharedWorld, at: Date): PushAlert[] {
   };
   return [
     // Clinical sitting 26 Dec 2026, Q16: an accepted bed waiting to be pulled sends no phone alert.
-    ...activeActNowItems(state, now).map((item) => ({
-      id: alertPushId(item),
-      site: siteOf(item.movementId),
-      kind: "act-now" as const,
-    })),
+    // D-562 item 3: nor does an Act now row that never pushes, such as every ward declined.
+    ...activeActNowItems(state, now)
+      .filter(alertMayPush)
+      .map((item) => ({
+        id: alertPushId(item),
+        site: siteOf(item.movementId),
+        kind: "act-now" as const,
+      })),
     ...jobAlerts(state, now).map((alert) => ({
       id: alert.id,
       site: siteOf(alert.movementId),

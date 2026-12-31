@@ -266,6 +266,27 @@ export function deskCountsAlert(
 }
 
 /**
+ * D-562 item 5 (Josh, 31 Dec 2026): the bed problems a site bed manager's bell counts. The bed manager
+ * owns no alert, so this is view only: it never adds a phone or open-tab alert (R2-7-13).
+ */
+const BED_PROBLEM_KINDS: ReadonlySet<AlertKindKey> = new Set([
+  "bed_pull_expired",
+  "accepted_ward_closed",
+  "transport_diverted",
+  "leave_bed_reminder",
+]);
+
+/** Whether a site bed manager's bell counts this row: a bed problem at their own hospital (D-562 item 5). */
+export function bedManagerCountsAlert(source: AlertOwnerSource, item: InboxItem, access: WardAccess): boolean {
+  const { scope } = access;
+  if (access.role !== "bed_manager" || scope.kind !== "site") return false;
+  const key = alertKindKeyOf(item.id);
+  if (key === undefined || key === "accepted_pull" || !BED_PROBLEM_KINDS.has(key)) return false;
+  const unitId = wardOfRow(source, item, item.id.slice(INBOX_CATEGORIES[key].idPrefix.length));
+  return source.units.find((unit) => unit.id === unitId)?.siteCode === scope.siteCode;
+}
+
+/**
  * A person's search for a bed reads who has been asked. A ward or bed manager desk is not shown the
  * other wards asked (FD-23), so its copy cannot say "No ward asked yet" and the row is left out there.
  */
@@ -289,7 +310,8 @@ export function alertPushId(item: Pick<InboxItem, "id" | "ownerDesk">): string {
 
 /**
  * Kinds that never send a phone or open-tab alert, whatever the desk chose (Q16 and Q19): the amber rows
- * for a stuck person. An accepted bed is neutral, so it is never pushed either.
+ * for a stuck person, the late morning numbers and every ward declined (D-562 item 3). An accepted bed is
+ * neutral, so it is never pushed either.
  */
 const NEVER_PUSHED: ReadonlySet<AlertKindKey> = new Set([
   "no_ward_asked",
@@ -297,6 +319,10 @@ const NEVER_PUSHED: ReadonlySet<AlertKindKey> = new Set([
   "no_arrival_time",
   // BL-31: the discharge date prompt is only ever a prompt.
   "discharge_date_prompt",
+  // REG-31: the late morning numbers row is a bell row only.
+  "morning_numbers_late",
+  // D-562 item 3: every ward declined is amber, with no phone alert (D-549).
+  "destinations_declined",
 ]);
 
 export function alertMayPush(item: Pick<InboxItem, "id" | "tone">): boolean {

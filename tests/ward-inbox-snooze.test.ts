@@ -483,6 +483,8 @@ describe("a new occurrence of a row on the same movement", () => {
     ];
     expect(rows.some((row) => row.since !== undefined)).toBe(true);
     for (const row of rows) {
+      // D-562 item 2: a referral every ward declined, with no bed journey, names its referral instead.
+      if (row.movementId === "" && state.referrals.some((referral) => row.id.endsWith(referral.id))) continue;
       const movement = state.movements.find((candidate) => candidate.id === row.movementId);
       if (!movement) throw new Error(`row ${row.id} names no movement`);
       expect(inboxOccurrenceSince(movement, row.id), row.id).toBe(row.since);

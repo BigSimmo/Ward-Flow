@@ -13,6 +13,8 @@ import {
   GroupHead,
   ownerShort,
   pastLimit,
+  queueEntryTone,
+  useQueueEntryTone,
   type QueueEntry,
   type QueueHandlers,
 } from "@/components/ward-management/alerts/alerts-queue";
@@ -26,7 +28,7 @@ import {
   withFormWords,
 } from "@/components/ward-management/alerts/alerts-model";
 import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
-import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import alertStyles from "@/components/ward-management/alerts/alerts.module.css";
 import { withSendingTeam } from "@/components/ward-management/referrals/referral-sending-team";
 import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
@@ -160,12 +162,6 @@ function useAlertWhere(entry: QueueEntry): string {
   return alertWhere(entry, pulls ? readyWords(entry.movement?.acceptedUnitId) : undefined);
 }
 
-/** Red for act now, amber for waiting, neutral once a ward has accepted (Q16). */
-function alertTone(entry: QueueEntry): "danger" | "warning" | "neutral" {
-  if (entry.item.tone === "danger" || entry.group === "act") return "danger";
-  return entry.group === "accepted" ? "neutral" : "warning";
-}
-
 /**
  * The time beside an alert row: the age ("10m"), then only what the words add ("overdue", "since
  * 10:37", "No time recorded, listed last"). A passed legal form shows its typed time, never an age since it.
@@ -206,6 +202,8 @@ function useFlagLine(movementId: string | undefined): string | undefined {
 
 function DeskAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instant; handlers: QueueHandlers }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  // D-562 item 3: red only when overdue, due now or no ward suits; any other Act now row is amber.
+  const tone = useQueueEntryTone(entry, now);
   const { subject } = entry;
   const where = useAlertWhere(entry);
   const owner = isYours(entry) ? undefined : `With ${ownerShort(entry.owner)}`;
@@ -216,7 +214,7 @@ function DeskAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instan
   return (
     <HomeRow
       data={{ "data-alert-id": entry.item.id, "data-movement-id": entry.item.movementId || undefined }}
-      tone={alertTone(entry)}
+      tone={tone}
       act={entry.group === "act" && !entry.snooze && pastLimit(entry)}
       selected={handlers.selectedId === entry.item.id}
       title={entry.item.title}
@@ -236,6 +234,8 @@ function DeskAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instan
 
 function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instant; handlers: QueueHandlers }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  // D-562 item 3: red only when overdue, due now or no ward suits; any other Act now row is amber.
+  const tone = useQueueEntryTone(entry, now);
   const { subject } = entry;
   const where = useAlertWhere(entry);
   const legalEnded = legalTypedEnd(entry.item);
@@ -248,7 +248,7 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
   return (
     <PhoneRow
       data={{ "data-alert-id": entry.item.id, "data-movement-id": entry.item.movementId || undefined }}
-      tone={alertTone(entry)}
+      tone={tone}
       act={entry.group === "act" && !entry.snooze && pastLimit(entry)}
       selected={handlers.selectedId === entry.item.id}
       title={entry.item.title}
@@ -372,6 +372,9 @@ export function MyListCard({
     act.map((entry) => entry.item),
     0,
   ).actNow;
+  // D-562 item 3: the Act now mark is red only while one of its rows is.
+  const urgentMinutes = useDueSoonThresholds().urgentMinutes;
+  const actHasRed = act.some((entry) => queueEntryTone(entry, now, urgentMinutes) === "danger");
   // Ruling 2 (D-191): Needs you is Act now and Referrals to decide only. "Waiting on others" is gone:
   // a late planned arrival is in Later today's Past planned time, discharge notices stay in Alerts,
   // and a waiting alert on a person is a mark on their Flow row (Q340).
@@ -496,7 +499,7 @@ export function MyListCard({
       {/* V1-3 (D-436): Act now prints its order, the one Alerts uses and states (`act-now-order.ts`). */}
       {/* DA-038: at zero the red mark becomes a plain ring and the order hint goes. */}
       <GroupHead
-        tone={actCount > 0 ? "danger" : "neutral"}
+        tone={actCount === 0 ? "neutral" : actHasRed ? "danger" : "warning"}
         label="Act now"
         count={actCount}
         order={actCount > 0 ? ACT_NOW_ORDER_LINE : undefined}

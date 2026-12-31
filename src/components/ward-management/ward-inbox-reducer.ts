@@ -226,7 +226,8 @@ const INBOX_REVIEW_CATEGORIES: readonly (keyof typeof INBOX_CATEGORIES)[] = [
   "silent_ward_reminder",
   "leave_bed_reminder",
   // Clinical sitting 26 Dec 2026, Q15 and Q16: a wait alone is never red. An accepted person whose bed
-  // is not pulled is neutral. "No eligible bed" and "Multiple destinations declined" stay red (D-333).
+  // is not pulled is neutral. "No eligible bed" stays red (D-333). D-562 item 3: "Multiple destinations
+  // declined" is amber with no phone alert, and stays in Act now, so it is not listed here.
   "bed_agreed_pull",
   // Clinical sitting 26 Dec 2026, Q19.
   "no_ward_asked",
@@ -332,6 +333,12 @@ export function inboxRowExists(state: WardFlowState, inboxItemId: string): boole
   }
   // Stream D: a planned arrival row names its booking, not a movement.
   if (plannedRowBooking(state, inboxItemId) !== undefined) return true;
+  // D-562 item 2: a referral every ward declined, with no bed journey, is named by its referral id.
+  const unaskedPrefix = INBOX_CATEGORIES.no_ward_asked.idPrefix;
+  if (inboxItemId.startsWith(unaskedPrefix)) {
+    const referralId = inboxItemId.slice(unaskedPrefix.length);
+    if ((state.referrals ?? []).some((referral) => referral.id === referralId)) return true;
+  }
   return inboxRowMovementId(state.movements, inboxItemId) !== undefined;
 }
 

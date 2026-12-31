@@ -1577,7 +1577,8 @@ export function ShortlistPanel({
             data-urgent={overTarget ? "true" : undefined}
             data-testid="ward-shortlist-wait-line"
           >
-            {overTarget ? <StatusGlyph tone="danger" size={9} /> : null}
+            {/* D-562 item 4: past the tier target is amber with words, never red. */}
+            {overTarget ? <StatusGlyph tone="warning" size={9} /> : null}
             {`Waiting ${waitedText} (target ${targetHoursText(targetMinutes)})${tierWait.recorded || askedAt !== undefined || movement.originUnitId !== undefined ? "" : ` · ${REFERRAL_TIME_NOT_RECORDED}`}`}
             {overTarget ? <span className={shortlistStyles.waitOverdue}>· overdue</span> : null}
           </p>
