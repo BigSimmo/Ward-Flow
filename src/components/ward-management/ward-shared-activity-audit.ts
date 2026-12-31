@@ -8,6 +8,8 @@ export type SharedActivityAuditEvent = {
   ownCommandId?: string;
   /** D-706: the role of another desk that acted on this ward. Absent for the desk's own place. */
   byRole?: string;
+  /** R2-15-04: a refused save's line, only on the statewide coordinator's read. */
+  changes?: { refusal?: unknown } | null;
 };
 export type SharedActivityAuditPage = {
   events: SharedActivityAuditEvent[];
