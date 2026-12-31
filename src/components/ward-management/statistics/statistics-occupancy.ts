@@ -1,3 +1,4 @@
+import { inUseBeds } from "@/components/ward-management/ward-occupancy";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { bedStates } from "@/components/ward-management/ward-bed-states";
 import type { BedRelease, LeaveBed, Unit } from "@/components/ward-management/ward-model";
@@ -26,7 +27,7 @@ export function occupiedBeds(
       // Hold-free on purpose, as `wardBedsInUse` and Home's occupancy count it: this is beds taken
       // by a stay. Ready is never read here; a screen printing Ready uses `networkBedStates`.
       const states = bedStates(unit, admissions, bedReleases, leaveBeds, []);
-      const inUse = states.occupied + states.pulled;
+      const inUse = inUseBeds(states);
       return {
         beds: sum.beds + unit.beds,
         occupied: sum.occupied + states.occupied,

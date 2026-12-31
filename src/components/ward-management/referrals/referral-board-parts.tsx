@@ -273,7 +273,7 @@ export function BedsReady({ summary, compact = false }: { summary: BedsReadySumm
             aria-label={
               cell.label === "Locked"
                 ? `${cell.value} of these beds are locked`
-                : `${cell.value} ${cell.label.toLowerCase()} beds ready. Open Places`
+                : `${cell.value} ${cell.label.toLowerCase()} ${cell.value === 1 ? "bed" : "beds"} ready. Open Places`
             }
           >
             {cell.label === "Locked" ? <span>of which </span> : null}

@@ -309,7 +309,7 @@ export function BannerBody({
           {board ? (
             <span className={styles.count}>
               {board.answered} of {board.rows.length} answered
-              {kind === "bed_call" ? `, ${board.bedsOffered} beds offered` : ""}
+              {kind === "bed_call" ? `, ${board.bedsOffered} ${board.bedsOffered === 1 ? "bed" : "beds"} offered` : ""}
             </span>
           ) : acks ? (
             <span className={styles.count} title={`${acks.acknowledged} units confirmed receipt`}>

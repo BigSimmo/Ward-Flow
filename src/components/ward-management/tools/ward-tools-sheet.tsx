@@ -274,7 +274,7 @@ type Entry = {
   /** Q313: two to four words. */
   detail: string;
   /** Q312: a live count, in the kit's count badge. */
-  count?: { n: number; label: string; act?: boolean };
+  count?: { n: number; label: string; /** The words when the count is exactly one. */ one?: string; act?: boolean };
   /** A link row opens a page; a tool row opens here. */
   href?: string;
   onClick?: () => void;
@@ -292,8 +292,10 @@ type Suggestion = {
   tool: ToolsSheetToolId;
 };
 
+const countWords = (count: NonNullable<Entry["count"]>) => (count.n === 1 && count.one) || count.label;
+
 function rowName(entry: Entry, end: string): string {
-  const count = entry.count && entry.count.n > 0 ? `, ${entry.count.n} ${entry.count.label}` : "";
+  const count = entry.count && entry.count.n > 0 ? `, ${entry.count.n} ${countWords(entry.count)}` : "";
   return `${entry.name}, ${entry.detail}${count}${end}`;
 }
 
@@ -312,7 +314,7 @@ function RowText({ entry, group }: { entry: Entry; group: GroupId }) {
       {entry.count && entry.count.n > 0 ? (
         <Count
           n={entry.count.n}
-          label={entry.count.label}
+          label={countWords(entry.count)}
           className={entry.count.act ? styles.countAct : styles.count}
         />
       ) : null}
@@ -579,7 +581,12 @@ function ToolsSheetView({
             icon: BellRing,
             name: "Check counts",
             detail: "Ask wards to confirm their beds",
-            count: { n: unconfirmed, label: "wards not confirmed this shift", act: true },
+            count: {
+              n: unconfirmed,
+              label: "wards not confirmed this shift",
+              one: "ward not confirmed this shift",
+              act: true,
+            },
             body: <WardUpdatesRequest />,
           }
         : null,
@@ -608,7 +615,7 @@ function ToolsSheetView({
           icon: AlarmClock,
           name: "Remind me",
           detail: "A nudge at a set time",
-          count: { n: counts.reminders ?? 0, label: "reminders set" },
+          count: { n: counts.reminders ?? 0, label: "reminders set", one: "reminder set" },
           body: <ToolRemindMe onNavigate={onNavigate} />,
         },
     // Josh, 8 Nov 2026: the coordinator's phone work is ringing wards, so logging the call leads Do now.
@@ -633,7 +640,7 @@ function ToolsSheetView({
             icon: Inbox,
             name: "Hospital feed",
             detail: "Messages to confirm",
-            count: { n: counts.feed ?? 0, label: "messages to confirm", act: true },
+            count: { n: counts.feed ?? 0, label: "messages to confirm", one: "message to confirm", act: true },
             body: <ToolFeed onNavigate={onNavigate} />,
           }
         : null,

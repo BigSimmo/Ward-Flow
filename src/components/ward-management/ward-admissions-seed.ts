@@ -1,3 +1,4 @@
+import { withSeededDateHistory } from "@/components/ward-management/ward-discharge-date-trail";
 import { DISCHARGE_ROLE_LABELS } from "@/components/ward-management/ward-admissions";
 import type {
   Admission,
@@ -1309,7 +1310,9 @@ function withSeedFollowThrough(admission: Admission): Admission {
   return next;
 }
 
-export const wardAdmissions: Admission[] = [...occupiedBeds, ...departures, ...waitlist].map(withSeedFollowThrough);
+export const wardAdmissions: Admission[] = [...occupiedBeds, ...departures, ...waitlist]
+  .map(withSeedFollowThrough)
+  .map(withSeededDateHistory);
 
 /**
  * Three synthetic planned admissions for the calendar (stream D, 9 October 2026), authored against
