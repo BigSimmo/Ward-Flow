@@ -111,17 +111,21 @@ describe("the discharges board's column contract", () => {
     }
   });
 
-  it.each(GROUPS)("keeps person, timing and hold-up columns aligned in %s", (key) => {
-    renderBoard();
-    expect(headersFor(key)).toEqual(WORKLIST_COLUMNS);
-    // Each group shows its first rows, then Show more (redesign): open the rest before walking them.
+  // Each group shows its first rows, then Show more (redesign): open the rest before walking them.
+  function allRows(key: (typeof GROUPS)[number]): HTMLTableRowElement[] {
     const more = screen.queryByTestId(`ward-discharge-more-${key}`)?.querySelector("button");
     if (more) fireEvent.click(more);
     const rows = [...screen.getByTestId(`ward-discharge-group-${key}`).querySelectorAll("tr")].filter((row) =>
       row.hasAttribute("data-release-id"),
     );
     expect(rows.length, `${key} must exercise actual release rows`).toBeGreaterThan(0);
-    for (const row of rows) {
+    return rows;
+  }
+
+  it.each(GROUPS)("keeps person, timing and hold-up columns aligned in %s", (key) => {
+    renderBoard();
+    expect(headersFor(key)).toEqual(WORKLIST_COLUMNS);
+    for (const row of allRows(key)) {
       const cells = [...row.querySelectorAll("td")];
       expect(cells.map((cell, i) => cell.className.includes(CELL_CLASSES[i]))).toEqual(CELL_CLASSES.map(() => true));
       const blockerCell = cells[2];
@@ -137,12 +141,21 @@ describe("the discharges board's column contract", () => {
         // 37) may follow in the same cell.
         else expect(blockerCell.textContent).toMatch(/^Not held up(, CLD|, discharge checklist|$)/);
       }
+    }
+  });
+
+  // Every row's drawer is opened, as before, in a test of its own: opening 55 drawers in the Expected
+  // group took most of the old combined test's time and pushed it past the 30 s limit on busy CI runners.
+  it.each(GROUPS)("opens every %s row's drawer with its freshness line", (key) => {
+    renderBoard();
+    for (const row of allRows(key)) {
       fireEvent.click(within(row).getAllByRole("button")[0]);
       // Drawer review (6 Nov 2026): the chosen release opens in the kit drawer (PanelDrawer).
       const details = screen.getByTestId("ward-discharge-detail");
       expect(details).toBeInTheDocument();
-      // Last reported now sits in the drawer head's meta line, not a row of the detail.
-      const reported = screen.getByText(/^Last reported/u);
+      // Last reported now sits in the drawer head's meta line, not a row of the detail. Looked up
+      // inside the drawer, which is stricter than the whole page and far cheaper.
+      const reported = within(details).getByText(/^Last reported/u);
       expect(reported.textContent, "freshness remains available in the selected release drawer").toMatch(
         /Confirmed \d{1,2}:\d{2} [ap]m|Never confirmed/u,
       );
