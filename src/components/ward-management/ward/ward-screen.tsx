@@ -353,7 +353,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
         setBedFilter(next);
       });
     },
-    [startTransition],
+    [startTransition, setBedFilter],
   );
   const selectFlowTab = useCallback(
     (next: WardFlowTab) => {
