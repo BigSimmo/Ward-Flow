@@ -20,7 +20,18 @@ type WardBedListInputs = Omit<Parameters<typeof wardBedRoster>[0], "unit" | "uni
  * them (`useWardUnitQueues`, `useWardScreenFigures`). For the downtime pack, kept in tab memory only.
  */
 export function wardBedListRows(inputs: WardBedListInputs): BedListRow[] {
-  const { unit, admissions, bedReleases, leaveBeds, movements, wardReferralInbox, now, dayZero } = inputs;
+  const { admissions, now, dayZero } = inputs;
+  return wardBedItems(inputs).map((bed) => {
+    const stayId = bed.stayAdmissionId ?? bed.admissionId;
+    const stay = stayId === undefined ? undefined : admissions.find((admission) => admission.id === stayId);
+    const risks = stay && inputs.risksOf?.(stay);
+    return { ...bedListRow(bed, now, dayZero), ...(risks ? { risks } : {}) };
+  });
+}
+
+/** One ward's beds as its own screen lists them, for the rows above and the check-in bed choice (MR-21). */
+export function wardBedItems(inputs: Omit<WardBedListInputs, "risksOf">) {
+  const { unit, admissions, bedReleases, leaveBeds, movements, wardReferralInbox } = inputs;
   const unitLeaveBeds = leaveBeds.filter((bed) => bed.unitId === unit.id);
   const accepted = movements.filter((movement) => isOpen(movement) && movement.acceptedUnitId === unit.id);
   const states = bedStates(
@@ -30,11 +41,5 @@ export function wardBedListRows(inputs: WardBedListInputs): BedListRow[] {
     leaveBeds,
     networkNamedHolds(movements, wardReferralInbox?.(unit.id) ?? []),
   );
-  const { bedsList } = wardBedRoster({ ...inputs, unitLeaveBeds, states, accepted });
-  return bedsList.map((bed) => {
-    const stayId = bed.stayAdmissionId ?? bed.admissionId;
-    const stay = stayId === undefined ? undefined : admissions.find((admission) => admission.id === stayId);
-    const risks = stay && inputs.risksOf?.(stay);
-    return { ...bedListRow(bed, now, dayZero), ...(risks ? { risks } : {}) };
-  });
+  return wardBedRoster({ ...inputs, unitLeaveBeds, states, accepted }).bedsList;
 }

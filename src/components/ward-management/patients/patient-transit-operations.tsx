@@ -1234,7 +1234,7 @@ export function PatientTransitOperations({
                   admissions={admissions}
                   person={subjectPatient.patient}
                   identity={identity}
-                  wardName={destination.name}
+                  unit={destination}
                   comingFrom={sourceWardName(movement, admissions, units) ?? originName(movement)}
                   onClose={() => setArrivalDialog(null)}
                   onRecord={(extra) => recordArrival(destination.id, extra)}
