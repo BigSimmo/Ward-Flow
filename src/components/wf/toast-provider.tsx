@@ -121,7 +121,15 @@ function isLasting(toast: Toast) {
 
 /** A message with nothing left to do on it: the next message takes its place rather than stacking. */
 function isPassing(toast: Toast) {
-  return !isLasting(toast) && !toast.undo && !toast.action && !toast.nextStep && !toast.choices && toast.duration !== 0;
+  return (
+    !isLasting(toast) &&
+    !toast.undo &&
+    !toast.action &&
+    !toast.nextStep &&
+    !toast.choices &&
+    !toast.wrap &&
+    toast.duration !== 0
+  );
 }
 
 /**

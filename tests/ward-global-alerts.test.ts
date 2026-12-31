@@ -400,7 +400,7 @@ describe("a nurse covering another ward (R2-24-9)", () => {
   it("hears a Pull now asked only of the covered ward, answered on that ward's page", () => {
     const raised = raise(seedWardFlowState(), "WF-003");
     const [top] = bannerWithCovered(raised.broadcastAlerts, raised.movements, own, [covered], NOW);
-    expect(top).toMatchObject({ tone: "act_now", needsAnswer: false });
+    expect(top).toMatchObject({ tone: "warning", needsAnswer: false });
     expect(bannerWithCovered(raised.broadcastAlerts, raised.movements, own, [], NOW)).toEqual([]);
   });
 });

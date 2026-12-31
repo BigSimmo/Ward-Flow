@@ -1025,9 +1025,9 @@ export function ReferralMatchView({
      one a recorded reason can answer, the engine's own rule (`SUITABILITY_GATES`). */
   const pickOverrideRefused = pickNeedsOverride && !placementFit(pick.verdict).overridable;
   // NEW-37 (D-30): a ward is not offered an accept that is always refused; it is told who decides.
-  const coordinatorDecides = [pick?.unit.id, ward?.destination.unitId].some(
-    (unitId) => unitId !== undefined && deskRole === "ward" && wardTransferNeedsCoordinator(referral, unitId, units),
-  );
+  const acceptUnitId = pick?.unit.id ?? ward?.destination.unitId;
+  const coordinatorDecides =
+    acceptUnitId !== undefined && deskRole === "ward" && wardTransferNeedsCoordinator(referral, acceptUnitId, units);
   const overrideOpen = pickNeedsOverride && overrideUnitId === pick.unit.id;
   // A ward with an old count is offered turnaround as before H8 split it out of "no bed now".
   const pickTurnaround =

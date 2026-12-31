@@ -170,7 +170,8 @@ export function bannerWithCovered(
   for (const other of covered)
     for (const entry of bannerEntriesForDesk(alerts, movements, other, now, units))
       if (broadcastKind(entry.alert) === "pull_now" && !entries.some((held) => held.alert.id === entry.alert.id))
-        entries.push({ ...entry, needsAnswer: false });
+        // Seen, not answered here: never red and never the act-now notification, which are for this desk's own asks.
+        entries.push({ ...entry, needsAnswer: false, tone: entry.tone === "act_now" ? "warning" : entry.tone });
   return entries.sort(byUrgency);
 }
 
