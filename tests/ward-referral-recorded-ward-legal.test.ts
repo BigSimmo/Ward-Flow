@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { recordedSendingWardLegal } from "@/components/ward-management/referrals/referral-record-prefill";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { Movement } from "@/components/ward-management/ward-model";
+import type { Patient } from "@/components/ward-management/ward-patients";
 
 const stay = {
   id: "AD-1",
@@ -12,6 +13,8 @@ const stay = {
   state: "occupied",
   movementId: "WF-1",
 } as unknown as Admission;
+// The stay is matched to the person through the shared resolver (D-14), so the synthetic person is on file.
+const patients = [{ id: "P1", givenName: "Alex", familyName: "Testperson", umrn: "UM100001" }] as unknown as Patient[];
 const movement = (over: Partial<Movement>) =>
   ({ id: "WF-1", legalStatus: "Involuntary inpatient", ...over }) as Movement;
 
@@ -19,7 +22,7 @@ function offered(over: Partial<Movement>, now = 1000) {
   return recordedSendingWardLegal(
     "U1",
     "P1",
-    { admissions: [stay], movements: [movement(over)], patients: [], referrals: [] },
+    { admissions: [stay], movements: [movement(over)], patients, referrals: [] },
     now,
   );
 }
