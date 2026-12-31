@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -17,11 +17,24 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+// The seed queues one overdue referral; this switch makes every queued one overdue.
+const overdue = vi.hoisted(() => ({ all: false }));
+vi.mock("@/components/ward-management/referrals/referral-board-parts", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/components/ward-management/referrals/referral-board-parts")>();
+  return {
+    ...real,
+    isOverdue: (...args: Parameters<typeof real.isOverdue>) => overdue.all || real.isOverdue(...args),
+  };
+});
+
 import { ReferralBoard } from "@/components/ward-management/referrals/referral-board";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
-afterEach(cleanup);
+afterEach(() => {
+  overdue.all = false;
+  cleanup();
+});
 
 describe("referral hero's longest figure", () => {
   it("is not repeated as a second figure (V3-5): the Next overdue banner carries the wait", () => {
@@ -43,5 +56,21 @@ describe("referral hero's longest figure", () => {
     expect(screen.getByTestId("ward-referral-next")).toHaveTextContent(/Overdue by/);
     expect(within(hero).queryByTestId("ward-referral-figure-overdue")).not.toBeInTheDocument();
     expect(document.body).not.toHaveTextContent("Longest referral wait");
+  });
+
+  it("says the longest wait again once the banner moves on to a later overdue referral (LE-08)", () => {
+    overdue.all = true;
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <ReferralBoard />
+      </WardFlowProvider>,
+    );
+    const hero = screen.getByTestId("ward-referral-kpis");
+    const overdueBy = () => screen.getByTestId("ward-referral-next").textContent;
+    const oldest = overdueBy();
+    expect(hero).not.toHaveTextContent("Longest referral wait");
+    fireEvent.click(screen.getByTestId("ward-referral-next-overdue"));
+    expect(overdueBy()).not.toBe(oldest);
+    expect(screen.getByTestId("ward-referral-kpis")).toHaveTextContent("Longest referral wait");
   });
 });

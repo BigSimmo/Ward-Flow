@@ -1085,7 +1085,7 @@ export function ReferralBoard({
                 oldest: oldestClocks ? durMinutes(oldestClocks.sinceReferral) : undefined,
                 medianDecision,
                 decidedCount: decisionMinutes.length,
-                overdue: overdueQueued.length > 0,
+                bannerShowsOldest: nextOverdueReferral !== undefined && nextOverdueReferral.id === oldestQueued?.id,
               }),
             )}
             overdueCount={overdueQueued.length}

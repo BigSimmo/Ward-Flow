@@ -26,13 +26,13 @@ export type DeskHeroInput = {
   oldest: string | undefined;
   medianDecision: number | undefined;
   decidedCount: number;
-  /** A decision is overdue: the overdue banner already carries the longest wait. */
-  overdue?: boolean;
+  /** The overdue banner is showing the longest-waiting referral, so its wait is already on screen. */
+  bannerShowsOldest?: boolean;
 };
 
 /** The hero's eyebrow, title and the line beside the title, worded for the desk. */
 export function deskHeroWords(input: DeskHeroInput): { eyebrow: string; title: string; titleMeta: ReactNode } {
-  const { queuedCount, ed, ward, site, oldest, overdue } = input;
+  const { queuedCount, ed, ward, site, oldest, bannerShowsOldest } = input;
   // REG-76: a site desk reads only, so nothing on it is its own to decide.
   const awaiting = site ? `${queuedCount} waiting on a ward` : `${queuedCount} to decide`;
   // ROLE BRANCH (bed_manager): headed with the site; read only is said once, in the detail pane.
@@ -52,7 +52,7 @@ export function deskHeroWords(input: DeskHeroInput): { eyebrow: string; title: s
   } else if (ward?.empty) {
     // ROLE BRANCH (ward): "Oldest none" only repeats an empty ward queue.
     titleMeta = undefined;
-  } else if (overdue) {
+  } else if (bannerShowsOldest) {
     titleMeta = undefined;
   } else if (site?.empty) {
     // ROLE BRANCH (bed_manager): no "Oldest none" over an empty list.
