@@ -21,6 +21,7 @@ import type {
 import type { Gender, Patient, PatientId } from "@/components/ward-management/ward-patients";
 import { mixSexOf } from "@/components/ward-management/ward-eligibility";
 import { NOW_ANCHOR, STANDARD_WARD_SITES } from "@/components/ward-management/ward-sites";
+import { withSeededDateHistory } from "@/components/ward-management/ward-discharge-date-trail";
 import { GENERAL_OBSERVATION, observationAt } from "@/components/ward-management/ward-observation";
 import { addDeskPressure, HOME_REGION_WAITS, type HomeRegionWait } from "./ward-demo-desk-pressure-seed";
 import { COUNTRY_SITE_REGION } from "./ward-local";
@@ -1262,7 +1263,8 @@ function buildNetwork(variant: DemoNetworkVariant): DemoNetwork {
   return {
     sites: demoSites((spec) => deriveUnit(build, spec)),
     patients: build.patients,
-    admissions: build.admissions,
+    // NEW-41: a stay that says its date moved has the moves to show.
+    admissions: build.admissions.map(withSeededDateHistory),
     // D-170 item 4: a sample person on a Form 4A with no examination is referred for examination.
     movements: build.movements.map(withSampleLegalStatusFromForm),
     referrals: build.referrals,

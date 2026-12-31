@@ -22,7 +22,7 @@ export const DEMO_NUMBER_BLOCKS = {
   referenceTeams: {
     first: 100,
     last: 199,
-    files: ["reference/ward-reference-teams.ts", "community/community-team-contact-mapping.ts"],
+    files: ["reference/ward-reference-teams.ts", "community-team-contact-mapping.ts"],
   },
   settingsProfile: { first: 200, last: 299, files: ["settings/settings-profile.ts"] },
   referralDossiers: { first: 600, last: 899, files: ["ward-referral-dossier-seed.ts"] },

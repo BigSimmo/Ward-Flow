@@ -142,7 +142,9 @@ export function TodayChart({
   const from = Math.max(now - 360, Math.floor((earliest - 20) / 60) * 60);
   const to = now + 45;
   const { x, grid, nowLine } = timeAxis(from, to, width, height, 82, now);
-  const clamp = (minute: Instant) => Math.min(to, Math.max(from, minute));
+  const isInRange = (point: TodayPoint) => point.at >= from && point.at <= now;
+  const visibleActions = acted.filter(isInRange);
+  const visibleBroadcasts = broadcasts.filter((span) => span.until >= from && span.from <= now);
   const rows: [string, number][] = [
     ["Raised", 30],
     ["Acted on", 78],
@@ -151,10 +153,11 @@ export function TodayChart({
   // Stacked lanes so raised marks close in time never sit on each other.
   const lanes = [30, 16, 44, 2, 58];
   const lastX: number[] = [];
-  const raisedMarks = [...raised]
+  const raisedMarks = raised
+    .filter(isInRange)
     .sort((a, b) => a.at - b.at)
     .map((point) => {
-      const px = x(clamp(point.at));
+      const px = x(point.at);
       let lane = 0;
       while (lastX[lane] !== undefined && px - lastX[lane]! < 15 && lane < lanes.length - 1) lane += 1;
       lastX[lane] = px;
@@ -168,7 +171,7 @@ export function TodayChart({
         height={height}
         viewBox={`0 0 ${width} ${height}`}
         role="group"
-        aria-label={`Today: ${raised.length} open alerts raised, ${acted.length} actions recorded, ${broadcasts.length} broadcasts`}
+        aria-label={`Today: ${raisedMarks.length} open alerts raised, ${visibleActions.length} actions recorded, ${visibleBroadcasts.length} broadcasts`}
       >
         {grid}
         {rows.map(([label, y]) => (
@@ -179,9 +182,9 @@ export function TodayChart({
             <line x1={82} x2={width - 8} y1={y} y2={y} className={styles.rowLine} />
           </g>
         ))}
-        {broadcasts.map((span) => {
-          const start = x(clamp(span.from));
-          const solidEnd = x(clamp(Math.min(now, span.until)));
+        {visibleBroadcasts.map((span) => {
+          const start = x(Math.max(from, span.from));
+          const solidEnd = x(Math.min(now, span.until));
           return (
             <g key={span.id}>
               <rect
@@ -198,7 +201,7 @@ export function TodayChart({
                 <rect
                   x={x(now)}
                   y={107}
-                  width={Math.max(0, x(clamp(span.until)) - x(now))}
+                  width={Math.max(0, x(Math.min(to, span.until)) - x(now))}
                   height={10}
                   rx={5}
                   className={styles.spanLeft}
@@ -209,8 +212,8 @@ export function TodayChart({
             </g>
           );
         })}
-        {acted.map((point) => (
-          <Mark key={point.id} shape={point.shape} x={x(clamp(point.at))} y={78} title={point.title} />
+        {visibleActions.map((point) => (
+          <Mark key={point.id} shape={point.shape} x={x(point.at)} y={78} title={point.title} />
         ))}
         {raisedMarks.map((point) => (
           <Mark

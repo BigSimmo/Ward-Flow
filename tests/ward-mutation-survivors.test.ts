@@ -42,10 +42,10 @@ describe("E2: a bed count confirmed exactly the signed limit ago is still fresh"
   });
 });
 
-describe("E3: a ward with 0 free beds says it has no free bed", () => {
-  it("names no free bed at exactly 0, and does not claim locked beds are free", () => {
+describe("E3: a ward with 0 free beds says so on the bed check only", () => {
+  it("does not claim locked beds are free on the passing bed-kind check (NEW-43)", () => {
     const unit = unitWith({ value: 0 });
-    expect(gate(unit, "security").detail).toBe(`${unit.name} has no free bed`);
+    expect(gate(unit, "security").detail).toBe(`${unit.name}: no locked bed needed`);
     expect(gate(unit, "allocatable_bed").pass).toBe(false);
   });
 });

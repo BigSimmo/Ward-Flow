@@ -1391,7 +1391,7 @@ button.check[aria-pressed="true"] {
 @media (max-width: 46.4375rem) {
   .main {
     gap: var(--wf-s-3);
-    padding: var(--wf-s-3);
+    padding: var(--wf-s-3) var(--wf-s-4);
   }
 
   .deskOnly,

@@ -999,8 +999,9 @@ export function MovementsScreen() {
           <>
             <WardServiceScopeBar
               service={service}
-              shown={worklistMovements.length}
-              total={openMovements.length}
+              // NEW-35: the same count as the hero and the Open tab, accepted and not pulled included.
+              shown={worklistOpenCount}
+              total={openMovements.length + acceptedNotPulledItems.length}
               noun="open movements"
               noRecordedServiceCount={noRecordedServiceCount}
               urgentOutside={{ count: urgentOutsideServiceCount }}

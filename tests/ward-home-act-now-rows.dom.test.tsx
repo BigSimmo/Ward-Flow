@@ -76,7 +76,7 @@ describe("an alert with no recorded time says where it sits (R2-10-09)", () => {
 
   it.each([false, true])("on Home (phone: %s)", (phone) => {
     home([noTime], [], phone);
-    expect(screen.getByText("No time recorded, listed last")).toBeInTheDocument();
+    expect(screen.getByText("No time recorded, last in its group")).toBeInTheDocument();
   });
 
   it("on Alerts, desk and phone", () => {
@@ -88,7 +88,7 @@ describe("an alert with no recorded time says where it sits (R2-10-09)", () => {
         </ul>
       </WardFlowProvider>,
     );
-    expect(screen.getAllByText("No time recorded, listed last")).toHaveLength(2);
+    expect(screen.getAllByText("No time recorded, last in its group")).toHaveLength(2);
   });
 });
 

@@ -3,7 +3,12 @@
 import { useMemo } from "react";
 
 import { activeTaskItems } from "@/components/ward-management/ward-act-now-items";
-import { deskNextStep, nextStepAction } from "@/components/ward-management/movements/movement-next-step";
+import {
+  deskNextStep,
+  ESCALATED_STEP_LABEL,
+  nextStepAction,
+} from "@/components/ward-management/movements/movement-next-step";
+import { isNoEligibleItem } from "@/components/ward-management/use-no-eligible-ward";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -39,8 +44,17 @@ export function nextStepLine(
   /** Set only while the bed is still being sought: the wards still to answer that this viewer may see. */
   askedWards?: readonly string[],
 ): string | null {
-  const step = deskNextStep(movement, summary, now);
-  const label = step ? nextStepAction(step) : askedWards ? undefined : fallbackStep;
+  const noEligible = items.some((item) => item.movementId === movement.id && isNoEligibleItem(item));
+  const step = deskNextStep(movement, summary, now, noEligible);
+  // R2-7-08: never "Waiting on" the desk chosen at escalation, which was told nothing.
+  const escalated = step?.label === ESCALATED_STEP_LABEL;
+  const label = escalated
+    ? `Ring ${step.owner}, escalation recorded only`
+    : step
+      ? nextStepAction(step)
+      : askedWards
+        ? undefined
+        : fallbackStep;
   if (!label && !askedWards) return null;
   const urgent = items
     .filter(
@@ -51,12 +65,12 @@ export function nextStepLine(
     )
     // The one that has waited longest, as Open next takes them.
     .sort((a, b) => (a.since ?? Number.POSITIVE_INFINITY) - (b.since ?? Number.POSITIVE_INFINITY))[0];
-  const waitingOn = askedWards?.join(", ") || step?.owner || "not recorded";
+  const waitingOn = askedWards?.join(", ") || (escalated ? undefined : step?.owner || "not recorded");
   return [
     askedWards && "No bed yet",
     label && `Next step: ${label}`,
     step?.action ? step.label : undefined,
-    `Waiting on: ${waitingOn}`,
+    waitingOn && `Waiting on: ${waitingOn}`,
     urgent?.title,
   ]
     .filter(Boolean)

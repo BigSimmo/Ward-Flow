@@ -409,7 +409,11 @@ export function DischargeRecordDetail({
           record={activeRecord}
           actor={s.recordActorFor(activeRecord.unitId)}
         />
-        <DepartureCorrection key={`left-${activeRecord.id}`} admissionId={activeRecord.admissionId} />
+        <DepartureCorrection
+          key={`left-${activeRecord.id}`}
+          admissionId={activeRecord.admissionId}
+          onCorrected={s.closeDrawer}
+        />
         <DischargeFollowUp key={activeRecord.id} record={activeRecord} actor={s.recordActorFor(activeRecord.unitId)} />
         <DischargeCareJourney
           key={`care-${activeRecord.id}`}
@@ -595,7 +599,11 @@ export function DischargeReleaseDetail({
         />
         <DischargeBackToExpected key={detailRelease.id} release={detailRelease} />
         {detailRelease.admissionId ? (
-          <DepartureCorrection key={`left-${detailRelease.id}`} admissionId={detailRelease.admissionId} />
+          <DepartureCorrection
+            key={`left-${detailRelease.id}`}
+            admissionId={detailRelease.admissionId}
+            onCorrected={s.closeDrawer}
+          />
         ) : null}
       </div>
 

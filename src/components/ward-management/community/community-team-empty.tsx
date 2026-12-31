@@ -4,7 +4,8 @@
  */
 import { Inbox, Plus } from "lucide-react";
 import { Button, Card, Hero, Icon } from "@/components/wf";
-import { contactForTeam } from "@/components/ward-management/community/community-team-contact-mapping";
+import { contactForTeam } from "@/components/ward-management/community-team-contact-mapping";
+import { NO_TEAM_CONTACT } from "@/components/ward-management/reference/ward-reference-teams";
 import { CommunityViewerLine, SwitchTeamButton } from "./community-screen-hero";
 import { teamUnchangedThisShift } from "./community-screen-panels";
 import type { CommunityScreenView } from "./community-screen";
@@ -53,7 +54,7 @@ export function CommunityTeamEmptyCard({ view }: { view: CommunityScreenView }) 
           <h2 className={styles.title}>Nothing here for {team.name} yet</h2>
           <p className={styles.line}>
             Nobody is on the caseload, in hospital or waiting for an answer, and nothing has changed this shift.
-            {contactForTeam(team.name) === null ? " No contact detail is recorded for this team." : null}
+            {contactForTeam(team.name) === null ? ` ${NO_TEAM_CONTACT}.` : null}
           </p>
         </div>
         <Button variant="pri" icon={Plus} onClick={openNewReferral}>

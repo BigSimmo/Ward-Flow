@@ -1849,8 +1849,9 @@ export function WardHomeTab({
       <div className={styles.visuallyHidden}>
         <section aria-labelledby="ward-withdrawn-heading">
           <h2 id="ward-withdrawn-heading">Withdrawn from {unit.name}</h2>
+          {/* NEW-34: a withdrawn request leaves this desk's view, so it cannot say none was withdrawn. */}
           {withdrawn.length === 0 ? (
-            <p>No referral to {unit.name} has been withdrawn.</p>
+            <p>No withdrawn referral to {unit.name} is shown here.</p>
           ) : (
             <ul>
               {withdrawn.map((movement) => {

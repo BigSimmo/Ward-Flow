@@ -1,5 +1,6 @@
 "use client";
 
+import { useNoEligibleIds } from "@/components/ward-management/use-no-eligible-ward";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import Link from "next/link";
 import { movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
@@ -72,7 +73,7 @@ import {
 } from "@/components/wf";
 import { CAD_TO_FOLLOW, cadNumberToFollow } from "@/components/ward-management/ward-cad-number";
 
-import { movementNextStep, nextStepAction, nextStepTarget } from "./movement-next-step";
+import { ESCALATED_STEP_LABEL, movementNextStep, nextStepAction, nextStepTarget } from "./movement-next-step";
 import { declineReasonLabels } from "./movement-workspace-derivations";
 import { PullNowButton } from "@/components/ward-management/alerts/global-alert-panels";
 import { WithPullNowItem } from "@/components/ward-management/alerts/alert-more-menu";
@@ -284,6 +285,7 @@ export function MovementDrawer({
   });
   const router = useRouter();
   const isPhone = useIsPhone();
+  const noEligibleIds = useNoEligibleIds(now);
   // The typed legal time's colour reads the user's own warning settings, as Waiting and Legal forms do.
   const thresholds = useDueSoonThresholds();
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
@@ -309,7 +311,7 @@ export function MovementDrawer({
   const titleId = `ward-movement-drawer-title-${movement.id}`;
   const recordHref = movementHref(movement.id);
 
-  const step = movementNextStep(movement, now);
+  const step = movementNextStep(movement, now, noEligibleIds.has(movement.id));
   const blocker = movement.blocker.trim();
   const hasBlocker = blocker !== "" && !BLOCKERS_MEANING_NOTHING_IS_BLOCKING.some((inactive) => inactive === blocker);
 
@@ -463,7 +465,15 @@ export function MovementDrawer({
         <p className={d.waiting}>
           <StatusGlyph tone="neutral" size={9} />
           <span>
-            Next: <strong>{step.label}</strong>, waiting on {step.owner}
+            {step.label === ESCALATED_STEP_LABEL ? (
+              <>
+                Next: <strong>Ring {step.owner}</strong>, escalation recorded only
+              </>
+            ) : (
+              <>
+                Next: <strong>{step.label}</strong>, waiting on {step.owner}
+              </>
+            )}
           </span>
         </p>
       );
@@ -938,10 +948,11 @@ function MovementPhoneSheet({
   onFocusMovement?: (movementId: string) => void;
 }) {
   // INV-CM (14 Nov 2026): "Ward board" shows only when this desk may open that board.
+  const noEligibleIds = useNoEligibleIds(now);
   const canOpen = useCanOpenHref();
   const acceptedBoard = accepted && canOpen(`/bedchart/ward/${accepted.id}?view=grid`) ? accepted : undefined;
   const router = useRouter();
-  const step = open ? movementNextStep(movement, now) : undefined;
+  const step = open ? movementNextStep(movement, now, noEligibleIds.has(movement.id)) : undefined;
   const target = step && step.kind !== "wait" ? nextStepTarget(step, movement.id) : undefined;
   // Audit four item 11 (A3-13): a person whose leg is booked, en route or collected gets Check in in
   // the foot, for the same desks as the desktop row (those that may open Transport). It opens the

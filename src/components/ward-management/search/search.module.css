@@ -2323,7 +2323,7 @@
  * everything here sits under 48rem. */
 @media (max-width: 46.4375rem) {
   .screen[data-ward-design="v6"] .main {
-    padding-inline: var(--wf-s-3);
+    padding-inline: var(--wf-s-4);
   }
 
   .v6HeroWrap > section > div:nth-child(2) > div:last-child:has(> .v6AddLink) {

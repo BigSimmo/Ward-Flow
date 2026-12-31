@@ -5,6 +5,7 @@
 // figures can never disagree with the forecast: beds taken now (occupied, plus pulled and held for a
 // named person on the way), less the discharges recorded in the window, plus the admissions booked
 // to arrive in it. People still waiting without a ward are not given one here.
+import { inUseBeds } from "@/components/ward-management/ward-occupancy";
 import type { Admission, PlannedAdmission } from "@/components/ward-management/ward-admissions";
 import { bedStates, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import type { Instant } from "@/components/ward-management/ward-clock";
@@ -49,7 +50,7 @@ export function expectedOccupancy(
     .filter((unit) => !unit.isClosed)
     .map((unit): OccupancyRow => {
       const states = bedStates(unit, admissions, [...releases], [], reservations);
-      const takenNow = states.occupied + states.pulled;
+      const takenNow = inUseBeds(states);
       // The forecast for this ward alone, with nobody waiting: waiting people have no ward yet. The
       // named holds go in too, so a booking for someone already holding a bed here (in `takenNow`)
       // is not added a second time.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   bannerEntriesForDesk,
+  bannerWithCovered,
   directiveAcknowledgeDesk,
   directiveAcknowledgements,
   directiveDesks,
@@ -389,5 +390,17 @@ describe("a ward acknowledges a directive from the Broadcasts tab (Together-X2-6
     expect(acked.rejections).toHaveLength(0);
     const after = acked.broadcastAlerts.find((candidate) => candidate.id === alert.id)!;
     expect(directiveAcknowledgeDesk(after, ward, acked.movements, NOW + 1, acked.units)).toBeNull();
+  });
+});
+
+describe("a nurse covering another ward (R2-24-9)", () => {
+  const own = { role: "ward", id: "fsh-older-adult" };
+  const covered = { role: "ward", id: "rph-adult-secure" };
+
+  it("hears a Pull now asked only of the covered ward, answered on that ward's page", () => {
+    const raised = raise(seedWardFlowState(), "WF-003");
+    const [top] = bannerWithCovered(raised.broadcastAlerts, raised.movements, own, [covered], NOW);
+    expect(top).toMatchObject({ tone: "warning", needsAnswer: false });
+    expect(bannerWithCovered(raised.broadcastAlerts, raised.movements, own, [], NOW)).toEqual([]);
   });
 });

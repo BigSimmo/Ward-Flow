@@ -14,13 +14,19 @@ import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/com
 import { HEALTH_SERVICES } from "@/components/ward-management/ward-model";
 import { allEmergencyDepartments } from "@/components/ward-management/ward-sites";
 import { useCanOpenHref } from "../shell/ward-access";
-import { BrowseAsideProvider, BrowseEmbed, LeadsBrowse, SHOW_WARDS_EVENT } from "./statistics-browse-slot";
+import {
+  BrowseAsideProvider,
+  BrowseEmbed,
+  BrowseGrouping,
+  LeadsBrowse,
+  SHOW_WARDS_EVENT,
+} from "./statistics-browse-slot";
 import { STATISTICS_EDS_HREF, STATISTICS_SERVICES_HREF, STATISTICS_TEAMS_HREF } from "./statistics-sections";
 import { Grid } from "./redesign/statistics-redesign-parts";
 import browseStyles from "./statistics-browse.module.css";
 import styles from "./statistics-v6.module.css";
 
-export type BrowseSegment = "wards" | "eds" | "services" | "teams";
+export type BrowseSegment = "wards" | "hospitals" | "eds" | "services" | "teams";
 
 /**
  * The segment an old index address names, or null on Network's own address (Wards, no scroll).
@@ -83,10 +89,12 @@ export function StatisticsBrowse({
   const items = (
     [
       { id: "wards", label: "Wards", count: wardCount, open: true },
+      // F51: the wards table's By hospital grouping is a tab here, not a second switch under them.
+      { id: "hospitals", label: "Hospitals", count: undefined, open: true },
       { id: "eds", label: "EDs", count: allEmergencyDepartments().length, open: canOpen(STATISTICS_EDS_HREF) },
       { id: "services", label: "Services", count: HEALTH_SERVICES.length, open: canOpen(STATISTICS_SERVICES_HREF) },
       { id: "teams", label: "Teams", count: COMMUNITY_TEAM_PAGES.length, open: canOpen(STATISTICS_TEAMS_HREF) },
-    ] satisfies Array<{ id: BrowseSegment; label: string; count: number; open: boolean }>
+    ] satisfies Array<{ id: BrowseSegment; label: string; count: number | undefined; open: boolean }>
   ).filter((item) => item.open);
   const [chosen, setChosen] = useState<BrowseSegment>(initial);
   // Audit three #6: the hero's "Show wards" lands on the Wards segment, its chip already on.
@@ -118,13 +126,13 @@ export function StatisticsBrowse({
       data-segment={segment}
     >
       <BrowseEmbed switcher={switcher}>
-        {segment === "wards" ? (
-          <>
+        {segment === "wards" || segment === "hospitals" ? (
+          <BrowseGrouping.Provider value={segment}>
             <LeadsBrowse>{wardsLead}</LeadsBrowse>
             <BrowseAsideProvider aside={aside}>
               <WardsCharts />
             </BrowseAsideProvider>
-          </>
+          </BrowseGrouping.Provider>
         ) : segment === "eds" ? (
           <EdsBody />
         ) : segment === "services" ? (

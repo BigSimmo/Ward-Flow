@@ -6,6 +6,7 @@ import {
   WARD_VIEWS,
   type WardNavItem,
   type WardViewItem,
+  WARD_TRIAGE_NEW_HREF,
 } from "@/components/ward-management/ward-nav";
 import { BedSingle, type LucideIcon } from "lucide-react";
 
@@ -13,7 +14,7 @@ import { wardTasksAreActionableForRole, type WardChromeRole } from "@/components
 import { WARD_NAV_ICONS, WARD_VIEW_ICONS } from "@/components/ward-management/ward-nav-icons";
 import type { WardFeatureFlag } from "@/components/ward-management/ward-feature-flags";
 
-import { edHref, patientHref } from "./ward-facade";
+import { edHref } from "./ward-facade";
 
 /**
  * The rail's grouped entries, shared by the desktop rail (`ward-rail.tsx`) and the phone menu
@@ -405,13 +406,19 @@ const ACTIVE_BEYOND_HREF: Record<string, (norm: string, entryHref: string) => bo
     norm === `${WARD_HOME_HREF}/community` ||
     norm.startsWith(`${WARD_HOME_HREF}/community/`) ||
     norm === `${WARD_HOME_HREF}/wards` ||
+    isPeoplePath(norm) ||
     new RegExp(`^${WARD_HOME_HREF}/(ward|board)/`).test(norm) ||
     norm === WARD_ED_HREF ||
     norm.startsWith(edHref("")),
   movements: (norm, entryHref) => norm.startsWith(`${entryHref}/`),
   statistics: (norm, entryHref) => norm.startsWith(`${entryHref}/`),
-  search: (norm) => norm.startsWith(patientHref("")),
+  search: (norm) => isPeoplePath(norm),
 };
+
+/** F17: a person's pages (their triage too) and Start a triage sit under Find, which holds People. */
+function isPeoplePath(norm: string): boolean {
+  return norm.startsWith(`${WARD_HOME_HREF}/people/`) || norm === WARD_TRIAGE_NEW_HREF;
+}
 
 export function isActiveRailEntry(pathname: string, entry: RailEntry): boolean {
   const norm = normalizePath(pathname);

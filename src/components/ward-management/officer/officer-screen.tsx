@@ -16,7 +16,7 @@ import { useOfficerDiversionSave } from "./use-officer-diversion-save";
 import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/return-early-alerts";
 import { useTransportCommandFeedback } from "./use-transport-command-feedback";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Circle, ClipboardList, Lock, MapPin, Search, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, Circle, ClipboardList, Lock, MapPin, Search, ShieldCheck, X } from "lucide-react";
 
 import { useSteadyJobOrder } from "./use-steady-job-order";
 import {
@@ -48,6 +48,7 @@ import {
   durMinutes,
   tableClasses,
   useIsPhone,
+  Units,
 } from "@/components/wf";
 import { agoMinutes } from "@/components/ward-management/ward-ago-text";
 import { transportLegWord } from "@/components/ward-management/ward-derivations";
@@ -976,6 +977,18 @@ export function OfficerScreen() {
         <HeroQuickChips
           label="Transport actions"
           items={[
+            // F59: a wider screen has the phone's "Next job" step too, opening the same first job.
+            ...(!isPhone && topJob?.transport
+              ? [
+                  {
+                    id: "next",
+                    label: "Open next",
+                    icon: <ArrowRight {...CHIP_ICON} />,
+                    onClick: () => openJob(topJob.id),
+                    testId: "ward-officer-open-next",
+                  },
+                ]
+              : []),
             {
               id: "copy",
               label: "Copy for handover",
@@ -1402,11 +1415,13 @@ export function OfficerScreen() {
                                     {isLate ? <StatusGlyph tone="warning" size={9} /> : null}
                                     <b>{formatInstantWithDay(expected.at, now)}</b>
                                     <span className={isLate ? styles.warnText : styles.etaNote}>
-                                      {isLate
-                                        ? `${durMinutes(Math.max(0, now - expected.at))} late`
-                                        : expected.booked
-                                          ? "est."
-                                          : transportEtaRemainingLabel(expected.at, now)}
+                                      {isLate ? (
+                                        <Units>{`${durMinutes(Math.max(0, now - expected.at))} late`}</Units>
+                                      ) : expected.booked ? (
+                                        "est."
+                                      ) : (
+                                        <Units>{transportEtaRemainingLabel(expected.at, now)}</Units>
+                                      )}
                                     </span>
                                   </span>
                                 ) : // V5-36: an empty ETA is a quiet dash in the desktop column, so "No ETA" does not

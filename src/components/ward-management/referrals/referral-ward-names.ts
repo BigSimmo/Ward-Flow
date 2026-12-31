@@ -16,6 +16,7 @@ import {
 } from "@/components/ward-management/ward-partial-view-presenters";
 import { declineReasonWords } from "./referral-board-parts";
 import { outcomeLabel, type DecidedDetail } from "./referral-board-model";
+import { isCommunitySenderCopy } from "@/components/ward-management/ward-referral-visibility";
 
 /** The ward's name when the record names a unit; otherwise today's destination label. */
 export function destinationWords(destination: ReferralDestination, units: readonly Unit[]): string {
@@ -30,7 +31,7 @@ export function destinationWords(destination: ReferralDestination, units: readon
 export function refusalLines(referral: Referral, units: readonly Unit[]): string[] {
   return declinedAddressings(referral).map(
     (addressing) =>
-      `${destinationWords(addressing.destination, units)}: ${declineReasonWords(addressing.declineReason)}`,
+      `${destinationWords(addressing.destination, units)}: ${declineReasonWords(addressing.declineReason, isCommunitySenderCopy(referral))}`,
   );
 }
 
@@ -38,6 +39,14 @@ function cancelledLines(referral: Referral, units: readonly Unit[]): string[] {
   return cancelledAddressings(referral).map(
     (addressing) => `${destinationWords(addressing.destination, units)}: ${referralAddressingStateLabel(addressing)}`,
   );
+}
+
+/** NEW-33: without ward names two wards' refusals read as one line repeated, so they are counted. */
+function foldHidden(referral: Referral, lines: string[]): string[] {
+  if (!isCommunitySenderCopy(referral)) return lines;
+  const counts = new Map<string, number>();
+  for (const line of lines) counts.set(line, (counts.get(line) ?? 0) + 1);
+  return [...counts].map(([line, count]) => (count === 1 ? line : `${count} × ${line}`));
 }
 
 /** As today's `outcomeDetail`: the outcome, then refusals and cancellations kept apart. */
@@ -71,10 +80,16 @@ export function outcomeDetail(
       };
     }
     const unit = units.find((candidate) => candidate.id === accepted.acceptedUnitId);
-    return { outcome: unit ? unit.name : "Unit not recorded", alsoRefused: refusals, alsoCancelled: cancelled };
+    // NEW-31: a sending community team is never sent the ward's name.
+    const unnamed = isCommunitySenderCopy(referral) ? "a ward not shown to community teams" : "Unit not recorded";
+    return {
+      outcome: unit ? unit.name : unnamed,
+      alsoRefused: foldHidden(referral, refusals),
+      alsoCancelled: cancelled,
+    };
   }
   if (refusals.length > 0) {
-    return { outcome: refusals.join(" · "), alsoRefused: [], alsoCancelled: [] };
+    return { outcome: foldHidden(referral, refusals).join(" · "), alsoRefused: [], alsoCancelled: [] };
   }
   return { outcome: "Not recorded", alsoRefused: [], alsoCancelled: [] };
 }

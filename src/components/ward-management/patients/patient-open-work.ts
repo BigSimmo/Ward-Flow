@@ -2,6 +2,7 @@ import { byPlannedArrival, PLANNED_ADMISSION_CANCEL_REASON_LABELS } from "../war
 import type { Admission, PlannedAdmission } from "../ward-admissions";
 import type { Instant } from "../ward-clock";
 import type { Referral } from "../ward-model";
+import type { CommunitySenderCopy } from "../ward-referral-visibility";
 import { isAwaitingAnswer, referralState } from "../ward-referrals";
 import { isOwnStay } from "./patient-now-adapter";
 
@@ -50,6 +51,19 @@ export function openReferralFor(
     };
   }
   return newest;
+}
+
+/**
+ * NEW-32: a referral this community team sent that was accepted, with nobody admitted yet. The
+ * team's copy names no ward (D-657), so the accepted ward cannot be read from it, but the referral
+ * is still open and the page must not say otherwise.
+ */
+export function acceptedSentReferralFor(
+  patientId: string | undefined,
+  referrals: readonly CommunitySenderCopy[],
+): CommunitySenderCopy | undefined {
+  if (patientId === undefined) return undefined;
+  return referrals.find((referral) => isOwnStay(referral, patientId) && referral.sentOutcome?.kind === "accepted");
 }
 
 /** The person's next planned admission that is still booked (not cancelled, not arrived), or undefined. */

@@ -109,3 +109,41 @@ describe("the coordinator's legal status change", () => {
     expect(screen.getByTestId("recorded-legal-form")).toHaveTextContent(code);
   });
 });
+
+describe("a colleague's legal form saved while this one is open (R2-11-2)", () => {
+  function Colleague() {
+    const { dispatch, now } = useWardFlow();
+    return (
+      <button
+        type="button"
+        onClick={() =>
+          dispatch({
+            type: "RECORD_LEGAL_FORM_WRITTEN",
+            role: "ed",
+            now,
+            movementId: MOVEMENT.id,
+            formCode: "1A",
+            writtenAt: now - 10,
+          })
+        }
+      >
+        colleague saves
+      </button>
+    );
+  }
+
+  it("shows what is now recorded and the save reads Replace", () => {
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <Harness />
+        <Colleague />
+      </WardFlowProvider>,
+    );
+    fireEvent.click(screen.getByTestId("ward-change-legal-status-toggle"));
+    expect(screen.queryByTestId("ward-now-recorded")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "colleague saves" }));
+    expect(screen.getByTestId("ward-now-recorded")).toHaveTextContent("Now recorded:");
+    expect(screen.getByRole("button", { name: "Replace" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Record legal status change" })).toBeNull();
+  });
+});

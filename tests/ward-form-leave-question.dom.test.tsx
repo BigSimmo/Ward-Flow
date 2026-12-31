@@ -183,3 +183,38 @@ describe("a form drawn on the page", () => {
     expect(question()).toBeNull();
   });
 });
+
+/** A list drawn after the sheet, then changed with no press or key in between (chosen by the browser or a tool). */
+function LateList({ onClosed }: { onClosed: () => void }) {
+  const [drawn, setDrawn] = useState(false);
+  const [reason, setReason] = useState("");
+  return (
+    <>
+      <ConfirmHost />
+      <button type="button" data-testid="draw" onFocus={() => setDrawn(true)}>
+        Draw
+      </button>
+      <Sheet open title="Override" onClose={onClosed}>
+        {drawn ? (
+          <select aria-label="Reason" value={reason} onChange={(event) => setReason(event.target.value)}>
+            <option value="">Choose a reason</option>
+            <option value="stale">Out of date</option>
+          </select>
+        ) : null}
+      </Sheet>
+    </>
+  );
+}
+
+it("asks when a newly drawn list is changed before any press read it", async () => {
+  const closed = vi.fn();
+  render(<LateList onClosed={closed} />);
+  await settle();
+  fireEvent.focus(screen.getByTestId("draw"));
+  await settle();
+  fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "stale" } });
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(question()).not.toBeNull());
+  expect(closed).not.toHaveBeenCalled();
+});

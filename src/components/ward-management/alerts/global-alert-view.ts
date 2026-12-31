@@ -141,13 +141,38 @@ export function bannerEntriesForDesk(
     }
     entries.push({ alert, tone: alert.severity, needsAnswer });
   }
-  return entries.sort(
-    (a, b) =>
-      Number(b.tone === "act_now") - Number(a.tone === "act_now") ||
-      Number(b.needsAnswer) - Number(a.needsAnswer) ||
-      TONE_RANK[a.tone] - TONE_RANK[b.tone] ||
-      b.alert.dispatchedAt - a.alert.dispatchedAt,
+  return entries.sort(byUrgency);
+}
+
+/** Most urgent first: what must be acted on now, then what needs an answer, then tone, then newest. */
+function byUrgency(a: BannerEntry, b: BannerEntry): number {
+  return (
+    Number(b.tone === "act_now") - Number(a.tone === "act_now") ||
+    Number(b.needsAnswer) - Number(a.needsAnswer) ||
+    TONE_RANK[a.tone] - TONE_RANK[b.tone] ||
+    b.alert.dispatchedAt - a.alert.dispatchedAt
   );
+}
+
+/**
+ * R2-24-9: the desk's banner entries, plus a Pull now asked only of a ward it covers. Its answer
+ * buttons stay on that ward's page (`needsAnswer` false), as a covered ward's bed call does.
+ */
+export function bannerWithCovered(
+  alerts: readonly BroadcastAlert[],
+  movements: readonly Movement[],
+  desk: AlertDesk,
+  covered: readonly AlertDesk[],
+  now: Instant,
+  units?: readonly Unit[],
+): BannerEntry[] {
+  const entries = bannerEntriesForDesk(alerts, movements, desk, now, units);
+  for (const other of covered)
+    for (const entry of bannerEntriesForDesk(alerts, movements, other, now, units))
+      if (broadcastKind(entry.alert) === "pull_now" && !entries.some((held) => held.alert.id === entry.alert.id))
+        // Seen, not answered here: never red and never the act-now notification, which are for this desk's own asks.
+        entries.push({ ...entry, needsAnswer: false, tone: entry.tone === "act_now" ? "warning" : entry.tone });
+  return entries.sort(byUrgency);
 }
 
 /**

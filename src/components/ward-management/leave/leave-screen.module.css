@@ -166,7 +166,7 @@
  * instead of a squashed table. The table stays a table for assistive technology. */
 @media (max-width: 63.99rem) {
   .main {
-    padding: var(--wf-s-3);
+    padding: var(--wf-s-3) var(--wf-s-4);
   }
 
   .table thead {

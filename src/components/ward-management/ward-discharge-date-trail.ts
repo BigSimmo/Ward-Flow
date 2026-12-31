@@ -142,3 +142,37 @@ export function isDischargeDateTrail(value: unknown): value is DischargeDateTrai
     )
   );
 }
+
+/**
+ * NEW-41: a made-up stay that says its date moved carries the moves to show for it, so its history
+ * agrees with "Date moved N times". Demo seeds only. Each move is one day later, between arrival and
+ * the last time the date was set. Departed stays are left alone: their figures are unchanged.
+ */
+export function withSeededDateHistory<
+  T extends {
+    state: string;
+    arrivedAt: Instant | null;
+    expectedDischargeAt: Instant | null;
+    dischargeDateSetAt: Instant | null;
+    dischargeDateMoves: number;
+    dischargeDateTrail?: DischargeDateTrail;
+  },
+>(stay: T): T {
+  const { dischargeDateMoves: moves, expectedDischargeAt: expected, dischargeDateSetAt: setAt } = stay;
+  if (stay.state === "departed" || stay.dischargeDateTrail || moves < 1 || expected === null || setAt === null)
+    return stay;
+  const day = 24 * 60;
+  const since = stay.arrivedAt === null ? day : Math.floor((setAt - stay.arrivedAt) / moves);
+  const apart = Math.max(1, Math.min(day, since));
+  return {
+    ...stay,
+    dischargeDateTrail: {
+      firstExpectedAt: expected - moves * day,
+      revisions: Array.from({ length: moves }, (_, index) => ({
+        at: setAt - (moves - 1 - index) * apart,
+        previousExpectedAt: expected - (moves - index) * day,
+        expectedAt: expected - (moves - index - 1) * day,
+      })),
+    },
+  };
+}

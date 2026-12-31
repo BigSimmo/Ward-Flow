@@ -56,6 +56,18 @@ class FormWatch {
   ) {
     this.read(false);
   }
+  /**
+   * Notes what each newly drawn box holds, as soon as it is drawn. Without this, a list first read at
+   * its own change (no press or timer in between) took the chosen value as what it held before.
+   */
+  meet() {
+    for (const field of this.panel()?.querySelectorAll(FIELDS) ?? []) {
+      if (this.first.has(field) || !this.counts(field)) continue;
+      const value = valueOf(field);
+      this.first.set(field, value);
+      this.last.set(field, value);
+    }
+  }
   /** `byPerson`: a difference since the last read was made by the person, not by a board refresh. */
   private read(byPerson: boolean) {
     for (const field of this.panel()?.querySelectorAll(FIELDS) ?? []) {
@@ -236,7 +248,10 @@ export function useCloseAskingFirst(
       watch.heard(event);
     };
     for (const type of PERSON_EVENTS) document.addEventListener(type, hear, true);
+    const drawn = new MutationObserver(() => watch.meet());
+    drawn.observe(panelRef.current ?? document.body, { childList: true, subtree: true });
     return () => {
+      drawn.disconnect();
       for (const type of PERSON_EVENTS) document.removeEventListener(type, hear, true);
       watches.splice(watches.indexOf(watch), 1);
       if (watchRef.current === watch) watchRef.current = null;

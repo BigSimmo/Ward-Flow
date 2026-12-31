@@ -5594,12 +5594,19 @@
           });
           $("#drPrimary").textContent = b.t === "danger" ? "Escalate blocker" : "Plan to leave";
         }
-        function openDrawer(i) {
+        let drawerOpener;
+        function openDrawer(i, opener) {
+          drawerOpener = opener;
           dIdx = i;
           dTab = "ov";
           renderDrawer();
           $("#drawerOv").hidden = false;
           fitNow();
+          $("#drawerOv button[data-close]").focus({ preventScroll: true });
+        }
+        function restoreDrawerFocus() {
+          drawerOpener?.focus({ preventScroll: true });
+          drawerOpener = undefined;
         }
         const BRIEF = `<div class="brief-figs"><div><b>17</b><span>Occupied</span></div><div><b>1</b><span>Free now</span></div><div><b>2</b><span>Free by 15:00</span></div><div><b>1</b><span>Held</span></div><div><b>2</b><span>Coming in</span></div><div><b>2</b><span>Leaving</span></div><div><b>3</b><span>Act now</span></div><div><b>2</b><span>Away at ED</span></div></div><div><div class="brief-sec"><b>Came in</b><span>Bed 18, ${n("4d")}</span></div><div class="brief-sec"><b>Going</b><span>Bed 05 home ${clk("14:00")}, bed 11 in ${n("2d")}</span></div><div class="brief-sec"><b>Stuck</b><span>Bed 04 accommodation, bed 16 clearance</span></div><div class="brief-sec"><b>Overdue</b><span>Bed 09, bed 15 past expected date</span></div><div class="brief-sec"><b>Away at ED</b><span>Bed 06 ${n("6h")}, bed 07 ${n("1h")}</span></div><div class="brief-sec"><b>Still to do</b><span>Form 6A bed 03, morning rollup</span></div></div>`;
         $$("[data-brief]").forEach((el) => (el.innerHTML = BRIEF));
@@ -5629,7 +5636,7 @@
             if (b) b.focus({ preventScroll: true });
           }
           const o = e.target.closest("[data-open]");
-          if (o) openDrawer(+o.dataset.open);
+          if (o) openDrawer(+o.dataset.open, o);
         });
         $("#flowTabs").addEventListener("click", (e) => {
           const b = e.target.closest("button");
@@ -5691,6 +5698,7 @@
             if (e.target.closest("[data-close]")) {
               ov.hidden = true;
               fitNow();
+              if (ov.id === "drawerOv") restoreDrawerFocus();
             }
           }),
         );
@@ -5699,6 +5707,15 @@
           if (!b) return;
           dTab = b.dataset.d;
           renderDrawer();
+        });
+        $("#drawerOv").addEventListener("keydown", (e) => {
+          if (e.key !== "Tab") return;
+          const buttons = [...e.currentTarget.querySelectorAll("button:not([disabled])")];
+          const first = buttons[0];
+          const last = buttons.at(-1);
+          if (document.activeElement !== (e.shiftKey ? first : last)) return;
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
         });
         $("#drawerOv").addEventListener("click", (e) => {
           const s = e.target.closest("[data-step-bed]");
@@ -5712,6 +5729,7 @@
             $$(".overlay").forEach((o) => (o.hidden = true));
             $("#keyPop").hidden = true;
             fitNow();
+            restoreDrawerFocus();
           }
         });
 

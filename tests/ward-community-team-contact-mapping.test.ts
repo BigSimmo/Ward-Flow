@@ -7,7 +7,7 @@ import {
   contactDecisionFor,
   contactForTeam,
   mappedTeamNames,
-} from "@/components/ward-management/community/community-team-contact-mapping";
+} from "@/components/ward-management/community-team-contact-mapping";
 import { REFERENCE_TEAM_NAMES } from "@/components/ward-management/reference/ward-reference-teams";
 
 /**

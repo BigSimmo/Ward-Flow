@@ -1752,7 +1752,7 @@
       {
         "path": "src/components/ward-management/legal-forms/legal-forms-screen.tsx",
         "line": 1,
-        "sha256": "f7ee115294ce02e38464f18b57f942b666841e19c8f38fde7fe7adc51c4913a6"
+        "sha256": "ef33e5fa207119436c53c23eb5e8219ff73fd72de68cc0a094340a786475e41d"
       },
       {
         "path": "src/components/ward-management/legal-forms/legal-forms-sheets.tsx",
@@ -1767,17 +1767,17 @@
       {
         "path": "src/components/ward-management/patients/patient-now-screen.tsx",
         "line": 1,
-        "sha256": "31e95a072d6082cc0fbbb3b037dad262c2b199484bf974a13e3e9aa7a1449b70"
+        "sha256": "eec28661a50cf5bafd939b021ff713f873f160e8c1254304290468339f69ca9c"
       },
       {
         "path": "src/components/ward-management/shell/ward-broadcast-banner-body.tsx",
         "line": 1,
-        "sha256": "74a6497505c6490cec82401a3bcadffeeb64b8da809f43da496c48716fc6c2aa"
+        "sha256": "f0c711363d520466468cce77fa4aa607c39c5593388019ed277db8c30b02c47f"
       },
       {
         "path": "src/components/ward-management/shell/ward-broadcast-banner.tsx",
         "line": 1,
-        "sha256": "0a6ba8cabd2df296d6b6405498e77b8718b61362c7f3e96a60b79cfebc523296"
+        "sha256": "1ff3301fbe1702245e6e90abffb696ee11c63744413d32326fd7354affdc9914"
       },
       {
         "path": "src/components/ward-management/shell/ward-facade.ts",
@@ -1812,7 +1812,7 @@
       {
         "path": "src/components/ward-management/ward-eligibility.ts",
         "line": 57,
-        "sha256": "59ab024dae1ca30780efaba82109cae49efdd59027bf14aa966165febca7d6b0"
+        "sha256": "49254e4c65d1ebb127c83eaa6d24a869118e7cf1b6eae0b3d6ae542e68a6b7a2"
       },
       {
         "path": "src/components/ward-management/ward-flow-bed-events.ts",

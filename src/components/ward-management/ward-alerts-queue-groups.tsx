@@ -6,7 +6,7 @@ import { ChevronDown, UserRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import type { Instant } from "@/components/ward-management/ward-clock";
-import { Button, Menu, SrOnly, StatusGlyph, type WfTone } from "@/components/wf";
+import { Button, Menu, SrOnly, StatusGlyph, Units, type WfTone } from "@/components/wf";
 
 import { alertKindOf, minutesText, shownAgeFrom } from "@/components/ward-management/alerts/alerts-model";
 import { leadAlert, type LinkedQueueItem } from "@/components/ward-management/ward-alert-linked-groups";
@@ -175,7 +175,7 @@ export function KindGroup({
         {oldest === undefined ? null : (
           <span className={styles.kindAge}>
             <SrOnly>Oldest open </SrOnly>
-            {minutesText(Math.max(0, now - oldest))}
+            <Units>{minutesText(Math.max(0, now - oldest))}</Units>
           </span>
         )}
         <span className={styles.kindOpen}>

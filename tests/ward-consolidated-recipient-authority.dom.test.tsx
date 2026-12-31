@@ -71,14 +71,19 @@ it("submits ED acceptance using ED authority", () => {
   expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: "ACCEPT_REFERRAL", role: "ed" }));
 });
 
-it("submits a permitted ward acceptance with its own acting ward", async () => {
-  const { referralCandidates } = await import("@/components/ward-management/ward-referrals");
+async function renderEligibleWard(needsCoordinator: boolean) {
+  const { referralCandidates, wardTransferNeedsCoordinator } =
+    await import("@/components/ward-management/ward-referrals");
   const eligible = state.referrals.flatMap((referral) =>
     referral.destinations.flatMap((arm) => {
       if (arm.destination.kind !== "psychiatric_ward" || !["Male", "Female"].includes(arm.destination.gender ?? ""))
         return [];
       return referralCandidates(referral, arm.destination, state.units, NOW_ANCHOR)
-        .filter((candidate) => candidate.verdict.eligible)
+        .filter(
+          (candidate) =>
+            candidate.verdict.eligible &&
+            wardTransferNeedsCoordinator(referral, candidate.unit.id, state.units) === needsCoordinator,
+        )
         .map((candidate) => ({ referral, arm, candidate }));
     }),
   )[0];
@@ -102,8 +107,21 @@ it("submits a permitted ward acceptance with its own acting ward", async () => {
     />,
   );
   fireEvent.click(screen.getByTestId(`ward-referral-match-phone-cand-${desk.unitId}`));
+  return dispatch;
+}
+
+it("submits a permitted ward acceptance with its own acting ward", async () => {
+  const dispatch = await renderEligibleWard(false);
   fireEvent.click(screen.getByTestId("ward-referral-match-phone-accept"));
   expect(dispatch).toHaveBeenCalledWith(
     expect.objectContaining({ type: "ACCEPT_REFERRAL", role: "ward", actingUnitId: desk.unitId, unitId: desk.unitId }),
   );
+});
+
+it("offers no acceptance to a ward when D-30 leaves the transfer to the coordinator", async () => {
+  const dispatch = await renderEligibleWard(true);
+  const accept = screen.getByTestId("ward-referral-match-phone-accept");
+  expect(accept.matches(':disabled, [aria-disabled="true"]')).toBe(true);
+  fireEvent.click(accept);
+  expect(dispatch).not.toHaveBeenCalled();
 });

@@ -223,6 +223,22 @@ function TeamsIndexView({
       ? [{ key: "other", name: "Service not mapped", service: undefined, teams: otherTeams }]
       : []),
   ];
+  // One team with no count makes the service figure unknown, never a partial sum or a nought.
+  const serviceTiles = tileGroups.map((group) => {
+    const total = (pick: (entry: TeamIndexRow) => StatisticsCount | null) => {
+      const counts = group.teams.map(pick);
+      return counts.some((value) => value === null) ? null : sumStatisticsCounts(counts as StatisticsCount[]);
+    };
+    const inBed = total((entry) => entry.inBed);
+    return {
+      group,
+      inBed,
+      withDate: total((entry) => entry.withDate),
+      busy: group.teams.filter((entry) => positive(entry.inBed)),
+      nobody: exact(inBed) === 0,
+    };
+  });
+  const emptyServices = serviceTiles.filter((tile) => tile.nobody).map((tile) => tile.group.name);
   // In a bed: the busiest first. All: the same teams first, then every other team A to Z.
   const listed = listAll
     ? [
@@ -360,22 +376,11 @@ function TeamsIndexView({
               data-testid="ward-statistics-teams-in-bed"
             >
               <Strip label="Teams by service" cols={4}>
-                {tileGroups.map((group) => {
-                  // one team with no count makes the service figure unknown, never a partial sum or a nought.
-                  const total = (pick: (entry: TeamIndexRow) => StatisticsCount | null) => {
-                    const counts = group.teams.map(pick);
-                    return counts.some((value) => value === null)
-                      ? null
-                      : sumStatisticsCounts(counts as StatisticsCount[]);
-                  };
-                  const inBed = total((entry) => entry.inBed);
-                  const withDate = total((entry) => entry.withDate);
-                  const busy = group.teams.filter((entry) => positive(entry.inBed));
-                  const nobody = exact(inBed) === 0;
-                  return (
+                {serviceTiles
+                  .filter((tile) => !tile.nobody)
+                  .map(({ group, inBed, withDate, busy }) => (
                     <Tile
                       key={group.key}
-                      muted={nobody}
                       title={
                         <span className={redesign.nameSub}>
                           <ServiceDot service={group.service} />
@@ -385,20 +390,18 @@ function TeamsIndexView({
                       now={<Now>{`${group.teams.length} ${plural(group.teams.length, "team", "teams")}`}</Now>}
                       fig={shown(inBed)}
                       unit="in a bed"
-                      sub={
-                        nobody
-                          ? "No team patients in a bed here"
-                          : [
-                              `${shown(withDate)} with a discharge date`,
-                              busy.map((entry) => entry.team.name).join(", "),
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")
-                      }
+                      sub={[`${shown(withDate)} with a discharge date`, busy.map((entry) => entry.team.name).join(", ")]
+                        .filter(Boolean)
+                        .join(" · ")}
                     />
-                  );
-                })}
+                  ))}
               </Strip>
+              {/* F51: services with nobody in a bed are one line, not a tile each reading 0. */}
+              {emptyServices.length > 0 ? (
+                <p className={redesign.empty} data-testid="ward-statistics-teams-empty-services">
+                  No team patients in a bed: {emptyServices.join(", ")}
+                </p>
+              ) : null}
               <Foot how={["A person counts for a team only when their referral named it."]}>
                 {positive(noTeamInBed) ? <Glyph tone="warning" /> : null} <b>{shown(noTeamInBed)}</b> people in a bed
                 have no team named

@@ -1,4 +1,5 @@
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
+import { contactDecisionFor } from "@/components/ward-management/community-team-contact-mapping";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
 import { isAnswering, type CoverDays, type DirectoryEntry, type DirectoryService } from "./on-call-directory";
@@ -21,9 +22,12 @@ export function ownLineIds(
   minute: number,
   days: CoverDays,
 ): string[] {
+  // The desk says "Midland"; the directory names the service ("Midland Community Mental Health
+  // Service"). The owner's decided pairing says which is which; nothing is guessed from the words.
+  const serviceName = contactDecisionFor(teamName)?.serviceName;
   const own = entries.filter(
     (entry) =>
-      (entry.section === "community" && entry.name === teamName) ||
+      (entry.section === "community" && (entry.name === teamName || entry.name === serviceName)) ||
       (entry.id.startsWith("wachs-rp-") && teamName.includes(entry.place)),
   );
   const ids = [

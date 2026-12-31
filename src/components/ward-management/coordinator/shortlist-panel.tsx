@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  ColleagueEntryLine,
+  legalFormEntry,
+  REPLACE_LABEL,
+  useColleagueEntry,
+} from "@/components/ward-management/ward-colleague-entry";
 import { wardAskedAt } from "@/components/ward-management/movement-referral-time";
 import { WardRangTick } from "@/components/ward-management/ward-rang-tick";
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
@@ -625,6 +631,13 @@ export function ShortlistPanel({
   const [urgencyFailure, setUrgencyFailure] = useState<string | undefined>(undefined);
   const [legalStatusFailure, setLegalStatusFailure] = useState<string | undefined>(undefined);
   const [recordChangePending, setRecordChangePending] = useState(false);
+  // R2-11-2 (Josh, 26 Dec 2026): what a colleague saved since this form opened is shown before it is replaced.
+  // The form only: this form's own status step, recorded before its form fails, is not a colleague's save.
+  const eventLog = useOptionalWardFlowSelect("eventLog")?.eventLog;
+  const colleagueLegal = useColleagueEntry(
+    legalStatusChangeOpen && movement ? movement.id : null,
+    legalFormEntry(movement, eventLog ?? [], now),
+  );
   // Review on #1216: each opening of either form, and each patient, is its own session. A save that
   // finishes after its form was closed, reopened or moved to another patient leaves the form now
   // showing as it is, rather than closing or clearing it.
@@ -2602,6 +2615,7 @@ export function ShortlistPanel({
                   ) : null}
                 </>
               ) : null}
+              <ColleagueEntryLine entry={colleagueLegal} now={now} />
               <button
                 type="submit"
                 className={`${styles.shortlistOverrideSubmit} ${shortlistStyles.allocationButtonTouch}`}
@@ -2609,7 +2623,7 @@ export function ShortlistPanel({
                 aria-describedby={legalStatusBlocked ? "ward-change-legal-status-reason-blocked" : undefined}
                 onClick={legalStatusBlocked ? ignoreUnavailableActivation : undefined}
               >
-                Record legal status change
+                {colleagueLegal ? REPLACE_LABEL : "Record legal status change"}
               </button>
               {legalStatusBlocked ? (
                 <DisabledReason id="ward-change-legal-status-reason-blocked">{legalStatusBlocked}</DisabledReason>

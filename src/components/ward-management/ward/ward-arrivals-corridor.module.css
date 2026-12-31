@@ -26,6 +26,30 @@
   letter-spacing: -0.01em;
 }
 
+.patientLink {
+  position: relative;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong, var(--line));
+  text-underline-offset: 3px;
+}
+
+.patientLink:hover {
+  text-decoration-color: currentColor;
+}
+
+/* A 48 px tap cover without moving the line. */
+.patientLink::after {
+  content: "";
+  position: absolute;
+  inset: -16px 0;
+}
+
+.patientLink:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 2px;
+}
+
 .subtitle {
   font-size: 12px;
   color: var(--muted);

@@ -418,3 +418,43 @@ describe("device copy of a session holding typed text", () => {
     }
   });
 });
+
+describe("a sending team picked from the list (NEW-28)", () => {
+  const sent = (sendingTeamName: string) => {
+    const event: WardFlowEvent = {
+      type: "RECEIVE_REFERRAL",
+      role: "community",
+      now: NOW_ANCHOR,
+      ageBand: "Adult",
+      source: "community",
+      sendingTeamName,
+      originSiteCode: "RPH",
+      urgency: 2,
+      destinations: [
+        {
+          kind: "psychiatric_ward",
+          sex: "Female",
+          gender: "Female",
+          secureBedNeeded: false,
+          involuntaryBedNeeded: false,
+          highAcuityNursingNeeded: false,
+        },
+      ],
+      homeRegion: "Perth Metropolitan",
+      suburb: { kind: "named", name: "Midland" },
+      transportNeeded: false,
+      ...FIXTURE_HISTORY,
+    };
+    const next = wardFlowReducer(seedWardFlowState(), event);
+    const copy = redactTypedTextForDevice(next, typedTextOf(event)!, cachedWorlds);
+    return copy?.referrals.at(-1)?.sendingTeamName;
+  };
+
+  it("survives the device copy, so the team still finds what it sent", () => {
+    expect(sent("Midland")).toBe("Midland");
+  });
+
+  it("is still replaced when it is not a listed name", () => {
+    expect(sent("zzmarker team")).toBe(TYPED_TEXT_NOT_KEPT);
+  });
+});

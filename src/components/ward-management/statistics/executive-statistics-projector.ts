@@ -1,3 +1,4 @@
+import { inUseBeds } from "@/components/ward-management/ward-occupancy";
 import { scopeWardFlowState } from "../ward-access-state";
 import { bedStates, totalReadyBedsNow } from "../ward-bed-states";
 import { CLINICAL_VALUES } from "../ward-clinical-values";
@@ -124,7 +125,7 @@ export function projectExecutiveNetworkStatistics(
         closed: states.closed,
         // WF-16: Occupied and In use from the same bedStates boxes (wardBedUseFigures).
         occupied: states.occupied,
-        inUse: unheld.occupied + unheld.pulled,
+        inUse: inUseBeds(unheld),
         beingMadeReady: states.beingMadeReady,
         onLeave: states.onLeave,
       },

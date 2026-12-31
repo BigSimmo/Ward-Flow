@@ -11,7 +11,7 @@ import {
   broadcastKind,
 } from "@/components/ward-management/alerts/ward-broadcast-model";
 import {
-  bannerEntriesForDesk,
+  bannerWithCovered,
   deskName,
   type AlertDesk,
   type BannerEntry,
@@ -115,8 +115,13 @@ function ContextBroadcastBanner({ currentUnitId }: { currentUnitId?: string }) {
   const desk: AlertDesk = currentUnitId
     ? { role: "ward", id: currentUnitId }
     : bannerDesk(routeRole, currentDeskId(pathname), access, accessRole);
+  // R2-24-9: a nurse covering another ward also hears a Pull now asked only of that ward.
+  const covered =
+    !currentUnitId && desk.role === "ward" && access.scope.kind === "ward"
+      ? access.scope.unitIds.filter((id) => id !== desk.id).map((id) => ({ role: "ward", id }))
+      : [];
 
-  const entries = bannerEntriesForDesk(broadcastAlerts, movements, desk, now, units);
+  const entries = bannerWithCovered(broadcastAlerts, movements, desk, covered, now, units);
   const top = entries[0];
   const named = top && desk.role === "ward" ? askedWards(top, desk.id, access) : [];
   const wardNames = named.map((id) => deskName(id, units)).join(", ");

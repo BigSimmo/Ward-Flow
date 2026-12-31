@@ -15,9 +15,10 @@ import {
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
 import { Badge, type WfTone } from "@/components/wf";
 
-import { declineReasonWords } from "./referral-board-parts";
+import { declineReasonWords, REASON_NOT_SHOWN } from "./referral-board-parts";
 import { destinationWords } from "./referral-ward-names";
 import s from "./referral-sheet-tabs.module.css";
+import { isCommunitySenderCopy } from "@/components/ward-management/ward-referral-visibility";
 
 /** The place's own name: the ward, the ED or the community team, as the record names it. */
 function placeName(addressing: ReferralAddressing, units: readonly Unit[]): string {
@@ -41,7 +42,11 @@ function placeKind(addressing: ReferralAddressing): string {
   return addressing.destination.kind === "psychiatric_ward" ? "Psychiatric ward" : label;
 }
 
-function answer(addressing: ReferralAddressing, units: readonly Unit[]): { word: string; tone: WfTone; note?: string } {
+function answer(
+  addressing: ReferralAddressing,
+  units: readonly Unit[],
+  hidden: boolean,
+): { word: string; tone: WfTone; note?: string } {
   if (addressing.withdrawnAt !== undefined)
     return { word: "Withdrawn", tone: "closed", note: "Taken back by the referrer." };
   switch (addressing.state) {
@@ -63,7 +68,12 @@ function answer(addressing: ReferralAddressing, units: readonly Unit[]): { word:
       return {
         word: "Declined",
         tone: "danger",
-        note: withWardRang(`Reason: ${declineReasonWords(addressing.declineReason)}.`, addressing.wardRang),
+        note: withWardRang(
+          hidden && !addressing.declineReason
+            ? `${REASON_NOT_SHOWN}.`
+            : `Reason: ${declineReasonWords(addressing.declineReason)}.`,
+          addressing.wardRang,
+        ),
       };
     case "cancelled":
       if (addressing.closedByEd !== undefined)
@@ -105,7 +115,7 @@ export function ReferralSentTo({ referral, units, now }: { referral: Referral; u
       ) : (
         <ul className={s.sentList} aria-label="Sent to">
           {lines.map((addressing, index) => {
-            const result = answer(addressing, units);
+            const result = answer(addressing, units, isCommunitySenderCopy(referral));
             const key = `${addressing.destination.kind}-${index}`;
             return (
               <li key={key} className={s.sentRow}>

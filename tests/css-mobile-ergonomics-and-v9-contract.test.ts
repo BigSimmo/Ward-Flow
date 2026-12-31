@@ -659,7 +659,6 @@ describe("F14: short text links reach a 44px tap area on a phone without moving 
   it.each([
     ["ward-management/delays/legal-forms-legend.module.css", ".fold > summary", "-13px 0"],
     ["ward-management/handover-own-work.module.css", ".link", "-2px 0"],
-    ["ward-management/movements/movement-flow.module.css", ".wardLink", "0 0 -20px"],
     ["ward-management/ed/ed-needs-you.module.css", ".linksFoot a", "-8px 0 -4px"],
     ["wf/hero-top.module.css", ".bandAsideLink", "-14px 0 0"],
   ])("%s %s", (file, selector, inset) => {
@@ -671,5 +670,14 @@ describe("F14: short text links reach a 44px tap area on a phone without moving 
         "u",
       ),
     );
+  });
+});
+
+describe("F14: the Movements ward link is 44px tall itself", () => {
+  it("uses its own box, not an overlay a group's last row can clip", () => {
+    const css = readLaneB("src/components/ward-management/movements/movement-flow.module.css");
+    const phone = css.slice(css.lastIndexOf("@media (max-width: 46.4375rem), (pointer: coarse)"));
+    expect(laneBBlock(phone, ".wardLink")).toContain("min-block-size: var(--ward-tap, 2.75rem)");
+    expect(phone).not.toContain(".wardLink::after");
   });
 });

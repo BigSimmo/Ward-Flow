@@ -19,6 +19,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import {
   nextDischargeWords,
   nextExpectedDischarge,
+  referralRowLegalStatus,
   waitListAhead,
   WardWaitList,
   wardWaitList,
@@ -116,5 +117,13 @@ describe("the ward's Wait list", () => {
     expect(screen.getByTestId("ward-wait-list-note")).toHaveTextContent(
       `Oldest referral first, ${nextDischargeWords(state.admissions, UNIT, NOW_ANCHOR)}`,
     );
+  });
+});
+
+describe("a referral row's legal status (NEW-40)", () => {
+  it("shows what the referral stated, then the patient record, then says it is not recorded", () => {
+    expect(referralRowLegalStatus("Voluntary", undefined)).toBe("Voluntary");
+    expect(referralRowLegalStatus("Not recorded", "Voluntary")).toBe("Voluntary");
+    expect(referralRowLegalStatus(undefined, undefined)).toBe("Legal status not recorded");
   });
 });

@@ -937,7 +937,7 @@
         {
           "path": "src/components/ward-management/ward/ward-screen-overlays.tsx",
           "line": 313,
-          "sha256": "772c2dd29f92366b7043c5296cd9d52deaae34b19a640cc095e22265ef56c65b"
+          "sha256": "37d5b77794737f20e9f2142fcb882c8fbe3e4a18e3de6a0afdb8a49592517c1e"
         },
         {
           "path": "src/components/ward-management/board/ward-board-blocker-dialog.tsx",
@@ -5252,7 +5252,7 @@
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
           "line": 864,
-          "sha256": "31e95a072d6082cc0fbbb3b037dad262c2b199484bf974a13e3e9aa7a1449b70"
+          "sha256": "eec28661a50cf5bafd939b021ff713f873f160e8c1254304290468339f69ca9c"
         }
       ],
       "tests": ["tests/ward-d332-legal-leave.test.ts"]
@@ -5600,7 +5600,7 @@
         {
           "path": "src/components/ward-management/discharges/departure-correction.tsx",
           "line": 24,
-          "sha256": "d8dda937015bfb155c8daf7740f614b48f686ae5687c64a3b2663d0d880b0d6f"
+          "sha256": "4c94724509edeac51de30782a58caf3cff1f5c21da0efea5bdcc95c9d36e630e"
         },
         {
           "path": "src/components/ward-management/ward-corrections.ts",

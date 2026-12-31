@@ -69,8 +69,8 @@ describe("escalation history", () => {
       ["Old desk", undefined],
       ["New desk", "coordinator"],
     ]);
-    expect(escalationSentence(saved.escalations![0]!)).toBe("Escalated to Old desk");
-    expect(escalationSentence(saved.escalations![1]!)).toBe("Bed coordinator escalated to New desk");
+    expect(escalationSentence(saved.escalations![0]!)).toBe("Escalation to Old desk recorded only");
+    expect(escalationSentence(saved.escalations![1]!)).toBe("Escalation to New desk recorded only, by Bed coordinator");
   });
 
   it("reads an older save with only `escalation` as a one-entry history", () => {

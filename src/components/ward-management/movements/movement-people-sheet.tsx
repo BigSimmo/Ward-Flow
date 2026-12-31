@@ -6,6 +6,7 @@
  * longest wait first, rather than marking rows somewhere down the worklist. A row opens that
  * patient's usual movement pop-up.
  */
+import { useNoEligibleIds } from "@/components/ward-management/use-no-eligible-ward";
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
@@ -44,7 +45,13 @@ import {
 } from "@/components/ward-management/ward-shared-figures";
 import { TierKeyTip } from "@/components/ward-management/tier-key";
 import { stageCopy, stageGroupLabel } from "@/components/ward-management/ward-stage-copy";
-import { isCoordinatorStep, movementNextStep, nextStepAction, nextStepTarget } from "./movement-next-step";
+import {
+  ESCALATED_STEP_LABEL,
+  isCoordinatorStep,
+  movementNextStep,
+  nextStepAction,
+  nextStepTarget,
+} from "./movement-next-step";
 import ps from "./movement-people-sheet.module.css";
 
 export type MovementPeopleList = {
@@ -88,6 +95,7 @@ export function MovementPeopleSheet({
 }) {
   const isPhone = useIsPhone();
   const titleId = useId();
+  const noEligibleIds = useNoEligibleIds(now);
   // The summary doubles as a filter: "Your step" and "Over 24h" narrow the list to what to act on.
   // Held against the list it was set on, so a newly opened list always starts unfiltered.
   type Filter = "all" | "mine" | "overDay";
@@ -100,7 +108,8 @@ export function MovementPeopleSheet({
   if (!list) return null;
   // Item 2c: an unknown ED arrival sorts from when the request was made, never last.
   const allRows = [...list.movements].sort((a, b) => waitSortKey(a) - waitSortKey(b) || byRecordOrder(a, b));
-  const isMine = (movement: Movement) => !movement.closure && isCoordinatorStep(movementNextStep(movement, now));
+  const stepOf = (movement: Movement) => movementNextStep(movement, now, noEligibleIds.has(movement.id));
+  const isMine = (movement: Movement) => !movement.closure && isCoordinatorStep(stepOf(movement));
   const isOverDay = (movement: Movement) => edWaitPast(movement, now, OVER_24H);
   const rows = allRows.filter((movement) =>
     filter === "mine" ? isMine(movement) : filter === "overDay" ? isOverDay(movement) : true,
@@ -127,7 +136,7 @@ export function MovementPeopleSheet({
     const note = list.rowNote?.(movement);
     // Every list is actionable: the coordinator's own next step is a button on the row, and
     // anyone else's next step is named, so the reader knows who the patient is waiting on.
-    const step = movementNextStep(movement, now);
+    const step = stepOf(movement);
     const mine: boolean = isCoordinatorStep(step);
     const otherStep = mine ? null : step;
     const action =
@@ -194,7 +203,9 @@ export function MovementPeopleSheet({
             ) : null}
             {otherStep && !movement.closure ? (
               <span className={ps.chip} data-tone="quiet">
-                Waiting on {otherStep.owner.toLowerCase() === "transport" ? "transport" : otherStep.owner}
+                {otherStep.label === ESCALATED_STEP_LABEL
+                  ? `Ring ${otherStep.owner}, escalation recorded only`
+                  : `Waiting on ${otherStep.owner.toLowerCase() === "transport" ? "transport" : otherStep.owner}`}
               </span>
             ) : null}
           </span>

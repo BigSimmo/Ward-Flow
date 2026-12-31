@@ -63,6 +63,11 @@ const SPECIFIC_REFUSALS: ReadonlyArray<readonly [RegExp, string]> = [
     refusalLine("This referral was already sent", "Check the Referrals board"),
   ],
   [/This person already has an open bed request/u, OPEN_BED_REQUEST_LINE],
+  // NEW-37: the engine names its ruling number, which no desk should read.
+  [
+    /a transfer from a ward at another hospital is accepted by the central bed coordinator/u,
+    refusalLine("The bed coordinator accepts transfers from another hospital", "Ask the coordinator"),
+  ],
   [
     /transport job booked; cancel it \(CANCEL_TRANSPORT\) before releasing the pull/u,
     refusalLine("Transport is booked", "Cancel the transport booking first, then undo the pull"),

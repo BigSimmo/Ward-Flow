@@ -52,13 +52,12 @@ export function escalationHistory(
 }
 
 /**
- * Who escalated and to whom, as one sentence. An escalation carried over from an older save has no
- * raising role recorded, so it reads "Escalated to …".
+ * Who recorded the escalation and to whom, as one sentence. R2-7-08: it sends nothing, so it never reads
+ * as if they were told. An escalation carried over from an older save has no raising role recorded.
  */
 export function escalationSentence(record: Pick<EscalationRecord, "by" | "contact">): string {
-  return record.by
-    ? `${WARD_FLOW_ROLE_LABELS[record.by]} escalated to ${escalationContactLabel(record.contact)}`
-    : `Escalated to ${escalationContactLabel(record.contact)}`;
+  const sentence = `Escalation to ${escalationContactLabel(record.contact)} recorded only`;
+  return record.by ? `${sentence}, by ${WARD_FLOW_ROLE_LABELS[record.by]}` : sentence;
 }
 
 /** What happened next, in words. `unitName` resolves a ward the desk can see. */

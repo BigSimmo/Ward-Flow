@@ -2275,6 +2275,25 @@ label.todoMain:has(.todoTick:focus-visible) {
   }
 }
 
+/* A-44: side by side, the two columns end level, so the shorter card stretches. */
+@media (min-width: 70.0625rem) {
+  .homeTop > .areaBeds,
+  .homeTop > .boardArea,
+  .homeTop > .flowWrap,
+  .homeTop[data-layout="checks-under-beds"] > .deskChecks {
+    align-self: stretch;
+  }
+
+  .homeTop > .flowWrap {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .flowWrap > * {
+    flex: 1 0 auto;
+  }
+}
+
 /* Item 103: tighter tiles. Less inset, the length of stay and its note on one line where they fit,
    and no wasted band above the stay. Names stay whole (D-83): they wrap, never an ellipsis. The doubled
    class keeps these ahead of the phone and tablet tile rules, as the mock-up drew them. */

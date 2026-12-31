@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Button } from "@/components/wf";
+import { Button, useOptionalToast } from "@/components/wf";
 import { correctedLine } from "@/components/ward-management/ward-corrections";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -16,7 +16,15 @@ import { useWardFormSave } from "@/components/ward-management/use-ward-form-save
  * minute Undo has closed and only while the bed has not been given to someone else. Two taps, because
  * it takes the bed again. The departure stays listed, marked Corrected.
  */
-export function DepartureCorrection({ admissionId }: { admissionId: string }) {
+export function DepartureCorrection({
+  admissionId,
+  onCorrected,
+}: {
+  admissionId: string;
+  /** NEW-39: the correction can take this entry off the list, so the panel around it closes. */
+  onCorrected?: () => void;
+}) {
+  const toast = useOptionalToast();
   const role = useRouteRole();
   const now = useWardFlowClock();
   const { admissions } = useWardFlowSelect("admissions");
@@ -51,7 +59,16 @@ export function DepartureCorrection({ admissionId }: { admissionId: string }) {
             reasonDisplay="tooltip"
             onClick={() =>
               save.submit(
-                () => raise("CORRECT_DEPARTURE", { admissionId, actingUnitId: stay.unitId }),
+                () => {
+                  const completion = raise("CORRECT_DEPARTURE", { admissionId, actingUnitId: stay.unitId });
+                  // Read off the command itself: this form can be gone by the time the answer lands.
+                  void Promise.resolve(completion).then((outcome) => {
+                    if (outcome?.status !== "accepted" || !onCorrected) return;
+                    toast?.push({ tone: "success", title: "Recorded as still here. Back in their bed." });
+                    onCorrected();
+                  });
+                  return completion;
+                },
                 () => setAsking(false),
               )
             }
