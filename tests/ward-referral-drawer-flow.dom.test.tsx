@@ -125,6 +125,13 @@ describe("approved four-tab referral drawer journey", () => {
     expect(summary).not.toHaveTextContent("from Perth");
   });
 
+  it("says a ward's intake note on its row, as the Shortlist does (R2-1-5)", () => {
+    setup();
+    changeCatchment();
+    tab("Wards");
+    expect(screen.getAllByTestId(/^ward-intake-note-/u)[0]).toHaveTextContent(/Limiting intake: |Tonight: /u);
+  });
+
   it("marks the wards of the confirmed catchment Local and leaves the order alone (REG-131)", () => {
     setup();
     const names = () =>

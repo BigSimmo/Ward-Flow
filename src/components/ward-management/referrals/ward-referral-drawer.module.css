@@ -1879,6 +1879,16 @@ html .footLink[aria-disabled="true"] {
   white-space: nowrap;
 }
 
+/* NEW-44: the ward's second line is read in full, so it wraps instead of being cut off. */
+.wardMeta {
+  white-space: normal;
+}
+
+/* R2-1-5: the ward's intake note takes a line of its own. */
+.wardIntake {
+  display: block;
+}
+
 .rowAside {
   display: inline-flex;
   color: var(--wf-ink-2);

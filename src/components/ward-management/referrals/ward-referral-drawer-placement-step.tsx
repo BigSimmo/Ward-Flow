@@ -16,6 +16,7 @@ import {
 } from "@/components/ward-management/ward-operational-defaults";
 import { allEmergencyDepartments } from "@/components/ward-management/ward-sites";
 import { waitlistStands } from "@/components/ward-management/ward-waitlist";
+import { WardIntakeNote } from "../ward-intake-note";
 import styles from "./ward-referral-drawer.module.css";
 import { communityTeamOptions } from "./referral-destination-options";
 import { communityTeamsMatching } from "./community-short-form";
@@ -425,6 +426,8 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                           {/* Walk-through WT-27: the site code only, never the internal ward id. */}
                           {unit.siteCode ? <span className={styles.wardMetaMore}>{unit.siteCode}</span> : null}
                         </span>
+                        {/* R2-1-5 (card 23): the same intake note as the Shortlist. It moves and blocks nothing. */}
+                        {model ? <WardIntakeNote unit={model} now={now} className={styles.wardIntake} /> : null}
                       </span>
                     </span>
                     <span className={styles.wardFigure}>
