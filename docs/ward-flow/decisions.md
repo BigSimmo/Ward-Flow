@@ -5350,6 +5350,8 @@ D-788 is reserved for the live-site thread, noted in PR #1867. D-789 is reserved
 - **Why:** the old labels did not say what was being counted.
 - **Boundary:** wording only. The occupancy bands (N-33) stay with the clinical sign-off.
 
+D-796 is reserved for other threads, noted in PR #1880. D-797 is reserved for other threads, noted in PR #1880. D-798 is reserved for other threads, noted in PR #1880. D-799 is reserved for other threads, noted in PR #1880.
+
 ## D-800. Tiny tidy-ups are built first and shown afterwards (31 December 2026)
 
 - **Date:** 31 December 2026, 5:45 pm AWST (09:45 UTC), in the project chat. **Decided by:** Josh: "Yes i approve" (message `cmsg_01BqEhuU4eRDyJKeeUKpga8zG6NyZbXE227oV3X8nHdkEy`), answering "May tiny tidy-ups skip the mock-up?" (message `cmsg_01BqEhuU4eRDyJKeeUKpga8zD4EjNPT51Yg6dYxzHXdySn`).

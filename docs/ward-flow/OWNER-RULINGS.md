@@ -693,8 +693,8 @@ safe global key across 30 files.
 | `D-793` | `decisions.md`:5334 | D-793. A ward's count leaves out answers on patients hidden from it (26 December 2026) |
 | `D-794` | `decisions.md`:5339 | D-794. Help lines follow what the app does now (26 December 2026) |
 | `D-795` | `decisions.md`:5346 | D-795. Four reworded count labels are kept (26 December 2026) |
-| `D-800` | `decisions.md`:5353 | D-800. Tiny tidy-ups are built first and shown afterwards (31 December 2026) |
-| `D-801` | `decisions.md`:5360 | D-801. Copying an approved pattern to another screen needs no mock-up (31 December 2026) |
+| `D-800` | `decisions.md`:5355 | D-800. Tiny tidy-ups are built first and shown afterwards (31 December 2026) |
+| `D-801` | `decisions.md`:5362 | D-801. Copying an approved pattern to another screen needs no mock-up (31 December 2026) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -1527,8 +1527,8 @@ safe global key across 30 files.
 - `D-793` — line 5334, heading: "D-793. A ward's count leaves out answers on patients hidden from it (26 December 2026)"
 - `D-794` — line 5339, heading: "D-794. Help lines follow what the app does now (26 December 2026)"
 - `D-795` — line 5346, heading: "D-795. Four reworded count labels are kept (26 December 2026)"
-- `D-800` — line 5353, heading: "D-800. Tiny tidy-ups are built first and shown afterwards (31 December 2026)"
-- `D-801` — line 5360, heading: "D-801. Copying an approved pattern to another screen needs no mock-up (31 December 2026)"
+- `D-800` — line 5355, heading: "D-800. Tiny tidy-ups are built first and shown afterwards (31 December 2026)"
+- `D-801` — line 5362, heading: "D-801. Copying an approved pattern to another screen needs no mock-up (31 December 2026)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 
@@ -2649,8 +2649,8 @@ Rulings from D-390 on that have no screen tag yet (process rulings and ones that
 - `D-793` — `decisions.md`:5334: "D-793. A ward's count leaves out answers on patients hidden from it (26 December 2026)"
 - `D-794` — `decisions.md`:5339: "D-794. Help lines follow what the app does now (26 December 2026)"
 - `D-795` — `decisions.md`:5346: "D-795. Four reworded count labels are kept (26 December 2026)"
-- `D-800` — `decisions.md`:5353: "D-800. Tiny tidy-ups are built first and shown afterwards (31 December 2026)"
-- `D-801` — `decisions.md`:5360: "D-801. Copying an approved pattern to another screen needs no mock-up (31 December 2026)"
+- `D-800` — `decisions.md`:5355: "D-800. Tiny tidy-ups are built first and shown afterwards (31 December 2026)"
+- `D-801` — `decisions.md`:5362: "D-801. Copying an approved pattern to another screen needs no mock-up (31 December 2026)"
 
 ---
 
