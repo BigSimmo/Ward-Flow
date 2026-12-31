@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -31,5 +31,17 @@ describe("referral hero's longest figure", () => {
       </WardFlowProvider>,
     );
     expect(screen.queryByTestId("ward-referral-figure-oldest")).not.toBeInTheDocument();
+  });
+
+  it("says one overdue wait once (LE-08): in the banner, with no count of 1 and no longest-wait line", () => {
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <ReferralBoard />
+      </WardFlowProvider>,
+    );
+    const hero = screen.getByTestId("ward-referral-top");
+    expect(screen.getByTestId("ward-referral-next")).toHaveTextContent(/Overdue by/);
+    expect(within(hero).queryByTestId("ward-referral-figure-overdue")).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("Longest referral wait");
   });
 });

@@ -238,8 +238,6 @@ function EdCard({
       <p className={styles.meta}>{summary.siteName}</p>
       <CardTrend values={row.trend} now={now} />
       <PeoplePips row={row} highlight={highlight} />
-      {/* V2-4 (D-436): the dots' key, in one phrase, beside the dots. */}
-      <span className={styles.cardNote}>{row.people.length > 0 ? "Waits, oldest first" : null}</span>
       <div className={styles.cardFoot}>
         {/* V2-5 (13 Dec 2026 audit): a 2 by 2 grid of mini figures, so the line never wraps to leave
             one figure orphaned on a second line. */}
