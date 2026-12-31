@@ -31,9 +31,9 @@ export function useReminderCount(): number {
 
 type WhenId = "30" | "60" | "120" | "shift";
 const WHEN_ITEMS: { id: WhenId; label: string }[] = [
-  { id: "30", label: "30m" },
-  { id: "60", label: "1h" },
-  { id: "120", label: "2h" },
+  { id: "30", label: "30 min" },
+  { id: "60", label: "1 h" },
+  { id: "120", label: "2 h" },
   { id: "shift", label: "Shift end" },
 ];
 const KIND_ITEMS: { id: RemindKind; label: string }[] = [

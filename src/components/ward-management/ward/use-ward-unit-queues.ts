@@ -1,5 +1,6 @@
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useMemo } from "react";
+import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { isOpen, isStoppedTransportAwaitingRelease } from "@/components/ward-management/ward-derivations";
 import {
@@ -13,6 +14,23 @@ import { repeatedAcceptanceIds } from "@/components/ward-management/ward-undone-
 import type { BedRelease, DeclineReason, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
 
 /**
+ * R2-10-10: pulled beds read oldest pull first. The pull time is the bed's own `pulledAt`, else the
+ * journey's latest change to "pulled"; with neither recorded it sorts after the known ones. People
+ * with no bed pulled yet keep their order.
+ */
+export function oldestPullFirst(rows: readonly Movement[], admissions: readonly Admission[] = []): Movement[] {
+  const pulledAt = (movement: Movement) => {
+    if (movement.stage === "accepted_awaiting_bed") return Number.MAX_SAFE_INTEGER;
+    return (
+      admissions.find((admission) => admission.id === movement.admissionId)?.pulledAt ??
+      movement.stageChanges.findLast((change) => change.to === "pulled")?.at ??
+      Number.MAX_SAFE_INTEGER
+    );
+  };
+  return [...rows].sort((left, right) => pulledAt(left) - pulledAt(right));
+}
+
+/**
  * The ward's own lists, read from the shared board: releases still on the ward, beds held for leave,
  * referrals waiting on this ward, accepted and stopped transfers, this ward's recent answers and
  * withdrawn referrals. Moved unchanged from `ward-screen.tsx` (H-0283); every list is empty while
@@ -23,11 +41,14 @@ export function useWardUnitQueues({
   bedReleases,
   leaveBeds,
   movements,
+  admissions,
 }: {
   unit: Unit | undefined;
   bedReleases: readonly BedRelease[];
   leaveBeds: readonly LeaveBed[];
   movements: readonly Movement[];
+  /** The stays, for each pulled bed's own pull time. */
+  admissions?: readonly Admission[];
 }) {
   const pendingBedReleases = useMemo(
     () => (!unit ? [] : bedReleases.filter((release) => release.unitId === unit.id && release.state !== "discharged")),
@@ -50,8 +71,14 @@ export function useWardUnitQueues({
     [movements, unit],
   );
   const accepted = useMemo(
-    () => (!unit ? [] : movements.filter((movement) => isOpen(movement) && movement.acceptedUnitId === unit.id)),
-    [movements, unit],
+    () =>
+      !unit
+        ? []
+        : oldestPullFirst(
+            movements.filter((movement) => isOpen(movement) && movement.acceptedUnitId === unit.id),
+            admissions,
+          ),
+    [movements, unit, admissions],
   );
   const heldAfterStop = useMemo(
     () =>

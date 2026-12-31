@@ -104,7 +104,7 @@ export function WardBroadcastBannerPreview({ activeAlert, now, onExtend, onClear
           </span>
           {onExtend ? (
             <Button size="sm" onClick={onExtend}>
-              Extend <span>+2h</span>
+              Extend <span>+2 h</span>
             </Button>
           ) : null}
           {onClear ? (

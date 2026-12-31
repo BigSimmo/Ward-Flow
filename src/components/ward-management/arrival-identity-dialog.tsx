@@ -1,10 +1,10 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Dialog } from "@/components/wf";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
-import { calendarDateOf, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { crewArrivalDiffers, crewArrivalWords } from "@/components/ward-management/ward-crew-arrival-time";
+import { calendarDateOf, type Instant } from "@/components/ward-management/ward-clock";
+import { useArrivalTimeChoice } from "@/components/ward-management/ward-arrival-time-choice";
 import { arrivalFloor, type JourneySteps } from "@/components/ward-management/ward-entered-late";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import type { Patient } from "@/components/ward-management/ward-patients";
@@ -80,22 +80,10 @@ export function ArrivalIdentityDialog({
   const late = useEnteredLateField(`${testId}-happened-at`, open, arrivalFloor(enteredLate));
   const offerLate = Boolean(enteredLate) && step === "arrival";
   const now = useWardFlowClock(0);
-  const timeGroup = useId();
-  const [arrivalTime, setArrivalTime] = useState<"crew" | "now" | null>(null);
-  // A choice never carries to the next person or the next opening.
-  const timeKey = `${open}:${crewArrivedAt}`;
-  const [lastTimeKey, setLastTimeKey] = useState(timeKey);
-  if (timeKey !== lastTimeKey) {
-    setLastTimeKey(timeKey);
-    setArrivalTime(null);
-  }
   const typedLate = offerLate ? late.happenedAt : undefined;
   // A typed outage time settles it, so the two times are then not asked about.
-  const askTime = step === "arrival" && typedLate === undefined && crewArrivalDiffers(crewArrivedAt, now);
-  const disabledReason =
-    confirmDisabledReason ??
-    (offerLate ? late.block : undefined) ??
-    (askTime && arrivalTime === null ? "Choose the arrival time." : undefined);
+  const time = useArrivalTimeChoice(open, step === "arrival" ? crewArrivedAt : undefined, typedLate !== undefined);
+  const disabledReason = confirmDisabledReason ?? (offerLate ? late.block : undefined) ?? time.block;
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const age =
     person?.dateOfBirth && dayZero !== undefined ? patientAgeYears(person, calendarDateOf(now, dayZero)) : undefined;
@@ -118,8 +106,8 @@ export function ArrivalIdentityDialog({
           onConfirm(
             typedLate !== undefined
               ? { happenedAt: typedLate }
-              : askTime && arrivalTime !== null
-                ? { arrivalTime }
+              : time.arrivalTime !== undefined
+                ? { arrivalTime: time.arrivalTime }
                 : {},
           ),
         ...(disabledReason ? { disabledReason } : {}),
@@ -154,28 +142,7 @@ export function ArrivalIdentityDialog({
           </>
         ) : null}
       </dl>
-      {askTime ? (
-        <fieldset className={styles.times} data-testid={`${testId}-times`}>
-          <legend>Which arrival time is right?</legend>
-          {(
-            [
-              ["crew", crewArrivalWords(crewArrivedAt, now)],
-              ["now", `Checking in now ${formatInstantWithDay(now, now)}`],
-            ] as const
-          ).map(([value, words]) => (
-            <label key={value}>
-              <input
-                type="radio"
-                name={timeGroup}
-                value={value}
-                checked={arrivalTime === value}
-                onChange={() => setArrivalTime(value)}
-              />
-              {words}
-            </label>
-          ))}
-        </fieldset>
-      ) : null}
+      {time.field ? <div data-testid={`${testId}-times`}>{time.field}</div> : null}
       {children}
       {offerLate ? late.field : null}
     </Dialog>
