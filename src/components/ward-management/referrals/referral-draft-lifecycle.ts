@@ -1,5 +1,8 @@
 import { onWardSessionEnd, wardSessionEndKeepsDrafts } from "../ward-browser-data";
-import { clearSessionDrafts, setDraftAccessContext } from "../ward-session-drafts";
+import { clearSessionDrafts, draftDeskOf, setDraftAccessContext } from "../ward-session-drafts";
+
+/** The parts of a workspace answer that name its desk (R2-24-7). */
+type DeskAnswer = { readonly actorId?: unknown; readonly workingAs?: unknown; readonly access?: unknown };
 
 /** Shared tab owner only: sign-out/reset must not load the referral form or recovery validator. */
 export const referralDraftMemory: {
@@ -28,9 +31,15 @@ export function clearReferralDraftSession(): void {
   clearReferralDraftMemory();
 }
 
-/** An unchanged server context preserves reload recovery and ordinary in-progress edits. */
-export function bindReferralDraftAccessContext(context: string): void {
-  if (setDraftAccessContext(context)) clearReferralDraftMemory();
+/**
+ * An unchanged server context preserves reload recovery and ordinary in-progress edits. Starting
+ * cover keeps the referral in memory too (R2-24-7); a referral names no ward, so ending cover clears it.
+ */
+export function bindReferralDraftAccessContext(context: string, reply?: object): void {
+  const answer: DeskAnswer | undefined = reply;
+  const desk = answer && draftDeskOf(answer.actorId, answer.workingAs, answer.access);
+  const outcome = setDraftAccessContext(context, desk);
+  if (outcome !== "same" && outcome !== "kept") clearReferralDraftMemory();
 }
 
 /**

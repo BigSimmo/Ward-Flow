@@ -88,6 +88,8 @@ export function clearSessionDrafts(): void {
   generation += 1;
   activeScenarioScope = null;
   activeAccessContext = null;
+  activeDesk = null;
+  carriedScopes = new Map();
   // A failed remove must not let sessionDetails adopt the outgoing browser session again.
   renewSession = true;
   fallbackSession = `memory-only-${generation}`;
@@ -104,8 +106,110 @@ export function clearSessionDrafts(): void {
   }
 }
 
-/** Bind recovery to the server's effective desk, including temporary access and its expiry. */
-export function setDraftAccessContext(context: string): boolean {
+/**
+ * The desk a context belongs to, read from the server's own answer: who, which role worked as, and
+ * the wards it holds. `unitIds` is null for any desk that is not a nurse in charge's wards, so a
+ * change there clears every draft as before.
+ */
+export type DraftDesk = { readonly id: string; readonly unitIds: readonly string[] | null };
+
+/** R2-24-7: the desk behind an access answer, or undefined when the answer does not say. */
+export function draftDeskOf(actorId: unknown, workingAs: unknown, access: unknown): DraftDesk | undefined {
+  if (typeof actorId !== "string" || typeof workingAs !== "string" || !access || typeof access !== "object")
+    return undefined;
+  const { role, scope } = access as { role?: unknown; scope?: unknown };
+  if (typeof role !== "string") return undefined;
+  const ids = (scope as { unitIds?: unknown } | null)?.unitIds;
+  const wards =
+    role === "ward" &&
+    (scope as { kind?: unknown }).kind === "ward" &&
+    Array.isArray(ids) &&
+    ids.every((id) => typeof id === "string")
+      ? [...(ids as string[])].sort()
+      : null;
+  return { id: JSON.stringify([actorId, workingAs, role, wards ? "ward" : (scope ?? null)]), unitIds: wards };
+}
+
+/**
+ * The ward a stored draft belongs to, read from its key only (nothing extra is stored). Only a
+ * ward closure names its ward; every other form gives none, so ending cover clears it (fail safe).
+ */
+function draftWardOf(kind: string, subject: string): string | undefined {
+  return kind === "ward-closure" ? subject : undefined;
+}
+
+let activeDesk: DraftDesk | null = null;
+/**
+ * Memory only: a session scope whose drafts were moved under a later one by a cover change, and
+ * which of its forms came along. A form opened before the change keeps saving to the same draft.
+ */
+let carriedScopes = new Map<string, { next: string; keeps: (kind: string, subject: string) => boolean }>();
+
+/** A form's key as it reads now: carried forward, or null when its ward's cover ended. */
+function currentDraftKey(key: string): string | null {
+  if (!key.startsWith(PREFIX)) return key;
+  const parts = key.split(":");
+  let scope = parts[3];
+  const kind = decodeURIComponent(parts[5] ?? "");
+  const subject = decodeURIComponent(parts[6] ?? "");
+  for (let hops = 0; scope !== undefined && hops <= carriedScopes.size; hops += 1) {
+    const carried = carriedScopes.get(scope);
+    if (!carried) break;
+    if (!carried.keeps(kind, subject)) return null;
+    scope = carried.next;
+  }
+  if (scope === undefined || scope === parts[3]) return key;
+  parts[3] = scope;
+  return parts.join(":");
+}
+
+/**
+ * R2-24-7 (Josh, 31 Dec 2026): what a change of desk does to this tab's drafts. Starting cover of
+ * another ward keeps them all; ending it keeps only drafts whose ward the desk still holds. Any
+ * other change (another person or role, wards both added and removed, or an unknown desk) clears.
+ */
+function coverChange(previous: DraftDesk | null, next: DraftDesk | undefined): "start" | "end" | null {
+  if (!previous || !next || previous.id !== next.id || !previous.unitIds || !next.unitIds) return null;
+  const before = new Set(previous.unitIds);
+  const after = new Set(next.unitIds);
+  const added = next.unitIds.some((id) => !before.has(id));
+  const removed = previous.unitIds.some((id) => !after.has(id));
+  if (added && !removed) return "start";
+  if (removed && !added && after.size > 0) return "end";
+  return null;
+}
+
+/** Move this tab's drafts from the outgoing scope to the incoming one, keeping only `keeps`. */
+function carryDrafts(context: string, keeps: (kind: string, subject: string) => boolean): void {
+  const id = sessionDetails().id;
+  const from = encodeURIComponent(sessionScope(id));
+  activeAccessContext = context;
+  const to = encodeURIComponent(sessionScope(id));
+  carriedScopes.set(from, { next: to, keeps });
+  if (typeof window === "undefined") return;
+  try {
+    const storage = window.sessionStorage;
+    for (const key of Array.from({ length: storage.length }, (_, i) => storage.key(i))) {
+      if (!key?.startsWith(PREFIX) || key.split(":")[3] !== from) continue;
+      const moved = currentDraftKey(key);
+      const raw = moved === null ? null : storage.getItem(key);
+      storage.removeItem(key);
+      // The copy keeps its own save time and expiry, so the session limit still ends it.
+      if (moved !== null && raw !== null) storage.setItem(moved, raw);
+    }
+    storage.setItem(ACCESS_CONTEXT_KEY, context);
+  } catch {
+    /* A copy that failed to move is unreadable under the new scope, so it is lost, never reused. */
+  }
+}
+
+/**
+ * Bind recovery to the server's effective desk, including temporary access and its expiry.
+ * `desk` (R2-24-7): who and which wards the same answer gave. Returns "same" when nothing changed,
+ * "kept" when cover started and every draft stayed, "narrowed" when cover ended and only the drafts
+ * for wards still held stayed, and "cleared" when every draft went.
+ */
+export function setDraftAccessContext(context: string, desk?: DraftDesk): "same" | "kept" | "narrowed" | "cleared" {
   let previous = activeAccessContext;
   if (previous === null && typeof window !== "undefined") {
     try {
@@ -116,10 +220,27 @@ export function setDraftAccessContext(context: string): boolean {
   }
   if (previous === context) {
     activeAccessContext = context;
-    return false;
+    activeDesk = desk ?? activeDesk;
+    return "same";
+  }
+  const change = activeAccessContext === null ? null : coverChange(activeDesk, desk);
+  if (change && desk) {
+    const held = new Set(desk.unitIds);
+    carryDrafts(
+      context,
+      change === "start"
+        ? () => true
+        : (kind, subject) => {
+            const ward = draftWardOf(kind, subject);
+            return ward !== undefined && held.has(ward);
+          },
+    );
+    activeDesk = desk;
+    return change === "start" ? "kept" : "narrowed";
   }
   clearSessionDrafts();
   activeAccessContext = context;
+  activeDesk = desk ?? null;
   if (typeof window !== "undefined") {
     try {
       window.sessionStorage.setItem(ACCESS_CONTEXT_KEY, context);
@@ -127,7 +248,7 @@ export function setDraftAccessContext(context: string): boolean {
       /* Memory ownership still rotates; recovery after reload requires a confirmed context. */
     }
   }
-  return true;
+  return "cleared";
 }
 
 /** Whether the drafts held belong to another account than this one (D-338 item 5): the demo's own placeholder owns none. */
@@ -193,8 +314,10 @@ export function clearLegacySessionDrafts(): void {
   }
 }
 
-export function readSessionDraft(key: string): string | null {
+export function readSessionDraft(formKey: string): string | null {
+  const key = currentDraftKey(formKey);
   if (
+    key === null ||
     typeof window === "undefined" ||
     !draftStorageAllowed() ||
     !key.startsWith(PREFIX + [account, sessionScope(sessionDetails().id)].map(encodeURIComponent).join(":") + ":")
@@ -263,8 +386,9 @@ export function listSessionDrafts(limit = 20): SessionDraftSummary[] {
   return found.sort((a, b) => b.savedAt - a.savedAt).slice(0, limit);
 }
 
-export function writeSessionDraft(key: string, value: string, owner: number): boolean {
-  if (typeof window === "undefined" || !draftStorageAllowed()) return false;
+export function writeSessionDraft(formKey: string, value: string, owner: number): boolean {
+  const key = currentDraftKey(formKey);
+  if (key === null || typeof window === "undefined" || !draftStorageAllowed()) return false;
   const session = sessionDetails();
   if (
     owner !== generation ||
@@ -291,7 +415,8 @@ export function writeSessionDraft(key: string, value: string, owner: number): bo
   }
 }
 
-export function removeSessionDraft(key: string): void {
+export function removeSessionDraft(formKey: string): void {
+  const key = currentDraftKey(formKey) ?? formKey;
   try {
     if (typeof window !== "undefined") window.sessionStorage.removeItem(key);
   } catch {
