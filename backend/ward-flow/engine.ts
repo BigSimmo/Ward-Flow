@@ -6,6 +6,7 @@ export { dropDanglingArchived } from "../../src/components/ward-management/ward-
 import { commandMetadata } from "../../src/components/ward-management/ward-command-metadata";
 import { projectWardPartialView } from "../../src/components/ward-management/ward-partial-view-projector";
 import { projectExecutiveReportingFoundation } from "../../src/components/ward-management/statistics/executive-statistics-projector";
+import { teamReferralsToAnswer } from "../../src/components/ward-management/community/team-referral-count";
 import { activeActNowItems } from "../../src/components/ward-management/ward-act-now-items";
 import { acceptedReferralsAwaitingPull } from "../../src/components/ward-management/referrals/accepted-awaiting-pull";
 import {
@@ -970,6 +971,12 @@ export function deskPlace(world: SharedWorld, access: WardAccess): string {
 
 /** Who hears phone alerts by role (feature 10). One list, in the access admin's rules. */
 export { PUSH_ROLES };
+
+/** The community team desk's "Referrals to answer" figure, as its page counts it (R2-24-5). */
+export function teamDeskWaiting(world: SharedWorld, access: WardAccess, at: Date): number {
+  if (!validWorld(world) || access.scope.kind !== "team") return 0;
+  return teamReferralsToAnswer(scopeWorld(world, access, at).state.referrals, access.scope.teamName);
+}
 
 /**
  * What this desk may hear about: `actNowAlerts` on its own scoped workspace. An officer hears its

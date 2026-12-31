@@ -24,7 +24,7 @@ import gate from "./ward-shared-role-gate.module.css";
 import { ACCESS_ANSWER_POLL_MS, ACCESS_APPROVED_OPEN_MS, ACCESS_DECLINE_SHOWN_MS } from "./ward-operational-defaults";
 
 /** #791: which account this is, so a person with several accounts can tell them apart. */
-/** R2-24-5: an officer's jobs and a team's updates are waiting work, not "urgent" alerts. */
+/** R2-24-5: an officer's jobs and a team's referrals to answer are waiting work, not "urgent" alerts. */
 function waitingWords(role: WardAccess["role"], waiting: number): string {
   const urgent = role === "officer" || role === "community" ? "" : "urgent ";
   return waiting === 0 ? `nothing ${urgent}waiting` : `${waiting} ${urgent}waiting`;
