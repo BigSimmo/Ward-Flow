@@ -171,3 +171,11 @@ describe("country emergency departments (REG-185, D-760)", () => {
     expect(names).not.toMatch(/Albany|Bunbury|Broome|Geraldton/u);
   });
 });
+
+describe("REG-49: a desk named for its catchment team", () => {
+  it("leads with the team phone of the service it is paired with", () => {
+    const entries = buildOnCallDirectory();
+    const ids = ownLineIds("Midland", "emhs", entries, 600, { today: null, tomorrow: null });
+    expect(entries.find((entry) => entry.id === ids[0])?.name).toBe("Midland Community Mental Health Service");
+  });
+});
