@@ -139,7 +139,9 @@ describe("the statistics screen — six drawing panels, kept apart", () => {
     expect(capacity).toBeVisible();
     expect(capacity.closest("details")).toBeNull();
     // v6 (7 Oct 2026): the approved card states the current ready-of-beds figure rather than a "Current snapshot" caption.
-    expect(capacity.textContent).toContain("ready of");
+    // SA-19: the header shows the total, so the unfiltered card says the ready figure alone.
+    expect(capacity.textContent).toMatch(/\d+ synthetic beds ready/u);
+    expect(capacity.textContent).not.toContain("ready of");
     expect(screen.queryByTestId("ward-statistics-flow-history")).toBeNull();
     expect(container.textContent).not.toContain("on yesterday");
     for (const invented of ["Surge Pressure", "Nominal Target", ">95% Surge", "reconciled live", "85% target"]) {

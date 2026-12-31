@@ -248,13 +248,12 @@ function ServiceOccupancyCard({
   if (!onServiceFilter) {
     // The redesign's strip (approved 1 Nov 2026, Q135): one tile per service, its share, the beds in
     // use, pulled, closed and ready as one stacked bar, and the figures under it.
-    const beds = services.reduce((sum, entry) => sum + entry.beds, 0);
     return (
       <StatCardR
         id="services"
         className={className}
         title="Occupancy by health service"
-        meta={`${beds} beds in ${services.length} ${services.length === 1 ? "service" : "services"} with wards`}
+        meta={`${services.length} ${services.length === 1 ? "service" : "services"} with wards`}
         aside={
           <>
             <span className={redesign.facts} aria-hidden="true">

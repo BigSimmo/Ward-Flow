@@ -59,6 +59,8 @@ type CapacityOptions = {
   asAt?: string;
   title?: string;
   serviceId?: HealthService;
+  /** SA-19: the page header already shows the total bed count, so the unfiltered summary leaves it out. */
+  totalInHeader?: boolean;
 };
 type CapacityInput = CapacityOptions &
   (
@@ -200,6 +202,7 @@ export function StatisticsCapacityChart(props: CapacityInput) {
       scopeLabel={props.scopeLabel}
       asAt={props.asAt}
       title={props.title}
+      totalInHeader={props.totalInHeader}
     />
   );
 }
@@ -210,12 +213,14 @@ function CapacityChartView({
   scopeLabel = "across the network",
   asAt = "Not recorded",
   title = "Where beds are available",
+  totalInHeader = false,
 }: {
   units: CapacityWard[];
   initialGroup?: "hospital" | "ward";
   scopeLabel?: string;
   asAt?: string;
   title?: string;
+  totalInHeader?: boolean;
 }) {
   const rowButtons = useRef(new Map<string, HTMLButtonElement>());
   // A ward links to its page only where this desk may open it (access audit, 31 Oct 2026).
@@ -420,7 +425,16 @@ function CapacityChartView({
 
       <div className={styles.summary}>
         <span className={styles.summaryNumbers} aria-live="polite" aria-atomic="true">
-          <strong>{total.ready}</strong> ready of {total.beds} <SrOnly>synthetic </SrOnly>beds
+          {totalInHeader && !highlighting ? (
+            // SA-19: the page header already shows the total; a narrowed view still says its own.
+            <>
+              <strong>{total.ready}</strong> <SrOnly>synthetic beds </SrOnly>ready
+            </>
+          ) : (
+            <>
+              <strong>{total.ready}</strong> ready of {total.beds} <SrOnly>synthetic </SrOnly>beds
+            </>
+          )}
           {total.pending > 0 ? (
             <span className={styles.beingReady} data-testid="ward-statistics-capacity-pending">
               {total.pending} being made ready

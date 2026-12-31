@@ -99,7 +99,8 @@ describe("Coming and going (wave 4)", () => {
   it("lists each group once with its count and window, names every row, and keeps one filled button", () => {
     const props = renderPart();
     const part = screen.getByTestId("ward-coming-and-going");
-    expect(within(part).getByRole("heading", { name: /2 Arrivals\s*today/u })).toBeInTheDocument();
+    // SA-19: the count is the ward header's figure, so this heading carries none.
+    expect(within(part).getByRole("heading", { name: /^Arrivals\s*today/u })).toBeInTheDocument();
     // Gate r10: Due back from leave is its own group, a peer of Arrivals, so Arrivals counts arrivals only.
     expect(within(part).getByRole("heading", { name: /1 Due back from leave\s*any date/u })).toBeInTheDocument();
     expect(within(part).getByRole("heading", { name: /1 Referrals\s*now/u })).toHaveTextContent("3 answered today");
@@ -184,7 +185,7 @@ describe("Coming and going (wave 4)", () => {
 
   it("says nobody is expected today and counts the later-day arrivals with a way to All arrivals (review P4-4)", () => {
     const props = renderPart({ arrivals: [], backFromLeave: [], laterArrivals: 2 });
-    const group = screen.getByRole("heading", { name: /0 Arrivals\s*today/u }).closest("section")!;
+    const group = screen.getByRole("heading", { name: /^Arrivals\s*today/u }).closest("section")!;
     expect(group).toHaveTextContent("Nobody expected today.");
     expect(group).not.toHaveTextContent("Nobody is accepted, pulled or on the way.");
     expect(within(group).getByTestId("ward-coming-later")).toHaveTextContent("2 more on later days.");
