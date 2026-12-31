@@ -70,6 +70,7 @@ import {
   transportStatusClashes,
   TRANSPORT_EXCEPTION_STEP_LABELS,
 } from "@/components/ward-management/ward-transport-checks";
+import { TRANSPORT_PROGRESS_STEPS } from "@/components/ward-management/ward-derivations-transport";
 import {
   OFFICER_LEG_STEPS,
   acceptedBlockedReason,
@@ -364,8 +365,6 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
     edById(movement.originEdId)?.referenceEdId,
     destinationUnit ? siteByCode(destinationUnit.siteCode)?.referenceSiteId : undefined,
   );
-  const stepLabels = ["Accepted", "On the way to collect", "Collected", "Arrived"] as const;
-  const stepTimes = [transport.acceptedAt, transport.enRouteAt, transport.collectedAt, transport.arrivedAt];
   const packOpen = packRequired(movement) ? PACK_SLOTS.length - packCount(movement) : 0;
   const tab = detailTab;
   const transportLoggedRecorded = transportLegalStatusLabel(transport) !== "Not recorded";
@@ -402,11 +401,11 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
       </div>
 
       <ol className={styles.progress} aria-label={`Progress, ${Math.max(0, legIndex)} of 4 done`}>
-        {stepLabels.map((label, index) => {
+        {TRANSPORT_PROGRESS_STEPS.map(({ label, at: field }, index) => {
           const diverted = transport.diversion !== undefined && index === 3;
           const done = !diverted && legIndex >= index + 1;
           const current = !diverted && index === legIndex;
-          const at = stepTimes[index];
+          const at = transport[field];
           return (
             <li key={label} className={styles.progressStep} data-state={done ? "done" : current ? "now" : undefined}>
               <span className={styles.progressDot} aria-hidden="true">

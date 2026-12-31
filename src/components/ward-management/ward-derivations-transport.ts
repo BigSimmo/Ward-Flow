@@ -135,6 +135,17 @@ export function transportStatusLabel(transport: TransportJob | undefined) {
 export type TransportLeg = "Requested" | "Accepted" | "On the way to collect" | "Collected" | "Arrived";
 
 /**
+ * MR-17: the one list of progress steps every screen that draws them reads (the officer's job panel,
+ * the Check in drawer and the Movements transport feed), so their words and order cannot differ.
+ */
+export const TRANSPORT_PROGRESS_STEPS = [
+  { id: "accepted", label: "Accepted", at: "acceptedAt" },
+  { id: "enroute", label: "On the way to collect", at: "enRouteAt" },
+  { id: "collected", label: "Collected", at: "collectedAt" },
+  { id: "arrived", label: "Arrived", at: "arrivedAt" },
+] as const satisfies readonly { id: string; label: string; at: keyof TransportJob }[];
+
+/**
  * The discrete transport leg, separated from `transportStatusLabel`'s provider narrative.
  *
  * `transportStatusLabel` mixes two different things into one string: the leg the job has
