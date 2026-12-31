@@ -303,7 +303,8 @@ function pendingChecklistSave() {
   fireEvent.click(screen.getByRole("button", { name: "Record Carer" }));
   const form = screen.getByRole("form", { name: "Record Carer" });
   fireEvent.click(within(form).getByRole("radio", { name: "Told" }));
-  fireEvent.change(within(form).getByLabelText("Who was told"), { target: { value: "Synthetic first draft" } });
+  // Clinical sitting 26 Dec 2026, Q28l: a button, never a typed name.
+  fireEvent.click(within(form).getByRole("radio", { name: "Carer" }));
   fireEvent.click(within(form).getByRole("button", { name: "Save" }));
   expect(dispatch).toHaveBeenCalledTimes(1);
   expect(dispatch.mock.calls[0]?.[0].type).toBe("RECORD_SUPPORT_NOTIFICATION");
@@ -330,12 +331,10 @@ describe("support notification editing lifetime", () => {
       }
       const current = screen.getByRole("form", { name: `Record ${party}` });
       fireEvent.click(within(current).getByRole("radio", { name: "Told" }));
-      fireEvent.change(within(current).getByLabelText("Who was told"), {
-        target: { value: "Synthetic current draft" },
-      });
+      fireEvent.click(within(current).getByRole("radio", { name: "Advocate" }));
       await pending.settle("accepted");
       expect(screen.getByRole("form", { name: `Record ${party}` })).toBeInTheDocument();
-      expect(within(current).getByLabelText("Who was told")).toHaveValue("Synthetic current draft");
+      expect(within(current).getByRole("radio", { name: "Advocate" })).toHaveAttribute("aria-checked", "true");
     },
   );
   it.each(["accepted", "refused", "failed"] as const)(

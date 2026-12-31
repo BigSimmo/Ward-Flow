@@ -7,6 +7,7 @@ import {
   travelBand,
 } from "@/components/ward-management/ward-distance";
 import { unitHasOpenBeds } from "@/components/ward-management/ward-bed-designation";
+import { OTHER_SEX_WARD_REASONS } from "@/components/ward-management/ward-clinical-reasons";
 import { HOME_REGIONS, type UrgencyLevel } from "@/components/ward-management/ward-model";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { referrals } from "@/components/ward-management/ward-movements";
@@ -112,6 +113,8 @@ type SlideOutReferral = {
   unitIds: readonly string[];
   /** Units the Wards step must NOT offer for this person (asserted before ticking). */
   notOffered?: readonly string[];
+  /** Addressed wards for the other sex: each warns and needs a chosen reason before sending (D-553). */
+  otherSexUnitIds?: readonly string[];
 };
 
 /**
@@ -228,6 +231,17 @@ async function raiseReferralInSlideOut(page: Page, referral: SlideOutReferral) {
   // Mock-up R5 (30 Nov 2026): the arrival plan opens on its own button.
   await sheet.getByRole("button", { name: "Add arrival plan", exact: true }).click();
   await sheet.getByLabel("Transport", { exact: true }).selectOption(referral.transport);
+
+  // D-553 item 1: a ward for the other sex warns, and the referral is not sent without a reason.
+  for (const unitId of referral.otherSexUnitIds ?? []) {
+    const check = sheet.getByTestId(`ward-choice-otherSex-${unitId}`);
+    await expect(check).toContainText(`${unitById(unitId)!.name} takes`);
+    await expect(check).toContainText("You can still send the referral. A reason is needed.");
+    await expect(sheet.getByRole("button", { name: "Review and send", exact: true })).toBeDisabled();
+    await check.getByRole("combobox", { name: "Reason" }).click();
+    await page.getByRole("option", { name: OTHER_SEX_WARD_REASONS[0], exact: true }).click();
+    await expect(check.getByRole("combobox", { name: "Reason" })).toContainText(OTHER_SEX_WARD_REASONS[0]);
+  }
 
   // Send, then confirm with the sender's contact details. Nothing is sent before Confirm and send.
   await sheet.getByRole("button", { name: "Review and send", exact: true }).click();
@@ -515,17 +529,18 @@ if (SEEDED_QUEUED_IDS.size !== SEEDED_QUEUED) {
 }
 
 /**
- * R-BEDS-13 (lane C, 14 Nov 2026): on the coordinator's desk a referral every asked ward declined
- * stays in the queue until it is placed, closed or handed back. The model's queue above does not
- * hold it, so the board shows one more queued card and one fewer decided than the model. Pinned as
- * a literal and cross-checked below, for the same reason the sets above are literals.
+ * R-BEDS-13 (lane C, 14 Nov 2026), widened by D-546 item 1 (clinical sitting, 26 Dec 2026): on the
+ * coordinator's desk a referral every asked ward declined, whoever sent it, stays in the queue until a
+ * person closes it. The model's queue above does not hold these, so the board shows that many more
+ * queued cards and that many fewer decided than the model. Pinned as a literal and cross-checked
+ * below, for the same reason the sets above are literals.
  */
-const HELD_DECLINED_IDS = ["RF-EX-004"];
+const HELD_DECLINED_IDS = ["RF-004", "RF-018", "RF-EX-001", "RF-EX-002", "RF-EX-003", "RF-EX-004", "RF-EX-005"];
 {
   // Written here over the raw seed, not imported from the board model (which also pulls in styles).
   const held = BOARD_SEED_REFERRALS.filter((referral) => {
     const wards = referral.destinations.filter((arm) => arm.destination.kind === "psychiatric_ward");
-    return referral.source === "community" && wards.length > 0 && wards.every((arm) => arm.state === "declined");
+    return wards.length > 0 && wards.every((arm) => arm.state === "declined");
   }).map((referral) => referral.id);
   if (held.join() !== HELD_DECLINED_IDS.join())
     throw new Error(`HELD_DECLINED_IDS is ${HELD_DECLINED_IDS.join()} and the seed now holds ${held.join()}.`);
@@ -879,6 +894,7 @@ test.describe("@mockup Ward referrals — the front door, phone to board to acce
       highAcuityNursing: false,
       transport: "Mental Health Transport",
       unitIds: [ACCEPT_UNIT_ID, FEMALE_ONLY_UNIT_ID],
+      otherSexUnitIds: [FEMALE_ONLY_UNIT_ID],
       notOffered: [WRONG_AGE_UNIT_ID],
     });
     await expectNoReloadSince(page, "sending from the referral slide-out");

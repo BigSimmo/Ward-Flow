@@ -16,9 +16,10 @@ import { useOfficerDiversionSave } from "./use-officer-diversion-save";
 import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/return-early-alerts";
 import { useTransportCommandFeedback } from "./use-transport-command-feedback";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Circle, ClipboardList, Lock, MapPin, Search, ShieldCheck, X } from "lucide-react";
+import { Circle, Lock, MapPin, Search, ShieldCheck, X } from "lucide-react";
 
 import { useSteadyJobOrder } from "./use-steady-job-order";
+import { OfficerHeroChips } from "./officer-hero-chips";
 import {
   Button,
   Card,
@@ -32,7 +33,6 @@ import {
   HeroAct,
   HeroBand,
   HeroFigures,
-  HeroQuickChips,
   HeroTop,
   LiveChip,
   Icon,
@@ -52,7 +52,7 @@ import {
 } from "@/components/wf";
 import { agoMinutes } from "@/components/ward-management/ward-ago-text";
 import { transportLegWord } from "@/components/ward-management/ward-derivations";
-import { transportDelay } from "@/components/ward-management/transport/transport-delay";
+import { transportDelay } from "@/components/ward-management/transport-delay";
 import { OfficerStageCell } from "./officer-stage-cell";
 import {
   UMRN_NOT_SHOWN,
@@ -94,7 +94,7 @@ import { OfficerFormCheckDialog } from "./officer-form-check-dialog";
 import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
 import type { WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
 import type { TransportExceptionInput } from "@/components/ward-management/ward-flow-events";
-import { collectionGaps } from "@/components/ward-management/ward-transport-checks";
+import { collectionGaps, legalNowText } from "@/components/ward-management/ward-transport-checks";
 import { SYNTHETIC_COPY_LINE } from "@/components/ward-management/ward-clipboard";
 import {
   type HighlightPill,
@@ -118,7 +118,6 @@ import {
   revokedHoldingBedReason,
   stageSince,
   stageStartedAt,
-  transportLegalStatusLabel,
 } from "./officer-screen-helpers";
 import { renderArrivalsCard } from "./officer-arrivals-card";
 import { NEXT_ACTION_ORDER_TIP, useOfficerDelayedFilter } from "./officer-order-note";
@@ -170,7 +169,6 @@ export { isOfficerJob };
 
 /** ROLE BRANCH (officer): the officer's job list opens on this many rows, then "Show all". */
 const OFFICER_JOB_ROWS = 8;
-const CHIP_ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
 /**
  * TRANSPORT PAGE A, 9 October 2026 (Josh picked direction A of the Transport mockups). The hero
@@ -794,6 +792,8 @@ export function OfficerScreen() {
   const firstUpcoming = arrivals.findIndex((item) => item.eta >= now);
 
   const topJob = sortedJobs[0];
+  const topExpected = topJob && late(topJob) ? expectedArrival(topJob) : undefined;
+  const topLateBy = topExpected ? Math.max(0, now - topExpected.at) : undefined;
 
   /** Divert: the panel foot on desktop, the end of the sheet body on phone. */
   function detailExtraActions(job: Movement) {
@@ -833,6 +833,7 @@ export function OfficerScreen() {
     setOffField: settingOff ? setOffTime.field : null,
     setOffError: settingOff ? setOffTime.shownError : undefined,
     blockedNote,
+    crewLimit: booking.crewLimit,
     destinationLabelFor,
     detailTab,
     setDetailTab,
@@ -959,7 +960,8 @@ export function OfficerScreen() {
               id: "late",
               value: pastEta,
               label: "past ETA",
-              tone: pastEta > 0 ? "warning" : undefined,
+              // DA-159: a late job has one colour on this desk, red, as on Alerts.
+              tone: pastEta > 0 ? "danger" : undefined,
               onClick: pastEta > 0 ? () => togglePill("late") : undefined,
               testId: "ward-officer-figure-late",
             },
@@ -981,40 +983,31 @@ export function OfficerScreen() {
               testId: "ward-officer-hero-log-booking",
             }}
           />
-        ) : awaitingOnly && needCount > 0 ? (
+        ) : topJob ? (
+          // DA-155 (26 Dec 2026): the next job leads on a computer, as it does on a phone.
           <HeroAct
-            tone="warning"
+            tone={topLateBy === undefined ? "neutral" : "danger"}
             testId="ward-officer-act"
-            title={`${needCount} pulled ${needCount === 1 ? "bed has" : "beds have"} no transport booked yet · the sending ED, ward or team books`}
+            title={`Next job: ${officerListPatientName(topJob)}${
+              topLateBy === undefined
+                ? ""
+                : ` · ${durMinutes(topLateBy)} past ${topExpected?.booked ? "booking estimate" : "ward ETA"}`
+            }`}
+            action={{
+              label: "Open next",
+              onClick: () => openJob(topJob.id),
+              testId: "ward-officer-hero-open-next",
+            }}
           />
-        ) : needUnknown ? undefined : (
+        ) : (awaitingOnly && needCount > 0) || needUnknown ? undefined : (
           <HeroAct tone="calm" testId="ward-officer-act" title="Every pulled bed has transport logged" />
         )
       }
       chips={
-        <HeroQuickChips
-          label="Transport actions"
-          items={[
-            // F59: a wider screen has the phone's "Next job" step too, opening the same first job.
-            ...(!isPhone && topJob?.transport
-              ? [
-                  {
-                    id: "next",
-                    label: "Open next",
-                    icon: <ArrowRight {...CHIP_ICON} />,
-                    onClick: () => openJob(topJob.id),
-                    testId: "ward-officer-open-next",
-                  },
-                ]
-              : []),
-            {
-              id: "copy",
-              label: "Copy for handover",
-              icon: <ClipboardList {...CHIP_ICON} />,
-              onClick: copyHandover,
-              testId: "ward-officer-copy-handover",
-            },
-          ]}
+        <OfficerHeroChips
+          nextJob={!isPhone && topJob?.transport ? () => openJob(topJob.id) : undefined}
+          onCopy={copyHandover}
+          needing={!isPhone && awaitingOnly ? needCount : 0}
         />
       }
       band={
@@ -1169,17 +1162,16 @@ export function OfficerScreen() {
             </span>
             <span className={styles.nextCardLine} data-testid="ward-officer-nextcard-facts">
               {topJob.heldBedNumber !== undefined ? `Bed ${topJob.heldBedNumber} · ` : ""}
-              {topJob.transport.transportLegalStatus === undefined
-                ? "Legal status not recorded"
-                : transportLegalStatusLabel(topJob.transport)}
+              {/* FE-54 (26 Dec 2026): the person's legal status now, as the open job says it. */}
+              {`Legal now: ${legalNowText(topJob)}`}
               {" · "}
               {escortText(topJob.transport)}
             </span>
             {(() => {
               const expected = expectedArrival(topJob);
               return expected ? (
-                <span className={cx(styles.nextCardLine, late(topJob) ? styles.warnText : undefined)}>
-                  {late(topJob) ? <StatusGlyph tone="warning" size={9} /> : null}
+                <span className={cx(styles.nextCardLine, late(topJob) ? styles.lateText : undefined)}>
+                  {late(topJob) ? <StatusGlyph tone="danger" size={9} /> : null}
                   {/* D-221 item 1: a booking estimate is named as one, late or not. */}
                   {late(topJob)
                     ? expected.booked
@@ -1242,7 +1234,8 @@ export function OfficerScreen() {
                     boxClassName={styles.searchBox}
                     id="officer-transfer-search"
                     name="transferSearch"
-                    placeholder="Name, UMRN, ED, ward or CAD"
+                    // DA-159: this desk is not shown the UMRN, so the hint does not offer it.
+                    placeholder={officerDesk ? "Name, ED, ward or CAD" : "Name, UMRN, ED, ward or CAD"}
                     aria-label="Highlight transport jobs"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -1430,9 +1423,9 @@ export function OfficerScreen() {
                               <td className={anyJobEta ? undefined : styles.etaOff}>
                                 {expected ? (
                                   <span className={styles.etaCell}>
-                                    {isLate ? <StatusGlyph tone="warning" size={9} /> : null}
+                                    {isLate ? <StatusGlyph tone="danger" size={9} /> : null}
                                     <b>{formatInstantWithDay(expected.at, now)}</b>
-                                    <span className={isLate ? styles.warnText : styles.etaNote}>
+                                    <span className={isLate ? styles.lateText : styles.etaNote}>
                                       {isLate ? (
                                         <Units>{`${durMinutes(Math.max(0, now - expected.at))} late`}</Units>
                                       ) : expected.booked ? (
@@ -1445,11 +1438,11 @@ export function OfficerScreen() {
                                 ) : // V5-36: an empty ETA is a quiet dash in the desktop column, so "No ETA" does not
                                 // repeat down it. A phone card has no column heading, so it says "No ETA" only where
                                 // an ETA is due: a crew en route (second visual review, 13 Dec 2026).
-                                isPhone ? (
-                                  leg === "On the way to collect" ? (
-                                    <span className={styles.etaNote}>No ETA</span>
-                                  ) : null
-                                ) : (
+                                // MR-17 (26 Dec 2026): so does a person already on the road, at every size, since a
+                                // job with no ETA can never read late.
+                                leg === "On the way to collect" || leg === "Collected" ? (
+                                  <span className={styles.etaNote}>No ETA</span>
+                                ) : isPhone ? null : (
                                   <span className={styles.etaNote}>
                                     <span aria-hidden="true">–</span>
                                     <SrOnly>No ETA</SrOnly>
@@ -1589,6 +1582,7 @@ export function OfficerScreen() {
               openJob,
               umrnFor,
               upcoming,
+              noEta: jobs.length - arrivals.length,
             })}
           </div>
 

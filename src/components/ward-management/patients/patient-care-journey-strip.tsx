@@ -19,6 +19,7 @@ export function PatientCareJourneyStrip({
   onOpenHistory,
   extra,
   hideNext,
+  waitingOn,
 }: {
   steps: CareStep[];
   onOpenHistory?: () => void;
@@ -26,6 +27,8 @@ export function PatientCareJourneyStrip({
   extra?: ReactNode;
   /** Item 51: the header's next-step line already names the next step, so the phone caption does not. */
   hideNext?: boolean;
+  /** DA-099: "Waiting on: Bed coordinator", on the phone when the step already says the bed state. */
+  waitingOn?: string;
 }) {
   const current = steps.findIndex((step) => step.state === "now");
   // Page tops (QA, 10 Nov 2026): the phone line names the current step and the next one.
@@ -61,14 +64,21 @@ export function PatientCareJourneyStrip({
       </ol>
       {/* Phone: the line keeps its six marks and names the current step, then the next, underneath. */}
       {current >= 0 ? (
-        <p className={styles.phoneNow} aria-hidden="true">
-          <strong>{steps[current]!.label}</strong>
-          {steps[current]!.detail ? ` · ${steps[current]!.detail}` : null}
-          <span>
-            {` · step ${current + 1} of ${steps.length}`}
-            {next && !hideNext ? ` · next: ${next.label}` : null}
-          </span>
-        </p>
+        <div className={styles.phoneRow}>
+          <p className={styles.phoneNow} aria-hidden="true">
+            <strong>{steps[current]!.label}</strong>
+            {steps[current]!.detail ? ` · ${steps[current]!.detail}` : null}
+            <span>
+              {` · step ${current + 1} of ${steps.length}`}
+              {next && !hideNext ? ` · next: ${next.label}` : null}
+            </span>
+          </p>
+          {waitingOn ? (
+            <p className={styles.waitingOn} data-testid="ward-patient-waiting-on">
+              {waitingOn}
+            </p>
+          ) : null}
+        </div>
       ) : null}
       {extra ??
         (onOpenHistory ? (

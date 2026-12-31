@@ -58,13 +58,15 @@ describe("Home's Accepted, bed not pulled group", () => {
     );
     const group = screen.getByTestId("home-accepted-group");
     const rows = within(group).getByTestId("home-accepted-to-pull");
-    const listed = rows.querySelectorAll("[data-pull-unit-id]");
+    // Clinical sitting 26 Dec 2026, Q16: accepted referrals and yeses on Ask wards share this list.
+    const ROWS = "[data-pull-unit-id], [data-alert-id]";
+    const listed = rows.querySelectorAll(ROWS);
     const head = within(group).getByRole("heading", { name: /Accepted, bed not pulled/u });
     const total = Number(head.textContent?.match(/(\d+)/u)?.[1]);
     expect(total).toBeGreaterThan(0);
-    // The order sits behind the ⓘ (Josh, 26 Dec 2026).
+    // The order sits behind the ⓘ (Josh, 26 Dec 2026), and names the wait shown (clinical sitting 26 Dec 2026, home-home-8).
     fireEvent.click(within(head).getByRole("button", { name: "About this order" }));
-    expect(screen.getByText("Order: oldest first.")).toBeInTheDocument();
+    expect(screen.getByText("Order: longest first.")).toBeInTheDocument();
     const folds = total - 5 >= 2;
     expect(listed).toHaveLength(folds ? 5 : total);
     // The rows no longer repeat the tag; the header says it once.
@@ -74,7 +76,7 @@ describe("Home's Accepted, bed not pulled group", () => {
     expect(rows.querySelectorAll('[data-wf-glyph="neutral"]').length).toBe(listed.length);
     if (folds) {
       fireEvent.click(within(group).getByRole("button", { name: `Show all ${total}` }));
-      expect(rows.querySelectorAll("[data-pull-unit-id]")).toHaveLength(total);
+      expect(rows.querySelectorAll(ROWS)).toHaveLength(total);
     }
     // V1-3: Act now says its order, as Alerts does.
     fireEvent.click(

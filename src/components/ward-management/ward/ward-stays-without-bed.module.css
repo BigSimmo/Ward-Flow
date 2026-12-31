@@ -1,0 +1,29 @@
+/* People on the ward whom no bed shows (MR-21), under the bed picture. Tokens only. */
+.wrap {
+  margin-top: var(--wf-s-3);
+}
+
+.title {
+  margin: 0 0 var(--wf-s-1);
+  color: var(--wf-ink-1);
+  font: 600 var(--wf-fs-14) / var(--wf-lh-14) var(--wf-font);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--wf-s-2);
+  padding: var(--wf-s-1) 0;
+  color: var(--wf-ink-2);
+  font: 400 var(--wf-fs-14) / var(--wf-lh-14) var(--wf-font);
+}
+
+.row b {
+  color: var(--wf-ink-1);
+}

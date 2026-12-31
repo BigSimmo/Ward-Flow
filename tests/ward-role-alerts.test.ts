@@ -10,6 +10,9 @@ import {
   worldNow,
   type SharedWorld,
 } from "../backend/ward-flow/engine";
+import { activeActNowItems } from "../src/components/ward-management/ward-act-now-items";
+import { alertOwnerOf } from "../src/components/ward-management/ward-alert-owners";
+import { acceptedPullTaskRows } from "../src/components/ward-management/ward-alerts-figures";
 import { ROLE_SCREENS, type WardAccess } from "../src/components/ward-management/ward-role-access";
 import { ROLE_ALERT_WINDOW_MINUTES } from "../src/components/ward-management/ward-role-alerts";
 import { GENERAL_OBSERVATION } from "../src/components/ward-management/ward-observation";
@@ -62,17 +65,24 @@ describe("phone alerts for officers and community teams (D-80)", () => {
     expect(ROLE_SCREENS.community.movements).toBe("own");
   });
 
-  it("gives an officer one alert per open job and no act-now rows", () => {
+  // Clinical sitting 26 Dec 2026, Q18: the officer also hears the act-now rows the officer owns.
+  it("gives an officer one alert per open job, and only the act-now rows the officer owns", () => {
     const heard = scopedActNowAlerts(world, officer, at);
     expect(heard.length).toBeGreaterThan(0);
-    expect(heard.every((alert) => alert.kind === "job")).toBe(true);
+    const jobs = heard.filter((alert) => alert.kind === "job");
+    const owned = activeActNowItems(world.state, now)
+      .filter(
+        (item) => alertOwnerOf({ ...world.state, dayZero: new Date(world.dayZero) }, item, now).desk.role === "officer",
+      )
+      .map((item) => item.id);
+    expect(ids(heard.filter((alert) => alert.kind !== "job")).sort()).toEqual(owned.sort());
     const open = world.state.movements.filter(
       (movement) =>
         movement.transport !== undefined &&
         movement.transport.arrivedAt === undefined &&
         movement.closure === undefined,
     );
-    expect(heard.map((alert) => alert.id.split(":")[1]).sort()).toEqual(open.map((movement) => movement.id).sort());
+    expect(jobs.map((alert) => alert.id.split(":")[1]).sort()).toEqual(open.map((movement) => movement.id).sort());
     // Delivery only sends an id the whole workspace still holds.
     const whole = new Set(ids(actNowAlerts(world, at)));
     expect(ids(heard).every((id) => whole.has(id))).toBe(true);
@@ -531,21 +541,20 @@ describe("a cancelled or stopped transport job reaches the officer (L17-3)", () 
   });
 });
 
-describe("an accepted bed still to pull reaches a phone (L17-1)", () => {
-  it("is heard by the coordinator and the accepting ward, and by no other desk", async () => {
+// Clinical sitting 26 Dec 2026, Q16 replaces L17-1: accepted is neutral and sends no phone alert.
+describe("an accepted bed still to pull (Q16)", () => {
+  it("is on no phone, while the coordinator still sees it on screen", async () => {
     const { acceptedReferralsAwaitingPull } =
       await import("../src/components/ward-management/referrals/accepted-awaiting-pull");
     const toPull = acceptedReferralsAwaitingPull(world.state.referrals, world.state.units, world.state.movements);
     expect(toPull.length).toBeGreaterThan(0);
     const [first] = toPull;
     const id = `accepted-pull-${first.referral.id}`;
-    expect(ids(actNowAlerts(world, at))).toContain(id);
-    expect(ids(scopedActNowAlerts(world, coordinator, at))).toContain(id);
+    expect(ids(acceptedPullTaskRows(toPull, now))).toContain(id);
+    expect(ids(actNowAlerts(world, at))).not.toContain(id);
+    expect(ids(scopedActNowAlerts(world, coordinator, at))).not.toContain(id);
     expect(ids(scopedActNowAlerts(world, officer, at))).not.toContain(id);
     const ownWard: WardAccess = { role: "ward", scope: { kind: "ward", unitIds: [first.unitId] } };
-    const otherUnit = world.state.units.find((unit) => !toPull.some((entry) => entry.unitId === unit.id))!;
-    const otherWard: WardAccess = { role: "ward", scope: { kind: "ward", unitIds: [otherUnit.id] } };
-    expect(ids(scopedActNowAlerts(world, ownWard, at))).toContain(id);
-    expect(ids(scopedActNowAlerts(world, otherWard, at))).not.toContain(id);
+    expect(ids(scopedActNowAlerts(world, ownWard, at))).not.toContain(id);
   });
 });

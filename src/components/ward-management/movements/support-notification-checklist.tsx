@@ -1,5 +1,6 @@
 "use client";
 
+import { WHO_TOLD_ITEMS, type WhoTold } from "../ward-who-told";
 import { useUndoableStep } from "../use-undoable-step";
 import { useId, useMemo, useRef, useState } from "react";
 import { BellRing } from "lucide-react";
@@ -17,7 +18,6 @@ import {
   SUPPORT_NOTIFICATION_PARTIES,
   SUPPORT_NOTIFICATION_PARTY_LABELS,
   SUPPORT_NOTIFICATION_REASON_MAX_CHARACTERS,
-  SUPPORT_NOTIFICATION_WHO_MAX_CHARACTERS,
   admissionSupportNotificationSubject,
   clockTextOnDay,
   movementSupportNotificationSubject,
@@ -108,7 +108,7 @@ export function SupportNotificationChecklist({
   useHoldOpenForm(editing !== null);
   // Opens blank: Told or Not applicable is a positive choice, never assumed.
   const [outcome, setOutcome] = useState<SupportNotificationOutcome | "">("");
-  const [who, setWho] = useState("");
+  const [who, setWho] = useState<WhoTold | "">("");
   const [time, setTime] = useState("");
   const [day, setDay] = useState<ToldDay>("0");
   const [reason, setReason] = useState("");
@@ -158,8 +158,8 @@ export function SupportNotificationChecklist({
     outcome === ""
       ? "Choose Told or Not applicable"
       : outcome === "told"
-        ? who.trim() === ""
-          ? "Enter who was told"
+        ? who === ""
+          ? "Choose who was told"
           : undefined
         : reason.trim() === ""
           ? "Enter a reason"
@@ -278,17 +278,15 @@ export function SupportNotificationChecklist({
                   />
                   {outcome === "told" ? (
                     <div className={styles.fields}>
-                      <Field label="Who was told">
-                        <TextInput
-                          value={who}
-                          maxLength={SUPPORT_NOTIFICATION_WHO_MAX_CHARACTERS}
-                          autoComplete="off"
-                          onChange={(event) => {
-                            editingRevisionRef.current += 1;
-                            setWho(event.target.value);
-                          }}
-                        />
-                      </Field>
+                      <Segmented<WhoTold | "">
+                        label="Who was told"
+                        items={WHO_TOLD_ITEMS}
+                        value={who}
+                        onChange={(value) => {
+                          editingRevisionRef.current += 1;
+                          setWho(value);
+                        }}
+                      />
                       <Segmented<ToldDay>
                         label="Day told"
                         items={DAY_ITEMS}

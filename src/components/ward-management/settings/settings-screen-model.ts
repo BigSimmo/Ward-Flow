@@ -105,6 +105,13 @@ export function ruleDiffs(before: WardConfiguration, after: WardConfiguration): 
   if (a.forecastWorse !== b.forecastWorse) {
     parts.push(`Expected beds worse alert ${a.forecastWorse} to ${b.forecastWorse} beds`);
   }
+  // Q26 (clinical sitting 26 Dec 2026). A side with no hours leaves them as they are.
+  if (
+    after.communityTeamHours !== undefined &&
+    JSON.stringify(before.communityTeamHours ?? {}) !== JSON.stringify(after.communityTeamHours)
+  ) {
+    parts.push("Community team hours");
+  }
   return parts;
 }
 

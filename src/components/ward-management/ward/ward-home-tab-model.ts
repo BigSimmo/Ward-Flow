@@ -2,7 +2,7 @@ import type { BedRelease, DeclineReason, Movement, Unit } from "@/components/war
 import { releaseBand } from "@/components/ward-management/ward-bed-availability";
 import { isHeldUpDueByTomorrow } from "@/components/ward-management/ward-held-up";
 import { dayOf, type Instant } from "@/components/ward-management/ward-clock";
-import { isFreeingToday } from "@/components/ward-management/ward-releases-expected-to-free";
+import { isLeavingToday } from "@/components/ward-management/ward-releases-expected-to-free";
 import { DECLINE_REASON_LABELS } from "@/components/ward-management/ward-referrals";
 import { stageCopy } from "@/components/ward-management/ward-derivations";
 
@@ -106,7 +106,7 @@ export function wardFlowReleaseGroup(release: BedRelease, now: Instant): "held" 
 
 /**
  * The discharges the "Discharges today" summary counts: open, unblocked releases still to happen
- * today, by the one "Beds freeing today" rule (`isFreeingToday`) Capacity and the forecast read. A
+ * today, by the one "expected to leave today" rule (`isLeavingToday`) Capacity and the forecast read. A
  * past date is not a discharge today: it stays under "Past date" in Ward flow and in the needs-a-look
  * figures (F-151, Audit G FS-1: a ward with none due today read "2 discharges today"). Nor is a time
  * that passed earlier today: it is overdue from the minute it passes, not from midnight (M6,
@@ -116,5 +116,5 @@ export function wardFlowReleaseGroup(release: BedRelease, now: Instant): "held" 
  * cannot hide one still to confirm.
  */
 export function wardDischargesDueToday(releases: readonly BedRelease[], now: Instant): BedRelease[] {
-  return releases.filter((release) => isFreeingToday(release, now) && wardFlowReleaseGroup(release, now) === "today");
+  return releases.filter((release) => isLeavingToday(release, now));
 }

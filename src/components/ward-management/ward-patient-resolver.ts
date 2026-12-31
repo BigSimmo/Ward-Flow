@@ -9,7 +9,10 @@ type ReferralPointer = Pick<Referral, "id" | "patientId">;
 /** A boolean consistency check for one already-linked episode record. It exposes no patient
  * identity, other referral destinations, history, place or count. Keep identity reads inside
  * this existing archived D-14-authorised resolver rather than adding new patient-link readers. */
-export function movementPatientIdentityMatchesRecord(movement: Movement, record: Admission | Referral): boolean {
+export function movementPatientIdentityMatchesRecord(
+  movement: Movement,
+  record: Pick<Admission, "patientId"> | Pick<Referral, "patientId">,
+): boolean {
   return movement.patientId === undefined || movement.patientId === record.patientId;
 }
 

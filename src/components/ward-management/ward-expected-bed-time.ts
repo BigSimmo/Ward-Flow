@@ -37,6 +37,8 @@ export function expectedBedTimeChoices(now: Instant): Instant[] {
   return Array.from({ length: EXPECTED_BED_TIME_CHOICE_HOURS }, (_, index) => first + index * 60);
 }
 
+export const BED_TIME_NOT_LISTED = "Choose the bed time from the listed hours";
+
 /**
  * Can the ward save this bed time now? Any whole clock hour from the hour now running up to the
  * last listed choice. The hour now running stays allowed so a time picked at 10:59 and saved at

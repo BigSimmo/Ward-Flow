@@ -10,6 +10,7 @@ import { EdBoardChips } from "./ed-board-chips";
 import { renderEdBoardRow } from "./ed-screen-board-row";
 import { EdTier } from "./ed-handover-cells";
 import type { EdScreenContext } from "./ed-screen-context";
+import { edBoardRowsInGroups } from "./ed-standing-groups";
 import styles from "./ed.module.css";
 import { TierKey } from "../tier-key";
 import { EdHandoverBoard } from "./ed-handover-board";
@@ -138,7 +139,13 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
         </span>
       </div>
       <EdInDepartment ctx={ctx} />
-      <EdSentForBed ctx={{ now, sentForBed: ctx.sentForBed.filter((sent) => !acceptedNotPulled.includes(sent)) }} />
+      <EdSentForBed
+        ctx={{
+          now,
+          sameNames: ctx.sameNames,
+          sentForBed: ctx.sentForBed.filter((sent) => !acceptedNotPulled.includes(sent)),
+        }}
+      />
       {ctx.boardTotal === 0 ? (
         <p className={styles.placeholder}>Nobody recorded on this department&apos;s psychiatry list.</p>
       ) : (
@@ -150,7 +157,6 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
               a2Sheet = sheet;
             });
           if (boardTable) {
-            const a2Rows = visiblePatients.map(renderBoardRow);
             const columns = isTabletPortrait
               ? ["T", "Patient", "In ED", "Referral", "Next"]
               : ["T", "Patient", "In ED", "Form", "Cleared", "Review", "Referral", "Next"];
@@ -186,7 +192,15 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
                       ))}
                     </tr>
                   </thead>
-                  <tbody>{a2Rows}</tbody>
+                  <tbody>
+                    {edBoardRowsInGroups(visiblePatients, renderBoardRow, ({ id, title, count }) => (
+                      <tr key={`group-${id}`} data-testid={`ward-ed-group-${id}`}>
+                        <th colSpan={columns.length} scope="colgroup" className={styles.standingHead}>
+                          {title} <b>{count}</b>
+                        </th>
+                      </tr>
+                    ))}
+                  </tbody>
                 </table>
                 {a2Sheet}
               </>
@@ -205,7 +219,11 @@ export function EdBoardSection({ ctx }: { ctx: EdScreenContext }) {
                   </small>
                 </div>
                 <ul className={styles.phoneBoardList} aria-label="Emergency department board">
-                  {visiblePatients.map(renderBoardRow)}
+                  {edBoardRowsInGroups(visiblePatients, renderBoardRow, ({ id, title, count }) => (
+                    <li key={`group-${id}`} className={styles.standingHead} data-testid={`ward-ed-group-${id}`}>
+                      {title} <b>{count}</b>
+                    </li>
+                  ))}
                 </ul>
               </div>
             </>

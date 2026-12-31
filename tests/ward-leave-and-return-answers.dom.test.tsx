@@ -61,26 +61,27 @@ describe("#101 Start leave carries the authority tick", () => {
   }
   const tomorrowAt930 = Math.floor(NOW_ANCHOR / MINUTES_PER_DAY) * MINUTES_PER_DAY + MINUTES_PER_DAY + 9 * 60 + 30;
 
+  // The last argument (clinical sitting 26 Dec 2026, Q22 and Q27g) is empty: the return time is known and they are leaving now.
   it("sends the tick when it is ticked", () => {
     const { card, onRecordLeave } = renderCard(true);
     fireEvent.click(screen.getByTestId("ward-patient-leave-authorised"));
     expect(screen.queryByTestId("ward-patient-leave-authorised-warning")).not.toBeInTheDocument();
     fireEvent.click(within(card).getByRole("button", { name: "Record leave" }));
-    expect(onRecordLeave).toHaveBeenCalledWith(tomorrowAt930, "off_ward", true, false, "overnight");
+    expect(onRecordLeave).toHaveBeenCalledWith(tomorrowAt930, "off_ward", true, false, "overnight", {});
   });
 
   it("still records the leave when left unticked, sending false with the warning shown", () => {
     const { card, onRecordLeave } = renderCard(true);
     expect(screen.getByTestId("ward-patient-leave-authorised-warning")).toBeVisible();
     fireEvent.click(within(card).getByRole("button", { name: "Record leave" }));
-    expect(onRecordLeave).toHaveBeenCalledWith(tomorrowAt930, "off_ward", false, false, "overnight");
+    expect(onRecordLeave).toHaveBeenCalledWith(tomorrowAt930, "off_ward", false, false, "overnight", {});
   });
 
   it("sends no answer when the person is not on an order and the question is not asked", () => {
     const { card, onRecordLeave } = renderCard(false);
     expect(screen.queryByTestId("ward-patient-leave-authorised")).not.toBeInTheDocument();
     fireEvent.click(within(card).getByRole("button", { name: "Record leave" }));
-    expect(onRecordLeave).toHaveBeenCalledWith(tomorrowAt930, "off_ward", undefined, false, "overnight");
+    expect(onRecordLeave).toHaveBeenCalledWith(tomorrowAt930, "off_ward", undefined, false, "overnight", {});
   });
 });
 

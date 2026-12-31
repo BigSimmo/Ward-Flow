@@ -197,6 +197,8 @@ export function EdPlanPicker({
     close();
     anchor.current?.focus();
   }
+  // The trigger's accessible name starts with the words on it (WCAG 2.5.3), then names the person.
+  const triggerText = labels.length ? "Add a plan" : "Choose or type a plan";
   return (
     <>
       <div className={styles.labels}>
@@ -220,14 +222,14 @@ export function EdPlanPicker({
         className={styles.planTrigger}
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-label={`Edit plan for ${patientName}`}
+        aria-label={`${triggerText} for ${patientName}`}
         onClick={() => {
           if (open && trimmed) add(trimmed);
           else if (open) close();
           else setOpen(true);
         }}
       >
-        {labels.length ? "Add a plan" : "Choose or type a plan"}
+        {triggerText}
         <ChevronDown aria-hidden="true" />
       </button>
       <EdPopover

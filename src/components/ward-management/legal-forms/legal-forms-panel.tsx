@@ -1,5 +1,6 @@
 "use client";
 
+import { LateEntryBoxes, type LateBoxes } from "@/components/ward-management/ward-entered-late-field";
 import Link from "next/link";
 import { useWardFormSave } from "../use-ward-form-save";
 import type { WardCommandDispatch } from "../ward-shared-client";
@@ -20,6 +21,8 @@ import {
   type TimelineItem,
 } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { EarlierFormLines, type SaveEarlierFormEnd } from "@/components/ward-management/ward-earlier-form-lines";
+import { useDueSoonThresholds } from "@/components/ward-management/ward-flow-provider";
 import { typedClock } from "./legal-time-as-typed";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { edHref } from "@/components/ward-management/shell/ward-facade";
@@ -29,9 +32,9 @@ import { LegalFormDetailsSection, type LegalFormDetailsSave } from "./legal-form
 import { formEvents, isOwnedLegalFormCode, recordedFacts, type RecordGap } from "./legal-forms-view";
 import styles from "./legal-forms.module.css";
 import { nextStep } from "./legal-forms-next-step";
-import { parseWrittenInstant } from "./legal-forms-sheets";
 import p from "./legal-forms-panel.module.css";
 import {
+  asksRegion,
   writtenDraftFor,
   writtenSaveOf,
   writtenTimeCheck,
@@ -41,16 +44,6 @@ import {
 
 function asTimeline(items: ReturnType<typeof formEvents>, now: Instant): TimelineItem[] {
   return items.map(({ id, sortAt, tone, text }) => ({ id, at: formatInstantWithDay(sortAt, now), tone, text }));
-}
-
-/**
- * Gap list item 1: an optional typed receipt time. Blank means now. A time that will not read, or
- * reads later than now, is a problem and nothing is sent.
- */
-export function typedReceipt(text: string, now: Instant): { at: Instant | null; problem?: string } {
-  if (text.trim() === "") return { at: null };
-  const at = parseWrittenInstant(text, now);
-  return at === null ? { at, problem: "Type the time received, like 2:30 pm or 14:30, not later than now" } : { at };
 }
 
 /**
@@ -71,12 +64,13 @@ export function FocusPanel({
   onSaveWritten,
   recordUnavailable,
   onMarkReceived,
-  receivedText,
-  onReceivedTextChange,
+  received,
+  onReceivedChange,
   markReceivedUnavailable,
   onExtend,
   extendUnavailable,
   onSaveDetails,
+  onSaveEarlierEnd,
   detailsUnavailable,
   onRequirements,
 }: {
@@ -93,11 +87,11 @@ export function FocusPanel({
   onSaveWritten: (draft: WrittenSave, onAccepted: () => void) => ReturnType<WardCommandDispatch>;
   /** Feature 11: why this route's role may not record a form time, if it may not. */
   recordUnavailable?: string;
-  /** Gap list item 1: the time typed from the paper, or undefined to mark it received now. */
-  onMarkReceived: (receivedAt?: Instant) => void;
-  /** Gap list item 1: the typed receipt time draft, held by the screen. */
-  receivedText: string;
-  onReceivedTextChange: (text: string) => void;
+  /** Gap list item 1: marks it received at the typed time, or now when none is typed. */
+  onMarkReceived: () => void;
+  /** Q12 (26 Dec 2026): the typed receipt day and time, held by the screen. */
+  received?: LateBoxes;
+  onReceivedChange: (received: LateBoxes) => void;
   /** Feature 11: why this route's role may not mark a form received ("ED only"), if it may not. */
   markReceivedUnavailable?: string;
   onExtend: () => void;
@@ -105,11 +99,14 @@ export function FocusPanel({
   extendUnavailable?: string;
   /** Gap list items 3 to 7: saves the details typed from the paper. */
   onSaveDetails: (details: LegalFormDetailsSave, onAccepted: () => void) => ReturnType<WardCommandDispatch>;
+  /** Q10: records how a form a later one replaced ended. */
+  onSaveEarlierEnd?: SaveEarlierFormEnd;
   /** Why this desk may not record form details, if it may not. */
   detailsUnavailable?: string;
   onRequirements: (code: string) => void;
 }) {
   const legalForm = movement.legalForm;
+  const thresholds = useDueSoonThresholds();
   const facts = recordedFacts(movement);
   // Start from the recorded region, so changing the time never resets a country form to metro.
   const recordedDraft = (): WrittenDraft => writtenDraftFor(legalForm);
@@ -146,10 +143,10 @@ export function FocusPanel({
     writtenCommand.submit(() => onSaveWritten(written, accepted), accepted);
   };
 
-  const step = nextStep(movement, now, dayZero);
+  const step = nextStep(movement, now);
   // Gap list item 1: an optional typed receipt time. Blank means now; a time later than now is refused.
   // The draft lives on the screen, so the phone's pinned Mark received sends the same typed time.
-  const { at: receivedAt, problem: receivedProblem } = typedReceipt(receivedText, now);
+  const receivedProblem = received?.block;
 
   return (
     <section className={cx(styles.panel, p.panel)} aria-label={`Form for ${name}`} data-testid="ward-legal-selected">
@@ -164,6 +161,16 @@ export function FocusPanel({
 
         <div className={p.nextBlock}>
           <LegalFormNextStep movement={movement} now={now} onExtend={onExtend} extendUnavailable={extendUnavailable} />
+          {/* Q10 (sitting, 26 Dec 2026): a replaced form keeps its line until someone records how it ended. */}
+          <EarlierFormLines
+            movement={movement}
+            now={now}
+            dayZero={dayZero}
+            thresholds={thresholds}
+            who={name}
+            onSave={onSaveEarlierEnd}
+            unavailable={detailsUnavailable}
+          />
           {showWrittenForm ? (
             <form
               className={styles.writtenForm}
@@ -192,40 +199,26 @@ export function FocusPanel({
                   />
                 </Field>
               </div>
-              <div className={styles.choiceRow}>
-                <div className={p.choice}>
-                  <span className={p.choiceLabel} aria-hidden="true">
-                    Region
-                  </span>
-                  <Segmented
-                    label="Region"
-                    size="sm"
-                    value={draft.region}
-                    onChange={(region) => setDraft((current) => ({ ...current, region }))}
-                    items={[
-                      { id: "not_recorded", label: "Not recorded" },
-                      { id: "metro", label: "Metro" },
-                      { id: "country", label: "Country" },
-                    ]}
-                  />
+              {asksRegion(legalForm?.code) ? (
+                <div className={styles.choiceRow}>
+                  <div className={p.choice}>
+                    <span className={p.choiceLabel} aria-hidden="true">
+                      Region
+                    </span>
+                    <Segmented
+                      label="Region"
+                      size="sm"
+                      value={draft.region}
+                      onChange={(region) => setDraft((current) => ({ ...current, region }))}
+                      items={[
+                        { id: "not_recorded", label: "Not recorded" },
+                        { id: "metro", label: "Metro" },
+                        { id: "country", label: "Country" },
+                      ]}
+                    />
+                  </div>
                 </div>
-                <div className={p.choice}>
-                  <span className={p.choiceLabel} aria-hidden="true">
-                    Age band
-                  </span>
-                  <Segmented
-                    label="Age band"
-                    size="sm"
-                    value={draft.ageBand}
-                    onChange={(ageBand) => setDraft((current) => ({ ...current, ageBand }))}
-                    items={[
-                      { id: "not_recorded", label: "Not recorded" },
-                      { id: "adult", label: "Adult" },
-                      { id: "under_18", label: "Under 18" },
-                    ]}
-                  />
-                </div>
-              </div>
+              ) : null}
               <div className={styles.writtenFoot}>
                 <p
                   id={`ward-legal-forms-clock-preview-${movement.id}`}
@@ -307,15 +300,11 @@ export function FocusPanel({
                     {fact.gap === "received" && fact.at === undefined ? (
                       <span className={p.receivedControls}>
                         {/* Gap list item 1: the time on the paper, typed. Blank marks it received now. */}
-                        <TextInput
-                          aria-label="Time received, as on the form. Leave blank for now"
-                          placeholder="Now"
-                          inputMode="text"
-                          autoComplete="off"
-                          className={p.receivedTime}
-                          data-testid={`ward-legal-forms-received-time-${movement.id}`}
-                          value={receivedText}
-                          onChange={(event) => onReceivedTextChange(event.target.value)}
+                        <LateEntryBoxes
+                          label="Time received"
+                          help="As on the form. Leave blank for now."
+                          testId={`ward-legal-forms-received-time-${movement.id}`}
+                          onChange={onReceivedChange}
                         />
                         <Button
                           ref={receivedRef}
@@ -324,7 +313,7 @@ export function FocusPanel({
                           data-testid={`ward-legal-forms-mark-received-${movement.id}`}
                           onClick={() => {
                             if (receivedProblem) return;
-                            onMarkReceived(receivedAt ?? undefined);
+                            onMarkReceived();
                           }}
                           disabledReason={markReceivedUnavailable ?? receivedProblem}
                           reasonDisplay="tooltip"

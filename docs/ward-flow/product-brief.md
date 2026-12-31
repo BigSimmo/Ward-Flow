@@ -174,8 +174,8 @@ _5 December 2026: items 1 and 3 exist in the synthetic prototype (sign-in with r
 
 ## Success measures
 
-**Josh agreed the three main measures on 25 September and asked for them to be fleshed out.** The
-definitions, baseline methods and targets below are **proposals** for Josh and the pilot site to
+**A pilot reports six measures: the four Josh agreed on 24 October 2026 and the two he added on
+26 December 2026 (R2-39-04).** They are listed first below. The definitions, baseline methods and targets below are **proposals** for Josh and the pilot site to
 settle. No figure here comes from real data; every target is a starting suggestion to be reset once
 the baseline is measured.
 
@@ -191,7 +191,20 @@ booking records and incident reports. Where nothing records a time, coordinators
 time-stamped tally sheet for that period. The same figures are then collected during the pilot,
 reported weekly and compared.
 
-### The three main measures
+### What a pilot reports
+
+1. **Referral to arrival time.** From the request being raised to the person arriving on the ward.
+2. **Calls per placed referral.** Counted on a paper tally, never in the app.
+3. **Bed figures on time.** Wards that confirmed their bed figures by the morning time.
+4. **Wrong-patient and lost-change events.** Counted through the incident route.
+5. **Readmission within 28 days.** Stays that started within 28 days of the same person leaving a ward.
+6. **Delayed discharge days.** Bed days after the person was clinically ready to leave, by reason.
+
+The last two show whether patients did better, not only whether beds moved faster. **Choose a
+comparison ward when a pilot is planned**; none is chosen yet. The weekly report already shows
+measures 1, 3, 5 and 6.
+
+### Earlier main measures (25 September 2026), now supporting
 
 1. **Faster ED referral to bed allocation.**
    - **Definition:** the time from the ED mental health team raising a bed request for a patient to

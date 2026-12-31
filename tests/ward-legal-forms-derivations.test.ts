@@ -16,6 +16,7 @@ import {
   legalExpiryReminderSummary,
   legalExpiryReminderText,
 } from "@/components/ward-management/legal-forms/legal-forms-derivations";
+import { recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -104,8 +105,13 @@ describe("legalFormOrdered (sort order)", () => {
     }
     for (let i = 1; i < rows.length; i++) {
       if (key(rows[i]) !== key(rows[i - 1])) continue;
-      const waitedPrev = NOW - rows[i - 1].openedAt;
-      const waitedCurr = NOW - rows[i].openedAt;
+      // Register item REG-18: the wait stops when they leave the ED, and they sort after those still there.
+      const [leftPrev, leftCurr] = [rows[i - 1], rows[i]].map((row) => recordedEdDeparture(row) !== undefined);
+      expect(leftPrev && !leftCurr, `${rows[i - 1].id} has left the ED but sorts first`).toBe(false);
+      if (leftPrev !== leftCurr) continue;
+      const waited = (row: Movement) => Math.min(NOW, recordedEdDeparture(row) ?? NOW) - row.openedAt;
+      const waitedPrev = waited(rows[i - 1]);
+      const waitedCurr = waited(rows[i]);
       expect(
         waitedCurr,
         `tied rows ${rows[i - 1].id} then ${rows[i].id} are not ordered by longest wait`,
@@ -251,7 +257,7 @@ describe("legalFormRowClassification (the visibly-different-row requirement)", (
     const movement = synthetic({ legalForm: { code: "4C", kind: "transfer", dueAt: NOW - 10 } });
     const classification = legalFormRowClassification(movement, NOW, DEFAULT_DUE_SOON_THRESHOLDS);
     expect(classification.tone).toBe("danger");
-    expect(classification.chip).toEqual({ level: "urgent", text: "Form end time passed" });
+    expect(classification.chip).toEqual({ level: "urgent", text: "Recorded end time passed" });
     expect(classification.reasonLevel).toBe("danger");
   });
 
@@ -265,7 +271,7 @@ describe("legalFormRowClassification (the visibly-different-row requirement)", (
     expect(classification.chip?.text, "the chip asserts something about the form type").not.toMatch(
       /form type|usually|statutory/i,
     );
-    expect(classification.chip?.text).not.toBe("Form end time passed");
+    expect(classification.chip?.text).not.toBe("Recorded end time passed");
   });
 
   it("flags any current form with no end time typed, and never an ended form or a Form 3E (P-251)", () => {
@@ -406,7 +412,9 @@ describe("current form deadlines across operational outputs", () => {
         thresholds: DEFAULT_DUE_SOON_THRESHOLDS,
       }).content.changes;
     const legalTasks = (movement: Movement) =>
-      buildActionInbox([movement], NOW, []).filter((item) => item.title === "Legal form end time passed");
+      buildActionInbox([movement], NOW, []).filter(
+        (item) => item.title === "Recorded end time passed. Check the paper form.",
+      );
     const legalFactors = (movement: Movement) =>
       waitFactors(movement, NOW, DEFAULT_DUE_SOON_THRESHOLDS).filter(
         (factor) => factor.label === FORM_TIMING_FACTOR_LABEL,

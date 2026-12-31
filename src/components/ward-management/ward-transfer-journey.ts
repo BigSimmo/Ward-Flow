@@ -20,6 +20,7 @@ import { recordedMovementMedicalClearance } from "./ward-medical-clearance";
 import { isWardTransferJourney } from "./ward-left-on-transfer";
 import type { LegalStatus, Movement, Referral, ReferralAddressing, Unit } from "./ward-model";
 import { OPEN_BED_REQUEST_REFUSAL } from "./ward-refusal-words";
+import { journeyCohort } from "./ward-referrals";
 import { acceptedWardArm, reopenedWardArm } from "./referrals/referral-arm-reopen";
 import { officerTransportCancellationAbout } from "./ward-transport-cancellation";
 
@@ -100,7 +101,7 @@ export function startTransferJourney(
     flaggedUrgent: false,
     urgency: referral.urgency,
     ...(referral.medicalClearance === undefined ? {} : { medicalClearance: { ...referral.medicalClearance } }),
-    cohort: referral.ageBand,
+    cohort: journeyCohort(referral.ageBand, unit),
     security: arm.destination.secureBedNeeded ? "Secure" : "Open",
     sex: arm.destination.sex,
     gender: arm.destination.gender,

@@ -685,8 +685,9 @@ describe("AddPatientForm — Q004 registration workspace", () => {
     const count = Number(screen.getByTestId("patient-count").textContent);
     expect(count).toBeGreaterThan(0);
     // Redesign (30 Oct 2026): the check sits under the identity fields and its head names what it covers.
+    // Clinical sitting 26 Dec 2026, Q28c (MR-14): it no longer claims every record; the engine checks those on Add.
     expect(screen.getByTestId("ward-add-patient-duplicate-check")).toHaveTextContent(
-      `Checks all ${count} patient records`,
+      `Checks the ${count} records this desk can see, then every record when you add`,
     );
     expect(screen.getByTestId("ward-add-patient-duplicate-unchecked")).toBeInTheDocument();
     // RF3 (Josh, 3 Nov 2026): a plain Cancel in the head goes back; Patient search is where it lands with no page behind it.

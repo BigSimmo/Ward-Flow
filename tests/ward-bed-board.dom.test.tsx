@@ -208,6 +208,9 @@ describe("Ward Bed board — pick up and place, with Undo", () => {
     } as WardFlowEvent;
     renderBoard([receive]);
 
+    // N-09: every waiting chip names its clock.
+    for (const item of document.querySelectorAll("[data-testid^='ward-board-pick-']"))
+      expect(item).toHaveTextContent(/since (referral|the request)/u);
     // Skip accepted chips and blocked ones: the seed's RF-RD06 is a transfer from another
     // hospital, which only the coordinator accepts (D-141 addressed it to this ward).
     const chip = [...document.querySelectorAll<HTMLElement>("[data-testid^='ward-board-pick-']")].find(

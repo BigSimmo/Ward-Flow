@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { BedMeetingTvScreen } from "@/components/ward-management/bed-meeting/bed-meeting-tv";
 import { edTvSheet } from "@/components/ward-management/bed-meeting/tv-derivations";
-import { rowTone, waitTone, type BoardRow } from "@/components/ward-management/delays/delays-board-model";
+import { rowTone, type BoardRow } from "@/components/ward-management/delays/delays-board-model";
 import { WAIT_BANDS } from "@/components/ward-management/delays/wait-bands";
 import { StagePipeline } from "@/components/ward-management/movements/stage-pipeline";
 import { MovementPeopleSheet } from "@/components/ward-management/movements/movement-people-sheet";
@@ -82,15 +82,11 @@ describe("waits past 24 hours read neutral (T5)", () => {
     }
   });
 
-  it("gives a Delays row and spread dot past 24 hours no act-now tone; 8 to 24 hours stays amber", () => {
+  it("gives a Delays row and spread dot past 24 hours no act-now tone, nor one of 8 to 24 hours (Q15, 26 Dec 2026)", () => {
     const HOUR = 60;
-    expect(waitTone(25 * HOUR)).toBeUndefined();
-    expect(waitTone(24 * HOUR)).toBeUndefined();
-    expect(waitTone(10 * HOUR)).toBe("warning");
-    expect(waitTone(2 * HOUR)).toBeUndefined();
     const row = (waited: number, dueIn?: number) => ({ waited, dueIn }) as BoardRow;
     expect(rowTone(row(25 * HOUR), DEFAULT_DUE_SOON_THRESHOLDS)).toBe("neutral");
-    expect(rowTone(row(10 * HOUR), DEFAULT_DUE_SOON_THRESHOLDS)).toBe("warning");
+    expect(rowTone(row(10 * HOUR), DEFAULT_DUE_SOON_THRESHOLDS)).toBe("neutral");
     // A typed legal time still carries its own tone, whatever the wait.
     expect(rowTone(row(25 * HOUR, 30), DEFAULT_DUE_SOON_THRESHOLDS)).toBe("danger");
     expect(rowTone(row(25 * HOUR, 2 * HOUR), DEFAULT_DUE_SOON_THRESHOLDS)).toBe("warning");
@@ -114,6 +110,7 @@ describe("waits past 24 hours read neutral (T5)", () => {
       />,
     );
     const nav = screen.getByRole("navigation", { name: "Stages" });
+    // Q15 (clinical sitting 26 Dec 2026): 12 to 24 h is no longer amber either.
     expect(nav.querySelector("[data-tone]")).toBeNull();
     fireEvent.click(nav.querySelector('button[data-band="3"]')!);
     const list = onShowPeople.mock.calls[0]![0];
@@ -141,7 +138,7 @@ describe("waits past 24 hours read neutral (T5)", () => {
     expect(within(summary).getByText("Over 24 h")).toBeInTheDocument();
   });
 
-  it("names no amber past-24h mark on the Statistics map's ED lens; 48 hours keeps its triangle", () => {
+  it("names no amber past-24h mark on the Statistics map's ED lens, nor a 48 hour one", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <StatisticsMapView />
@@ -150,7 +147,8 @@ describe("waits past 24 hours read neutral (T5)", () => {
     fireEvent.click(screen.getByRole("radio", { name: /^Open ED movements/ }));
     const key = screen.getByText(/^Ring: longest wait in ED/u);
     expect(key).not.toHaveTextContent(/past 24h/u);
-    expect(key).toHaveTextContent("Triangle: over 48 h.");
+    // Clinical sitting 26 Dec 2026, Q15: a wait is never marked, so the 48 hour triangle has gone too.
+    expect(key).not.toHaveTextContent(/triangle|amber/iu);
     const headline = screen.getByTestId("ward-statistics-map-headline");
     const past24 = within(headline).getByText("Over 24 h");
     expect(past24.querySelector("svg")).toBeNull();

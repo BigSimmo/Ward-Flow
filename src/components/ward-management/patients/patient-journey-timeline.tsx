@@ -8,6 +8,7 @@
  * patient-history-tab.tsx); nothing is inferred between them and no time is computed from them.
  */
 
+import { AFTER_EXAMINATION_LABEL } from "@/components/ward-management/ward-after-examination";
 import { diversionHistory } from "@/components/ward-management/ward-diversion-destination";
 import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward-rang";
 import { Route } from "lucide-react";
@@ -19,6 +20,7 @@ import { arrivalTimeCheckWords } from "@/components/ward-management/ward-crew-ar
 import type { Movement } from "@/components/ward-management/ward-model";
 import { originName } from "@/components/ward-management/ward-movement-origin";
 import { recordedByWords } from "@/components/ward-management/ward-flow-roles";
+import { examinationOutcomeInSentence } from "@/components/ward-management/ward-legal-forms";
 import { STAGES } from "./patient-now-records";
 import styles from "./patient-journey-timeline.module.css";
 import { useShowAll } from "@/components/ward-management/use-printing";
@@ -35,7 +37,14 @@ export function journeyEvents(movement: Movement, unitName: (id: string) => stri
     { at: movement.openedAt, tone: "neutral", text: `Opened at ${originName(movement) ?? "an origin not recorded"}` },
   ];
   if (movement.examination)
-    events.push({ at: movement.examination.at, tone: "success", text: "Psychiatric examination recorded" });
+    events.push({
+      at: movement.examination.at,
+      tone: "success",
+      // MR-12 (26 Dec 2026): the outcome, never only that it was recorded.
+      text: `Psychiatric examination, ${examinationOutcomeInSentence(movement.examination.outcome)}`,
+    });
+  const afterwards = movement.examination?.afterwards;
+  if (afterwards) events.push({ at: afterwards.at, tone: "info", text: AFTER_EXAMINATION_LABEL[afterwards.decision] });
   const formAt = movement.legalFormReceivedAt ?? movement.formedAt;
   if (movement.legalForm && formAt !== undefined)
     events.push({ at: formAt, tone: "success", text: `Form ${movement.legalForm.code} recorded` });

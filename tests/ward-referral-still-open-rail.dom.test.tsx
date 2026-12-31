@@ -84,6 +84,7 @@ function stubState(): WardReferralDrawerState {
     confirmationOpen: false,
     setConfirmationOpen: noop,
     sendPending: false,
+    choiceError: null,
     submissionAwaitingRecord: false,
     setFlowError: noop,
     isPhone: false,

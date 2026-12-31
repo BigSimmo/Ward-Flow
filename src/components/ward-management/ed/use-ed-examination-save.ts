@@ -10,6 +10,7 @@ import { useWardSharedSave } from "../shell/ward-shared-save-context";
 import { useWardCommandCompletion, wardCommandFailure, wardCommandKey } from "../ward/use-ward-command-completion";
 import type { EdStepEvent } from "./ed-screen-model";
 import type { useEdRowPanels } from "./use-ed-screen-state";
+import { examinationOutcomeInSentence } from "@/components/ward-management/ward-legal-forms";
 import { SAVE_NOT_CONFIRMED } from "@/components/ward-management/ward-save-failure";
 
 type ExaminationEvent = Extract<EdStepEvent, { type: "RECORD_EXAMINATION" }>;
@@ -24,7 +25,7 @@ type Attempt = {
 };
 
 /** Keep Undo tied to the command that accepted, even if a replay includes a newer board. */
-function confirmationForUndo(outcome: WardCommandOutcome): WardCommandOutcome | Promise<WardCommandOutcome> {
+export function confirmationForUndo(outcome: WardCommandOutcome): WardCommandOutcome | Promise<WardCommandOutcome> {
   if (outcome.status !== "failed" || !outcome.confirmation) return outcome;
   return outcome.confirmation.then(
     (terminal) => ({
@@ -111,7 +112,7 @@ export function useEdExaminationSave({
       (recorded.at !== attempt.previous?.at ||
         recorded.outcome !== attempt.previous?.outcome ||
         (movement?.supersededExaminations?.length ?? 0) > attempt.previousCount) &&
-      recorded.at === attempt.event.now &&
+      recorded.at === (attempt.event.happenedAt ?? attempt.event.now) &&
       recorded.outcome === attempt.event.outcome
     ) {
       closeAccepted(attempt);
@@ -134,7 +135,12 @@ export function useEdExaminationSave({
   const examinationSaveDisabled = examinationFieldsDisabled || (shared !== null && shared.status !== "ready");
   const examinationSaveMessage = savingThisForm ? "Saving examination outcome…" : message;
 
-  function submitExamination(event: FormEvent<HTMLFormElement>, movementId: string) {
+  function submitExamination(
+    event: FormEvent<HTMLFormElement>,
+    movementId: string,
+    /** Q12 and Q28d (26 Dec 2026): the typed real time, who examined and when. */
+    typed: Pick<ExaminationEvent, "happenedAt" | "lateReason" | "examined"> = {},
+  ) {
     event.preventDefault();
     if (
       !panels.examinationOutcome ||
@@ -149,6 +155,7 @@ export function useEdExaminationSave({
       now,
       movementId,
       outcome: panels.examinationOutcome,
+      ...typed,
     };
     let started: Attempt;
     completeCommand(
@@ -198,7 +205,7 @@ export function useEdExaminationSave({
               : completion;
         offerStep(
           {
-            success: "Examination recorded",
+            success: `Examination recorded: ${examinationOutcomeInSentence(recordedEvent.outcome)}`,
             who: patientOf({ movementId }).formalName,
             undo: (at) => ({ type: "UNDO_ED_STEP", role: "ed", now: at, movementId }),
             undone: "Undone: Back as it was",

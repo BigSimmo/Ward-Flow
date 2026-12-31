@@ -172,13 +172,16 @@ Added on 22 December 2026:
 Re-checked on 10 November. D-108 settled the legal times and ED next-step questions, so they are
 gone. The 16 November date for the sign-in test was dropped (Q390). Two asks are done and removed
 (audit A8-08): `Ward Flow hold` has been a required check in the "Protections" ruleset since
-3 November (Q384), and Dependabot security updates are on. The items below are carried
+3 November (Q384), and Dependabot security updates are on. Items 1 to 3 are carried
 from 3 November and not re-checked.
 
 1. If not done yet, add the Actions event policy for `pull_request_target` (D-114). GitHub blocks it by
    default from 2 December.
 2. Set limits on who can grant administrator access.
 3. Arrange the clinician trial.
+4. Sign off the held clinical update (D-540 to D-560). Nothing in it merges or goes live first.
+5. Ask someone who knows the Mental Health Act when a transport order is needed (question 29k, D-555), and to
+   check the two wordings in D-556.
 
 Put off until before a pilot, by Josh's decisions of 26 December 2026: the `live` branch lock
 (D-780), Supabase's AI and data options (D-782), the backup restore, shift-long sign-in and
@@ -186,7 +189,8 @@ two-person tests (D-783), and where server error reports go (D-784); D-787 recor
 the privacy officer and the clinical safety owner was put off the same evening.
 
 Closed on 26 December 2026: the merged November clinical changes are reviewed (D-641), and the older
-decisions marked "Source unverified" are kept (D-785).
+decisions marked "Source unverified" are kept (D-785). D-34 was confirmed at the clinical sitting of
+26 Dec 2026 (D-555): keep the rule, a person confirms it, and the words are "Cancel the bed allocation".
 
 Before any real data (deferred): the [real-data go/no-go checklist](governance/REAL-DATA-GO-NO-GO.md).
 

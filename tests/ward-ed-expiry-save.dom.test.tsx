@@ -159,7 +159,12 @@ describe("ED expiry save confirmation", () => {
     expect(date).toHaveValue("25/10/2026");
     expect(time).toHaveValue(DRAFT.time);
     expect(form).toBeVisible();
-    expect(within(form).getByRole("status")).toHaveTextContent("Save is not confirmed");
+    // Q10 (clinical sitting 26 Dec 2026): "Check the date" also shows, since this end time has passed.
+    expect(
+      within(form)
+        .getAllByRole("status")
+        .some((status) => /Save is not confirmed/u.test(status.textContent ?? "")),
+    ).toBe(true);
     expect(sheet.getByTestId(`ward-ed-legal-form-expiry-save-${ID}`)).toHaveAttribute("aria-disabled", "true");
   });
 

@@ -35,6 +35,7 @@ import {
   executiveEdSummary,
   executiveWardSummary,
   executiveWeeklySummaries,
+  withholdDelayedDays,
   executiveJourney,
   executiveSites,
   executiveServices,
@@ -632,8 +633,8 @@ export function projectExecutiveReportingFoundation(
       weeks.map((week) => week.report.declines.placement),
     ),
   );
-  // Every stay that ended today, of which the sites' "Gone today" are the discharges: a transfer to
-  // another psychiatric ward ended a stay but is a move, not a discharge (M35, Josh, 10 Nov 2026).
+  // Every stay that ended today; the sites' "left" is the same rule, moves to another ward included
+  // (N-21, 26 Dec 2026).
   release.subset(
     endedToday,
     release.sum(
@@ -871,6 +872,7 @@ export function projectExecutiveReportingFoundation(
     referralMatrix,
     weeks,
   });
+  withholdDelayedDays(dto);
   if (!isExecutiveReportingFoundation(dto)) throw new Error("Invalid executive reporting bundle.");
   return dto;
 }

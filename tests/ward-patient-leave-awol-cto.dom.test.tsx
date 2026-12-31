@@ -54,14 +54,16 @@ function LeaveProbe({ stay = occupied }: { stay?: typeof occupied }) {
   );
 }
 
-/** A12-02 (D-263): Mark absent asks first. With no styled host mounted the kit falls back to the browser box. */
+/** A12-02 (D-263): Mark absent asks first. Since the clinical sitting of 26 Dec 2026 (Q12) it also takes the real time. */
 async function pressMarkAbsent(button: HTMLElement) {
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
   await act(async () => {
     fireEvent.click(button);
   });
-  expect(confirm).toHaveBeenCalledWith("This starts the missing person steps. You can undo it straight after.");
-  confirm.mockRestore();
+  const dialog = await screen.findByTestId("ward-patient-late-step");
+  expect(dialog).toHaveTextContent("This starts the missing person steps. You can undo it straight after.");
+  await act(async () => {
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark absent" }));
+  });
 }
 
 function renderPatient(patientId: string, stay = occupied) {
@@ -106,6 +108,15 @@ describe("leave, absent without leave and CTO modes (D-38)", () => {
     expect(screen.getByRole("img", { name: "2 of 6 steps done" })).toBeInTheDocument();
     expect(within(screen.getByTestId("ward-patient-step-searched")).queryByRole("button")).not.toBeInTheDocument();
     expect(within(screen.getByTestId("ward-patient-who-to-call")).getByText("Police")).toBeVisible();
+    // MR-10: the copy for an absent person keeps the legal, observation and risk lines.
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: /Copy missing person summary/i })[0]!);
+    });
+    expect(writeText.mock.calls[0]?.[0]).toMatch(
+      /BedChart missing person summary[\s\S]*Legal: [\s\S]*Observation: [\s\S]*Risks: /,
+    );
 
     fireEvent.click(
       within(screen.getByTestId("ward-patient-last-seen")).getByRole("button", { name: "Record return" }),

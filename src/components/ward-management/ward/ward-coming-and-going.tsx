@@ -6,6 +6,7 @@
 // each row naming the person and the bed, with Tomorrow as one foot line. Desk-aware actions: Pull the
 // bed is the one filled button; the ward desk also sees Confirm arrival.
 
+import { heldUpBeside } from "@/components/ward-management/ward-releases-expected-to-free";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
@@ -48,6 +49,8 @@ export type ComingAndGoingProps = {
   arrivals: ComingRow[];
   /** Review P4-4: accepted people expected on a later day, left off "Arrivals · today" and counted here. */
   laterArrivals?: number;
+  /** REG-99 (clinical sitting 26 Dec 2026, Q14): the count and the page that names them, never the names here. */
+  acceptedNeedsBed?: { count: number; href: string };
   backFromLeave: ComingRow[];
   referralsWaiting: number;
   answeredToday: number;
@@ -55,6 +58,8 @@ export type ComingAndGoingProps = {
   referrals: ReactNode;
   needsALook: { rows: ComingRow[]; heldUp: number; pastDate: number; heldUpPastDate?: number };
   dischargesToday: ComingRow[];
+  /** N-18: due today but held up, said beside the leaving figure. */
+  heldUpToday?: number;
   /** R2-5-02: tomorrow's leavers, named from midday the day before (`leavingTomorrowRows`). */
   leavingTomorrow?: { title: string; rows: ComingRow[] };
   /** "Bed 07 freed 07:42." for the empty Discharges line. */
@@ -65,10 +70,14 @@ export type ComingAndGoingProps = {
   undoFor?: (movementId: string) => ComingRowUndo | null;
   /** Under a row whose last action the engine refused. */
   refusalFor?: (movementId: string) => ReactNode;
+  /** Arrivals: the record's facts, what changed since the ward accepted, and "Whole referral" (Q4, Q5). */
+  recordFor?: (movementId: string) => ReactNode;
   onPull: (row: ComingRow) => void;
   onConfirmArrival: (row: ComingRow) => void;
   /** R-MOVE-1: release the bed pulled for a diverted person (asks first). */
   onReleaseDiverted?: (row: ComingRow) => void;
+  /** FE-28: record that somebody is back from leave; absent for a desk that may not. */
+  onRecordReturn?: (row: ComingRow) => void;
   onOpenArrival: (movementId: string) => void;
   onOpenBed: (bedNumber: number) => void;
   onOpenArrivals?: () => void;
@@ -212,6 +221,7 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
               {row.arriveReason}
             </p>
           ) : null}
+          {row.movementId ? props.recordFor?.(row.movementId) : null}
           {undo ? (
             <div className={styles.rowSub}>
               <RowUndo
@@ -265,6 +275,11 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
             </Button>
           ) : row.when ? (
             <span className={styles.rowTime}>{row.when}</span>
+          ) : null}
+          {row.action === "record-return" && props.onRecordReturn ? (
+            <Button variant="sec" size="sm" onClick={() => onRowTap(() => props.onRecordReturn?.(row))}>
+              Record return <SrOnly>{row.name}</SrOnly>
+            </Button>
           ) : null}
         </div>
       </li>
@@ -358,10 +373,24 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
           ) : null}
         </section>
       ) : null}
+      {props.acceptedNeedsBed ? (
+        <p className={styles.empty}>
+          <Link className={styles.footLink} href={props.acceptedNeedsBed.href} data-testid="ward-coming-needs-bed">
+            {props.acceptedNeedsBed.count} accepted, {props.acceptedNeedsBed.count === 1 ? "needs" : "need"} a bed
+          </Link>
+        </p>
+      ) : null}
       {/* REG-109: nobody here is back yet, and a passed return time is its own group (D-493). */}
       {(
         [
-          ["ward-coming-not-back", "Not back from leave", "now", backFromLeave.filter((row) => row.notBack)],
+          // D-561: the heading says "Absent without leave" unless the person is recorded Voluntary.
+          ["ward-coming-absent", "Absent without leave", "now", backFromLeave.filter((row) => row.absentWithoutLeave)],
+          [
+            "ward-coming-not-back",
+            "Not back from leave",
+            "now",
+            backFromLeave.filter((row) => row.notBack && !row.absentWithoutLeave),
+          ],
           [
             "ward-coming-back-from-leave",
             "Due back from leave",
@@ -401,7 +430,13 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
       ) : null}
       {showOut ? (
         <section className={styles.group} aria-labelledby="ward-coming-out">
-          <GroupHead id="ward-coming-out" n={dischargesToday.length} title="Expected to leave" window="today" />
+          <GroupHead
+            id="ward-coming-out"
+            n={dischargesToday.length}
+            title="Expected to leave"
+            window="today"
+            aside={heldUpBeside(props.heldUpToday ?? 0)}
+          />
           {renderRows("ward-coming-out", dischargesToday)}
         </section>
       ) : null}

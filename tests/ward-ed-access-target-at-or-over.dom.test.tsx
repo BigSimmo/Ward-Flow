@@ -4,8 +4,7 @@ import { useEffect } from "react";
 import { describe, expect, it } from "vitest";
 
 import { EdScreen } from "@/components/ward-management/ed/ed-screen";
-import { queueWaitThresholds } from "@/components/ward-management/coordinator/priority-queue";
-import { edWaitTone } from "@/components/ward-management/ed/ed-screen-model";
+import { WAIT_TONE } from "@/components/ward-management/ward-wait-colour";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { ED_ACCESS_TARGET_MINUTES } from "@/components/ward-management/ward-model";
@@ -16,25 +15,13 @@ import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 /**
  * The one ED long-wait rule (ward-pressure.ts, ops-16, 13 Oct 2026) is red "once the longest wait
  * reaches the ED access target": AT OR OVER. These pin the boundary minute, where `>` and `>=`
- * disagree, on the ED board's row marker and wait tone.
+ * disagree, on the ED board's row marker.
  */
 describe("the ED board marks a wait that reaches the access target, not only one past it", () => {
-  it("edWaitTone is danger exactly at the target and not a minute before", () => {
-    const urgency = 5;
-    // A target below this tier's due-soon line, so only the access target can make the minute red.
-    const target = Math.floor(queueWaitThresholds(urgency).dueSoon / 2);
-    expect(edWaitTone(urgency, target - 1, target)).toBeUndefined();
-    expect(edWaitTone(urgency, target, target)).toBe("danger");
-    expect(edWaitTone(urgency, target + 1, target)).toBe("danger");
-  });
-
-  it("A1 (26 Oct 2026): a tier-overdue wait under the access target is amber, not red", () => {
-    const urgency = 1;
-    const { overdue } = queueWaitThresholds(urgency);
-    const target = overdue * 4;
-    expect(edWaitTone(urgency, overdue, target)).toBe("warning");
-    expect(edWaitTone(urgency, target - 1, target)).toBe("warning");
-    expect(edWaitTone(urgency, target, target)).toBe("danger");
+  it("the wait itself takes no colour, however long (clinical sitting 26 Dec 2026, Q15)", () => {
+    // Was edWaitTone: amber on a tier overdue and red at the target. Q15 took the colour off the wait;
+    // the marker below still says "at target" in words.
+    expect(WAIT_TONE).toBeUndefined();
   });
 
   it("the row's access-target marker turns on at the exact target minute and reads 'at target'", () => {

@@ -1,9 +1,10 @@
 "use client";
 
+import type { ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
+import type { Instant } from "@/components/ward-management/ward-clock";
 import { useState } from "react";
 
 import { Dialog, Field, Select, StatusGlyph } from "@/components/wf";
-import type { Instant } from "@/components/ward-management/ward-clock";
 import { arrivalFloor, type JourneySteps } from "@/components/ward-management/ward-entered-late";
 import { useArrivalTimeChoice } from "@/components/ward-management/ward-arrival-time-choice";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
@@ -54,15 +55,11 @@ export function TransportExceptionDialog({
   /** The step's verb, as on its button ("Collected"). */
   action: string;
   gaps: TransportExceptionGap[];
-  /** D-339 item 3: the journey checked in, which offers the optional "It happened at" box. */
+  /** D-339 item 3: the journey checked in, which offers the optional real-time box. */
   enteredLate?: JourneySteps;
   /** R2-7-17: an arrival check asks which time, as the ordinary check-in does. */
   crewArrivedAt?: Instant;
-  onConfirm: (
-    reason: TransportExceptionReason,
-    happenedAt?: Instant,
-    arrivalTime?: "crew" | "now",
-  ) => void | boolean | Promise<boolean>;
+  onConfirm: (reason: TransportExceptionReason, late?: ArrivalTimes) => void | boolean | Promise<boolean>;
   /** Only where a ruling lets the step go on with no reason (fit to travel, D-189 item 9(e)). */
   onContinueWithoutReason?: () => void | boolean | Promise<boolean>;
   onClose: () => void;
@@ -130,12 +127,12 @@ export function TransportExceptionDialog({
         disabledReason: waiting ?? (reason === "" ? "Choose a reason first" : (lateBlock ?? time.block)),
         onAction: async () => {
           if (reason === "" || pending || lateBlock || time.block) return;
-          const happenedAt = enteredLate ? late.happenedAt : undefined;
+          const typed: ArrivalTimes = enteredLate ? late.entry : {};
           const arrivalTime = time.arrivalTime;
-          await run(() => {
-            if (arrivalTime !== undefined) return onConfirm(reason, undefined, arrivalTime);
-            return happenedAt === undefined ? onConfirm(reason) : onConfirm(reason, happenedAt);
-          });
+          const extra = arrivalTime === undefined ? typed : { ...typed, arrivalTime };
+          await run(() =>
+            extra.happenedAt === undefined && arrivalTime === undefined ? onConfirm(reason) : onConfirm(reason, extra),
+          );
         },
       }}
       secondary={[

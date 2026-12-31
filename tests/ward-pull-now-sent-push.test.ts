@@ -47,7 +47,13 @@ describe("a Pull now is on the asked ward's phone the moment it is sent", () => 
     expect(ids(scopedActNowAlerts(world, ward(asked), at_(2)))).toEqual(early);
     const late = ids(scopedActNowAlerts(world, ward(asked), at_(PULL_NOW_ANSWER_MINUTES + 2)));
     expect(late).toContain(id);
-    expect(late.filter((x) => x !== id && x.includes(MOVEMENT)).length).toBeGreaterThan(0);
+    // Clinical sitting 26 Dec 2026, Q18: the overdue row has one owner, the coordinator.
+    const overdue = (access: WardAccess) =>
+      ids(scopedActNowAlerts(world, access, at_(PULL_NOW_ANSWER_MINUTES + 2))).filter(
+        (x) => x !== id && x.includes(MOVEMENT),
+      );
+    expect(overdue({ role: "coordinator", scope: { kind: "statewide" } }).length).toBeGreaterThan(0);
+    expect(overdue(ward(asked))).toEqual([]);
   });
 
   it("is not heard by the coordinator or a bed manager, and is never a screen row", () => {

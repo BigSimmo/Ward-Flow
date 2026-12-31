@@ -24,7 +24,7 @@ export type StayLegalSource = {
  * only `movement.admissionId` (seeded stays and converted bookings keep `movementId: null`). Reading
  * one link alone missed an absent patient on an order (fresh audit S-1, 26 Oct 2026).
  */
-function stayMovement(admission: Admission, source: StayLegalSource): Movement | undefined {
+export function stayMovement(admission: Admission, source: StayLegalSource): Movement | undefined {
   if (admission.movementId) return source.movements?.find((candidate) => candidate.id === admission.movementId);
   return source.movements?.find((candidate) => candidate.admissionId === admission.id);
 }
@@ -107,7 +107,8 @@ export const LEGAL_STATUS_CHANGED_BED =
   "Legal status changed after this bed was pulled. Check the bed and the paperwork.";
 
 function legalChangedAfter(movement: Pick<Movement, "statusChanges">, at: number | undefined): boolean {
-  return at !== undefined && (movement.statusChanges ?? []).some((change) => change.at > at);
+  // Q12: a change entered later was not known at the booking, whatever real time was typed for it.
+  return at !== undefined && (movement.statusChanges ?? []).some((change) => (change.recordedAt ?? change.at) > at);
 }
 
 /** An open transport booking made before the latest legal status change. */
@@ -205,8 +206,12 @@ export function absenceVoluntary(record: Movement | undefined, patient: Patient 
   return /^voluntary\b/i.test(status.trim()) && !isDetained(patient?.legalStatus);
 }
 
-/** `absenceVoluntary` for a stay: its own movement and its patient record. */
+/**
+ * `absenceVoluntary` for a stay: its own movement and its patient record. A stay whose booking says
+ * anything but Voluntary counts as on an order (D-332), so it never reads as voluntary here.
+ */
 export function stayAbsenceVoluntary(admission: Admission, source: StayLegalSource): boolean {
+  if (awayStayCountsAsOnOrder(admission, source)) return false;
   return absenceVoluntary(stayMovement(admission, source), resolveSubjectPatient(admission, source).patient);
 }
 

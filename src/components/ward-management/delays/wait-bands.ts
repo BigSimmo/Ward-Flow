@@ -11,7 +11,7 @@ import {
   LONG_WAIT_TEXT,
 } from "@/components/ward-management/ward-operational-defaults";
 
-export type WaitBandId = "over24" | "over8" | "under8" | "noArrival" | "transit";
+export type WaitBandId = "noArrival" | "over24" | "over8" | "under8" | "transit";
 /**
  * Longest wait, grouped. People in transit from ED have their own group, with the same
  * definition as the headline count. The remaining bands keep their existing order and limits.
@@ -25,6 +25,15 @@ export const WAIT_BANDS: readonly {
   limit: number;
   test: (row: Pick<BoardRow, "movement" | "waited" | "arrivalNotRecorded">) => boolean;
 }[] = [
+  {
+    // R2-10-04 (Josh, 26 Dec 2026): an unknown wait goes at the top, never folded with the shortest waits.
+    id: "noArrival",
+    title: "Arrival time not recorded",
+    note: "",
+    tone: undefined,
+    limit: Number.POSITIVE_INFINITY,
+    test: (row) => !isEdInTransit(row.movement) && row.arrivalNotRecorded === true,
+  },
   {
     id: "over24",
     // Time audit T8: from the long-wait value and its words, never a typed 24 * 60.
@@ -40,7 +49,8 @@ export const WAIT_BANDS: readonly {
     id: "over8",
     title: `${ED_SEVERE_PRESSURE_WAIT_MINUTES / 60} to ${LONG_WAIT_MINUTES / 60} hours`,
     note: "",
-    tone: "warning",
+    // Q15 (26 Dec 2026): waits have no colour, this band's included.
+    tone: undefined,
     limit: 4,
     test: (row) =>
       !isEdInTransit(row.movement) && row.waited >= ED_SEVERE_PRESSURE_WAIT_MINUTES && row.waited < LONG_WAIT_MINUTES,
@@ -52,16 +62,7 @@ export const WAIT_BANDS: readonly {
     tone: undefined,
     limit: 0,
     test: (row) =>
-      !isEdInTransit(row.movement) && !row.arrivalNotRecorded && row.waited < ED_SEVERE_PRESSURE_WAIT_MINUTES,
-  },
-  {
-    // N-08: an unknown arrival is not a short wait, so it has its own group.
-    id: "noArrival",
-    title: "Arrival time not recorded",
-    note: "",
-    tone: undefined,
-    limit: Number.POSITIVE_INFINITY,
-    test: (row) => !isEdInTransit(row.movement) && row.arrivalNotRecorded === true,
+      !isEdInTransit(row.movement) && row.arrivalNotRecorded !== true && row.waited < ED_SEVERE_PRESSURE_WAIT_MINUTES,
   },
   {
     id: "transit",

@@ -29,6 +29,7 @@ import { Badge, cx, SearchField, ShowMoreRow, StatusGlyph, EmptyState } from "@/
 import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { LOCKED_WARD_LABEL } from "@/components/ward-management/ward-choice-checks";
 import { WardIntakeNote } from "@/components/ward-management/ward-intake-note";
 import { bedCountMarker } from "@/components/ward-management/ward-bed-count-marker";
 import { byNetworkOrder, siteByCode } from "@/components/ward-management/ward-sites";
@@ -269,6 +270,8 @@ export function FindAWard({
               site,
               home && !noTravel ? (bandWords(unit) ?? NOT_RECORDED_LABEL) : undefined,
               fit ? (stale ?? `${ready} ready${ageOf(unit)}`) : noBed ? `${ready} ready${ageOf(unit)}` : reason,
+              // Q27d: a locked ward that is full or does not fit still says so.
+              !fit && locked ? LOCKED_WARD_LABEL : undefined,
               fact === reason ? undefined : fact,
             ]
               .filter(Boolean)

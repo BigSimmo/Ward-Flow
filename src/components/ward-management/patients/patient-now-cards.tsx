@@ -10,13 +10,17 @@ import { encodeRecordAddress } from "@/components/ward-management/shell/ward-rec
 import type { Movement } from "@/components/ward-management/ward-model";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import type { Patient } from "@/components/ward-management/ward-patients";
+import { examinationOutcomeInSentence } from "@/components/ward-management/ward-legal-forms";
+import { NO_CURRENT_ORDER_RECORDED } from "@/components/ward-management/ward-recorded-facts";
 import { formTitleForCode } from "@/lib/form-register";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import {
   currentLegalPosition,
   FORM_RECORDED_ENDED,
   formProgressionShort,
+  legalEndMissing,
   NEXT_FORM_TO_RECORD,
+  NO_END_TIME_RECORDED,
 } from "@/components/ward-management/ward-legal-form-progression";
 import { formTimeLeft } from "@/components/ward-management/legal-forms/legal-form-time-left";
 import { clockOn } from "./patient-now-records";
@@ -189,6 +193,8 @@ export function PatientLegalNowCard({
     left?: string;
     ended?: boolean;
     pending?: boolean;
+    /** Something that happened, such as an examination: never "In force". */
+    happened?: boolean;
   }> = [];
   if (formMovement?.legalForm) {
     const recordedAt = formMovement.legalFormReceivedAt ?? formMovement.formedAt;
@@ -207,7 +213,7 @@ export function PatientLegalNowCard({
         : (formTitleForCode(formMovement.legalForm.code) ?? "Title not in the forms register"),
       // The typed expiry is already in `left` ("Ends 15:42 as typed"), so the time is not said twice.
       time: expiry ? undefined : recordedAt !== undefined ? clockOn(recordedAt, now) : undefined,
-      left: expiry?.text,
+      left: expiry?.text ?? (!position.ended && legalEndMissing(formMovement) ? NO_END_TIME_RECORDED : undefined),
       ended: position.ended,
     });
     if (progression)
@@ -222,14 +228,17 @@ export function PatientLegalNowCard({
         tone: "success",
         code: `Form ${formMovement.legalForm.continuedBy.code}`,
         name: "Continues the form above",
-        time: clockOn(formMovement.legalForm.continuedBy.recordedAt, now),
+        // R2-37-9 (26 Dec 2026): the time written on the form, never when it was entered.
+        time: `written ${clockOn(formMovement.legalForm.continuedBy.startedAt, now)}`,
       });
   }
   if (formMovement?.examination)
     rows.push({
-      tone: "success",
+      tone: formMovement.examination.outcome === "revoked" ? "neutral" : "success",
       code: "Examination",
-      name: "Psychiatric examination recorded",
+      happened: true,
+      // MR-12 (26 Dec 2026): what the examination ended in, never only that it was recorded.
+      name: `Psychiatric examination, ${examinationOutcomeInSentence(formMovement.examination.outcome)}`,
       time: clockOn(formMovement.examination.at, now),
     });
   // D-38: a community treatment order in force is shown with when it was recorded, never a lapse time.
@@ -249,10 +258,10 @@ export function PatientLegalNowCard({
   // D-218 (Josh, 14 Nov 2026): the note no longer adds "expiry typed from the form" or "no lapse time shown".
   const statusNote = "As recorded";
   // With a stay or placement current, the band names the status, so the card says only that no form
-  // is on record. With nothing current, the band reads "No order in force" and the card agrees.
+  // is on record. With nothing current, the band reads "No current order recorded" and the card agrees.
   const stayNoForm = stayId !== undefined && !movement && rows.length === 0 && !(absent && onOrder);
   const showNoForm = rows.length === 0 && !movement && !(absent && onOrder) && !stayNoForm;
-  const noFormTitle = current ? "No form recorded" : "No form in force";
+  const noFormTitle = current ? "No form recorded" : NO_CURRENT_ORDER_RECORDED;
   const isPhone = useIsPhone();
   if (isPhone)
     /* v10 Patient, phone: each row is the form and when it was recorded, never a lapse time. */
@@ -295,10 +304,12 @@ export function PatientLegalNowCard({
                     : row.ended
                       ? row.name
                       : row.left
-                        ? `In force · ${row.left}`
-                        : row.time
-                          ? `In force · recorded ${row.time}`
-                          : "In force"}
+                        ? row.left
+                        : row.happened
+                          ? `Recorded ${row.time}`
+                          : row.time
+                            ? `In force · ${row.time.startsWith("written") ? row.time : `recorded ${row.time}`}`
+                            : "In force"}
                 </span>
               </span>
             </li>
@@ -524,8 +535,6 @@ export function PatientLastSeenCard({
       <div className={styles.rows}>
         <Row label="Bed held on">{wardName ?? notRecorded}</Row>
         <Row label="Recorded">{since}</Row>
-        <Row label="Last seen">{notRecorded}</Row>
-        <Row label="Description">{notRecorded}</Row>
         {/* S-5: a prompt only. Whether an apprehension and return order is needed is the treating
             psychiatrist's call; the order itself is not recorded in this prototype. */}
         {voluntary ? null : (

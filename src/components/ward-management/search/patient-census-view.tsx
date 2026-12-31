@@ -61,7 +61,7 @@ import {
   type WfTone,
 } from "@/components/wf";
 import { dayOf, formatInstantWithDay, MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
-import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
+import { FormEndMark, NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import type { AccessEntry } from "./access-record";
 import {
   CENSUS_GROUPS,
@@ -88,6 +88,7 @@ import {
 import styles from "./census.module.css";
 import { movementHref, patientHref } from "@/components/ward-management/shell/ward-facade";
 import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
+import { TierKeyTip } from "@/components/ward-management/tier-key";
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 
 /** The census step a drawer can take itself (audit three #12): `patient-census.ts` names it. */
@@ -372,6 +373,8 @@ export function CensusTable(props: CensusTableProps) {
         {tab === "now" ? (
           <p className={styles.registerCount}>
             <b>{countPeople(rows)}</b> {countPeople(rows) === 1 ? "person" : "people"}
+            {/* Register item FE-46, D-224: the shared tier key, so a tier is not read as a triage category. */}
+            {rows.length > 0 ? <TierKeyTip /> : null}
             {/* FE-61: how the list is ordered, beside how many it holds. */}
             <span className={styles.order}>{SORT_WORDS[props.sort]}</span>
           </p>
@@ -637,6 +640,7 @@ const CensusTableRow = memo(function CensusTableRow({
     >
       <td>
         <TierPill tier={row.tier} />
+        {row.markNoReferralTime ? <span className={styles.timeSub}>Time not recorded</span> : null}
       </td>
       <td>
         {/* The row itself takes the keyboard; this names its action for a screen reader's browse mode. */}
@@ -704,7 +708,8 @@ const CensusTableRow = memo(function CensusTableRow({
                   </>
                 ) : row.legal !== "Not recorded" && row.legalSub ? (
                   ` · ${row.legalSub[0]!.toLowerCase()}${row.legalSub.slice(1)}`
-                ) : null}
+                ) : null}{" "}
+                <FormEndMark end={row.formEnd} />
               </span>
             ) : (
               <span>{nextWho}</span>
@@ -719,6 +724,7 @@ const CensusTableRow = memo(function CensusTableRow({
           <span className={styles.two}>
             <b>{row.legal}</b>
             <span>{row.formEndMissing ? <NoEndTimeRecorded /> : row.legalSub}</span>
+            <FormEndMark end={row.formEnd} />
           </span>
           {row.legalMismatch ? <LegalMismatchChip id={row.key} /> : null}
         </td>
@@ -734,10 +740,7 @@ function TimeCell({ row }: { row: CensusRow }) {
   if (!row.timeText) return <CensusGlyphMark glyph="off" />;
   return (
     <span className={styles.time}>
-      <span className={styles.timeValue}>
-        {row.longWait ? <StatusGlyph tone="warning" size={9} /> : null}
-        {row.timeText}
-      </span>
+      <span className={styles.timeValue}>{row.timeText}</span>
       <span className={styles.timeSub}>{row.timeSub}</span>
     </span>
   );
@@ -908,6 +911,11 @@ function CensusDetailFacts({
             <dt>{term}</dt>
             <dd>{value}</dd>
             {sub ? <dd className={styles.factSub}>{sub}</dd> : null}
+            {term === "Legal" && row.formEnd ? (
+              <dd>
+                <FormEndMark end={row.formEnd} />
+              </dd>
+            ) : null}
           </div>
         ))}
       </dl>
@@ -1343,14 +1351,15 @@ export function PhoneCensus(props: PhoneCensusProps) {
                             {/* Redesign: wraps, so a legal line and a place are never cut with "…". */}
                             <span className={cx(styles.phoneMeta, styles.phoneMetaWrap)}>
                               {row.next}
+                              {row.markNoReferralTime ? " · Time not recorded" : ""}
                               {row.formCode ? ` · Form ${row.formCode}` : ""}{" "}
-                              {row.formEndMissing ? <NoEndTimeRecorded /> : null}{" "}
+                              {row.formEndMissing ? <NoEndTimeRecorded /> : null}
+                              <FormEndMark end={row.formEnd} />{" "}
                               {row.legalMismatch ? <LegalMismatchChip id={row.key} /> : null}
                             </span>
                           </span>
                           <span className={styles.phoneEnd}>
                             <span className={styles.phoneTime}>
-                              {row.longWait ? <StatusGlyph tone="warning" size={9} /> : null}
                               {row.waitMinutes !== null || row.group === "ward" || row.edArrivalNotRecorded
                                 ? row.timeText
                                 : ""}
@@ -1453,7 +1462,15 @@ export function PhoneCensus(props: PhoneCensusProps) {
                   value: <span className={styles.mono}>{open.timeText || "Not recorded"}</span>,
                 },
                 { id: "to", label: "Heading to", value: open.to },
-                { id: "legal", label: "Legal", value: open.legal },
+                {
+                  id: "legal",
+                  label: "Legal",
+                  value: (
+                    <>
+                      {open.legal} <FormEndMark end={open.formEnd} />
+                    </>
+                  ),
+                },
               ]}
             />
             <dl className={styles.phoneSheetList}>

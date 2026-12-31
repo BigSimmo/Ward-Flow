@@ -52,6 +52,8 @@ describe("grouping alerts by recorded link", () => {
     const sections = [
       queue.filter((entry) => alertGroupOf(entry.item) === "act"),
       queue.filter((entry) => alertGroupOf(entry.item) === "wait"),
+      // Clinical sitting 26 Dec 2026, Q16: an accepted person is their own neutral group.
+      queue.filter((entry) => alertGroupOf(entry.item) === "accepted"),
       queue.filter((entry) => alertGroupOf(entry.item) === "running"),
     ];
     const shown = groupLinkedAlerts(sections).sections.flatMap((items) =>

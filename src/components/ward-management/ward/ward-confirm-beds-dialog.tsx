@@ -17,6 +17,7 @@ import { formatWardOccupancy, type OccupancyFigure } from "@/components/ward-man
 import { plural } from "@/components/ward-management/ward-plural";
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
 import { offeredForReady, readyIfOffered } from "@/components/ward-management/ward-shared-ready";
+import { heldUpCountLabel, type MorningDischargeCounts } from "@/components/ward-management/ward-morning-discharges";
 import { wardBoardHref } from "@/components/ward-management/shell/ward-facade";
 import { Button, Dialog, StateLine } from "@/components/wf";
 
@@ -44,8 +45,8 @@ export type WardConfirmBedsDialogProps = {
   onStartFromCurrent: () => void;
   isRollupConfirmedToday: boolean;
   morningRollupTimeLabel: string;
-  /** Expected discharges counted today (Review … today). */
-  releasesTodayCount: number;
+  /** Due today, overdue, held up and due tomorrow, each its own number (sitting 26 Dec 2026, Q20). */
+  morningDischarges: MorningDischargeCounts;
   /** Confirms the free beds alone, given the Ready figure on the button press. */
   onConfirmBeds: (ready: number) => void;
   /** Confirms the free beds and the morning bed numbers together. */
@@ -65,7 +66,7 @@ export function WardConfirmBedsDialog({
   onStartFromCurrent,
   isRollupConfirmedToday,
   morningRollupTimeLabel,
-  releasesTodayCount,
+  morningDischarges,
   onConfirmBeds,
   onConfirmBedsAndRollup,
 }: WardConfirmBedsDialogProps) {
@@ -244,7 +245,7 @@ export function WardConfirmBedsDialog({
           <p className={styles.now} data-testid="ward-capacity-rollup-line">
             <span data-testid="ward-capacity-rollup-due">
               Morning numbers, due {morningRollupTimeLabel}:{" "}
-              <b>{plural(releasesTodayCount, "discharge", "discharges")} planned today</b>.
+              <b>{plural(morningDischarges.dueToday, "discharge", "discharges")} due today</b>.
             </span>{" "}
             <button
               type="button"
@@ -257,6 +258,20 @@ export function WardConfirmBedsDialog({
           </p>
         )}
 
+        <dl className={styles.morning} data-testid="ward-capacity-morning-counts">
+          {[
+            { label: "due today", value: morningDischarges.dueToday },
+            { label: "overdue", value: morningDischarges.overdue },
+            { label: heldUpCountLabel(morningDischarges), value: morningDischarges.heldUp },
+            { label: "due tomorrow", value: morningDischarges.dueTomorrow },
+          ].map((fact) => (
+            <div key={fact.label} className={styles.morningCell}>
+              <dt className={styles.morningLabel}>{fact.label}</dt>
+              <dd className={styles.tileValue}>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+
         <button
           type="button"
           data-testid="ward-capacity-review-discharges-btn"
@@ -268,7 +283,9 @@ export function WardConfirmBedsDialog({
             else window.location.assign(href);
           }}
         >
-          Review {plural(releasesTodayCount, "expected discharge", "expected discharges")} today
+          {morningDischarges.notDueToday > 0
+            ? `Review the ${morningDischarges.notDueToday} not due today`
+            : "Review discharges"}
         </button>
       </div>
     </Dialog>

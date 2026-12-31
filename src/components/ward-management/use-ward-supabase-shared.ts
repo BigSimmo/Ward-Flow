@@ -1,6 +1,6 @@
 "use client";
 import { askUnprintedPack, unprintedPackWarning } from "@/components/ward-management/ward-unprinted-pack";
-import { forgetDowntimePack } from "./reports/downtime-pack";
+import { forgetDowntimePack } from "./reports/downtime-pack-store";
 import { useEffect, useRef, useState } from "react";
 import { getActNowNotificationPreference, setActNowAppBadge } from "./shell/ward-act-now-notifications";
 import { releasePhonePush, rememberPhonePushOwnership } from "./shell/ward-phone-push";

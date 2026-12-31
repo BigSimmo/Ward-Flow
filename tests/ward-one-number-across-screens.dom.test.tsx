@@ -24,7 +24,8 @@ import { CoordinatorScreen } from "@/components/ward-management/coordinator/coor
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { StatisticsScreen } from "@/components/ward-management/statistics/statistics-screen";
-import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
+import { endedInWardTransfer, type Admission } from "@/components/ward-management/ward-admissions";
+import { dayOf, DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
 import { useWardFlow, WardFlowOverride, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { openEdJourneys } from "@/components/ward-management/ward-shared-figures";
@@ -59,6 +60,12 @@ function leadingNumber(element: HTMLElement): number {
   expect(match, element.textContent ?? "").not.toBeNull();
   return Number(match![1]);
 }
+
+/** N-21 (26 Dec 2026): Statistics says "left", moves to another ward included; the sheet says "discharged". */
+const movedWardToday = (admissions: readonly Admission[]) =>
+  admissions.filter(
+    (stay) => stay.leftAt !== null && dayOf(stay.leftAt) === dayOf(NOW_ANCHOR) && endedInWardTransfer(stay),
+  ).length;
 
 describe("Home and Statistics print the same figures as the bed meeting sheet (Audit 4)", () => {
   it("non-zero on the seed, so agreement is never 0 = 0", () => {
@@ -103,7 +110,7 @@ describe("Home and Statistics print the same figures as the bed meeting sheet (A
     expect(
       leadingNumber(within(chips).getByTestId("ward-statistics-discharges-today-count")),
       "discharged today vs print",
-    ).toBe(sheet.discharges.dischargedToday);
+    ).toBe(sheet.discharges.dischargedToday + movedWardToday(state.admissions));
     expect(leadingNumber(figureOf(/^Open ED movements$/u)), "Open ED movements").toBe(
       openEdJourneys(
         state.movements,
@@ -221,7 +228,7 @@ it("compares Home, ward boards, TV, Statistics and the print copy at one instant
   const discharged = print.getByTestId("bed-meeting-discharges").textContent?.match(/(\d+) discharged\s+today/u);
   expect(discharged).not.toBeNull();
   expect(leadingNumber(chips.getByTestId("ward-statistics-discharges-today-count")), "discharged today").toBe(
-    Number(discharged?.[1]),
+    Number(discharged?.[1]) + movedWardToday(auditAdmissions),
   );
 });
 

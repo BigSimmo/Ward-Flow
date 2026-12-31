@@ -2,8 +2,7 @@
 
 import { Info } from "lucide-react";
 import { useState } from "react";
-import { Button, StatusGlyph } from "@/components/wf";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
+import { ignoreUnavailableActivation, Button, StatusGlyph } from "@/components/wf";
 import {
   GENDER_PLACEMENT_REASONS,
   GENDER_PLACEMENT_REFUSAL,

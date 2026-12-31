@@ -144,11 +144,35 @@ export function takeUndoRefusalToasts(): string[] {
   return all;
 }
 
+/**
+ * R2-11-6 (Josh, 26 Dec 2026): "Not recorded" warnings by what they were about (one step, one form,
+ * one patient), so the same record saving on a later try closes the warning it answers, and no other.
+ */
+const refusedAbout = new Map<string, string[]>();
+
+export function noteRefusalAbout(about: string | undefined, toastId: string | undefined): void {
+  if (about === undefined || toastId === undefined) return;
+  refusedAbout.set(about, [...(refusedAbout.get(about) ?? []), toastId]);
+}
+
+/** One step on one legal form of one patient's journey, as `noteRefusalAbout` names it. */
+export function legalFormStepAbout(step: string, movementId: string, formCode: string | undefined): string {
+  return `legal-form:${step}:${movementId}:${formCode ?? ""}`;
+}
+
+/** The warnings about this record, forgotten as they are returned. */
+export function takeRefusalsAbout(about: string | undefined): string[] {
+  const toasts = about === undefined ? [] : (refusedAbout.get(about) ?? []);
+  if (about !== undefined) refusedAbout.delete(about);
+  return toasts;
+}
+
 /** Forgets every noted toast (a demo reset closes them all itself; also for tests). */
 export function forgetJourneyUndoToasts(): void {
   waiting.clear();
   windowEnds.clear();
   refusals.clear();
+  refusedAbout.clear();
 }
 
 const ARRIVED = /closed movement \(Patient arrived\b/u;

@@ -6,9 +6,27 @@
 import type { Movement } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { recordedByWords } from "@/components/ward-management/ward-flow-roles";
+import type { LateEntry } from "@/components/ward-management/ward-entered-late";
 import type { PatientMode } from "./patient-mode";
 import { type PatientStatusContext, buildPatientStatus } from "./patient-status-card";
 import { STAGES, clockOn } from "./patient-now-records";
+
+export interface PatientNowScreenProps {
+  patientId?: string;
+  movementId?: string;
+  initialTaskAction?: "refer" | "contact";
+  initialExampleId?: "WF-009" | "WF-004";
+  /** DR-11: the tab title. The movement route passes "Movement record — Ward Flow"; never a name. */
+  documentTitle?: string;
+}
+
+export type LateStep = {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  required?: boolean;
+  onSave: (late: LateEntry) => void;
+};
 
 /**
  * Ward, site and emergency-department names read from the one data layer (`ward-sites.ts`) that

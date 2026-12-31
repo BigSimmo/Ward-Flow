@@ -126,7 +126,7 @@ describe("the examination outcome popup", () => {
     expect(radios.map((radio) => radio.closest("label")?.textContent)).toEqual([
       "Inpatient treatment order",
       "Community treatment order",
-      "No order made, does not proceed",
+      "No treatment order made",
       "Further examination ordered",
     ]);
     for (const radio of radios) expect(radio).not.toBeChecked();

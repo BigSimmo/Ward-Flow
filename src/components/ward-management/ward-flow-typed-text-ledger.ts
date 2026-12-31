@@ -53,6 +53,9 @@ const NOT_TYPED_KEYS: { readonly [T in TypedTextEventType]: readonly string[] } 
   RECEIVE_REFERRAL: [
     "submissionId",
     "patientId",
+    // Q27b and P6 (clinical sitting 26 Dec 2026): reasons picked from the fixed lists.
+    "otherSex",
+    "notAuthorised",
     "ageBand",
     "homeRegion",
     "kind",

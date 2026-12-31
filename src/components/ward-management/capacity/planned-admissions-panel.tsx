@@ -157,6 +157,7 @@ function recordedSexOf(sex: string | undefined): RecordedSex {
 export type PlannedListApi = {
   agenda: readonly PlannedAdmission[];
   whoText: (planned: PlannedAdmission) => string;
+  ageUnrecorded: (planned: PlannedAdmission) => boolean;
   unitName: (unitId: string) => string;
   arrived?: (planned: PlannedAdmission) => void;
   change?: (planned: PlannedAdmission) => void;
@@ -276,6 +277,12 @@ export function PlannedAdmissionsPanel({
     return planned.initials === null ? "Initials not recorded" : plannedInitialsLabel(planned.initials);
   }
 
+  /** D-562 item 6: a record with no age can still be booked and received; staff are told to check it. */
+  function ageUnrecorded(patientId: string | null | undefined): boolean {
+    const patient = patients.find((candidate) => candidate.id === patientId);
+    return patient !== undefined && patientCohort(patient.dateOfBirth) === AGE_NOT_RECORDED;
+  }
+
   /** Name and UMRN for a linked record; an initials-only booking has only its initials to check. */
   function identityText(planned: PlannedAdmission): string {
     if (planned.patientId) return patientIdentityLine(patientOf({ patientId: planned.patientId }));
@@ -306,7 +313,8 @@ export function PlannedAdmissionsPanel({
       stayDays: "",
       stayNotKnown: false,
       legalStatus: "",
-      ageBand: "Adult",
+      // RR-25 (clinical sitting 26 Dec 2026): opens blank and is chosen, like the other fields.
+      ageBand: "",
       overrideReason: undefined,
     });
     setForm({ mode: "book" });
@@ -379,7 +387,7 @@ export function PlannedAdmissionsPanel({
         : undefined;
     if (form.mode === "book") {
       let sex = draft.sex;
-      let ageBand: Cohort = draft.ageBand;
+      let ageBand: Cohort | "" = draft.ageBand;
       let initials: string | null = null;
       if (draft.who === "initials") {
         initials = normalisePlannedAdmissionInitials(draft.initials);
@@ -398,15 +406,21 @@ export function PlannedAdmissionsPanel({
           const arrivalDay = calendarDateOf(expectedArrivalAt ?? now, dayZero);
           const wardCohort = units.find((unit) => unit.id === draft.unitId)?.cohort;
           const recorded = patientCohort(patient.dateOfBirth, arrivalDay);
-          // D-181 item 11: a record with no age is never booked as Adult from its date of birth.
+          // D-562 item 6: a record with no age takes the chosen ward's age group, as a referral with
+          // age not known does (Q28b), so nobody is turned away on age alone. "Check age" shows.
           ageBand =
             wardCohort && cohortFitsAge(wardCohort, patient.dateOfBirth, arrivalDay)
               ? wardCohort
               : recorded === AGE_NOT_RECORDED
-                ? ageBand
+                ? (wardCohort ?? ageBand)
                 : recorded;
         }
       }
+      if (ageBand === "") {
+        refuse("Choose an age group first.");
+        return;
+      }
+      const bookedAgeBand = ageBand;
       refuse(null);
       save.submit(
         () =>
@@ -425,7 +439,7 @@ export function PlannedAdmissionsPanel({
             ...(arrivalTimeNotKnown ? { arrivalTimeNotKnown } : {}),
             expectedStayDays,
             legalStatus,
-            ageBand,
+            ageBand: bookedAgeBand,
             ...(calendarDate !== undefined ? { calendarDate } : {}),
             overrideReason: overrideReasonShown ? draft.overrideReason : undefined,
           }),
@@ -535,13 +549,15 @@ export function PlannedAdmissionsPanel({
       ? "Choose the patient first"
       : form?.mode === "book" && draft.who === "initials" && normalisePlannedAdmissionInitials(draft.initials) === null
         ? (plannedInitialsRefusal(draft.initials) ?? undefined)
-        : draft.reason === ""
-          ? "Choose a reason first"
-          : draft.unitId === ""
-            ? "Choose a ward first"
-            : draft.legalStatus === ""
-              ? "Choose a legal status first"
-              : draftTimingMissing(draft);
+        : form?.mode === "book" && draft.who === "initials" && draft.ageBand === ""
+          ? "Choose an age group first"
+          : draft.reason === ""
+            ? "Choose a reason first"
+            : draft.unitId === ""
+              ? "Choose a ward first"
+              : draft.legalStatus === ""
+                ? "Choose a legal status first"
+                : draftTimingMissing(draft);
 
   const draftIdentity =
     role !== "executive" && draft?.who === "patient" && draft.patientId !== ""
@@ -613,6 +629,7 @@ export function PlannedAdmissionsPanel({
           listSlot({
             agenda,
             whoText,
+            ageUnrecorded: (planned) => ageUnrecorded(planned.patientId),
             unitName,
             arrived: canConvert ? (planned) => setArrivalCheck(planned) : undefined,
             change: canChange ? openChange : undefined,
@@ -651,6 +668,7 @@ export function PlannedAdmissionsPanel({
                     ) : null}{" "}
                     · {planned.expectedStayDays === null ? plannedStayText(null) : `${planned.expectedStayDays}d`} ·{" "}
                     {planned.legalStatus}
+                    {ageUnrecorded(planned.patientId) ? " · Check age" : ""}
                     {overdue && !compactActions ? (
                       <span className={styles.overdue}> · arrival not recorded{late ? `, ${late}` : ""}</span>
                     ) : null}
@@ -844,10 +862,11 @@ export function PlannedAdmissionsPanel({
                       <Select
                         value={draft.ageBand}
                         onChange={(event) => {
-                          update({ ageBand: event.target.value as Cohort });
+                          update({ ageBand: event.target.value as Cohort | "" });
                         }}
                         data-testid="ward-planned-age"
                       >
+                        <option value="">Choose an age group</option>
                         {COHORTS.map((cohort) => (
                           <option key={cohort} value={cohort}>
                             {cohort}
@@ -876,6 +895,11 @@ export function PlannedAdmissionsPanel({
                 {draftIdentity ? (
                   <p className={styles.formWho} id={selectedIdentityId} data-testid="ward-planned-selected-identity">
                     Check: {draftIdentity}
+                  </p>
+                ) : null}
+                {draft.who === "patient" && ageUnrecorded(draft.patientId) ? (
+                  <p className={styles.formWho} data-testid="ward-planned-check-age">
+                    Check age. No date of birth is recorded.
                   </p>
                 ) : null}
                 {draft.who === "patient" && draft.patientId !== "" ? (

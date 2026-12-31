@@ -3,7 +3,7 @@
 import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { Ambulance, Users, BedSingle } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import {
   arrivalEtaLabel,
   arrivalModeLabel,
@@ -29,11 +29,12 @@ import {
   CLEARANCE_STATUS_LABELS,
 } from "./referral-submission";
 import { Field, InlineError, SelectBox, StepErrors, Choice, CardHead } from "./ward-referral-drawer-fields";
+import { WardChoiceChecks } from "./ward-choice-checks-panel";
 import type { WardReferralDrawerState } from "./use-ward-referral-drawer-state";
 import {
   HOME_REGIONS,
   TRAVEL_MODES,
-  type Cohort,
+  type ReferralAgeBand,
   type Referral,
   type Unit,
   type WardReferralDestination,
@@ -46,6 +47,7 @@ import { NOT_RECORDED_LABEL, TRAVEL_BAND_LABELS, travelBand } from "@/components
 import { type HomeCatchment, wardIsLocal } from "@/components/ward-management/ward-local";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { wardReferralDestinations } from "./ward-referral-drawer-model";
+import { LOCKED_WARD_LABEL, readsLocked } from "@/components/ward-management/ward-choice-checks";
 import { COORDINATOR_TO_PLACE_LINE } from "@/components/ward-management/ward-referrals";
 
 /**
@@ -58,7 +60,7 @@ import { COORDINATOR_TO_PLACE_LINE } from "@/components/ward-management/ward-ref
 export function wardRefusalWords(
   unit: Unit,
   ward: WardReferralDestination,
-  ageBand: Cohort,
+  ageBand: ReferralAgeBand,
   now: Instant,
   /** H7 (D-210 (Josh, 14 Nov 2026)): the shared Ready, the figure the Ready column prints. */
   ready?: ReadyBedsLookup,
@@ -277,7 +279,13 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
       hidden={previewOpen || confirmationOpen || activeSection !== "placement"}
     >
       <StepErrors
-        items={destinationError ? [{ id: `${sectionId}-destination`, text: destinationError }] : []}
+        items={
+          destinationError
+            ? [{ id: `${sectionId}-destination`, text: destinationError }]
+            : s.attempted.placement && s.choiceError
+              ? [{ id: `${sectionId}-ward-choice-reason`, text: s.choiceError }]
+              : []
+        }
         action="before sending"
       />
       {destType === "ward" ? (
@@ -364,88 +372,92 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                   ).length +
                   movements.filter((movement) => !movement.closure && waitlistStands(movement, unit.unitId)).length;
                 return (
-                  <label
-                    key={unit.unitId}
-                    role="listitem"
-                    className={styles.wardRow}
-                    data-catchment={inCatchment === null ? "unknown" : inCatchment ? "in" : "out"}
-                    data-selected={selected}
-                  >
-                    <input
-                      id={index === 0 ? `${sectionId}-destination` : undefined}
-                      type="checkbox"
-                      checked={selected}
-                      onChange={() => {
-                        if (!selected && selectedUnitIds.length >= configuration.parallelReferralCap) {
-                          setFlowError(`Choose up to ${configuration.parallelReferralCap} referral locations.`);
-                          return;
-                        }
-                        setSelectedUnitIds((ids) =>
-                          selected ? ids.filter((id) => id !== unit.unitId) : [...ids, unit.unitId],
-                        );
-                        setFlowError(null);
-                      }}
-                    />
-                    <span className={styles.wardIdentity}>
-                      <span className={styles.wardTitle}>
-                        <strong>{unit.name}</strong> <span className={styles.wardHospital}>{unit.hospital}</span>
-                        {local ? (
-                          <span>
-                            {" "}
-                            <Badge size="sm">Local</Badge>
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className={styles.wardMeta}>
-                        {realTimeMatch.lockedUnitIds.has(unit.unitId) ? (
-                          <span className={styles.fit} data-fit="none">
-                            <StatusGlyph tone="warning" size={9} />
-                            Locked
-                          </span>
-                        ) : null}
-                        {/* Audit 1 (CS-06, Josh 20 Oct): green only when the engine's own check passes;
-                                        a refusal is said in words, and the ward stays listed. */}
-                        <span className={styles.fit} data-fit={unit.readyBeds > 0 && !refusal ? "bed" : "none"}>
-                          <StatusGlyph tone={unit.readyBeds > 0 && !refusal ? "success" : "warning"} size={9} />
-                          {refusal ?? (unit.readyBeds > 0 ? "Bed ready" : "No bed now")}
+                  <Fragment key={unit.unitId}>
+                    <label
+                      role="listitem"
+                      className={styles.wardRow}
+                      data-catchment={inCatchment === null ? "unknown" : inCatchment ? "in" : "out"}
+                      data-selected={selected}
+                    >
+                      <input
+                        id={index === 0 ? `${sectionId}-destination` : undefined}
+                        type="checkbox"
+                        checked={selected}
+                        onChange={() => {
+                          if (!selected && selectedUnitIds.length >= configuration.parallelReferralCap) {
+                            setFlowError(`Choose up to ${configuration.parallelReferralCap} referral locations.`);
+                            return;
+                          }
+                          setSelectedUnitIds((ids) =>
+                            selected ? ids.filter((id) => id !== unit.unitId) : [...ids, unit.unitId],
+                          );
+                          setFlowError(null);
+                        }}
+                      />
+                      <span className={styles.wardIdentity}>
+                        <span className={styles.wardTitle}>
+                          <strong>{unit.name}</strong> <span className={styles.wardHospital}>{unit.hospital}</span>
+                          {local ? (
+                            <span>
+                              {" "}
+                              <Badge size="sm">Local</Badge>
+                            </span>
+                          ) : null}
                         </span>
-                        {/* CS-10: the count's age, by the Capacity screen's freshness rule. */}
-                        {model ? ` · ${confirmedWords(model, now)}` : null}
-                        {/* DA-059: a phone gives these a line of their own, in full. */}
-                        <span className={styles.wardMetaPlace}>
-                          {unit.healthService ? <span>{unit.healthService}</span> : null}
-                          {noTravel ? null : <span>{bandWords(unit.siteCode) ?? NOT_RECORDED_LABEL}</span>}
-                          {/* Audit round 2 (A2-7): once the catchment is confirmed this never
+                        <span className={styles.wardMeta}>
+                          {/* Q27d (clinical sitting 26 Dec 2026): the same "Locked" label as every list of wards. */}
+                          {realTimeMatch.lockedUnitIds.has(unit.unitId) ||
+                          (model && readsLocked({ security, legalStatus }, model)) ? (
+                            <span className={styles.fit} data-fit="none">
+                              <StatusGlyph tone="warning" size={9} />
+                              {LOCKED_WARD_LABEL}
+                            </span>
+                          ) : null}
+                          {/* Audit 1 (CS-06, Josh 20 Oct): green only when the engine's own check passes;
+                                        a refusal is said in words, and the ward stays listed. */}
+                          <span className={styles.fit} data-fit={unit.readyBeds > 0 && !refusal ? "bed" : "none"}>
+                            <StatusGlyph tone={unit.readyBeds > 0 && !refusal ? "success" : "warning"} size={9} />
+                            {refusal ?? (unit.readyBeds > 0 ? "Bed ready" : "No bed now")}
+                          </span>
+                          {/* CS-10: the count's age, by the Capacity screen's freshness rule. */}
+                          {model ? ` · ${confirmedWords(model, now)}` : null}
+                          {/* DA-059: a phone gives these a line of their own, in full. */}
+                          <span className={styles.wardMetaPlace}>
+                            {unit.healthService ? <span>{unit.healthService}</span> : null}
+                            {noTravel ? null : <span>{bandWords(unit.siteCode) ?? NOT_RECORDED_LABEL}</span>}
+                            {/* Audit round 2 (A2-7): once the catchment is confirmed this never
                                         says "not confirmed". With no service area given there is no
                                         match to show, so the part is left out. */}
-                          {local ? null : inCatchment !== null ? (
-                            <span>{inCatchment ? "In catchment" : "Outside catchment"}</span>
-                          ) : catchmentConfirmed ? null : (
-                            <span>Catchment not confirmed</span>
-                          )}
-                          {/* Walk-through WT-27: the site code only, never the internal ward id. */}
-                          {unit.siteCode ? <span className={styles.wardMetaMore}>{unit.siteCode}</span> : null}
+                            {local ? null : inCatchment !== null ? (
+                              <span>{inCatchment ? "In catchment" : "Outside catchment"}</span>
+                            ) : catchmentConfirmed ? null : (
+                              <span>Catchment not confirmed</span>
+                            )}
+                            {/* Walk-through WT-27: the site code only, never the internal ward id. */}
+                            {unit.siteCode ? <span className={styles.wardMetaMore}>{unit.siteCode}</span> : null}
+                          </span>
                         </span>
                         {/* R2-1-5 (card 23): the same intake note as the Shortlist. It moves and blocks nothing. */}
                         {model ? <WardIntakeNote unit={model} now={now} className={styles.wardIntake} /> : null}
                       </span>
-                    </span>
-                    <span className={styles.wardFigure}>
-                      <strong className={styles.mono}>{unit.readyBeds}</strong>
-                      {/* Audit round 2 (A2-8): the phone card has no column head either. */}
-                      <small className={styles.wardFigureName}>ready</small>
-                      {(unit.pendingPreparation ?? 0) > 0 ? (
-                        <small>{unit.pendingPreparation} prep</small>
-                      ) : unit.pulledBeds > 0 ? (
-                        <small>{unit.pulledBeds} pulled</small>
-                      ) : null}
-                    </span>
-                    <span className={styles.wardFigure}>
-                      <strong className={styles.mono}>{waiting}</strong>
-                      {/* v10 phone: the card has no column head, so the figure names itself. */}
-                      <small className={styles.wardFigureName}>waiting list</small>
-                    </span>
-                  </label>
+                      <span className={styles.wardFigure}>
+                        <strong className={styles.mono}>{unit.readyBeds}</strong>
+                        {/* Audit round 2 (A2-8): the phone card has no column head either. */}
+                        <small className={styles.wardFigureName}>ready</small>
+                        {(unit.pendingPreparation ?? 0) > 0 ? (
+                          <small>{unit.pendingPreparation} prep</small>
+                        ) : unit.pulledBeds > 0 ? (
+                          <small>{unit.pulledBeds} pulled</small>
+                        ) : null}
+                      </span>
+                      <span className={styles.wardFigure}>
+                        <strong className={styles.mono}>{waiting}</strong>
+                        {/* v10 phone: the card has no column head, so the figure names itself. */}
+                        <small className={styles.wardFigureName}>waiting list</small>
+                      </span>
+                    </label>
+                    {selected && model ? <WardChoiceChecks s={s} unit={model} /> : null}
+                  </Fragment>
                 );
               })}
             </div>

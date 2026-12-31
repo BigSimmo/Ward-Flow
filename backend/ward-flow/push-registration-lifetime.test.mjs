@@ -447,17 +447,28 @@ test(
             item = fresh.id;
           } else {
             lead = await f.store.viewer(f.colleague, { bootstrap: true });
-            const unit = f.world.state.units.find(
-              (unit) =>
-                engine.scopedActNowAlerts(
-                  f.world,
-                  { role: "ward", scope: { kind: "ward", unitIds: [unit.id] } },
-                  new Date(start),
-                ).length,
-            );
-            assert.ok(unit);
-            const scope = { kind: "ward", unitIds: [unit.id] };
-            item = engine.scopedActNowAlerts(f.world, { role: "ward", scope }, new Date(start))[0].id;
+            // Clinical sitting 26 Dec 2026, Q18: no ward owns a red row in the seed, so one records a
+            // person absent without leave, which is the nurse in charge's.
+            const heard = (world, unitId) =>
+              engine.scopedActNowAlerts(
+                world,
+                { role: "ward", scope: { kind: "ward", unitIds: [unitId] } },
+                new Date(start),
+              );
+            const absent = f.world.state.admissions
+              .map((stay) => ({
+                type: "RECORD_ABSENT_WITHOUT_LEAVE",
+                role: "coordinator",
+                actingUnitId: stay.unitId,
+                admissionId: stay.id,
+              }))
+              .find((event) => {
+                const tried = engine.applyCommand(f.world, event, new Date(start));
+                return tried.outcome === "accepted" && heard(tried.world, event.actingUnitId).length > 0;
+              });
+            assert.ok(absent);
+            const scope = { kind: "ward", unitIds: [absent.actingUnitId] };
+            item = heard(await f.demo(absent), absent.actingUnitId)[0].id;
             const granted = await f.store.grantAccess(lead, {
               actorId: f.actor,
               role: "ward",

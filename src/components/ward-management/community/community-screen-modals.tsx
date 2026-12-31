@@ -127,7 +127,7 @@ function AssignReferralDialog({ view, referral }: { view: CommunityScreenView; r
 }
 
 const NOTE_TITLES = {
-  contact: "Record clinical contact",
+  contact: "Record team contact",
   handover: "Print catchment counts",
 } as const;
 
@@ -224,7 +224,7 @@ export function CommunityScreenNoteModal({ view }: { view: CommunityScreenView }
                       ? "Wait for confirmation or use Retry before submitting again."
                       : "Contact cannot be recorded here."
                 }
-                onClick={handleSaveClinicalContact}
+                onClick={() => handleSaveClinicalContact()}
               >
                 Record
               </Button>

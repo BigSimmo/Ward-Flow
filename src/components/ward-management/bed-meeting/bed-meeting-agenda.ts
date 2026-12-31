@@ -1,4 +1,5 @@
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
+import { stayExpectedDischarge } from "@/components/ward-management/ward-releases-expected-to-free";
 import { stayIsHeldUp } from "@/components/ward-management/ward-bed-availability";
 import { durMinutes } from "@/components/wf";
 
@@ -79,7 +80,8 @@ export function bedMeetingAgenda(
         record: movement,
         ...(movement.acceptedUnitId !== undefined ? { unitId: movement.acceptedUnitId } : {}),
         // Polish (Josh, 3 Nov 2026): the wait is the row's figure, so the line names where they wait.
-        detail: edLine(movement.originEdId),
+        // REG-134 (26 Dec 2026): somebody a ward has accepted, but with no bed pulled, says so.
+        detail: `${edLine(movement.originEdId)}${movement.stage === "accepted_awaiting_bed" ? ", accepted, bed not pulled" : ""}`,
         // Item 2c (D-296): no recorded ED arrival shows the words, without the "waiting" caption, as a
         // pull with no limit recorded does.
         ...(start === undefined
@@ -288,15 +290,10 @@ export function dischargesTodayAndTomorrow(
   const rows: { admission: Admission; expected: Instant; entry: DischargeAgendaEntry }[] = [];
   for (const admission of admissions) {
     if (admission.state !== "occupied") continue;
-    const release = bedReleases.find((r) => r.admissionId === admission.id && r.state !== "discharged");
-    const expected = release?.expectedAt ?? admission.expectedDischargeAt;
-    if (expected === null || expected === undefined || !Number.isFinite(expected)) continue;
+    const { expected, heldUpReason: reason } = stayExpectedDischarge(admission, bedReleases);
+    if (expected === undefined) continue;
     const dayDifference = workingDayOf(expected) - today;
     if (dayDifference !== 0 && dayDifference !== 1) continue;
-    const reason =
-      release?.blocker ??
-      admission.blockReason ??
-      (admission.clinicallyReadySince != null ? (admission.delayedDischargeReason ?? null) : null);
     const ward = unitName.get(admission.unitId);
     rows.push({
       admission,

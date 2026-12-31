@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button, cx, Segmented, StatusGlyph } from "@/components/wf";
 import { dayOf, formatInstantWithDay, minuteOfDay, type Instant } from "@/components/ward-management/ward-clock";
 import { instantFromEstimatedTimeInputs } from "@/components/ward-management/ward-transport-checks";
@@ -20,6 +20,7 @@ import styles from "./ward-bed-dossier-drawer.module.css";
 import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
 import { useKeepLayoutDraft, useKeptLayoutDraft } from "@/components/ward-management/use-layout-draft";
 import { ChoiceChips } from "./ward-bed-dossier-bits";
+import { holdUnsavedObservation } from "./observation-discard";
 
 const LEVEL_CHOICES = OBSERVATION_LEVELS.map((level) => ({ id: level, label: levelOptionLabel(level) }));
 const INTERVAL_CHOICES = INTERMITTENT_INTERVAL_MINUTES.map((minutes) => ({
@@ -118,6 +119,15 @@ export function WardObservationControl({
   );
   // Audit 24-3 SV-4: the control stays open with its choices until the level is accepted.
   const recording = useWardFormSave("observation");
+  // MR-25 (clinical sitting 26 Dec 2026): a changed choice is asked about before its drawer closes.
+  const unsaved = open && (level !== observation.level || interval !== observation.intervalMinutes || reviewEdited);
+  const [leaving, setLeaving] = useState<(() => void) | null>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const discardQuestionId = useId();
+  useEffect(() => {
+    if (leaving) keepRef.current?.focus();
+  }, [leaving]);
+  useEffect(() => (unsaved ? holdUnsavedObservation((leave) => setLeaving(() => leave)) : undefined), [unsaved]);
 
   function save() {
     // An untouched review box keeps the recorded review time exactly, even one outside today or tomorrow.
@@ -252,6 +262,37 @@ export function WardObservationControl({
             <p className={styles.meta} role="status">
               Saving…
             </p>
+          ) : null}
+          {leaving && !recording.pending ? (
+            // An inline alert dialog: focus moves to Keep editing, so the question is read out with
+            // its description, and no raw role="alert" is added outside the kit (M109).
+            <div
+              role="alertdialog"
+              aria-label="Discard the observation level?"
+              aria-describedby={discardQuestionId}
+              className={styles.editor}
+              data-testid="ward-observation-discard"
+            >
+              <p id={discardQuestionId} className={styles.meta}>
+                Discard the observation level? The level you chose is not recorded yet.
+              </p>
+              <Button variant="sec" size="sm" ref={keepRef} onClick={() => setLeaving(null)}>
+                Keep editing
+              </Button>
+              <Button
+                variant="sec"
+                size="sm"
+                onClick={() => {
+                  const leave = leaving;
+                  setLeaving(null);
+                  recording.forget();
+                  setOpen(false);
+                  leave();
+                }}
+              >
+                Discard
+              </Button>
+            </div>
           ) : null}
           <div className={`${styles.editor} ${styles.editorFlush}`}>
             <Button

@@ -19,6 +19,8 @@ export type BedListRow = {
   umrn?: string;
   state: string;
   note?: string;
+  /** R2-50-08 (26 Dec 2026): the referral's risks, on the downtime pack only. */
+  risks?: string;
   days: string;
   legalStatus: string;
   formEnd: string;
@@ -28,7 +30,7 @@ export type BedListRow = {
 
 export function bedListRow(bed: WardScreenBed, now: Instant, dayZero: Date): BedListRow {
   const person = bedHasPerson(bed);
-  const note = bedNote(bed, dayZero);
+  const note = [practiceNote(bed, dayZero), leaveNote(bed, dayZero), bedNote(bed, dayZero)].filter(Boolean).join(" · ");
   return {
     bedNumber: Number(bed.bedNumber),
     bed: String(bed.bedNumber).padStart(2, "0"),
@@ -63,6 +65,18 @@ function bedState(bed: WardScreenBed): string {
   if (bed.status === "incoming") return typeof bed.deliveredAt === "number" ? "Arrived at ward" : "Pulled";
   if (bed.status === "closed") return "Closed";
   return "Occupied";
+}
+
+/** Clinical sitting 26 Dec 2026, Q8: seclusion or restraint in use, with the typed start. */
+function practiceNote(bed: WardScreenBed, dayZero: Date): string | undefined {
+  return bed.inUse && `${bed.inUse.title}, started ${formatSheetMoment(bed.inUse.startedAt, dayZero)}`;
+}
+
+/** R2-50-08 (26 Dec 2026): when someone on leave is due back, as typed. An absence has no time to say. */
+function leaveNote(bed: WardScreenBed, dayZero: Date): string | undefined {
+  const back = bed.leaveBack;
+  if (!back || back.absentWithoutLeave || back.dueAt === undefined) return undefined;
+  return `${back.returnTimeNotKnown ? "Check by" : "Due back"} ${formatSheetMoment(back.dueAt, dayZero)}`;
 }
 
 /**

@@ -30,7 +30,7 @@ import {
 } from "@/components/wf";
 import { agoMinutes } from "@/components/ward-management/ward-ago-text";
 import { formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { typedClock } from "@/components/ward-management/ward-legal-time-as-typed";
+import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import type { MovementStage } from "@/components/ward-management/ward-model";
 import { CHROME_ROLE_LABELS, type WardChromeRole } from "@/components/ward-management/ward-chrome-role";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
@@ -182,7 +182,7 @@ export function HandoverFlowPanel({
       "Form time",
       row.formCode
         ? row.formDueAt !== undefined
-          ? typedClock(row.formDueAt, now, ctx.dayZero, ctx.face)
+          ? typedTimeLine(row.formDueAt, now, ctx.dayZero, ctx.face)
           : "None typed"
         : noFormWords(row.legalStatus),
     ],
@@ -339,7 +339,7 @@ export function HandoverFlowPanel({
                 <b>{ward.name}</b>
                 <WardCapacity ward={wardOf(ward.unitId)} now={now} />
               </span>
-              <span className={styles.routeTime}>{ward.waitlisted ? "Wait-listed" : "Reviewing"}</span>
+              <span className={styles.routeTime}>{ward.waitlisted ? "On the wait list" : "Reviewing"}</span>
             </div>
           ))
         ) : (

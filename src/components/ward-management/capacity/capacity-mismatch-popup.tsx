@@ -1,5 +1,6 @@
 "use client";
 
+import { twoClocksText } from "@/components/ward-management/ward-two-clocks";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
@@ -22,7 +23,6 @@ import type { KindForecast } from "@/components/ward-management/forecast/forecas
 import type { EmergencyDepartment, Movement, Unit } from "@/components/ward-management/ward-model";
 
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
-import { inEdWaitText } from "@/components/ward-management/ward-shared-figures";
 import { bedKindBreakdown, type BedKindGap } from "./capacity-derivations";
 import { FREE_THE_RIGHT_BED_NOTE, dischargesThatFree, freeTheRightBedTitle } from "./free-the-right-bed";
 import { HowWorkedOut } from "./capacity-how-worked-out";
@@ -56,12 +56,13 @@ export function MismatchPopup({
   /** The same wards the card's figures count, so the ready-bed list adds up to "Ready that fit". */
   units: readonly Unit[];
 }) {
-  const { movements, admissions, referrals, bedReleases } = useWardFlowSelect(
-    "movements",
-    "admissions",
-    "referrals",
-    "bedReleases",
-  );
+  const {
+    movements,
+    admissions,
+    referrals,
+    bedReleases,
+    units: everyUnit,
+  } = useWardFlowSelect("units", "movements", "admissions", "referrals", "bedReleases");
   const patientOf = usePatientOf();
   const canOpen = useCanOpenHref();
   const detail = useMemo(
@@ -104,7 +105,7 @@ export function MismatchPopup({
             gap={row.gap}
             waiting={row.waiting}
             bedsThatFit={row.bedsThatFit}
-            freeingToday={freeing.length}
+            freeingToday={freeing.filter((item) => !item.heldUp).length}
             tomorrow={tomorrow}
           />
 
@@ -211,6 +212,8 @@ export function MismatchPopup({
               <ul className={styles.popList}>
                 {detail.waiting.map((movement) => {
                   const who = patientOf(movement);
+                  // FE-65 (26 Dec 2026): an accepted person's row names the ward that accepted them.
+                  const acceptedBy = everyUnit.find((unit) => unit.id === movement.acceptedUnitId)?.name;
                   const href = who.patient ? patientHref(who.patient.id) : null;
                   const inner = (
                     <>
@@ -219,9 +222,15 @@ export function MismatchPopup({
                         <span className={styles.mutedXs}>
                           <SpelledCodes text={movementOriginLabel(movement, edById(movement.originEdId)?.name)} /> ·{" "}
                           {movementStatusLabel(movement)}
+                          {acceptedBy ? (
+                            <>
+                              {" "}
+                              · accepted by <SpelledCodes text={acceptedBy} />
+                            </>
+                          ) : null}
                         </span>
                       </span>
-                      <span className={styles.popWait}>{inEdWaitText(movement, now, durMinutes)}</span>
+                      <span className={styles.popWait}>{twoClocksText(movement, now, durMinutes)}</span>
                     </>
                   );
                   return (

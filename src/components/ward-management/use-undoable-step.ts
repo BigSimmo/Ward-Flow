@@ -25,9 +25,11 @@ import { refusalReasonText } from "@/components/ward-management/ward-refusal-wor
 import { SAVE_NOT_CONFIRMED } from "@/components/ward-management/ward-save-failure";
 import {
   noteJourneyUndoToast,
+  noteRefusalAbout,
   noteUndoRefusalToast,
   noteUndoToastEnds,
   plainUndoRefusal,
+  takeRefusalsAbout,
 } from "./ward-undo-journey-toasts";
 
 /**
@@ -45,7 +47,7 @@ export function undoneToastTitle(step: string, who?: string): string {
 }
 
 /** The part of a toast API this hook needs: a page passes its own, or the layout's is used. */
-export type UndoToastApi = { push: (toast: ToastInput) => string };
+export type UndoToastApi = { push: (toast: ToastInput) => string; dismiss?: (toastId: string) => void };
 
 /** The layout's toast, or null where a screen renders without a `ToastProvider` (a test or preview). */
 function useLayoutToast(): UndoToastApi | null {
@@ -90,6 +92,8 @@ type Pending = {
   then?: () => void;
   /** See `UndoableStep.undoToastMs`. */
   undoToastMs?: number;
+  /** See `UndoableStep.refusalAbout`. */
+  refusalAbout?: string;
   /** See `UndoableStep.onToastShown`. */
   onToastShown?: (toastId: string) => void;
 };
@@ -153,6 +157,11 @@ export type UndoableStep = {
    * window, or until dismissed.
    */
   undoToastMs?: number;
+  /**
+   * R2-11-6: what a refusal of this step is about (`legalFormStepAbout`). Its "Not recorded" warning
+   * closes once a step about the same thing is accepted. Left out, a warning stays until closed.
+   */
+  refusalAbout?: string;
   /**
    * Fable M2 (30 Nov 2026): told the id of the Undo toast once the accepted step shows it, so a page
    * can hide its own duplicate Undo only while that toast is on screen (`useToastShown`).
@@ -264,8 +273,11 @@ export function useUndoableStep({
             ? (undoRefusalWords(pending, pending.outcome.message) ??
               `Not recorded: ${namedRefusal(pending.who, (sayRefusal ?? refusalReasonText)(pending.outcome.message ?? "The action was refused."))}`)
             : (pending.outcome.message ?? SAVE_NOT_CONFIRMED);
-        if (sink) noteUndoRefusal(pending, sink.push({ tone: "warning", title: said }));
-        else onMessage?.(said, "warning");
+        if (sink) {
+          const toastId = sink.push({ tone: "warning", title: said });
+          noteUndoRefusal(pending, toastId);
+          if (pending.outcome.status === "refused") noteRefusalAbout(pending.refusalAbout, toastId);
+        } else onMessage?.(said, "warning");
         continue;
       }
       if (refused) {
@@ -273,10 +285,14 @@ export function useUndoableStep({
         const said =
           undoRefusalWords(pending, refused.reason) ??
           `Not recorded: ${namedRefusal(pending.who, (sayRefusal ?? refusalReasonText)(refused.reason))}. Nothing was changed.`;
-        if (sink) noteUndoRefusal(pending, sink.push({ tone: "warning", title: said }));
-        else onMessage?.(said, "warning");
+        if (sink) {
+          const toastId = sink.push({ tone: "warning", title: said });
+          noteUndoRefusal(pending, toastId);
+          noteRefusalAbout(pending.refusalAbout, toastId);
+        } else onMessage?.(said, "warning");
         continue;
       }
+      for (const toastId of takeRefusalsAbout(pending.refusalAbout)) sink?.dismiss?.(toastId);
       if (pending.then) {
         pending.then();
         continue;

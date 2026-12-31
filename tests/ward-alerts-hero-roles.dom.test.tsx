@@ -8,7 +8,8 @@ import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/w
 import { NOW_ANCHOR, allUnits } from "@/components/ward-management/ward-sites";
 
 // Alerts redesign role views (Josh, 31 Oct 2026, "Yes to all"): a desk that can never broadcast
-// is not shown a greyed Broadcast, and the transport officer, who never takes an alert, has no "Yours".
+// is not shown a greyed Broadcast. Clinical sitting 26 Dec 2026, Q17: the officer owns transport alerts,
+// so "Yours" lists them.
 afterEach(() => {
   cleanup();
   act(() => {
@@ -41,9 +42,9 @@ describe("Alerts hero role branches", () => {
     expect(screen.queryByRole("button", { name: "Broadcast alert" })).not.toBeInTheDocument();
   });
 
-  it("leaves Broadcast and Yours out for the transport officer", () => {
+  it("leaves Broadcast out for the transport officer, who has Yours (Q17)", () => {
     renderAs({ role: "officer", scope: { kind: "jobs" } });
     expect(screen.queryByRole("button", { name: "Broadcast alert" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Yours")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Yours").length).toBeGreaterThan(0);
   });
 });

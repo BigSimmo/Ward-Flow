@@ -152,10 +152,6 @@
   text-align: left;
 }
 
-.band th > svg {
-  margin-right: 0.4em;
-}
-
 .bed,
 .wait {
   font-family: var(--wf-mono);
@@ -397,6 +393,11 @@
 
 .compact li[data-where="awol"] .compactNote {
   color: var(--wf-danger-ink);
+  font-weight: 700;
+}
+
+.compact li[data-where="not-back"] .compactNote {
+  color: var(--wf-warning-ink);
   font-weight: 700;
 }
 

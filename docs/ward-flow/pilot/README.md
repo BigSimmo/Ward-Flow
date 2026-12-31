@@ -18,5 +18,9 @@ stays the record. Nothing here authorises real patient data; that needs the
 | [Competency check](competency-check.md)                                   | What each user shows before using the pilot.                                |
 | [New-hospital onboarding checklist](new-hospital-onboarding-checklist.md) | What a new site supplies and confirms, with links to each owner page.       |
 
+**What the pilot reports:** the six measures in the
+[product brief](../product-brief.md#what-a-pilot-reports). Choose a comparison ward when a pilot is
+planned.
+
 Related: [operations runbook](../OPERATIONS-RUNBOOK.md), [desk guides](../desk-guides/README.md),
 [what's new for staff](../STAFF-RELEASE-NOTES.md).

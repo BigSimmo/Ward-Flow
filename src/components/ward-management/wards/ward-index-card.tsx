@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { wardClosedLine } from "@/components/ward-management/ward-closure";
 import { ChevronRight, Lock } from "lucide-react";
 
 import { Icon, SrOnly, StatusGlyph, cx, durMinutes, Units } from "@/components/wf";
@@ -67,7 +68,9 @@ export type WardRow = {
   dischargesToday: number;
   /** Held-up discharges, as Capacity and Discharges count them (`heldUpReleases`). */
   heldUp: number;
-  out: number;
+  /** Overdue and due tomorrow, each its own number beside `dischargesToday` (N-03, 26 Dec 2026). */
+  overdue: number;
+  dueTomorrow: number;
   incoming: number;
   confirmedAt: Instant;
   stale: boolean;
@@ -186,7 +189,7 @@ export function WardCard({
           </span>
         ) : (
           <span className={styles.flow}>
-            <b className={styles.num}>{row.out}</b> out <span aria-hidden="true">·</span>{" "}
+            <b className={styles.num}>{row.dischargesToday}</b> out <span aria-hidden="true">·</span>{" "}
             <b className={styles.num}>{row.incoming}</b> in today
           </span>
         )}
@@ -242,6 +245,7 @@ export function WardBedSquares({
       notes={
         notes
           ? bedSquaresNotes({
+              closedToAdmissions: wardClosedLine(unit),
               dischargesToday: row.dischargesToday,
               heldUp: row.heldUp,
               pulled: states.pulled,
@@ -250,6 +254,10 @@ export function WardBedSquares({
               onLeave: states.onLeave,
               absent: row.absent,
               overBy: Math.max(0, Math.round((row.occupancy - 1) * unit.beds)),
+              extra: [
+                ...(row.overdue > 0 ? [{ text: `${row.overdue} overdue to leave` }] : []),
+                ...(row.dueTomorrow > 0 ? [{ text: `${row.dueTomorrow} due tomorrow` }] : []),
+              ],
             })
           : undefined
       }

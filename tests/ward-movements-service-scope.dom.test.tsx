@@ -20,6 +20,7 @@ import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { defaultWardConfiguration } from "@/components/ward-management/ward-configuration";
 
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
+import { minutesInEdToDeparture } from "@/components/ward-management/ward-shared-figures";
 import { WAIT_BANDS, waitBand } from "@/components/ward-management/delays/delays-board-model";
 /**
  * Build plan `docs/history/plans-2026-09/2026-09-17-build-plan-screens.md`, task D2 (item 44 — the
@@ -242,7 +243,11 @@ describe("D-d — a jump link to a movement outside the worklist opens its drawe
     for (const stage of journeyStages(openMovements, NOW, DEFAULT_DUE_SOON_THRESHOLDS)) {
       if (stage.id === "arrived") continue;
       for (const [band, words] of WAIT_BANDS.entries()) {
-        const cell = stage.movements.filter((m) => waitBand(Math.max(NOW - m.openedAt, 0)) === band);
+        // The screen's own in-ED wait, which stops when the person left the department (N-10).
+        const cell = stage.movements.filter((m) => {
+          const waited = minutesInEdToDeparture(m, NOW);
+          return waited !== undefined && waitBand(waited) === band;
+        });
         const own = cell.filter((m) => movementBelongsToService(m, CHOSEN_SERVICE, units)).length;
         const count = within(pipeline).queryByTitle(
           new RegExp(`^${stageGroupLabel(stage.id)}, ${words.toLowerCase()}: \\d+$`, "u"),

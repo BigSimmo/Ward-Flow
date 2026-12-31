@@ -3,12 +3,10 @@
 import { useState, type FormEvent } from "react";
 import { Button, DateTimeField, StatusGlyph } from "@/components/wf";
 import { formTitleForCode } from "@/lib/form-register";
-import type { Admission } from "../ward-admissions";
 import { CLINICAL_VALUES } from "../ward-clinical-values";
 import { MINUTES_PER_DAY, perthDateTimeLocal } from "../ward-clock";
 import {
   INVOLUNTARY_DEPARTURE_REFUSAL,
-  departureNeedsPaperAuthority,
   type DischargeOpenHandle,
   type WardRecordActor,
 } from "../ward-discharge-records";
@@ -29,19 +27,6 @@ const AUTHORITIES = [
   { id: "5A", label: registerLabel("5A") },
   { id: "5B", label: registerLabel("5B") },
 ] as const;
-
-/** Whether this stay must have its paper recorded before the drawer records it has left (WT-02). */
-export function useLeaveNeedsPaperAuthority(
-  admission: Admission | undefined,
-  destination: Admission["leavingDestination"],
-): boolean {
-  const { patients, movements, plannedAdmissions } = useWardFlowSelect("patients", "movements", "plannedAdmissions");
-  return (
-    admission !== undefined &&
-    admission.state === "occupied" &&
-    departureNeedsPaperAuthority({ patients, movements, plannedAdmissions }, admission, destination)
-  );
-}
 
 /**
  * Walk-through WT-02 (26 Oct 2026): an involuntary patient leaves for the community only on a

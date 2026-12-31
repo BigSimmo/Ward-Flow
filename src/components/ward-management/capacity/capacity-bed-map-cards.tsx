@@ -1,5 +1,6 @@
 "use client";
 
+import { wardClosedLine } from "@/components/ward-management/ward-closure";
 import { useId, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
@@ -15,7 +16,7 @@ import {
 } from "@/components/ward-management/bed-squares";
 import { useLastReceivedAt } from "@/components/ward-management/use-last-received-at";
 import { bedCountAgeWords, formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
-import { isFreeingToday } from "@/components/ward-management/ward-releases-expected-to-free";
+import { datedStaysLeavingToday, isLeavingToday } from "@/components/ward-management/ward-releases-expected-to-free";
 import { closedBedsPastReview } from "@/components/ward-management/ward-bed-closure-review";
 import { WardCountAge } from "./ward-count-age";
 import ageStyles from "./ward-count-age.module.css";
@@ -29,6 +30,7 @@ import type { BedMapWard } from "./bed-map";
 
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { openStaffRequestFor, staffRequestReasonText } from "@/components/ward-management/staffing/staff-requests";
+import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
 import type { CapacityModel } from "./capacity-model";
@@ -245,7 +247,7 @@ export function BedMapCards({
   const rowOf = new Map(networkRows.map((row) => [row.unit.id, row]));
   const staffAsked = useStaffAsked(now);
   const units = mapGroups.flatMap((group) => group.wards.map((ward) => ward.unit));
-  const extras = wardExtras(units, bedReleases, now);
+  const extras = wardExtras(units, bedReleases, now, model.admissions);
   const lit = (unitId: string, id: Highlight | null) => {
     const row = rowOf.get(unitId);
     const rule = HIGHLIGHTS.find((entry) => entry.id === id);
@@ -492,7 +494,7 @@ export type WardExtra = {
 };
 
 /**
- * Per ward: discharges today (the shared `isFreeingToday` rule, leaving out held-up releases),
+ * Per ward: discharges today (the shared `isLeavingToday` rule, which leaves out held-up releases),
  * held up by tomorrow, closed beds past review and tonight's intake window. The last two were their
  * own cards before wave 4; they now sit on the ward's note line.
  */
@@ -500,6 +502,7 @@ export function wardExtras(
   units: readonly Unit[],
   releases: readonly BedRelease[],
   now: number,
+  admissions: readonly Admission[] = [],
 ): Map<string, WardExtra> {
   const extras = new Map<string, WardExtra>();
   const of = (unitId: string) => {
@@ -512,8 +515,11 @@ export function wardExtras(
   };
   const ids = new Set(units.map((unit) => unit.id));
   for (const release of releases) {
-    if (ids.has(release.unitId) && release.blocker === null && isFreeingToday(release, now))
-      of(release.unitId).dischargesToday += 1;
+    if (ids.has(release.unitId) && isLeavingToday(release, now)) of(release.unitId).dischargesToday += 1;
+  }
+  // REG-134: a stay with only a discharge date is leaving too, as the bed meeting agenda lists it.
+  for (const stay of datedStaysLeavingToday(admissions, releases, now)) {
+    if (ids.has(stay.unitId)) of(stay.unitId).dischargesToday += 1;
   }
   const own = releases.filter((release) => ids.has(release.unitId));
   for (const [unitId, count] of heldUpByTomorrow(own, now).byUnit) of(unitId).heldUp = count;
@@ -556,6 +562,7 @@ export function wardNotes(
   return [
     ...age,
     ...bedSquaresNotes({
+      closedToAdmissions: wardClosedLine(ward.unit),
       staleFor: stale ? durMinutes(Math.max(0, now - row.confirmedAt)) : undefined,
       dischargesToday: extra?.dischargesToday ?? 0,
       heldUp: extra?.heldUp ?? 0,

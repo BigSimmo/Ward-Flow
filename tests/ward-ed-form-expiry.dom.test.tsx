@@ -217,7 +217,8 @@ describe("the ED screen's form-expiry line reads only the typed expiry", () => {
     expect(line.textContent ?? "").toMatch(/^Ended .+$/);
 
     const warning = screen.getByTestId(`ward-ed-form-expiry-warning-${PAST_DUE_ID}`);
-    expect(warning).toHaveTextContent("Warning: past the end time written on the form. Check the form.");
+    // Q10 (clinical sitting 26 Dec 2026): one wording for a passed end time everywhere.
+    expect(warning).toHaveTextContent("Recorded end time passed. Check the paper form.");
     // Master stress test LG-1 (14 Nov 2026): passed is red, as on Forms and Delays (D-210 ruling 3).
     expect(warning).toHaveAttribute("data-level", "danger");
 
@@ -281,7 +282,7 @@ describe("the ED screen's form-expiry line reads only the typed expiry", () => {
     render(<EdScreen edId="arm-ed" />);
     const formCell = formCellOf;
     expect(formCell(noFormDetained.id)).toHaveTextContent(/^Not recorded$/);
-    expect(formCell(noFormVoluntary.id)).toHaveTextContent(/^None$/);
+    expect(formCell(noFormVoluntary.id)).toHaveTextContent(/^Legal form: none$/);
   });
 
   it("keeps the UMRN on the row at tablet portrait (CS-16)", () => {

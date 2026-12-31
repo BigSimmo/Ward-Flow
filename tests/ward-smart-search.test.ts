@@ -46,6 +46,31 @@ describe("reference search recovery", () => {
     expect(search("Free   mantle").wards.map((row) => row.unit.siteCode)).toContain("FRE");
   });
 
+  // R2-30-8 (questions page no. 7, 26 Dec 2026): CTO and ITO find one form each; "sectioned" finds none.
+  it.each([
+    ["CTO", "5A"],
+    ["ito", "6A"],
+    ["3C", "3C"],
+    ["Form 3E", "3E"],
+    ["5B", "5B"],
+    ["6b", "6B"],
+    ["Form 6C", "6C"],
+    ["6D", "6D"],
+  ])("%s finds only Form %s, whole or in the panel", (query, code) => {
+    const result = search(query);
+    expect(result.legalForms.map((row) => row.form.code)).toEqual([code]);
+    const shown = smartSearchGroups(result, query, units, {
+      patients: wardPatients,
+      movements: wardMovements,
+      referrals: [],
+    });
+    expect(JSON.stringify(shown)).toContain(`Form ${code}`);
+  });
+
+  it("finds no legal form for sectioned", () => {
+    expect(search("sectioned").legalForms).toEqual([]);
+  });
+
   it("recovers a dictated form code and keeps the reference link", () => {
     const result = search("Form three hey");
     expect(result.legalForms.map((row) => [row.form.code, row.href])).toEqual([["3A", "/bedchart/legal-forms"]]);

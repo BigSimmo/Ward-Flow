@@ -134,6 +134,17 @@ it("keeps a leave status when the movement has no sender progress (closed or hid
   expect(status.verdict).not.toBe("Progress unavailable");
 });
 
+it("says Not back from leave once the typed return time has passed, as the ward lists do (MR-05)", () => {
+  const movement = { ...seedWardFlowState().movements[0]!, referredUnitIds: [], declines: [] };
+  const leaveBed = {
+    id: "LB-test",
+    kind: "leave",
+    confirmedAt: NOW_ANCHOR - 120,
+    expectedReturn: NOW_ANCHOR - 60,
+  } as unknown as NonNullable<PatientStatusContext["leaveBed"]>;
+  expect(buildPatientStatus("leave", contextFor(movement, { leaveBed }), null).verdict).toBe("Not back from leave");
+});
+
 it.each([
   [false, "Pull the bed"],
   [true, "Move or release"],

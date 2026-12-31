@@ -73,7 +73,8 @@ describe("patient page design fixes", () => {
     const root = screen.getByTestId("ward-person-screen");
     expect(root).not.toHaveTextContent("over T2 target (4h)");
     // Page tops (9 Nov 2026): the wait is a hero figure, its value then its label.
-    expect(root).toHaveTextContent(/5 h 30 min\s?since opened/u);
+    // N-09 (Josh, 26 Dec 2026): both clocks, each named, the referral first.
+    expect(root).toHaveTextContent(/3 h 40 min\s?since referral · 5 h 30 min in ED/u);
     expect(root).not.toHaveTextContent("Overdue wait ·");
   });
 

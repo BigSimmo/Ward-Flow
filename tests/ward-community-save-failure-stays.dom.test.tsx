@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithToasts as render } from "./helpers/with-toasts";
@@ -51,7 +51,7 @@ afterEach(() => {
 });
 
 describe("a Community save that did not go through stays on screen (CT-09)", () => {
-  it("shows the quick contact refusal as a warning that does not close itself", () => {
+  it("keeps a refused team contact on screen in its dialog (the row button went, REG-184, clinical sitting 26 Dec 2026)", () => {
     vi.useFakeTimers();
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
@@ -62,14 +62,13 @@ describe("a Community save that did not go through stays on screen (CT-09)", () 
       </WardFlowProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Create referral" }));
-    fireEvent.click(screen.getByRole("button", { name: "Record team contact" }));
-    const toast = screen.getByTestId("community-action-toast");
-    expect(toast).toHaveTextContent("Not recorded: Synthetic refusal.");
-    expect(toast).toHaveAttribute("data-tone", "warning");
-    expect(toast).not.toHaveAttribute("data-auto-dismiss");
+    fireEvent.click(screen.getAllByRole("button", { name: "Record contact" })[0]!);
+    const dialog = screen.getByRole("dialog", { name: "Record team contact" });
+    fireEvent.click(within(dialog).getByTestId("ward-community-contact-save"));
+    expect(within(dialog).getByText("Not recorded: Synthetic refusal.")).toBeInTheDocument();
     act(() => {
       vi.advanceTimersByTime(60_000);
     });
-    expect(screen.getByTestId("community-action-toast")).toHaveTextContent("Not recorded: Synthetic refusal.");
+    expect(within(dialog).getByText("Not recorded: Synthetic refusal.")).toBeInTheDocument();
   });
 });

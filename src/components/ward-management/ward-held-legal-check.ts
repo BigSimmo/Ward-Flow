@@ -30,7 +30,7 @@ export function heldUnitAuthorisationGap(movement: Movement, units: readonly Uni
 
 /** An `authorisation` override for this ward recorded at or after the latest legal status change. */
 export function authorisationReasonRecordedSinceLegalChange(movement: Movement, unitId: string): boolean {
-  const lastChange = Math.max(-Infinity, ...movement.statusChanges.map((change) => change.at));
+  const lastChange = Math.max(-Infinity, ...movement.statusChanges.map((change) => change.recordedAt ?? change.at));
   return movement.overrides.some(
     (override) => override.gate === "authorisation" && override.unitIds.includes(unitId) && override.at >= lastChange,
   );

@@ -1,4 +1,4 @@
-import { WARD_CLOSURE_REASONS, wardClosureReasonLabel, type WardClosureReason } from "./capacity/ward-closure";
+import { WARD_CLOSURE_REASONS, wardClosureReasonLabel, type WardClosureReason } from "./ward-closure";
 
 /** Re-exported for the bed's History and closure controls, so the ward screen reads closure words through one file. */
 export { WARD_CLOSURE_REASONS, wardClosureReasonLabel, type WardClosureReason };

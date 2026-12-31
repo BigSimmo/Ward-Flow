@@ -84,12 +84,20 @@
   stroke-width: 1.8;
 }
 
-.over24 {
-  fill: var(--wf-warning);
+/* Clinical sitting 26 Dec 2026: the 24 and 48 hour lines are named above the plot. */
+.lineName {
+  fill: var(--wf-ink-1);
+  font: 600 var(--wf-fs-12) / 1 var(--wf-font);
 }
 
-.over48 {
-  fill: var(--wf-danger);
+.noneName {
+  fill: var(--wf-ink-3);
+  font: 500 var(--wf-fs-13) / 1 var(--wf-font);
+}
+
+.noneList {
+  fill: var(--wf-ink-3);
+  font: 400 var(--wf-fs-12) / 1 var(--wf-font);
 }
 
 .rowLinks {

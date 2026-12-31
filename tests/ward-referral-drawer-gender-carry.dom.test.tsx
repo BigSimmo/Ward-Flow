@@ -132,7 +132,7 @@ describe("WS-01: gender on a ward referral", () => {
     ]);
     fireEvent.change(gender, { target: { value: "not_recorded" } });
     expect(screen.getByTestId("ward-referral-gender-review")).toHaveTextContent(
-      /The ward cannot accept until a coordinator records a reason/,
+      /A single-sex ward cannot accept until a coordinator records a reason/,
     );
     fireEvent.change(gender, { target: { value: "" } });
     expect(screen.queryByTestId("ward-referral-gender-review")).not.toBeInTheDocument();

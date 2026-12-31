@@ -138,6 +138,15 @@
   }
 }
 
+/* Clinical sitting 26 Dec 2026, Q14: who is in the open movements figure, quiet under its label. */
+.included {
+  display: block;
+  max-width: 9rem;
+  white-space: normal;
+  font: 400 var(--wf-fs-12) / 16px var(--wf-font);
+  color: var(--wf-hero-ink-3);
+}
+
 /* Plan item 43 (D-137): "Changed 14:32" under a figure's label, in the hero's small text. No motion. */
 .changed {
   display: block;

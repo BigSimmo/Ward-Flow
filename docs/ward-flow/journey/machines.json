@@ -1298,7 +1298,7 @@
     {
       "id": "notice",
       "name": "A notice",
-      "subject": "Thirty kinds of message, addressed to one role at one place. Written once, never rewritten, never deleted and never expiring.",
+      "subject": "Thirty-one kinds of message, addressed to one role at one place. Written once, never rewritten, never deleted and never expiring.",
       "width": 1442,
       "height": 246,
       "states": [
@@ -1338,7 +1338,7 @@
           "to": "unread",
           "action": "ACCEPT_REFERRAL",
           "route": "straight",
-          "label": "one of thirty kinds",
+          "label": "one of thirty-one kinds",
           "guard": "raised as a side-effect of an action, never on its own"
         },
         {
@@ -1742,37 +1742,37 @@
   ],
   "review": {
     "reviewedOn": "2026-11-28",
-    "basis": "Source comparison of eleven machines, route nodes, gates, resources and current gap notes; not runtime or clinical acceptance. 5 November follow-up: explicit handler, payload, authority and caller review reconciled the consolidated audit repairs. Accepted observation sequence and legacy-tie fallback, current place/Undo provenance, safe world reset/import identity, return retry, meeting occurrence metadata and UI draft/completion ownership qualify existing transitions; they add no clinical decision or new physical transport stage. See CURRENT-REVIEW.md for the source-by-source review scope and reused versus fresh evidence. Main29f61/domain1430 reconciliation: accepted observation order is max(retained history,0)+1 with positive-safe restore metadata and sequence preserved through arrival; legacy ties retain compatibility fallback. Import and archive Undo share normalized retained identity, excluding explicit missing/privacy sentinels. Complete inverses preserve occupied-stay/leave consistency. No transition geometry or clinical rule changed; see CURRENT-REVIEW.md. #1447 consolidation, 5 November: other journeys' pending numbered bed reservations come off Ready and the free locked/open counts in the pull and planned-arrival gates; a pull release clears its held bed number and refuses a release matching no reservation; a coordinator transfer recorded as arrived needs a Ready bed; restore refuses a save whose live absences, active stays or numbered beds have more than one owner and names the broken rule. No transition geometry or clinical rule changed. 10 November (items 3, 9, 10/16/27, 26/46): escalation calls and police or ambulance crew times add record-only movement fields and events; the ward card fit lines, home team heads-up and transfer notes copy are screen reads. Cited sources compared line by line; no transition geometry or clinical rule changed. 11 November (D-141): RECORD_ARRIVAL_MODE marks an ED arrival brought by police or ambulance, a record-only movement field; the home team heads-up adds the patient's UMRN as a screen read. Cited sources compared line by line (additions only); no transition geometry or clinical rule changed. 13 November (PR C): RAISE_REFERRAL with pullBed may carry changedOnPull, kept on the pulled stage change only (restore accepts it from the fixed list); examination closures and notices name the plain outcome words; reseeds take worked examples as opt-in and place calendar-day and clock-face seed records on the board's own time. A pull no longer refuses beds still being made ready (D-181 item 5); an arrival with no pulled stay records a named occupied stay in a ready bed, or with no empty and allocatable bed is one capacity conflict (A9-08); a standing wait list answer is not a prior decline (A9-05); hold-up reasons are listed by bed state (A16-06); a ward's Undo of its own named transport-need step names that ward. Cited sources compared line by line; no transition geometry or clinical rule changed. 14 November (D-210, mechanics and clock audit): a pull, both kinds of arrival, a coordinator transfer recorded as arrived and a planned-arrival conversion record a free bed number of the kind they take (H10), and seeded stays take theirs once; the referral path's security gate no longer asks whether a locked bed is free, which is the new overridable locked_bed_free capacity check (H9); fit lists, Ask more wards and acceptance read the shared Ready (H7) and one fit classifier, so an old bed count alone stays askable (H8); a community team's yes no longer makes a ward's answer accepted elsewhere (M14(b)); withdrawing an acceptance returns that ward's referral answer to waiting (H3); a held referral bed can be released (M11, new RELEASE_REFERRAL_BED); a form recorded as ended takes no expiry, a new Form 3E ending or continuation is refused, and continuation refuses 3C after 3D and 5B on an ended 5A (M13); blank or infinite typed times are refused (L7); the worked examples are a world flag (M12); ward desks act as their own ward on bed steps (M9). Cited sources compared with main 79dc1f3cf hunk by hunk; no transition geometry changed. 14 November (D-229): restore names why it refuses a save holding more patients than beds (a ward over capacity or a stay numbered past its ward), using the same over-capacity rule the restore check already applied; no transition geometry or clinical rule changed. 14 November (design lane C): placing a stay in a bed also ends the being-made-ready mark of a discharged release that vacated that bed (INV-CROSSDESK-011); Record a form picks the patient and form type with kit pickers. No transition geometry or clinical rule changed. 13 December (PR 1828 review): add-patient.tsx gains a start-triage intent (`?then=triage`, opened from Start a triage): the filled button reads \"Add and start triage\" and, once the person is added, redirects to that person's triage rather than a new referral; the cited source is compared line by line (additions only) and the cited line is the form's opening doc block (81). No transition geometry or clinical rule changed. 18 December (JOSA-755): a stage-only reservation release can store an explicit numbered-capacity conflict without an admission row. Restore keeps that conflict and the original count bounds. The recorded transition, bed counts and command authority are unchanged. 19 December (item 94, D-471): RECORD_ED_OUTCOME joins UNDO_ED_STEP. Its exit arrows are unchanged; within five minutes its Undo puts the closed journey, ward requests, pulled stay, bed count and uncollected transport job back exactly, or is refused whole once any has changed since.",
+    "basis": "Source comparison of eleven machines, route nodes, gates, resources and current gap notes; not runtime or clinical acceptance. 5 November follow-up: explicit handler, payload, authority and caller review reconciled the consolidated audit repairs. Accepted observation sequence and legacy-tie fallback, current place/Undo provenance, safe world reset/import identity, return retry, meeting occurrence metadata and UI draft/completion ownership qualify existing transitions; they add no clinical decision or new physical transport stage. See CURRENT-REVIEW.md for the source-by-source review scope and reused versus fresh evidence. Main29f61/domain1430 reconciliation: accepted observation order is max(retained history,0)+1 with positive-safe restore metadata and sequence preserved through arrival; legacy ties retain compatibility fallback. Import and archive Undo share normalized retained identity, excluding explicit missing/privacy sentinels. Complete inverses preserve occupied-stay/leave consistency. No transition geometry or clinical rule changed; see CURRENT-REVIEW.md. #1447 consolidation, 5 November: other journeys' pending numbered bed reservations come off Ready and the free locked/open counts in the pull and planned-arrival gates; a pull release clears its held bed number and refuses a release matching no reservation; a coordinator transfer recorded as arrived needs a Ready bed; restore refuses a save whose live absences, active stays or numbered beds have more than one owner and names the broken rule. No transition geometry or clinical rule changed. 10 November (items 3, 9, 10/16/27, 26/46): escalation calls and police or ambulance crew times add record-only movement fields and events; the ward card fit lines, home team heads-up and transfer notes copy are screen reads. Cited sources compared line by line; no transition geometry or clinical rule changed. 11 November (D-141): RECORD_ARRIVAL_MODE marks an ED arrival brought by police or ambulance, a record-only movement field; the home team heads-up adds the patient's UMRN as a screen read. Cited sources compared line by line (additions only); no transition geometry or clinical rule changed. 13 November (PR C): RAISE_REFERRAL with pullBed may carry changedOnPull, kept on the pulled stage change only (restore accepts it from the fixed list); examination closures and notices name the plain outcome words; reseeds take worked examples as opt-in and place calendar-day and clock-face seed records on the board's own time. A pull no longer refuses beds still being made ready (D-181 item 5); an arrival with no pulled stay records a named occupied stay in a ready bed, or with no empty and allocatable bed is one capacity conflict (A9-08); a standing wait list answer is not a prior decline (A9-05); hold-up reasons are listed by bed state (A16-06); a ward's Undo of its own named transport-need step names that ward. Cited sources compared line by line; no transition geometry or clinical rule changed. 14 November (D-210, mechanics and clock audit): a pull, both kinds of arrival, a coordinator transfer recorded as arrived and a planned-arrival conversion record a free bed number of the kind they take (H10), and seeded stays take theirs once; the referral path's security gate no longer asks whether a locked bed is free, which is the new overridable locked_bed_free capacity check (H9); fit lists, Ask more wards and acceptance read the shared Ready (H7) and one fit classifier, so an old bed count alone stays askable (H8); a community team's yes no longer makes a ward's answer accepted elsewhere (M14(b)); withdrawing an acceptance returns that ward's referral answer to waiting (H3); a held referral bed can be released (M11, new RELEASE_REFERRAL_BED); a form recorded as ended takes no expiry, a new Form 3E ending or continuation is refused, and continuation refuses 3C after 3D and 5B on an ended 5A (M13); blank or infinite typed times are refused (L7); the worked examples are a world flag (M12); ward desks act as their own ward on bed steps (M9). Cited sources compared with main 79dc1f3cf hunk by hunk; no transition geometry changed. 14 November (D-229): restore names why it refuses a save holding more patients than beds (a ward over capacity or a stay numbered past its ward), using the same over-capacity rule the restore check already applied; no transition geometry or clinical rule changed. 14 November (design lane C): placing a stay in a bed also ends the being-made-ready mark of a discharged release that vacated that bed (INV-CROSSDESK-011); Record a form picks the patient and form type with kit pickers. No transition geometry or clinical rule changed. 13 December (PR 1828 review): add-patient.tsx gains a start-triage intent (`?then=triage`, opened from Start a triage): the filled button reads \"Add and start triage\" and, once the person is added, redirects to that person's triage rather than a new referral; the cited source is compared line by line (additions only) and the cited line is the form's opening doc block (81). No transition geometry or clinical rule changed. 18 December (JOSA-755): a stage-only reservation release can store an explicit numbered-capacity conflict without an admission row. Restore keeps that conflict and the original count bounds. The recorded transition, bed counts and command authority are unchanged. 19 December (item 94, D-471): RECORD_ED_OUTCOME joins UNDO_ED_STEP. Its exit arrows are unchanged; within five minutes its Undo puts the closed journey, ward requests, pulled stay, bed count and uncollected transport job back exactly, or is refused whole once any has changed since. 27 December (Q26): closed weekdays in a listed team’s validated configuration and audit copies survive restore. The numbered bed bounds and admission rules remain unchanged.",
     "sources": [
       {
         "path": "src/components/ward-management/capacity/planned-admissions-reducer.ts",
-        "line": 738,
-        "sha256": "2af575c9213bbfbf64b5fedabed9524e12a085ce819f2de307339a67a478228f"
+        "line": 745,
+        "sha256": "1baf5a6d9ed9a4bac8710013099f8889a01a9e6376e40bc15458fce434a3b021"
       },
       {
         "path": "src/components/ward-management/legal-forms/legal-forms-screen.tsx",
         "line": 1,
-        "sha256": "ef33e5fa207119436c53c23eb5e8219ff73fd72de68cc0a094340a786475e41d"
+        "sha256": "d16b7bbfeb57924a0b9e13384cf0b8f050a2a7817d99fc4ad96e4a671ebd41b7"
       },
       {
         "path": "src/components/ward-management/legal-forms/legal-forms-sheets.tsx",
-        "line": 372,
-        "sha256": "8849b0b60e0788ddf130c1684e0407814521d7dfc69f61ece8ad5bbaeeffee37"
+        "line": 378,
+        "sha256": "d4a0ca454426507b6790da59551023ac05dedaf3897ac127c0a4f1fe766c6171"
       },
       {
         "path": "src/components/ward-management/patients/add-patient.tsx",
-        "line": 85,
-        "sha256": "bbdb8a68870eb0ed29162ab8d4ac4447c5f001e807d6708e6b18029351aeb800"
+        "line": 91,
+        "sha256": "328a8fd315cf1cd3bca72a084c386b4702409e11f842a4a467068deab3cda6e2"
       },
       {
         "path": "src/components/ward-management/patients/patient-now-screen.tsx",
         "line": 1,
-        "sha256": "eec28661a50cf5bafd939b021ff713f873f160e8c1254304290468339f69ca9c"
+        "sha256": "38d4a197435bb52c358e2ca07b144cb80bdf81cf4acaf67d8d13efa76bb2894c"
       },
       {
         "path": "src/components/ward-management/shell/ward-broadcast-banner-body.tsx",
         "line": 1,
-        "sha256": "f0c711363d520466468cce77fa4aa607c39c5593388019ed277db8c30b02c47f"
+        "sha256": "a363bef1b7fffe111f3c89a3445c3e069a42ea71fa0f6b08f8d75c7306139965"
       },
       {
         "path": "src/components/ward-management/shell/ward-broadcast-banner.tsx",
@@ -1782,27 +1782,27 @@
       {
         "path": "src/components/ward-management/shell/ward-facade.ts",
         "line": 32,
-        "sha256": "ddf07031101c365a691e8d375bf21104d10703308c630e347f10aa8063662090"
+        "sha256": "27571948e428812b71940a7f1aee4b95f5f0f336a800309720655e6aebf424cd"
       },
       {
         "path": "src/components/ward-management/ward-change-reasons.ts",
         "line": 1,
-        "sha256": "ab2cd74e1d8b220ee849bd8515c8c74ae371fb817cbaa2b3957c043537be6849"
+        "sha256": "5e4a89020c6e64fb011f26933b4858e7bf942ab6eab418f792df6157e3b6fbad"
       },
       {
         "path": "src/components/ward-management/ward-configuration.ts",
-        "line": 34,
-        "sha256": "3c2e4ac4b1c95dbb568aa3bda2b229b47ad5b01f2492b8cb05fec834bdac2427"
+        "line": 39,
+        "sha256": "3a8cea558fc1ca4421671f3556b26eb7bdc7e1c8172f678bf15f2c2875c82aeb"
       },
       {
         "path": "src/components/ward-management/ward-derivations-transport.ts",
-        "line": 275,
-        "sha256": "84cc923ae6702c7d10b2cabf3b6f4ddde0a249e67824e234b8a85872dbc1c703"
+        "line": 286,
+        "sha256": "c62b1aade29e7b57aa43f15a010364206e80d6a2fc79a1444ba6b8f7016bd5ec"
       },
       {
         "path": "src/components/ward-management/ward-derivations.ts",
         "line": 1,
-        "sha256": "5b44f936ad373f3bd1abd0f1914bb5e3b971eb3d67c1bed0db41cee3dc1d5889"
+        "sha256": "408dea617595d63e3e2d8b695697f7112548c7707739872aacf7e71a135796af"
       },
       {
         "path": "src/components/ward-management/ward-duplicate-bed-requests.ts",
@@ -1811,98 +1811,98 @@
       },
       {
         "path": "src/components/ward-management/ward-eligibility.ts",
-        "line": 57,
-        "sha256": "49254e4c65d1ebb127c83eaa6d24a869118e7cf1b6eae0b3d6ae542e68a6b7a2"
+        "line": 58,
+        "sha256": "97d4ebc9a18eff43c6ba01a929a4fbaf60e0542ee961097afb8d981999a86606"
       },
       {
         "path": "src/components/ward-management/ward-flow-bed-events.ts",
-        "line": 674,
-        "sha256": "286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc"
+        "line": 677,
+        "sha256": "81e05c0a0949f45a3fbfc7d8be5ef45127d54b8c74471e5f3cd2b9d61acdb09f"
       },
       {
         "path": "src/components/ward-management/ward-flow-departure.ts",
-        "line": 18,
-        "sha256": "e5d4fd41a2d724a0ba82f1d80bbb1a848f5a0528f978b3c55e0257e9c07b073e"
+        "line": 19,
+        "sha256": "d05032f7472cd3c4603b191136ebefd8884d726b323eb17a50b5c9752911331f"
       },
       {
         "path": "src/components/ward-management/ward-flow-event-roles.ts",
         "line": 1,
-        "sha256": "cf22dbdeeaa80714bf7049a26b902fe3bc5442ff0a5dea892698fe4752a5e210"
+        "sha256": "4a95cc451d360d18ac7e0d986b98d0389944ce637ad60b7ab99a495328014339"
       },
       {
         "path": "src/components/ward-management/ward-flow-events.ts",
         "line": 2,
-        "sha256": "da8d276cffcfdb16502a5efa8d9b2616ded6211d5b0b3da33de11002a7527fee"
+        "sha256": "a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1"
       },
       {
         "path": "src/components/ward-management/ward-flow-placement-events.ts",
-        "line": 455,
-        "sha256": "6ee70456ea4237d31070576b2f1c14fc5e5979c983cba84f3c0e0066ae044cca"
+        "line": 502,
+        "sha256": "175ef6fa3f723273668d089067dbac5ba9dd0983119d515eeb92e1c3829d8af5"
       },
       {
         "path": "src/components/ward-management/ward-flow-protected-record-events.ts",
         "line": 3,
-        "sha256": "671f0a555eb71eb8a70a76d7138f707cde6211f5cdbbd3023d1afec80eead16f"
+        "sha256": "0d7d556d57a50c4a06cc4ab978c2090c305a63d3cd0a46d63a705e89498ff1f8"
       },
       {
         "path": "src/components/ward-management/ward-flow-record-events.ts",
-        "line": 616,
-        "sha256": "ac42a1bf2c2dd2561bf34806d0cc601de80426bb514e3d1347a949934cb2fc2d"
+        "line": 657,
+        "sha256": "0d3749ed6821dd4405a0ab243d5d80c9f8a6ad11934a049380a68b2d7582a561"
       },
       {
         "path": "src/components/ward-management/ward-flow-record-legal-events.ts",
-        "line": 60,
-        "sha256": "b7e447522d2901d07d4ea92c08c6e0e5d669808b0a9fcc0a18f45aa884ebd033"
+        "line": 68,
+        "sha256": "b22b5b821b225e6ac7607957aa8f81a01843357b04503c10259468722a5dd0f6"
       },
       {
         "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
-        "line": 479,
-        "sha256": "d70981a27927bfe53ace806048fb8529d024384b735d60542587b529ab67dd40"
+        "line": 531,
+        "sha256": "e1bec2a68dd799e0be90f1ed85ff8082af64b80897294eac007d660faffba6f0"
       },
       {
         "path": "src/components/ward-management/ward-flow-reducer.ts",
-        "line": 1223,
-        "sha256": "19ccdca4fd0f7421b63287e6bdde035d24cfe6f8dfba9d4c2a056f15320f6b6e"
+        "line": 1226,
+        "sha256": "0396dde65d665bfefc8349f72e93870573dcb2d8c520e9775e7eff9af65daad9"
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-        "line": 427,
-        "sha256": "287ad7920af0360cd5c0b19d66625c54564557f4e6ad218d69a52c55eeb4a883"
+        "line": 453,
+        "sha256": "a1bd5dfacc8da600cb6f98c14764954ec09fc9977141d1d046a4a0e82f8d8c60"
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
-        "line": 1310,
-        "sha256": "1b82fe8bc84c72f2c723e7f8fb3abd2cc96c334eb3820218f650e703dd9c174b"
+        "line": 1337,
+        "sha256": "8b81d688061090540d2986c004145a5b9c38237545ff3c7bf9b95bca0c5d1fda"
       },
       {
         "path": "src/components/ward-management/ward-flow-storage-validation.ts",
-        "line": 505,
-        "sha256": "39fe734b692ebc363fbdaed81377bee972eb0f4633706acc4f7b5916e3a6884c"
+        "line": 562,
+        "sha256": "defb1f1dcb9bb9b7da270bb1ffc84effa581447aea019f9d2a146060566c6d68"
       },
       {
         "path": "src/components/ward-management/ward-flow-transport-events.ts",
-        "line": 120,
-        "sha256": "24d01dbf67b920fb1157f782fe89279be2730073f3a659ba94be3ceae23b807b"
+        "line": 123,
+        "sha256": "8688604ae20003e7ccc393b61d50e246f35e62fac4df8e76537c21bf7dd3cc9d"
       },
       {
         "path": "src/components/ward-management/ward-flow-undo-events.ts",
-        "line": 307,
-        "sha256": "de3a107f4982cfcd80d56541e366f3321ec1cd47910bf76166d785caa7b3a504"
+        "line": 308,
+        "sha256": "ac5640faacb1d3da5f21614ca04cb59e9e9c777e1612aa3decfaea2edb45ad3c"
       },
       {
         "path": "src/components/ward-management/ward-inbox-reducer.ts",
-        "line": 64,
-        "sha256": "4c4153b5413967b1fd0bc0207609eb1618e72bc54ad981fa06178adaa597c8be"
+        "line": 554,
+        "sha256": "e1e44bd35981c97db009c965e8f10368a5d0d27aa63ed5afde6df395e2526a68"
       },
       {
         "path": "src/components/ward-management/ward-model-leave.ts",
         "line": 1,
-        "sha256": "62cb8a7fecdf7710077249372497fff367fdbbb0a1258816b72ae78dea1d3e00"
+        "sha256": "90e2a22bcccb8b6585853d5a9bbb94f47f1820b6d1580fc4969bf591d038bd16"
       },
       {
         "path": "src/components/ward-management/ward-model-notices.ts",
         "line": 1,
-        "sha256": "1311123edab22fee708bf8b9305db85fb3d73f079f5eee2c3c1f1c0a0b5a0b93"
+        "sha256": "89e28e41be701c8aab330fa2f7910f7dc5b3b354ba129e2e9cdadea7199dc924"
       },
       {
         "path": "src/components/ward-management/ward-model-referral-parts.ts",
@@ -1912,12 +1912,12 @@
       {
         "path": "src/components/ward-management/ward-model.ts",
         "line": 1,
-        "sha256": "8dbee4c299640cbb993ba7d924b84ee225bce820b92648659cb5cf6772dcba95"
+        "sha256": "2d9ea5fd93711a2f7099ee7cefd0736650345305bd2eb4ec9f970543ea990596"
       },
       {
         "path": "src/components/ward-management/ward-patient-registration-reducer.ts",
-        "line": 79,
-        "sha256": "9980f38860e4d95c2e623a4fdfd9886acaed0c384c35c43a08ad608ca39e8d5c"
+        "line": 80,
+        "sha256": "7bd63aea9dcc0e1dbd778bca9bcfbc52dfb0f490f637d55c4d28f1fd947f03ff"
       },
       {
         "path": "src/components/ward-management/ward-ready-beds.ts",
@@ -1927,7 +1927,7 @@
       {
         "path": "src/components/ward-management/ward-undo.ts",
         "line": 1,
-        "sha256": "33da4358fcc3341a8980660f0a6cc8e35df9e72b348b2a3c3d12d36eef92eb6e"
+        "sha256": "b07692fcea0c2b2eba5dedac4c82822989a1e0ed0fc86ff4f6758528e66f0daf"
       },
       {
         "path": "src/components/ward-management/ward-observation.ts",

@@ -149,9 +149,15 @@ export type BreakdownFact = { id: string; label: string; value: number; note?: s
  * figure's breakdown, as two fact lines above its movement list. The counts are the caller's own;
  * nothing here counts again. Both lines always show, so the split reads the same at zero.
  */
-export function waitingTransitFacts(counts: { waiting: number; inTransit: number }): BreakdownFact[] {
+export function waitingTransitFacts(counts: {
+  waiting: number;
+  inTransit: number;
+  /** FLOW-1: how many of `waiting` are accepted with no bed pulled. */
+  acceptedNotPulled?: number;
+}): BreakdownFact[] {
   return [
     { id: "waiting", label: "Waiting", value: counts.waiting },
+    ...acceptedNotPulledFacts(counts.acceptedNotPulled ?? 0),
     { id: "in-transit", label: "In transit", value: counts.inTransit },
   ];
 }
@@ -160,7 +166,7 @@ export function waitingTransitFacts(counts: { waiting: number; inTransit: number
  * FLOW-1: a figure that counts accepted, bed-not-pulled patients (no movement yet) says how many,
  * and where the bed is pulled. The people are listed by `acceptedNotPulledRows`.
  */
-export function acceptedNotPulledFacts(count: number): BreakdownFact[] {
+function acceptedNotPulledFacts(count: number): BreakdownFact[] {
   return count > 0
     ? [
         {

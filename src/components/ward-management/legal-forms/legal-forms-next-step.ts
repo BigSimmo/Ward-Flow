@@ -8,9 +8,9 @@ import {
   legalEndMissing,
   NEXT_FORM_TO_RECORD,
 } from "./legal-form-progression";
-import { currentLegalDueAt, isLegalDeadlineBreached } from "./legal-forms-derivations";
+import { RECORDED_END_TIME_PASSED, stillCurrentWords } from "@/components/ward-management/ward-legal-end-time";
+import { isLegalDeadlineBreached } from "./legal-forms-derivations";
 import { hasGap, isOwnedLegalFormCode, type RecordGap } from "./legal-forms-view";
-import { typedTimePhrase } from "./legal-time-as-typed";
 
 /**
  * THE ONE NEXT STEP FOR A CHOSEN FORM (Forms side panel, Josh 1 Nov 2026: "fill the Now tab").
@@ -30,7 +30,7 @@ export type NextStep = {
   detail: string;
 };
 
-export function nextStep(movement: Movement, now: Instant, dayZero?: Date): NextStep {
+export function nextStep(movement: Movement, now: Instant): NextStep {
   const position = currentLegalPosition(movement);
   const form = position.formWords ?? "The form";
   // Gap list item 5: a form a person recorded as ended asks for nothing more on this page.
@@ -47,16 +47,14 @@ export function nextStep(movement: Movement, now: Instant, dayZero?: Date): Next
     return {
       action: "next-form",
       title: NEXT_FORM_TO_RECORD,
-      detail: `${formProgressionPhrase(progression)}.`,
+      detail: isLegalDeadlineBreached(movement, now)
+        ? `${formProgressionPhrase(progression)}. ${RECORDED_END_TIME_PASSED}`
+        : `${formProgressionPhrase(progression)}.`,
     };
   }
-  const dueAt = currentLegalDueAt(movement);
-  if (isLegalDeadlineBreached(movement, now) && dueAt !== undefined) {
-    return {
-      action: "extend",
-      title: "Extend or record the next form",
-      detail: `${form} ${typedTimePhrase(dueAt, now, dayZero)}.`,
-    };
+  // Clinical sitting 26 Dec 2026, Q10: the one sentence every page says, and that the form still counts.
+  if (isLegalDeadlineBreached(movement, now)) {
+    return { action: "extend", title: RECORDED_END_TIME_PASSED, detail: stillCurrentWords(form) };
   }
   if (isOwnedLegalFormCode(position.form?.code) && hasGap(movement, "written")) {
     return {

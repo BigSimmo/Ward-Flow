@@ -4,7 +4,9 @@ import type { Patient } from "../ward-patients";
 import { resolveSubjectPatient } from "../ward-patient-resolver";
 import { edById, siteByCode } from "../ward-sites";
 import type { Admission } from "../ward-admissions";
-import type { Instant } from "../ward-clock";
+import { isClockBreached, type Instant } from "../ward-clock";
+import { currentLegalPosition } from "../ward-legal-form-progression";
+import { stayLegalStatus, stayMovement } from "../ward-stay-legal";
 import { carryNote } from "./referral-carry-over";
 import type { ProfileLookup } from "../settings/settings-profile";
 import { EMPTY_DOCUMENTATION, type DocumentationDraft } from "./referral-flow-panels";
@@ -164,4 +166,31 @@ export function catchmentFromRecord(
 ): boolean {
   const recorded = patient?.catchmentCommunityTeam?.trim();
   return !!recorded && recorded === team.trim() && !!homeRegion;
+}
+
+/**
+ * D-562 item 9: the legal answer on record for a person in a bed on the sending ward, offered for the
+ * ward to confirm: the stay's current form, else a recorded "Voluntary". An ended or expired form is
+ * not offered, and no status is worked out from a form.
+ */
+export function recordedSendingWardLegal(
+  wardId: string | undefined,
+  patientId: string | undefined,
+  state: RecordState & { admissions: readonly Admission[] },
+  now: Instant,
+): string | undefined {
+  if (!wardId || !patientId) return undefined;
+  const stay = state.admissions.find(
+    (admission) =>
+      admission.unitId === wardId &&
+      admission.state === "occupied" &&
+      resolveSubjectPatient(admission, state).patient?.id === patientId,
+  );
+  if (!stay) return undefined;
+  const position = currentLegalPosition(stayMovement(stay, state));
+  if (position.form) {
+    const gone = position.ended || (position.dueAt !== undefined && isClockBreached(position.dueAt, now));
+    return gone ? undefined : `Form ${position.form.code}`;
+  }
+  return stayLegalStatus(stay, state) === "Voluntary" ? "Voluntary" : undefined;
 }

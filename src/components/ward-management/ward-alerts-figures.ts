@@ -15,12 +15,14 @@ import { BedSingle } from "lucide-react";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import { INBOX_CATEGORIES, inboxItemIsActNow } from "@/components/ward-management/ward-inbox-reducer";
-import { unitHref } from "@/components/ward-management/shell/ward-facade";
+import { ACCEPTED_PULL_ROW_PREFIX, COORDINATOR_OWNER_WORDS } from "@/components/ward-management/ward-alert-owners";
+import { unitHref } from "@/components/ward-management/shell/ward-hrefs";
+import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-alerts-href";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
-import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-nav";
+import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
 
-export type AlertGroup = "act" | "wait" | "running";
+export type AlertGroup = "act" | "wait" | "running" | "accepted";
 
 /** Running countdowns share a stem with the overdue target rows, so they are matched first. */
 const RUNNING_PREFIXES = [
@@ -31,18 +33,27 @@ const RUNNING_PREFIXES = [
 
 /** A task row's group on the Alerts screen, read from its id alone. */
 export function alertGroupOfId(id: string): AlertGroup {
+  // Clinical sitting 26 Dec 2026, Q16: accepted, bed not pulled is its own neutral group, never Act now.
+  if (isAcceptedPullRow(id) || id.startsWith(INBOX_CATEGORIES.bed_agreed_pull.idPrefix)) return "accepted";
   if (RUNNING_PREFIXES.some((prefix) => id.startsWith(prefix))) return "running";
   return inboxItemIsActNow(id) ? "act" : "wait";
 }
 
+/** Whether a row is one of the running target clocks, which no bell or push counts. */
+export function isRunningAlert(item: { id: string }): boolean {
+  return alertGroupOfId(item.id) === "running";
+}
+
 export type AlertsNowFigures = {
-  /** Act-now task rows plus accepted referrals with no bed pulled: the Act now figure everywhere. */
+  /** People with an act-now row: the Act now figure everywhere. One person counts once (Q18). */
   actNow: number;
-  /** Waiting task rows. */
+  /** People with a waiting row and none in Act now. */
   waiting: number;
+  /** People accepted with no bed pulled and no row above: counted and listed, never Act now (Q16). */
+  accepted: number;
   /** Running countdowns: listed on Alerts, never counted as outstanding (not yet late). */
   running: number;
-  /** Act now plus waiting: the Alerts heading and Now tab, the bell and the Tasks dock. */
+  /** Act now, waiting and accepted: the Alerts heading and Now tab, the bell and the Tasks dock. */
   outstanding: number;
 };
 
@@ -50,24 +61,39 @@ export type AlertsNowFigures = {
  * The figures for the active (not snoozed) task rows and the count of accepted referrals awaiting a
  * bed pull (`acceptedReferralsAwaitingPull(...).length`, the coordinator desk, or the ward desk for its own wards).
  */
-export function alertsNowFigures(activeItems: readonly { id: string }[], awaitingPull: number): AlertsNowFigures {
-  let act = 0;
-  let waiting = 0;
+export function alertsNowFigures(
+  activeItems: readonly Pick<InboxItem, "id" | "movementId" | "personKey">[] | readonly { id: string }[],
+  awaitingPull: number,
+): AlertsNowFigures {
+  const act = new Set<string>();
+  const waiting = new Set<string>();
+  const accepted = new Set<string>();
   let running = 0;
   for (const item of activeItems) {
     // Meeting actions open their owner destination and are not members of the Alerts queue.
     if (item.id.startsWith(INBOX_CATEGORIES.bed_meeting_action.idPrefix)) continue;
     const group = alertGroupOfId(item.id);
-    if (group === "act") act += 1;
-    else if (group === "wait") waiting += 1;
+    const person = alertPersonKey(item);
+    if (group === "act") act.add(person);
+    else if (group === "wait") waiting.add(person);
+    else if (group === "accepted") accepted.add(person);
     else running += 1;
   }
-  const actNow = act + awaitingPull;
-  return { actNow, waiting, running, outstanding: actNow + waiting };
+  const waitingOnly = [...waiting].filter((person) => !act.has(person)).length;
+  const acceptedOnly = [...accepted].filter((person) => !act.has(person) && !waiting.has(person)).length + awaitingPull;
+  return {
+    actNow: act.size,
+    waiting: waitingOnly,
+    accepted: acceptedOnly,
+    running,
+    outstanding: act.size + waitingOnly + acceptedOnly,
+  };
 }
 
-/** The id stem of an accepted-referral row in the bar's task list (never an inbox category). */
-const ACCEPTED_PULL_ROW_PREFIX = "accepted-pull-";
+/** Who a row is about, so one person counts once (clinical sitting 26 Dec 2026, Q18). */
+export function alertPersonKey(item: { id: string; movementId?: string; personKey?: string }): string {
+  return item.personKey ?? (item.movementId || item.id);
+}
 
 export function isAcceptedPullRow(id: string): boolean {
   return id.startsWith(ACCEPTED_PULL_ROW_PREFIX);
@@ -85,22 +111,30 @@ export function acceptedPullFormHref(referralId: string): string {
 
 /**
  * Q260 review (#1296): the bell's quick look lists what the badge counts, so a ward's acceptance
- * with no bed pulled is a row there too, in Act now. It opens Alerts, where the bed is pulled. It is
+ * with no bed pulled is a row there too, in its own neutral group (Q16). It opens Alerts, where the bed is pulled. It is
  * not an inbox row: it leaves when the bed is pulled, so it is never acknowledged or snoozed.
  * Pass these rows in the item list and `awaitingPull` 0 to `alertsNowFigures`, never both.
  */
-export function acceptedPullTaskRows(toPull: readonly AcceptedAwaitingPull[], now: Instant): InboxItem[] {
-  return toPull.map(({ referral, unitId, unitName, startsJourney }) => {
+export function acceptedPullTaskRows(
+  toPull: readonly AcceptedAwaitingPull[],
+  now: Instant,
+  records: Parameters<typeof resolveSubjectPatient>[1] = {},
+): InboxItem[] {
+  return toPull.map(({ referral, unitId, unitName, movementId, startsJourney }) => {
     const accepted = referral.destinations.find((arm) => arm.state === "accepted");
     return {
       id: `${ACCEPTED_PULL_ROW_PREFIX}${referral.id}`,
       kind: "fact",
-      tone: "danger",
+      tone: "neutral",
       icon: BedSingle,
       title: "Accepted, bed not pulled",
       detail: `${unitName} accepted. Pull the bed${startsJourney ? " from Alerts" : " on the ward's bed board"}.`,
-      owner: "Bed coordinator",
+      owner: COORDINATOR_OWNER_WORDS,
+      ownerDesk: { role: "coordinator" },
       movementId: "",
+      personKey: resolveSubjectPatient(referral, records).patient?.id ?? movementId ?? referral.id,
+      waitClock: "since accepted",
+      waitFrom: accepted?.decidedAt,
       // A referral no journey can start from is pulled on the ward's bed board, as its Alerts row links.
       href: startsJourney ? WARD_ALERTS_HREF : `${unitHref(unitId)}?tab=board`,
       since: accepted?.decidedAt ?? referral.raisedAt ?? now,
@@ -114,7 +148,8 @@ export function acceptedPullTaskRows(toPull: readonly AcceptedAwaitingPull[], no
  * title names its own split rather than leaving three bare numbers to be read as one.
  */
 export function bellCountTitle(open: number, actNow: number | undefined): string | undefined {
+  // Clinical sitting 26 Dec 2026, Q17: the bell counts this desk's own, so the rest are not someone else's.
   if (actNow === undefined) return undefined;
   const waiting = Math.max(0, open - actNow);
-  return `${open} open ${open === 1 ? "alert" : "alerts"}: ${actNow} act now, ${waiting} waiting on someone else`;
+  return `${open} open ${open === 1 ? "alert" : "alerts"}: ${actNow} act now, ${waiting} waiting or accepted`;
 }

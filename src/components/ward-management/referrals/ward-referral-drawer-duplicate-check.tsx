@@ -11,6 +11,7 @@ import {
   type PatientIdentityDraft,
   UMRN_TO_ALLOCATE,
 } from "@/components/ward-management/ward-patients";
+import { DOUBLE_RECORD_NOTE, DOUBLE_RECORD_TITLE } from "@/components/ward-management/ward-double-record";
 import { patientKeyFor } from "./ward-referral-drawer-model";
 import styles from "./ward-referral-drawer-duplicate-check.module.css";
 
@@ -47,7 +48,7 @@ export function ReferralDuplicateCheck({
         {matches.length === 0 ? (
           <p className={styles.none} data-testid="ward-referral-duplicate-none">
             <StatusGlyph tone="success" size={9} />
-            No existing record matches this UMRN or name.
+            No record this desk can see matches this UMRN or name.
           </p>
         ) : (
           <>
@@ -56,7 +57,13 @@ export function ReferralDuplicateCheck({
                 {matches.length}
                 <SrOnly> synthetic records</SrOnly> to check
               </Badge>{" "}
-              This person may already be in the system. Check before adding them again.
+              {candidates.sameNameSameBirthDate.length > 0 ? (
+                <>
+                  <strong>{DOUBLE_RECORD_TITLE}</strong> {DOUBLE_RECORD_NOTE}
+                </>
+              ) : (
+                "This person may already be in the system. Check before adding them again."
+              )}
             </p>
             <ul className={styles.list}>
               {matches.map(({ patient, kind }) => {

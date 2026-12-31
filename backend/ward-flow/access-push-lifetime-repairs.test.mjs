@@ -55,15 +55,23 @@ async function fixture() {
   });
   const leadView = await store.viewer(lead, { bootstrap: true });
   const initial = await store.read(lead, leadView);
-  const advanced = engine.applyCommand(initial.payload, { type: "ADVANCE_CLOCK", role: "demo", minutes: 30 }, at).world;
-  const currentRed = new Set(engine.actNowAlerts(initial.payload, at).map(({ id }) => id));
-  const unit = initial.payload.state.units.find((candidate) =>
-    engine
-      .scopedActNowAlerts(advanced, { role: "ward", scope: { kind: "ward", unitIds: [candidate.id] } }, at)
-      .some(({ id }) => !currentRed.has(id)),
-  );
-  assert.ok(unit, "normal scenario has a new in-scope red item after thirty minutes");
-  const scope = { kind: "ward", unitIds: [unit.id] };
+  // Clinical sitting 26 Dec 2026, Q18: a ward's phone hears only what the ward owns, so the red rows here
+  // are a person absent without leave, which is the nurse in charge's. One each for two wards.
+  const absent = [];
+  for (const { id, unitId } of initial.payload.state.admissions) {
+    if (absent.some((event) => event.actingUnitId === unitId)) continue;
+    const event = { type: "RECORD_ABSENT_WITHOUT_LEAVE", role: "coordinator", actingUnitId: unitId, admissionId: id };
+    const tried = engine.applyCommand(initial.payload, event, at);
+    const ward = { role: "ward", scope: { kind: "ward", unitIds: [unitId] } };
+    if (tried.outcome === "accepted" && engine.scopedActNowAlerts(tried.world, ward, at).length > 0) absent.push(event);
+    if (absent.length === 2) break;
+  }
+  assert.equal(absent.length, 2, "two wards can each raise a red item of their own");
+  for (const event of absent) {
+    const { revision } = await store.read(lead, leadView);
+    assert.equal((await store.command(lead, randomUUID(), revision, event, { view: leadView })).status, 200);
+  }
+  const scope = { kind: "ward", unitIds: [absent[0].actingUnitId] };
   const legacyId = randomUUID();
   const expiry = new Date(start.getTime() + 2 * engine.ACCESS_MAX_TERM_MINUTES * 60_000);
   assert.equal(
@@ -116,6 +124,7 @@ async function fixture() {
     pool,
     store,
     leadView,
+    raisesOwnAlert: absent[0],
     legacyView,
     legacyActor,
     activeActor,
@@ -165,7 +174,7 @@ test(
       assert.equal(f.logs.length, 0);
       f.sent.length = 0;
       await f.command({ type: "RESET_SCENARIO", role: "demo" });
-      await f.command({ type: "ADVANCE_CLOCK", role: "demo", minutes: 30 });
+      await f.command(f.raisesOwnAlert);
       assert.ok(
         f.sent.some(({ id }) => id === f.activeDevice),
         "a valid desk receives newly raised in-scope alerts",

@@ -173,106 +173,6 @@
   outline-offset: 2px;
 }
 
-/* Before handover: one row a person. */
-.handoverList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.handoverRow {
-  display: grid;
-  grid-template-columns: 9px 2rem minmax(0, 1fr) auto 6.5rem auto;
-  column-gap: var(--wf-s-3);
-  align-items: center;
-  min-height: 60px;
-  padding: var(--wf-s-2) var(--wf-s-4);
-  border-top: 1px solid var(--wf-line);
-}
-
-.handoverRow:first-child {
-  border-top: 0;
-}
-
-.hBed {
-  color: var(--wf-ink-2);
-  font: 600 var(--wf-fs-13) / 1 var(--wf-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.hMain {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.hTitle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--wf-s-2);
-  min-width: 0;
-}
-
-.hTitle b {
-  color: var(--wf-ink-1);
-  font: 600 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
-}
-
-.hKind {
-  color: var(--wf-ink-2);
-  font-size: var(--wf-fs-12);
-}
-
-.hDesc {
-  overflow: hidden;
-  color: var(--wf-ink-3);
-  font-size: var(--wf-fs-12);
-  line-height: var(--wf-lh-12);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.hBadge {
-  justify-self: end;
-  padding: 2px 8px;
-  border-radius: var(--wf-r-pill);
-  background: var(--wf-surface-2);
-  color: var(--wf-ink-2);
-  font: 500 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.hBadge[data-tone="danger"] {
-  background: var(--wf-act-tint);
-  color: var(--wf-danger-ink);
-}
-
-.hBadge[data-tone="warn"] {
-  background: color-mix(in srgb, var(--wf-warning) 14%, var(--wf-surface));
-  color: var(--wf-warning-ink);
-}
-
-.hBadge[data-tone="info"],
-.hBadge[data-tone="purple"] {
-  background: var(--wf-accent-tint);
-  color: var(--wf-info-ink);
-}
-
-.hTag {
-  color: var(--wf-ink-3);
-  font-size: var(--wf-fs-12);
-  white-space: nowrap;
-}
-
-.hActions {
-  display: inline-flex;
-  justify-content: flex-end;
-  gap: var(--wf-s-2);
-}
-
 /* Every bed: the count tiles (WH6). Raised cards on a tinted strip, as on Capacity: a small caps
    label, one large figure, a quiet line. Each is a filter; the pressed one takes the accent. */
 .countStrip {
@@ -649,20 +549,6 @@
 @media (max-width: 64rem) {
   .countStrip {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .handoverRow {
-    grid-template-columns: 9px 2rem minmax(0, 1fr) auto;
-    row-gap: var(--wf-s-2);
-  }
-
-  .hTag {
-    display: none;
-  }
-
-  .hActions {
-    grid-column: 3 / -1;
-    justify-content: flex-start;
   }
 }
 

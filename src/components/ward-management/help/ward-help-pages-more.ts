@@ -16,8 +16,8 @@ export const MORE_PAGE_HELP: readonly (ScreenHelp & { id: string; path: RegExp }
     purpose:
       "Everyone on leave across your wards: their bed, the kind of leave, when they left, when they are expected back and their status.",
     actions: [
-      "Overdue or absent shows only the people overdue back or absent without leave.",
-      "Open ward on an overdue or absent row opens that ward's page, where leave is ended.",
+      "Not back or absent shows only the people not back from leave or absent without leave.",
+      "Open ward on a not back or absent row opens that ward's page, where leave is ended.",
       "Print makes a paper copy of the list as it shows.",
     ],
     questions: [
@@ -29,7 +29,7 @@ export const MORE_PAGE_HELP: readonly (ScreenHelp & { id: string; path: RegExp }
       {
         question: "When is someone overdue?",
         answer:
-          "Once the expected return recorded with their leave has passed. Absent without leave shows while the ward's absence record stands.",
+          "Once the expected return recorded with their leave has passed. Absent without leave shows while the ward's absence record stands. A voluntary patient marked absent shows as Not back from leave.",
       },
     ],
   },

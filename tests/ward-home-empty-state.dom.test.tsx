@@ -34,7 +34,8 @@ describe("Home empty state", () => {
       </WardFlowProvider>,
     );
     for (const [group, line] of [
-      ["Act now", "None firing now. The checks run are named in the header."],
+      // Clinical sitting 26 Dec 2026 (home-home-6): one empty line for Home, Alerts and the drawer.
+      ["Act now", "Nothing to act on now"],
       ["Referrals to decide", "No referral is waiting on a decision."],
     ] as const) {
       const region = screen.getByRole("region", { name: group });

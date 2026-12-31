@@ -3,6 +3,7 @@ import type { WardFlowEvent } from "./ward-flow-events";
 import type { findUnit, reject, replaceUnit, WardFlowState } from "./ward-flow-reducer";
 import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 import type { Unit } from "./ward-model";
+import { reduceRestrictivePracticeCorrection } from "./ward-flow-correction-events";
 import {
   EMPTY_WARD_RESTRICTIVE_PRACTICE,
   LATE_POST_DOWNTIME_ENTRY,
@@ -28,7 +29,9 @@ export type RestrictivePracticeEvent = Extract<
       | "RECORD_RESTRICTIVE_PRACTICE_END"
       | "RECORD_RESTRICTIVE_PRACTICE_FOLLOW_UP"
       | "RECORD_WARD_INCIDENT"
-      | "SET_SECLUSION_ROOM_STATUS";
+      | "SET_SECLUSION_ROOM_STATUS"
+      | "CORRECT_RESTRICTIVE_PRACTICE"
+      | "CORRECT_WARD_INCIDENT";
   }
 >;
 
@@ -44,6 +47,9 @@ export function reduceRestrictivePracticeEvent(
   decision: AuditDecision,
   { findUnit, reject, replaceUnit }: RestrictivePracticeHelpers,
 ): WardFlowState {
+  // Clinical sitting 26 Dec 2026, Q11.
+  if (event.type === "CORRECT_RESTRICTIVE_PRACTICE" || event.type === "CORRECT_WARD_INCIDENT")
+    return reduceRestrictivePracticeCorrection(state, event, decision, { findUnit, reject, replaceUnit });
   if (event.role === "ward" && event.actingUnitId !== event.unitId) {
     return reject(
       state,
@@ -112,6 +118,7 @@ export function reduceRestrictivePracticeEvent(
                 ...candidate,
                 endedAt: event.endedAt,
                 endRecordedAt: event.now,
+                endRecordedBy: by,
                 ...(lateEntry ? { lateEndEntry: { reason: LATE_POST_DOWNTIME_ENTRY, recordedAt: event.now } } : {}),
               }
             : candidate,

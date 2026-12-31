@@ -200,7 +200,7 @@ describe("item 3: recording another form with no end time says the earlier end t
 
   it("says so for a different form or a continuation, in typed-time words", () => {
     const note = earlierEndTimeDroppedNote(movement, "6A", now, DAY_ZERO);
-    expect(note).toMatch(/^The earlier end time \(.+\) will no longer be shown\.$/u);
+    expect(note).toMatch(/^Form 3B \(.+\) keeps its own line until someone records how it ended\.$/u); // 26 Dec 2026, Q10
     expect(note).not.toMatch(COUNTDOWN);
     expect(
       earlierEndTimeDroppedNote({ legalForm: { code: "5A", dueAt: now + 60 } as LegalForm }, "5B", now),

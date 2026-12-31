@@ -11,7 +11,6 @@ import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { CoordinatorFootMenu } from "./delays-board-foot";
 import { edById } from "@/components/ward-management/ward-sites";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import { askedByDeskWards } from "@/components/ward-management/referrals/home-ward-offers";
 import { holdInPlace, returnFocusInPlace, wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -79,7 +78,6 @@ import {
   byWait,
   waitText,
   waitsOnWards,
-  OVER_24H,
   SILENT_MINUTES,
   H8,
   boardCatchments,
@@ -92,8 +90,7 @@ import {
   runwayBins,
   under8hInEd,
   waitingOrderLine,
-  waitBand,
-  waitTone,
+  hasSomethingDue,
   type BoardFilters,
   type BoardRow,
   isOver8hInEd,
@@ -102,11 +99,12 @@ import { replaceSearchParams, useLocationSearch } from "@/components/ward-manage
 import { filtersFromSearch, filtersKey, filtersKeyOf, filtersToParams } from "./delays-url-state";
 import { DelaysBoardGraphs } from "./delays-board-graphs";
 import { acceptedNotPulledNote, acceptedWaitingInEd } from "@/components/ward-management/ward-accepted-awaiting-pull";
-import { notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
+import { recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
+import { LEFT_ED_WAIT, notWaitingParts, waitingSplit } from "@/components/ward-management/ward-shared-figures";
 import { WAITING_VIEWS } from "./waiting-href";
-import { referralDeskCount } from "@/components/ward-management/referrals/home-ward-offers";
 import { ownUnits } from "@/components/ward-management/ward-own-units";
-import { inWaitingView, queuedReferralCount } from "./waiting-views";
+import { inWaitingView } from "./waiting-views";
+import { waitingAnswerWords, waitingReferralCount, waitingSameNames } from "./waiting-page-counts";
 import styles from "./delays-board.module.css";
 import { PersonPanel, Registers, WaitingCandidates, WaitingDrawerLead } from "./delays-board-panels";
 import { MovementDrawer } from "@/components/ward-management/movements/movement-drawer";
@@ -121,6 +119,7 @@ import { currentLegalDueAt, legalEndMissing } from "@/components/ward-management
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { LegalFormsLegend } from "./legal-forms-legend";
 import { WhoLabel } from "./delays-board-who-label";
+import { WaitingStaysCard } from "./waiting-stays-card";
 import { waitingPortraitRow } from "./delays-board-portrait-row";
 import { filterChips } from "./delays-board-filter-chips";
 import { legalCell, legalTimeAsTypedWords, phonePrefix } from "./delays-board-rows";
@@ -234,6 +233,11 @@ export function DelaysBoard({
     [allMovements, units, configuration, inboxSnoozes, now],
   );
   const rows = useMemo(() => boardRows(groups, now, actNowIds), [groups, now, actNowIds]);
+  // DA-055: one same-name rule over everybody this page names, the "stays" card included.
+  const sameNames = useMemo(
+    () => waitingSameNames(rows, { patients, referrals: allReferrals, movements: allMovements }, now),
+    [rows, patients, allReferrals, allMovements, now],
+  );
   const quietCount = useMemo(() => rows.filter((row) => row.silent).length, [rows]);
   const bins = useMemo(() => runwayBins(rows), [rows]);
   const catchments = useMemo(() => boardCatchments(rows), [rows]);
@@ -435,33 +439,11 @@ export function DelaysBoard({
   const dueSoonLabel = `Form ends within ${windowText(urgentMinutes)}`;
   // Referrals in the Referrals decision queue are not movements yet, so the list only counts them.
   // REG-77: a ward or site desk also counts the beds offered to its wards, by the menu's own rule.
-  const ownPlace = wardDesk || effectiveAccess.role === "bed_manager";
-  // PJ-21: on a ward desk, a request the ward sent is not its own to decide, as Referrals counts it.
-  const deskScope = effectiveAccess.scope;
-  const queuedReferrals = useMemo(() => {
-    const toDecide =
-      deskScope.kind === "ward"
-        ? allReferrals.filter((referral) => !askedByDeskWards(referral, deskScope.unitIds))
-        : allReferrals;
-    const queued = queuedReferralCount(toDecide, scope, units, ownPlace);
-    return ownPlace
-      ? referralDeskCount(
-          wardDesk
-            ? {
-                kind: "ward",
-                deskUnitIds: effectiveAccess.scope.kind === "ward" ? effectiveAccess.scope.unitIds : undefined,
-              }
-            : { kind: "site" },
-          queued,
-          allMovements,
-          allReferrals,
-        )
-      : queued;
-  }, [allReferrals, allMovements, scope, units, wardDesk, ownPlace, effectiveAccess, deskScope]);
-  const answerWords =
-    effectiveAccess.role === "bed_manager"
-      ? "waiting for your wards to answer"
-      : `awaiting ${wardDesk ? "your ward's" : "a"} decision`;
+  const queuedReferrals = useMemo(
+    () => waitingReferralCount(effectiveAccess, wardDesk, allReferrals, allMovements, scope, units),
+    [allReferrals, allMovements, scope, units, wardDesk, effectiveAccess],
+  );
+  const answerWords = waitingAnswerWords(effectiveAccess.role, wardDesk);
   const referralsLine = (
     <p className={`${styles.footNote} ${waitingKeys.referralsLine}`} data-testid="delays-referrals-line">
       {/* Role view (nurse in charge): the referrals counted are this ward's own to answer. */}
@@ -480,9 +462,6 @@ export function DelaysBoard({
   // those repeats here (simplification mock-up, 26 Nov 2026).
   const chips = filterChips({ filters, desk, dueSoonLabel, rows, bins, now, set });
 
-  // Phone: only the first act-now row of yours in reading order carries the red edge, so one row
-  // reads as the next thing to do rather than every urgent row shouting at once.
-  let actRowMarked = false;
   const asksWards = !wardDesk && !edDesk;
   const columns = asksWards ? 7 : 6;
   let askMarked = false;
@@ -491,12 +470,8 @@ export function DelaysBoard({
     const patient = patientOf(movement);
     const isSelected = selectedId === movement.id;
     const expectReview = expectReviewDue(movement, now);
-    const isActRow =
-      isPhone &&
-      !actRowMarked &&
-      row.owner === "yours" &&
-      (row.cause === "legal_expiring" || row.cause === "legal_breached" || row.waited > OVER_24H);
-    if (isActRow) actRowMarked = true;
+    // DA-068: every person with something due or overdue, and nobody else.
+    const isActRow = isPhone && hasSomethingDue(row, now, thresholds);
     // Phone (final look, 26 Nov 2026): a typed form time takes its own full-width line under the row,
     // so it never wraps in bold beside the time column.
     // Audit four item 14: a row with no ward asked gets the Movements row's Ask wards, which opens
@@ -518,6 +493,7 @@ export function DelaysBoard({
       </PatientPeekLink>
     ) : null;
     // WORDS-30: a row with no Ask wards button says why in a few words.
+    const left = recordedEdDeparture(movement) !== undefined;
     const askedNote = !asksWards || asksHere ? undefined : wardAskedNote(movement);
     const causeNote = transit ?? askedNote;
     const formLine =
@@ -564,6 +540,7 @@ export function DelaysBoard({
                 isPhone={isPhone}
                 formLine={formLine}
                 edDesk={edDesk}
+                sameName={sameNames.has(movement.id)}
                 now={now}
                 thresholds={thresholds}
                 dayZero={dayZero}
@@ -587,6 +564,7 @@ export function DelaysBoard({
                 isPhone={isPhone}
                 formLine={formLine}
                 edDesk={edDesk}
+                sameName={sameNames.has(movement.id)}
                 now={now}
                 thresholds={thresholds}
                 dayZero={dayZero}
@@ -605,7 +583,8 @@ export function DelaysBoard({
           <span className={styles.wcell}>
             <WaitBar row={row} />
             <span className={`${styles.wt} ${styles.num}`} data-ward-type-floor="delays-wait">
-              <Glyph tone={waitTone(row.waited)} />
+              {/* REG-18: on a phone the group already says "In transit", so the row says only "was in ED". */}
+              {left ? <span className={styles.lg}>{isPhone ? "was in ED " : `${LEFT_ED_WAIT} `}</span> : null}
               {row.arrivalNotRecorded ? (
                 <span className={styles.lg}>{waitText(row)}</span>
               ) : (
@@ -613,7 +592,7 @@ export function DelaysBoard({
               )}
               {/* Item 184 (mock-up): on a phone the referral clock and the quiet time are one full-width
                   status line under the name (the cell below), so the figure keeps its column. */}
-              {row.arrivalNotRecorded ? null : (
+              {row.arrivalNotRecorded || left ? null : (
                 <span className={styles.lg} data-inline={row.sinceReferral === undefined ? undefined : "true"}>
                   {` ${waitPlaceWords(movement)}`}
                 </span>
@@ -904,7 +883,16 @@ export function DelaysBoard({
   const portraitGroups: PortraitGroup[] = useMemo(() => {
     if (!portrait) return [];
     const portraitRow = (row: BoardRow) =>
-      waitingPortraitRow(row, { patientOf, now, dayZero, edDesk, causeTitle: desk.causeTitle, selectedId });
+      waitingPortraitRow(row, {
+        patientOf,
+        now,
+        dayZero,
+        edDesk,
+        causeTitle: desk.causeTitle,
+        selectedId,
+        sameNames,
+        thresholds,
+      });
     // Redesign: the same pinned group and three wait bands as the desktop table, each one foldable.
     const bands = WAIT_BANDS.map((band) => {
       const list = banded.filter(band.test).sort(byWait);
@@ -928,7 +916,7 @@ export function DelaysBoard({
       },
       ...bands,
     ].filter((group) => group.rows.length > 0);
-  }, [portrait, banded, pinned, now, dayZero, selectedId, patientOf, desk, edDesk, openAll]);
+  }, [portrait, banded, pinned, now, dayZero, selectedId, patientOf, desk, edDesk, openAll, thresholds, sameNames]);
   // Role view (nurse in charge): the registers are the coordinator's, so a ward desk has no rail.
   const portraitRail =
     portrait && !wardDesk ? (
@@ -1290,8 +1278,6 @@ export function DelaysBoard({
                     label: tile.name,
                     value: tile.rows.length,
                     sub: tile.rows.length > 0 ? splitDuration(longest) : undefined,
-                    // D-194 item 3 (review R5): past 24 hours is neutral, as in the list; 8 to 24 hours stays amber.
-                    subTone: [1, 2].includes(waitBand(longest)) ? ("warning" as const) : undefined,
                     pressed: filters.owner === tile.owner,
                     testId: `delays-owner-${tile.owner}`,
                     onClick: () =>
@@ -1311,6 +1297,16 @@ export function DelaysBoard({
           longest wait first; the whose-move tiles below are its groups, and the views moved into
           the list head's Filters menu. */}
       {banner}
+      {wardDesk ? null : (
+        <WaitingStaysCard
+          referrals={allReferrals}
+          movements={allMovements}
+          patients={patients}
+          dayZero={dayZero}
+          now={now}
+          sameNames={sameNames}
+        />
+      )}
       {empty !== undefined ? (
         <div className={styles.split} data-single={wardDesk || undefined}>
           <section className={`${styles.card} ${styles.emptyCard}`} aria-label="Waiting">

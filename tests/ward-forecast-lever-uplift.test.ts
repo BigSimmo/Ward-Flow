@@ -143,7 +143,14 @@ describe("forecast lever likely uplift", () => {
     const brief = forecastBrief(
       tomorrow,
       levers,
-      { targetMinutes: 24 * 60, horizonMinutes: 24 * 60, atRisk: [], alreadyOver: 0, byEd: [] },
+      {
+        targetMinutes: 24 * 60,
+        horizonMinutes: 24 * 60,
+        atRisk: [],
+        alreadyOver: 0,
+        byEd: [],
+        bedForecastNotAccepted: [],
+      },
       () => "ED",
     );
     expect(brief.find((line) => line.label === "What would free most beds")!.text).toContain("range only");
@@ -173,7 +180,14 @@ describe("forecast lever likely uplift", () => {
     const brief = forecastBrief(
       tomorrow,
       levers,
-      { targetMinutes: 24 * 60, horizonMinutes: 24 * 60, atRisk: [], alreadyOver: 0, byEd: [] },
+      {
+        targetMinutes: 24 * 60,
+        horizonMinutes: 24 * 60,
+        atRisk: [],
+        alreadyOver: 0,
+        byEd: [],
+        bedForecastNotAccepted: [],
+      },
       () => "ED",
     );
     expect(brief.find((line) => line.label === "What would free most beds")!.text).toContain("range only");

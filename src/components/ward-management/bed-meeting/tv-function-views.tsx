@@ -8,7 +8,7 @@ import { HELD_UP_BY_TOMORROW_LABEL } from "@/components/ward-management/ward-hel
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { SAMPLE_OBSERVATION_MIX_LABEL } from "@/components/ward-management/ward-sample-choices";
 import type { ClinicalFact, EdClinicalRow, WardClinicalRow } from "./tv-clinical-derivations";
-import { Fact, Summary } from "./tv-clinical-views";
+import { Fact, Summary, absenceSummaryItems } from "./tv-clinical-views";
 import styles from "./tv-function.module.css";
 
 /**
@@ -114,7 +114,8 @@ export function WardObsLeaveTvView({ rows, footer }: { rows: WardClinicalRow[]; 
   const onWard = rows.filter((row) => row.where === "ward");
   const away = rows.filter((row) => row.where === "leave" || row.where === "awol" || row.where === "ed");
   // Absent without leave first, then whoever is due back soonest.
-  away.sort((left, right) => Number(right.where === "awol") - Number(left.where === "awol"));
+  const rank = (row: WardClinicalRow) => (row.where !== "awol" ? 2 : row.absenceVoluntary ? 1 : 0);
+  away.sort((left, right) => rank(left) - rank(right));
   const lanes: Lane[] = [
     {
       id: "constant",
@@ -133,8 +134,12 @@ export function WardObsLeaveTvView({ rows, footer }: { rows: WardClinicalRow[]; 
     {
       id: "away",
       title: "Off the ward",
-      hint: "Leave, absent without leave or at an ED",
-      tone: away.some((row) => row.where === "awol") ? "danger" : undefined,
+      hint: "Leave, not back, absent without leave or at an ED",
+      tone: away.some((row) => rank(row) === 0)
+        ? "danger"
+        : away.some((row) => rank(row) === 1)
+          ? "warning"
+          : undefined,
       cards: away.map((row) => wardCard(row, row.whereabouts)),
     },
     {
@@ -148,11 +153,7 @@ export function WardObsLeaveTvView({ rows, footer }: { rows: WardClinicalRow[]; 
     <>
       {/* TV polish (Josh, 9 Nov 2026): each count lives in one place. A lane's own count sits in its
           heading, so the row above keeps only what no lane shows. */}
-      <Summary
-        items={[
-          { label: "absent without leave", value: rows.filter((row) => row.where === "awol").length, tone: "danger" },
-        ]}
-      />
+      <Summary items={absenceSummaryItems(rows)} />
       <Lanes lanes={lanes} label="Obs and leave" testId="ward-obs-board" />
       {footer}
     </>
@@ -269,10 +270,9 @@ export function EdBedSearchTvView({
   accessTargetMinutes: number;
   footer: ReactNode;
 }) {
-  const late = (row: EdClinicalRow): ClinicalFact => ({
-    text: row.band === "over" ? `Over ${Math.round(accessTargetMinutes / 60)} hours` : row.next.text,
-    tone: row.band === "over" ? "danger" : row.next.tone,
-  });
+  // D-547: a long wait is named in words and never coloured.
+  const late = (row: EdClinicalRow): ClinicalFact =>
+    row.band === "over" ? { text: `Over ${Math.round(accessTargetMinutes / 60)} hours` } : row.next;
   const step = (id: EdClinicalRow["step"]) => rows.filter((row) => row.step === id);
   const lanes: Lane[] = [
     {
@@ -311,7 +311,6 @@ export function EdBedSearchTvView({
           {
             label: `over ${Math.round(accessTargetMinutes / 60)} hours`,
             value: rows.filter((row) => row.band === "over").length,
-            tone: "danger",
           },
         ]}
       />

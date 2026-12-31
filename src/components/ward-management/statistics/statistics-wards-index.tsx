@@ -46,6 +46,7 @@ import type { HealthService } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 
 import { admissionStagePosition } from "./statistics-derivations";
+import type { HeldUpContext } from "./statistics-held-up-context";
 import { useBrowseAside, useBrowseEmbedded } from "./statistics-browse-slot";
 import { StatCard, StatisticsPage, useStatisticsLive } from "./statistics-hero";
 import { HeldBackLine, everyCountHeld } from "./statistics-count-list";
@@ -800,6 +801,8 @@ export type ReadyView = {
   population: StatisticsCount;
   vocabularySize: number;
   shareOfWard: StatisticsFigure;
+  /** Left out for the executive view, whose small counts are held back. */
+  context?: HeldUpContext;
 };
 export type WardDetailModel = {
   canOpen: (href: string) => boolean;

@@ -1,4 +1,4 @@
-import { createRef, useEffect, useState } from "react";
+import { createRef, useRef, useEffect, useState } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { WardCommandDispatch, WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
@@ -56,18 +56,20 @@ type HarnessProps = {
 function Harness({ dispatch, shared = ready, teamId = "synthetic-team", generation = 1, onAccepted }: HarnessProps) {
   const [modal, setModal] = useState<"contact" | null>("contact");
   const [quick, setQuick] = useState("");
+  // Clinical sitting 26 Dec 2026, Q25: the hook has one save path. This second button stands for any
+  // other control that saves, so the harness, not the hook, knows which one was pressed.
+  const source = useRef<"modal" | "quick">("modal");
   const save = useCommunityContactSave({
     dispatch,
     now: at,
     teamId,
     generation,
     shared,
-    onAccepted: (source) => {
-      onAccepted?.(source);
-      if (source === "modal") setModal(null);
+    onAccepted: () => {
+      onAccepted?.(source.current);
+      if (source.current === "modal") setModal(null);
       else setQuick("Team contact logged.");
     },
-    onQuickMessage: setQuick,
   });
   const view = {
     now: at,
@@ -78,7 +80,10 @@ function Harness({ dispatch, shared = ready, teamId = "synthetic-team", generati
     contactRecord: save.contactRecord,
     contactSaveMessage: save.contactSaveMessage,
     contactSaveDisabled: save.contactSaveDisabled,
-    handleSaveClinicalContact: () => save.saveContact("modal"),
+    handleSaveClinicalContact: () => {
+      if (!save.contactSaveDisabled) source.current = "modal";
+      save.saveContact();
+    },
     noteModalRef: createRef<HTMLDivElement>(),
     noteModalOverlayRef: createRef<HTMLDivElement>(),
     waitingReferrals: [],
@@ -88,9 +93,16 @@ function Harness({ dispatch, shared = ready, teamId = "synthetic-team", generati
   return (
     <>
       <CommunityScreenNoteModal view={view} />
-      <button onClick={() => save.saveContact("quick")}>Contacted quick action</button>
+      <button
+        onClick={() => {
+          if (!save.contactSaveDisabled) source.current = "quick";
+          save.saveContact();
+        }}
+      >
+        Contacted quick action
+      </button>
       <span data-testid="confirmed-contact">{save.contactRecord ? "recorded" : "not recorded"}</span>
-      <p data-testid="quick-feedback">{quick}</p>
+      <p data-testid="quick-feedback">{save.contactSaveMessage ?? quick}</p>
     </>
   );
 }

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { pointedAtWard, wardClosedLine, wardReopeningDue } from "@/components/ward-management/capacity/ward-closure";
+import { pointedAtWard, wardClosedLine, wardReopeningDue } from "@/components/ward-management/ward-closure";
 import { shortlistCandidates } from "@/components/ward-management/ward-derivations-shortlist";
 import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import type { WardClosureReason } from "@/components/ward-management/capacity/ward-closure";
+import type { WardClosureReason } from "@/components/ward-management/ward-closure";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 const NOW = NOW_ANCHOR;

@@ -1,5 +1,6 @@
 "use client";
 
+import { timeWithDay } from "@/components/ward-management/ward-entered-late";
 import { useId, useState, type FormEvent } from "react";
 import { Button, durMinutes } from "@/components/wf";
 import { formatInstantWithDay, pastInstantFromClockText, type Instant } from "@/components/ward-management/ward-clock";
@@ -107,6 +108,12 @@ export function EdCrewTimes({ movement, now, raise }: { movement: Movement; now:
                   setDraft((current) => ({ ...current, [field]: value }));
                 }}
               />
+              {/* R2-14-5 (sitting, 26 Dec 2026): the day the typed time falls on, before saving. */}
+              {typed[field] === undefined ? null : (
+                <span className={styles.day} role="status" data-testid={`ward-ed-crew-day-${field}`}>
+                  Records as {timeWithDay(typed[field], now)}
+                </span>
+              )}
             </div>
           ))}
         </fieldset>

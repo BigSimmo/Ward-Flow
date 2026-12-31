@@ -12,6 +12,8 @@ import {
   NEXT_FORM_TO_RECORD,
 } from "./legal-form-progression";
 import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
+import { EarlierFormLines, type SaveEarlierFormEnd } from "@/components/ward-management/ward-earlier-form-lines";
+import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import styles from "./legal-forms.module.css";
 
 // The list lives at the ward root so the ward desk and the coordinator's alerts read it too.
@@ -47,6 +49,7 @@ export function LegalFormsAdmitted({
   recordUnavailable,
   onRecord,
   onAddEndTime,
+  onSaveEarlierEnd,
 }: {
   rows: readonly Movement[];
   now: Instant;
@@ -57,8 +60,12 @@ export function LegalFormsAdmitted({
   onRecord: (movementId: string) => void;
   /** Opens the end time sheet, on the ward's own page only: the ward records it once admitted (#219). */
   onAddEndTime?: (movement: Movement) => void;
+  /** Q10: records how a form a later one replaced ended. */
+  onSaveEarlierEnd?: (movement: Movement, ...ending: Parameters<SaveEarlierFormEnd>) => ReturnType<SaveEarlierFormEnd>;
 }) {
   const { clockWithDay } = usePrintClock();
+  const thresholds = useDueSoonThresholds();
+  const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   if (rows.length === 0) return null;
   return (
     <section aria-label="Admitted on a form" data-testid="ward-legal-forms-admitted">
@@ -81,6 +88,15 @@ export function LegalFormsAdmitted({
                 {movement.closure ? `, arrived ${clockWithDay(movement.closure.at, now)}` : ""}
               </span>
               {legalEndMissing(movement) ? <NoEndTimeRecorded /> : null}
+              <EarlierFormLines
+                movement={movement}
+                now={now}
+                dayZero={dayZero}
+                thresholds={thresholds}
+                who={nameOf(movement)}
+                onSave={onSaveEarlierEnd ? (form, endedBy) => onSaveEarlierEnd(movement, form, endedBy) : undefined}
+                unavailable={recordUnavailable}
+              />
               {onAddEndTime && legalEndMissing(movement) ? (
                 <button
                   type="button"

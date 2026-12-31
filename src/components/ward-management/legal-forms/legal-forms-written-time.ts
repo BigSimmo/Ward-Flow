@@ -1,5 +1,5 @@
 import type { Instant } from "@/components/ward-management/ward-clock";
-import type { LegalClockAgeBand, LegalClockRegion } from "@/components/ward-management/ward-legal-clock";
+import type { LegalClockRegion } from "@/components/ward-management/ward-legal-clock";
 import type { LegalForm } from "@/components/ward-management/ward-model";
 
 import { WRITTEN_LATER_THAN_NOW } from "@/components/ward-management/ward-legal-form-time-order";
@@ -12,31 +12,28 @@ import { instantFromDateAndTimeInputs } from "./legal-forms-view";
  * from it (D5, D-70, D-93).
  */
 
-// "not_recorded" until someone picks a band: a default of Adult would record an age band nobody chose.
-// Finding 210 (27 Oct 2026): region opens the same way, so a country Form 1A is never saved as metro.
+// Finding 210 (27 Oct 2026): region opens on "not_recorded", so a country Form 1A is never saved as
+// metro. Clinical sitting 26 Dec 2026, Q28m: the age band is no longer asked, and region only for a 1A.
 export type WrittenDraft = {
   date: string;
   time: string;
   region: LegalClockRegion | "not_recorded";
-  ageBand: LegalClockAgeBand | "not_recorded";
 };
 
-const BLANK_WRITTEN: WrittenDraft = { date: "", time: "", region: "not_recorded", ageBand: "not_recorded" };
+/** Q28m: region matters only for a Form 1A, so only a Form 1A asks it. */
+export function asksRegion(formCode: string | undefined): boolean {
+  return formCode === "1A";
+}
 
 /** The values the save sends: region only when chosen, so a same-form time edit keeps the recorded region. */
 export type WrittenSave = {
   writtenAt: number;
   region: LegalClockRegion | undefined;
-  ageBand: LegalClockAgeBand | null;
 };
 
-/** Starts from the recorded region and age band, so changing the time never resets a country form to metro. */
+/** Starts from the recorded region, so changing the time never resets a country form to metro. */
 export function writtenDraftFor(legalForm: LegalForm | undefined): WrittenDraft {
-  return {
-    ...BLANK_WRITTEN,
-    region: legalForm?.region ?? BLANK_WRITTEN.region,
-    ageBand: legalForm?.ageBand ?? BLANK_WRITTEN.ageBand,
-  };
+  return { date: "", time: "", region: legalForm?.region ?? "not_recorded" };
 }
 
 /**
@@ -66,6 +63,5 @@ export function writtenSaveOf(draft: WrittenDraft, now: Instant, dayZero: Date):
   return {
     writtenAt: typedWrittenAt,
     region: draft.region === "not_recorded" ? undefined : draft.region,
-    ageBand: draft.ageBand === "not_recorded" ? null : draft.ageBand,
   };
 }

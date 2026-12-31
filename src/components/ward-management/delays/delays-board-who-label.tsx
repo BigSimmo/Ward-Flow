@@ -2,7 +2,7 @@
 import { FormalName } from "@/components/wf";
 import type { DueSoonThresholds, Instant } from "@/components/ward-management/ward-clock";
 import type { ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
-import { patientAgeText } from "@/components/ward-management/ward-patients";
+import { ageSexText, SameNameTag } from "@/components/ward-management/ward-tell-apart";
 import { originCode } from "./wait-bands";
 import type { BoardRow } from "./delays-board-model";
 import { phonePrefix } from "./delays-board-rows";
@@ -15,6 +15,7 @@ export function WhoLabel({
   isPhone,
   formLine,
   edDesk,
+  sameName,
   now,
   thresholds,
   dayZero,
@@ -24,17 +25,19 @@ export function WhoLabel({
   isPhone: boolean;
   formLine: unknown;
   edDesk: boolean;
+  sameName: boolean;
   now: Instant;
   thresholds: DueSoonThresholds;
   dayZero: Date | undefined;
 }) {
   const { movement } = row;
-  const umrnAge = `${patient.umrn}${patientAgeText(patient.patient, dayZero, now)}`;
+  const umrnAge = `${patient.umrn}${ageSexText(patient.patient, dayZero, now)}`;
   return (
     <>
       <b className={`${styles.ellBlock} ${waitingKeys.phWrapLine}`}>
         <FormalName name={patient.formalName} />
       </b>
+      <SameNameTag show={sameName} />
       <span className={`${styles.ellBlock} ${waitingKeys.phWrapLine}`} data-ward-type-floor="delays-profile">
         {isPhone && !formLine ? phonePrefix(row, now, thresholds, dayZero) : null}
         {/* Josh, 30 Oct 2026: on a phone the ED leads, so a form shown first never cuts it off.

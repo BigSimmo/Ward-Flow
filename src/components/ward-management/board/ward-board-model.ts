@@ -4,6 +4,8 @@
 // boardArrivalAllowed.
 import { leftOnTransfer } from "@/components/ward-management/ward-left-on-transfer";
 import { dischargeDateSlipDays } from "@/components/ward-management/ward-discharge-date-trail";
+import { restrictivePracticeInUse } from "@/components/ward-management/seclusion-in-use";
+import { leaveReturnPassed } from "@/components/ward-management/ward-model-leave";
 import {
   admissionsForUnit,
   bedIsOccupied,
@@ -60,6 +62,12 @@ export type Tile =
       awayAtEd: boolean;
       /** D-115 item 4: the person is absent without leave, shown in red on the tile (D-38). */
       absentWithoutLeave?: boolean;
+      /** D-493: that absence is a voluntary patient's: "Not back from leave", never red. */
+      absenceVoluntary?: boolean;
+      /** MR-05 (D-493 item 1): past the typed return or check-by time, with no return or absence recorded. */
+      notBackFromLeave?: boolean;
+      /** Clinical sitting 26 Dec 2026, Q8: "Seclusion" or "Restraint" while recorded as in use. */
+      inUse?: "Seclusion" | "Restraint";
       who?: string;
     }
   | {
@@ -193,11 +201,19 @@ export function buildTiles(
    * named holds (open journeys and accepted referrals), so a bed named for an incoming patient is
    * drawn as given away, not Ready, as the header and every other screen count it.
    */
-  extras: { leaveBeds?: readonly LeaveBed[]; holds?: readonly ReservationReferral[] } = {},
+  extras: {
+    leaveBeds?: readonly LeaveBed[];
+    holds?: readonly ReservationReferral[];
+    /** Stays absent and recorded Voluntary (`voluntaryAbsenceIds`). */
+    voluntaryIds?: ReadonlySet<string>;
+  } = {},
 ): Tile[] {
   const occupants = admissionsForUnit(admissions, unit.id).filter(bedIsOccupied);
   const absentIds = new Set(
     (extras.leaveBeds ?? []).filter((bed) => bed.absentWithoutLeave).map((bed) => bed.admissionId),
+  );
+  const lateIds = new Set(
+    (extras.leaveBeds ?? []).filter((bed) => leaveReturnPassed(bed, now)).map((bed) => bed.admissionId),
   );
 
   const tiles: Tile[] = occupants.map((admission) => {
@@ -206,6 +222,7 @@ export function buildTiles(
     // stay has not started. Never an empty tile, and never a zero-day stay.
     if (days === null) return { kind: "waiting", key: admission.id };
     const band = stayBand(admission, now);
+    const inUse = restrictivePracticeInUse(unit.restrictivePractice, admission.id)?.what;
     return {
       kind: "occupied",
       key: admission.id,
@@ -215,6 +232,9 @@ export function buildTiles(
       pastDate: isPastExpectedDischarge(admission, now),
       awayAtEd: admission.awayAtEmergencyDepartmentSince !== null,
       ...(absentIds.has(admission.id) ? { absentWithoutLeave: true } : {}),
+      ...(absentIds.has(admission.id) && extras.voluntaryIds?.has(admission.id) ? { absenceVoluntary: true } : {}),
+      ...(lateIds.has(admission.id) ? { notBackFromLeave: true } : {}),
+      ...(inUse ? { inUse } : {}),
     };
   });
 
@@ -345,6 +365,8 @@ export type Occupant = {
   stepDownCandidate: boolean;
   /** D-115 item 4: absent without leave (D-38), so the person panel says so in red. */
   absentWithoutLeave?: boolean;
+  /** D-493: a voluntary patient's absence, worded "Not back from leave" in amber. */
+  absenceVoluntary?: boolean;
 };
 
 /** The expected date, or `null` for both of the ways it can be missing — unset, and unusable.
@@ -386,6 +408,8 @@ export function buildOccupants(
   admissions: readonly Admission[],
   now: Instant,
   leaveBeds: readonly LeaveBed[] = [],
+  /** Stays absent and recorded Voluntary (`voluntaryAbsenceIds`). */
+  voluntaryIds?: ReadonlySet<string>,
 ): Occupant[] {
   const inBeds = admissionsForUnit(admissions, unit.id).filter(bedIsOccupied);
   const absentIds = new Set(leaveBeds.filter((bed) => bed.absentWithoutLeave).map((bed) => bed.admissionId));
@@ -431,6 +455,7 @@ export function buildOccupants(
       holdUpChase: holdUpChaseOf(admission, now),
       stepDownCandidate: Boolean(admission.stepDownCandidate),
       ...(absentIds.has(admission.id) ? { absentWithoutLeave: true } : {}),
+      ...(absentIds.has(admission.id) && voluntaryIds?.has(admission.id) ? { absenceVoluntary: true } : {}),
     }));
 }
 

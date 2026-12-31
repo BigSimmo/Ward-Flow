@@ -93,6 +93,11 @@ const DECISIONS = new Map<string, string>([
       "`tribunalHearing` (typed date and outcome, never a countdown) and `culturalSupportRequested` " +
       "(asked for by the person or family, never derived from the Aboriginal status field).",
   ],
+  [
+    "SITTING-2026-12-26-Q28G",
+    "Josh, clinical sitting 26 Dec 2026, Q28g: a Details section 'Where they want to be' with the " +
+      "person's and the family's answers. Chosen from a fixed list, never typed. Covers `placeWishes` only.",
+  ],
 ]);
 
 /** Fields permitted to match an identity stem, each with the ruling that permitted it. */
@@ -143,6 +148,9 @@ const CARE_PLAN_FIELDS = new Map<string, string>([
   ["tribunalHearing", "D-104"],
   ["culturalSupportRequested", "D-104"],
 ]);
+
+/** "Where they want to be": the person's and family's answers, chosen from a list. */
+const PLACE_WISH_FIELDS = new Map<string, string>([["placeWishes", "SITTING-2026-12-26-Q28G"]]);
 
 /** Fields that predate R-2026-09-04-A and are not its concern — PD-1's own five. */
 const PD1_FIELDS = new Set(["id", "umrn", "givenName", "familyName", "dateOfBirth"]);
@@ -213,6 +221,7 @@ function aPatient(): Required<Patient> {
     carePlans: [],
     tribunalHearing: { date: "2026-11-01", recordedAt: 0, recordedBy: "ward" },
     culturalSupportRequested: "Aboriginal liaison officer",
+    placeWishes: { person: { choice: "close_to_home", at: 0, by: "ward" } },
   };
 }
 
@@ -236,6 +245,8 @@ describe("Patient identity is a ruling, not a drift", () => {
       "identityCorrections",
       "interpreterLanguage",
       "legalStatus",
+      // Clinical sitting 26 Dec 2026, Q28g: "Where they want to be".
+      "placeWishes",
       "preferredName",
       "registrationScope",
       "sex",
@@ -303,7 +314,8 @@ describe("Patient identity is a ruling, not a drift", () => {
         !REGISTRATION_ACCESS_FIELDS.has(field) &&
         !NOTE3_FIELDS.has(field) &&
         !CORRECTION_FIELDS.has(field) &&
-        !CARE_PLAN_FIELDS.has(field),
+        !CARE_PLAN_FIELDS.has(field) &&
+        !PLACE_WISH_FIELDS.has(field),
     );
     expect(
       unaccounted,

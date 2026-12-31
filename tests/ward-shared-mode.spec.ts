@@ -356,7 +356,9 @@ test("live re-sort keeps a real pointer press on its intended person across four
       page.getByTestId(`ward-ed-row-name-${target}`),
       "tr[data-origin-ed]",
       (state) => {
-        const template = state.movements.find((item) => item.id === "WF-306")!;
+        // A person still waiting: since Q13 (26 Dec 2026) people who left sit at the foot, so a copy of a
+        // departed journey (WF-306) no longer lands above the intended row.
+        const template = state.movements.find((item) => item.id === "WF-322")!;
         const oldest = Math.min(...state.movements.map((item) => item.openedAt));
         state.movements = [{ ...template, id: "WF-SYN-LIVE-ED", openedAt: oldest - 30 }, ...state.movements];
       },

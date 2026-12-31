@@ -211,13 +211,14 @@ describe("the ED arrival checklist card", () => {
     expect(row.getByText("Mental Health Advocacy Service told")).toBeTruthy();
     expect(row.getByText("Outstanding")).toBeTruthy();
     fireEvent.click(row.getByRole("button", { name: "Record told: Mental Health Advocacy Service" }));
-    fireEvent.change(row.getByLabelText("Who was told"), { target: { value: "Advocate on duty" } });
+    // Clinical sitting 26 Dec 2026, Q28l: a button, never a typed name.
+    fireEvent.click(row.getByRole("radio", { name: "Advocate" }));
     await act(async () => {
       fireEvent.click(row.getByRole("button", { name: "Save" }));
     });
     const after = within(card.querySelector('[data-item="mhas_told"]') as HTMLElement);
     expect(after.getByText("Done")).toBeTruthy();
-    expect(after.getByText(/Told Advocate on duty/)).toBeTruthy();
+    expect(after.getByText(/Told Advocate/)).toBeTruthy();
   });
 
   it("shows the interpreter line for a seeded arrival that needs one, unticked", () => {

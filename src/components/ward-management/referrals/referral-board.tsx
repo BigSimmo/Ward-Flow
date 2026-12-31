@@ -7,9 +7,6 @@ import { useAddressPick, useLocationSearch } from "@/components/ward-management/
 import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell/ward-character-shortcuts";
 import { BEDS_READY_SCOPED_TITLE } from "@/components/ward-management/ward-shared-figures";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
-import dynamic from "next/dynamic";
-import { withLoadRetry } from "@/components/ward-management/load-retry";
-import { preloadWhenIdle } from "@/components/ward-management/preload-when-idle";
 import Link from "next/link";
 import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
 import {
@@ -37,7 +34,11 @@ import { ReadmissionFlag, useReadmissionFlagVisible } from "@/components/ward-ma
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { siteByCode } from "@/components/ward-management/ward-sites";
-import { acceptedAddressing, referralClocks } from "@/components/ward-management/ward-referrals";
+import {
+  acceptedAddressing,
+  RECENTLY_DECIDED_DISPLAY_LIMIT,
+  referralClocks,
+} from "@/components/ward-management/ward-referrals";
 import {
   Button,
   Card,
@@ -60,7 +61,6 @@ import { ReferralHistoryAndCorrections } from "./referral-history-corrections-la
 import { ReferralMatchView } from "./referral-match-lazy";
 import { HistoryFoldProvider } from "./folded-history-context";
 import { HistoryCutShortNote } from "./history-cut-short-note";
-import { allClinicalValuesSigned } from "@/components/ward-management/ward-clinical-values";
 import { useReferralDecisionUndo } from "./use-referral-decision-undo";
 import { ACCEPT_SECOND_TAP_GUARD_MS } from "./referral-tap-guard";
 import { WardOffersTable } from "./ward-offers-table";
@@ -87,6 +87,11 @@ import {
   isTyping,
   isbarRecorded,
   otherOverlayOpen,
+  DUE_TIMES_NOTE,
+  REFERRAL_VIEWS,
+  SHORT_LIST_ROWS,
+  type BoardSheet,
+  type InspectorTab,
 } from "./referral-board-helpers";
 import styles from "./referrals.module.css";
 import {
@@ -103,6 +108,7 @@ import { LiveDecisionClock, personLine } from "./referral-panel-parts";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { WardDeskEmptyQueue, useWardDeskPlace, wardDeskTitle } from "./referral-ward-desk";
 import { referralDeskCount, wardOffersOutsideQueue } from "./home-ward-offers";
+import { tier1OverdueWords, wardAnswersOverdue } from "./ward-answers-overdue";
 import desk from "./referral-desk.module.css";
 import panel from "./referral-panel.module.css";
 import { PatientTab, TimelineTab } from "./referral-panel-tabs";
@@ -118,27 +124,15 @@ import {
 } from "./referral-board-top";
 import { HIGHLIGHT_KEYS, HIGHLIGHT_LABELS, highlightTest, type HighlightKey } from "./referral-highlights";
 
-// Phone script budget (28 Nov 2026): the detail drawer opens only once a referral is chosen, and the
-// Decisions by hour chart sits in the History tab, so their kit code loads on its own and is fetched
-// when the browser is idle. The server still draws either one when it shows.
-const loadDrawer = () => import("@/components/wf/drawer");
-const loadChart = () => import("@/components/wf/chart");
-// Cast back to the generic drawer, which `next/dynamic` loses, so the tab ids keep their own type.
-// Item 144 (18 Dec 2026): `loading` gives the drawer its own Suspense boundary. Without one, its first
-// open suspended the whole page, which hid it for a moment and threw the list back to the top.
-const PanelDrawer = dynamic(
-  withLoadRetry(() => loadDrawer().then((m) => m.PanelDrawer)),
-  { loading: () => null },
-) as unknown as typeof import("@/components/wf/drawer").PanelDrawer;
-const DrawerFootRow = dynamic(withLoadRetry(() => loadDrawer().then((m) => m.DrawerFootRow)));
-const ColumnChart = dynamic(withLoadRetry(() => loadChart().then((m) => m.ColumnChart)));
-preloadWhenIdle(loadDrawer, loadChart);
-
-const loadDecidedSection = () => import("./referral-board-sections").then((module) => module.DecidedSection);
-const DecidedSection = dynamic(withLoadRetry(loadDecidedSection, "Referral History did not load"));
-preloadWhenIdle(loadDecidedSection);
-
-import { IsbarSheet, PullAcceptedReferral, ShortcutsSheet } from "./referral-board-lazy";
+import {
+  ColumnChart,
+  DecidedSection,
+  DrawerFootRow,
+  IsbarSheet,
+  PanelDrawer,
+  PullAcceptedReferral,
+  ShortcutsSheet,
+} from "./referral-board-lazy";
 import a from "./referral-board.module.css";
 import { ReferredByCountLine } from "./referred-by-counts";
 import p from "./referral-board-phone.module.css";
@@ -169,19 +163,6 @@ import {
 } from "./use-board-service";
 import { WardServiceScopeBar } from "@/components/ward-management/shell/ward-service-scope-bar";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
-
-/** Item 79: at or under this many rows the highlight chip row stays hidden (a pressed chip always shows). */
-const SHORT_LIST_ROWS = 8;
-
-/** The tier due times' status, read from the clinical values file so it changes when they are signed. */
-const DUE_TIMES_NOTE = allClinicalValuesSigned([
-  "tierOneOverdue",
-  "tierTwoOverdue",
-  "tierThreeOverdue",
-  "anyTierOverdue",
-])
-  ? "Due times are prototype defaults, signed for the prototype."
-  : "Due times are prototype defaults, pending clinical sign-off.";
 
 /**
  * Task 5 (Phase 7, "The front door", spec D9/D10): the coordinator's referral board — the screen
@@ -215,10 +196,6 @@ const DUE_TIMES_NOTE = allClinicalValuesSigned([
  * they are shown a pattern to copy that looks safe because it cites a real precedent. State the
  * property this file has; cite a neighbour only with the commit that fixes what it is being cited for.
  */
-const REFERRAL_VIEWS = ["queue", "history"] as const;
-type InspectorTab = "place" | "patient" | "timeline";
-type BoardSheet = "summary" | "keys" | null;
-
 /**
  * Option A (Josh, 9 October 2026): the statewide referral queue as a dense table with a decision
  * panel beside it. The hero carries the page's own tools: highlight pills, the waiting runway,
@@ -268,7 +245,9 @@ export function ReferralBoard({
     admissions = [],
     bedReleases = [],
     dayZero,
+    configuration,
   } = useWardFlowSelect(
+    "configuration",
     "referrals",
     "units",
     "dispatch",
@@ -450,7 +429,11 @@ export function ReferralBoard({
 
   const historyLists =
     service === null ? presentationLists : referralPresentationLists(referrals.filter(inService), sender.referralFor);
-  const decided = historyLists.recentlyDecided.filter((referral) => !declinedStayIds.has(referral.id));
+  // Clinical sitting 26 Dec 2026, Q13: rows kept in the queue come out before the cap, so History
+  // still shows its ten most recent.
+  const decided = historyLists.decidedNewestFirst
+    .filter((referral) => !declinedStayIds.has(referral.id))
+    .slice(0, RECENTLY_DECIDED_DISPLAY_LIMIT);
   // The DENOMINATOR, uncapped. `decided` above is already truncated to the display limit, so its
   // length names how many rows are shown and cannot name how many have been decided.
   const allDecided = historyLists.decided.filter((referral) => !declinedStayIds.has(referral.id));
@@ -586,7 +569,9 @@ export function ReferralBoard({
     lastDecisionAtRef.current = Date.now();
     setSelectedReferralId(referral.id);
     setDecidedHereId(referral.id);
-    watchDecision(referral.id, `${title} · ${nameOf(referral)}`, completion);
+    // RR-03: the message names the person by UMRN too, so two people of one name are not confused.
+    const { formalName, umrn } = resolveSubjectPatient(referral, resolverState);
+    watchDecision(referral.id, `${title} · ${formalName} · ${umrn}`, completion);
     // BA-1: the pressed Accept or Decline is gone, so focus moves to the next referral or the outcome.
     focusAfterDecision(
       nextQueuedId(
@@ -847,6 +832,14 @@ export function ReferralBoard({
       : undefined;
   const deskOverdue = overdueQueued.length + deskOverdueOffers;
   // Highlights dim queue rows; the ward and community desks keep none (Josh, 31 Oct 2026).
+  // REG-13: a separate figure, so an overdue Tier 1 request sitting with a ward is never unseen.
+  const lateAnswers = coordinatorTop
+    ? wardAnswersOverdue(movements, referrals, now, configuration, units)
+    : { count: 0, tier1: [] };
+  const wardAnswers = {
+    count: lateAnswers.count,
+    tier1: tier1OverdueWords(lateAnswers.tier1, (subject) => resolveSubjectPatient(subject, resolverState).formalName),
+  };
   const deskHighlights = (edDesk && !edQueueEmpty) || (siteManager && !siteEmpty);
   const deskTitle = edDesk
     ? edDeskView.heroTitle(queued.length)
@@ -1015,13 +1008,8 @@ export function ReferralBoard({
       ) : view === "queue" && !siteEmpty && !emptyWardQueue && !edQueueEmpty ? (
         // Redesign (Josh, 30 Oct 2026): History is newest decision first, so the queue's
         // order note shows on the queue only. ROLE BRANCH (ward): none on an empty ward queue.
-        <span
-          className={a.orderNote}
-          data-testid="ward-referral-board-order-note"
-          title="Longest wait first, tier breaks ties"
-        >
+        <span className={a.orderNote} data-testid="ward-referral-board-order-note">
           Longest wait first
-          <span className={a.orderTie}> · tier breaks ties</span>
         </span>
       ) : null}
     </span>
@@ -1090,6 +1078,7 @@ export function ReferralBoard({
             )}
             overdueCount={overdueQueued.length}
             overdueHighlighted={highlight === "overdue"}
+            wardAnswers={wardAnswers}
             onOverdueFigure={() => setHighlight((current) => (current === "overdue" ? null : "overdue"))}
             nextOverdue={
               nextOverdueReferral
@@ -1311,7 +1300,7 @@ export function ReferralBoard({
                   {/* v10 phone: the order note sits under the queue instead of in the toolbar. */}
                   {view === "queue" && !siteEmpty ? (
                     <span className={a.phoneFootNote} aria-hidden="true">
-                      Longest wait first · tier breaks ties
+                      Longest wait first
                     </span>
                   ) : null}
                 </div>

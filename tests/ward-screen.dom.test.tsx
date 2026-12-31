@@ -23,6 +23,7 @@ import { WardScreen } from "@/components/ward-management/ward/ward-screen";
 import { ToastProvider } from "@/components/wf/toast-provider";
 import { bedReleases, leaveBeds, movementById } from "@/components/ward-management/ward-movements";
 import { NOW_ANCHOR, unitById } from "@/components/ward-management/ward-sites";
+import { chooseFirstArrivalBed } from "./helpers/ward-arrival-bed";
 
 /**
  * CHANGED 25 September 2026: the seed's hand-written bed releases WR-001..WR-009 are gone —
@@ -532,7 +533,7 @@ describe("ward screen bed release controls", () => {
 });
 
 describe("ward screen incoming patient arrival confirmation", () => {
-  it("renders a Confirm arrival button only for an incoming patient with collected transport and confirms arrival on click", () => {
+  it("renders a Confirm arrival button only for an incoming patient with collected transport and confirms arrival on click", async () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <WardScreen unitId="rph-adult-secure" />
@@ -550,7 +551,8 @@ describe("ward screen incoming patient arrival confirmation", () => {
 
     fireEvent.click(arrivalBtn);
     // Walk-through WT-11: the name and UMRN are checked before the arrival is recorded.
-    const check = screen.getByTestId("ward-arrival-identity");
+    await chooseFirstArrivalBed();
+    const check = await screen.findByTestId("ward-arrival-identity");
     expect(within(check).getByTestId("ward-arrival-identity-check")).toHaveTextContent(/^Name.+UMRN.+Date of birth.+/);
     fireEvent.click(within(check).getByRole("button", { name: "Record check-in" }));
 
@@ -558,7 +560,7 @@ describe("ward screen incoming patient arrival confirmation", () => {
     expect(screen.queryByTestId("ward-confirm-arrival-WF-014")).not.toBeInTheDocument();
   });
 
-  it("offers Undo on a confirmed arrival, which puts the patient back in Coming in (Audit 1, CS-07)", () => {
+  it("offers Undo on a confirmed arrival, which puts the patient back in Coming in (Audit 1, CS-07)", async () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <ToastProvider>
@@ -567,12 +569,13 @@ describe("ward screen incoming patient arrival confirmation", () => {
       </WardFlowProvider>,
     );
     fireEvent.click(screen.getByTestId("ward-confirm-arrival-WF-014"));
+    const bed = await chooseFirstArrivalBed();
     fireEvent.click(
-      within(screen.getByTestId("ward-arrival-identity")).getByRole("button", { name: "Record check-in" }),
+      within(await screen.findByTestId("ward-arrival-identity")).getByRole("button", { name: "Record check-in" }),
     );
     expect(screen.queryByTestId("ward-confirm-arrival-WF-014")).not.toBeInTheDocument();
     const toast = screen.getByTestId("toast");
-    expect(toast).toHaveTextContent(/^Arrival recorded for /);
+    expect(toast).toHaveTextContent(new RegExp(` arrived in Bed ${bed}`, "u"));
     act(() => {
       fireEvent.click(within(toast).getByRole("button", { name: /^Undo/ }));
     });

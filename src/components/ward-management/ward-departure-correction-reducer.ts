@@ -66,6 +66,11 @@ export function reduceDepartureCorrection(
     ],
   };
   delete restored.waitingForTransport;
+  // The leave that ended with this departure never ended: take it off again, so it is not counted as past.
+  if (restored.endedLeaves)
+    restored.endedLeaves = restored.endedLeaves.filter(
+      (leave) => !(leave.stayEnded && leave.endedAt === admission.leftAt),
+    );
   const next = replaceAdmission(replaceUnit(state, unit.id, updatedUnit), admission.id, restored);
   decision.outcome = "accepted";
   decision.reasonCode = "none";

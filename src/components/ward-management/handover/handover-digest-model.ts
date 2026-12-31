@@ -160,11 +160,13 @@ export function buildHandoverDigest(input: HandoverDigestInput): HandoverDigest 
     changed.push({ id: "escalated", value: escalations, text: plural(escalations, "escalation", "escalations") });
   // Item 11: absences without leave and transfers, as counts by ward. Never a person.
   const moves = input.nightMovesFor?.(sinceAt) ?? [];
-  for (const [kind, id, one, many] of [
-    ["absence", "absent", "absent without leave", "absent without leave"],
-    ["transfer", "transferred", "transfer out", "transfers out"],
+  // D-493: a voluntary patient's absence is its own count, so nobody away drops out.
+  for (const [kind, voluntary, id, one, many, tone] of [
+    ["absence", false, "absent", "absent without leave", "absent without leave", "danger"],
+    ["absence", true, "not-back", "not back from leave", "not back from leave", "warning"],
+    ["transfer", false, "transferred", "transfer out", "transfers out", undefined],
   ] as const) {
-    const rows = moves.filter((move) => move.kind === kind);
+    const rows = moves.filter((move) => move.kind === kind && (move.voluntary ?? false) === voluntary);
     if (rows.length === 0) continue;
     const byWard = new Map<string, number>();
     for (const row of rows) byWard.set(wardName(row.unitId), (byWard.get(wardName(row.unitId)) ?? 0) + 1);
@@ -173,7 +175,7 @@ export function buildHandoverDigest(input: HandoverDigestInput): HandoverDigest 
       value: rows.length,
       text: plural(rows.length, one, many),
       detail: [...byWard].map(([ward, n]) => `${n} ${ward}`).join(", "),
-      tone: kind === "absence" ? "warning" : undefined,
+      tone,
     });
   }
 

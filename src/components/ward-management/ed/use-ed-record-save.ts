@@ -32,7 +32,12 @@ function readDraft(kind: Kind, panels: Panels): Draft {
   if (kind === "legalStatus")
     return {
       movementId: panels.legalStatusChangeOpenFor,
-      values: [panels.legalStatusDraft.legalStatus, panels.legalStatusDraft.reason],
+      values: [
+        panels.legalStatusDraft.legalStatus,
+        panels.legalStatusDraft.reason,
+        panels.legalStatusDraft.late?.entry.happenedAt,
+        panels.legalStatusDraft.late?.entry.lateReason,
+      ],
     };
   return { movementId: panels.receiptCorrectionOpenFor, values: [panels.receiptCorrectionReasonDraft] };
 }
@@ -187,6 +192,7 @@ export function useEdRecordSave({
   function submitLegalStatusChange(event: FormEvent<HTMLFormElement>, movementId: string) {
     event.preventDefault();
     if (panels.legalStatusDraft.legalStatus === undefined || panels.legalStatusDraft.reason === undefined) return;
+    if (panels.legalStatusDraft.late?.block !== undefined) return;
     save("legalStatus", {
       type: "CHANGE_LEGAL_STATUS",
       role: "ed",
@@ -194,6 +200,7 @@ export function useEdRecordSave({
       movementId,
       legalStatus: panels.legalStatusDraft.legalStatus,
       reason: panels.legalStatusDraft.reason,
+      ...panels.legalStatusDraft.late?.entry,
     });
   }
   function submitReceiptCorrection(event: FormEvent<HTMLFormElement>, movementId: string) {

@@ -327,7 +327,7 @@ async function settledSweep(page: Page): Promise<Finding[]> {
  */
 const PHONE_TARGET_BASELINE: Readonly<Record<string, number>> = {
   "/bedchart": 11,
-  "/bedchart/waiting": 2,
+  "/bedchart/waiting": 0,
   "/bedchart/movements": 4,
   "/bedchart/ward/rph-adult-secure": 1,
   "/bedchart/board/rph-adult-secure": 2,

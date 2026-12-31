@@ -69,6 +69,8 @@ export type EdAccessRisk = {
   /** People in ED still waiting for a bed who have already passed the target. */
   alreadyOver: number;
   byEd: { edId: string; atRisk: number; alreadyOver: number; firstMinutesLeft: number | null }[];
+  /** REG-144: per ED, people left out only because a fitting bed is forecast in time, with no ward accepted. */
+  bedForecastNotAccepted: { edId: string }[];
 };
 
 /**
@@ -165,6 +167,7 @@ export function edAccessRisk(
   const inEd = waiting.filter(isWaitingInEd);
   const atRisk: EdAccessRiskRow[] = [];
   let alreadyOver = 0;
+  const bedForecastNotAccepted: { edId: string }[] = [];
   const overByEd = new Map<string, number>();
   for (const movement of inEd) {
     // `isWaitingInEd` already leaves out a journey from a community team (D-76), which has no ED.
@@ -183,7 +186,10 @@ export function edAccessRisk(
     }
     if (passesAt > now + horizonMinutes) continue;
     const slotAt = slotOf.get(movement.id) ?? null;
-    if (slotAt !== null && slotAt <= passesAt) continue;
+    if (slotAt !== null && slotAt <= passesAt) {
+      if (!movement.acceptedUnitId) bedForecastNotAccepted.push({ edId });
+      continue;
+    }
     const kind = bedKindOfNeed(movement);
     const accepted = movement.acceptedUnitId ? open.get(movement.acceptedUnitId) : undefined;
     const candidates = lineSupply.filter(
@@ -228,5 +234,5 @@ export function edAccessRisk(
     })
     .sort((a, b) => b.atRisk + b.alreadyOver - (a.atRisk + a.alreadyOver) || a.edId.localeCompare(b.edId));
 
-  return { targetMinutes, horizonMinutes, atRisk, alreadyOver, byEd };
+  return { targetMinutes, horizonMinutes, atRisk, alreadyOver, byEd, bedForecastNotAccepted };
 }

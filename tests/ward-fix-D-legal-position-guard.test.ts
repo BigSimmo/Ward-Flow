@@ -56,7 +56,8 @@ const ROUTED_SCREENS = [
   "ward/ward-arrivals-corridor.tsx",
   "alerts/alerts-checks.ts",
   "alerts/alert-detail.tsx",
-  "ward-tasks-drawer.tsx",
+  // ward-tasks-drawer.tsx left this list on 26 Dec 2026 (clinical sitting, Q18): it no longer reads a
+  // movement, only the row's own typed end, which `buildActionInbox` takes from `currentLegalDueAt`.
   "statistics/executive-statistics-derivations.ts",
   "reports/downtime-pack.ts",
   "movements/movements-stage-row.tsx",
@@ -99,6 +100,8 @@ const NAMING = "names the form's code only, as history or beside the shared posi
 const DIRECT_READ_ALLOWED: Record<string, string> = {
   "components/ward-management/ward-legal-form-progression.ts": "the shared position itself",
   "components/ward-management/ward-legal-form-ended.ts": "the shared ended words",
+  "components/ward-management/ward-flow-storage-validation.ts":
+    "REG-288 storage check: only a 5A or 5B example may be saved with no status; it shows nothing",
   "components/ward-management/ward-legal-clock.ts": ENGINE,
   "components/ward-management/ward-legal-order-rules.ts": ENGINE,
   "components/ward-management/ward-flow-record-legal-events.ts": ENGINE,

@@ -287,6 +287,10 @@
 .cellNowrap {
   white-space: nowrap;
 }
+/* "Legal form: none" and "Not recorded" are words, not a code, so they wrap and are never cut. */
+.cellButton[data-empty="true"] .cellNowrap {
+  white-space: normal;
+}
 /* Q120: the form's "time not entered" note, one quiet line tight under the chip. */
 .formNote {
   display: block;
@@ -655,6 +659,43 @@
     white-space: nowrap;
     line-height: 1.2;
     text-align: center;
+  }
+}
+
+/* Text at 200% (check of 26 Dec 2026): the columns no longer fit, so each person stacks, one fact under
+   the next, and nothing is cut or pushed off the side. In rem, so only larger text reaches it. */
+@container (max-width: 42rem) {
+  .handoverTable[data-columns="handover"],
+  .handoverTable[data-columns="handover"] tbody,
+  .handoverTable[data-columns="handover"] tr,
+  .handoverTable[data-columns="handover"] tr > td,
+  .handoverTable[data-columns="handover"] tbody th {
+    display: block;
+    width: auto;
+    height: auto;
+  }
+  .handoverTable[data-columns="handover"] colgroup,
+  .handoverTable[data-columns="handover"] thead {
+    display: none;
+  }
+  .handoverTable[data-columns="handover"] tr > td {
+    padding: 4px 12px;
+    overflow: visible;
+    white-space: normal;
+  }
+  .handoverTable[data-columns="handover"] tr > td:not(:last-child) {
+    border-bottom: 0;
+  }
+  .handoverTable[data-columns="handover"] [class*="a2Next"] {
+    margin-top: 0;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .handoverTable[data-columns="handover"] td [class*="a2Sub"] {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
   }
 }
 

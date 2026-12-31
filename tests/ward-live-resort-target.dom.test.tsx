@@ -151,7 +151,8 @@ describe("ED board: a live re-sort under the finger", () => {
   const rows = () => attributes("tr[data-testid^='ward-ed-patient-']", "data-testid");
   /** Another desk adds a patient who sorts ahead of everyone, and the rest arrive in reverse. */
   const resort: Adjust = (value) => {
-    const template = value.movements.find((movement) => movement.id === "WF-306")!;
+    // Q13 (clinical sitting 26 Dec 2026): a person waiting, since anyone on their way now sits at the foot.
+    const template = value.movements.find((movement) => movement.id === "WF-322")!;
     const earliest = Math.min(...value.movements.map((movement) => movement.openedAt));
     const inserted = { ...template, id: INSERTED, openedAt: earliest - 30 };
     return { ...value, movements: [inserted, ...[...value.movements].reverse()] };

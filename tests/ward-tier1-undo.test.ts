@@ -5,7 +5,7 @@
 // the same rules as every step undo. Synthetic seed data only.
 import { describe, expect, it } from "vitest";
 
-import { WARD_CLOSURE_REASONS } from "@/components/ward-management/capacity/ward-closure";
+import { WARD_CLOSURE_REASONS } from "@/components/ward-management/ward-closure";
 import { bedIsOccupied } from "@/components/ward-management/ward-admissions";
 import { MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
 import { CANCEL_TRANSPORT_REASONS, RELEASE_PULL_REASONS } from "@/components/ward-management/ward-change-reasons";

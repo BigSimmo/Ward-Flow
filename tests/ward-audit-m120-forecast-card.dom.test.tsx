@@ -29,6 +29,7 @@ vi.mock("@/components/ward-management/forecast/use-forecast-model", () => ({
       targetMinutes: 1440,
       horizonMinutes: 1440,
       alreadyOver: 1,
+      bedForecastNotAccepted: [],
       byEd: [{ edId: "ed-synthetic", atRisk: 1, alreadyOver: 1, firstMinutesLeft: 90 }],
       atRisk: [
         {

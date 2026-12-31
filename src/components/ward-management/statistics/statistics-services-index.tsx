@@ -4,11 +4,12 @@ import { LeadsBrowse, useBrowseEmbedded } from "./statistics-browse-slot";
 import Link from "next/link";
 import { ArrowLeftRight, Send } from "lucide-react";
 
-import { BarList, Donut, HeroFigures, PhoneListRow, SrOnly, StatusGlyph, cx, useIsPhone } from "@/components/wf";
+import { BarList, Donut, HeroFigures, PhoneListRow, SrOnly, cx, useIsPhone } from "@/components/wf";
 import { serviceStatisticsHref } from "@/components/ward-management/shell/ward-facade";
 import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import { bedsPendingPreparationToOffer } from "@/components/ward-management/ward-bed-availability";
 import { bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { HEALTH_SERVICES, type HealthService } from "@/components/ward-management/ward-model";
 import { wardBedsInUse } from "@/components/ward-management/ward-occupancy";
 import { allEmergencyDepartments, siteByCode, siteDirectory } from "@/components/ward-management/ward-sites";
@@ -17,7 +18,7 @@ import { LONG_WAIT_HOURS, edStatisticsFigures } from "./statistics-ed-waits";
 import { HeroTool } from "./statistics-hero-tools";
 import { StatCard, StatisticsPage, useStatisticsLive } from "./statistics-hero";
 import { STATISTICS_COMPARE_HREF, STATISTICS_EDS_HREF, statisticsSectionById } from "./statistics-sections";
-import { PhoneBody, PhoneDotKey, PhoneList, PhoneSheetRow, phoneBodyStyles as phone } from "./statistics-phone-parts";
+import { PhoneBody, PhoneList, PhoneSheetRow, phoneBodyStyles as phone } from "./statistics-phone-parts";
 import styles from "./statistics-v6.module.css";
 import index from "./statistics-index.module.css";
 import { useExecutiveStatistics, useExecutiveStatisticsControl } from "./executive-statistics-context";
@@ -26,7 +27,6 @@ import {
   BedStack,
   Facts,
   Foot,
-  Glyph,
   Grid,
   MoreLink,
   Now,
@@ -152,6 +152,8 @@ function OperationalServicesIndex() {
   const { units, admissions, bedReleases, leaveBeds, movements, referrals } = live.state;
   const now = live.now;
   const departments = allEmergencyDepartments();
+  // FLOW-1 (clinical sitting 26 Dec 2026, Q14): accepted, bed not pulled, count in their ED here too.
+  const acceptedPulls = acceptedReferralsAwaitingPull(referrals, units, movements);
   const services = HEALTH_SERVICES.map((service) => {
     const siteCodes = new Set(siteDirectory.filter((site) => site.service === service).map((site) => site.code));
     const serviceUnits = units.filter((unit) => siteCodes.has(unit.siteCode));
@@ -165,7 +167,7 @@ function OperationalServicesIndex() {
     const sum = (pick: (row: (typeof rows)[number]) => number) => rows.reduce((total, row) => total + pick(row), 0);
     const waits = departments
       .filter((department) => siteCodes.has(department.siteCode))
-      .map((department) => edStatisticsFigures(movements, department.id, now));
+      .map((department) => edStatisticsFigures(movements, department.id, now, acceptedPulls));
     const beds = sum((row) => row.unit.beds);
     const occupied = sum((row) => row.states.occupied);
     const inUse = sum((row) => row.inUse);
@@ -339,20 +341,12 @@ function ServicesIndexView({
                     ? "No inpatient beds"
                     : `${entry.inUse} of ${entry.beds} in use · ${entry.over} at or over ${BED_ALERT_THRESHOLD_PERCENT}%`
                 }
-                value={
-                  <span className={phone.flagged}>
-                    {positive(entry.over24) ? <StatusGlyph tone="warning" size={9} /> : null}
-                    {entry.departments === 0 ? <span className={phone.word}>No ED</span> : shown(entry.waiting)}
-                  </span>
-                }
+                value={entry.departments === 0 ? <span className={phone.word}>No ED</span> : shown(entry.waiting)}
                 time={entry.departments === 0 ? undefined : "Open ED movements"}
                 href={entry.openable === false ? undefined : serviceStatisticsHref(entry.service)}
               />
             ))}
           </PhoneList>
-          <PhoneDotKey testId="ward-statistics-services-dot-key">
-            {`Amber dot: an open ED movement is over ${LONG_WAIT_HOURS} hours`}
-          </PhoneDotKey>
           <PhoneSheetRow
             icon={Send}
             title="Where referrals were accepted"
@@ -578,13 +572,10 @@ function ServicesIndexView({
                     ...withheldBar(exactStatisticsCount(entry.waiting) ?? 0, shown(entry.waiting)),
                     display:
                       entry.departments === 0 ? "No ED" : exactStatisticsCount(entry.waiting) === 0 ? "0" : undefined,
-                    flag: positive(entry.over24) ? "warning" : undefined,
                   }))}
                 />
               </div>
-              <Foot link={<MoreLink href={STATISTICS_EDS_HREF}>Open EDs</MoreLink>}>
-                <Glyph tone="warning" /> Someone waiting past the long-wait line
-              </Foot>
+              <Foot link={<MoreLink href={STATISTICS_EDS_HREF}>Open EDs</MoreLink>} />
             </StatCard>
           </BrowseRow>
         </>

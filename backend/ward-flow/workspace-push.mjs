@@ -115,17 +115,20 @@ export function createPushDelivery({
     // alert of any kind now, no desk can newly hold a row, so the paged pass is skipped as well.
     const placeMayChange = byRole && !reset && before !== world && current.length > 0;
     if (!fresh.length && !placeMayChange) return false;
+    const coordinatorIds = new Set(
+      fresh.length ? engine.coordinatorActNowAlerts(world, at).map((alert) => alert.id) : [],
+    );
     // An item that left and came back red is announced again, as the open-tab notifier does.
     const queued = !fresh.length
       ? { rowCount: 0 }
       : await client.query(
           `INSERT INTO ward_flow.push_deliveries(subscription_id, item_id) SELECT s.id, item FROM ward_flow.push_subscriptions s CROSS JOIN unnest($4::text[]) AS item WHERE s.workspace_id=$1 AND s.data_mode='prototype' AND s.revoked_at IS NULL${byRole ? " AND s.membership_id IS NULL" : ""} AND s.actor_id = ANY($2::uuid[]) AND ($3::uuid IS NULL OR s.actor_id <> $3::uuid) ON CONFLICT (subscription_id, item_id) DO UPDATE SET status='pending', attempts=0, last_attempt_at=NULL`,
-          // A bootstrap coordinator hears act-now rows only, never an officer's or a team's updates.
+          // A bootstrap coordinator hears the act-now rows the coordinator owns, never another desk's.
           [
             workspaceId,
             push.coordinatorIds,
             excludeActorId,
-            fresh.filter((alert) => alert.kind === "act-now").map((alert) => alert.id),
+            fresh.filter((alert) => coordinatorIds.has(alert.id)).map((alert) => alert.id),
           ],
         );
     let count = queued.rowCount;
@@ -407,7 +410,7 @@ export function createPushDelivery({
           sendingWaiting.set(deskId, own.filter(isActNowRow).length);
           sendingDesk.set(deskId, engine.deskPlace?.(world, access));
         }
-        const redWaiting = [...red.values()].filter(isActNowRow).length;
+        const redWaiting = engine.coordinatorActNowAlerts(world, sendingAt).filter(isActNowRow).length;
         const noLongerAllowed = [];
         const list = pendingDevices.flatMap((device) => {
           if (!device.desk_id) return [device];
@@ -419,12 +422,23 @@ export function createPushDelivery({
           });
           return items.length ? [{ ...device, items }] : [];
         });
+        // Clinical sitting 26 Dec 2026, Q18: an officer or community desk hears its own act-now rows as
+        // well as its jobs or updates. Each kind is its own message, so neither hides the other.
+        const sends = list.flatMap((device) =>
+          ["job", "community", null].flatMap((kind) => {
+            const items = device.items.filter((item) =>
+              kind === null ? item.kind !== "job" && item.kind !== "community" : item.kind === kind,
+            );
+            return items.length ? [{ ...device, items }] : [];
+          }),
+        );
+        const claimKey = (id, itemId) => `${id}|${itemId}`;
         // Device-level delivery outcomes apply only to the items actually sent. Remove omitted
         // claims first, or a mixed own/expired-cover batch would falsely mark the latter sent.
         await clearPushClaims(noLongerAllowed, at, true);
         const sender = /** @type {WorkspacePush} */ (push);
         const results = await Promise.all(
-          list.map((device) =>
+          sends.map((device) =>
             sender.send(
               device,
               sender.payload(
@@ -438,17 +452,18 @@ export function createPushDelivery({
         /** @type {Record<"sent" | "expired" | "retry" | "rejected", string[]>} */
         const ids = { sent: [], expired: [], retry: [], rejected: [] };
         results.forEach((result, index) => {
+          const keys = sends[index].items.map((item) => claimKey(sends[index].id, item.id));
           counts[result.outcome] += 1;
           if (result.outcome === "failed") {
             failures[result.category] = (failures[result.category] ?? 0) + 1;
-            ids[result.retry ? "retry" : "rejected"].push(list[index].id);
-          } else ids[result.outcome].push(list[index].id);
+            ids[result.retry ? "retry" : "rejected"].push(...keys);
+          } else ids[result.outcome].push(...keys);
         });
         const sentClaims = list.flatMap((device) => device.items.map((item) => ({ ...device, item_id: item.id })));
         await withPushClaims(sentClaims, at, async (client, owned) => {
           const claimed = "d.subscription_id=u.id AND d.item_id=u.item AND d.status='pending' AND d.last_attempt_at=$3";
           for (const outcome of ["sent", "expired", "rejected", "retry"]) {
-            const current = owned.filter((claim) => ids[outcome].includes(claim.id));
+            const current = owned.filter((claim) => ids[outcome].includes(claimKey(claim.id, claim.item_id)));
             if (!current.length) continue;
             const params = [current.map((claim) => claim.id), current.map((claim) => claim.item_id), at];
             if (outcome === "expired") {

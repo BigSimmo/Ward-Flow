@@ -8,7 +8,7 @@ import type { WardFlowEvent } from "@/components/ward-management/ward-flow-event
 import type { Movement } from "@/components/ward-management/ward-model";
 import { isOfficerJob } from "@/components/ward-management/officer/officer-jobs";
 import { OFFICER_LEG_STEPS, officerLeg } from "@/components/ward-management/officer/officer-screen-helpers";
-import { transportDelay } from "@/components/ward-management/transport/transport-delay";
+import { transportDelay } from "@/components/ward-management/transport-delay";
 import { useWardUnitQueues } from "@/components/ward-management/ward/use-ward-unit-queues";
 import { activateScenarioNetwork } from "@/components/ward-management/ward-scenarios";
 import { NOW_ANCHOR, STANDARD_WARD_SITES } from "@/components/ward-management/ward-sites";
@@ -256,7 +256,8 @@ describe("the other days", () => {
 
   it("leaves the ordinary, EMHS demo, quiet and ED crisis days as they were", () => {
     const ordinary = load("standard");
-    expect([requestCount(ordinary), jobsOf(ordinary).length]).toEqual([8, 13]);
+    // Clinical sitting 26 Dec 2026, Q29n: WF-312 now has one ward asked, so one more request.
+    expect([requestCount(ordinary), jobsOf(ordinary).length]).toEqual([9, 13]);
     for (const variant of ["demo", "quiet", "ed-crisis"] as const) {
       const { movements } = demoNetwork(variant);
       expect(movements.filter((movement) => movement.referredUnitIds.length > 0)).toEqual([]);

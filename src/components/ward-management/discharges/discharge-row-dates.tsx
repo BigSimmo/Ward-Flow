@@ -4,11 +4,12 @@ import { Badge, SrOnly } from "@/components/wf";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { dischargeMovement } from "@/components/ward-management/ward-discharge-records";
-import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { usePrinting } from "@/components/ward-management/use-printing";
 import type { Movement } from "@/components/ward-management/ward-model";
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import type { LeaveBed } from "@/components/ward-management/ward-model-leave";
+import { voluntaryAbsence } from "@/components/ward-management/ward-absence-words";
+import { leaveStateWords, leaveTimeWords, type LeaveBed } from "@/components/ward-management/ward-model-leave";
 import { recordedDate, recordedMoment } from "./discharge-board-model";
 import styles from "./discharge-slipping-list.module.css";
 
@@ -45,19 +46,40 @@ export function dischargeRowDateFacts(
  * cluster on a discharge still to happen, so they sit beside "Checklist 2/7" at every width.
  */
 export function DischargeRowDates({ admissionId }: { admissionId: string | null | undefined }) {
-  const flow = useOptionalWardFlowSelect("admissions", "movements", "plannedAdmissions", "leaveBeds", "dayZero");
+  const flow = useOptionalWardFlowSelect(
+    "admissions",
+    "movements",
+    "plannedAdmissions",
+    "leaveBeds",
+    "dayZero",
+    "patients",
+    "referrals",
+  );
+  const now = useWardFlowClock(0);
   const amPm = !usePrinting();
   if (!flow || !admissionId) return null;
   const admission = flow.admissions.find((entry) => entry.id === admissionId);
   const facts = dischargeRowDateFacts(admission, flow, flow.leaveBeds);
   if (facts.leaveReturn === null && facts.review === null) return null;
+  // MR-05: absent, or past the typed time, never reads "On leave".
+  const leave = flow.leaveBeds.find((entry) => entry.admissionId === admissionId);
+  const state = leave ? leaveStateWords(leave, now, voluntaryAbsence(leave, flow)) : "On leave";
+  const returnAt = facts.leaveReturn === null ? "" : recordedMoment(facts.leaveReturn, flow.dayZero, { amPm });
+  const leaveWords = leave?.absentWithoutLeave
+    ? state
+    : state === "On leave" && !leave?.returnTimeNotKnown
+      ? `On leave, back ${returnAt}`
+      : `${state}, ${leaveTimeWords(leave ?? {}, returnAt, state !== "On leave")}`;
   return (
     <span className={styles.rowDates} data-testid={`ward-discharge-row-dates-${admissionId}`}>
       {facts.leaveReturn !== null ? (
         <>
           <SrOnly>, </SrOnly>
-          <Badge size="sm" tone="info">
-            On leave, back {recordedMoment(facts.leaveReturn, flow.dayZero, { amPm })}
+          <Badge
+            size="sm"
+            tone={state === "On leave" ? "info" : state === "Absent without leave" ? "danger" : "warning"}
+          >
+            {leaveWords}
           </Badge>
         </>
       ) : null}

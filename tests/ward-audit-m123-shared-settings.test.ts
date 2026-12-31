@@ -29,7 +29,8 @@ import { localSettingsInUse } from "@/components/ward-management/shell/local-set
 import { ruleChanges } from "@/components/ward-management/settings/settings-rule-catalogue";
 
 type Bounds = { readonly min: number; readonly max: number; readonly step: number };
-type Key = keyof WardConfiguration;
+// Q26 (clinical sitting 26 Dec 2026): community team hours are entered, not a numbered rule.
+type Key = Exclude<keyof WardConfiguration, "communityTeamHours">;
 
 // The signed ranges, written out per setting. If a range moves, this list is the deliberate edit.
 const SETTINGS: Array<{ key: Key; label: string; bounds: Bounds }> = [

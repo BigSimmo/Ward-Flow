@@ -48,8 +48,7 @@ describe("Record the time written takes a typed 24-hour time", () => {
           onMarkReceived={() => {}}
           onExtend={() => {}}
           onSaveDetails={() => {}}
-          receivedText=""
-          onReceivedTextChange={() => {}}
+          onReceivedChange={() => {}}
           onRequirements={() => {}}
         />
       </WardFlowProvider>,

@@ -1,12 +1,16 @@
 "use client";
 
-import { useCallback, type RefObject } from "react";
+import { useCallback, useState, type RefObject } from "react";
 
+import { MovementAcceptFactsLazy } from "@/components/ward-management/movement-accept-facts-lazy";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { sexNotRecordedOnly, type Movement } from "@/components/ward-management/ward-model";
+import { sexNotRecordedOnly, type Movement, type Unit } from "@/components/ward-management/ward-model";
+import { twoClocksText } from "@/components/ward-management/ward-two-clocks";
 import { Button, Dialog, Radio } from "@/components/wf";
 
 import styles from "./ward-answer-accept-dialog.module.css";
+import { ACCEPT_NAMES_NO_BED, BedFromAbout, bedFromToSend } from "./ward-bed-from-about";
+import { WardReferralNotices } from "./ward-referral-notices";
 
 /**
  * The ward's accept dialog, moved out of `ward-answer-view.tsx` (H-0283, 27 Oct 2026).
@@ -19,7 +23,9 @@ export function WardAcceptDialog({
   movement,
   patientName,
   patientUmrn,
+  unitId,
   unitName,
+  unit,
   now,
   extended,
   holdChoices,
@@ -34,14 +40,19 @@ export function WardAcceptDialog({
   patientName: string;
   /** Audit 1 (#1564, Josh approved 9 Nov 2026): a second identifier beside the name. */
   patientUmrn?: string;
+  /** The ward answering, whose own inbox the five facts are read from. */
+  unitId: string;
   unitName: string;
+  /** The same ward's record, for the locked ward reminder (R2-43-2, Q27d). */
+  unit?: Unit;
   now: Instant;
   extended: boolean;
   holdChoices: readonly { extended: boolean; label: string }[];
   dialogRef: RefObject<HTMLDivElement | null>;
   onChooseHold: (extended: boolean) => void;
   onCancel: () => void;
-  onConfirm: () => void;
+  /** `bedFromAt` is the ward's "Bed from about", when it chose one (FE-27). */
+  onConfirm: (said: { bedFromAt?: Instant }) => void;
   /**
    * Q4 (D-330): a ready bed fits now (`readyBedsNow`), the ward is open, nothing blocks the answer
    * and the observation level is recorded (D-188), so "Accept and pull bed" is offered.
@@ -50,6 +61,7 @@ export function WardAcceptDialog({
   /** Q4 (D-330): records the accept, then the pull, as the two steps the ward would tap. */
   onConfirmAndPull?: () => void;
 }) {
+  const [bedFrom, setBedFrom] = useState<Instant | undefined>();
   const offerPull = canPullNow && onConfirmAndPull !== undefined;
   // Item 26 (30 Nov 2026 rulings): the standard pull time limit starts chosen (the page's `extended`
   // starts false), amending the 31 Oct "nothing starts chosen" rule for this choice only.
@@ -72,6 +84,7 @@ export function WardAcceptDialog({
       data-testid="ward-accept-dialog"
     >
       <div ref={bodyRef} className={styles.body}>
+        {unit ? <WardReferralNotices movement={movement} unit={unit} /> : null}
         <dl className={styles.facts}>
           <div className={styles.fact}>
             <dt className={styles.factLabel}>Patient</dt>
@@ -86,8 +99,21 @@ export function WardAcceptDialog({
                   ? null
                   : ` · referred ${formatInstantWithDay(movement.referredAt, now)}`}
               </span>
+              {/* R2-43-2: the bed asked for and the named waits, as on the card behind. */}
+              <span className={styles.factSub} data-testid="ward-accept-dialog-needs">
+                {movement.security === "Secure" ? "Locked bed" : "Open bed"} · {twoClocksText(movement, now)}
+              </span>
             </dd>
           </div>
+          {/* Clinical sitting 26 Dec 2026, Q4: the last step repeats the five facts the card shows. */}
+          {unitId ? (
+            <div className={styles.fact}>
+              <dt className={styles.factLabel}>From the referral</dt>
+              <dd className={styles.factValue}>
+                <MovementAcceptFactsLazy movement={movement} unitId={unitId} testId="ward-accept-dialog-facts" />
+              </dd>
+            </div>
+          ) : null}
           <div className={styles.fact}>
             <dt className={styles.factLabel}>Target unit</dt>
             <dd className={styles.factValue} id="ward-answer-target-unit">
@@ -97,9 +123,7 @@ export function WardAcceptDialog({
         </dl>
 
         <p className={styles.note} data-testid="ward-answer-no-bed-named">
-          {offerPull
-            ? "Accept does not allocate a bed. Accept and pull bed pulls one now."
-            : "Accepting does not allocate a bed."}
+          {offerPull ? "Accept does not allocate a bed. Accept and pull bed pulls one now." : ACCEPT_NAMES_NO_BED}
         </p>
         {/* Q2 (D-330): a Female or Male gender with sex not recorded no longer needs a reason; it is said, never blocks. */}
         {sexNotRecordedOnly(movement.gender, movement.sex) ? (
@@ -107,6 +131,8 @@ export function WardAcceptDialog({
             Sex not recorded. Add it to the patient&apos;s details when known.
           </p>
         ) : null}
+
+        <BedFromAbout now={now} value={bedFrom} onChange={setBedFrom} testId="ward-accept-bed-from" />
 
         <fieldset className={styles.options} id="hold-duration-select">
           <legend className={styles.legend}>Pull time limit</legend>
@@ -133,7 +159,7 @@ export function WardAcceptDialog({
               Accept and pull bed
             </Button>
           ) : null}
-          <Button variant="pri" onClick={onConfirm}>
+          <Button variant="pri" onClick={() => onConfirm(bedFromToSend(bedFrom, now))}>
             Accept
           </Button>
         </div>

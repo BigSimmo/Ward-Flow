@@ -1,5 +1,6 @@
 "use client";
 
+import { referralLegalWords } from "@/components/ward-management/accept-facts";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { StateLine } from "@/components/wf";
 import { useWardFlowSelect } from "../ward-flow-provider";
@@ -9,6 +10,7 @@ import { useDeskInScope } from "../shell/ward-access";
 import { legalFormName, SELECTABLE_LEGAL_FORMS } from "../ward-legal-forms";
 import { useWardCommandCompletion, wardCommandFailure } from "./use-ward-command-completion";
 import type { LegalStatus } from "../ward-model";
+import { journeyCohort } from "../ward-referrals";
 import { legalStatusMismatchWarning } from "../ward-eligibility";
 import { legalFormStatusWarning } from "../ward-legal-form-fit";
 import { patientIdentityLine } from "../ward-patient-resolver";
@@ -40,7 +42,8 @@ export function WardAcceptedReferralPlacementForm({
   onMessage: (message: string) => void;
   onStarted: () => void;
 }) {
-  const { movements, wardReferralInbox, resolvePatientIdentity } = useWardFlowSelect(
+  const { movements, wardReferralInbox, resolvePatientIdentity, units } = useWardFlowSelect(
+    "units",
     "movements",
     "wardReferralInbox",
     "resolvePatientIdentity",
@@ -87,7 +90,10 @@ export function WardAcceptedReferralPlacementForm({
         entry.source === "community"
           ? undefined
           : allEmergencyDepartments().find((place) => place.siteCode === entry.originSiteCode);
-      return entry.ageBand && (ed || entry.source === "community") ? [{ entry, cohort: entry.ageBand, ed }] : [];
+      const unit = units.find((candidate) => candidate.id === unitId);
+      return unit && entry.ageBand && (ed || entry.source === "community")
+        ? [{ entry, cohort: journeyCohort(entry.ageBand, unit), ed }]
+        : [];
     });
   function startAcceptedPlacement(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -199,6 +205,10 @@ export function WardAcceptedReferralPlacementForm({
                   ))}
                 </select>
               </label>
+              {/* R2-13-06: what the sender recorded, beside the list. It is never chosen for the desk. */}
+              <p className={styles.cardMeta} data-testid="ward-accepted-placement-referral-said">
+                Referral said: {referralLegalWords(entry.intake?.legalStatus) ?? "Not recorded"}
+              </p>
               {(() => {
                 // Finding 78: a form that does not fit the status warns and never blocks.
                 const chosen = LEGAL_STATUS_OPTIONS.find((status) => status === placementDraft.legalStatus);

@@ -109,6 +109,8 @@ import { MovementPeopleSheet, corridorPeople, type MovementPeopleList } from "./
 import { TransportFeed } from "./movements-transport-now";
 import { stageGroupLabel } from "@/components/ward-management/ward-stage-copy";
 import { ED_ARRIVAL_NOT_RECORDED, longestInEd } from "@/components/ward-management/ward-shared-figures";
+import { createPatientResolver } from "@/components/ward-management/ward-patient-resolver";
+import { sameNameIds } from "@/components/ward-management/ward-same-name";
 import { PhoneGroupHeading, StageRow } from "./movements-stage-row";
 import { StageWaitCounts, StageWaitKey, stageWaitCells, untimedText } from "./stage-wait-counts";
 import { CommunityNoJourneys, MovementCheckInDrawer, StagePipeline } from "./movements-lazy-parts";
@@ -816,6 +818,11 @@ export function MovementsScreen() {
         ) : null}
       </>
     ) : undefined;
+  // RR-03 (Josh, 26 Dec 2026): two people on the list with one surname both carry the tag.
+  const resolveMovementPerson = createPatientResolver({ patients, referrals });
+  const sameNames = sameNameIds(
+    [...openMovements, ...closedToday].map((movement) => ({ ...resolveMovementPerson(movement), id: movement.id })),
+  );
   const renderRow = (movement: Movement) => (
     <StageRow
       key={movement.id}
@@ -831,6 +838,7 @@ export function MovementsScreen() {
       onFocusMovement={setFocusMovementId}
       marked={isMarked(movement)}
       selected={detailId === movement.id}
+      sameName={sameNames.has(movement.id)}
       outlined={movement.id === myQueue[0]?.id}
       onCheckIn={setCheckInId}
     />
@@ -1403,7 +1411,7 @@ export function MovementsScreen() {
                   <span>Route</span>
                   <span>{boardTab === "resolved" ? "Outcome" : "Why waiting"}</span>
                   <span>Legal</span>
-                  <span className={flow.columnEnd}>{boardTab === "resolved" ? "Took" : "Waited"}</span>
+                  <span className={flow.columnEnd}>{boardTab === "resolved" ? "Took" : "Time in ED"}</span>
                   <span className={flow.columnEnd}>{boardTab === "resolved" ? "Closed" : "Next step"}</span>
                   <span />
                 </div>

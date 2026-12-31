@@ -7,6 +7,7 @@
  * not a clock: no target, no countdown, nothing coloured for good or bad.
  */
 
+import { isEdOriginJourney } from "@/components/ward-management/ward-ed-presence";
 import { StackBar, tableClasses, type StackSegment, type WfFill } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
@@ -66,7 +67,7 @@ export function PatientHoursBreakdown({ movement, now }: { movement: Movement; n
         <span className={styles.meta}>
           <span className={styles.mono}>{hoursText(breakdown.totalMinutes)}</span>{" "}
           {breakdown.open
-            ? "since opened, so far"
+            ? `${isEdOriginJourney(movement) && !movement.edArrivalNotRecorded ? "in ED" : "since the request"}, so far`
             : breakdown.endedBy === "departure"
               ? "from opened to departure"
               : "from opened to closing"}

@@ -304,7 +304,7 @@ describe("the patient-now screen", () => {
     const journey = screen.getByRole("list", { name: /The seven stages/ });
     expect(journey.querySelector('[data-s="done"]')).toBeNull();
     expect(journey.querySelector('[data-s="recorded"]')).toBeNull();
-    expect(journey.querySelector('[data-s="now"]')).toHaveTextContent("since opened");
+    expect(journey.querySelector('[data-s="now"]')).toHaveTextContent("since referral"); // N-09, 26 Dec 2026
     expect(journey).not.toHaveTextContent(/ here/);
     expect(within(journey).queryByText("Recorded", { exact: true })).not.toBeInTheDocument();
   });

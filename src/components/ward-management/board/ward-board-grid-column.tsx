@@ -6,8 +6,10 @@
 // The bed board's middle column: the bed grid with its filter, order and legend, and the people
 // count beneath it. Split out of ward-board.tsx to keep that file under the line cap; WardBoard
 // still owns every value and passes it in.
+import { wardClosedLine } from "@/components/ward-management/ward-closure";
 import { useRovingTileGrid } from "@/components/ward-management/ward/use-roving-tile-grid";
 import { holdLiveRowPress } from "../ward-live-row-press";
+import { NOT_BACK_FROM_LEAVE } from "@/components/ward-management/ward-model-leave";
 import { ArrowDownUp } from "lucide-react";
 import { STAY_BANDS } from "@/components/ward-management/ward-admissions";
 import { DATE_MOVED, eddMovedBadge } from "@/components/ward-management/ward/ward-bed-tone";
@@ -201,7 +203,11 @@ export function WardBoardGridColumn({
           <BedSquares
             counts={{ ready: kinds.ready, prep: kinds.prep, free: 0, use: kinds.use, closed: kinds.closed }}
             tag={bedSquaresTag(unit)}
-            notes={bedSquaresNotes({ pulled: kinds.pulled, closed: kinds.closed })}
+            notes={bedSquaresNotes({
+              closedToAdmissions: wardClosedLine(unit),
+              pulled: kinds.pulled,
+              closed: kinds.closed,
+            })}
             figure="lg"
             className={redesign.phoneSquares}
             testId="ward-board-squares"
@@ -433,10 +439,30 @@ export function WardBoardGridColumn({
                             **Two comments in one component carried the same wrong width**, which is
                             how a number gets believed: it was consistent with itself. */}
                     {/* D-115 item 4: red, as the ward screen shows it (D-38). Never read as approved leave. */}
-                    {!bed && tile.absentWithoutLeave && (
+                    {!bed && tile.absentWithoutLeave && !tile.absenceVoluntary && (
                       <span className={styles.pastMark} data-testid={`ward-board-bed-${index + 1}-awol`}>
                         <StatusGlyph tone="danger" size={10} className={styles.statusGlyph} />{" "}
                         <span>Absent without leave</span>
+                      </span>
+                    )}
+                    {/* D-493: a voluntary patient's absence, amber and never the red mark. */}
+                    {!bed && tile.absenceVoluntary && (
+                      <span className={styles.awayMark} data-testid={`ward-board-bed-${index + 1}-absent-voluntary`}>
+                        <StatusGlyph tone="warning" size={10} className={styles.statusGlyph} />{" "}
+                        <span>{NOT_BACK_FROM_LEAVE}</span>
+                      </span>
+                    )}
+                    {tile.notBackFromLeave && (
+                      <span className={styles.pastMark} data-testid={`ward-board-bed-${index + 1}-not-back`}>
+                        <StatusGlyph tone="warning" size={10} className={styles.statusGlyph} />{" "}
+                        <span>{NOT_BACK_FROM_LEAVE}</span>
+                      </span>
+                    )}
+                    {/* Clinical sitting 26 Dec 2026, Q8: amber, because red is kept for things due or overdue. */}
+                    {tile.inUse && (
+                      <span className={styles.pastMark} data-testid={`ward-board-bed-${index + 1}-in-use`}>
+                        <StatusGlyph tone="warning" size={10} className={styles.statusGlyph} />{" "}
+                        <span>{tile.inUse}</span>
                       </span>
                     )}
                     {/* Feature 29 (Josh, 9 Nov 2026): the ward's copy of the readmission flag. The

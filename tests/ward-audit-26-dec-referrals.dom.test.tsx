@@ -144,7 +144,7 @@ describe("REG-21, REG-275: plain, true words", () => {
 
 describe("REG-243, REG-76 and R2-13-02: who owes the next step, and the risks in full", () => {
   it("does not say a ward has not replied when none was named", () => {
-    const wait = { referralId: "RF-1", askedAt: 0, waitedMinutes: 130, limitMinutes: 120, pastLimit: true };
+    const wait = { referralId: "RF-1", askedAt: 0, waitedMinutes: 130, limitMinutes: 120, dueAt: 120, pastLimit: true };
     expect(noReplyLine([{ ...wait, place: COORDINATOR_TO_PLACE }])).toBe(
       `${COORDINATOR_TO_PLACE}: waiting 2 h 10 min (limit 2 h)`,
     );

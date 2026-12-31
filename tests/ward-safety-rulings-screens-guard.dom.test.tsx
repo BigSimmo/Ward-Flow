@@ -186,7 +186,8 @@ describe("D-210 item 2: the ED's own list names a person whose typed end time ha
         legalForm: { code: "1A", kind: "examination", dueAt },
       });
       fireEvent.click(screen.getByRole("radio", { name: /^My list/u }));
-      return within(screen.getByTestId("ward-ed-my-list")).queryAllByText(/Form end time passed/u);
+      // Q10 (clinical sitting 26 Dec 2026): one wording for a passed end time everywhere.
+      return within(screen.getByTestId("ward-ed-my-list-needs")).queryAllByText(/^Recorded end time passed/u);
     };
     expect(draw(NOW_ANCHOR - 5)).toHaveLength(1);
     cleanup();

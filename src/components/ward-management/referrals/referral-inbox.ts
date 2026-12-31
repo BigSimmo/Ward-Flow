@@ -16,6 +16,10 @@ export type WardReferralInboxEntry = {
   atsCategory?: Referral["atsCategory"];
   history: string;
   intake?: ReferralIntakeDetails;
+  /** Someone's recorded clearance answer, kept apart from the intake's (clinical sitting 26 Dec 2026, Q4). */
+  medicalClearance?: Referral["medicalClearance"];
+  /** What the sender put right after sending, oldest first (R2-37-7). */
+  corrections?: Referral["corrections"];
   /** Feature 26: what the sender marked before asking for a bed. Fixed-list choices only. */
   alternativesConsidered?: Referral["alternativesConsidered"];
   state: ReferralAddressing["state"];
@@ -71,6 +75,8 @@ export function wardReferralInboxEntries(referrals: readonly Referral[], unitId:
         atsCategory: referral.atsCategory,
         history: referral.history,
         intake: referral.intake,
+        ...(referral.medicalClearance === undefined ? {} : { medicalClearance: referral.medicalClearance }),
+        ...(referral.corrections?.length ? { corrections: referral.corrections } : {}),
         ...(referral.alternativesConsidered === undefined
           ? {}
           : { alternativesConsidered: referral.alternativesConsidered }),
@@ -94,6 +100,7 @@ export function wardReferralInboxEntries(referrals: readonly Referral[], unitId:
           secureBedNeeded: arm.destination.secureBedNeeded,
           involuntaryBedNeeded: arm.destination.involuntaryBedNeeded,
           highAcuityNursingNeeded: arm.destination.highAcuityNursingNeeded,
+          ...(arm.destination.choiceReasons ? { choiceReasons: arm.destination.choiceReasons } : {}),
         },
       },
     ];

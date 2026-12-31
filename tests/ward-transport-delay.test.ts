@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import { transportDelay } from "@/components/ward-management/transport/transport-delay";
+import { transportDelay } from "@/components/ward-management/transport-delay";
 import { isOfficerJob } from "@/components/ward-management/officer/officer-jobs";
 import type { Movement } from "@/components/ward-management/ward-model";
 import {
