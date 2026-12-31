@@ -162,7 +162,7 @@ export function WardBoardWorkBand({
         const slot = slotOf(item);
         return slot ? (
           <Fragment key={item.key}>
-            {createPortal(<span>{item.text} </span>, slot.line)}
+            {item.text ? createPortal(<span>{item.text} </span>, slot.line) : null}
             {createPortal(actButtons(item), slot.acts)}
           </Fragment>
         ) : null;
