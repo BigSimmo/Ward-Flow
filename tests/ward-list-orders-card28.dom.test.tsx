@@ -95,6 +95,9 @@ describe("card 28 list orders", () => {
         onLog={vi.fn()}
       />,
     );
-    expect(screen.getByText(/Most urgent first, then longest wait\. Showing \d+ of 12\./u)).toBeInTheDocument();
+    // SA-19 (D-807): the count shows once, on "Show all 12"; the order sentence stays.
+    expect(screen.getByText(/Most urgent first, then longest wait\./u)).toBeInTheDocument();
+    expect(screen.queryByText(/Showing \d+ of 12/u)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Show all 12/u })).toBeInTheDocument();
   });
 });

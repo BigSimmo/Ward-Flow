@@ -1466,13 +1466,6 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
     1,
     (state, random) => {
       const stay = stayFor(state, random, occupied);
-      return { type: "RECORD_HOLD_UP_CHASED", admissionId: id(stay), actingUnitId: stay?.unitId ?? MISSING_ID };
-    },
-  ],
-  [
-    1,
-    (state, random) => {
-      const stay = stayFor(state, random, occupied);
       return {
         type: "SET_HOLD_UP_CHASE",
         admissionId: id(stay),
@@ -3116,6 +3109,15 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
         type: "UNDO_ASK_MORE_WARDS",
         referralId: record?.kind === "step" ? record.subjectId : id(referralFor(state, random)),
       };
+    },
+  ],
+  // FE-06 (31 Dec 2026): weight 0 and last, so only the coverage sweep sends it and the weighted
+  // draws stay as they were.
+  [
+    0,
+    (state, random) => {
+      const stay = stayFor(state, random, occupied);
+      return { type: "RECORD_HOLD_UP_CHASED", admissionId: id(stay), actingUnitId: stay?.unitId ?? MISSING_ID };
     },
   ],
 ];
