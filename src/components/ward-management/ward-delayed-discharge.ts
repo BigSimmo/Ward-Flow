@@ -12,7 +12,15 @@ import {
   type DelayedDischargeReason,
   type DischargeBarrier,
 } from "./ward-admissions";
-import { daysBetween, dayOf, formatInstantWithDay, MINUTES_PER_DAY, perthDateLabel, type Instant } from "./ward-clock";
+import {
+  daysBetween,
+  dayOf,
+  formatInstantWithDay,
+  keepTimesWhole,
+  MINUTES_PER_DAY,
+  perthDateLabel,
+  type Instant,
+} from "./ward-clock";
 import type { BedReleaseBlocker } from "./ward-change-reasons";
 import type { WardFlowRole } from "./ward-flow-roles";
 
@@ -109,7 +117,7 @@ function recordedChase(
       ? { chaseBy, chaseOverdue: dayOf(now) > dayOf(chaseBy) }
       : {}),
     ...(typeof chasedAt === "number" && Number.isFinite(chasedAt)
-      ? { chasedWhen: formatInstantWithDay(chasedAt, now) }
+      ? { chasedWhen: keepTimesWhole(formatInstantWithDay(chasedAt, now)) }
       : {}),
   };
 }

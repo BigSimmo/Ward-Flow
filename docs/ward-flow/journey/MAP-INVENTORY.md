@@ -1622,7 +1622,7 @@ Source-contract SHA256: f6a66190c3085b9c82d1df0c62c4f0010ed3b9902146cdf0c2c01649
   tests: tests/ward-hold-up-chase.test.ts
   Reviewed source: src/components/ward-management/ward-flow-bed-events.ts:991; SHA256 224b7dc23ebc50b9822a20c02df9e4e1cc121ab1f57bc6d370fc986d55f478db
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:579; SHA256 ea49183e788ae1fbbe2880423303d0f472d976540ef3dc16f08b7cc59713ae6e
-  Reviewed source: src/components/ward-management/ward-delayed-discharge.ts:45; SHA256 ad7c4ff6e978ef6e89c2ed7087af0c744d2651ccf8fed80761f93bc851b5f637
+  Reviewed source: src/components/ward-management/ward-delayed-discharge.ts:45; SHA256 215302d38ed369aa9b30112ea7653a858517c954e36728aa71f3d7eb01ff98b7
   Reviewed source: src/components/ward-management/ward/ward-screen-overlays.tsx:313; SHA256 37d5b77794737f20e9f2142fcb882c8fbe3e4a18e3de6a0afdb8a49592517c1e
   Reviewed source: src/components/ward-management/board/ward-board-blocker-dialog.tsx:108; SHA256 ac8f5c71b8b2cb9c2c9f5f78fbdf90bf55f7a2a7668d8c4be759e2aadc9d1d91
 - RECORD_HOLD_UP_CHASED — modelled; event roles: ward, bed_manager, coordinator
@@ -1642,7 +1642,7 @@ Source-contract SHA256: f6a66190c3085b9c82d1df0c62c4f0010ed3b9902146cdf0c2c01649
   tests: tests/ward-hold-up-chase.test.ts
   Reviewed source: src/components/ward-management/ward-flow-bed-events.ts:1029; SHA256 224b7dc23ebc50b9822a20c02df9e4e1cc121ab1f57bc6d370fc986d55f478db
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:580; SHA256 ea49183e788ae1fbbe2880423303d0f472d976540ef3dc16f08b7cc59713ae6e
-  Reviewed source: src/components/ward-management/ward-delayed-discharge.ts:58; SHA256 ad7c4ff6e978ef6e89c2ed7087af0c744d2651ccf8fed80761f93bc851b5f637
+  Reviewed source: src/components/ward-management/ward-delayed-discharge.ts:58; SHA256 215302d38ed369aa9b30112ea7653a858517c954e36728aa71f3d7eb01ff98b7
   Reviewed source: src/components/ward-management/ward/ward-screen-overlays.tsx:313; SHA256 37d5b77794737f20e9f2142fcb882c8fbe3e4a18e3de6a0afdb8a49592517c1e
   Reviewed source: src/components/ward-management/board/ward-board-blocker-dialog.tsx:108; SHA256 ac8f5c71b8b2cb9c2c9f5f78fbdf90bf55f7a2a7668d8c4be759e2aadc9d1d91
 - SET_DISCHARGE_CRITERIA — modelled; event roles: ward, coordinator
