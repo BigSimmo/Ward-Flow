@@ -2,10 +2,12 @@
 
 import { bothArrivalTimes } from "@/components/ward-management/ward-crew-arrival-time";
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Check, ChevronDown, Inbox } from "lucide-react";
 
+import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { LEAVING_DESTINATIONS, type LeavingDestination } from "@/components/ward-management/ward-admissions";
 import { wardRouteUnitId, type WardChromeRole } from "@/components/ward-management/ward-chrome-role";
 import { EVENT_ROLE } from "@/components/ward-management/ward-flow-event-roles";
@@ -55,6 +57,11 @@ const DONE_LABELS: Record<Exclude<FeedItem["status"], "waiting">, { text: string
   rejected: { text: "Rejected", tone: "neutral" },
   refused: { text: "Refused", tone: "closed" },
 };
+
+const WardArrivalBed = dynamic(
+  withLoadRetry(() => import("@/components/ward-management/ward-arrival-bed").then((m) => m.WardArrivalBed)),
+  { ssr: false },
+);
 
 type Confirmable = Exclude<FeedSuggestion, { kind: "none" }>;
 type FeedPerson = { who: string; line: string };
@@ -133,6 +140,11 @@ export function ToolFeed({ onNavigate }: { onNavigate: () => void }) {
   const routeUnitId = wardRouteUnitId(usePathname() ?? "");
   const [status, setStatus] = useState("");
   const [showDone, setShowDone] = useState(false);
+  // MR-21: an arrival passes the "which bed?" step first; it asks only when no bed is pulled.
+  const [checkingIn, setCheckingIn] = useState<{
+    item: FeedItem;
+    suggestion: Extract<Confirmable, { kind: "arrival" }>;
+  } | null>(null);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -163,7 +175,11 @@ export function ToolFeed({ onNavigate }: { onNavigate: () => void }) {
   const waiting = items.filter((item) => item.status === "waiting");
   const done = items.filter((item) => item.status !== "waiting").reverse();
 
-  function confirm(item: FeedItem, suggestion: Confirmable, leaving?: LeavingDestination) {
+  const arriving = checkingIn && waiting.includes(checkingIn.item) ? checkingIn : null;
+  const arrivingMovement = arriving && movements.find((movement) => movement.id === arriving.suggestion.movementId);
+  const arrivingUnit = arriving && units.find((unit) => unit.id === arriving.suggestion.unitId);
+
+  function confirm(item: FeedItem, suggestion: Confirmable, leaving?: LeavingDestination, bedNumber?: number) {
     if (!beginFeedConfirmation(item)) return;
     const who = personOf(suggestion)?.who ?? "this person";
     const doneText =
@@ -221,7 +237,11 @@ export function ToolFeed({ onNavigate }: { onNavigate: () => void }) {
     try {
       const outcome =
         suggestion.kind === "arrival"
-          ? raise("PATIENT_ARRIVED", { movementId: suggestion.movementId, actingUnitId: suggestion.unitId })
+          ? raise("PATIENT_ARRIVED", {
+              movementId: suggestion.movementId,
+              actingUnitId: suggestion.unitId,
+              ...(bedNumber === undefined ? {} : { bedNumber }),
+            })
           : raise("RECORD_LEAVING", {
               admissionId: suggestion.admissionId,
               actingUnitId: suggestion.unitId,
@@ -249,7 +269,9 @@ export function ToolFeed({ onNavigate }: { onNavigate: () => void }) {
               unitName={unitName}
               blockedReason={(suggestion) => confirmBlockedReason(suggestion, role, routeUnitId, unitName)}
               pending={inbox.pending.includes(item)}
-              onConfirm={(suggestion, leaving) => confirm(item, suggestion, leaving)}
+              onConfirm={(suggestion, leaving) =>
+                suggestion.kind === "arrival" ? setCheckingIn({ item, suggestion }) : confirm(item, suggestion, leaving)
+              }
               onReject={() => {
                 if (inbox.pending.includes(item)) return;
                 if (settleFeedItem(item, "rejected")) setStatus(`Message ${item.seq} rejected. Nothing changed.`);
@@ -299,8 +321,32 @@ export function ToolFeed({ onNavigate }: { onNavigate: () => void }) {
           ) : null}
         </div>
       ) : null}
+      {arriving && arrivingMovement && arrivingUnit ? (
+        <WardArrivalBed
+          key={arriving.item.seq}
+          movement={arrivingMovement}
+          unit={arrivingUnit}
+          onClose={() => setCheckingIn(null)}
+        >
+          {(_bed, bedNumber) => (
+            <RecordArrival
+              onReady={() => {
+                setCheckingIn(null);
+                confirm(arriving.item, arriving.suggestion, undefined, bedNumber);
+              }}
+            />
+          )}
+        </WardArrivalBed>
+      ) : null}
     </div>
   );
+}
+
+/** The feed's Confirm was the tap, so once the bed step is passed the arrival is recorded. */
+function RecordArrival({ onReady }: { onReady: () => void }) {
+  const record = useEffectEvent(onReady);
+  useEffect(() => record(), []);
+  return null;
 }
 
 /**
