@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { validSharedCommand } from "../backend/ward-flow/command-schemas";
 import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-identity-dialog";
+import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
 import { formatInstant } from "@/components/ward-management/ward-clock";
 import { bothArrivalTimes, CREW_ARRIVAL_ASK_MINUTES } from "@/components/ward-management/ward-crew-arrival-time";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
@@ -13,6 +14,7 @@ import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/compon
 import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";
 import { shiftInstants } from "@/components/ward-management/ward-reanchor";
 import { patientChronology } from "@/components/ward-management/reports/patient-chronology";
+import { TRANSPORT_EXCEPTION_REASONS } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 vi.mock("next/link", () => ({
@@ -194,5 +196,36 @@ describe("R2-7-17: the check-in box", () => {
     expect(screen.queryByTestId("ward-arrival-identity-times")).not.toBeInTheDocument();
     save();
     expect(onConfirm).toHaveBeenCalledWith({});
+  });
+});
+
+describe("R2-7-17: the check-in with a check still open", () => {
+  it("asks which time too, and sends the choice with the reason", () => {
+    const onConfirm = vi.fn();
+    render(
+      <WardFlowProvider initialNow={NOW}>
+        <TransportExceptionDialog
+          open
+          who="Synthetic person"
+          action="Record check-in"
+          gaps={["fit_to_travel_missing"]}
+          crewArrivedAt={CREW}
+          onClose={() => {}}
+          onConfirm={onConfirm}
+          testId="box"
+        />
+      </WardFlowProvider>,
+    );
+    const save = () => fireEvent.click(screen.getByRole("button", { name: "Record check-in, record reason" }));
+    fireEvent.change(screen.getByTestId("box-reason"), { target: { value: TRANSPORT_EXCEPTION_REASONS[0] } });
+    save();
+    expect(onConfirm).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(screen.getByTestId("box-times")).getByRole("radio", {
+        name: `Crew recorded arrival ${formatInstant(CREW)}`,
+      }),
+    );
+    save();
+    expect(onConfirm).toHaveBeenCalledWith(TRANSPORT_EXCEPTION_REASONS[0], { arrivalTime: "crew" });
   });
 });

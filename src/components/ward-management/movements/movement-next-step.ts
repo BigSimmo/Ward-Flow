@@ -1,6 +1,7 @@
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { transportLeg, transportNeedState } from "@/components/ward-management/ward-derivations";
 import { bedHoldLapsed } from "@/components/ward-management/ward-bed-hold";
+import { noWardYet } from "@/components/ward-management/figures/bed-demand";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { divertedAwaitingRelease } from "@/components/ward-management/ward-stage-copy";
@@ -28,24 +29,31 @@ export type MovementNextStep = {
 };
 
 const COORDINATOR_OWNER = "Coordinator";
+/** R2-7-08 (D-651): escalating tells nobody, so the step is the ring still owed, and `owner` is who to ring. */
+export const ESCALATED_STEP_LABEL = "Ring: escalation recorded only";
 const WARD_ANSWER: MovementNextStep = { label: "Ward answer", owner: "Receiving ward", kind: "wait" };
 
 /**
  * `now` lets the rule see a pull that has run out; every screen that names the owner passes it. D-675:
  * a pull run out and a diverted journey are the bed coordinator's, as in the alert owners Josh approved.
+ * `noEligibleWard` is the shared "No eligible bed" alert for this person (`useNoEligibleWard`): L11-6,
+ * no ward suits them, so no screen says to ask one (REG-59).
  */
-export function movementNextStep(movement: Movement, now?: Instant): MovementNextStep | null {
+export function movementNextStep(movement: Movement, now?: Instant, noEligibleWard = false): MovementNextStep | null {
   if (movement.closure !== undefined) return null;
   if (divertedAwaitingRelease(movement)) return { label: "Review the bed", owner: COORDINATOR_OWNER, kind: "pull" };
   if (movement.stage === "pulled" && now !== undefined && bedHoldLapsed(movement.pullExpiresAt, now))
     return { label: "Move or release", owner: COORDINATOR_OWNER, kind: "pull" };
+  const escalated: MovementNextStep | null = movement.escalation
+    ? { label: ESCALATED_STEP_LABEL, owner: escalationContactLabel(movement.escalation.contact), kind: "wait" }
+    : null;
+  if (noEligibleWard && noWardYet(movement))
+    return escalated ?? { label: "Record escalation", owner: COORDINATOR_OWNER, kind: "escalate" };
   switch (movement.stage) {
     case "placement_requested":
       return { label: "Ask wards", owner: COORDINATOR_OWNER, kind: "refer" };
     case "destination_review": {
-      if (movement.escalation !== undefined) {
-        return { label: "Escalated", owner: escalationContactLabel(movement.escalation.contact), kind: "wait" };
-      }
+      if (escalated) return escalated;
       // A live request means a ward still owes an answer, whatever earlier wards said, unless every
       // ward still asked has answered with its wait list (D-677): then asking more is the next step.
       // With no request left, every ward asked has declined (or the request was withdrawn): escalate.
@@ -107,11 +115,12 @@ export function deskNextStep(
   movement: Movement,
   summary: SenderMovementPartialView | null | undefined,
   now?: Instant,
+  noEligibleWard = false,
 ): MovementNextStep | null {
-  const step = movementNextStep(movement, now);
+  const step = movementNextStep(movement, now, noEligibleWard);
   if (summary === undefined || step === null || movement.acceptedUnitId !== undefined) return step;
   // Only the steps read from who was asked can be wrong in a cut-down copy; the later ones are not.
-  const escalated = step.label === "Escalated";
+  const escalated = step.label === ESCALATED_STEP_LABEL;
   if (step.kind === "wait" && step !== WARD_ANSWER && !escalated) return step;
   if (summary === null) return wardsOwingAnswer(movement).length > 0 ? step : null;
   switch (summary.nextStep) {

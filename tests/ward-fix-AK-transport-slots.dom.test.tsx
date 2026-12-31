@@ -77,7 +77,7 @@ describe("F-106: the Transport panel's controls keep their places as answers are
     expect(screen.getByTestId("t-transport-cad-to-follow")).toBeInTheDocument();
     expect(layout()).toEqual(before);
 
-    fireEvent.click(within(screen.getByTestId("t-transport-eta-presets")).getByRole("button", { name: "+30m" }));
+    fireEvent.click(within(screen.getByTestId("t-transport-eta-presets")).getByRole("button", { name: "+30 min" }));
     // The time is after the pull limit, so the warning now fills the same slot, not a new line.
     const hold = screen.getByTestId("t-transport-eta-hold");
     expect(hold).toBe(slot);

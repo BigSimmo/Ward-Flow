@@ -65,6 +65,7 @@ import { ReadmissionFlag } from "@/components/ward-management/ward-readmission-f
 import { wardCopyReadmission } from "@/components/ward-management/ward-readmission-copy";
 import { WardArrivalCheck } from "./ward-arrival-check";
 import type { ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
+import { crewArrivalTime } from "@/components/ward-management/ward-crew-arrival-time";
 
 export { pullBlockedReason };
 
@@ -130,7 +131,6 @@ export function WardArrivalsCorridor({
   onPullPatient,
   beds = [],
 }: WardArrivalsCorridorProps) {
-  const canOpen = useCanOpenHref();
   const waitingNoJourney = waitingWithNoJourney(unit.id, admissions, movements, resolvePatientIdentity);
   // Audit r1 item 4: the journey whose arrival is waiting on the fit to travel warning.
   const [arriveCheckId, setArriveCheckId] = React.useState<string | null>(null);
@@ -174,6 +174,7 @@ export function WardArrivalsCorridor({
   // CS-07: Confirm arrival goes through the undo-offering step, so a mis-tap can be taken back
   // (`UNDO_TRANSPORT_STEP`). A refusal is still said inline by the card, as before.
   const routeRole = useRouteRole();
+  const canOpenHref = useCanOpenHref();
   // Untested-537 INV-ACTION-146/147: the two stopped or diverted bed releases follow this desk's own
   // role, so a desk the rules leave out (the site bed manager) is not handed a release it may not make.
   const roleGate = useRoleGate();
@@ -234,6 +235,7 @@ export function WardArrivalsCorridor({
         <div className={styles.inboundStream}>
           {accepted.map((movement) => {
             const patientInfo = resolvePatientIdentity(movement);
+            const recordHref = patientInfo.patient ? patientHref(patientInfo.patient.id) : undefined;
             const eta = movement.arrivalDetails?.estimatedArrivalAt;
             const timingPhrase = arrivalTimingPhrase(movement, now);
             const notice = restrictionNotice(movement, unit);
@@ -290,13 +292,16 @@ export function WardArrivalsCorridor({
                 <div className={styles.patientMeta}>
                   <div className={styles.patientHeaderRow}>
                     {/* R2-13-03: the name opens the patient page, as on the ward's Home. */}
-                    {patientInfo.patient && canOpen(patientHref(patientInfo.patient.id)) ? (
-                      <Link className={styles.patientName} href={patientHref(patientInfo.patient.id)}>
-                        {patientInfo.formalName}
-                      </Link>
-                    ) : (
-                      <span className={styles.patientName}>{patientInfo.formalName}</span>
-                    )}
+                    <span className={styles.patientName}>
+                      {/* A-F8: the name opens the record, where transport is booked. */}
+                      {recordHref && canOpenHref(recordHref) ? (
+                        <Link href={recordHref} className={styles.patientLink}>
+                          {patientInfo.formalName}
+                        </Link>
+                      ) : (
+                        patientInfo.formalName
+                      )}
+                    </span>
                     {patientInfo.umrn ? <span className={styles.patientUmrn}>UMRN: {patientInfo.umrn}</span> : null}
                   </div>
                   <div className={styles.patientOrigin}>
@@ -723,6 +728,7 @@ export function WardArrivalsCorridor({
         gaps={arriveCheckMovement ? arrivalGaps(arriveCheckMovement) : []}
         onClose={() => setArriveCheckId(null)}
         enteredLate={arriveCheckMovement}
+        crewArrivedAt={crewArrivalTime(arriveCheckMovement)}
         onConfirm={(reason, late) => {
           setArriveCheckId(null);
           if (arriveCheckMovement)

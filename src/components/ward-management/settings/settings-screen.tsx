@@ -389,6 +389,7 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
       return;
     }
     if ((choice === "surge") === isSurge) return;
+    // No message: the save bar already says what is unsaved.
     if (choice === "surge") {
       const surge = surgeConfiguration(draft);
       setRule({
@@ -396,7 +397,6 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
         edAccessTargetMinutes: surge.edAccessTargetMinutes,
         pullHoldMinutes: surge.pullHoldMinutes,
       });
-      showToast("Surge values are in the draft. Save to apply them.");
     } else {
       const defaults = defaultWardConfiguration();
       setRule({
@@ -404,7 +404,6 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
         edAccessTargetMinutes: defaults.edAccessTargetMinutes,
         pullHoldMinutes: defaults.pullHoldMinutes,
       });
-      showToast("Standard values are in the draft. Save to apply them.");
     }
   };
 
@@ -1068,7 +1067,7 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
       ) : null}
       <WardPrototypeFooter
         testId="ward-settings-governance"
-        className={cx(styles.footerFollows, rx.footerInColumn)}
+        className={styles.footerFollows}
         note={
           sharedEnabled
             ? "Synthetic data · Not approved for clinical use · Coordination rules are saved to the shared workspace. Appearance preferences apply to this browser."

@@ -27,6 +27,19 @@ function updateWords(update: CommunityUpdate): string {
   return update.kind === "admitted" ? "Admitted to a ward" : "Left the ward";
 }
 
+/** NEW-33: two places' identical answers read as one duplicated row, so they are one row that counts. */
+function mergeSameWords(updates: readonly CommunityUpdate[], dayZero: Date) {
+  const rows = new Map<string, { update: CommunityUpdate; places: number }>();
+  for (const update of updates) {
+    const id = update.kind === "answered" ? update.referral.id : update.admission.id;
+    const key = `${update.kind}|${id}|${updateWords(update)}|${perthDayLabel(update.at, dayZero)}`;
+    const row = rows.get(key);
+    if (row) row.places += 1;
+    else rows.set(key, { update, places: 1 });
+  }
+  return [...rows.values()];
+}
+
 export function ReferralTeamUpdates({ now, onSelect }: { now: Instant; onSelect: (referralId: string) => void }) {
   const {
     referrals,
@@ -37,7 +50,10 @@ export function ReferralTeamUpdates({ now, onSelect }: { now: Instant; onSelect:
   } = useWardFlowSelect("referrals", "dayZero", "admissions", "movements", "patients");
   const nameFor = usePatientNameDisplay();
   const [showAll, setShowAll] = useState(false);
-  const updates = communityUpdates({ referrals, admissions }, now).sort((a, b) => b.at - a.at);
+  const updates = mergeSameWords(
+    communityUpdates({ referrals, admissions }, now).sort((a, b) => b.at - a.at),
+    dayZero,
+  );
   if (updates.length === 0) return null;
   const shown = showAll ? updates : updates.slice(0, FIRST_ROWS);
   return (
@@ -45,7 +61,7 @@ export function ReferralTeamUpdates({ now, onSelect }: { now: Instant; onSelect:
       <section aria-label={TITLE}>
         <CardHead title={TITLE} />
         <ul className={styles.list}>
-          {shown.map((update) => {
+          {shown.map(({ update, places }) => {
             const subject = update.kind === "answered" ? update.referral : update.admission;
             const who = resolveSubjectPatient(subject, { patients, referrals, movements });
             const row = (
@@ -54,7 +70,10 @@ export function ReferralTeamUpdates({ now, onSelect }: { now: Instant; onSelect:
                   <strong>{nameFor(who.formalName, who.umrn)}</strong> <span className={styles.quiet}>{who.umrn}</span>
                 </span>
                 <span className={styles.time}>{perthDayLabel(update.at, dayZero)}</span>
-                <span className={styles.what}>{updateWords(update)}</span>
+                <span className={styles.what}>
+                  {updateWords(update)}
+                  {places > 1 ? ` by ${places} places` : ""}
+                </span>
               </>
             );
             const key = `${update.kind}-${subject.id}-${update.kind === "answered" ? update.referral.destinations.indexOf(update.line) : ""}`;

@@ -81,14 +81,14 @@ export const CRAWL_JOBS: readonly HowTo[] = [
     title: "Extend or stand down a broadcast alert",
     keywords: "broadcast extend longer stand down end stop cancel alert bed call 30 minutes",
     answer:
-      "On the banner, or Alerts then Broadcasts, press Extend 30m for half an hour more. Press Stand down to end it; it asks you to confirm first. The time left shows on the banner and the live card.",
+      "On the banner, or Alerts then Broadcasts, press Extend 30 min for half an hour more. Press Stand down to end it; it asks you to confirm first. The time left shows on the banner and the live card.",
     desks: ["coordinator", "bed_manager"],
     acts: ["EXTEND_BROADCAST_ALERT", "STAND_DOWN_BROADCAST_ALERT"],
     go: "alerts",
     showMe: [
       {
         target: [{ sel: '[data-testid="ward-broadcast-extend"]' }, BROADCASTS_TAB],
-        title: "Extend 30m",
+        title: "Extend 30 min",
         body: "Keeps the alert live for 30 more minutes. It is on the banner, and on the live card under Broadcasts.",
       },
       {

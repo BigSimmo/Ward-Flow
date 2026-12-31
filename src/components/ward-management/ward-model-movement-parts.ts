@@ -761,7 +761,7 @@ export type MovementOrigin = {
    * team, by name and with no address, at the referring service location the referral gave as a
    * site code. It has no `originEdId`. Owner ruling 8 still holds for every other journey.
    */
-  originCommunity?: { teamName?: string; siteCode: string };
+  originCommunity?: { teamName?: string; siteCode?: string };
   /**
    * PJ-25 (26 Dec 2026): the sending ward, on a journey that starts at a ward stay (a planned return
    * home, or an accepted ward to ward transfer). `sourceAdmissionId` names the stay itself. Such a

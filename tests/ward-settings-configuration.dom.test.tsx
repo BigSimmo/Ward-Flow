@@ -201,13 +201,13 @@ describe("settings screen configuration draft", () => {
     expect(screen.getByTestId("probe-morning-rollup")).toHaveTextContent("585");
   });
 
-  it("announces surge values as an unsaved draft and shows saved status only after acceptance", () => {
+  it("holds surge values as an unsaved draft with no message (F9), and shows saved status only after acceptance", () => {
     renderSettings();
     const beforeTarget = screen.getByTestId("probe-ed-target").textContent;
     fireEvent.click(screen.getByRole("radio", { name: "Surge" }));
     expect(screen.getByTestId("probe-ed-target").textContent).toBe(beforeTarget);
     expect(screen.getByRole("region", { name: "Unsaved rule changes" })).toBeVisible();
-    expect(screen.getByRole("status")).toHaveTextContent("Surge values are in the draft. Save to apply them.");
+    expect(screen.queryByText(/values are in the draft/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Save \d+ changes?$/ }));
     // Save opens a review first (Settings round 3); its Save change button saves.
     fireEvent.click(screen.getByRole("button", { name: /^Save changes?$/ }));

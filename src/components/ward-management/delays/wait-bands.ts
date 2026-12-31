@@ -11,7 +11,7 @@ import {
   LONG_WAIT_TEXT,
 } from "@/components/ward-management/ward-operational-defaults";
 
-export type WaitBandId = "no_arrival" | "over24" | "over8" | "under8" | "transit";
+export type WaitBandId = "noArrival" | "over24" | "over8" | "under8" | "transit";
 /**
  * Longest wait, grouped. People in transit from ED have their own group, with the same
  * definition as the headline count. The remaining bands keep their existing order and limits.
@@ -27,7 +27,7 @@ export const WAIT_BANDS: readonly {
 }[] = [
   {
     // R2-10-04 (Josh, 26 Dec 2026): an unknown wait goes at the top, never folded with the shortest waits.
-    id: "no_arrival",
+    id: "noArrival",
     title: "Arrival time not recorded",
     note: "",
     tone: undefined,

@@ -29,6 +29,38 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const asPhone = () =>
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: query === "(max-width: 46.4375rem)",
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
+const page = () => (
+  <WardFlowProvider initialNow={NOW_ANCHOR}>
+    <HandoverPage />
+  </WardFlowProvider>
+);
+
+describe("Handover phone tab (R2-25-02)", () => {
+  it("is still chosen after the page is left and opened again", async () => {
+    asPhone();
+    window.history.replaceState(null, "", "/bedchart/handover");
+    const user = userEvent.setup();
+    const first = render(page());
+    const beds = () => screen.getByRole("tab", { name: /Beds/ });
+    await user.click(beds());
+    expect(window.location.search).toContain("pane=beds");
+    first.unmount();
+    render(page());
+    expect(beds()).toHaveAttribute("aria-selected", "true");
+    window.history.replaceState(null, "", "/bedchart/handover");
+  });
+});
+
 describe("Handover phone meeting chip", () => {
   it("says Timer on while the meeting timer runs", async () => {
     vi.stubGlobal(

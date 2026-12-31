@@ -53,7 +53,7 @@ function openBookingForm() {
   fireEvent.change(screen.getByTestId("ward-transit-transport-provider-WF-012"), {
     target: { value: "Ambulance (St John)" },
   });
-  fireEvent.click(within(screen.getByRole("group", { name: "Quick times" })).getByRole("button", { name: "+30m" }));
+  fireEvent.click(within(screen.getByRole("group", { name: "Quick times" })).getByRole("button", { name: "+30 min" }));
   chooseTransportLegal("ward-transit-transport-legal-involuntary-WF-012");
   fireEvent.click(screen.getByTestId("ward-transit-transport-escort-nurse-WF-012"));
   // D-189 item 9(e): fit to travel is not recorded on this journey, so the booking asks for a reason.

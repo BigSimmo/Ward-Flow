@@ -5,6 +5,7 @@
 // keep that file under the line cap.
 import { ageSexText, SameNameTag } from "@/components/ward-management/ward-tell-apart";
 import { isEdOriginJourney, recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
+import { useNoEligibleIds } from "@/components/ward-management/use-no-eligible-ward";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import {
@@ -171,6 +172,7 @@ export function StageRow({
   onCheckIn: (id: string) => void;
 }) {
   const isPhone = useIsPhone();
+  const noEligibleIds = useNoEligibleIds(now);
   const thresholds = useDueSoonThresholds();
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const { face, clockWithDay } = usePrintClock();
@@ -259,7 +261,7 @@ export function StageRow({
             : "Bed allocated";
   } else if (refusalDeclines(movement).length > 0) {
     routeSub = `${refusalDeclines(movement).length} decline${refusalDeclines(movement).length === 1 ? "" : "s"} recorded${
-      movement.escalation ? " · escalated to State bed desk" : ""
+      movement.escalation ? " · escalation recorded only" : ""
     }`;
   } else {
     routeSub =
@@ -353,7 +355,7 @@ export function StageRow({
   );
   // D-275: the Home Flow row's plan-review flag shows here too, for the same people.
   const expectReview = closure ? null : expectReviewDue(movement, now);
-  const recordedStep = movementNextStep(movement, now);
+  const recordedStep = movementNextStep(movement, now, noEligibleIds.has(movement.id));
   let step: MovementNextStep | null = presentation.kind === "record" ? recordedStep : null;
   if (presentation.kind === "sender" && presentation.nextStep !== "none") {
     if (recordedStep?.kind === presentation.nextStep) step = recordedStep;

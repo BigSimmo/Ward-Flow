@@ -185,6 +185,7 @@ import styles from "./patient-now.module.css";
 import { PatientGlance, patientStateTag } from "./patient-glance";
 import {
   acceptedReferralStatus,
+  acceptedSentReferralFor,
   bookedPlannedAdmissionFor,
   everyWardDeclinedReferralFor,
   openReferralFor,
@@ -940,10 +941,14 @@ export function PatientNowScreen({
   const acceptedWardFor = acceptedWardReferralFor(livePatient?.id, referrals, units, { movements, admissions });
   // A16-11 (Josh, 13 Nov 2026): a referral awaiting an answer and a booked planned admission are open
   // work, so a person with only those is never "Not active".
-  const openReferral = acceptedWardFor
-    ? undefined
-    : (openReferralFor(livePatient?.id, referrals) ?? everyWardDeclinedReferralFor(livePatient?.id, referrals));
-  const nothingOpen = (mode === "idle" || mode === "cto") && !openReferral && !acceptedWardFor && !waitlistStay;
+  // NEW-32: a sending community team is told "accepted" with no ward, so its copy names none.
+  const acceptedSent = acceptedWardFor ? undefined : acceptedSentReferralFor(livePatient?.id, referrals);
+  const openReferral =
+    acceptedWardFor || acceptedSent
+      ? undefined
+      : (openReferralFor(livePatient?.id, referrals) ?? everyWardDeclinedReferralFor(livePatient?.id, referrals));
+  const open = openReferral || acceptedWardFor || acceptedSent || waitlistStay;
+  const nothingOpen = (mode === "idle" || mode === "cto") && !open;
   const plannedBooking = bookedPlannedAdmissionFor(livePatient?.id, plannedAdmissions);
   const waitingForTriage = referralWaitingForTriage(livePatient?.id, referrals, triages);
   const wardBoardLink = (id: string) => openable(`/bedchart/ward/${encodeURIComponent(id)}?tab=board`);
@@ -977,6 +982,7 @@ export function PatientNowScreen({
     ),
     acceptedReferral: acceptedReferralStatus(acceptedWardFor, waitlistUnit, wardBoardLink, openPullBoard),
     openReferral: openReferralStatus(openReferral),
+    acceptedWardNotShown: acceptedSent !== undefined,
     // A9-20(a): only read when nothing else is open, so a ward answer or a stay still leads.
     referralWaitingForTriage: waitingForTriage,
     plannedAdmission: plannedBooking && {
@@ -1211,7 +1217,7 @@ export function PatientNowScreen({
     mode,
     movement: liveMovement,
     communityActive: Boolean(ctoInForce || activeCommunityEpisode),
-    openWork: openWorkKind(Boolean(acceptedWardFor || waitlistUnit), openReferral, plannedBooking),
+    openWork: openWorkKind(Boolean(acceptedWardFor || acceptedSent || waitlistUnit), openReferral, plannedBooking),
     waitingForTriage,
     voluntary: voluntaryNow,
   });

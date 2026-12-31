@@ -91,10 +91,10 @@ describe("alerts: ownership and snooze", () => {
     );
     expect(within(row).getByText(expected.formalName)).toBeInTheDocument();
     expect(within(row).getByText(expected.umrn)).toBeInTheDocument();
-    // The row keeps its real severity glyph: a red row shows the triangle, not a neutral mark.
+    // The row keeps its real severity glyph, not a neutral mark. D-562 item 3 (31 Dec 2026): an Act now
+    // row that is neither overdue, due now nor "No eligible bed" is drawn amber, as on the live list.
     expect(first.tone).toBe("danger");
-    // The act-now triangle (soft corners since the icon audit, 3 Nov 2026).
-    expect(row.querySelector('svg path[d^="M4.13 1.4a1 1 0 0 1 1.74 0"]')).not.toBeNull();
+    expect(row.querySelector('svg[data-wf-glyph="warning"]')).not.toBeNull();
     expect(within(row).getByRole("button", { name: /^Return .* now for / })).toBeInTheDocument();
 
     fireEvent.click(within(row).getByTestId("ward-alerts-open"));

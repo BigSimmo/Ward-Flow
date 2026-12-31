@@ -121,7 +121,10 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
 /**
  * The line under a name. REG-275: a referral that asks for no ward bed holds no sex, and says so rather
  * than leaving a gap beside rows that show one.
+ *
+ * NEW-38: a sending desk is not sent the ward line that holds the sex, so it says nothing about it.
  */
-export function personLine(referral: Referral): string {
-  return wardArm(referral) ? demographicLabel(referral) : `${ageBandWords(referral.ageBand)}, sex not recorded`;
+export function personLine(referral: Referral, senderView = false): string {
+  if (wardArm(referral)) return demographicLabel(referral);
+  return senderView ? ageBandWords(referral.ageBand) : `${ageBandWords(referral.ageBand)}, sex not recorded`;
 }

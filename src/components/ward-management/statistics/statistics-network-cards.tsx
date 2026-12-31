@@ -1,5 +1,6 @@
 "use client";
 
+import { inUseBeds } from "@/components/ward-management/ward-occupancy";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { BarList, Donut, Quiet, Segmented, SrOnly, cx, tableClasses } from "@/components/wf";
@@ -89,7 +90,7 @@ export function networkUnitRows(
     // in-use rate stays the beds taken by a stay, as Home's occupancy and the 85% line read it.
     const states = bedStates(unit, admissions, bedReleases, leaveBeds, holds);
     const unheld = holds.length === 0 ? states : bedStates(unit, admissions, bedReleases, leaveBeds, []);
-    const inUse = unheld.occupied + unheld.pulled;
+    const inUse = inUseBeds(unheld);
     const rate = unit.beds > 0 ? Math.round((inUse / unit.beds) * 100) : 0;
     return { unit, states, inUse, rate, service: siteByCode(unit.siteCode)?.service ?? "Other" };
   });
@@ -285,7 +286,7 @@ function ServiceOccupancyCard({
               >
                 <BedStack
                   label={`${entry.name} beds`}
-                  used={entry.occupied + entry.pulled}
+                  used={inUseBeds(entry)}
                   pulled={entry.pulled}
                   closed={entry.closed}
                   ready={entry.ready}

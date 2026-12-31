@@ -12,7 +12,18 @@ import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/wa
 import { ageSexText, SameNameTag } from "@/components/ward-management/ward-tell-apart";
 import type { InboxSnoozeEntry } from "@/components/ward-management/ward-inbox-snooze";
 import { snoozedLine } from "@/components/ward-management/inbox-snooze-control";
-import { InfoTip, Badge, Button, Count, RowEnd, SrOnly, StatusGlyph, buttonClass, type WfTone } from "@/components/wf";
+import {
+  InfoTip,
+  Badge,
+  Button,
+  Count,
+  RowEnd,
+  SrOnly,
+  StatusGlyph,
+  Units,
+  buttonClass,
+  type WfTone,
+} from "@/components/wf";
 
 import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import {
@@ -327,7 +338,13 @@ export function AlertRow({
           kept, so a seen row's time does not shift) and the one action sit in fixed columns. */}
       <RowEnd
         className={styles.queueEnd}
-        time={age === undefined ? undefined : <span className={homeStyles.mono}>{age}</span>}
+        time={
+          age === undefined ? undefined : (
+            <span className={homeStyles.mono}>
+              <Units>{age}</Units>
+            </span>
+          )
+        }
         timeNote={ageNoteFor(entry, age, now, dayZero)}
         chevron={false}
         status={
@@ -456,6 +473,7 @@ export function AlertPhoneRow({ entry, now, handlers }: { entry: QueueEntry; now
     entry.subject.to ? `${entry.subject.from} to ${entry.subject.to}` : entry.subject.from,
   );
   const wait = namedWait(entry.item, now);
+  const age = rowAge(entry, now);
   const ended = legalTypedEnd(entry.item);
   const unitAlert =
     !entry.item.movementId &&
@@ -502,9 +520,15 @@ export function AlertPhoneRow({ entry, now, handlers }: { entry: QueueEntry; now
       }
       action={<RowAction entry={entry} handlers={handlers} />}
       age={
-        wait
-          ? [wait.age, wait.note].filter(Boolean).join(" ")
-          : (rowAge(entry, now) ?? (ended !== undefined ? typedTimeLine(ended, now, dayZero) : ""))
+        wait ? (
+          <Units>{[wait.age, wait.note].filter(Boolean).join(" ")}</Units>
+        ) : age !== undefined ? (
+          <Units>{age}</Units>
+        ) : ended !== undefined ? (
+          typedTimeLine(ended, now, dayZero)
+        ) : (
+          ""
+        )
       }
       owner={entry.mine || entry.owned ? "You" : ownerShort(entry.owner, false)}
     />

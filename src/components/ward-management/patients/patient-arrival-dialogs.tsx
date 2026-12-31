@@ -79,6 +79,7 @@ export function PatientArrivalDialogs({
               gaps={arrivalGaps(movement)}
               onClose={onClose}
               enteredLate={movement}
+              crewArrivedAt={crewArrivalTime(movement)}
               onConfirm={(reason, late) => record({ exception: { gaps: arrivalGaps(movement), reason }, ...late })}
               testId="ward-patient-arrive-check"
             />

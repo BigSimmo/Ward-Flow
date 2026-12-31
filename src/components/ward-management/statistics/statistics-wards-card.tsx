@@ -4,10 +4,10 @@
 // wards. Its sort, highlight and Show all state come from `useWardTable`, held by the summary view.
 
 import { WARDS_DIFFER_NOTE } from "@/components/ward-management/statistics/ward-case-mix-note";
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 
 import { Badge, Button, FilterChip, Segmented, ShowMoreRow, cx, rowDim, tableClasses } from "@/components/wf";
-import { BROWSE_ROWS, useBrowseLead } from "./statistics-browse-slot";
+import { BROWSE_ROWS, BrowseGrouping, useBrowseLead } from "./statistics-browse-slot";
 import {
   Foot,
   MoreLink,
@@ -119,7 +119,10 @@ export function StatisticsWardsCard({
   const canCompare = canOpenCompare && !siteName;
 
   // The redesign's Wards and Hospitals switch (Q135): the same rows, grouped under each hospital.
-  const [groupBy, setGroupBy] = useState<"wards" | "hospitals">("wards");
+  const [ownGroupBy, setGroupBy] = useState<"wards" | "hospitals">("wards");
+  // In Network's Browse card the card's own tabs choose it (F51).
+  const browseGroup = useContext(BrowseGrouping);
+  const groupBy = browse && browseGroup ? browseGroup : ownGroupBy;
   const hospitals = groupBy === "hospitals" ? [...new Set(visibleWards.map((w) => w.hospital))].sort() : [];
   const wardRow = (w: SummaryWard) => {
     const percent = Math.round(w.occupancyRate * 100);
@@ -215,8 +218,6 @@ export function StatisticsWardsCard({
               {`At or over ${BED_ALERT_THRESHOLD_PERCENT}%`}
             </FilterChip>
           ) : null}
-          {/* In the Browse card the Wards and Hospitals switch is the table's own group control. */}
-          {browse ? groupSwitch : null}
           <span className={styles.toolbarEnd} id="wardFilterCount" role="status">
             {wardOverLine ? (
               <>

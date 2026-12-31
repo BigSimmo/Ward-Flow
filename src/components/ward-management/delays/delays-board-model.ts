@@ -188,8 +188,13 @@ export function byWait(a: BoardRow, b: BoardRow): number {
 
 export function bandCounts(rows: readonly BoardRow[]): BandCounts {
   const counts: BandCounts = [0, 0, 0, 0];
-  for (const row of rows) counts[waitBand(row.waited)] += 1;
+  for (const row of rows) if (!row.arrivalNotRecorded) counts[waitBand(row.waited)] += 1;
   return counts;
+}
+
+/** N-08: how many rows `bandCounts` leaves out because no ED arrival time is recorded. */
+export function unrecordedCount(rows: readonly BoardRow[]): number {
+  return rows.filter((row) => row.arrivalNotRecorded).length;
 }
 
 /** Legal tone from the recorded due time and the configured warnings (1h and 3h by default). */
@@ -268,6 +273,8 @@ export type OwnerTile = {
   name: string;
   rows: BoardRow[];
   bands: BandCounts;
+  /** People in `rows` in no band: no ED arrival time recorded. */
+  unrecorded: number;
   sub: { tone: "danger" | "warning" | "neutral"; count: number; text: string };
 };
 
@@ -286,7 +293,7 @@ export function ownerTiles(rows: readonly BoardRow[]): OwnerTile[] {
           : id === "transport"
             ? { tone: "neutral" as const, count: over8, text: `over ${H8}` }
             : { tone: "neutral" as const, count: mine.length, text: "waiting" };
-    return { owner: id, name, rows: mine, bands: bandCounts(mine), sub };
+    return { owner: id, name, rows: mine, bands: bandCounts(mine), unrecorded: unrecordedCount(mine), sub };
   });
 }
 

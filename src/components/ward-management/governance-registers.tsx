@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useContext, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { OverrideRegister } from "@/components/ward-management/override-register";
+import { seededOverrideEntries } from "@/components/ward-management/ward-governance-seed";
 import { allOverrides } from "@/components/ward-management/ward-derivations";
 import { allReferralOverrides } from "@/components/ward-management/ward-referral-overrides";
 import {
@@ -77,6 +78,7 @@ import {
   outcomeLabels,
   readGovernanceEvents,
   reviewLabels,
+  isRecordedOverride,
   sessionOverrideSentence,
   subjectLabel,
   subjectPerson,
@@ -131,7 +133,10 @@ export function GovernanceOverridesRegisterPanel({
   units,
   now,
   sessionCount,
+  seeded = [],
 }: {
+  /** NEW-42: the sample overrides Review shows, listed here as well. */
+  seeded?: ReturnType<typeof seededOverrideEntries>;
   movements: Movement[];
   /** R2-15-06: overrides used to accept a referral join the register. */
   referrals?: readonly Referral[];
@@ -140,7 +145,7 @@ export function GovernanceOverridesRegisterPanel({
   /** The override events this session's Review holds: the same figure as the hero's Overrides. */
   sessionCount?: number;
 }) {
-  const entries = [...allOverrides(movements), ...allReferralOverrides(referrals)];
+  const entries = [...allOverrides(movements), ...allReferralOverrides(referrals), ...seeded];
   return (
     <Card data-testid="ward-governance-overrides-register">
       <header className={thirdEdition.panelHead}>
@@ -516,7 +521,7 @@ function GovernanceSession({
   const sites = siteGaps(flow ? { ...flow, movements, units } : null, now);
   const totalGaps = sites.reduce((sum, entry) => sum + entry.gaps, 0);
   const site = sites.find((entry) => entry.id === siteId) ?? null;
-  const overrideCount = toReview.filter((event) => event.category === "override").length;
+  const overrideCount = toReview.filter(isRecordedOverride).length;
   const refusedCount = toReview.filter((event) => event.outcome === "denied" || event.outcome === "stale").length;
   const accessCount = toReview.filter((event) => event.category === "record-access").length;
   const patternCount = toReview.filter(isPattern).length;
@@ -525,7 +530,7 @@ function GovernanceSession({
     chip === null
       ? true
       : chip === "override"
-        ? event.category === "override"
+        ? isRecordedOverride(event)
         : chip === "refused"
           ? event.outcome === "denied" || event.outcome === "stale"
           : chip === "access"
@@ -770,6 +775,7 @@ function GovernanceSession({
       nameFor={nameFor}
       now={now}
       overrideCount={overrideCount}
+      seededOverrideCount={seededOverrideEntries(events, movements).length}
       phoneMore={phoneMore}
       phoneSheet={phoneSheet}
       phoneSubjectLabel={phoneSubjectLabel}
@@ -1366,6 +1372,7 @@ function GovernanceSession({
             units={units}
             now={now}
             sessionCount={overrideCount}
+            seeded={seededOverrideEntries(events, movements)}
           />
           <GovernanceAccessRecordPanel sessionCount={accessCount} />
         </div>

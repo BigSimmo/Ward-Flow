@@ -909,15 +909,6 @@
   }
 }
 
-/* The prototype footer lines up with the section column on wide screens. */
-@media (min-width: 64rem) {
-  .footerInColumn.footerInColumn {
-    width: auto;
-    margin-inline-start: calc(15rem + var(--wf-s-6));
-    max-width: 52rem;
-  }
-}
-
 /* Round 5: the Rules tab's state, save rule and last save, one quiet card line. */
 .statusRow {
   display: flex;

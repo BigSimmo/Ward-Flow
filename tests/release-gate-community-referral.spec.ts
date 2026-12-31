@@ -4,7 +4,7 @@ import { communityTeamById } from "@/components/ward-management/community/commun
 import { unitHasOpenBeds } from "@/components/ward-management/ward-bed-designation";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
-import { unitById, wardSites } from "@/components/ward-management/ward-sites";
+import { unitById } from "@/components/ward-management/ward-sites";
 
 import {
   expectAccessible,
@@ -171,11 +171,8 @@ test("Community referral: a community team refers from its own desk, the ward it
 
   // The team's desk opened the slide-out as a community referral naming this team.
   await openReferralStep(sheet, "Referral");
-  await expect(
-    sheet.getByRole("group", { name: "Source" }).getByRole("button", { name: "Community", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await expect(sheet.getByLabel("Referring community service", { exact: true })).toHaveValue(teamName);
-  await sheet.getByLabel("Referring service location", { exact: true }).selectOption(wardSites[0].code);
+  // REG-175: the team is the sender, shown and not asked for.
+  await expect(sheet.getByTestId("ward-referral-drawer-sending-team")).toHaveText(teamName);
   await sheet.getByLabel("Legal status", { exact: true }).selectOption("Voluntary");
   await tapChoice(sheet.getByRole("group", { name: "Bed security" }).getByRole("radio", { name: "Open", exact: true }));
   await tapChoice(sheet.getByRole("radio", { name: urgencyTierLabel(3), exact: true }));

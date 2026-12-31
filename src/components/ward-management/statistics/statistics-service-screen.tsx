@@ -1,5 +1,6 @@
 "use client";
 
+import { inUseBeds } from "@/components/ward-management/ward-occupancy";
 import { WARDS_DIFFER_NOTE } from "@/components/ward-management/statistics/ward-case-mix-note";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -437,7 +438,7 @@ function OperationalServiceScreen({ serviceId }: { serviceId: string }) {
               return {
                 unit,
                 states: bedStates(unit, admissions, bedReleases, leaveBeds, namedHolds),
-                inUse: unheld.occupied + unheld.pulled,
+                inUse: inUseBeds(unheld),
               };
             })}
             pendingPreparation={pendingPreparation}
@@ -818,7 +819,7 @@ function ServicePhone({
       // In use (Occupied + Pulled), the one occupancy count every page prints (ward-occupancy.ts).
       rate: occupancyPercent({
         beds: entry.unit.beds,
-        inUse: entry.inUse ?? entry.states.occupied + entry.states.pulled,
+        inUse: entry.inUse ?? inUseBeds(entry.states),
       }),
     }))
     .sort((a, b) => b.rate - a.rate || a.unit.name.localeCompare(b.unit.name));

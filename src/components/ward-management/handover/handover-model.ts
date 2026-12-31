@@ -769,7 +769,10 @@ export function nextStep(
     // D-677: every ward still asked has answered with its wait list, so the next step is to ask more.
     text = `Wait-listed by ${row.asked.length} ${row.asked.length === 1 ? "ward" : "wards"}. Ask more wards`;
   } else if (row.declines.length) {
-    text = `Ask another ward, ${row.declines.length} declined${row.escalated ? ", escalation recorded only" : ""}`;
+    // REG-59 (D-675): the Movements rule. Every ward asked declined, so escalate, never "ask another".
+    text = row.escalated
+      ? `${escalationWords(row)}. ${row.declines.length} declined`
+      : `Escalate, ${row.declines.length} declined`;
   } else if (row.noEligibleWard) {
     text = row.escalated ? `No ward suits. ${escalationWords(row)}` : "Record escalation";
   } else {

@@ -33,12 +33,12 @@ const SEVERITIES: { id: BroadcastSeverity; label: string; tone: "neutral" | "war
   { id: "critical", label: "Critical", tone: "danger", hint: "Needs action now. Use only for safety or gridlock." },
 ];
 const DURATIONS = [
-  [30, "30m"],
-  [60, "1h"],
-  [120, "2h"],
-  [240, "4h"],
-  [480, "8h"],
-  [720, "12h"],
+  [30, "30 min"],
+  [60, "1 h"],
+  [120, "2 h"],
+  [240, "4 h"],
+  [480, "8 h"],
+  [720, "12 h"],
 ] as const;
 const AUDIENCE_ITEMS: { id: AudienceMode; label: string }[] = [
   { id: "all", label: "Everyone" },

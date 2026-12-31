@@ -16,7 +16,7 @@ import { communityTeamHref } from "@/components/ward-management/shell/ward-facad
 import { referralWaitLine } from "@/components/ward-management/referrals/referral-wait";
 import { moveBetweenWardTabs } from "@/components/ward-management/ward/ward-screen-top-bar";
 import ward from "@/components/ward-management/ward/ward.module.css";
-import { contactForTeam } from "@/components/ward-management/community/community-team-contact-mapping";
+import { contactForTeam } from "@/components/ward-management/community-team-contact-mapping";
 import { communityRosterCounts } from "./community-screen-panels";
 import { nextHomeWhen, type ActiveTabType } from "./community-screen-helpers";
 import v6 from "./community-team-v6.module.css";

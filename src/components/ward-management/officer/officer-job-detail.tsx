@@ -96,6 +96,10 @@ export type OfficerJobDetailContext = {
   /** R2-50-01: the optional real-time box after a recorded outage, and why what is typed cannot go. */
   lateField: ReactNode;
   lateBlock: string | undefined;
+  /** FE-20: the optional "Actual set-off time" box under the set-off button, when no outage is recorded. */
+  setOffField: ReactNode;
+  /** The refusal that box already prints, so the button's copy is for screen readers only. */
+  setOffError: string | undefined;
   blockedNote: (movement: Movement) => string | undefined;
   /** Why this desk cannot take the crew's steps, if it is only following along. */
   crewLimit: string | undefined;
@@ -261,9 +265,13 @@ export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailCon
       >
         {step.button ?? `Mark ${step.label.toLowerCase()}`}
       </Button>
+      {ctx.setOffField}
       {/* Audit round 2, S-14: the reason is printed, since a touch user cannot see a title. */}
       {blocked ? (
-        <p id={`${step.testId}-unavailable-${movement.id}`} className={styles.nextNote}>
+        <p
+          id={`${step.testId}-unavailable-${movement.id}`}
+          className={(blockedNote(movement) ?? blocked) === ctx.setOffError ? "sr-only" : styles.nextNote}
+        >
           <Icon icon={Lock} size={14} />
           {standingNote ?? blocked}
         </p>

@@ -3,12 +3,13 @@ import { useEffect } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ReferralMatchView } from "@/components/ward-management/referrals/referral-match";
 import { WardReferralInbox } from "@/components/ward-management/referrals/ward-referral-inbox";
 import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { GENDER_PLACEMENT_REASONS } from "@/components/ward-management/ward-change-reasons";
 import type { ReferralGender } from "@/components/ward-management/ward-model";
-import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**
  * B1 (site review, 12 Oct 2026): the referral inbox answers as the route's own role. The route is
@@ -134,5 +135,30 @@ describe("the referral inbox answers as the route's role (B1)", () => {
     fireEvent.click(inbox.getByLabelText("I have checked this placement with the ward"));
     fireEvent.click(accept);
     expect(screen.getByTestId("decided")).toHaveTextContent("accepted|Bed coordinator");
+  });
+});
+
+function Match() {
+  const { referrals, now, dispatch, rejections } = useWardFlow();
+  const referral = referrals.at(-1);
+  if (!referral || referral.originUnitId !== ORIGIN_UNIT_ID) return null;
+  return (
+    <ReferralMatchView referral={referral} units={allUnits()} now={now} dispatch={dispatch} rejections={rejections} />
+  );
+}
+
+describe("the ward's answer view on a transfer from another hospital (NEW-37)", () => {
+  it("does not offer the accept, and says who decides", () => {
+    pathname = `/bedchart/ward/${ELSEWHERE.id}`;
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <Refer source="psychiatric_ward" gender="Female" />
+        <Match />
+      </WardFlowProvider>,
+    );
+    const accept = screen.getByTestId("ward-referral-match-phone-accept");
+    expect(accept).toHaveTextContent("Coordinator accepts");
+    expect(accept).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("button", { name: `Accept at ${ELSEWHERE.name}` })).toBeNull();
   });
 });

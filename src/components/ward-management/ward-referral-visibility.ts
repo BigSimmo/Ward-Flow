@@ -813,6 +813,11 @@ function journeyFor(referral: Referral, movements: readonly Movement[]): Movemen
  */
 export type CommunitySenderCopy = Referral & { sentOutcome?: CommunitySentOutcome };
 
+/** NEW-30/31: on this copy a missing ward or reason was withheld (D-657), not left unrecorded. */
+export function isCommunitySenderCopy(referral: CommunitySenderCopy): boolean {
+  return referral.sentOutcome !== undefined;
+}
+
 export function sentOutcome(referral: CommunitySenderCopy, movements: readonly Movement[]): CommunitySentOutcome {
   if (referral.sentOutcome) return referral.sentOutcome;
   const journey = journeyFor(referral, movements);

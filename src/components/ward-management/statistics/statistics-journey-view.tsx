@@ -34,7 +34,7 @@ import {
   BED_MARKER_TICK_PERCENT,
 } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
-import { OCCUPIED_CAPTION, ON_THE_WARD_NOUN } from "@/components/ward-management/ward-occupancy";
+import { OCCUPIED_CAPTION, ON_THE_WARD_NOUN, inUseBeds } from "@/components/ward-management/ward-occupancy";
 
 import { EdName } from "./statistics-ed-name";
 import { StatisticsEdSwarm, type EdSwarmRow } from "./statistics-ed-swarm";
@@ -231,7 +231,7 @@ export function journeyStages({
       count: beds.occupied,
       breakdown: [
         // M121 (L1 ruling, D-125): the one occupancy figure, in use (Occupied + Pulled), or "No beds".
-        { label: "In use", value: occupancyText({ beds: beds.beds, inUse: beds.occupied + beds.pulled }) },
+        { label: "In use", value: occupancyText({ beds: beds.beds, inUse: inUseBeds(beds) }) },
         { label: "On leave", value: beds.onLeave },
         { label: "Absent without leave", value: beds.absent, tone: beds.absent > 0 ? "danger" : undefined },
         { label: "Not back from leave", value: beds.notBack, tone: beds.notBack > 0 ? "warning" : undefined },
@@ -441,7 +441,7 @@ function OperationalJourneyView({
         inUse: 0,
       };
       const unheld = bedStates(unit, admissions, bedReleases, leaveBeds, []);
-      row.inUse += unheld.occupied + unheld.pulled;
+      row.inUse += inUseBeds(unheld);
       row.wards += 1;
       row.beds += unit.beds;
       row.ready += states.ready;

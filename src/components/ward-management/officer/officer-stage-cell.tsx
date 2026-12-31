@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Badge, SrOnly } from "@/components/wf";
+import { Badge, SrOnly, Units } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { TRANSPORT_DELAY_LABEL, type TransportDelay } from "@/components/ward-management/transport-delay";
 import { OFFICER_LEG_STEPS, type OfficerLeg } from "./officer-screen-helpers";
@@ -98,7 +98,11 @@ export function OfficerStageCell({
       {/* Two set lines: the stage with any Delayed tag, then the stage time with when it was booked. */}
       {stageTime !== undefined || bookedAt !== undefined ? (
         <span className={styles.stageFor} data-testid={`ward-officer-booked-${movementId}`}>
-          {stageTime !== undefined ? <span>{stageTime}</span> : null}
+          {stageTime !== undefined ? (
+            <span>
+              <Units>{stageTime}</Units>
+            </span>
+          ) : null}
           {bookedAt !== undefined ? (
             <span className={styles.stageBookedAt}>
               <span className={styles.stageBooked}>Booked </span>

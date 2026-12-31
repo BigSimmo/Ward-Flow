@@ -124,6 +124,16 @@ function legalAsRecorded(movement: Movement): string {
 }
 
 /**
+ * NEW-40: a referral with no journey yet shows the legal status the sender stated on it; the patient
+ * record stands in only when the referral stated none.
+ */
+export function referralRowLegalStatus(stated: string | undefined, onRecord: string | undefined): string {
+  const sent = stated?.trim();
+  if (sent && !/^not recorded$/i.test(sent)) return sent;
+  return onRecord ?? "Legal status not recorded";
+}
+
+/**
  * The ward's Wait list card and its "Ready for next patient" mark. Marking ready tells the
  * coordinator, as a fact on Home; the coordinator still chooses and pulls by hand.
  */
@@ -259,7 +269,9 @@ export function WardWaitList({
                     </span>
                   </th>
                   <td>
-                    {movement ? legalAsRecorded(movement) : (who.patient?.legalStatus ?? "Legal status not recorded")}
+                    {movement
+                      ? legalAsRecorded(movement)
+                      : referralRowLegalStatus(referral.intake?.legalStatus, who.patient?.legalStatus)}
                   </td>
                   <td className={styles.end}>
                     <b className={styles.mono}>

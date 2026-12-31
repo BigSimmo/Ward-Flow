@@ -262,6 +262,7 @@ export function WardScreenBedDrawer({
                     // A ward route (or no route) keeps sending as the ward screen does.
                     const raiseBlocker = !pathname || routeRole === "ward" ? raise : raiseAsRouteRole;
                     const own = { admissionId, actingUnitId: unitId };
+                    const heldRelease = pendingRelease && pendingRelease.blocker !== null ? pendingRelease : null;
                     // Audit 24-3 SV-1..4: the same answer keeps the blocker form open until accepted.
                     let completion: ReturnType<WardCommandDispatch> = undefined;
                     const record = () =>
@@ -276,23 +277,24 @@ export function WardScreenBedDrawer({
                                 actingUnitId: unitId,
                                 blocker,
                               });
-                        if (stay && stay.blockReason !== null && !releaseOnly)
-                          return raiseBlocker("CLEAR_STAY_DISCHARGE_BLOCKER", own);
-                        if (pendingRelease && pendingRelease.blocker !== null)
+                        if (heldRelease)
                           return raiseBlocker("CLEAR_BED_RELEASE_BLOCK", {
-                            releaseId: pendingRelease.id,
+                            releaseId: heldRelease.id,
                             actingUnitId: unitId,
+                            // FE-68 (D-707): the old delay reason goes too, as from Hold cleared.
+                            endsDelay: true,
                           });
+                        if (stay && stay.blockReason !== null) return raiseBlocker("CLEAR_STAY_DISCHARGE_BLOCKER", own);
                         return {
                           commandId: "",
                           status: "refused",
                           message: "Nothing is recorded holding this discharge up.",
                         };
                       })());
-                    // An open discharge whose hold-up is not the stay's own is cleared on the discharge.
-                    const releaseOnly =
-                      Boolean(pendingRelease?.blocker) && pendingRelease?.blocker !== stay?.blockReason;
-                    if (stay && (also || blocker !== null || !releaseOnly))
+                    // FE-68 (D-707): a hold-up on an open discharge is cleared on the discharge, which
+                    // ends the old delay reason too.
+                    const clearedRelease = !also && blocker === null ? heldRelease : null;
+                    if (stay && !clearedRelease)
                       runBedRecorded(
                         record,
                         holdUpStep(
@@ -305,6 +307,19 @@ export function WardScreenBedDrawer({
                           "Hold-up change undone",
                         ),
                       );
+                    else if (clearedRelease)
+                      runBedRecorded(record, {
+                        success: "Hold-up cleared",
+                        who: bedsList.find((bed) => bed.admissionId === admissionId)?.patientAlias,
+                        undo: (at) => ({
+                          type: "UNDO_RELEASE_STEP",
+                          role: bedClosureRole,
+                          now: at,
+                          releaseId: clearedRelease.id,
+                          actingUnitId: unitId,
+                        }),
+                        undone: "Hold-up change undone",
+                      });
                     else
                       recordFeedback(
                         record,

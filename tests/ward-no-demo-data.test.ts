@@ -153,6 +153,7 @@ describe("a live shared build carries no demo records", () => {
     expectTypeOf(standIn.syntheticGovernanceAuditEvents).toEqualTypeOf(GovernanceSeed.syntheticGovernanceAuditEvents);
     expectTypeOf(standIn.seededGovernanceAuditEntry).toEqualTypeOf(GovernanceSeed.seededGovernanceAuditEntry);
     expectTypeOf(standIn.withSeededReviewIds).toEqualTypeOf(GovernanceSeed.withSeededReviewIds);
+    expectTypeOf(standIn.seededOverrideEntries).toEqualTypeOf(GovernanceSeed.seededOverrideEntries);
     // [H5] Newly stripped demo/seed modules
     expectTypeOf(standIn.demoNetwork).toEqualTypeOf(DemoNetwork.demoNetwork);
     expectTypeOf(standIn.DEMO_COMMUNITY_REFERRALS).toEqualTypeOf(CommunityDemoCohort.DEMO_COMMUNITY_REFERRALS);

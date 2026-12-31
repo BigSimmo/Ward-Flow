@@ -614,10 +614,13 @@ function WeeklyReportView({
 
   // The title states the week's main fact, as on Capacity and Waiting; with no published time, the page name.
   const arrivalTitle = figures.arrival.minutes === null ? null : figures.arrival.typical;
+  // F50: the typical time is said once, in Pilot measures below, so the title names the week, as the
+  // phone's does.
+  const weekName = offset === -1 ? "This week so far" : offset === 0 ? "Last full week" : "Weekly operations";
   const title = arrivalTitle ? (
     <>
       <SrOnly>Weekly operations, </SrOnly>
-      {arrivalTitle} from referral to arrival
+      {weekName}
     </>
   ) : (
     "Weekly operations"
@@ -752,7 +755,7 @@ function WeeklyReportView({
             }
             phone={{
               // The week names the page; the typical time is said once, in Pilot measures below.
-              title: offset === -1 ? "This week so far" : offset === 0 ? "Last full week" : "Weekly operations",
+              title: weekName,
               sub: weekRange,
               stats: (
                 <HeroFigures

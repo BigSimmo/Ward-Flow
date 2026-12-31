@@ -1,7 +1,6 @@
 /* D-64: a compact label, not a target, so it stays smaller than the chip token. */
 .tag {
   display: inline-flex;
-  flex: none;
   align-items: center;
   gap: 3px;
   max-width: 100%;

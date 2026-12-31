@@ -128,7 +128,7 @@ export function WardBoardWorkBand({
                   {item.chip ? <span className={styles.shiftTag}>{item.chip}</span> : null}
                   {item.when ? <span className={styles.shiftWhen}>{item.when}</span> : null}
                 </div>
-                <span className={styles.shiftSub}>{item.text}</span>
+                {item.text ? <span className={styles.shiftSub}>{item.text}</span> : null}
                 <div className={styles.shiftRowActs}>{actButtons(item)}</div>
               </div>
             ))}
@@ -164,7 +164,7 @@ export function WardBoardWorkBand({
         const slot = slotOf(item);
         return slot ? (
           <Fragment key={item.key}>
-            {createPortal(<span>{item.text} </span>, slot.line)}
+            {item.text ? createPortal(<span>{item.text} </span>, slot.line) : null}
             {createPortal(actButtons(item), slot.acts)}
           </Fragment>
         ) : null;

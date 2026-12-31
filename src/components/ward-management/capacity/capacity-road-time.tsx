@@ -129,9 +129,9 @@ export function ReadyByRoadTime({
   );
 }
 
-/** A road time is whole minutes; `durMinutes` adds seconds under ten minutes ("7m 00s"). */
+/** A road time is whole minutes; `durMinutes` adds seconds under ten minutes ("7 min 00 s"). */
 function driveTime(minutes: number): string {
-  return minutes < 10 ? `${Math.round(minutes)}m` : durMinutes(minutes);
+  return minutes < 10 ? `${Math.round(minutes)} min` : durMinutes(minutes);
 }
 
 function RowControl({

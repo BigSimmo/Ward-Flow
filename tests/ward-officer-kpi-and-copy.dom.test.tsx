@@ -374,3 +374,19 @@ describe("the officer's last step reads Arrived at ward", () => {
     expect(refusalText).not.toContain("Delivered was refused:");
   });
 });
+
+describe("Open next on a wider screen (F59)", () => {
+  it("opens the first job in the list", () => {
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <OfficerScreen />
+      </WardFlowProvider>,
+    );
+    const table = screen.getByRole("table");
+    const firstRow = within(table).getAllByRole("row")[1]!;
+    expect(table.querySelector('[aria-pressed="true"], [aria-expanded="true"], [aria-current="true"]')).toBeNull();
+    const before = firstRow.className;
+    fireEvent.click(screen.getByTestId("ward-officer-open-next"));
+    expect(within(screen.getByRole("table")).getAllByRole("row")[1]!.className).not.toBe(before);
+  });
+});

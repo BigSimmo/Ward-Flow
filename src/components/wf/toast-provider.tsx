@@ -119,6 +119,19 @@ function isLasting(toast: Toast) {
   return toast.tone === "warning" || toast.tone === "danger";
 }
 
+/** A message with nothing left to do on it: the next message takes its place rather than stacking. */
+function isPassing(toast: Toast) {
+  return (
+    !isLasting(toast) &&
+    !toast.undo &&
+    !toast.action &&
+    !toast.nextStep &&
+    !toast.choices &&
+    !toast.wrap &&
+    toast.duration !== 0
+  );
+}
+
 /**
  * Keeps at most five cards by pushing out the oldest that is not a warning or danger, never the
  * one just pushed. With nothing else to push out, every warning stays, past the five if need be.
@@ -276,7 +289,9 @@ export function ToastProvider({ children, offlineNote }: ToastProviderProps) {
       }
       counter.current += 1;
       const id = `toast-${counter.current}`;
-      const all = [...toastsRef.current, { ...toast, id, announceKey: 0 }];
+      // One message at a time (F9): passing ones give way; Undo, warnings, choices and next steps stay.
+      if (document.activeElement?.closest("[data-wf-toast]")) pendingFocusReturn.current = recentControls.current;
+      const all = [...toastsRef.current.filter((current) => !isPassing(current)), { ...toast, id, announceKey: 0 }];
       const next = capVisible(all);
       toastsRef.current = next;
       setToasts(next);

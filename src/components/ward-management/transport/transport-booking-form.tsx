@@ -221,9 +221,9 @@ const LEGAL_LABELS: Record<TransportLegalStatus, string> = { voluntary: "Volunta
 
 const ETA_PRESETS = [
   { label: "Now", offset: 0 },
-  { label: "+15m", offset: 15 },
-  { label: "+30m", offset: 30 },
-  { label: "+1h", offset: 60 },
+  { label: "+15 min", offset: 15 },
+  { label: "+30 min", offset: 30 },
+  { label: "+1 h", offset: 60 },
 ] as const;
 
 /** The ETA field's own 24-hour text, "14:05", which the field parses back. */

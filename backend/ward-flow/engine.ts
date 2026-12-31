@@ -6,6 +6,7 @@ export { dropDanglingArchived } from "../../src/components/ward-management/ward-
 import { commandMetadata } from "../../src/components/ward-management/ward-command-metadata";
 import { projectWardPartialView } from "../../src/components/ward-management/ward-partial-view-projector";
 import { projectExecutiveReportingFoundation } from "../../src/components/ward-management/statistics/executive-statistics-projector";
+import { teamReferralsToAnswer } from "../../src/components/ward-management/community/team-referral-count";
 import { activeActNowItems } from "../../src/components/ward-management/ward-act-now-items";
 import { alertMayPush, alertPushId, deskCountsAlert } from "../../src/components/ward-management/ward-alert-owners";
 import {
@@ -974,6 +975,12 @@ export { PUSH_ROLES };
 /** What a coordinator hears: the act-now rows the coordinator owns (clinical sitting 26 Dec 2026, Q17). */
 export function coordinatorActNowAlerts(world: SharedWorld, at: Date): PushAlert[] {
   return scopedActNowAlerts(world, { role: "coordinator", scope: { kind: "statewide" } }, at);
+}
+
+/** The community team desk's "Referrals to answer" figure, as its page counts it (R2-24-5). */
+export function teamDeskWaiting(world: SharedWorld, access: WardAccess, at: Date): number {
+  if (!validWorld(world) || access.scope.kind !== "team") return 0;
+  return teamReferralsToAnswer(scopeWorld(world, access, at).state.referrals, access.scope.teamName);
 }
 
 /**

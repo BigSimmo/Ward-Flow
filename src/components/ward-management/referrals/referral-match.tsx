@@ -65,6 +65,7 @@ import {
   referralAddressingStateLabel,
   referralDestinationKindLabel,
   referralSuburbLabel,
+  wardTransferNeedsCoordinator,
 } from "@/components/ward-management/ward-referrals";
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { getReferralPriority, referralPriorityLabel, PriorityGlyph } from "./referral-priority";
@@ -128,10 +129,11 @@ import { wardRaise } from "@/components/ward-management/ward-flow-raise";
 import { UNDER_18_ADULT_WARD_NOTICE } from "@/components/ward-management/ward-under-18-adult-ward";
 import { outcomeLabel } from "./referral-board-model";
 import { communityReferralSide, referralWaitsOn, useCommunityTeamDesk } from "./referral-community-desk";
-import { openArms } from "./referral-board-parts";
+import { openArms, REASON_NOT_SHOWN } from "./referral-board-parts";
 import { destinationWords, outcomeDetail } from "./referral-ward-names";
 import { ReferralInformationNeedsPanel } from "./referral-information-needs-lazy";
 import { LOCKED_WARD_LABEL, readsLocked } from "@/components/ward-management/ward-choice-checks";
+import { isCommunitySenderCopy } from "@/components/ward-management/ward-referral-visibility";
 
 type ReferralMatchViewProps = {
   referral: Referral;
@@ -675,6 +677,13 @@ export function ReferralMatchView({
     setCheckToken((token) => token + 1);
   }
 
+  // NEW-30: a sending community team's copy holds no reason or ward name, so it says they are withheld.
+  const senderCopy = isCommunitySenderCopy(referral);
+  const armStateWords = (arm: (typeof wardArms)[number]) =>
+    senderCopy && arm.state === "declined" && !arm.declineReason
+      ? `Declined. ${REASON_NOT_SHOWN}.`
+      : referralAddressingStateLabel(arm);
+
   // This panel answers "what happened to the WARD ask", not "what happened to the referral" —
   // the ward declining leaves the other destinations live (FD-24), so the referral itself may
   // still be queued while this screen has nothing left to offer.
@@ -697,7 +706,7 @@ export function ReferralMatchView({
           <ReferralIntakeSummary intake={referral.intake} />
         </Disclosure>
         <ReferralAlternativesFacts list={referral.alternativesConsidered} />
-        {wardArms.length > 1 && (
+        {wardArms.length > 1 && !senderCopy && (
           <label className={styles.fieldLabel}>
             Review recipient ward
             <Select
@@ -710,7 +719,7 @@ export function ReferralMatchView({
                   arm.destination.kind === "psychiatric_ward" && (
                     <option key={arm.destination.unitId} value={arm.destination.unitId}>
                       {units.find((unit) => unit.id === arm.destination.unitId)?.name ?? arm.destination.unitId} ·{" "}
-                      {referralAddressingStateLabel(arm).replace(/\.$/u, "")}
+                      {armStateWords(arm).replace(/\.$/u, "")}
                     </option>
                   ),
               )}
@@ -747,8 +756,10 @@ export function ReferralMatchView({
                     // recorded") rather than a second one. The previous text — `Accepted, but no
                     // synthetic unit matches "<id>"` — was developer prose on a clinical screen: it
                     // named an internal id and the word "synthetic" to somebody deciding about a bed.
-                    "Accepted — unit not recorded."
-                : referralAddressingStateLabel(ward)}
+                    senderCopy
+                    ? "Accepted. Ward not shown to community teams."
+                    : "Accepted — unit not recorded."
+                : armStateWords(ward)}
             </b>
             {ward.decidedAt !== undefined ? (
               <span>{withWardRang(`Recorded ${formatInstantWithDay(ward.decidedAt, now)}`, ward.wardRang)}</span>
@@ -1024,6 +1035,10 @@ export function ReferralMatchView({
   /* M14(a) (D-210 (Josh, 14 Nov 2026)): Clinical override is offered only when every failing check is
      one a recorded reason can answer, the engine's own rule (`SUITABILITY_GATES`). */
   const pickOverrideRefused = pickNeedsOverride && !placementFit(pick.verdict).overridable;
+  // NEW-37 (D-30): a ward is not offered an accept that is always refused; it is told who decides.
+  const acceptUnitId = pick?.unit.id ?? ward?.destination.unitId;
+  const coordinatorDecides =
+    acceptUnitId !== undefined && deskRole === "ward" && wardTransferNeedsCoordinator(referral, acceptUnitId, units);
   const overrideOpen = pickNeedsOverride && overrideUnitId === pick.unit.id;
   // A ward with an old count is offered turnaround as before H8 split it out of "no bed now".
   const pickTurnaround =
@@ -1124,7 +1139,7 @@ export function ReferralMatchView({
       </p>
     ) : null;
   const pickForm =
-    pick && (pickGenderForm || overrideOpen) ? (
+    pick && !coordinatorDecides && (pickGenderForm || overrideOpen) ? (
       <ul className={ph.pickForm}>
         <MatchRow
           key={pick.unit.id}
@@ -1184,7 +1199,7 @@ export function ReferralMatchView({
 
   // Desk and phone both choose which asked ward to answer for, since Ask more wards (D-76) can leave several waiting.
   const recipientSelect =
-    wardArms.length > 1 ? (
+    wardArms.length > 1 && !senderCopy ? (
       <label className={styles.fieldLabel}>
         Review recipient ward
         <Select
@@ -1197,7 +1212,7 @@ export function ReferralMatchView({
               arm.destination.kind === "psychiatric_ward" && (
                 <option key={arm.destination.unitId} value={arm.destination.unitId}>
                   {units.find((unit) => unit.id === arm.destination.unitId)?.name ?? arm.destination.unitId} ·{" "}
-                  {referralAddressingStateLabel(arm).replace(/\.$/u, "")}
+                  {armStateWords(arm).replace(/\.$/u, "")}
                 </option>
               ),
           )}
@@ -1554,23 +1569,27 @@ export function ReferralMatchView({
                 check opens that form; one that does not fit opens Clinical override, which still
                 needs a recorded reason before it accepts. */}
                 <Button
-                  variant={pickNeedsOverride ? "sec" : "pri"}
+                  variant={pickNeedsOverride || coordinatorDecides ? "sec" : "pri"}
                   size="md"
                   data-placement-action
                   disabledReason={
-                    pick === undefined
-                      ? acceptUnavailable
-                      : pickOverrideRefused
-                        ? `${matchReason(pick, now)}. No recorded reason can override this.`
-                        : undefined
+                    coordinatorDecides
+                      ? "Coordinator accepts transfers from another hospital."
+                      : pick === undefined
+                        ? acceptUnavailable
+                        : pickOverrideRefused
+                          ? `${matchReason(pick, now)}. No recorded reason can override this.`
+                          : undefined
                   }
                   // Live walk 16 Nov 2026: the label already says "Choose a ward first", so a phone does
                   // not draw the same words again under the button (the tip stays for a pointer).
-                  reasonDisplay={pick === undefined && candidates.length > 0 ? "page" : "tooltip"}
+                  reasonDisplay={
+                    !coordinatorDecides && pick === undefined && candidates.length > 0 ? "page" : "tooltip"
+                  }
                   type="button"
                   data-testid="ward-referral-match-phone-accept"
                   onClick={
-                    pick === undefined || pickOverrideRefused
+                    coordinatorDecides || pick === undefined || pickOverrideRefused
                       ? ignoreUnavailableActivation
                       : pickPlain
                         ? () => handleAccept(pick.unit.id)
@@ -1578,20 +1597,22 @@ export function ReferralMatchView({
                   }
                 >
                   <span className={ph.ell}>
-                    {pick === undefined
-                      ? candidates.length === 0
-                        ? "Accept"
-                        : "Choose a ward first"
-                      : pickOverrideRefused
-                        ? `Cannot accept at ${pick.unit.name}`
-                        : pickNeedsOverride
-                          ? `Clinical override for ${pick.unit.name}`
-                          : pickGenderForm
-                            ? `Check placement at ${pick.unit.name}`
-                            : candidateAccepts(pick)
-                              ? `Accept at ${pick.unit.name}`
-                              : // D-328: said on the button, so nobody thinks a bed is promised.
-                                `Accept at ${pick.unit.name}, wait for a bed`}
+                    {coordinatorDecides
+                      ? "Coordinator accepts"
+                      : pick === undefined
+                        ? candidates.length === 0
+                          ? "Accept"
+                          : "Choose a ward first"
+                        : pickOverrideRefused
+                          ? `Cannot accept at ${pick.unit.name}`
+                          : pickNeedsOverride
+                            ? `Clinical override for ${pick.unit.name}`
+                            : pickGenderForm
+                              ? `Check placement at ${pick.unit.name}`
+                              : candidateAccepts(pick)
+                                ? `Accept at ${pick.unit.name}`
+                                : // D-328: said on the button, so nobody thinks a bed is promised.
+                                  `Accept at ${pick.unit.name}, wait for a bed`}
                   </span>
                 </Button>
                 <LegalNotRecordedNote legalStatus={referral.intake?.legalStatus} />

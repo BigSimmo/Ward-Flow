@@ -30,3 +30,24 @@ export function focusFirstInvalidField(heading: { readonly current: HTMLElement 
     control?.scrollIntoView?.({ block: "center" });
   });
 }
+
+/** Opener values (props or web address) win over a kept draft, then the journey or desk, when the drawer starts. */
+export function startingSourceKind(input: {
+  initialSendingTeam?: string;
+  urlSource?: string;
+  initialOriginSiteCode?: string;
+  initialCategory?: string;
+  keptSourceKind?: "" | "community" | "ed";
+  edSite?: string;
+  deskSendingTeam?: string;
+}): { opener: "community" | "ed" | undefined; start: "" | "community" | "ed" } {
+  const { initialSendingTeam, urlSource, initialOriginSiteCode: site, initialCategory: category } = input;
+  const opener: "community" | "ed" | undefined = initialSendingTeam
+    ? "community"
+    : (urlSource === "ed" && site) || (site && category !== "ward" && category !== "community")
+      ? "ed"
+      : undefined;
+  const fallback =
+    input.edSite || category === "ed" ? "ed" : category === "community" || input.deskSendingTeam ? "community" : "";
+  return { opener, start: opener ?? input.keptSourceKind ?? fallback };
+}

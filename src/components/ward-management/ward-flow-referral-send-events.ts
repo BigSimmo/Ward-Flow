@@ -179,8 +179,8 @@ export function reduceReferralSendEvent(
        */
       let raisedFrom: Referral | undefined;
       let continuedAcceptance: Referral["destinations"][number] | undefined;
-      // D-76: the referring service and location a community journey starts at.
-      let recordedOrigin: { siteCode: string; teamName: string } | undefined;
+      // D-76: the referring service a community journey starts at, and its location where recorded.
+      let recordedOrigin: { siteCode?: string; teamName: string } | undefined;
       if (event.acceptedUnitId !== undefined && event.referralId === undefined)
         return reject(state, event, "Starting an accepted placement requires its referral");
       if (event.referralId !== undefined) {
@@ -205,17 +205,20 @@ export function reduceReferralSendEvent(
             !findUnit(state, event.acceptedUnitId!)
           )
             return reject(state, event, "Only the accepting ward or coordinator can start this direct ED placement");
-          // A community journey starts at the referring service and its location, so both must be on
-          // the referral. Josh, 5 Nov 2026 (finding 2): the drawer fills them from the sending desk and
-          // blocks Send when it cannot, so this refuses only a record that skipped that check.
+          // A community journey starts at the referring service, so it must be on the referral.
+          // REG-175 (Josh, 31 Dec 2026): a team is not asked for a hospital location, so one is
+          // carried only where recorded and never holds the journey back.
           if (!department) {
-            if (referral.sendingTeamName === undefined || referral.originSiteCode === undefined)
+            if (referral.sendingTeamName === undefined)
               return reject(
                 state,
                 event,
-                `This community referral has no referring ${referral.sendingTeamName === undefined ? "service" : "location"} recorded, so its journey cannot start`,
+                "This community referral has no referring service recorded, so its journey cannot start",
               );
-            recordedOrigin = { siteCode: referral.originSiteCode, teamName: referral.sendingTeamName };
+            recordedOrigin = {
+              ...(referral.originSiteCode === undefined ? {} : { siteCode: referral.originSiteCode }),
+              teamName: referral.sendingTeamName,
+            };
           }
           continuedAcceptance = referral.destinations.find(
             (candidate) =>

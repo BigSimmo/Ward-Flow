@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type MouseEvent, type RefObject } from "react";
+import { ESCALATION_RECORDED_ONLY } from "@/components/ward-management/ward-change-reasons";
 import { useWardFormSave } from "./use-ward-form-save";
 import type { WardCommandDispatch, WardCommandOutcome } from "./ward-shared-client";
 import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-nav";
@@ -836,7 +837,7 @@ export function WardTasksDrawer({
           </p>
         ) : null}
         <div className={styles.escalationFoot}>
-          <span className={styles.escalationNote}>Records only. Sends nothing.</span>
+          <span className={styles.escalationNote}>{ESCALATION_RECORDED_ONLY}</span>
           <button
             type="button"
             className={`${styles.btn} ${styles.btnGhost}`}
@@ -1020,7 +1021,7 @@ export function WardTasksDrawer({
                 {movement.escalation ? (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span>Escalated to {movement.escalation.contact}</span>
+                    <span>Escalation to {movement.escalation.contact} recorded only</span>
                   </>
                 ) : null}
               </p>

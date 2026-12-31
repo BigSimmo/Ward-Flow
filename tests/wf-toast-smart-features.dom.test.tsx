@@ -186,3 +186,18 @@ describe("Alt+N", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+describe("one message at a time (F9)", () => {
+  it("replaces a passing message with the next and keeps an open Undo and a warning", () => {
+    renderWith([
+      { title: "Bed pulled", tone: "success", undo: { durationMs: 60_000, onUndo: () => {} } },
+      { title: "Theme set", tone: "info" },
+      { title: "Not recorded: synthetic refusal.", tone: "warning" },
+      { title: "Row density set", tone: "info" },
+    ]);
+    expect(screen.queryByText("Theme set")).toBeNull();
+    expect(screen.getByText("Bed pulled")).toBeInTheDocument();
+    expect(screen.getByText("Not recorded: synthetic refusal.")).toBeInTheDocument();
+    expect(screen.getByText("Row density set")).toBeInTheDocument();
+  });
+});

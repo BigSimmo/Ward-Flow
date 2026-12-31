@@ -12,6 +12,11 @@ export const IN_USE_NOUN = "In use";
 export const IN_USE_CAPTION = "Occupied or pulled";
 export const ON_THE_WARD_NOUN = "On the ward";
 
+/** BL-27: the one sum behind "In use". Every screen holding bed states adds them up here. */
+export function inUseBeds(states: { readonly occupied: number; readonly pulled: number }): number {
+  return states.occupied + states.pulled;
+}
+
 /**
  * **ONE OCCUPANCY FIGURE — device audit, 11 October 2026 (Recommended, top recommendation 1).**
  *
@@ -42,7 +47,7 @@ export function wardBedsInUse(
   bedReleases: readonly BedRelease[],
 ): number {
   const states = bedStates(unit, admissions, [...bedReleases], [], []);
-  return states.occupied + states.pulled;
+  return inUseBeds(states);
 }
 
 /**
@@ -67,7 +72,7 @@ export function wardBedUseFigures(
   return {
     occupied: states.occupied,
     pulled: states.pulled,
-    inUse: states.occupied + states.pulled,
+    inUse: inUseBeds(states),
   };
 }
 

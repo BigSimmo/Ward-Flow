@@ -61,8 +61,9 @@ export function WardCoverLine({ unitId }: { unitId: string }) {
 }
 
 function HeldWard({ unitId, lead }: { unitId: string; lead: string }) {
-  const { units, bedReleases, leaveBeds, movements, morningRollupConfirmations } = useWardFlowSelect(
+  const { units, bedReleases, leaveBeds, movements, admissions, morningRollupConfirmations } = useWardFlowSelect(
     "units",
+    "admissions",
     "bedReleases",
     "leaveBeds",
     "movements",
@@ -74,6 +75,7 @@ function HeldWard({ unitId, lead }: { unitId: string; lead: string }) {
     bedReleases,
     leaveBeds,
     movements,
+    admissions,
   });
   const confirmed = morningRollupConfirmations?.[unitId];
   // The same count as that ward's own Decisions tab.

@@ -14,6 +14,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+import { contactForTeam } from "@/components/ward-management/community-team-contact-mapping";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { CommunityScreen } from "@/components/ward-management/community/community-screen";
 // Moved 2026-09-10: the one team-href builder now lives in the shared facade rather than inside a
@@ -1514,6 +1515,12 @@ describe("confirming a community decline dispatches a real DECLINE_REFERRAL (eng
 });
 
 describe("v10 pass 3: Since you looked and Switch team", () => {
+  it("REG-176: an empty team with no contact says so in the one agreed wording", () => {
+    const team = COMMUNITY_TEAM_PAGES.find((page) => contactForTeam(page.name) === null)!;
+    renderTeam(team.id, [], []);
+    expect(screen.getByTestId("ward-community-empty")).toHaveTextContent("No contact is held for this team.");
+  });
+
   it("says once that an empty team has nothing yet, with a Switch team drawer listing every team", () => {
     renderTeam(COMMUNITY_TEAM_PAGES[0].id, [], []);
     // F57 (Josh, 26 Dec 2026): one card in place of the quiet digest line and the rows of zeros.

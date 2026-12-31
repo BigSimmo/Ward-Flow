@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 
 import { bedMeetingSheet } from "@/components/ward-management/capacity/bed-meeting-derivations";
 import { delayGroups, isOverOnceCollected } from "@/components/ward-management/delays/delays-derivations";
-import { boardRows, byWait, waitText, waitsOnWards } from "@/components/ward-management/delays/delays-board-model";
+import {
+  bandCounts,
+  boardRows,
+  ownerTiles,
+  unrecordedCount,
+  byWait,
+  waitText,
+  waitsOnWards,
+} from "@/components/ward-management/delays/delays-board-model";
+import { WAIT_BANDS } from "@/components/ward-management/delays/wait-bands";
+import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { rowReason } from "@/components/ward-management/delays/delays-board-stores";
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -21,6 +31,13 @@ describe("N-08: a wait with no arrival time is never shown as zero", () => {
     const unknown = { ...rows[0]!, waited: 0, arrivalNotRecorded: true as const };
     expect(waitText(unknown)).toBe(ED_ARRIVAL_NOT_RECORDED);
     expect([longest!, unknown].sort(byWait).at(-1)).toBe(unknown);
+  });
+
+  it("has its own group and is not counted under 8 h", () => {
+    const inEd = rows.find((row) => isWaitingInEd(row.movement))!;
+    const unknown = { ...inEd, waited: 0, arrivalNotRecorded: true as const };
+    expect(WAIT_BANDS.filter((band) => band.test(unknown)).map((band) => band.id)).toEqual(["noArrival"]);
+    expect(bandCounts([unknown])).toEqual([0, 0, 0, 0]);
   });
 });
 
@@ -60,5 +77,17 @@ describe("REG-77: a site desk's figure counts only people waiting on its own war
     expect(waitsOnWards(here, new Set(["ward-a"]))).toBe(true);
     expect(waitsOnWards(here, new Set(["ward-b"]))).toBe(false);
     expect(waitsOnWards({ ...here, owner: "transport" as never }, new Set(["ward-a"]))).toBe(false);
+  });
+});
+
+describe("N-08: the band bar's counts add up", () => {
+  it("counts the people in no band, so bands plus unrecorded is everyone on the tile", () => {
+    const mixed = rows.map((row, index) =>
+      index === 0 ? { ...row, waited: 0, arrivalNotRecorded: true as const } : row,
+    );
+    expect(unrecordedCount(mixed)).toBe(unrecordedCount(rows) + (rows[0]!.arrivalNotRecorded ? 0 : 1));
+    for (const tile of ownerTiles(mixed)) {
+      expect(tile.bands.reduce((sum, n) => sum + n, 0) + tile.unrecorded).toBe(tile.rows.length);
+    }
   });
 });

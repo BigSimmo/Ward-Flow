@@ -52,6 +52,8 @@ export type RealTimeField = {
   entry: LateEntry;
   /** Why it cannot be saved with what is typed, or undefined. */
   block: string | undefined;
+  /** The block the box prints itself (a too-early or future time), so a caller need not print it again. */
+  shownError: string | undefined;
 };
 
 /**
@@ -68,6 +70,7 @@ export function useRealTimeField({
   required = false,
   asksReason = true,
   help = "Leave blank if it happened just now.",
+  placeholder,
   lastDayOnly = false,
   notBefore,
   afterOutageOnly = false,
@@ -81,6 +84,8 @@ export function useRealTimeField({
   /** Off for a correction, which has its own reason, and for a time that is not when the step happened. */
   asksReason?: boolean;
   help?: string;
+  /** The time box's placeholder, where the usual example does not fit. */
+  placeholder?: string;
   /** A discharge or a check-in: one time box, read as the last 24 hours or a recent outage. */
   lastDayOnly?: boolean;
   /** The step this one follows, which the typed time cannot be before. */
@@ -103,7 +108,7 @@ export function useRealTimeField({
     setTyped(start());
   }
   if (afterOutageOnly && enteredLateOutage(outageWindows, now) === null)
-    return { field: null, at: undefined, happenedAt: undefined, entry: {}, block: undefined };
+    return { field: null, at: undefined, happenedAt: undefined, entry: {}, block: undefined, shownError: undefined };
   const reading = readRealTime(typed, now, (date, time) => (dayZero ? onPerthDate(date, time, dayZero) : undefined), {
     outage: lastDayOnly ? enteredLateOutage(outageWindows, now) : null,
     notBefore,
@@ -138,7 +143,7 @@ export function useRealTimeField({
             value={typed.time}
             onValueChange={(time) => setTyped((current) => ({ ...current, time }))}
             onTextChange={(timeText) => setTyped((current) => ({ ...current, timeText }))}
-            placeholder={lastDayOnly ? "Like 2:30 pm or 14:30" : undefined}
+            placeholder={placeholder ?? (lastDayOnly ? "Like 2:30 pm or 14:30" : undefined)}
             data-testid={testId}
           />
         </Field>
@@ -175,7 +180,8 @@ export function useRealTimeField({
     </div>
   );
   const entry = lateEntryOf(block, at, late ? reason : undefined);
-  return { field, at, happenedAt: entry.happenedAt, entry, block };
+  const shownError = reading.kind === "future" || reading.kind === "early" ? problem : undefined;
+  return { field, at, happenedAt: entry.happenedAt, entry, block, shownError };
 }
 
 function lateEntryOf(
@@ -215,7 +221,21 @@ export function useEnteredLateField(
   testId: string,
   resetKey?: unknown,
   notBefore?: EnteredLateFloor,
-  { afterOutageOnly = false }: { afterOutageOnly?: boolean } = {},
+  {
+    afterOutageOnly = false,
+    label,
+    blankHelp,
+    placeholder,
+  }: { afterOutageOnly?: boolean; label?: string; blankHelp?: string; placeholder?: string } = {},
 ): RealTimeField {
-  return useRealTimeField({ testId, resetKey, notBefore, lastDayOnly: true, afterOutageOnly });
+  return useRealTimeField({
+    testId,
+    resetKey,
+    notBefore,
+    lastDayOnly: true,
+    afterOutageOnly,
+    label,
+    help: blankHelp,
+    placeholder,
+  });
 }

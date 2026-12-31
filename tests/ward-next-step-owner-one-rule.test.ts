@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { causeOf } from "@/components/ward-management/delays/delays-derivations";
 import { nextStep, toHandoverRow } from "@/components/ward-management/handover/handover-model";
 import { movementNextStep } from "@/components/ward-management/movements/movement-next-step";
+import { nextStepLine } from "@/components/ward-management/patients/patient-next-line";
 import { silentWardReminderInboxItems } from "@/components/ward-management/ward-act-now-items";
 import { GENDER_PLACEMENT_REASONS } from "@/components/ward-management/ward-change-reasons";
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
@@ -142,5 +143,41 @@ describe("wait-listed by every ward asked (D-677)", () => {
     expect(after.referredUnitIds).toContain(unitId);
     expect(after.referralDecisionOpenedAt).toBe(NOW_ANCHOR);
     expect(decisionTargetReading(after, NOW_ANCHOR + 1, configuration)?.overdue).toBe(false);
+  });
+});
+
+describe("Handover and Movements name the same next step (REG-59, R2-7-08)", () => {
+  const asking: Movement = { ...reviewing([]), stage: "placement_requested", referredUnitIds: [] };
+  const words = (movement: Movement, noEligibleWard = false) =>
+    nextStep({ ...handover(movement), noEligibleWard }, NOW_ANCHOR, NOW_ANCHOR, () => 0).text;
+
+  it("says Record escalation on both when no ward suits", () => {
+    expect(movementNextStep(asking, NOW_ANCHOR, true)).toMatchObject({
+      label: "Record escalation",
+      owner: "Coordinator",
+      kind: "escalate",
+    });
+    expect(words(asking, true)).toContain("Record escalation");
+  });
+
+  it("says Escalate on both once every ward asked has declined", () => {
+    const declined: Movement = {
+      ...reviewing([]),
+      referredUnitIds: [],
+      declines: [{ unitId: WARDS[0]!, reason: "no_suitable_bed" as const, at: NOW_ANCHOR - 100 }],
+    };
+    expect(movementNextStep(declined, NOW_ANCHOR)?.label).toBe("Escalate");
+    expect(words(declined)).toContain("Escalate, 1 declined");
+  });
+
+  it("never reads as if the desk chosen at escalation was told", () => {
+    const escalated: Movement = {
+      ...asking,
+      stage: "destination_review",
+      escalation: { at: NOW_ANCHOR - 10, triedUnitIds: [], contact: "State bed coordination desk" },
+    };
+    expect(movementNextStep(escalated, NOW_ANCHOR)?.label).toBe("Ring: escalation recorded only");
+    const line = nextStepLine([], escalated, NOW_ANCHOR, undefined, undefined);
+    expect(line).toBe("Next step: Ring State bed desk, escalation recorded only");
   });
 });

@@ -932,7 +932,7 @@
 .phoneMain {
   min-width: 0;
   width: 100%;
-  padding: var(--wf-s-3);
+  padding: var(--wf-s-3) var(--wf-s-4);
   display: flex;
   flex-direction: column;
   gap: var(--wf-s-3);
@@ -1143,8 +1143,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: var(--wf-s-2);
-  margin: var(--wf-s-3) calc(-1 * var(--wf-s-3)) 0;
-  padding: var(--wf-s-2) var(--wf-s-3)
+  margin: var(--wf-s-3) calc(-1 * var(--wf-s-4)) 0;
+  padding: var(--wf-s-2) var(--wf-s-4)
     max(var(--wf-s-2), calc(var(--wf-s-2) + var(--wf-dock-clear, 0px) - var(--wf-dock-top, 0px)));
   background: var(--wf-surface);
   border-top: 1px solid var(--wf-line);

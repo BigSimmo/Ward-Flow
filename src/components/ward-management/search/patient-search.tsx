@@ -100,10 +100,12 @@ import { usePrinting, usePrintScope } from "@/components/ward-management/use-pri
 import { patientPrintChoices } from "@/components/ward-management/ward-list-print-menu";
 import { countGroups, highlightTest, resultId } from "./patient-search-model";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
+import { useAddressFilter } from "@/components/ward-management/ward-url-state";
 import { rememberReturnRow, rowWithAttribute, useReturnedView, useReturnToPlace } from "../use-return-to-place";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 
 const PATIENTS_ROUTE = "/bedchart/search";
+const PATIENT_STATE_FILTERS: readonly PatientStateFilter[] = ["all", ...PATIENT_STATES.map((state) => state.id)];
 /**
  * What Back brings back (`use-return-to-place.ts`): the census's tab, filters, order and opened
  * groups. The typed search text and the date of birth are never kept.
@@ -173,7 +175,8 @@ export function PatientSearchPage({
   const [censusSort, setCensusSort] = useState<CensusSort>(returned?.censusSort ?? "wait");
   const [tab, setTab] = useState<"now" | "history">(returned?.tab ?? "now");
   // PS1 (Josh, 3 Nov 2026): the register opens on everyone; a state narrows it.
-  const [patientState, setPatientState] = useState<PatientStateFilter>("all");
+  // R2-25-03 (card 30): kept in the address as a fixed id, so Back and a reload keep the narrowing.
+  const [patientState, setPatientState] = useAddressFilter("status", PATIENT_STATE_FILTERS, "all");
   const [openGroups, setOpenGroups] = useState<Record<CensusGroup, boolean>>(
     returned?.openGroups ?? {
       ask: true,

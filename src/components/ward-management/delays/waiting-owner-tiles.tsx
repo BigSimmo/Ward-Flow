@@ -52,7 +52,7 @@ export function WaitingOwnerTiles({
               <span className={styles.ownTileTop}>
                 {tile.name} <b>{tile.rows.length}</b>
               </span>
-              <BandBar bands={tile.bands} className={styles.ownTileBar} />
+              <BandBar bands={tile.bands} unrecorded={tile.unrecorded} className={styles.ownTileBar} />
               {longest === null ? null : <span className={styles.ownTileLongest}>{longest}</span>}
               {tile.sub.tone === "danger" && tile.sub.count > 0 ? (
                 <span className="sr-only">{`, ${tile.sub.count} ${tile.sub.text}`}</span>

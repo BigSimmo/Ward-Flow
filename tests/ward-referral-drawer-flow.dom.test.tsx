@@ -112,6 +112,26 @@ describe("approved four-tab referral drawer journey", () => {
     expect(screen.queryByRole("textbox", { name: /Patient story/ })).not.toBeInTheDocument();
   });
 
+  it("does not attribute a manually selected catchment to the suburb", () => {
+    setup();
+    changeCatchment();
+    fireEvent.change(screen.getByLabelText("Patient suburb"), { target: { value: "Perth" } });
+    fireEvent.change(screen.getByLabelText("Community team"), { target: { value: "Midland" } });
+    fireEvent.change(screen.getByLabelText("Home region"), { target: { value: "Perth Metropolitan" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm catchment" }));
+
+    const summary = screen.getByTestId("ward-referral-suburb-note");
+    expect(summary).toHaveTextContent("Catchment: Midland · confirmed");
+    expect(summary).not.toHaveTextContent("from Perth");
+  });
+
+  it("says a ward's intake note on its row, as the Shortlist does (R2-1-5)", () => {
+    setup();
+    changeCatchment();
+    tab("Wards");
+    expect(screen.getAllByTestId(/^ward-intake-note-/u)[0]).toHaveTextContent(/Limiting intake: |Tonight: /u);
+  });
+
   it("marks the wards of the confirmed catchment Local and leaves the order alone (REG-131)", () => {
     setup();
     const names = () =>

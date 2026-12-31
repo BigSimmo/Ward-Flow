@@ -365,7 +365,7 @@ export const SCREEN_HELP: Readonly<Record<string, ScreenHelp>> = {
       {
         question: "How do I extend or stand down a broadcast?",
         answer:
-          "Coordinators and site bed managers use Extend 30m or Stand down on the banner, or under Broadcasts here. Add desks asks more desks.",
+          "Coordinators and site bed managers use Extend 30 min or Stand down on the banner, or under Broadcasts here. Add desks asks more desks.",
       },
     ],
   },

@@ -1,10 +1,12 @@
 "use client";
 
-import type { LateEntry } from "@/components/ward-management/ward-entered-late";
+import type { ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
+import type { Instant } from "@/components/ward-management/ward-clock";
 import { useState } from "react";
 
 import { Dialog, Field, Select, StatusGlyph } from "@/components/wf";
 import { arrivalFloor, type JourneySteps } from "@/components/ward-management/ward-entered-late";
+import { useArrivalTimeChoice } from "@/components/ward-management/ward-arrival-time-choice";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import {
   TRANSPORT_EXCEPTION_REASONS,
@@ -40,6 +42,7 @@ export function TransportExceptionDialog({
   action,
   gaps,
   enteredLate,
+  crewArrivedAt,
   onConfirm,
   onContinueWithoutReason,
   onClose,
@@ -54,7 +57,9 @@ export function TransportExceptionDialog({
   gaps: TransportExceptionGap[];
   /** D-339 item 3: the journey checked in, which offers the optional real-time box. */
   enteredLate?: JourneySteps;
-  onConfirm: (reason: TransportExceptionReason, late?: LateEntry) => void | boolean | Promise<boolean>;
+  /** R2-7-17: an arrival check asks which time, as the ordinary check-in does. */
+  crewArrivedAt?: Instant;
+  onConfirm: (reason: TransportExceptionReason, late?: ArrivalTimes) => void | boolean | Promise<boolean>;
   /** Only where a ruling lets the step go on with no reason (fit to travel, D-189 item 9(e)). */
   onContinueWithoutReason?: () => void | boolean | Promise<boolean>;
   onClose: () => void;
@@ -64,6 +69,7 @@ export function TransportExceptionDialog({
   const [pending, setPending] = useState(false);
   const late = useEnteredLateField(`${testId}-happened-at`, open, arrivalFloor(enteredLate));
   const lateBlock = enteredLate ? late.block : undefined;
+  const time = useArrivalTimeChoice(open, crewArrivedAt, enteredLate !== undefined && late.happenedAt !== undefined);
   const close = () => {
     if (pending) return;
     setReason("");
@@ -118,11 +124,15 @@ export function TransportExceptionDialog({
       data-testid={testId}
       primary={{
         label: `${action}, record reason`,
-        disabledReason: waiting ?? (reason === "" ? "Choose a reason first" : lateBlock),
+        disabledReason: waiting ?? (reason === "" ? "Choose a reason first" : (lateBlock ?? time.block)),
         onAction: async () => {
-          if (reason === "" || pending || lateBlock) return;
-          const typed = enteredLate ? late.entry : {};
-          await run(() => (typed.happenedAt === undefined ? onConfirm(reason) : onConfirm(reason, typed)));
+          if (reason === "" || pending || lateBlock || time.block) return;
+          const typed: ArrivalTimes = enteredLate ? late.entry : {};
+          const arrivalTime = time.arrivalTime;
+          const extra = arrivalTime === undefined ? typed : { ...typed, arrivalTime };
+          await run(() =>
+            extra.happenedAt === undefined && arrivalTime === undefined ? onConfirm(reason) : onConfirm(reason, extra),
+          );
         },
       }}
       secondary={[
@@ -165,6 +175,7 @@ export function TransportExceptionDialog({
           ))}
         </Select>
       </Field>
+      {time.field ? <div data-testid={`${testId}-times`}>{time.field}</div> : null}
       {enteredLate ? late.field : null}
     </Dialog>
   );

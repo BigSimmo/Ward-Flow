@@ -20,7 +20,7 @@ import {
   useTransition,
 } from "react";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
-import { useAddressTab } from "@/components/ward-management/ward-url-state";
+import { useAddressFilter, useAddressTab } from "@/components/ward-management/ward-url-state";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
 import { WardUnresolvedBody } from "@/components/ward-management/ward-unresolved-body";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
@@ -108,7 +108,7 @@ import {
   type WardShiftView,
   wardActNowCount,
 } from "./ward-home-tab";
-import type { WardBedFilter } from "./ward-bed-filter";
+import { WARD_BED_FILTERS, type WardBedFilter } from "./ward-bed-filter";
 import type { OpenBedAsk, PullAsk } from "./ward-bed-move-reason-form";
 import { pullReasonNeeded } from "@/components/ward-management/ward-pull-reason";
 import { OPEN_BED_MOVE_REASON_REQUIRED } from "@/components/ward-management/ward-bed-move-reason";
@@ -346,7 +346,8 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
   const [selectedPod, setSelectedPod] = useState<string>("all");
   // Ward Hub (9 Oct 2026): the hero pills, the Find box and the home panels share this state.
   const [, startTransition] = useTransition();
-  const [bedFilter, setBedFilter] = useState<WardBedFilter>("all");
+  // R2-25-03 (card 30): kept in the address, so Back and a reload keep the bed filter.
+  const [bedFilter, setBedFilter] = useAddressFilter<WardBedFilter>("show", WARD_BED_FILTERS, "all");
   const [bedQuery, setBedQuery] = useState("");
   const deferredBedQuery = useDeferredValue(bedQuery);
   const [flowTab, setFlowTab] = useAddressTab<WardFlowTab>("flow", WARD_FLOW_TABS, "referrals");
@@ -365,7 +366,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
         setBedFilter(next);
       });
     },
-    [startTransition],
+    [startTransition, setBedFilter],
   );
   const selectFlowTab = useCallback(
     (next: WardFlowTab) => {
@@ -1005,7 +1006,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
   }, [rejections, checkToken]);
 
   const { pendingBedReleases, unitLeaveBeds, incoming, accepted, heldAfterStop, recentAnswers, withdrawn } =
-    useWardUnitQueues({ unit, bedReleases, leaveBeds, movements });
+    useWardUnitQueues({ unit, bedReleases, leaveBeds, movements, admissions });
   // Memoised on their inputs, so local state (the Find box, an open sheet) does not re-derive them.
   const figures = useWardScreenFigures({
     unit,

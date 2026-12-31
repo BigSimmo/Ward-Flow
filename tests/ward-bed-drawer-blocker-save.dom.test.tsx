@@ -351,3 +351,41 @@ describe("phone bed record on the kit drawer", () => {
     expect(within(scroll).getByText("Observation")).toBeInTheDocument();
   });
 });
+
+describe("FE-68 (D-707): clearing a discharge's hold-up from the bed drawer", () => {
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/");
+    route.pathname = "/bedchart/ward/rph-adult-secure";
+  });
+
+  it("ends the old delay reason and offers Undo", async () => {
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", true);
+      setWardAccess({ role: "bed_manager", scope: { kind: "site", siteCode: unitById(SCREEN_UNIT)!.siteCode } });
+    });
+    const control = commands();
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <ToastProvider>
+          <Override control={control}>
+            <WardScreen unitId={SCREEN_UNIT} />
+          </Override>
+        </ToastProvider>
+      </WardFlowProvider>,
+    );
+    // The seeded clinically ready person, held up for accommodation.
+    const everyBed = document.getElementById("bed-capacity")!;
+    fireEvent.click(within(everyBed).getAllByRole("button", { name: /^Bed \d{2},.*Held up/ })[0]!);
+    const drawerEl = await screen.findByTestId("bed-telemetry-drawer");
+    fireEvent.click(within(drawerEl).getByRole("tab", { name: "Leaving" }));
+    fireEvent.click(getBedStep("Change held-up reason", drawerEl));
+    fireEvent.click(within(drawerEl).getByRole("button", { name: "Clear the reason" }));
+    expect(control.record.mock.calls[0]![0]).toMatchObject({ type: "CLEAR_BED_RELEASE_BLOCK", endsDelay: true });
+    let outcome: WardCommandOutcome | undefined;
+    await act(async () => {
+      outcome = await control.accept();
+    });
+    expect(outcome?.status).toBe("accepted");
+    expect(await screen.findByRole("button", { name: /Undo/ })).toBeInTheDocument();
+  });
+});

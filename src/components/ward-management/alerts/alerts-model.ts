@@ -574,7 +574,7 @@ export function extractOverdue(detail: string): string | null {
 }
 
 /** R2-10-09: the row's own words for the place `byOldest` gives an alert with no recorded start. */
-export const NO_TIME_LISTED_LAST = "No time recorded, listed last";
+export const NO_TIME_LISTED_LAST = "No time recorded, last in its group";
 
 /** Queue order inside a group: oldest first, rows without a recorded start last. */
 export function byOldest(a: { at?: Instant }, b: { at?: Instant }): number {

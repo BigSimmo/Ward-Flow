@@ -438,8 +438,7 @@ export function WardBoardDetailPanel({
                 <p className={styles.personLine} data-testid="ward-board-selected-awol">
                   <StatusPill tone={absenceWords(selectedOccupant.absenceVoluntary === true).tone}>
                     {absenceWords(selectedOccupant.absenceVoluntary === true).words}
-                  </StatusPill>{" "}
-                  Their bed is held for them.
+                  </StatusPill>
                 </p>
               )}
               {occupied !== null && (

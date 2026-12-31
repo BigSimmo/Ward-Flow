@@ -89,7 +89,9 @@ function answerLegalStatus(form: HTMLElement) {
 
 /** A34: the one booking form takes a clock time; the +30m quick time fills it. Returns the time it filled. */
 function pickEta(form: HTMLElement) {
-  fireEvent.click(within(within(form).getByTestId("ward-patient-eta-presets")).getByRole("button", { name: "+30m" }));
+  fireEvent.click(
+    within(within(form).getByTestId("ward-patient-eta-presets")).getByRole("button", { name: "+30 min" }),
+  );
   return (within(form).getByTestId("ward-patient-input-eta") as HTMLInputElement).value;
 }
 

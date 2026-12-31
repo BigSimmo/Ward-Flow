@@ -7,7 +7,8 @@
  */
 import { handoverFormEndWords } from "./handover-form-end";
 import { handoverFormEnd } from "./handover-form-warning";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, useEffect, useRef } from "react";
+import { useAddressTab } from "@/components/ward-management/ward-url-state";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, ClipboardCopy, FileText, PhoneCall, Share2, Users } from "lucide-react";
 import {
@@ -131,6 +132,7 @@ export type HandoverPhoneProps = {
 };
 
 type PhoneTab = "pts" | "beds" | "hist";
+const PHONE_TABS: readonly PhoneTab[] = ["pts", "beds", "hist"];
 
 const GROUP_TONE: Record<string, WfTone> = {
   act: "danger",
@@ -376,13 +378,16 @@ export function HandoverPhone({
     useEffectiveWardAccess(),
     wards.map((ward) => ward.unit),
   );
-  const [tab, setTab] = useState<PhoneTab>("pts");
+  // R2-25-02 (card 30): the tab stays in the address, under the desktop's key, so Back and a reload keep it.
+  const [pickedTab, setTab] = useAddressTab("pane", PHONE_TABS, "pts");
+  const tab: PhoneTab = edDesk && pickedTab === "beds" ? "pts" : pickedTab;
   // Audit four item 20: a sign-off check's "Check counts" opens this sheet's Beds tab, as on desktop.
-  const [seenBedsAsk, setSeenBedsAsk] = useState(bedsAsk);
-  if (bedsAsk !== seenBedsAsk) {
-    setSeenBedsAsk(bedsAsk);
+  const seenBedsAsk = useRef(bedsAsk);
+  useEffect(() => {
+    if (bedsAsk === seenBedsAsk.current) return;
+    seenBedsAsk.current = bedsAsk;
     if (!edDesk) setTab("beds");
-  }
+  }, [bedsAsk, edDesk, setTab]);
   const [sinceOpen, setSinceOpen] = useState(false);
   /** Sections the user has opened or closed, over each group's default. */
   const [toggled, setToggled] = useState<Record<string, boolean>>({});

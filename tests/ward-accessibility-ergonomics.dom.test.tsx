@@ -272,6 +272,10 @@ describe("Phase 4 Accessibility & Tablet/Mobile Ergonomics DOM and CSS Contracts
       // v6: the service filter is the shared HeroTrack (heights from --wf-h-*, lifted to 44px on
       // coarse pointers); the row's own star control sizes from the same control token.
       expect(onCallCss).toMatch(/\.favouriteButton\s*\{[^}]*height:\s*var\(--wf-h-sm\);/);
+      // NEW-26: columns stay 32% / 22%, and the glyph tops out with the first line of wrapped words.
+      expect(onCallCss).toMatch(/\.colRole\s*\{\s*width:\s*32%;/);
+      expect(onCallCss).toMatch(/\.colNumber\s*\{\s*width:\s*22%;/);
+      expect(onCallCss).toMatch(/\.untilOff \.untilMain > svg\s*\{[^}]*align-self:\s*flex-start;/);
     });
   });
 

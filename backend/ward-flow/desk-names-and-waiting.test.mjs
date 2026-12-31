@@ -21,6 +21,7 @@ const engine = {
     scope: ward(...access.scope.unitIds, ...extra.flatMap((scope) => scope.unitIds)),
   }),
   validWorld: () => true,
+  teamDeskWaiting: (/** @type {any} */ _world, /** @type {any} */ access) => (access.scope.teamName === "T" ? 2 : 0),
   scopedActNowAlerts: (/** @type {any} */ _world, /** @type {any} */ access) =>
     access.role === "officer"
       ? [{ id: "job-1", kind: "job" }]
@@ -48,6 +49,11 @@ const store = (/** @type {any[]} */ rows, /** @type {any[]} */ asked = []) =>
     }),
   );
 
+test("a community team's desk shows its referrals-to-answer figure, not its updates", async () => {
+  const choice = { workingAs: "4", role: "community", scope: { kind: "team", teamName: "T" } };
+  assert.deepEqual(await store([]).deskWaiting([choice]), [{ ...choice, waiting: 2 }]);
+});
+
 test("each own desk is sent a number and nothing else about what waits there", async () => {
   const choices = [
     { workingAs: "1", role: "ward", scope: ward("w1") },
@@ -57,7 +63,7 @@ test("each own desk is sent a number and nothing else about what waits there", a
   assert.deepEqual(await store([]).deskWaiting(choices), [
     { ...choices[0], waiting: 0 },
     { ...choices[1], waiting: 2 },
-    choices[2],
+    { ...choices[2], waiting: 1 },
   ]);
 });
 

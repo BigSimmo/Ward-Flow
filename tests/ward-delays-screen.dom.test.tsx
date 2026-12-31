@@ -540,7 +540,7 @@ describe("the Delays screen", () => {
       // The drawer's own Escalation list holds the note: "<who> escalated to <contact> · tried <wards>".
       const note = within(panel).getByTestId("ward-movement-drawer-escalations");
 
-      expect(note, `the escalation time is missing for ${movement.id}`).toHaveTextContent(/escalated/iu);
+      expect(note, `the escalation time is missing for ${movement.id}`).toHaveTextContent(/escalation/iu);
       expect(note, `who it was escalated to is missing for ${movement.id}`).toHaveTextContent(
         // U29: shown through the display label; the saved value stays.
         escalationContactLabel(movement.escalation?.contact ?? ""),

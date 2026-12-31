@@ -941,8 +941,8 @@
         },
         {
           "path": "src/components/ward-management/ward/ward-screen-overlays.tsx",
-          "line": 326,
-          "sha256": "ca10744b6ef0031ffc7b80a492d36fcd57febfa71c826d14cb37b142326e9b05"
+          "line": 341,
+          "sha256": "0fb12da1d04ae422a1833ddb49177d91835aa5eacb50a7c5090340754f081921"
         },
         {
           "path": "src/components/ward-management/board/ward-board-blocker-dialog.tsx",
@@ -5243,8 +5243,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
-          "line": 1432,
-          "sha256": "fa802de860e0dbb8ae315535c10c76daf8b53872401642d1ea3595b0155ee6ad"
+          "line": 1435,
+          "sha256": "8b81d688061090540d2986c004145a5b9c38237545ff3c7bf9b95bca0c5d1fda"
         },
         {
           "path": "src/components/ward-management/ward-flow-event-roles.ts",
@@ -5294,8 +5294,8 @@
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
-          "line": 890,
-          "sha256": "ab7a3b171ec7e50eacfbd32b3585f2422159023d4980914e2a41bbc28ecbdcdd"
+          "line": 891,
+          "sha256": "38d4a197435bb52c358e2ca07b144cb80bdf81cf4acaf67d8d13efa76bb2894c"
         }
       ],
       "tests": ["tests/ward-leave-seclusion-stop.test.ts"]
@@ -5343,8 +5343,8 @@
         },
         {
           "path": "src/components/ward-management/patients/patient-now-screen.tsx",
-          "line": 873,
-          "sha256": "ab7a3b171ec7e50eacfbd32b3585f2422159023d4980914e2a41bbc28ecbdcdd"
+          "line": 874,
+          "sha256": "38d4a197435bb52c358e2ca07b144cb80bdf81cf4acaf67d8d13efa76bb2894c"
         }
       ],
       "tests": ["tests/ward-d332-legal-leave.test.ts"]
@@ -5691,8 +5691,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/discharges/departure-correction.tsx",
-          "line": 24,
-          "sha256": "d8dda937015bfb155c8daf7740f614b48f686ae5687c64a3b2663d0d880b0d6f"
+          "line": 32,
+          "sha256": "4c94724509edeac51de30782a58caf3cff1f5c21da0efea5bdcc95c9d36e630e"
         },
         {
           "path": "src/components/ward-management/ward-corrections.ts",
@@ -6029,8 +6029,8 @@
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
-          "line": 1325,
-          "sha256": "fa802de860e0dbb8ae315535c10c76daf8b53872401642d1ea3595b0155ee6ad"
+          "line": 1328,
+          "sha256": "8b81d688061090540d2986c004145a5b9c38237545ff3c7bf9b95bca0c5d1fda"
         },
         {
           "path": "src/components/ward-management/ward-referral-urgency-raise.ts",

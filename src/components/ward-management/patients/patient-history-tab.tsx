@@ -345,7 +345,7 @@ function movementEvents(
     events.push({
       at: movement.escalation.at,
       tone: "info",
-      text: `Escalated after ${tried} ${tried === 1 ? "ward" : "wards"} tried`,
+      text: `Escalation recorded only after ${tried} ${tried === 1 ? "ward" : "wards"} tried`,
     });
   }
   if (movement.acceptedAt !== undefined && movement.acceptedUnitId)

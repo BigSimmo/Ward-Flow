@@ -53,6 +53,17 @@ export type ContactActions = {
 
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
+/**
+ * NEW-27: who answers now, after "Now:". A role reads in lower case; a service's proper name keeps its
+ * capitals. The metro crisis line is said as MHERL, which fits the narrow column.
+ */
+export function nowName(entry: Pick<DirectoryEntry, "id" | "kind" | "name">): string {
+  if (entry.kind === "nurseInCharge") return "nurse in charge";
+  if (entry.id === "sw-mherl") return "MHERL";
+  // Two capitalised words running ("Chief Psychiatrist") or Rurallink: a proper name, left as written.
+  return entry.id === "sw-rural" || /[A-Z][a-z]+ [A-Z]/u.test(entry.name) ? entry.name : lower(entry.name);
+}
+
 /** A ward's two rows carry the ward name; every other row is a role, line or team. */
 export const isWardRow = (entry: DirectoryEntry) => entry.kind === "nurseInCharge" || entry.kind === "referralInbox";
 
@@ -123,11 +134,7 @@ export function UntilCell({
           <StatusGlyph tone="neutral" size={10} />
           {notConfirmedText(now.day)}
         </span>
-        {compact || !other ? null : (
-          <span className={styles.untilSub}>
-            Now: {other.kind === "nurseInCharge" ? "nurse in charge" : lower(other.name)}
-          </span>
-        )}
+        {compact || !other ? null : <span className={styles.untilSub}>Now: {nowName(other)}</span>}
       </span>
     );
   }
@@ -168,11 +175,7 @@ export function UntilCell({
         Opens <span className={styles.mono}>{hhmm(now.opens)}</span>
       </span>
       {compact ? null : (
-        <span className={styles.untilSub}>
-          {alternative
-            ? `Now: ${alternative.kind === "nurseInCharge" ? "nurse in charge" : lower(alternative.name)}`
-            : "Nobody covers now"}
-        </span>
+        <span className={styles.untilSub}>{alternative ? `Now: ${nowName(alternative)}` : "Nobody covers now"}</span>
       )}
     </span>
   );

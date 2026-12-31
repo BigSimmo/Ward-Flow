@@ -16,9 +16,10 @@ import { useOfficerDiversionSave } from "./use-officer-diversion-save";
 import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/return-early-alerts";
 import { useTransportCommandFeedback } from "./use-transport-command-feedback";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Circle, ClipboardList, Lock, MapPin, Search, ShieldCheck, X } from "lucide-react";
+import { Circle, Lock, MapPin, Search, ShieldCheck, X } from "lucide-react";
 
 import { useSteadyJobOrder } from "./use-steady-job-order";
+import { OfficerHeroChips } from "./officer-hero-chips";
 import {
   Button,
   Card,
@@ -32,7 +33,6 @@ import {
   HeroAct,
   HeroBand,
   HeroFigures,
-  HeroQuickChips,
   HeroTop,
   LiveChip,
   Icon,
@@ -48,6 +48,7 @@ import {
   durMinutes,
   tableClasses,
   useIsPhone,
+  Units,
 } from "@/components/wf";
 import { agoMinutes } from "@/components/ward-management/ward-ago-text";
 import { transportLegWord } from "@/components/ward-management/ward-derivations";
@@ -168,7 +169,6 @@ export { isOfficerJob };
 
 /** ROLE BRANCH (officer): the officer's job list opens on this many rows, then "Show all". */
 const OFFICER_JOB_ROWS = 8;
-const CHIP_ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
 
 /**
  * TRANSPORT PAGE A, 9 October 2026 (Josh picked direction A of the Transport mockups). The hero
@@ -392,6 +392,17 @@ export function OfficerScreen() {
     crewStepFloor(selectedJob),
     { afterOutageOnly: true },
   );
+  // FE-20: with no recorded outage, setting off can still carry the real time. Blank means now.
+  const setOffTime = useEnteredLateField(
+    "ward-officer-set-off-at",
+    `${selectedId}:${selectedJob?.transport ? officerLeg(selectedJob.transport) : ""}`,
+    { at: selectedJob?.transport?.acceptedAt, message: "The time the crew set off cannot be before the crew accepted" },
+    { label: "Actual set-off time", blankHelp: "", placeholder: "Now" },
+  );
+  const settingOff =
+    enteredLate.field === null &&
+    selectedJob?.transport !== undefined &&
+    officerLeg(selectedJob.transport) === "Accepted";
   // ROLE BRANCH (officer): the officer's own desk (as-officer-home, Josh 31 Oct 2026). A long list opens on
   // its first rows, then "Show all"; a highlight, search or chosen job past the cut shows every row.
   const access = useEffectiveWardAccess();
@@ -579,10 +590,14 @@ export function OfficerScreen() {
       `Transport accepted for ${officerPatientName(movement)}.`,
       "Transport acceptance",
     );
-  const runEnRoute = (movement: Movement) =>
+  const runEnRoute = (movement: Movement, happenedAt = lateFor(movement).happenedAt) =>
     reportOutcome(
       movement.id,
-      () => raise("TRANSPORT_EN_ROUTE", { movementId: movement.id, ...lateFor(movement) }),
+      () =>
+        raise("TRANSPORT_EN_ROUTE", {
+          movementId: movement.id,
+          ...(happenedAt === undefined ? {} : { happenedAt }),
+        }),
       `Transport on the way to collect ${officerPatientName(movement)}.`,
       "On the way to collect",
     );
@@ -814,7 +829,9 @@ export function OfficerScreen() {
   // The job panel's render helpers (`officer-job-detail.tsx`) read this screen's state through this context.
   const detailContext: OfficerJobDetailContext = {
     lateField: enteredLate.field,
-    lateBlock: enteredLate.block,
+    lateBlock: settingOff ? setOffTime.block : enteredLate.block,
+    setOffField: settingOff ? setOffTime.field : null,
+    setOffError: settingOff ? setOffTime.shownError : undefined,
     blockedNote,
     crewLimit: booking.crewLimit,
     destinationLabelFor,
@@ -834,7 +851,8 @@ export function OfficerScreen() {
     runAccepted,
     runCollected,
     runDelivered,
-    runEnRoute,
+    // FE-20: only the panel's button sends the typed set-off time; a list-row press records now.
+    runEnRoute: settingOff ? (movement) => void runEnRoute(movement, setOffTime.happenedAt) : runEnRoute,
     showToast,
     toggleIdentityChecked,
     unitFor,
@@ -986,25 +1004,11 @@ export function OfficerScreen() {
         )
       }
       chips={
-        <div className={styles.heroTools}>
-          <HeroQuickChips
-            label="Transport actions"
-            items={[
-              {
-                id: "copy",
-                label: "Copy for handover",
-                icon: <ClipboardList {...CHIP_ICON} />,
-                onClick: copyHandover,
-                testId: "ward-officer-copy-handover",
-              },
-            ]}
-          />
-          {!isPhone && awaitingOnly && needCount > 0 ? (
-            <p className={styles.heroNeeds} data-testid="ward-officer-needs-line">
-              {`${needCount} pulled ${needCount === 1 ? "bed has" : "beds have"} no transport booked yet · the sending ED, ward or team books`}
-            </p>
-          ) : null}
-        </div>
+        <OfficerHeroChips
+          nextJob={!isPhone && topJob?.transport ? () => openJob(topJob.id) : undefined}
+          onCopy={copyHandover}
+          needing={!isPhone && awaitingOnly ? needCount : 0}
+        />
       }
       band={
         isPhone ? undefined : (
@@ -1422,11 +1426,13 @@ export function OfficerScreen() {
                                     {isLate ? <StatusGlyph tone="danger" size={9} /> : null}
                                     <b>{formatInstantWithDay(expected.at, now)}</b>
                                     <span className={isLate ? styles.lateText : styles.etaNote}>
-                                      {isLate
-                                        ? `${durMinutes(Math.max(0, now - expected.at))} late`
-                                        : expected.booked
-                                          ? "est."
-                                          : transportEtaRemainingLabel(expected.at, now)}
+                                      {isLate ? (
+                                        <Units>{`${durMinutes(Math.max(0, now - expected.at))} late`}</Units>
+                                      ) : expected.booked ? (
+                                        "est."
+                                      ) : (
+                                        <Units>{transportEtaRemainingLabel(expected.at, now)}</Units>
+                                      )}
                                     </span>
                                   </span>
                                 ) : // V5-36: an empty ETA is a quiet dash in the desktop column, so "No ETA" does not

@@ -1000,8 +1000,8 @@ export function WardBoard({
         // Fable re-review: "1h away" and "1h ago" said the same thing side by side; the chip keeps it.
         when: "",
         chip: `${occupant.awayAtEdHours} h away`,
-        // The row already says "Away at an ED", so the line keeps only what it adds, uncut.
-        text: "Their bed is still held for them.",
+        // The row already says "Away at an ED" and the chip how long, so there is no line to add.
+        text: "",
         acts: [{ word: "Mark them back", say: "would record that the person in this bed is back on the ward" }],
       });
     }
@@ -1655,6 +1655,7 @@ export function WardBoard({
                 gaps={arrivalGaps(movement)}
                 onClose={() => setArriveCheck(null)}
                 enteredLate={movement}
+                crewArrivedAt={crewArrivalTime(movement)}
                 onConfirm={(reason, lateArrival) => {
                   setArriveCheck(null);
                   confirmBoardArrival(movement.id, arriveCheck.who, reason, lateArrival, bedNumber);

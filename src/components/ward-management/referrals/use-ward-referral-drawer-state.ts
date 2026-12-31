@@ -71,7 +71,7 @@ import {
 import { useReferralPatientSelection, useReferralRegistrationWork } from "./use-referral-patient-selection";
 import { useReferralSectionNavigation } from "./use-referral-section-navigation";
 import { drawerFootStatus } from "./referral-drawer-foot-status";
-import { focusFirstInvalidField, referralInboxSummary } from "./referral-drawer-helpers";
+import { focusFirstInvalidField, referralInboxSummary, startingSourceKind } from "./referral-drawer-helpers";
 import * as fromRecord from "./referral-record-prefill";
 import * as facts from "./use-referral-recorded-facts";
 import { catchmentFromAddress, catchmentLetterWords, catchmentReadyRow } from "./referral-catchment-suggestion";
@@ -366,26 +366,23 @@ export function useWardReferralDrawerState({
   const deskScope = useEffectiveWardAccess().scope;
   const deskOriginSite = deskScope.kind === "ed" ? edById(deskScope.edId)?.siteCode : undefined;
   const deskSendingTeam = deskScope.kind === "team" ? deskScope.teamName : undefined;
-  // Opener values (props or web address) win over a kept draft when the drawer starts.
-  const openerSourceKind: "community" | "ed" | undefined =
-    (initialSendingTeam ? "community" : undefined) ??
-    (urlPrefill?.source === "ed" && effectiveInitialOriginSiteCode ? "ed" : undefined) ??
-    (effectiveInitialOriginSiteCode && initialCategory !== "ward" && initialCategory !== "community"
-      ? "ed"
-      : undefined);
-  const [sourceKind, setSourceKind] = useState<"" | "community" | "ed">(
-    openerSourceKind ??
-      kept?.sourceKind ??
-      (liveOriginSite || initialCategory === "ed" || deskOriginSite
-        ? "ed"
-        : initialCategory === "community" || deskSendingTeam
-          ? "community"
-          : ""),
-  );
+  // REG-175: a team raising its own referral is the sender, as a ward is: no journey, ED or location is asked.
+  const openerTeam = initialSendingTeam ?? deskSendingTeam;
+  const journeySite = openerTeam ? undefined : liveOriginSite;
+  const { opener: openerSourceKind, start: startSourceKind } = startingSourceKind({
+    initialSendingTeam,
+    urlSource: urlPrefill?.source,
+    initialOriginSiteCode: effectiveInitialOriginSiteCode,
+    initialCategory,
+    keptSourceKind: kept?.sourceKind,
+    edSite: journeySite || deskOriginSite,
+    deskSendingTeam,
+  });
+  const [sourceKind, setSourceKind] = useState<"" | "community" | "ed">(startSourceKind);
   const [sendingTeam, setSendingTeam] = useState(initialSendingTeam ?? kept?.sendingTeam ?? deskSendingTeam ?? "");
-  // PJ-24: a community team's own location for this person, from its earlier referrals of them.
   const { originSiteCode, setOriginSiteCode, readReferringSite, siteNote } = facts.useReferringSite({
-    known: effectiveInitialOriginSiteCode ?? kept?.originSiteCode ?? deskOriginSite ?? liveOriginSite,
+    // PJ-24: a community team's own location for this person, from its earlier referrals of them.
+    known: effectiveInitialOriginSiteCode ?? kept?.originSiteCode ?? deskOriginSite ?? journeySite,
     kept: !!kept,
     community: sourceKind === "community",
     patientId: patientRecord?.id,
@@ -710,7 +707,7 @@ export function useWardReferralDrawerState({
     setCatchmentEditing(false);
     setCatchmentNotKnown(false);
     const originSite = edById(matchedMovement?.originEdId ?? "")?.siteCode;
-    if (originSite && !deskOriginSite) {
+    if (originSite && !deskOriginSite && !openerTeam) {
       setSourceKind("ed");
       setOriginSiteCode(originSite);
     }
@@ -725,7 +722,7 @@ export function useWardReferralDrawerState({
     const nextCarry = carryFor(key, !!band?.band);
     setAgeBand(band?.band ?? nextCarry.ageBand ?? "");
     setAgeBandNote(band?.note ?? null);
-    if (!originSite) readReferringSite(record?.id);
+    if (!originSite || openerTeam) readReferringSite(record?.id);
     const nextRegion = region.readRegion(record?.id, matchedMovement);
     const fromAddress = catchmentFromAddress(p.suburb, team, record?.catchmentCommunityTeam);
     setHomeRegion(facts.startingRegion(nextRegion, fromAddress?.region));
@@ -867,12 +864,11 @@ export function useWardReferralDrawerState({
   const sexFromRecord = !!patientRecord && onRecord.sex !== "Not recorded" && referralSex === onRecord.sex;
   const genderFromRecord = !!patientRecord && onRecord.gender !== "" && referralGender === onRecord.gender;
   const identityFromRecord = sexFromRecord && genderFromRecord;
-  // A9-10: a ward referral answers bed security; it no longer starts on "Open".
-  const securityUnanswered = destType === "ward" && security !== "Secure" && security !== "Open";
-  const originValid =
-    !!sendingWard || (!senderMissing && sourceKind !== "" && isListedOrigin(originSiteCode, sourceKind));
-  // FORM-REF: the reason warns (`sendWarnings`); these block. Josh, 5 Nov 2026 (finding 2): the location and referring
-  // service come from the sending desk and block only when nothing fills them: an accepted referral needs both to move.
+  const securityUnanswered = destType === "ward" && security !== "Secure" && security !== "Open"; // A9-10: no "Open" start
+  const ownTeam = sourceKind === "community" && !sendingWard && !senderMissing && sendingTeam === openerTeam;
+  const originListed = sourceKind !== "" && isListedOrigin(originSiteCode, sourceKind);
+  const originValid = !!(sendingWard || ownTeam) || (!senderMissing && originListed);
+  // FORM-REF: the reason warns (`sendWarnings`); these block. The referring service is needed to move (5 Nov 2026).
   function referralError() {
     if (senderMissing) return NO_SENDING_WARD;
     if (!sendingWard && sourceKind === "") return "Choose the referral source.";
@@ -1084,7 +1080,7 @@ export function useWardReferralDrawerState({
       suburb: suburbKnown ? { kind: "named", name: catchmentSuburb } : { kind: "unknown", reason: "not_known" },
       destinations: selectedDestinations,
       source: sendingWard ? "psychiatric_ward" : sourceKind === "ed" ? "ed_medical" : "community",
-      originSiteCode: sendingWard?.siteCode ?? (originValid ? originSiteCode : undefined),
+      originSiteCode: sendingWard?.siteCode ?? (originListed ? originSiteCode : undefined),
       ...(sendingWard ? { originUnitId: sendingWard.id, actingUnitId: sendingWard.id } : {}),
       sendingTeamName: needsSendingTeam && sendingTeam.trim() ? cleanReferralText(sendingTeam) : undefined,
       urgency: tier,
@@ -1461,6 +1457,7 @@ export function useWardReferralDrawerState({
     setOriginSiteCode,
     sendingTeam,
     setSendingTeam,
+    ownTeam,
     referralSex,
     setReferralSex,
     referralGender,

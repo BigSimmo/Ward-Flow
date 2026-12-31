@@ -1789,17 +1789,15 @@
   }
 }
 
-/* F14: the ward link reaches a 44px tap area that does not show. It grows downward only, clear of the
-   name above it. */
+/* F14: the ward link's own box is 44px tall (an overlay was clipped on a group's last row). The bottom
+   pull stays inside the row's 8px padding. */
 @media (max-width: 46.4375rem), (pointer: coarse) {
   .wardLink {
     position: relative;
     z-index: 1;
-  }
-
-  .wardLink::after {
-    content: "";
-    position: absolute;
-    inset: 0 0 -20px;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--ward-tap, 2.75rem);
+    margin-block: -6px -8px;
   }
 }

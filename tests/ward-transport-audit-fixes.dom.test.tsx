@@ -132,7 +132,9 @@ describe("Record booking (A4-7, A4-6, A4-2, A4-5)", () => {
     });
     fireEvent.click(within(form).getByTestId("ward-patient-escort-no"));
     fireEvent.change(within(form).getByTestId("ward-patient-input-cad"), { target: { value: "CAD-SYN-8" } });
-    fireEvent.click(within(within(form).getByTestId("ward-patient-eta-presets")).getByRole("button", { name: "+30m" }));
+    fireEvent.click(
+      within(within(form).getByTestId("ward-patient-eta-presets")).getByRole("button", { name: "+30 min" }),
+    );
     chooseTransportLegal("ward-patient-legal-voluntary", form);
     expect(form).toHaveTextContent(
       "Differs from Legal now (Involuntary inpatient, Form 4C). Fit to travel not recorded. Record why.",

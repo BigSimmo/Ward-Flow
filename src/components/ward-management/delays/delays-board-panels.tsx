@@ -6,6 +6,7 @@
 //
 // Waiting redesign (round 8, approved 31 Oct 2026): Summary and Wards tabs, pinned links, and the
 // recorded form time as typed, with no countdown (D-93).
+import { useNoEligibleIds } from "@/components/ward-management/use-no-eligible-ward";
 import { waitPlaceWords } from "@/components/ward-management/ward-movement-origin";
 import {
   ESCALATION_CONTACTS,
@@ -109,6 +110,7 @@ export function PersonPanel({
 }) {
   const { referrals, setFocusMovementId, dayZero } = useWardFlowSelect("referrals", "setFocusMovementId", "dayZero");
   const patientOf = usePatientOf();
+  const noEligibleIds = useNoEligibleIds(now);
   const escalationGate = useRoleGate()("RECORD_ESCALATION");
   // Role views (`waiting-desk-words.ts`): "on you" is said from the desk's side. A ward desk does not
   // get the coordinator's tools (other wards that could take the person, override, escalate,
@@ -160,7 +162,7 @@ export function PersonPanel({
   // steps down into the row below. Once a ward is asked, Escalate leads as before.
   // D-677: every ward asked having wait-listed the person counts as asking again, so Ask more wards leads.
   // REG-59 (D-675): with the clock, so a run-out pull is the coordinator's here as everywhere.
-  const nextStep = movementNextStep(movement, now);
+  const nextStep = movementNextStep(movement, now, noEligibleIds.has(movement.id));
   const askFirst =
     !wardDesk &&
     !edDesk &&

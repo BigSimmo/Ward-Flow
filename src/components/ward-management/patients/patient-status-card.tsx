@@ -223,6 +223,8 @@ export interface PatientStatusContext {
    * (`openReferralFor`). With nothing else open the card says so instead of "Not currently active".
    */
   openReferral?: { sentTo: string; owner: string; raisedAt: number; everyWardDeclined?: true };
+  /** NEW-32: this team's own referral was accepted; its copy names no ward (D-657). */
+  acceptedWardNotShown?: boolean;
   /**
    * A9-20(a): a referral for this person is still waiting for triage (`referralWaitingForTriage`).
    * With nothing else open the card says so instead of "Not currently active".
@@ -653,7 +655,7 @@ function statusFor(
         none_found: "None found",
         withdrawn: "Requests withdrawn",
         accepted: "Accepted",
-        escalated: "Escalated",
+        escalated: "Escalation recorded only",
       };
       return withMeter({
         tone: "danger",
@@ -1136,6 +1138,24 @@ function statusFor(
 
   const ctoOrder = mode === "cto" ? patient?.communityTreatmentOrder : undefined;
   if (mode === "idle" || (mode === "cto" && !ctoOrder)) {
+    if (ctx.acceptedWardNotShown) {
+      return {
+        tone: "info",
+        verdict: "Referral accepted",
+        meta: "Not yet admitted. The ward is not shown to community teams.",
+        cells: [
+          ...openCells,
+          {
+            key: "catchment",
+            icon: Users,
+            label: "Community team",
+            owner: "Community",
+            value: patient?.catchmentCommunityTeam ?? "Not recorded",
+            sub: "Recorded catchment",
+          },
+        ],
+      };
+    }
     if (!ctx.acceptedReferral && openCells.length > 0) {
       return {
         tone: "info",
@@ -1188,22 +1208,25 @@ function statusFor(
     const order = ctoOrder;
     return {
       tone: openCells.length > 0 ? "info" : "neutral",
-      verdict: acceptedBedCell
-        ? "Accepted, on a CTO"
-        : openReferralCell
-          ? "Referred, on a CTO"
-          : plannedCell
-            ? "Planned admission, on a CTO"
-            : "Not currently active, on a CTO",
+      verdict:
+        acceptedBedCell || ctx.acceptedWardNotShown
+          ? "Accepted, on a CTO"
+          : openReferralCell
+            ? "Referred, on a CTO"
+            : plannedCell
+              ? "Planned admission, on a CTO"
+              : "Not currently active, on a CTO",
       meta: ctx.acceptedReferral
         ? `Accepted at ${ctx.acceptedReferral.unitName}. Next: pull the bed`
-        : openReferralCell
-          ? everyWardDeclined
-            ? "Every ward asked has declined. The order below is in force."
-            : "A referral is awaiting an answer. The order below is in force."
-          : plannedCell
-            ? "A planned admission is booked. The order below is in force."
-            : "No open referral, placement or ward stay. The order below is in force.",
+        : ctx.acceptedWardNotShown
+          ? "Referral accepted, not yet admitted. The ward is not shown to community teams."
+          : openReferralCell
+            ? everyWardDeclined
+              ? "Every ward asked has declined. The order below is in force."
+              : "A referral is awaiting an answer. The order below is in force."
+            : plannedCell
+              ? "A planned admission is booked. The order below is in force."
+              : "No open referral, placement or ward stay. The order below is in force.",
       cells: [
         ...openCells,
         {

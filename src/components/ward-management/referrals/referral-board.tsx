@@ -1073,6 +1073,7 @@ export function ReferralBoard({
                 oldest: oldestClocks ? durMinutes(oldestClocks.sinceReferral) : undefined,
                 medianDecision,
                 decidedCount: decisionMinutes.length,
+                bannerShowsOldest: nextOverdueReferral !== undefined && nextOverdueReferral.id === oldestQueued?.id,
               }),
             )}
             overdueCount={overdueQueued.length}
@@ -1406,7 +1407,7 @@ export function ReferralBoard({
                         {/* Shown, never copied: no UMRN goes on the clipboard (D-71 item 7, 21 Oct 2026). */}
                         <span className={umrnCopyable ? a.mono : undefined}>{selectedUmrn}</span>
                         <span aria-hidden="true"> · </span>
-                        <span>{personLine(selectedReferral)}</span>
+                        <span>{personLine(selectedReferral, sender.referralFor(selectedReferral) !== undefined)}</span>
                       </span>
                     </span>
                   }

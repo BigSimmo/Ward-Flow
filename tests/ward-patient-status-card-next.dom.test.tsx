@@ -68,7 +68,7 @@ function contextFor(movement: Movement, overrides: Partial<PatientStatusContext>
 it.each([
   ["awaiting_answer", "Awaiting answer"],
   ["none_found", "None found"],
-  ["escalated", "Escalated"],
+  ["escalated", "Escalation recorded only"],
 ] as const)("renders truthful %s progress without destination counts or coordinator actions", (progress, label) => {
   const movement = {
     ...seedWardFlowState().movements[0]!,

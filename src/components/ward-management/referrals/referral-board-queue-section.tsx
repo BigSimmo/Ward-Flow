@@ -44,6 +44,7 @@ import { ReferralQueueCards, ReferralQueueTable } from "./referral-queue-layouts
 import { referralWaitLine } from "./referral-wait";
 import { destinationWords, refusalLines } from "./referral-ward-names";
 import styles from "./referrals.module.css";
+import { isCommunitySenderCopy } from "@/components/ward-management/ward-referral-visibility";
 
 const MS_PER_MINUTE = 60_000;
 
@@ -263,7 +264,8 @@ export function QueuedSection({
                         </button>
                         <span className={a.sub}>
                           <span className={a.mono}>{patientInfo.umrn}</span>
-                          {patientAgeText(patientInfo.patient, dayZero, now)} · {personLine(referral)}
+                          {patientAgeText(patientInfo.patient, dayZero, now)} ·{" "}
+                          {personLine(referral, summary !== undefined)}
                         </span>
                       </span>
                       <ReadmissionFlag
@@ -480,6 +482,8 @@ export function QueuedSection({
                         {[
                           ...referralPersonFactsStatingSex(referral)
                             .slice(0, 2)
+                            // NEW-38: the sex is withheld from a sending desk, not unrecorded.
+                            .filter((fact) => summary === undefined || fact !== SEX_NOT_HELD)
                             .map((fact) => (fact === SEX_NOT_HELD ? "sex not recorded" : fact)),
                           ...(cardNeeds > 0 ? [`${cardNeeds} ${cardNeeds === 1 ? "need" : "needs"}`] : []),
                         ].join(" · ")}
@@ -553,7 +557,7 @@ function armChips(referral: Referral, units: readonly Unit[], openedLineShown = 
       open && arm.waitlistedAt !== undefined ? ", on the waiting list" : refused ? " refused" : ""
     }${asked > 0 ? `, needs ${asked} item${asked === 1 ? "" : "s"}` : open && arm.openedAt !== undefined && !(openedLineShown && namedWard) ? ", opened" : ""}`;
     const title = refused
-      ? `${destinationWords(arm.destination, units)} refused: ${declineReasonWords(arm.declineReason)}`
+      ? `${destinationWords(arm.destination, units)} refused: ${declineReasonWords(arm.declineReason, isCommunitySenderCopy(referral))}`
       : destinationWords(arm.destination, units);
     const chip = chips.get(words) ?? { words, refused, titles: [] };
     chip.titles.push(title);

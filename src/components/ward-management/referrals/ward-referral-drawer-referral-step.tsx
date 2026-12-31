@@ -371,6 +371,10 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
             <p className={styles.asideText} data-testid="ward-referral-drawer-no-sending-ward">
               {NO_SENDING_WARD}
             </p>
+          ) : s.ownTeam ? (
+            <p className={styles.sendingWardName} data-testid="ward-referral-drawer-sending-team">
+              {s.sendingTeam}
+            </p>
           ) : (
             <div className={styles.fieldGrid}>
               <div className={styles.formField}>

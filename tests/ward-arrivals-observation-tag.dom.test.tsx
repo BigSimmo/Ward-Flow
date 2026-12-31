@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it } from "vitest";
 
@@ -15,17 +15,14 @@ import { GENERAL_OBSERVATION, observationAt } from "../src/components/ward-manag
  */
 const SECURE = wardMovements.find((movement) => movement.security === "Secure")!;
 
-function renderCard(
-  overrides: Partial<typeof SECURE>,
-  person: Partial<ResolvedPatientInfo> = { displayName: "Synthetic Person" },
-) {
+function renderCard(overrides: Partial<typeof SECURE>, identity: Partial<ResolvedPatientInfo> = {}) {
   const movement = { ...SECURE, ...overrides };
   render(
     <WardArrivalsCorridor
       unit={allUnits()[0]!}
       accepted={[movement]}
       now={NOW_ANCHOR}
-      resolvePatientIdentity={() => person as ResolvedPatientInfo}
+      resolvePatientIdentity={() => ({ displayName: "Synthetic Person", ...identity }) as ResolvedPatientInfo}
       releaseOpenFor={undefined}
       toggleRelease={() => undefined}
       releaseReason={undefined}
@@ -70,5 +67,21 @@ describe("arrivals cards show only a recorded observation level (A1-5)", () => {
     const patient = { id: "PT-SYNTH" } as unknown as ResolvedPatientInfo["patient"];
     renderCard({}, { displayName: "Synthetic Person", formalName: "PERSON, Synthetic", patient });
     expect(screen.getByRole("link", { name: "PERSON, Synthetic" })).toHaveAttribute("href", patientHref("PT-SYNTH"));
+  });
+});
+
+describe("arrivals names open the record (A-F8)", () => {
+  it("links the name to the person's record", () => {
+    const patient = { id: "synthetic-1" } as unknown as ResolvedPatientInfo["patient"];
+    const card = renderCard({}, { patient, formalName: "Synthetic Person" });
+    expect(within(card).getByRole("link", { name: "Synthetic Person" })).toHaveAttribute(
+      "href",
+      patientHref("synthetic-1"),
+    );
+  });
+
+  it("leaves a name with no record as plain text", () => {
+    const card = renderCard({}, { formalName: "Synthetic Person" });
+    expect(within(card).queryByRole("link")).toBeNull();
   });
 });

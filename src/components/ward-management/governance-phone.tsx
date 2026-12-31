@@ -95,6 +95,7 @@ type GovernancePhoneInputs = {
   nameFor: (name: string, umrn: string | undefined | null) => string;
   now: Instant;
   overrideCount: number;
+  seededOverrideCount: number;
   phoneMore: "registers" | "reports" | null;
   phoneSheet: boolean;
   phoneSubjectLabel: (event: AuditEvent) => string;
@@ -144,6 +145,7 @@ export function GovernancePhone({
   nameFor,
   now,
   overrideCount,
+  seededOverrideCount,
   phoneMore,
   phoneSheet,
   phoneSubjectLabel,
@@ -240,7 +242,9 @@ export function GovernancePhone({
       />
     );
   };
-  const savedOverrideCount = allOverrides(movements).length + allReferralOverrides(referrals).length;
+  // NEW-42: the same entries the desk register lists, sample ones included.
+  const savedOverrideCount =
+    allOverrides(movements).length + allReferralOverrides(referrals).length + seededOverrideCount;
   const phoneReviewed = [...reviewable].filter((event) => reviewState(event) === "reviewed").reverse();
   const phoneSubject = selected?.subject;
   const phoneMovementId =

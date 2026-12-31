@@ -2804,7 +2804,7 @@
 
 @media (max-width: 46.4375rem) {
   .screen[data-referral-view="register"][data-ward-design="v6"] .main {
-    padding: var(--wf-s-3);
+    padding: var(--wf-s-3) var(--wf-s-4);
   }
 
   .screen[data-ward-design="v6"] .v6Row {

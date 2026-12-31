@@ -312,4 +312,13 @@ describe("public place aggregate views", () => {
     }
     expect(guard.operational).not.toHaveBeenCalled();
   });
+
+  it("names services with nobody in a bed in one line, not a tile each (F51)", () => {
+    installMatchMediaStub(false);
+    const data = structuredClone(base);
+    for (const team of data.teams) team.figures.admitted = { kind: "measured", count: { kind: "exact", value: 0 } };
+    place(<StatisticsTeamsIndexScreen />, data);
+    expect(screen.getByTestId("ward-statistics-teams-empty-services")).toHaveTextContent("No team patients in a bed: ");
+    expect(within(screen.getByTestId("ward-statistics-teams-in-bed")).queryAllByRole("listitem")).toHaveLength(0);
+  });
 });

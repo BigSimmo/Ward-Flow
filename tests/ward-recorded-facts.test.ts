@@ -123,7 +123,7 @@ describe("facts the app already holds", () => {
     expect(clearanceOutstandingWords({ bloods: "done" })).toBeUndefined();
   });
 
-  it("prints No known risks, the attached chart and the referral's story on the pack (R2-13-10)", () => {
+  it("prints No known risks and the attached chart, and keeps the story and diagnosis off paper (R2-13-10, D-562)", () => {
     const pack = handoverPackModel({
       movement: movement({ acceptedUnitId: "U-SYN" }),
       patient: { name: "Testperson, Alex", umrn: "UM100001", ageSex: "41, female" },
@@ -139,8 +139,10 @@ describe("facts the app already holds", () => {
     const value = (label: string) => pack.sections.flatMap((s) => s.rows).find((row) => row.label === label)?.value;
     expect(value("Risks")).toBe("No known risks");
     expect(value("Medication chart")).toBe("Attached to the referral");
-    expect(value("Patient story")).toBe("Synthetic story");
-    expect(value("Working diagnosis")).toBe("Not recorded");
+    // Signed 31 Dec 2026 (D-563, R2-13-10): the free-text story and working diagnosis are not printed.
+    expect(value("Patient story")).toBeUndefined();
+    expect(value("Working diagnosis")).toBeUndefined();
+    expect(JSON.stringify(pack)).not.toContain("Synthetic story");
   });
 
   it("gives each worked example the status its form goes with (REG-288)", () => {

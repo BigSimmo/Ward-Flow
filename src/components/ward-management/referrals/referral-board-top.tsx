@@ -138,14 +138,19 @@ export function ReferralCoordinatorTop({
             <HeroFigures
               label="Highlight referrals"
               items={[
-                {
-                  id: "overdue",
-                  value: overdueCount,
-                  label: "Decision overdue",
-                  tone: overdueCount > 0 ? "danger" : undefined,
-                  onClick: overdueCount > 0 || overdueHighlighted ? onOverdueFigure : undefined,
-                  testId: "ward-referral-figure-overdue",
-                },
+                // LE-08: one overdue referral is already named in the banner beside; no "1" figure too.
+                ...(overdueCount === 1 && !overdueHighlighted
+                  ? []
+                  : [
+                      {
+                        id: "overdue",
+                        value: overdueCount,
+                        label: "Decision overdue",
+                        tone: overdueCount > 0 ? ("danger" as const) : undefined,
+                        onClick: overdueCount > 0 || overdueHighlighted ? onOverdueFigure : undefined,
+                        testId: "ward-referral-figure-overdue",
+                      },
+                    ]),
                 ...(wardAnswers.count > 0
                   ? [
                       {
