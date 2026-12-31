@@ -146,7 +146,7 @@ let activeDesk: DraftDesk | null = null;
 let carriedScopes = new Map<string, { next: string; keeps: (kind: string, subject: string) => boolean }>();
 
 /** A form's key as it reads now: carried forward, or null when its ward's cover ended. */
-function currentDraftKey(key: string): string | null {
+export function currentDraftKey(key: string): string | null {
   if (!key.startsWith(PREFIX)) return key;
   const parts = key.split(":");
   let scope = parts[3];

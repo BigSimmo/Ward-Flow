@@ -1,5 +1,11 @@
 import { onWardSessionEnd, wardSessionEndKeepsDrafts } from "../ward-browser-data";
-import { clearSessionDrafts, draftDeskOf, isDraftCoverChange, setDraftAccessContext } from "../ward-session-drafts";
+import {
+  clearSessionDrafts,
+  currentDraftKey,
+  draftDeskOf,
+  isDraftCoverChange,
+  setDraftAccessContext,
+} from "../ward-session-drafts";
 
 /** The parts of a workspace answer that name its desk (R2-24-7). */
 type DeskAnswer = { readonly actorId?: unknown; readonly workingAs?: unknown; readonly access?: unknown };
@@ -45,7 +51,11 @@ export function bindReferralDraftAccessContext(context: string, reply?: object):
   const answer: DeskAnswer | undefined = reply;
   const desk = answer && draftDeskOf(answer.actorId, answer.workingAs, answer.access);
   const outcome = setDraftAccessContext(context, desk);
-  if (outcome !== "same" && outcome !== "kept") clearReferralDraftMemory();
+  if (outcome !== "same" && outcome !== "kept") return clearReferralDraftMemory();
+  // Cover moved the stored copy, so the memory copy follows it and keeps its chart attachments.
+  const memory = referralDraftMemory;
+  if (memory.keptStorageKey) memory.keptStorageKey = currentDraftKey(memory.keptStorageKey) ?? undefined;
+  if (memory.recoveryStorageKey) memory.recoveryStorageKey = currentDraftKey(memory.recoveryStorageKey) ?? undefined;
 }
 
 /**

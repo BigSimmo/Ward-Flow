@@ -4,6 +4,10 @@ import { SharedWorkspaceClient } from "../src/components/ward-management/ward-sh
 import { seedWardFlowStateAt } from "../src/components/ward-management/ward-flow-reducer";
 import { clearReferralDraftSession } from "../src/components/ward-management/referrals/referral-draft-lifecycle";
 import {
+  keepReferralDraft,
+  readKeptReferralDraft,
+} from "../src/components/ward-management/referrals/referral-draft-cache";
+import {
   draftSessionVersion,
   readSessionDraft,
   sessionDraftKey,
@@ -71,6 +75,18 @@ describe("ward cover through the shared client (R2-24-7)", () => {
     expect(readSessionDraft(closure(OWN))).toBe("synthetic own reason");
     expect(readSessionDraft(closure(COVERED))).toBeNull();
     expect(writeSessionDraft(closure(OWN), "synthetic own reason, more", draftSessionVersion())).toBe(true);
+  });
+
+  it("keeps the whole in-memory referral, attachments included, when cover starts (Codex on #1892)", async () => {
+    let now = { context: "a", wards: [OWN] };
+    const instance = client(() => now);
+    await instance.refresh();
+    const draft = { activePatientKey: "synthetic-1", documentation: { charts: [{ name: "synthetic.pdf" }] } };
+    expect(keepReferralDraft(draft, undefined, sessionDraftKey("standard/0", "referral", "new"))).toBe(true);
+    now = { context: "b", wards: [OWN, COVERED] };
+    await instance.refresh();
+    // The form remounts under the new context's key and must find its own memory copy.
+    expect(readKeptReferralDraft(sessionDraftKey("standard/0", "referral", "new"))).toBe(draft);
   });
 
   it("still wipes every form when the role changes", async () => {
