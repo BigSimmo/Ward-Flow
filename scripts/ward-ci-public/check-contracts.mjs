@@ -18,7 +18,7 @@ function requireWorkflow(source, action) {
   // the attested install. Its steps are held to the same contracts the inline copies were.
   const SETUP_ACTION = "./.github/actions/ward-setup";
   const SETUP_STEP = "Set up Node and install locked dependencies";
-  const SETUP_JOBS = ["backend", "unit", "browser-build", "browser", "release-gate", "build", "coverage"];
+  const SETUP_JOBS = ["rules", "backend", "unit", "browser-build", "browser", "release-gate", "build", "coverage"];
   const NPM_PROVISION =
     'npm install --global --ignore-scripts --no-audit --no-fund "$(node -p "require(\'./package.json\').packageManager")" && node --version && npm --version';
   const CACHE_RESTORE = "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9";
@@ -192,17 +192,33 @@ function requireWorkflow(source, action) {
   }
   assert.match(jobs.get("static"), /^ {4}needs: plan$/mu);
   assert.match(jobs.get("static"), /^ {4}if: \$\{\{ !cancelled\(\) && needs.plan.result == 'success' \}\}$/mu);
-  // Cheap first (Josh, 4 Nov 2026): the expensive jobs wait for static checks, and the browser
-  // jobs also for the production build; a build skipped by scope (not by failure) still lets them
-  // run. The unit shards do not use the build and wait for static checks only (11 Nov 2026).
-  const cheapFirst = new Set(["unit", "browser", "release-gate"]);
-  const staticGate = " && needs.static.result == 'success'";
-  const buildGate =
-    " && (needs.build.result == 'success' || (needs.build.result == 'skipped' && (needs.plan.outputs.build != 'true' || needs.reuse.outputs.build_verified == 'true')))";
-  const cheapGateFor = (job) => (job === "unit" ? staticGate : staticGate + buildGate);
-  assert.match(jobs.get("unit"), /^ {4}needs: \[plan, reuse, static\]$/mu, "unit: waits for static checks");
+  // Quick rule tests first (Josh, 31 Dec 2026): an early warning beside the static checks, drafts
+  // included. It is not a gate (the unit shards run the same files), so Ward Flow required does not need it.
+  assert.match(jobs.get("rules"), /^ {4}needs: plan$/mu);
+  assert.ok(
+    jobs
+      .get("rules")
+      .includes(
+        `    if: ${expression("!cancelled() && needs.plan.result == 'success' && needs.plan.outputs.unit == 'true'")}\n`,
+      ),
+    "rules job scope",
+  );
+  assert.equal(
+    step("rules", "Run the quick rule tests").fields.get("run"),
+    "node scripts/ward-ci-public/rule-tests.mjs",
+  );
+  // Everything at once (Josh, 31 Dec 2026, replacing "cheap first" of 4 Nov): the unit shards and the
+  // browser jobs start without waiting for static checks or the production build, which they do not
+  // use. Ward Flow required still needs every in-scope job, static and build included (checked below).
+  assert.match(jobs.get("unit"), /^ {4}needs: \[plan, reuse\]$/mu, "unit: starts with the static checks");
   for (const job of ["browser", "release-gate"])
-    assert.match(jobs.get(job), /^ {4}needs: \[[^\n]*\bstatic, build\]$/mu, `${job}: waits for cheap checks`);
+    assert.match(
+      jobs.get(job),
+      /^ {4}needs: \[plan, reuse, browser-build\]$/mu,
+      `${job}: starts once the browser build is ready`,
+    );
+  for (const job of ["unit", "browser", "release-gate"])
+    assert.doesNotMatch(jobs.get(job), /needs\.(?:static|build)\.result/u, `${job}: no wait on static or build`);
   // Draft fast lane (D-166, 12 Nov 2026): drafts also skip the unit shards (so coverage) and the backend proof.
   const draftSkipped = new Set(["unit", "backend"]);
   for (const [job, scope, reuseGate] of [
@@ -219,7 +235,7 @@ function requireWorkflow(source, action) {
         ? " && (needs.reuse.outputs.browser_verified != 'true' || needs.reuse.outputs.release_verified != 'true')"
         : ` && needs.reuse.outputs.${reuseGate}_verified != 'true'`;
     const route = expression(
-      `!cancelled() && needs.plan.result == 'success' && needs.plan.outputs.${scope} == 'true'${reuseGuard}${scope === "browser" || draftSkipped.has(job) ? " && github.event.pull_request.draft != true" : ""}${job === "browser" || job === "release-gate" ? " && needs.browser-build.result == 'success'" : ""}${job === "coverage" ? " && needs.unit.result == 'success'" : ""}${cheapFirst.has(job) ? cheapGateFor(job) : ""}`,
+      `!cancelled() && needs.plan.result == 'success' && needs.plan.outputs.${scope} == 'true'${reuseGuard}${scope === "browser" || draftSkipped.has(job) ? " && github.event.pull_request.draft != true" : ""}${job === "browser" || job === "release-gate" ? " && needs.browser-build.result == 'success'" : ""}${job === "coverage" ? " && needs.unit.result == 'success'" : ""}`,
     );
     assert.ok(jobs.get(job)?.includes(`    if: ${route}\n`), `${job} job scope`);
     assert.match(jobs.get(job), /^ {4}needs: (?:plan|\[[^\n]*\bplan\b[^\n]*\])$/mu);
@@ -782,7 +798,6 @@ function requireWorkflow(source, action) {
   assert.doesNotMatch(jobs.get("static"), /needs.reuse/u);
   assert.ok(!jobs.has("secret-scan"), "the secret scan runs inside the scope plan job");
   assert.match(jobs.get("backend"), /^ {4}needs: \[plan, reuse\]$/mu);
-  assert.match(jobs.get("release-gate"), /^ {4}needs: \[plan, reuse, browser-build, static, build\]$/mu);
   assert.match(
     jobs.get("reuse"),
     /^ {4}if: \$\{\{ github.event_name == 'push' && github.ref == 'refs\/heads\/main' \}\}$/mu,
@@ -1208,20 +1223,15 @@ for (const [before, after] of [
     "!cancelled() && needs.plan.result == 'success' && needs.plan.outputs.build",
     "!cancelled() && needs.plan.outputs.build",
   ],
-  ["    needs: [plan, reuse, static]\n", "    needs: [plan, reuse]\n"],
   [
-    "github.event.pull_request.draft != true && needs.static.result == 'success' }}",
-    "github.event.pull_request.draft != true }}",
+    "    needs: [plan, reuse]\n    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.unit",
+    "    needs: [plan, reuse, static]\n    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.unit",
   ],
   ["unit_verified != 'true' && github.event.pull_request.draft != true", "unit_verified != 'true'"],
   ["          WARD_UNIT_DURATIONS_FILE: ${{ runner.temp }}/ward-unit-durations/unit-durations.json\n", ""],
   ["          - pair: phone checks\n", "          - pair: phone journeys\n"],
-  ["    needs: [plan, reuse, browser-build, static, build]\n", "    needs: [plan, browser-build]\n"],
-  [" && needs.static.result == 'success' && (needs.build.result == 'success'", " && (needs.build.result == 'success'"],
-  [
-    "(needs.build.result == 'skipped' && (needs.plan.outputs.build != 'true' || needs.reuse.outputs.build_verified == 'true'))",
-    "needs.build.result == 'skipped'",
-  ],
+  ["    needs: [plan, reuse, browser-build]\n", "    needs: [plan, browser-build]\n"],
+  ["    needs: [plan, reuse, browser-build]\n", "    needs: [plan, reuse, browser-build, static, build]\n"],
   [" && needs.unit.result == 'success' }}", " }}"],
   [
     "          - pair: desktop journeys, referrals and checks\n            project: release-gate-desktop\n            browser: chromium\n            part: journeys\n            second_project: release-gate-desktop\n            second_part: referrals\n            third_project: release-gate-desktop\n            third_part: checks\n",

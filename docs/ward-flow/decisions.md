@@ -576,6 +576,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-803](#d-803-leftover-fixes-built-on-the-recommended-answer-31-december-2026)                                                                                                | Leftover fixes built on the recommended answer                                                                             | Active                                                                                      |
 | [D-804](#d-804-a-community-team-sending-its-own-referral-is-not-asked-for-a-location-31-december-2026)                                                                         | Community team sender not asked for a location                                                                             | Active                                                                                      |
 | [D-805](#d-805-transport-may-type-the-actual-set-off-time-31-december-2026)                                                                                                    | Transport may type the actual set-off time                                                                                 | Active                                                                                      |
+| [D-806](#d-806-automatic-checks-run-at-once-rule-tests-first-sweep-in-16-parts-31-december-2026)                                                                               | Automatic checks run at once, rule tests first, sweep in 16 parts                                                          | Active                                                                                      |
 
 ---
 
@@ -5714,3 +5715,9 @@ D-796 is reserved for other threads, noted in PR #1880. D-797 is reserved for ot
 - **Date:** 31 December 2026, 8:01 pm AWST (12:01 UTC), in the project chat. **Decided by:** Josh: "yes approve" (message `cmsg_01BqEhuU4eRDyJKeeUKpga8zDEWV8SdBkyxbchnwhtQWLU`), approving the FE-20 picture.
 - **Decision (FE-20):** the transport officer's job panel has an optional "Actual set-off time" box when no outage is recorded. Blank records now. A typed time is kept as typed, and a time before the crew accepted is refused.
 - **Boundary:** the list-row quick button still records now.
+
+## D-806. Automatic checks run at once, rule tests first, sweep in 16 parts (31 December 2026)
+
+- **Date:** 31 December 2026, 10:05 pm AWST (14:05 UTC), in thread "Speed up the automatic checks". **Decided by:** Josh, choosing "Yes, all three" on the decision card `cmsg_01BqEhuU4eRDyJKeeUKpga8zGuSQg5YBRVTMzRqhKo1FJH`, after asking for all checks to run in parallel and much faster (message `cmsg_01BqEhuU4eRDyJKeeUKpga8zTUKpgWRhYyfSBYw1JJoJ9D`).
+- **Decision:** (A) a "Ward Flow quick rule tests" job runs the cheap rule, ratchet, baseline and contract unit tests (`scripts/ward-ci-public/rule-tests.json`) beside the static checks, drafts included, as an early warning; the unit shards still run them. (B) The unit shards, browser journeys and release gate no longer wait for the static checks or production build. This replaces "cheap first" (4 November 2026). Ward Flow required still needs every in-scope job, so no check is dropped. (C) The legal-figure dueAt sweep runs as 16 files (one code group and one pass each) instead of 8 two-pass files; the same cases run.
+- **Boundary:** no check is removed or loosened; only the order and the split change.
