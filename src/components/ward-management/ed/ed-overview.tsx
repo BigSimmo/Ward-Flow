@@ -38,6 +38,7 @@ import {
   SrOnly,
   folderTabClasses,
   useIsPhone,
+  useMediaQuery,
   type CheckingItem,
   type WfTone,
 } from "@/components/wf";
@@ -98,6 +99,10 @@ type Props = {
   tabs?: ReactNode;
 };
 
+// REG-141 (signed by Josh, 31 Dec 2026): the two short screens, matching ed-overview.module.css.
+const SHORT_DESKTOP_QUERY = "screen and (min-width: 64rem) and (max-height: 760px)";
+const SHORT_ZOOM_QUERY = "screen and (max-width: 46.4375rem) and (max-height: 500px)";
+
 const shortName = (name: string) => name.replace(/ Emergency Department$/, "");
 
 const ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const;
@@ -125,6 +130,9 @@ export function EdOverview({
   tabs,
 }: Props) {
   const isPhone = useIsPhone();
+  const shortDesktop = useMediaQuery(SHORT_DESKTOP_QUERY);
+  const shortZoom = useMediaQuery(SHORT_ZOOM_QUERY);
+  const short = shortDesktop || shortZoom;
   const tvViewsOn = useWardFeatureFlag("bed-meeting-tv");
   // DA-09: an ED desk opens only its own department and not the TV, so those links follow the role filter.
   const canOpen = useCanOpenHref();
@@ -191,6 +199,77 @@ export function EdOverview({
     return id !== departmentId && canOpen(href) ? href : undefined;
   };
 
+  const jobChips = (
+    <HeroQuickChips
+      label="Board jobs"
+      items={[
+        // The updates since you last looked lead the row: "Updates 2" on a phone, "Updates since
+        // 10:27 2" on a wider screen.
+        ...(updates.count > 0
+          ? [
+              {
+                id: "updates",
+                label: "Since you looked",
+                icon: <Zap {...ICON} />,
+                count: updates.count,
+                countLabel: `${updates.count === 1 ? "update" : "updates"}${isPhone ? ` since ${formatInstantWithDay(updates.since, now)}` : ""}`,
+                onClick: updates.open,
+                testId: "ward-ed-updates",
+              },
+            ]
+          : []),
+        // New referral repeats the app bar's, which opens the same slide-out: so it shows only
+        // on a phone, and never on the ED desk (ED desk redesign, Josh 30 Oct 2026; deep
+        // audit, 4 Nov 2026). The mock-up's chip row keeps the rest.
+        ...(edDesk || barHasReferral
+          ? []
+          : [
+              {
+                id: "referral",
+                label: "New referral",
+                icon: <Send {...ICON} />,
+                onClick: onRaiseReferral,
+                testId: "ward-ed-raise-referral-toggle",
+              },
+            ]),
+        // P142 (Josh, 27 Oct 2026, 10:12 PM AWST): Add patient sits beside the referral chip.
+        ...(canOpen(addPatientHref)
+          ? [
+              {
+                id: "add",
+                label: "Add patient",
+                main: true,
+                icon: <UserPlus {...ICON} />,
+                href: addPatientHref,
+                testId: "ward-ed-add-patient",
+              },
+            ]
+          : []),
+        // This department's own TV screen, behind the `bed-meeting-tv` flag.
+        ...(!isPhone && tvViewsOn && canOpen(tvHref)
+          ? [{ id: "tv", label: "Open on TV", icon: <Tv {...ICON} />, href: tvHref, testId: "ward-ed-open-tv" }]
+          : []),
+      ]}
+    />
+  );
+  const live = <LiveChip state="live" age={formatInstant(now)} onHero />;
+  // REG-141: on a short screen the chips share the title's line. They move in the markup too, so
+  // keyboard and reading order match the screen: chips then Demo on a short desktop; Demo (under the
+  // title) then chips at 200% zoom.
+  const headAside = shortDesktop ? (
+    <>
+      {jobChips}
+      {live}
+    </>
+  ) : shortZoom ? (
+    <>
+      {live}
+      {jobChips}
+    </>
+  ) : (
+    live
+  );
+
   return (
     <section
       className={styles.overview}
@@ -199,14 +278,14 @@ export function EdOverview({
     >
       <Hero
         level={1}
-        className={`${pageTop.hero} ${folderTabClasses.hero}`}
+        className={`${pageTop.hero} ${folderTabClasses.hero} ${styles.shortHero}`}
         title={
           <>
             <SrOnly>{`${shortName(current.name)}, `}</SrOnly>
             ED psychiatry <span className={styles.titleSoft}>board</span>
           </>
         }
-        aside={<LiveChip state="live" age={formatInstant(now)} onHero />}
+        aside={headAside}
       >
         <HeroTop
           figures={
@@ -298,59 +377,9 @@ export function EdOverview({
               />
             )
           }
-          chips={
-            <HeroQuickChips
-              label="Board jobs"
-              items={[
-                // The updates since you last looked lead the row: "Updates 2" on a phone, "Updates since
-                // 10:27 2" on a wider screen.
-                ...(updates.count > 0
-                  ? [
-                      {
-                        id: "updates",
-                        label: "Since you looked",
-                        icon: <Zap {...ICON} />,
-                        count: updates.count,
-                        countLabel: `${updates.count === 1 ? "update" : "updates"}${isPhone ? ` since ${formatInstantWithDay(updates.since, now)}` : ""}`,
-                        onClick: updates.open,
-                        testId: "ward-ed-updates",
-                      },
-                    ]
-                  : []),
-                // New referral repeats the app bar's, which opens the same slide-out: so it shows only
-                // on a phone, and never on the ED desk (ED desk redesign, Josh 30 Oct 2026; deep
-                // audit, 4 Nov 2026). The mock-up's chip row keeps the rest.
-                ...(edDesk || barHasReferral
-                  ? []
-                  : [
-                      {
-                        id: "referral",
-                        label: "New referral",
-                        icon: <Send {...ICON} />,
-                        onClick: onRaiseReferral,
-                        testId: "ward-ed-raise-referral-toggle",
-                      },
-                    ]),
-                // P142 (Josh, 27 Oct 2026, 10:12 PM AWST): Add patient sits beside the referral chip.
-                ...(canOpen(addPatientHref)
-                  ? [
-                      {
-                        id: "add",
-                        label: "Add patient",
-                        main: true,
-                        icon: <UserPlus {...ICON} />,
-                        href: addPatientHref,
-                        testId: "ward-ed-add-patient",
-                      },
-                    ]
-                  : []),
-                // This department's own TV screen, behind the `bed-meeting-tv` flag.
-                ...(!isPhone && tvViewsOn && canOpen(tvHref)
-                  ? [{ id: "tv", label: "Open on TV", icon: <Tv {...ICON} />, href: tvHref, testId: "ward-ed-open-tv" }]
-                  : []),
-              ]}
-            />
-          }
+          chips={short ? undefined : jobChips}
+          // The chips sit in the header line on a short screen (REG-141), so no Quick bar takes their place.
+          quickBar={!short}
           band={
             edDesk ? undefined : (
               <HeroBand
@@ -359,6 +388,7 @@ export function EdOverview({
                 aside="All EDs"
                 asideHref={canOpen("/bedchart/ed") ? "/bedchart/ed" : undefined}
                 testId="ward-ed-switch"
+                noteInHead={short}
                 cells={[
                   ...waitingEds.map((department) => ({
                     id: department.id,

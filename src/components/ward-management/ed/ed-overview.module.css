@@ -384,3 +384,191 @@
     display: contents;
   }
 }
+
+/* REG-141 (Josh, 31 Dec 2026): a compact header on short screens, so the first patient row is in view.
+   The kit's parts are reached through their data attributes and order. On these two screens the job
+   chips move into the header's first line in the markup too (ed-overview.tsx, the same two queries).
+   Tall screens and phones match neither. */
+
+/* Short laptop: 1366x650, 1280x720. */
+@media screen and (min-width: 64rem) and (max-height: 760px) {
+  .shortHero.shortHero {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    column-gap: var(--wf-s-6);
+    row-gap: var(--wf-s-3);
+    padding-top: var(--wf-s-3);
+  }
+
+  .shortHero.shortHero.shortHero.shortHero.shortHero[data-wf-hero="band"] {
+    padding-bottom: 36px;
+  }
+
+  .shortHero :global([data-wf-hero-top]),
+  .shortHero :global([data-wf-hero-top]) > :has(> [data-wf-tight]) {
+    display: contents;
+  }
+
+  /* One line: title, jobs, Demo. */
+  .shortHero > :has(> * > [data-wf-hero-title-line]) {
+    grid-area: 1 / 1 / 2 / -1;
+    gap: var(--wf-s-6);
+  }
+
+  .shortHero :has(> [data-wf-hero-title-line]) {
+    padding-block: 0;
+  }
+
+  .shortHero :has(> [data-wf-live]) {
+    flex: 0 1 auto;
+    gap: var(--wf-s-6);
+    min-width: 0;
+  }
+
+  .shortHero :has(> * > [data-wf-hero-chip]) {
+    justify-content: flex-end;
+    min-width: 0;
+  }
+
+  /* Before the page is live the chips are still under the figures: they take the same place. */
+  .shortHero :global([data-wf-hero-top]) > :has(> * > [data-wf-hero-chip]) {
+    grid-area: 1 / 1 / 2 / -1;
+    justify-self: end;
+    align-self: center;
+    margin-right: 6rem;
+  }
+
+  /* One line: figures, answer card. */
+  .shortHero :global([data-wf-tight]) {
+    grid-area: 2 / 1;
+    align-self: center;
+  }
+
+  .shortHero :global([data-wf-hero-next]) {
+    grid-area: 2 / 2 / 3 / 4;
+    min-height: 44px;
+    padding-block: var(--wf-s-1);
+  }
+
+  /* Switch ED: label, note and "All EDs" share one line. */
+  .shortHero :global([data-testid="ward-ed-switch"]) {
+    grid-area: 3 / 1 / 4 / -1;
+    gap: var(--wf-s-1);
+    margin: 0;
+  }
+
+  .shortHero :global([data-testid="ward-ed-switch"]) > div:first-child {
+    align-items: center;
+  }
+
+  .shortHero :global([data-testid="ward-ed-switch"]) > div:first-child > p:nth-child(2) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .shortHero .note {
+    grid-column: 1 / -1;
+  }
+
+  .overview.overview {
+    gap: var(--wf-s-2);
+  }
+}
+
+/* 200% zoom (about 640x400): narrow and short. */
+@media screen and (max-width: 46.4375rem) and (max-height: 500px) {
+  .shortHero.shortHero {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(--wf-s-2);
+    row-gap: var(--wf-s-1);
+  }
+
+  .shortHero.shortHero.shortHero.shortHero[data-wf-hero="band"] {
+    padding-top: var(--wf-s-1);
+  }
+
+  .shortHero.shortHero.shortHero.shortHero.shortHero[data-wf-hero="band"] {
+    padding-bottom: 62px;
+  }
+
+  .shortHero > :has(> * > [data-wf-hero-title-line]),
+  .shortHero :has(> [data-wf-live]),
+  .shortHero :global([data-wf-hero-top]),
+  .shortHero :global([data-wf-hero-top]) > :has(> [data-wf-tight]) {
+    display: contents;
+  }
+
+  /* The title over the Demo badge, beside the job chips. */
+  .shortHero :has(> [data-wf-hero-title-line]) {
+    grid-area: 1 / 1;
+    align-self: end;
+    padding: 0;
+  }
+
+  .shortHero.shortHero.shortHero :global([data-wf-hero-title]) {
+    padding: 0;
+  }
+
+  .shortHero.shortHero.shortHero :global([data-wf-live]) {
+    position: static;
+    grid-area: 2 / 1;
+    justify-self: start;
+    align-self: start;
+  }
+
+  .shortHero.shortHero.shortHero :has(> * > [data-wf-hero-chip]):not([data-wf-hero-top]) {
+    grid-area: 1 / 1 / 3 / -1;
+    justify-self: end;
+    align-self: center;
+    justify-content: flex-end;
+    width: max-content;
+    max-width: calc(100% - 9rem);
+    min-width: 0;
+    gap: 6px;
+    margin: -4px -16px -4px 0;
+    padding: 4px 16px 4px 0;
+    mask-image: none;
+  }
+
+  /* The figures beside the answer card. */
+  .shortHero :global([data-wf-tight]) {
+    grid-area: 3 / 1;
+    grid-auto-columns: max-content;
+    align-self: center;
+  }
+
+  .shortHero.shortHero :global([data-wf-hero-figure]) {
+    padding-inline: 10px;
+  }
+
+  .shortHero.shortHero :global([data-wf-hero-figure]):first-child {
+    padding-left: 0;
+  }
+
+  .shortHero :global([data-wf-hero-next]) {
+    grid-area: 3 / 2;
+    min-height: 44px;
+  }
+
+  .shortHero :global([data-testid="ward-ed-switch"]) {
+    grid-area: 4 / 1 / 5 / -1;
+    gap: var(--wf-s-1);
+    margin: 0;
+    min-width: 0;
+  }
+
+  .shortHero :global([data-testid="ward-ed-switch"]) > div:first-child {
+    align-items: center;
+    gap: var(--wf-s-2);
+  }
+
+  .shortHero :global([data-testid="ward-ed-switch"]) > div:first-child > p:nth-child(2) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .shortHero .note {
+    grid-column: 1 / -1;
+  }
+}

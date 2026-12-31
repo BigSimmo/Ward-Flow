@@ -393,6 +393,8 @@ export type HeroBandProps = {
   asideHref?: string;
   /** One more quiet line between the head and the cells (My ward's pack time on a phone, D-142). */
   note?: ReactNode;
+  /** Draws `note` inside the head, between the label and the aside, where a page sets the three on one line. */
+  noteInHead?: boolean;
   cells: HeroBandCell[];
   /**
    * `inline`: name and value on one line (Home's ED strip). `stacked`: name over value. `wrap`: as
@@ -415,6 +417,7 @@ export function HeroBand({
   aside,
   asideHref,
   note,
+  noteInHead,
   cells,
   variant = "inline",
   compact,
@@ -433,6 +436,7 @@ export function HeroBand({
         <p className={styles.bandTitle} id={titleId}>
           {title}
         </p>
+        {noteInHead && note ? <p className={styles.bandNote}>{note}</p> : null}
         {aside ? (
           asideHref ? (
             <Link href={asideHref} className={cx(styles.bandAside, styles.bandAsideLink)}>
@@ -444,7 +448,7 @@ export function HeroBand({
           )
         ) : null}
       </div>
-      {note ? <p className={styles.bandNote}>{note}</p> : null}
+      {note && !noteInHead ? <p className={styles.bandNote}>{note}</p> : null}
       <ul
         ref={listRef}
         className={styles.cells}
