@@ -77,7 +77,9 @@ describe("a referral starts from the desk's own place", () => {
   it("a community desk refers from its own team", () => {
     atDesk({ role: "community", scope: { kind: "team", teamName: "Bentley" } });
     openReferral();
-    expect((screen.getByLabelText(/Referring community service/) as HTMLInputElement).value).toBe("Bentley");
+    // REG-175: the team is the sender, shown and not asked for.
+    expect(screen.getByTestId("ward-referral-drawer-sending-team")).toHaveTextContent("Bentley");
+    expect(screen.queryByLabelText(/Referring service location/)).toBeNull();
   });
 
   it("the whole-network view starts blank", () => {

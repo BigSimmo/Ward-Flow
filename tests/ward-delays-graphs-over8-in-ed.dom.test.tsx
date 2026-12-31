@@ -44,3 +44,22 @@ describe("item 76: the graphs' over 8h counts are people in an ED only", () => {
     for (const cell of cells) expect(cell).toHaveAccessibleName(/: 1 waiting, 0 over 8 ?h$/u);
   });
 });
+
+describe("N-08: the wait spread does not plot an unknown arrival at zero", () => {
+  it("draws no dot and says how many are left off", () => {
+    const open = seedWardFlowState().movements.filter(isOpen);
+    const known = open.find(
+      (m) => waitingSplit([m]).notWaiting.in_transit === 0 && minutesInEd(m, NOW_ANCHOR) !== undefined,
+    )!;
+    const unknown = { ...known, edArrivalNotRecorded: true } as typeof known;
+    expect(minutesInEd(unknown, NOW_ANCHOR)).toBeUndefined();
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <DelaysScreen movements={[unknown]} />
+      </WardFlowProvider>,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: /Wait spread/u }));
+    expect(screen.getByText("1 with no arrival time, not plotted")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /ED arrival time not recorded,/u })).toBeNull();
+  });
+});

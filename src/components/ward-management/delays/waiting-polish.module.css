@@ -612,6 +612,14 @@ button.strip:disabled {
 }
 
 /* ---------- Graph: wait spread, a pile over "+n" ---------- */
+.unplotted {
+  margin: 0;
+  padding: 0 var(--wf-s-4) var(--wf-s-3);
+  color: var(--wf-ink-3);
+  font-size: var(--wf-fs-12);
+  line-height: 1.4;
+}
+
 .spreadMore {
   position: absolute;
   padding: 0 5px;

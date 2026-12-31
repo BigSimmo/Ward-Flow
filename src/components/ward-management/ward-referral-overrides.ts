@@ -1,4 +1,7 @@
 import type { Instant } from "./ward-clock";
+import type { OverrideEntry } from "./ward-derivations";
+import type { WardFlowState } from "./ward-flow-reducer";
+import { seededOverrideEntries, syntheticGovernanceAuditEvents } from "./ward-governance-seed";
 import type { Override, Referral } from "./ward-model";
 
 /**
@@ -36,4 +39,18 @@ export function allReferralOverrides(referrals: readonly Referral[]): ReferralOv
 /** One ward's own yeses by override, filtered at the source as `overridesAgainstUnit` is. */
 export function referralOverridesAtUnit(referrals: readonly Referral[], unitId: string): ReferralOverrideEntry[] {
   return allReferralOverrides(referrals).filter((entry) => entry.override.unitIds.includes(unitId));
+}
+
+/**
+ * NEW-42: what a ward's own register adds to its movements' overrides: its yeses by override, and
+ * the sample overrides Governance lists (read the same way), each cut to this ward alone.
+ */
+export function wardOverridesBeyondMovements(
+  state: WardFlowState,
+  unitId: string,
+): (OverrideEntry | ReferralOverrideEntry)[] {
+  const seeded = seededOverrideEntries(syntheticGovernanceAuditEvents(state), state.movements)
+    .filter((entry) => entry.override.unitIds.includes(unitId))
+    .map((entry) => ({ ...entry, override: { ...entry.override, unitIds: [unitId] } }));
+  return [...referralOverridesAtUnit(state.referrals, unitId), ...seeded];
 }

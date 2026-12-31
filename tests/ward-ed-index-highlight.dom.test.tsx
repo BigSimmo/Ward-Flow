@@ -236,3 +236,11 @@ describe("All EDs: every person waiting is in one of the two bed figures (N-27)"
     }
   });
 });
+
+describe("All EDs — cards", () => {
+  it("print no sort-order line beside the dots (LE-10)", () => {
+    renderIndex();
+    expect(cards().length).toBeGreaterThan(0);
+    expect(document.body).not.toHaveTextContent("Waits, oldest first");
+  });
+});

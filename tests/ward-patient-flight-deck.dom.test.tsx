@@ -94,7 +94,9 @@ describe("unified Patient Now clinical flight deck", () => {
     // Redesign (Josh, 31 Oct 2026): the label no longer repeats the person's name.
     fireEvent.change(screen.getByLabelText("Who is collecting"), { target: { value: "Ambulance (St John)" } });
     fireEvent.change(screen.getByLabelText("CAD transport number"), { target: { value: "CAD-SYNTHETIC-42" } });
-    fireEvent.click(within(screen.getByRole("group", { name: "Quick times" })).getByRole("button", { name: "+30m" }));
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Quick times" })).getByRole("button", { name: "+30 min" }),
+    );
     openTransportLegalChoice();
     fireEvent.click(screen.getByRole("radio", { name: "Involuntary" }));
     fireEvent.click(screen.getByRole("radio", { name: "Nurse" }));

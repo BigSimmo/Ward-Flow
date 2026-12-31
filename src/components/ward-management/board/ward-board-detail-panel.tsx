@@ -432,7 +432,7 @@ export function WardBoardDetailPanel({
               )}
               {selectedOccupant?.absentWithoutLeave && (
                 <p className={styles.personLine} data-testid="ward-board-selected-awol">
-                  <StatusPill tone="danger">Absent without leave</StatusPill> Their bed is held for them.
+                  <StatusPill tone="danger">Absent without leave</StatusPill>
                 </p>
               )}
               {occupied !== null && (

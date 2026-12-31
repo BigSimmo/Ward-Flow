@@ -62,7 +62,7 @@ describe("alerts broadcast composer keeps one draft of the whole form", () => {
     for (const [group, option] of [
       ["Severity", "Critical"],
       ["Audience", "Everyone"],
-      ["Ends after", "4h"],
+      ["Ends after", "4 h"],
     ] as const) {
       sessionStorage.clear();
       const { unmount } = mount();
@@ -82,7 +82,7 @@ describe("alerts broadcast composer keeps one draft of the whole form", () => {
     fireEvent.change(screen.getByLabelText(/^Title$/i), { target: { value: "Reload headline" } });
     choose("Severity", "Warning");
     fireEvent.click(screen.getByRole("button", { name: /Youth and CAMHS/ }));
-    choose("Ends after", "8h");
+    choose("Ends after", "8 h");
     fireEvent.change(screen.getByLabelText(/^Message$/i), {
       target: { value: "Reload body" },
     });

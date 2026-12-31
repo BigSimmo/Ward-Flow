@@ -565,7 +565,12 @@ const movement = z
     id,
     originEdId: z.optional(text),
     // D-76: a journey from an accepted community referral starts at the referring team instead.
-    originCommunity: z.optional(z.strictObject({ teamName: z.optional(text), siteCode: text })),
+    // D-804: the team may stand without a site, but an origin names at least one of the two.
+    originCommunity: z.optional(
+      z
+        .strictObject({ teamName: z.optional(text), siteCode: z.optional(text) })
+        .check(z.refine((origin) => origin.teamName !== undefined || origin.siteCode !== undefined)),
+    ),
     // PJ-25: a journey that leaves a ward stay names its sending ward instead of an ED.
     originUnitId: z.optional(text),
     turnaroundPriority: z.optional(turnaroundPriority),
@@ -1329,7 +1334,7 @@ function identitiesMatchScenario(state: StoredState): boolean {
     state.movements.every(
       (movement) =>
         (movement.originEdId === undefined || edIds.has(movement.originEdId)) &&
-        (movement.originCommunity === undefined || siteCodes.has(movement.originCommunity.siteCode)),
+        (movement.originCommunity?.siteCode === undefined || siteCodes.has(movement.originCommunity.siteCode)),
     ) &&
     state.referrals.every((referral) =>
       referral.destinations.every(

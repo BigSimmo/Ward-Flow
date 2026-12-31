@@ -297,12 +297,13 @@ describe("Governance phone audit fixes (13 Oct 2026)", () => {
   it("states the register's relation to the hero's session counts, so the two agree", () => {
     withPhone(() => {
       const hero = screen.getByTestId("ward-governance-phone");
-      expect(hero).toHaveTextContent(/3\s*overrides/);
+      // NEW-42: the refused pull is not an override.
+      expect(hero).toHaveTextContent(/2\s*overrides/);
       // Page tops (9 Nov 2026): Registers sits behind More on a phone.
       fireEvent.click(screen.getByRole("button", { name: "More" }));
       fireEvent.click(screen.getByRole("menuitem", { name: /Registers/ }));
       expect(screen.getByTestId("ward-governance-overrides-session")).toHaveTextContent(
-        "3 override events from this session wait in Review.",
+        "2 override events from this session wait in Review. Saved on a referral: 2.",
       );
       expect(screen.getByTestId("ward-governance-access-session")).toHaveTextContent(
         "Searches this session only. 1 record opening waits in Review.",
@@ -342,7 +343,7 @@ describe("Governance phone audit fixes (13 Oct 2026)", () => {
       fireEvent.click(overrides);
       expect(overrides).toHaveAttribute("aria-pressed", "true");
       // V3-54 (13 Dec 2026 audit): Everything today's chip row dims a zero chip too; count the rows only.
-      expect(list.querySelectorAll('li[data-dim="true"]').length).toBe(3);
+      expect(list.querySelectorAll('li[data-dim="true"]').length).toBe(4);
 
       fireEvent.click(screen.getByRole("radio", { name: /^Audit trail/ }));
       expect(screen.getByRole("region", { name: "Audit trail this session" })).toHaveTextContent(

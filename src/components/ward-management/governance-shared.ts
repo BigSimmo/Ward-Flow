@@ -21,6 +21,14 @@ import type { WfTone } from "@/components/wf";
 /** The hero's Overrides figure counts this session's override events waiting in Review; the register
  *  below lists overrides saved on a movement. Say so in the register, so the two never read as one
  *  figure that disagrees with itself (audit settings-2, 13 Oct 2026). */
+/**
+ * An override that was actually recorded (NEW-42). The record files every pull and acceptance under
+ * "override", refused and ordinary ones too; only these are overrides, as the register lists them.
+ */
+export function isRecordedOverride(event: AuditEvent): boolean {
+  return event.category === "override" && event.details.overrideFactRecorded === true;
+}
+
 export function sessionOverrideSentence(count: number): string {
   return count === 0
     ? "No override event from this session waits in Review."

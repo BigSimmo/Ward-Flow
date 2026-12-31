@@ -11,7 +11,7 @@ import {
   LONG_WAIT_TEXT,
 } from "@/components/ward-management/ward-operational-defaults";
 
-export type WaitBandId = "over24" | "over8" | "under8" | "transit";
+export type WaitBandId = "over24" | "over8" | "under8" | "noArrival" | "transit";
 /**
  * Longest wait, grouped. People in transit from ED have their own group, with the same
  * definition as the headline count. The remaining bands keep their existing order and limits.
@@ -23,7 +23,7 @@ export const WAIT_BANDS: readonly {
   note: string;
   tone: "danger" | "warning" | undefined;
   limit: number;
-  test: (row: Pick<BoardRow, "movement" | "waited">) => boolean;
+  test: (row: Pick<BoardRow, "movement" | "waited" | "arrivalNotRecorded">) => boolean;
 }[] = [
   {
     id: "over24",
@@ -51,7 +51,17 @@ export const WAIT_BANDS: readonly {
     note: "",
     tone: undefined,
     limit: 0,
-    test: (row) => !isEdInTransit(row.movement) && row.waited < ED_SEVERE_PRESSURE_WAIT_MINUTES,
+    test: (row) =>
+      !isEdInTransit(row.movement) && !row.arrivalNotRecorded && row.waited < ED_SEVERE_PRESSURE_WAIT_MINUTES,
+  },
+  {
+    // N-08: an unknown arrival is not a short wait, so it has its own group.
+    id: "noArrival",
+    title: "Arrival time not recorded",
+    note: "",
+    tone: undefined,
+    limit: Number.POSITIVE_INFINITY,
+    test: (row) => !isEdInTransit(row.movement) && row.arrivalNotRecorded === true,
   },
   {
     id: "transit",

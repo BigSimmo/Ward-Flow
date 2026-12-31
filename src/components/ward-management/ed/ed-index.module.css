@@ -317,10 +317,9 @@
   white-space: nowrap;
 }
 
-/* The card's right column holds the longest wait, its words and the dots' key. */
+/* The card's right column holds the longest wait and its words. */
 .edCard > .longest,
-.edCard > .longest + .cardNote + .cardNote,
-.edCard > .pips + .cardNote {
+.edCard > .longest + .cardNote + .cardNote {
   justify-self: end;
 }
 
@@ -330,8 +329,7 @@
   grid-column: 1 / -1;
 }
 
-.edCard > .pips,
-.edCard > .pips + .cardNote {
+.edCard > .pips {
   align-self: center;
   margin-top: var(--wf-s-2);
 }

@@ -114,7 +114,7 @@ describe("Ready beds by road time", () => {
     expect(pair, "no ward is under ten minutes from an emergency department in the fixture").toBeDefined();
     const { card } = renderCard([{ ...pair!.row, ready: 1 }], pair!.d.id);
     const text = listedNames(card)[0];
-    expect(text).toContain(`${pair!.route!.min}mdrive`);
+    expect(text).toContain(`${pair!.route!.min} mindrive`);
     expect(text).not.toMatch(/\d+s/u);
   });
 

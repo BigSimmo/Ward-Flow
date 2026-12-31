@@ -668,7 +668,7 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                       title={OPERATIONAL_DEFAULT_LABEL}
                     >
                       <StatusGlyph tone="warning" size={9} />
-                      Late, more than {LATE_ARRIVAL_GRACE_MINUTES}m past the ward time. Not marked arrived.
+                      Late, more than {LATE_ARRIVAL_GRACE_MINUTES} min past the ward time. Not marked arrived.
                     </small>
                   ) : null}
                 </span>

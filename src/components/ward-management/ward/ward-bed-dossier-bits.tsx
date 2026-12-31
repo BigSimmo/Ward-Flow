@@ -304,7 +304,7 @@ export function stayStatus(
     return {
       tone: "warning",
       word: "At an ED",
-      text: `Away at an ED for ${bedItem.awayAtEdHours} h. The bed is held for them.`,
+      text: `Away at an ED for ${bedItem.awayAtEdHours} h.`,
     };
   // Redesign: the date is on the Going out fact and in Leaving; the line gives the reason only.
   // FE-40 (D-763): a recorded reason is read before this line may say that there is none.

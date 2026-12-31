@@ -295,7 +295,7 @@ describe("the one transport booking form", () => {
 
   it("quick times fill the time and the day, and warn when the bed hold ends first", () => {
     render(<Harness record={INVOLUNTARY} onSubmit={vi.fn()} />);
-    fireEvent.click(within(screen.getByTestId(id("presets"))).getByRole("button", { name: "+1h" }));
+    fireEvent.click(within(screen.getByTestId(id("presets"))).getByRole("button", { name: "+1 h" }));
     expect(screen.getByTestId(id("time"))).toHaveValue("11:42");
     expect(screen.getByTestId(id("day", "worked-out"))).toHaveTextContent("Today");
     expect(screen.queryByTestId(id("hold"))).toBeNull();

@@ -421,6 +421,13 @@ describe("read-only report screens", () => {
     expect(screen.getByTestId("ward-weekly-range").textContent).toMatch(/^Week: Last full week/u);
   });
 
+  it("names the week in the title, leaving the typical time to Pilot measures (F50)", () => {
+    inProvider(<WeeklyReportScreen />);
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading).toHaveTextContent(/This week so far|^Weekly operations$/u);
+    expect(heading).not.toHaveTextContent(/from referral to arrival/u);
+  });
+
   it("offers this week so far when the last full week has no arrival to state (Q198)", () => {
     inProvider(<WeeklyReportScreen />);
     const soFar = screen.queryByTestId("ward-weekly-so-far");

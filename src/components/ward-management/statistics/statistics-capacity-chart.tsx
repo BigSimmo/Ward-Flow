@@ -301,10 +301,8 @@ function CapacityChartView({
     }),
     { beds: 0, ready: 0, pending: 0 },
   );
-  const { maximum, ticks } =
-    scale === "share"
-      ? { maximum: 100, ticks: [0, 25, 50, 75, 100] }
-      : statisticsChartScale(Math.max(0, ...rows.map((row) => row.beds)));
+  const { maximum } =
+    scale === "share" ? { maximum: 100 } : statisticsChartScale(Math.max(0, ...rows.map((row) => row.beds)));
   const overLine = rows.filter((row) => inService(row) && occupancyOf(row) >= alertLine).length;
   const changed = highlighting || groupBy !== initialGroup || scale !== "share" || sort !== "ready";
   const noun = groupBy === "hospital" ? (allCount === 1 ? "hospital" : "hospitals") : allCount === 1 ? "ward" : "wards";
@@ -453,14 +451,7 @@ function CapacityChartView({
           {rows.length > 0 ? (
             <div className={styles.axis} aria-hidden="true">
               <span />
-              <div className={styles.axisTicks}>
-                {ticks.map((tick) => (
-                  <span key={tick} style={{ left: `${(tick / maximum) * 100}%` }}>
-                    {tick}
-                    {scale === "share" ? "%" : ""}
-                  </span>
-                ))}
-              </div>
+              <span />
               <span className={styles.axisReady}>Ready</span>
               <span />
             </div>
@@ -522,9 +513,6 @@ function CapacityChartView({
                       <strong>{row.name}</strong> <small>{sub}</small>
                     </span>{" "}
                     <span className={styles.barArea} aria-hidden="true">
-                      {ticks.map((tick) => (
-                        <i className={styles.guide} key={tick} style={{ left: `${(tick / maximum) * 100}%` }} />
-                      ))}
                       {scale === "share" ? (
                         <i className={styles.alertMark} style={{ left: `${BED_MARKER_TICK_PERCENT}%` }} />
                       ) : null}

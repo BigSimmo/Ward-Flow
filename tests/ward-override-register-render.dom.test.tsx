@@ -51,8 +51,16 @@ const REASON_A: OverrideReason = OVERRIDE_REASONS[1];
 const REASON_B: OverrideReason = OVERRIDE_REASONS[2];
 
 /** Two real units from the fixture, resolved rather than named, so this suite follows the seed. */
-const UNIT_A = allUnits()[0];
-const UNIT_B = allUnits().find((unit) => unit.id !== UNIT_A.id && !UNIT_A.name.includes(unit.name))!;
+// NEW-42: the first two wards hold the sample overrides, so this file uses wards with none.
+const SAMPLE_WARDS = new Set(
+  seedWardFlowState()
+    .units.slice(0, 2)
+    .map((unit) => unit.id),
+);
+const UNSEEDED = allUnits().filter((unit) => !SAMPLE_WARDS.has(unit.id));
+const UNIT_A = UNSEEDED[0];
+// Open to this patient too: the next few wards are closed or single-sex, which no override passes.
+const UNIT_B = UNSEEDED.find((unit) => unit.id === "fsh-older-adult")!;
 
 /** A movement the reducer will actually accept a referral for — `REFER_TO_UNITS` refuses any other
  *  stage, and a refused dispatch would leave the register empty while every assertion below still

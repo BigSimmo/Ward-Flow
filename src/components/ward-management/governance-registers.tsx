@@ -78,6 +78,7 @@ import {
   outcomeLabels,
   readGovernanceEvents,
   reviewLabels,
+  isRecordedOverride,
   sessionOverrideSentence,
   subjectLabel,
   subjectPerson,
@@ -520,7 +521,7 @@ function GovernanceSession({
   const sites = siteGaps(flow ? { ...flow, movements, units } : null, now);
   const totalGaps = sites.reduce((sum, entry) => sum + entry.gaps, 0);
   const site = sites.find((entry) => entry.id === siteId) ?? null;
-  const overrideCount = toReview.filter((event) => event.category === "override").length;
+  const overrideCount = toReview.filter(isRecordedOverride).length;
   const refusedCount = toReview.filter((event) => event.outcome === "denied" || event.outcome === "stale").length;
   const accessCount = toReview.filter((event) => event.category === "record-access").length;
   const patternCount = toReview.filter(isPattern).length;
@@ -529,7 +530,7 @@ function GovernanceSession({
     chip === null
       ? true
       : chip === "override"
-        ? event.category === "override"
+        ? isRecordedOverride(event)
         : chip === "refused"
           ? event.outcome === "denied" || event.outcome === "stale"
           : chip === "access"
@@ -774,6 +775,7 @@ function GovernanceSession({
       nameFor={nameFor}
       now={now}
       overrideCount={overrideCount}
+      seededOverrideCount={seededOverrideEntries(events, movements).length}
       phoneMore={phoneMore}
       phoneSheet={phoneSheet}
       phoneSubjectLabel={phoneSubjectLabel}
