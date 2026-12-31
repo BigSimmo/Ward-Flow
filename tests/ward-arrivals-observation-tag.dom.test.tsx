@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it } from "vitest";
 
 import { wardMovements } from "@/components/ward-management/ward-movements";
+import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { WardArrivalsCorridor } from "@/components/ward-management/ward/ward-arrivals-corridor";
 import type { ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
@@ -14,14 +15,14 @@ import { GENERAL_OBSERVATION, observationAt } from "../src/components/ward-manag
  */
 const SECURE = wardMovements.find((movement) => movement.security === "Secure")!;
 
-function renderCard(overrides: Partial<typeof SECURE>) {
+function renderCard(overrides: Partial<typeof SECURE>, identity: Partial<ResolvedPatientInfo> = {}) {
   const movement = { ...SECURE, ...overrides };
   render(
     <WardArrivalsCorridor
       unit={allUnits()[0]!}
       accepted={[movement]}
       now={NOW_ANCHOR}
-      resolvePatientIdentity={() => ({ displayName: "Synthetic Person" }) as ResolvedPatientInfo}
+      resolvePatientIdentity={() => ({ displayName: "Synthetic Person", ...identity }) as ResolvedPatientInfo}
       releaseOpenFor={undefined}
       toggleRelease={() => undefined}
       releaseReason={undefined}
@@ -54,5 +55,21 @@ describe("arrivals cards show only a recorded observation level (A1-5)", () => {
     expect(renderCard({ observation: observationAt("intermittent"), highAcuity: false })).toHaveTextContent(
       "Intermittent, every 15 minutes",
     );
+  });
+});
+
+describe("arrivals names open the record (A-F8)", () => {
+  it("links the name to the person's record", () => {
+    const patient = { id: "synthetic-1" } as unknown as ResolvedPatientInfo["patient"];
+    const card = renderCard({}, { patient, formalName: "Synthetic Person" });
+    expect(within(card).getByRole("link", { name: "Synthetic Person" })).toHaveAttribute(
+      "href",
+      patientHref("synthetic-1"),
+    );
+  });
+
+  it("leaves a name with no record as plain text", () => {
+    const card = renderCard({}, { formalName: "Synthetic Person" });
+    expect(within(card).queryByRole("link")).toBeNull();
   });
 });
