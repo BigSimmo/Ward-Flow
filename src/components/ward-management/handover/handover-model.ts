@@ -1,4 +1,6 @@
 import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
+import { wardAskedAt } from "@/components/ward-management/movement-referral-time";
+import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { inboxOwnerRoles } from "../ward-act-now-items";
 import type { WardChromeRole } from "../ward-chrome-role";
@@ -255,6 +257,10 @@ export type HandoverRow = {
    * is the raise time, not the ED arrival, and shows "ED arrival time not recorded" instead.
    */
   edArrivalNotRecorded?: true;
+  /** D-562 item 10: still in an ED with no referral time recorded. */
+  referralTimeNotRecorded?: true;
+  /** D-562 item 10: set by the tier order, on the rows it lifts for that reason. */
+  markNoReferralTime?: true;
   /** Item 2 (D-296): when the bed request was made (`requestMadeAt`), apart from the ED clock start. */
   requestedAt?: Instant;
   stage: MovementStage;
@@ -368,6 +374,13 @@ export function toHandoverRow(
     openedAt: movement.openedAt,
     ...(movement.edArrivalNotRecorded ? { edArrivalNotRecorded: true as const } : {}),
     requestedAt: requestMadeAt(movement),
+    ...(isWaitingInEd(movement) &&
+    wardAskedAt(
+      movement,
+      referrals.find((referral) => referral.id === movement.referralId),
+    ) === undefined
+      ? { referralTimeNotRecorded: true as const }
+      : {}),
     stage: movement.stage,
     owner: recordedOwner || "No owner recorded",
     ownerShort: OWNER_SHORT[recordedOwner] ?? (recordedOwner || "No owner recorded"),
@@ -940,10 +953,17 @@ export function sortRows(rows: HandoverRow[], sort: HandoverSort): HandoverRow[]
     // Item 2c: an unknown ED arrival sorts from when the request was made, never last.
     // REG-18: people already on their way sort after those still in an ED.
     wait: (a, b) => leftEdLast(a.movement, b.movement) || waitSortKey(a) - waitSortKey(b) || byRecordOrder(a, b),
-    tier: (a, b) => a.tier - b.tier || a.openedAt - b.openedAt || byRecordOrder(a, b),
+    // D-562 item 10: no referral time recorded goes to the top of its tier, so it is not missed.
+    tier: (a, b) =>
+      a.tier - b.tier ||
+      Number(b.referralTimeNotRecorded ?? false) - Number(a.referralTimeNotRecorded ?? false) ||
+      a.openedAt - b.openedAt ||
+      byRecordOrder(a, b),
     due: (a, b) => dueKey(a) - dueKey(b) || a.openedAt - b.openedAt || byRecordOrder(a, b),
   };
-  return [...rows].sort(compare[sort]);
+  const sorted = [...rows].sort(compare[sort]);
+  if (sort !== "tier") return sorted;
+  return sorted.map((row) => (row.referralTimeNotRecorded ? { ...row, markNoReferralTime: true as const } : row));
 }
 
 /** `sheetTitle` is the title on paper or in a copy, where it names a time (24-hour, D-254). */

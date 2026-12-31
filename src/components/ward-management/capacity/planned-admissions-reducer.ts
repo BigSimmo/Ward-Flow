@@ -54,7 +54,7 @@ import {
   type ReferralGender,
   type Unit,
 } from "../ward-model";
-import { cohortFitsAge, patientCohort } from "../ward-patients";
+import { AGE_NOT_RECORDED, cohortFitsAge, patientCohort, type Patient } from "../ward-patients";
 import { isDetained } from "../ward-legal-meaning";
 import { NOT_RECORDED_OBSERVATION } from "@/components/ward-management/ward-observation";
 
@@ -314,6 +314,11 @@ function linkedAgeBandRefusal(
     : `${event.expectedArrivalAt === null ? "Today" : "On the expected arrival date"} this patient's recorded date of birth gives the ${recorded} age group, not ${ageBand}.`;
 }
 
+function recordHasNoAge(state: { patients: readonly Patient[] }, patientId: string | null): boolean {
+  const patient = state.patients.find((candidate) => candidate.id === patientId);
+  return patient !== undefined && patientCohort(patient.dateOfBirth) === AGE_NOT_RECORDED;
+}
+
 /** A "yyyy-mm-dd" Perth calendar date, independent of the browser or server's zone. */
 function bookingCalendarDate(value: unknown): Date | null {
   if (typeof value !== "string") return null;
@@ -565,6 +570,8 @@ export function reducePlannedAdmissionEvent(
         ...recordedArrival(event),
         expectedStayDays: event.expectedStayDays,
         legalStatus: event.legalStatus,
+        // D-562 item 6: with no age on the record the age group follows the ward, as at booking.
+        ...(changedUnit && recordHasNoAge(state, planned.patientId) ? { ageBand: changedUnit.cohort } : {}),
         changedAt: event.now,
         changeCount: planned.changeCount + 1,
       };

@@ -17,6 +17,7 @@
 import { wardAskedAt } from "@/components/ward-management/movement-referral-time";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { BedSingle, ChevronRight, FileText } from "lucide-react";
+import { ageBandWords } from "@/components/ward-management/ward-model-vocabulary";
 import { HOME_REGION_NOT_RECORDED } from "@/components/ward-management/ward-model";
 import Link from "next/link";
 import { BookingsPeekLink } from "@/components/ward-management/alerts/bookings-peek";
@@ -129,7 +130,7 @@ export function HomePlacementDrawer({
     : entry
       ? entry.subject.from
       : referral
-        ? `${referral.ageBand} · ${referral.homeRegion ?? HOME_REGION_NOT_RECORDED}`
+        ? `${ageBandWords(referral.ageBand)} · ${referral.homeRegion ?? HOME_REGION_NOT_RECORDED}`
         : undefined;
   const tier = movement?.urgency ?? referral?.urgency;
   const canOpenHref = useCanOpenHref();

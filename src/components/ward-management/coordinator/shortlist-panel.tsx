@@ -5,7 +5,7 @@ import { referralLegalWords } from "@/components/ward-management/accept-facts";
 import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
 import { wardAskedAt } from "@/components/ward-management/movement-referral-time";
 import { WardRangTick } from "@/components/ward-management/ward-rang-tick";
-import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
+import { ageBandWords, securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { HOME_REGION_NOT_RECORDED, REFERRED_BY_LABELS } from "@/components/ward-management/ward-model";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import {
@@ -343,7 +343,10 @@ export function ReferralPlacementPanel({
         <dl className={drawer.grid}>
           <Fact label="Ward asked" value={referralAsked(referral, units)} />
           <Fact label="Referred from" value={referralFrom(referral)} />
-          <Fact label="Profile" value={`${referral.ageBand} · ${referral.homeRegion ?? HOME_REGION_NOT_RECORDED}`} />
+          <Fact
+            label="Profile"
+            value={`${ageBandWords(referral.ageBand)} · ${referral.homeRegion ?? HOME_REGION_NOT_RECORDED}`}
+          />
           {/* Owner ruling, 2026-09-02: a coordinator may see a referred patient's suburb, a service
               area and never an address (PD-3), in the wording every reader uses. Never a filter (Q-2). */}
           <Fact label="Suburb" value={referralSuburbLabel(referral.suburb)} testId="ward-referral-placement-suburb" />

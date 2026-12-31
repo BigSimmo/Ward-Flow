@@ -620,7 +620,8 @@ const movement = z
     cohort: z.enum(COHORTS),
     security: z.enum(["Open", "Secure"]),
     sex: z.enum(RECORDED_SEXES),
-    legalStatus: text,
+    // REG-288: a community treatment order example records no status.
+    legalStatus: z.optional(text),
     stage: z.enum(MOVEMENT_STAGES),
     owner: text,
     blocker: text,
@@ -702,6 +703,13 @@ const movement = z
       const origins = [movement.originEdId, movement.originCommunity, movement.originUnitId];
       const named = origins.filter((origin) => origin !== undefined).length;
       return named === 0 ? movement.id.startsWith("WF-STAY-") && movement.admissionId !== undefined : named === 1;
+    }),
+  )
+  .check(
+    // REG-288: only a community treatment order (5A, 5B) example may record no status.
+    z.refine((movement) => {
+      const form = (movement as { legalForm?: { code?: unknown } }).legalForm?.code;
+      return movement.legalStatus !== undefined || form === "5A" || form === "5B";
     }),
   )
   .check(

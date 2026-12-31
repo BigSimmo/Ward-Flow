@@ -182,6 +182,7 @@ function PatientRow({
         {/* Audit A4-28: the UMRN on every phone row, as on desktop, so two people of one name differ. */}
         <span className={styles.prowLine}>
           <span className={styles.prowUmrn}>{row.umrn}</span> · {row.edShort} to {destinationText(row)}
+          {row.markNoReferralTime ? " · Time not recorded" : ""}
         </span>
         {/* MR-15 (26 Dec 2026): the form and its typed end, as the wide board shows them. */}
         {row.formCode ? (

@@ -149,8 +149,13 @@ function patient(id: Patient["id"], givenName: string, familyName: string, sex: 
   };
 }
 
-/** REG-288 (26 Dec 2026): the status each worked example's form goes with. */
+/**
+ * REG-288 (26 Dec 2026): the status each worked example's form goes with. A community treatment order
+ * (5A, 5B) has no status in the list, so none is recorded and screens show the form. No new value is
+ * added; the cast is confined to this demo data, as screens already read a missing status.
+ */
 function statusForForm(code: LegalClockFormCode): Movement["legalStatus"] {
+  if (code.startsWith("5")) return undefined as unknown as Movement["legalStatus"];
   if (code === "1A") return "Referred for psychiatric examination";
   return code.startsWith("3") ? "Detained awaiting examination" : "Involuntary inpatient";
 }

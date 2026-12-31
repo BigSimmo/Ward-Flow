@@ -344,8 +344,10 @@ function authorisationGate(gate: "authorisation" | "legal_status", needed: boole
 
 /** Whether the ward's cohort matches the person's age band. */
 function cohortGate(gate: "cohort" | "age", cohort: ReferralAgeBand, unit: Unit, noun: string): GateResult {
-  // Q28b (clinical sitting 26 Dec 2026): an unknown age never reads as a match; a listed reason answers it.
-  if (cohort === AGE_NOT_KNOWN) return { gate, pass: false, detail: `${AGE_NOT_KNOWN}. ${unit.cohort} ward` };
+  // D-562 item 6 (replaces Q28b's fail): no ward is failed on age alone. Information only, so every
+  // fit line says "Check age".
+  if (cohort === AGE_NOT_KNOWN)
+    return { gate, pass: true, info: true, need: true, detail: `Check age. ${AGE_NOT_KNOWN}, ${unit.cohort} ward` };
   const matches = unit.cohort === cohort;
   return {
     gate,
