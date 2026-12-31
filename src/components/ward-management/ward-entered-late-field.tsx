@@ -25,13 +25,20 @@ export function useEnteredLateField(
   /** The step this one follows, which the typed time cannot be before. */
   notBefore?: EnteredLateFloor,
   /** R2-50-01: a crew step asks only after a recorded outage; otherwise it is recorded as it happens. */
-  { afterOutageOnly = false }: { afterOutageOnly?: boolean } = {},
+  {
+    afterOutageOnly = false,
+    label = ENTERED_LATE_FIELD_LABEL,
+    blankHelp = "Leave blank if it happened just now.",
+    placeholder = "Like 2:30 pm or 14:30",
+  }: { afterOutageOnly?: boolean; label?: string; blankHelp?: string; placeholder?: string } = {},
 ): {
   field: React.ReactNode;
   /** The typed time to send as `happenedAt`, when one is typed and it can stand. */
   happenedAt: Instant | undefined;
   /** Why the step cannot be recorded with what is typed, or undefined. */
   block: string | undefined;
+  /** The block the box prints itself (a too-early time), so a caller need not print it again. */
+  shownError: string | undefined;
 } {
   const now = useWardFlowClock(0);
   const windows = useOptionalWardFlowSelect("outageWindows")?.outageWindows;
@@ -44,7 +51,8 @@ export function useEnteredLateField(
     setValue("");
     setText("");
   }
-  if (afterOutageOnly && outage === null) return { field: null, happenedAt: undefined, block: undefined };
+  if (afterOutageOnly && outage === null)
+    return { field: null, happenedAt: undefined, block: undefined, shownError: undefined };
   // A box with text the kit cannot read as a time is not blank: it must not record as "now".
   const reading =
     value === "" && text.trim() !== ""
@@ -53,24 +61,25 @@ export function useEnteredLateField(
   const block = enteredLateBlock(reading);
   const field = (
     <Field
-      label={ENTERED_LATE_FIELD_LABEL}
+      label={label}
       optional
       // A clock time not reached yet today is yesterday's, so the box says which day it will record.
-      help={
-        reading.kind === "ok"
-          ? `This records ${lateTimeWithDay(reading.at, now)}.`
-          : "Leave blank if it happened just now."
-      }
+      help={reading.kind === "ok" ? `This records ${lateTimeWithDay(reading.at, now)}.` : blankHelp}
       error={reading.kind === "early" ? block : undefined}
     >
       <TimeField
         value={value}
         onValueChange={setValue}
         onTextChange={setText}
-        placeholder="Like 2:30 pm or 14:30"
+        placeholder={placeholder}
         data-testid={testId}
       />
     </Field>
   );
-  return { field, happenedAt: reading.kind === "ok" ? reading.at : undefined, block };
+  return {
+    field,
+    happenedAt: reading.kind === "ok" ? reading.at : undefined,
+    block,
+    shownError: reading.kind === "early" ? block : undefined,
+  };
 }
