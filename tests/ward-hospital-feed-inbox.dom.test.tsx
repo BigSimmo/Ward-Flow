@@ -136,6 +136,20 @@ function waitingList() {
   return screen.getByRole("list", { name: "Messages waiting" });
 }
 
+/** MR-21: Confirm on an arrival with no bed pulled asks which bed; choose the first offered. */
+async function chooseBed() {
+  const sheet = await screen.findByTestId("ward-pull-then-arrive");
+  fireEvent.click(within(sheet).getAllByRole("radio")[0]!);
+  await act(async () => {
+    fireEvent.submit(sheet.querySelector("form")!);
+  });
+}
+
+async function confirmArrival(seq: number) {
+  fireEvent.click(screen.getByTestId(`ward-feed-confirm-${seq}`));
+  await chooseBed();
+}
+
 function openDone() {
   if (screen.getByTestId("ward-feed-done").getAttribute("aria-expanded") !== "true") {
     fireEvent.click(screen.getByTestId("ward-feed-done"));
@@ -172,7 +186,7 @@ describe("feed inbox in Tools", () => {
       </WardFlowProvider>,
     );
     fireEvent.click(screen.getByTestId("ward-feed-receive"));
-    fireEvent.click(screen.getByTestId("ward-feed-confirm-1"));
+    await confirmArrival(1);
     fireEvent.click(screen.getByRole("button", { name: "Replace inbox" }));
     await act(async () => finish({ commandId: "old", status: "accepted" }));
     expect(within(waitingList()).getByTestId("ward-feed-item-1")).toBeInTheDocument();
@@ -206,7 +220,7 @@ describe("feed inbox in Tools", () => {
       </WardFlowProvider>,
     );
     fireEvent.click(screen.getByTestId("ward-feed-receive"));
-    fireEvent.click(screen.getByTestId("ward-feed-confirm-1"));
+    await confirmArrival(1);
     fireEvent.click(screen.getByRole("button", { name: "Toggle feed" }));
     fireEvent.click(screen.getByRole("button", { name: "Toggle feed" }));
     expect(screen.getByTestId("ward-feed-confirm-1")).toHaveAttribute("aria-busy", "true");
@@ -229,7 +243,7 @@ describe("feed inbox in Tools", () => {
       </WardFlowProvider>,
     );
     fireEvent.click(screen.getByTestId("ward-feed-receive"));
-    await act(async () => fireEvent.click(screen.getByTestId("ward-feed-confirm-1")));
+    await confirmArrival(1);
     expect(screen.getByTestId("ward-feed-confirm-1")).toHaveAttribute("aria-busy", "true");
     fireEvent.click(screen.getByTestId("ward-feed-confirm-1"));
     expect(raise).toHaveBeenCalledTimes(1);
@@ -245,7 +259,7 @@ describe("feed inbox in Tools", () => {
       </WardFlowProvider>,
     );
     fireEvent.click(screen.getByTestId("ward-feed-receive"));
-    await act(async () => fireEvent.click(screen.getByTestId("ward-feed-confirm-1")));
+    await confirmArrival(1);
     expect(within(waitingList()).getByTestId("ward-feed-item-1")).toBeInTheDocument();
   });
 
@@ -272,9 +286,28 @@ describe("feed inbox in Tools", () => {
     expect(screen.getByTestId("probe-stage").textContent).toBe(before);
     expect(within(openDone()).getByTestId("ward-feed-item-2")).toHaveTextContent("Rejected");
 
-    fireEvent.click(screen.getByTestId("ward-feed-confirm-1"));
+    await confirmArrival(1);
     await waitFor(() => expect(screen.getByTestId("probe-stage")).toHaveTextContent("arrived"));
     expect(within(within(openDone()).getByTestId("ward-feed-item-1")).getByText("Confirmed")).toBeInTheDocument();
+  });
+
+  it("asks which bed before confirming an arrival with none pulled, and sends that bed (MR-21)", async () => {
+    const raise = vi.fn(() => ({ commandId: "bed", status: "accepted" }));
+    heldRaise.raise = raise;
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <Feed />
+      </WardFlowProvider>,
+    );
+    fireEvent.click(screen.getByTestId("ward-feed-receive"));
+    fireEvent.click(screen.getByTestId("ward-feed-confirm-1"));
+    const sheet = await screen.findByTestId("ward-pull-then-arrive");
+    expect(within(sheet).getAllByText("Choose the bed").length).toBeGreaterThan(0);
+    expect(raise).not.toHaveBeenCalled();
+    await chooseBed();
+    expect(raise).toHaveBeenCalledTimes(1);
+    expect(raise).toHaveBeenCalledWith("PATIENT_ARRIVED", expect.objectContaining({ bedNumber: expect.any(Number) }));
+    expect(screen.queryByTestId("ward-pull-then-arrive")).toBeNull();
   });
 
   it("names the person by name, record number and ward, says who it recorded, and offers Undo (audit CS3-06)", async () => {
@@ -300,7 +333,7 @@ describe("feed inbox in Tools", () => {
     const ward = seed.units.find((unit) => unit.id === suggestion.unitId)!;
     expect(note).toHaveTextContent(ward.name);
 
-    fireEvent.click(screen.getByTestId("ward-feed-confirm-1"));
+    await confirmArrival(1);
     await waitFor(() => expect(screen.getByTestId("probe-stage")).toHaveTextContent("arrived"));
     expect(
       screen.getAllByText(`Message 1: Arrival confirmed: ${person.displayName}`, { exact: false }).length,
@@ -319,7 +352,7 @@ describe("feed inbox in Tools", () => {
       </WardFlowProvider>,
     );
     fireEvent.click(screen.getByTestId("ward-feed-receive"));
-    fireEvent.click(screen.getByTestId("ward-feed-confirm-1"));
+    await confirmArrival(1);
     const reject = screen.getByTestId("ward-feed-reject-1");
     expect(reject).toHaveAttribute("aria-disabled", "true");
     expect(reject).toHaveAccessibleDescription(expect.stringContaining("Saving this confirmation."));

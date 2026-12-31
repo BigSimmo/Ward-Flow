@@ -974,3 +974,41 @@ td.riskAhead {
     overflow: visible;
   }
 }
+
+/* REG-141: short laptop screens keep the board head close to the list, so the first row is in view. */
+@media screen and (min-width: 64rem) and (max-height: 760px) {
+  :global([data-testid="ward-ed-screen"]) .handoverHead {
+    min-height: 0;
+    padding-block: var(--wf-s-2);
+  }
+
+  :global([data-testid="ward-ed-screen"]) .handoverFilters {
+    min-height: 0;
+    padding-block: 2px;
+  }
+
+  :global([data-testid="ward-ed-screen"]) .handoverTable tr.bandRow > td {
+    height: 36px;
+    padding-block: 0;
+  }
+
+  :global([data-testid="ward-ed-screen"]) .bandButton {
+    height: 34px;
+    min-height: 34px;
+  }
+
+  /* A forecast card with no table reads as one band, every word kept. */
+  .listsCard:global([data-testid="forecast-ed-risk"]):not(:has(table, ul)) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: var(--wf-s-4);
+  }
+
+  :global([data-testid="forecast-ed-risk"]):not(:has(table, ul)) > .listsHead {
+    min-height: 0;
+    padding-block: var(--wf-s-2);
+    border: 0;
+  }
+}

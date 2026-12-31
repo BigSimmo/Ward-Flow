@@ -230,6 +230,36 @@ describe("the referral slide-out", () => {
     expect(screen.queryByTestId("ward-referral-open-journey")).not.toBeInTheDocument();
   });
 
+  it("carries no earlier location onto a community team's own referral (REG-175, D-804)", () => {
+    const { patient } = personOnOneJourney();
+    function World({ children }: { children: ReactNode }) {
+      const value = useWardFlow();
+      const earlier = {
+        ...value.referrals[0]!,
+        patientId: patient.id,
+        source: "community" as const,
+        sendingTeamName: "Synthetic team",
+        originSiteCode: "SCGH",
+      };
+      return <WardFlowOverride value={{ ...value, referrals: [earlier] }}>{children}</WardFlowOverride>;
+    }
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <World>
+          <WardReferralDrawer
+            onClose={vi.fn()}
+            initialCategory="community"
+            initialSendingTeam="Synthetic team"
+            initialPatientId={patient.id}
+          />
+        </World>
+      </WardFlowProvider>,
+    );
+    // The header's "From" line: the team, with no hospital after it.
+    expect(document.body).toHaveTextContent("From Synthetic team");
+    expect(document.body).not.toHaveTextContent("Synthetic team, Sir Charles Gairdner");
+  });
+
   it("on the journey's own ED, raises no notice", () => {
     const { movement, patient } = personOnOneJourney();
     desk.edId = edById(movement.originEdId)!.id;

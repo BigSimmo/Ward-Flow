@@ -514,3 +514,12 @@
   padding: var(--wf-s-1);
   border-top: 1px solid var(--wf-line);
 }
+
+/* REG-141: on a short laptop screen an ED forecast card with no table is one band (ed-handover.module.css). */
+@media screen and (min-width: 64rem) and (max-height: 760px) {
+  :global([data-testid="forecast-ed-risk"]):not(:has(table, ul)) > .alertCaption {
+    margin: 0;
+    padding-block: var(--wf-s-2);
+    border: 0;
+  }
+}

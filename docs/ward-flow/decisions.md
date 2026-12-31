@@ -468,6 +468,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-562](#d-562-answers-to-the-15-clinical-questions-and-transport-knows-who-it-collects-31-december-2026)                                                                      | Answers to the 15 clinical questions, and transport knows who it collects                                                  | Active                                                                                      |
 | [D-563](#d-563-clinical-sign-off-of-the-held-clinical-update-as-recommended-31-december-2026)                                                                                  | Clinical sign-off of the held clinical update, as recommended                                                              | Active                                                                                      |
 | [D-564](#d-564-late-entries-keep-the-24-hour-limit-phone-limits-rise-slightly-ed-header-follows-31-december-2026)                                                              | Late entries keep the 24-hour limit, phone limits rise slightly, ED header follows                                         | Active                                                                                      |
+| [D-565](#d-565-the-clinical-update-goes-live-with-two-follow-ups-31-december-2026)                                                                                             | The clinical update goes live with two follow-ups                                                                          | Active                                                                                      |
 | [D-600](#d-600-ed-site-and-community-desks-see-and-act-on-all-their-own-patients-26-december-2026)                                                                             | ED, site and community desks see and act on all their own patients                                                         | Active                                                                                      |
 | [D-601](#d-601-corrections-after-undo-late-times-outage-catch-up-and-two-desks-saving-at-once-26-december-2026)                                                                | Corrections after Undo, late times, outage catch-up and two desks saving at once                                           | Active                                                                                      |
 | [D-602](#d-602-patient-search-either-way-round-and-lists-in-date-order-that-say-how-many-show-26-december-2026)                                                                | Patient search either way round, and lists in date order that say how many show                                            | Active                                                                                      |
@@ -4960,6 +4961,15 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
   3. The clinical update goes live with REG-141 partly done. People who have left sit last on the ED board, as signed. The first patient row on short laptop screens and at 200% zoom follows separately, as a compact ED header that Josh sees as a picture first (13:55 UTC, "yes i approve").
 - **Boundary:** no other late-entry rule changes. The raised limits can be lowered again later.
 - **Built in:** the held clinical update.
+
+## D-565. The clinical update goes live with two follow-ups (31 December 2026)
+
+- **Date:** 31 December 2026, 14:38 UTC (10:38 pm AWST), project chat: "Yes to all your recommendations". **Decided by:** Josh.
+- **Decision:**
+  1. The held clinical update goes live with one check-in route still to fix (MR-21): confirming a hospital-system arrival in Tools, with no bed pulled, now asks which bed in the follow-up.
+  2. The compact ED board header for short screens (REG-141) is approved as pictured.
+- **Boundary:** no other clinical change.
+- **Built in:** the follow-up after the clinical update.
 
 ## D-600. ED, site and community desks see and act on all their own patients (26 December 2026)
 
