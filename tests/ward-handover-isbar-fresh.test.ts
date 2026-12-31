@@ -40,7 +40,7 @@ describe("ISBAR from the latest state", () => {
     expect(situationState(wren, 100)).toBe("5 declined, none asked");
     const lines = isbarLines(wren, 100);
     expect(lines.find((line) => line.key === "S")!.text).not.toContain("Ward reviewing");
-    expect(lines.find((line) => line.key === "R")!.text).toBe("Coordinator: Ask another ward, 5 declined");
+    expect(lines.find((line) => line.key === "R")!.text).toBe("Coordinator: Escalate, 5 declined");
   });
 
   it("says a bed pull expired rather than 'Bed pulled', and recommends move or release", () => {

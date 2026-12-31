@@ -740,7 +740,10 @@ export function nextStep(
           ? `Chase ${owing[0]!.name} for a decision`
           : `Chase ${owing.length} wards for a decision`;
   } else if (row.declines.length) {
-    text = `Ask another ward, ${row.declines.length} declined${row.escalated ? ", escalation recorded only" : ""}`;
+    // REG-59 (D-675): the Movements rule. Every ward asked declined, so escalate, never "ask another".
+    text = row.escalated
+      ? `${escalationWords(row)}. ${row.declines.length} declined`
+      : `Escalate, ${row.declines.length} declined`;
   } else if (row.noEligibleWard) {
     text = row.escalated ? `No ward suits. ${escalationWords(row)}` : "Record escalation";
   } else {

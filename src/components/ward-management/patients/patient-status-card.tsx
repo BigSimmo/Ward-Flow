@@ -581,7 +581,7 @@ function statusFor(
         none_found: "None found",
         withdrawn: "Requests withdrawn",
         accepted: "Accepted",
-        escalated: "Escalated",
+        escalated: "Escalation recorded only",
       };
       return withMeter({
         tone: "danger",

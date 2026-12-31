@@ -48,7 +48,7 @@ export function journeyEvents(movement: Movement, unitName: (id: string) => stri
     events.push({
       at: movement.escalation.at,
       tone: "info",
-      text: `Escalated after ${movement.escalation.triedUnitIds.length} ${movement.escalation.triedUnitIds.length === 1 ? "ward" : "wards"} tried`,
+      text: `Escalation recorded only after ${movement.escalation.triedUnitIds.length} ${movement.escalation.triedUnitIds.length === 1 ? "ward" : "wards"} tried`,
     });
   if (movement.acceptedAt !== undefined && movement.acceptedUnitId)
     events.push({

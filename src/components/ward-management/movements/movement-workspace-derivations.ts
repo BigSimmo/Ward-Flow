@@ -19,7 +19,6 @@ import {
 } from "@/components/ward-management/ward-derivations";
 import {
   changeReasonLabels,
-  ESCALATION_CONTACTS,
   ESCALATION_RECORDED_ONLY,
   escalationContactLabel,
 } from "@/components/ward-management/ward-change-reasons";
@@ -304,9 +303,7 @@ export function attentionItems({
       who: escalationContactLabel(movement.escalation.contact),
       chip: "Escalated",
       level: "stalled",
-      say: `Escalated to ${escalationContactLabel(movement.escalation.contact)} at ${formatInstantWithDay(movement.escalation.at, now)}. ${
-        movement.escalation.contact === ESCALATION_CONTACTS[0] ? ESCALATION_RECORDED_ONLY : "No answer recorded."
-      }`,
+      say: `Escalation to ${escalationContactLabel(movement.escalation.contact)} recorded ${formatInstantWithDay(movement.escalation.at, now)}. ${ESCALATION_RECORDED_ONLY}`,
     });
   }
 
