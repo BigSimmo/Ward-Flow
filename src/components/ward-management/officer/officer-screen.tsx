@@ -1420,7 +1420,7 @@ export function OfficerScreen() {
                                       ) : expected.booked ? (
                                         "est."
                                       ) : (
-                                        transportEtaRemainingLabel(expected.at, now)
+                                        <Units>{transportEtaRemainingLabel(expected.at, now)}</Units>
                                       )}
                                     </span>
                                   </span>
