@@ -16,7 +16,7 @@ import { useOfficerDiversionSave } from "./use-officer-diversion-save";
 import { ReturnEarlyAlerts } from "@/components/ward-management/out-of-area/return-early-alerts";
 import { useTransportCommandFeedback } from "./use-transport-command-feedback";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Circle, ClipboardList, Lock, MapPin, Search, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, Circle, ClipboardList, Lock, MapPin, Search, ShieldCheck, X } from "lucide-react";
 
 import { useSteadyJobOrder } from "./use-steady-job-order";
 import {
@@ -977,6 +977,18 @@ export function OfficerScreen() {
         <HeroQuickChips
           label="Transport actions"
           items={[
+            // F59: a wider screen has the phone's "Next job" step too, opening the same first job.
+            ...(!isPhone && topJob?.transport
+              ? [
+                  {
+                    id: "next",
+                    label: "Open next",
+                    icon: <ArrowRight {...CHIP_ICON} />,
+                    onClick: () => openJob(topJob.id),
+                    testId: "ward-officer-open-next",
+                  },
+                ]
+              : []),
             {
               id: "copy",
               label: "Copy for handover",
