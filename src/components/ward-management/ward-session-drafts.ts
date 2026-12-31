@@ -211,6 +211,11 @@ function carryDrafts(context: string, keeps: (kind: string, subject: string) => 
  * "kept" when cover started and every draft stayed, "narrowed" when cover ended and only the drafts
  * for wards still held stayed, and "cleared" when every draft went.
  */
+/** R2-24-7: whether a move to this desk is a cover change, so its drafts are carried, not wiped. */
+export function isDraftCoverChange(desk: DraftDesk | undefined): boolean {
+  return activeAccessContext !== null && coverChange(activeDesk, desk) !== null;
+}
+
 export function setDraftAccessContext(context: string, desk?: DraftDesk): "same" | "kept" | "narrowed" | "cleared" {
   let previous = activeAccessContext;
   if (previous === null && typeof window !== "undefined") {

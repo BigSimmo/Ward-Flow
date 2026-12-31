@@ -37,7 +37,7 @@ import type { WardFlowState } from "./ward-flow-reducer";
 import type { OnBehalfReasonId } from "./ward-on-behalf-reason";
 import type { RecordViewSurface } from "./shell/ward-shared-session-context";
 import { appendSharedCommandLog } from "./ward-event-log";
-import { bindReferralDraftAccessContext, clearReferralDraftSession } from "./referrals/referral-draft-lifecycle";
+import { bindReferralDraftAccessContext, endReferralDraftDesk } from "./referrals/referral-draft-lifecycle";
 import type { BoundWardPartialView, WardPartialView } from "./ward-partial-view-contract";
 import { boardNotRefreshed, isServerOwnReply, reportSaveRefused, saveProblem } from "./ward-save-failure";
 import { anchorSharedBoard, anchoredBoardNow } from "./ward-shared-clock";
@@ -250,9 +250,9 @@ export class SharedWorkspaceClient {
     this.sentCommandId = null;
     this.cancelQueued(message);
   }
-  private cancelForRoleChange() {
-    // Fence outgoing drawers before their unmount cleanup can autosave into the next desk.
-    if (this.options.manageDrafts !== false) clearReferralDraftSession();
+  private cancelForRoleChange(reply?: object) {
+    // Fence outgoing drawers before their unmount cleanup can autosave into the next desk (not cover).
+    if (this.options.manageDrafts !== false) endReferralDraftDesk(reply);
     if (this.pending && this.sentCommandId === this.pending.commandId)
       this.settle(this.pending.commandId, "failed", saveProblem("roleChangedWhileSaving"));
     this.cancelAll(saveProblem("roleChanged"), saveProblem("roleChangedWhileSaving"));
@@ -334,8 +334,8 @@ export class SharedWorkspaceClient {
     return {
       view: () => this.view,
       publish: (update: Partial<SharedView>) => this.publish(update),
-      endRole: () => {
-        this.cancelForRoleChange();
+      endRole: (reply?: object) => {
+        this.cancelForRoleChange(reply);
         this.clearRecovery();
       },
     };
