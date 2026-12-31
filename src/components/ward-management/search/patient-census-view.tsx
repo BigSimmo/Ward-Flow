@@ -640,6 +640,7 @@ const CensusTableRow = memo(function CensusTableRow({
     >
       <td>
         <TierPill tier={row.tier} />
+        {row.markNoReferralTime ? <span className={styles.timeSub}>Time not recorded</span> : null}
       </td>
       <td>
         {/* The row itself takes the keyboard; this names its action for a screen reader's browse mode. */}
@@ -1350,6 +1351,7 @@ export function PhoneCensus(props: PhoneCensusProps) {
                             {/* Redesign: wraps, so a legal line and a place are never cut with "…". */}
                             <span className={cx(styles.phoneMeta, styles.phoneMetaWrap)}>
                               {row.next}
+                              {row.markNoReferralTime ? " · Time not recorded" : ""}
                               {row.formCode ? ` · Form ${row.formCode}` : ""}{" "}
                               {row.formEndMissing ? <NoEndTimeRecorded /> : null}
                               <FormEndMark end={row.formEnd} />{" "}

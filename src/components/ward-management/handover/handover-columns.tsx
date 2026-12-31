@@ -83,10 +83,11 @@ export const HANDOVER_COLUMNS: HandoverColumn[] = [
         <span className={styles.sub}>
           <span className={styles.mono}>{row.umrn}</span>
           <TierTile tier={row.tier} size="sm" />
+          {row.markNoReferralTime ? <span>Time not recorded</span> : null}
         </span>
       </span>
     ),
-    paper: (row) => `${row.name} ${row.umrn} T${row.tier}`,
+    paper: (row) => `${row.name} ${row.umrn} T${row.tier}${row.markNoReferralTime ? ", time not recorded" : ""}`,
   },
   {
     id: "st",

@@ -15,6 +15,8 @@
  * page's own cause ranking (`delayGroups` and `ownerOf`), so the two pages never disagree about why
  * somebody is waiting. Nothing here ranks people by need; the sort is wait, tier or name only.
  */
+import { wardAskedAt } from "@/components/ward-management/movement-referral-time";
+import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { handoverFormEnd } from "@/components/ward-management/handover/handover-form-warning";
 import { admittedOnAForm } from "@/components/ward-management/ward-legal-admitted";
 import { voluntaryAbsence } from "@/components/ward-management/ward-absence-words";
@@ -157,6 +159,10 @@ export type CensusRow = {
   waitSortMinutes?: number;
   /** Item 2c: set on a movement with no ED arrival time recorded. */
   edArrivalNotRecorded?: true;
+  /** D-562 item 10: still in an ED with no referral time recorded. */
+  referralTimeNotRecorded?: true;
+  /** D-562 item 10: set by the tier order, on the rows it lifts for that reason. */
+  markNoReferralTime?: true;
   timeText: string;
   timeSub: string;
   longWait: boolean;
@@ -380,6 +386,13 @@ export function buildCensus(state: {
       kind: "movement",
       group: moving ? "move" : accepted ? "found" : everAsked ? "wait" : "ask",
       tier: tierOf(movement.urgency),
+      ...(isWaitingInEd(movement) &&
+      wardAskedAt(
+        movement,
+        referrals.find((referral) => referral.id === movement.referralId),
+      ) === undefined
+        ? { referralTimeNotRecorded: true as const }
+        : {}),
       ...who,
       service: movementOriginService(movement),
       transport: operational.transportStatus,
@@ -834,13 +847,19 @@ export function sortCensusRows(rows: readonly CensusRow[], sort: CensusSort, lif
   const byWait = (a: CensusRow, b: CensusRow) => waitOf(b) - waitOf(a) || byRecordOrder({ id: a.key }, { id: b.key });
   const by =
     sort === "tier"
-      ? (a: CensusRow, b: CensusRow) => (a.tier ?? 9) - (b.tier ?? 9) || byWait(a, b)
+      ? (a: CensusRow, b: CensusRow) =>
+          (a.tier ?? 9) - (b.tier ?? 9) ||
+          // D-562 item 10: no referral time recorded goes to the top of its tier.
+          Number(b.referralTimeNotRecorded ?? false) - Number(a.referralTimeNotRecorded ?? false) ||
+          byWait(a, b)
       : sort === "name"
         ? (a: CensusRow, b: CensusRow) => compareFormalNames(a.name, b.name)
         : byWait;
-  return [...rows].sort(
+  const sorted = [...rows].sort(
     (a, b) => Number(lifted(b)) - Number(lifted(a)) || by(a, b) || compareFormalNames(a.name, b.name),
   );
+  if (sort !== "tier") return sorted;
+  return sorted.map((row) => (row.referralTimeNotRecorded ? { ...row, markNoReferralTime: true as const } : row));
 }
 
 /**
