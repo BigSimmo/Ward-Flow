@@ -9,6 +9,12 @@
  * or malformed record), it uses that committed file instead. Either way it writes one file, which
  * the plan job uploads and every shard downloads, so every shard deals the same split.
  *
+ * Main's record is kept only while it measures at least as many of today's test files as the committed
+ * one. Main pushes that reuse a pull request's evidence never run the coverage job, so main's newest
+ * record can be days old; after a split such as the 16 legal-sweep files (D-806, 31 Dec 2026) it
+ * misses the new files and holds the old files' larger costs, and dealt one shard two heavy sweep files
+ * (PR 1886, shard 6: 892 s against 461 to 729 s for the others). A freshly committed record then wins.
+ *
  * Timings only decide which shard runs a file and in what order. Every file still runs exactly
  * once, so a stale or missing record can only make a shard slower, never skip a test.
  */
@@ -17,9 +23,37 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isOfflineUnitTestFile } from "../unit-test-population.mjs";
 
 const ARTIFACT = "ward-unit-durations";
 const COMMITTED = fileURLToPath(new URL("../ward-flow/unit-durations.json", import.meta.url));
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+
+/**
+ * Today's offline unit test files, repository-relative.
+ *
+ * @param {string} [root]
+ * @returns {string[]}
+ */
+export function unitTestPopulation(root = ROOT) {
+  const walk = (directory) =>
+    readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+      const absolute = path.join(directory, entry.name);
+      return entry.isDirectory() ? walk(absolute) : [path.relative(root, absolute).split(path.sep).join("/")];
+    });
+  return walk(path.join(root, "tests")).filter(isOfflineUnitTestFile).sort();
+}
+
+/**
+ * How many of the population's files a seconds record measures.
+ *
+ * @param {Record<string, number>} seconds
+ * @param {string[]} population
+ * @returns {number}
+ */
+export function measuredCount(seconds, population) {
+  return population.filter((file) => Object.hasOwn(seconds, file)).length;
+}
 
 /** The seconds record, or null unless every entry is a test path with a finite, non-negative time. */
 export function validSeconds(record) {
@@ -77,19 +111,49 @@ function fromLatestMain({ repo, exec }) {
   };
 }
 
+/**
+ * @param {{
+ *   repo?: string,
+ *   exec?: (command: string, args: string[]) => string,
+ *   committed?: string,
+ *   population?: string[] | (() => string[]),
+ * }} [options]
+ */
 export function chooseUnitDurations({
   repo = process.env.GITHUB_REPOSITORY,
   exec = (command, args) => execFileSync(command, args, { encoding: "utf8", timeout: 60_000 }),
   committed = COMMITTED,
+  population = unitTestPopulation,
 } = {}) {
+  const readCommitted = (reason, cause) => {
+    const seconds = validSeconds(JSON.parse(readFileSync(committed, "utf8")));
+    if (!seconds) throw new Error("scripts/ward-flow/unit-durations.json is malformed", { cause });
+    return { seconds, source: `the committed scripts/ward-flow/unit-durations.json (${reason})` };
+  };
+  let main;
   try {
     if (!repo) throw new Error("no repository named");
-    return fromLatestMain({ repo, exec });
+    main = fromLatestMain({ repo, exec });
   } catch (error) {
-    const seconds = validSeconds(JSON.parse(readFileSync(committed, "utf8")));
-    if (!seconds) throw new Error("scripts/ward-flow/unit-durations.json is malformed", { cause: error });
-    return { seconds, source: `the committed scripts/ward-flow/unit-durations.json (${error.message})` };
+    return readCommitted(error.message, error);
   }
+  // A committed record that measures more of today's files is newer than main's (see above).
+  let files;
+  let fallback;
+  try {
+    files = typeof population === "function" ? population() : population;
+    fallback = validSeconds(JSON.parse(readFileSync(committed, "utf8")));
+  } catch {
+    return main;
+  }
+  if (!fallback) return main;
+  const mainCount = measuredCount(main.seconds, files);
+  const committedCount = measuredCount(fallback, files);
+  if (committedCount <= mainCount) return main;
+  return {
+    seconds: fallback,
+    source: `the committed scripts/ward-flow/unit-durations.json (it measures ${committedCount} of ${files.length} test files; ${main.source} measures ${mainCount})`,
+  };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

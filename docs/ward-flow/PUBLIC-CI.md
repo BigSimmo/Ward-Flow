@@ -89,7 +89,9 @@ Open pull requests as drafts while iterating and mark them ready when the work i
 
 The discovery floor applies before the four-way split. Files are dealt longest first onto the
 lightest shard using `scripts/ward-flow/unit-durations.json`; unknown files use the median, with a
-deterministic fallback when measurements are absent. Real durations are not capped to make the
+deterministic fallback when measurements are absent. CI takes main's newest record unless the
+committed file measures more of today's test files (main's record goes stale while main pushes
+reuse a pull request's evidence; refresh the committed file after a split). Real durations are not capped to make the
 balance look better. All runners compute the same disjoint population. Expected-red entries are
 compared only with the files that actually ran; launch failures, unhandled errors and import crashes
 cannot be accepted as listed assertion failures.
