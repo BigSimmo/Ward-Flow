@@ -329,6 +329,27 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 3
+  # Quick rule tests first (Josh, 31 Dec 2026): the cheap rule, ratchet, baseline and contract unit tests
+  # listed in scripts/ward-ci-public/rule-tests.json run here in about a minute, drafts included, so a
+  # broken rule shows in minutes instead of at the end of a unit shard. An early warning only: the same
+  # files still run in the unit shards, which Ward Flow required needs, so this job adds no gate.
+  rules:
+    name: Ward Flow quick rule tests
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.unit == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Set up Node and install locked dependencies
+        id: install
+        uses: ./.github/actions/ward-setup
+      - name: Run the quick rule tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node scripts/ward-ci-public/rule-tests.mjs
   backend:
     name: Ward Flow backend and shared production proof
     needs: [plan, reuse]
@@ -423,16 +444,16 @@ jobs:
             coverage/backend/
           if-no-files-found: warn
           retention-days: 7
-  # Cheap first (Josh, 4 Nov 2026): the unit shards wait for the scope plan and static checks; the
-  # browser journeys and release gate also wait for the production build, so a failing lint,
-  # typecheck, build or budget stops the run before the expensive browser runners start. The unit
-  # shards no longer wait for the build (11 Nov 2026): they do not use it, and the build only
-  # delayed them. A job skipped because one of those failed is never a pass: Ward Flow required
-  # needs success for every in-scope job, the build included.
+  # Everything at once (Josh, 31 Dec 2026, replacing "cheap first" of 4 Nov): the unit shards, browser
+  # journeys and release gate no longer wait for the static checks or the production build, which they
+  # do not use (the browser jobs use the prepared browser build). Waiting only delayed every run by
+  # 4 to 7 minutes. No check is dropped: Ward Flow required still needs success from every in-scope
+  # job, static checks and the build included, so a failing lint, typecheck, build or budget still
+  # fails the run.
   unit:
     name: Ward Flow unit shard ${{ matrix.shard }}
-    needs: [plan, reuse, static]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.unit == 'true' && needs.reuse.outputs.unit_verified != 'true' && github.event.pull_request.draft != true && needs.static.result == 'success' }}
+    needs: [plan, reuse]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.unit == 'true' && needs.reuse.outputs.unit_verified != 'true' && github.event.pull_request.draft != true }}
     runs-on: ubuntu-24.04
     # 30, not 20 (10 Nov 2026): shards took 15-20 minutes, and runs near the old limit were
     # cancelled with 0 failures. Eight shards, not four (Josh, 5 Dec 2026): the unit shards were the
@@ -586,8 +607,8 @@ jobs:
           key: ${{ steps.next-cache.outputs.cache-primary-key }}
   browser:
     name: Ward Flow browser journeys ${{ matrix.group }}
-    needs: [plan, reuse, browser-build, static, build]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.browser == 'true' && needs.reuse.outputs.browser_verified != 'true' && github.event.pull_request.draft != true && needs.browser-build.result == 'success' && needs.static.result == 'success' && (needs.build.result == 'success' || (needs.build.result == 'skipped' && (needs.plan.outputs.build != 'true' || needs.reuse.outputs.build_verified == 'true'))) }}
+    needs: [plan, reuse, browser-build]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.browser == 'true' && needs.reuse.outputs.browser_verified != 'true' && github.event.pull_request.draft != true && needs.browser-build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -872,8 +893,8 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ward-release-browsers-${{ runner.os }}-${{ matrix.browser }}-${{ steps.release-version.outputs.version }}
-    needs: [plan, reuse, browser-build, static, build]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.browser == 'true' && needs.reuse.outputs.release_verified != 'true' && github.event.pull_request.draft != true && needs.browser-build.result == 'success' && needs.static.result == 'success' && (needs.build.result == 'success' || (needs.build.result == 'skipped' && (needs.plan.outputs.build != 'true' || needs.reuse.outputs.build_verified == 'true'))) }}
+    needs: [plan, reuse, browser-build]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.browser == 'true' && needs.reuse.outputs.release_verified != 'true' && github.event.pull_request.draft != true && needs.browser-build.result == 'success' }}
   build:
     name: Ward Flow production build
     needs: [plan, reuse]
