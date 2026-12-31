@@ -70,7 +70,7 @@ Agreed by Josh or required by a decision, with no build or check yet.
 ## Building (with PR)
 
 - Second rules and docs audit: documentation fixes, guards and history moves (D-121). Branch `claude/ituetd-audit2`.
-- Clinical sitting and clinical pictures (D-540 to D-560): one held clinical PR, merged only after Josh signs it off. Branch `claude/project-thread-1ou72v`. Not in it: when a transport order is needed (29k), new medicines or allergy boxes (S6), and one shared next-step list (MR-17).
+- Clinical sitting and clinical pictures (D-540 to D-560): one held clinical PR, merged only after Josh signs it off. Branch `claude/project-thread-1ou72v`. Not in it: when a transport order is needed (29k) and new medicines or allergy boxes (S6). Signed off by Josh on 31 December 2026 (D-563).
 - Clinical and privacy answers (D-122): one held clinical PR, merged only after Josh checks it.
 
 ## Done recently

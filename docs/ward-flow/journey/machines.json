@@ -1746,8 +1746,8 @@
     "sources": [
       {
         "path": "src/components/ward-management/capacity/planned-admissions-reducer.ts",
-        "line": 738,
-        "sha256": "de7b1ed8f27feafbacde76a42951e691a9507ee3ddf475fd3cd938a7eac13b1e"
+        "line": 745,
+        "sha256": "1baf5a6d9ed9a4bac8710013099f8889a01a9e6376e40bc15458fce434a3b021"
       },
       {
         "path": "src/components/ward-management/legal-forms/legal-forms-screen.tsx",
@@ -1796,13 +1796,13 @@
       },
       {
         "path": "src/components/ward-management/ward-derivations-transport.ts",
-        "line": 275,
-        "sha256": "84cc923ae6702c7d10b2cabf3b6f4ddde0a249e67824e234b8a85872dbc1c703"
+        "line": 286,
+        "sha256": "c62b1aade29e7b57aa43f15a010364206e80d6a2fc79a1444ba6b8f7016bd5ec"
       },
       {
         "path": "src/components/ward-management/ward-derivations.ts",
         "line": 1,
-        "sha256": "daa865fb76c8d35fe62f20d4a97372f008eb65326ef9056ee2fb51b54a244992"
+        "sha256": "408dea617595d63e3e2d8b695697f7112548c7707739872aacf7e71a135796af"
       },
       {
         "path": "src/components/ward-management/ward-duplicate-bed-requests.ts",
@@ -1812,7 +1812,7 @@
       {
         "path": "src/components/ward-management/ward-eligibility.ts",
         "line": 58,
-        "sha256": "60ebc618fecd16848ea37bbf15af7554a9f85cf949908c19778bd608ea3e53ed"
+        "sha256": "06e8cd021371306733044a8d8fb20f4ccd3af4996c88a28cd965498ba27c9b05"
       },
       {
         "path": "src/components/ward-management/ward-flow-bed-events.ts",
@@ -1877,7 +1877,7 @@
       {
         "path": "src/components/ward-management/ward-flow-storage-validation.ts",
         "line": 562,
-        "sha256": "3d6c9eaf29a18d238f4cd6a5c8101dc5ba35cae491ea117dcce7cdb94045b9dd"
+        "sha256": "50fe6ab57dbe7b065acb1c642cd59a4063eba48943941332eab0a2937c790079"
       },
       {
         "path": "src/components/ward-management/ward-flow-transport-events.ts",
@@ -1891,8 +1891,8 @@
       },
       {
         "path": "src/components/ward-management/ward-inbox-reducer.ts",
-        "line": 547,
-        "sha256": "507d409a8387181812e07af0808032eaa85165c6e4c969596aea33638494c422"
+        "line": 554,
+        "sha256": "e1e44bd35981c97db009c965e8f10368a5d0d27aa63ed5afde6df395e2526a68"
       },
       {
         "path": "src/components/ward-management/ward-model-leave.ts",

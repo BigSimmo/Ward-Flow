@@ -465,6 +465,8 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-559](#d-559-clinical-removals-and-repeats-sa-01-sa-16-and-sa-21-to-sa-27-26-december-2026)                                                                                  | Clinical removals and repeats                                                                                              | Active                                                                                      |
 | [D-560](#d-560-other-clinical-faults-fixed-in-the-same-update-26-december-2026)                                                                                                | Other clinical faults fixed in the same update                                                                             | Active                                                                                      |
 | [D-561](#d-561-not-back-from-leave-for-a-voluntary-patient-on-every-screen-26-december-2026)                                                                                   | Not back from leave for a voluntary patient, on every screen                                                               | Active                                                                                      |
+| [D-562](#d-562-answers-to-the-15-clinical-questions-and-transport-knows-who-it-collects-31-december-2026)                                                                      | Answers to the 15 clinical questions, and transport knows who it collects                                                  | Active                                                                                      |
+| [D-563](#d-563-clinical-sign-off-of-the-held-clinical-update-as-recommended-31-december-2026)                                                                                  | Clinical sign-off of the held clinical update, as recommended                                                              | Active                                                                                      |
 | [D-600](#d-600-ed-site-and-community-desks-see-and-act-on-all-their-own-patients-26-december-2026)                                                                             | ED, site and community desks see and act on all their own patients                                                         | Active                                                                                      |
 | [D-601](#d-601-corrections-after-undo-late-times-outage-catch-up-and-two-desks-saving-at-once-26-december-2026)                                                                | Corrections after Undo, late times, outage catch-up and two desks saving at once                                           | Active                                                                                      |
 | [D-602](#d-602-patient-search-either-way-round-and-lists-in-date-order-that-say-how-many-show-26-december-2026)                                                                | Patient search either way round, and lists in date order that say how many show                                            | Active                                                                                      |
@@ -4767,7 +4769,7 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
 - **Date:** 26 December 2026, 5:28 pm AWST (09:28 UTC), clinical sitting answers in the project chat, ending "Confirm" (question 19). **Decided by:** Josh.
 - **Decision:** Alerts shows an amber row, with name, tier and wait, to the coordinator and the ED for the three gaps: no ward asked yet or every ward declined, no crew accepted, and no arrival time. No phone alert is sent. There is no row for every waiting person.
 - **Why:** it closes the gaps without phone noise.
-- **Boundary:** a narrow exception to D-333 item 1, which stands. So "No eligible bed" (no ward suits) and "Multiple destinations declined" stay red act-now rows with a phone alert; a build that had made them amber was put back on 31 December 2026. If the list gets crowded, the fallback is words on existing rows only. The next-step lists differ between screens still (MR-17, that part is not built).
+- **Boundary:** a narrow exception to D-333 item 1, which stands. So "No eligible bed" (no ward suits) stays a red act-now row with a phone alert. "Multiple destinations declined" is amber with no phone alert (D-562 item 3). If the list gets crowded, the fallback is words on existing rows only. The transport step lists are now one shared list (MR-17, closed under D-563).
 - **Built:** Built in the held clinical PR, waiting for Josh's sign-off.
 
 ## D-550. "Discharges today" counts people due today only (26 December 2026)
@@ -4906,6 +4908,38 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
 - **Limits:** only a recorded Voluntary counts. An unknown status, or a booking that says anything else, keeps the stronger words (D-332). The missing person steps are the same for both, and nobody away leaves a list.
 - **Counts:** a count headed "Absent without leave" becomes two counts, so the two together still cover everyone away. The two counts and the exact words are on the sign-off list and are not signed until Josh signs that list.
 - **Authority:** Josh, 26 December 2026, 17:28 UTC, "Yes to all recommendations", message cmsg_014y46YtirVLJ8coHHtK5JdpVswZmvC8R8D6Vhfx8Co7HX.
+- **Built in:** the held clinical update.
+
+## D-562. Answers to the 15 clinical questions, and transport knows who it collects (31 December 2026)
+
+- **Date:** 31 December 2026, 11:48 UTC (7:48 pm AWST), project chat, replying to the 15 numbered recommendations: "Yes to all recommendations except for 13, ensure that transport know who they are picking up In advanced. Dont be too restrictive!" **Decided by:** Josh.
+- **Decision:**
+  1. "No reply from <ward>" is amber (waiting). It needs chasing but is not an emergency (R2-12-06).
+  2. A referral sent straight from an ED or community team that every ward has declined, with no bed journey, raises an amber row for the bed coordinator, with no phone alert, as the D-549 stuck rows (R2-7-07).
+  3. Act now rows are red only when something is overdue, due now (within the Settings urgent window) or no ward suits ("No eligible bed", D-333). Waits stay plain (D-547), accepted patients neutral, and every other Act now row amber. "Multiple destinations declined" is amber with no phone alert (D-549). Wording, counts and order are unchanged (F64).
+  4. A patient past their tier's target time is amber, with words, on Home and the ED board alike (RR-01).
+  5. The site bed manager's bell counts bed problems at their own hospital, view only, with no phone alerts (R2-7-13, R2-12-01, MR-23).
+  6. A person whose age is not known can be booked and accepted, with a "Check age" warning. No ward fails on age alone (R2-26-3, RR-25).
+  7. A ward placing a referred patient straight into a bed counts as accepting the referral. It asks once and can be undone (F70).
+  8. A ward off the authorised register for an involuntary patient warns only in the demo. Once real data is used a chosen reason is required (P6, D-540 item 4, D-553).
+  9. A ward to ward transfer shows the legal form on record and asks staff to confirm it, instead of asking for it again.
+  10. An ED patient with no referral time goes to the top of their tier, marked "Time not recorded".
+  11. The printed handover pack leaves out the free-text story and the working diagnosis (R2-13-10).
+  12. Patient History shows only the current gender answer (R2-37-4).
+  13. Changed from the recommendation: transport knows who it is collecting as soon as it has the job, and the identity check can be ticked at any point before collection, not only from "Ready to move" (DA-092).
+  14. "Spoke by phone" and the 7-day follow-up go on the community team's live page; the old Midland demo screen was removed (D-686; FE-17, FR-09, R2-28-04).
+  15. The community referral form's hospital location question is the general thread's (not clinical).
+- **Steer:** "Dont be too restrictive": where no ruling settles it, a reminder or warning is preferred to a block. The stops already ruled in D-553 stay.
+- **Also:** the late morning numbers row (REG-31) is a bell row only and sends no phone alert, as recommended on the sign-off page (D-563).
+- **Boundary:** answers questions put to Josh; changes the colours in D-549's boundary note for "Multiple destinations declined" and DA-092's earlier build. Synthetic data only.
+- **Built in:** the held clinical update.
+
+## D-563. Clinical sign-off of the held clinical update, as recommended (31 December 2026)
+
+- **Date:** 31 December 2026, 12:13 UTC (8:13 pm AWST), project chat: "Go ahead and sign off according to your recommendations for all of them", replying to the 208-item clinical sign-off list. **Decided by:** Josh.
+- **Decision:** the 208 clinical items are signed off as the page recommends, for the prototype with synthetic data. 164 as built; 19 with the change in D-562; 24 once their stated gap is closed. BL-34 (when a transport order is needed) stays open until someone who knows the Mental Health Act checks it. The RR-27 limits, and questions 29c and 29p, stay unsigned. Question 29k is not built.
+- **Reference:** the exact page Josh signed is kept in the project files at `clinical-signoff-31-dec/index.html` (claude.ai artifact QDVuxAFHmm1PH1PH33Qq9u).
+- **Boundary:** covers what that page says. The update merges only once the 19 changes and 24 gaps are in, an independent review has checked the build against the page item by item, and every check passes. Anything that differs goes back to Josh first. Not approval for real patients.
 - **Built in:** the held clinical update.
 
 ## D-600. ED, site and community desks see and act on all their own patients (26 December 2026)

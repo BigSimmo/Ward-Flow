@@ -3,7 +3,7 @@
 The route is selective. Its action notes and the additional command models have source review evidence; source digests detect later edits. This does not establish runtime or clinical acceptance.
 
 ## 232 CURRENT ENGINE EVENTS
-Source-contract SHA256: 28ec03b78d66c2866d3b68e6b49e7a8e4db2b7516cfe373d8076552cb3fe3874
+Source-contract SHA256: 5d4b71aadff68cf49525c1c5fcef607e19e22176a2401b4cfe958ebdc5380c92
 - RECORD_ADMISSION_CARE — diagram-reviewed; event roles: ward, coordinator, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:20
@@ -1579,31 +1579,31 @@ Source-contract SHA256: 28ec03b78d66c2866d3b68e6b49e7a8e4db2b7516cfe373d8076552c
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:551
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2127
-  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:554
+  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:561
 - ACKNOWLEDGE_INBOX_ITEM — diagram-reviewed; event roles: coordinator
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:572
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2128
   Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:42
-  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:576
+  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:583
 - COMPLETE_INBOX_ITEM — diagram-reviewed; event roles: coordinator
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:573
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2129
   Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:74
-  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:635
+  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:642
 - REOPEN_INBOX_ITEM — diagram-reviewed; event roles: coordinator
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:574
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2130
   Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:102
-  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:670
+  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:677
 - TAKE_INBOX_ITEM_OWNERSHIP — modelled; event roles: coordinator
   Source-reviewed command model: Ownership history appended; current owner is acting roleâ€™s label.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:576
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2131
   Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:114
-  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:688
+  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:695
   Subject: A coordinator inbox row and its occurrence-specific history
   Before: Real current inbox row not already owned by this desk
   After: Ownership history appended; current owner is acting roleâ€™s label
@@ -1614,7 +1614,7 @@ Source-contract SHA256: 28ec03b78d66c2866d3b68e6b49e7a8e4db2b7516cfe373d8076552c
   effects: For no-reply rows the occurrence check uses the selected wait and the earlier reminder threshold. The local board or shared server supplies the team calendar anchor so earlier ownership and snoozes do not carry over.
   tests: tests/ward-inbox-snooze.test.ts
   tests: tests/ward-consolidated-census-20261104.test.ts
-  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:688; SHA256 507d409a8387181812e07af0808032eaa85165c6e4c969596aea33638494c422
+  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:695; SHA256 e1e44bd35981c97db009c965e8f10368a5d0d27aa63ed5afde6df395e2526a68
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:573; SHA256 4a95cc451d360d18ac7e0d986b98d0389944ce637ad60b7ab99a495328014339
   Reviewed source: src/components/ward-management/ward-inbox-events.ts:114; SHA256 87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748
   Reviewed source: src/components/ward-management/ward-access-state.ts:751; SHA256 95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f
@@ -1624,7 +1624,7 @@ Source-contract SHA256: 28ec03b78d66c2866d3b68e6b49e7a8e4db2b7516cfe373d8076552c
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:577
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2132
   Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:125
-  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:708
+  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:715
   Subject: A coordinator inbox row and its occurrence-specific history
   Before: Ownership historyâ€™s current entry belongs to acting role, applying a current-row start when available
   After: Ownership history appended with kind=released; ownership relinquished
@@ -1637,7 +1637,7 @@ Source-contract SHA256: 28ec03b78d66c2866d3b68e6b49e7a8e4db2b7516cfe373d8076552c
   tests: tests/ward-inbox-snooze.test.ts
   tests: tests/ward-alerts-release-ownership.dom.test.tsx
   tests: tests/ward-consolidated-census-20261104.test.ts
-  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:708; SHA256 507d409a8387181812e07af0808032eaa85165c6e4c969596aea33638494c422
+  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:715; SHA256 e1e44bd35981c97db009c965e8f10368a5d0d27aa63ed5afde6df395e2526a68
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:574; SHA256 4a95cc451d360d18ac7e0d986b98d0389944ce637ad60b7ab99a495328014339
   Reviewed source: src/components/ward-management/ward-inbox-events.ts:125; SHA256 87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748
   Reviewed source: src/components/ward-management/ward-access-state.ts:751; SHA256 95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f
@@ -1647,7 +1647,7 @@ Source-contract SHA256: 28ec03b78d66c2866d3b68e6b49e7a8e4db2b7516cfe373d8076552c
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:578
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2133
   Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:138
-  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:724
+  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:731
   Subject: A coordinator inbox row and its occurrence-specific history
   Before: Real current inbox row visible or previously snoozed
   After: Latest snoozed entry hides row until chosen return time while fact remains
@@ -1659,7 +1659,7 @@ Source-contract SHA256: 28ec03b78d66c2866d3b68e6b49e7a8e4db2b7516cfe373d8076552c
   effects: Current-occurrence selectors return row when until passes or a newer occurrence starts
   tests: tests/ward-inbox-snooze.test.ts
   tests: tests/ward-consolidated-census-20261104.test.ts
-  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:724; SHA256 507d409a8387181812e07af0808032eaa85165c6e4c969596aea33638494c422
+  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:731; SHA256 e1e44bd35981c97db009c965e8f10368a5d0d27aa63ed5afde6df395e2526a68
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:575; SHA256 4a95cc451d360d18ac7e0d986b98d0389944ce637ad60b7ab99a495328014339
   Reviewed source: src/components/ward-management/ward-inbox-events.ts:138; SHA256 87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748
   Reviewed source: src/components/ward-management/ward-access-state.ts:751; SHA256 95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f
@@ -1669,7 +1669,7 @@ Source-contract SHA256: 28ec03b78d66c2866d3b68e6b49e7a8e4db2b7516cfe373d8076552c
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:579
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2134
   Event/dispatch reference: src/components/ward-management/ward-inbox-events.ts:147
-  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:767
+  Event/dispatch reference: src/components/ward-management/ward-inbox-reducer.ts:774
   Subject: A coordinator inbox row and its occurrence-specific history
   Before: History has an active snooze, applying a current-row start when available
   After: Snooze history appended with kind=returned; active snooze ends now
@@ -1681,7 +1681,7 @@ Source-contract SHA256: 28ec03b78d66c2866d3b68e6b49e7a8e4db2b7516cfe373d8076552c
   effects: For no-reply rows the occurrence check uses the selected wait and the earlier reminder threshold. The local board or shared server supplies the team calendar anchor so earlier ownership and snoozes do not carry over.
   tests: tests/ward-inbox-snooze.test.ts
   tests: tests/ward-consolidated-census-20261104.test.ts
-  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:767; SHA256 507d409a8387181812e07af0808032eaa85165c6e4c969596aea33638494c422
+  Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:774; SHA256 e1e44bd35981c97db009c965e8f10368a5d0d27aa63ed5afde6df395e2526a68
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:576; SHA256 4a95cc451d360d18ac7e0d986b98d0389944ce637ad60b7ab99a495328014339
   Reviewed source: src/components/ward-management/ward-inbox-events.ts:147; SHA256 87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748
   Reviewed source: src/components/ward-management/ward-access-state.ts:751; SHA256 95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f
@@ -2531,14 +2531,14 @@ Source-contract SHA256: 28ec03b78d66c2866d3b68e6b49e7a8e4db2b7516cfe373d8076552c
   effects: Stores a required same-ward authorisation override. No bed count or admission changes until conversion; initials invoke the typed-text persistence boundary.
   tests: tests/ward-planned-admissions.test.ts
   tests: tests/ward-audit24-1-planned-booking-authorised.test.ts
-  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:409; SHA256 de7b1ed8f27feafbacde76a42951e691a9507ee3ddf475fd3cd938a7eac13b1e
-  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:347; SHA256 de7b1ed8f27feafbacde76a42951e691a9507ee3ddf475fd3cd938a7eac13b1e
+  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:414; SHA256 1baf5a6d9ed9a4bac8710013099f8889a01a9e6376e40bc15458fce434a3b021
+  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:352; SHA256 1baf5a6d9ed9a4bac8710013099f8889a01a9e6376e40bc15458fce434a3b021
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2690; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
   Reviewed source: src/components/ward-management/ward-access-state.ts:751; SHA256 95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f
 - CHANGE_PLANNED_ADMISSION — modelled; event roles: coordinator, bed_manager, ward
   Reviewed command model: Still booked, with revised fields, changedAt and incremented changeCount.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:694
-  Event/dispatch reference: src/components/ward-management/capacity/planned-admissions-reducer.ts:524
+  Event/dispatch reference: src/components/ward-management/capacity/planned-admissions-reducer.ts:529
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2310
   Subject: An existing booked planned admission
   Before: booked plan with current ward/date/stay/reason/legal status/gender
@@ -2556,14 +2556,14 @@ Source-contract SHA256: 28ec03b78d66c2866d3b68e6b49e7a8e4db2b7516cfe373d8076552c
   effects: Replaces planning fields, records changedAt/count and record-derived linked gender. No bed is held or released.
   tests: tests/ward-planned-admissions.test.ts
   tests: tests/ward-audit24-1-planned-booking-authorised.test.ts
-  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:519; SHA256 de7b1ed8f27feafbacde76a42951e691a9507ee3ddf475fd3cd938a7eac13b1e
-  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:347; SHA256 de7b1ed8f27feafbacde76a42951e691a9507ee3ddf475fd3cd938a7eac13b1e
+  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:524; SHA256 1baf5a6d9ed9a4bac8710013099f8889a01a9e6376e40bc15458fce434a3b021
+  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:352; SHA256 1baf5a6d9ed9a4bac8710013099f8889a01a9e6376e40bc15458fce434a3b021
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2685; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
   Reviewed source: src/components/ward-management/ward-access-state.ts:751; SHA256 95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f
 - CANCEL_PLANNED_ADMISSION — modelled; event roles: coordinator, bed_manager, ward
   Reviewed command model: cancelled with cancel reason and time.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:695
-  Event/dispatch reference: src/components/ward-management/capacity/planned-admissions-reducer.ts:605
+  Event/dispatch reference: src/components/ward-management/capacity/planned-admissions-reducer.ts:612
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:2315
   Subject: One booked planned admission
   Before: booked
@@ -2576,13 +2576,13 @@ Source-contract SHA256: 28ec03b78d66c2866d3b68e6b49e7a8e4db2b7516cfe373d8076552c
   effects: No capacity refund occurs because booking held no bed. Cancelled plans no longer count as pending arrivals.
   effects: The step can be taken back by UNDO_RELEASE_STEP within the Undo window, filed against the booking.
   tests: tests/ward-planned-admissions.test.ts
-  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:600; SHA256 de7b1ed8f27feafbacde76a42951e691a9507ee3ddf475fd3cd938a7eac13b1e
+  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:607; SHA256 1baf5a6d9ed9a4bac8710013099f8889a01a9e6376e40bc15458fce434a3b021
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2685; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
   Reviewed source: src/components/ward-management/ward-access-state.ts:751; SHA256 95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f
 - CONVERT_PLANNED_ADMISSION — modelled; event roles: ward, coordinator
   Reviewed command model: Plan arrived and linked to a new occupied admission.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:696
-  Event/dispatch reference: src/components/ward-management/capacity/planned-admissions-reducer.ts:629
+  Event/dispatch reference: src/components/ward-management/capacity/planned-admissions-reducer.ts:636
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:814
   Subject: A booked plan and its receiving ward
   Before: booked plan, no current linked bed/journey, ready eligible capacity
@@ -2601,7 +2601,7 @@ Source-contract SHA256: 28ec03b78d66c2866d3b68e6b49e7a8e4db2b7516cfe373d8076552c
   tests: tests/ward-planned-arrival-closed-bed.test.ts
   tests: tests/ward-fix-C2-home-day-obs.test.ts
   tests: tests/ward-planned-arrival-stale-count-override.test.ts
-  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:624; SHA256 de7b1ed8f27feafbacde76a42951e691a9507ee3ddf475fd3cd938a7eac13b1e
+  Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:631; SHA256 1baf5a6d9ed9a4bac8710013099f8889a01a9e6376e40bc15458fce434a3b021
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2716; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
   Reviewed source: src/components/ward-management/ward-access-state.ts:751; SHA256 95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f
 - RECORD_SUPPORT_NOTIFICATION — modelled; event roles: ward, coordinator, ed
