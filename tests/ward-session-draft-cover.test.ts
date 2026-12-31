@@ -58,6 +58,18 @@ describe("drafts across ward cover (R2-24-7)", () => {
     expect(Object.keys(window.sessionStorage).filter((key) => key.startsWith("wf-draft:v2:"))).toHaveLength(2);
   });
 
+  it("returning to the very same desk after cover ends still reads and saves the own ward's forms", () => {
+    setDraftAccessContext("ctx-own", desk(ward(OWN)));
+    const own = write("ward-closure", OWN, "synthetic own reason");
+    expect(setDraftAccessContext("ctx-cover", desk(ward(OWN, COVERED)))).toBe("kept");
+    expect(setDraftAccessContext("ctx-own", desk(ward(OWN)))).toBe("narrowed");
+    const fresh = sessionDraftKey(WORLD, "ward-closure", OWN);
+    expect(readSessionDraft(fresh)).toBe("synthetic own reason");
+    expect(writeSessionDraft(fresh, "synthetic own reason, more", draftSessionVersion())).toBe(true);
+    expect(readSessionDraft(fresh)).toBe("synthetic own reason, more");
+    expect(writeSessionDraft(own, "synthetic own reason, again", draftSessionVersion())).toBe(true);
+  });
+
   it("ending cover clears only the covered ward's forms and keeps the own ward's", () => {
     setDraftAccessContext("ctx-own", desk(ward(OWN)));
     setDraftAccessContext("ctx-cover", desk(ward(OWN, COVERED)));

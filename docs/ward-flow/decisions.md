@@ -5729,6 +5729,6 @@ D-796 is reserved for other threads, noted in PR #1880. D-797 is reserved for ot
 - **Decision:**
   1. FE-06: "Chase blocker" records that a hold-up was chased (new event RECORD_HOLD_UP_CHASED), shows "Chase recorded for <name>" with Undo, and adds "chased <time>" to the existing hold-up line. Changes D-803's "waits for Josh" for FE-06.
   2. SA-19: four numbers shown twice on one screen are shown once (Waiting banner duration, Transport repeats, Ward arrivals repeat, Statistics bed total), as pictured.
-  3. R2-24-7: starting ward cover keeps half-typed forms; ending cover wipes only forms for the ward no longer covered. Nothing new is stored; forms stay in the browser tab within the session limit. Sign-out or any other change of person or role still wipes all.
+  3. R2-24-7: starting ward cover keeps half-typed forms; ending cover wipes only forms for the ward no longer covered. A half-typed form whose record does not name its ward (a new legal form or a referral) is also wiped when cover ends, so nothing from the covered ward can stay by mistake. Nothing new is stored; forms stay in the browser tab within the session limit. Sign-out or any other change of person or role still wipes all.
 - **Boundary:** no clinical value, colour or alert rule changes. FR-07 (second confirm screen) stays as it is. Real community team details are not added.
 - **Built in:** the follow-up after PR #1886.

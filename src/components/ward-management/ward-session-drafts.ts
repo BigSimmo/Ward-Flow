@@ -186,6 +186,8 @@ function carryDrafts(context: string, keeps: (kind: string, subject: string) => 
   activeAccessContext = context;
   const to = encodeURIComponent(sessionScope(id));
   carriedScopes.set(from, { next: to, keeps });
+  // The scope now in use is never carried on: cover that starts and then ends returns the same scope.
+  carriedScopes.delete(to);
   if (typeof window === "undefined") return;
   try {
     const storage = window.sessionStorage;
