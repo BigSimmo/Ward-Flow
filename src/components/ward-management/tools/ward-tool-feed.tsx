@@ -270,7 +270,12 @@ export function ToolFeed({ onNavigate }: { onNavigate: () => void }) {
               blockedReason={(suggestion) => confirmBlockedReason(suggestion, role, routeUnitId, unitName)}
               pending={inbox.pending.includes(item)}
               onConfirm={(suggestion, leaving) =>
-                suggestion.kind === "arrival" ? setCheckingIn({ item, suggestion }) : confirm(item, suggestion, leaving)
+                // MR-21: ask which bed first. With no record to ask about, the engine's refusal shows instead.
+                suggestion.kind === "arrival" &&
+                movements.some((movement) => movement.id === suggestion.movementId) &&
+                units.some((unit) => unit.id === suggestion.unitId)
+                  ? setCheckingIn({ item, suggestion })
+                  : confirm(item, suggestion, leaving)
               }
               onReject={() => {
                 if (inbox.pending.includes(item)) return;
