@@ -1,7 +1,7 @@
 /**
  * Item 120 (Josh, 14 Dec 2026 review): the result of a 7-day follow-up, kept, optional, on
  * the community team's contact record (`RECORD_CLINICAL_CONTACT`). D-686 took away the Midland sample
- * page's picker, the only screen that wrote it; the engine and saved days still accept it.
+ * page's picker; the live community team page records it (D-562 item 14, community-seven-day-follow-up.tsx).
  * One closed list and the person's UMRN; never a typed note. Nothing is pre-picked (D-71).
  */
 export const CLINICAL_FOLLOW_UP_RESULTS = ["seen", "phone", "dna", "rebooked"] as const;

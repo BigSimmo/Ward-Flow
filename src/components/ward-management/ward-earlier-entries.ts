@@ -6,6 +6,7 @@ import { EXAMINER_LABEL, type Examined } from "./ward-examination-record";
 import { examinationOutcomeInSentence } from "./ward-legal-forms";
 import { typedClock } from "./ward-legal-time-as-typed";
 import type { Movement } from "./ward-model";
+import { genderLabel } from "./ward-model-vocabulary";
 import type { EarlierEntry } from "./corrections/corrected-entry";
 
 /** ". Examined by: Psychiatrist, 7:50 pm yesterday". Only what was recorded. */
@@ -50,11 +51,10 @@ export function earlierReceipts(movement: Movement, now: Instant, dayZero: Date)
   }));
 }
 
+/** D-562 item 12: only the current gender answer, when it was last recorded; earlier answers are not shown. */
 export function genderLines(movement: Movement): { at: Instant; text: string }[] {
-  return (movement.genderChanges ?? []).map(({ at, from, to }) => ({
-    at,
-    text: from ? `Gender changed from ${from} to ${to}` : `Gender recorded as ${to}`,
-  }));
+  const latest = movement.genderChanges?.at(-1);
+  return latest ? [{ at: latest.at, text: `Gender recorded as ${genderLabel(latest.to)}` }] : [];
 }
 
 /** Each end time a person typed from the paper, a correction folded into the entry it corrected. */

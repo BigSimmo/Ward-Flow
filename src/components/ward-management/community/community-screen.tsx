@@ -62,6 +62,7 @@ import type { CommunityDeclineReason } from "@/components/ward-management/ward-m
 import type { Patient } from "@/components/ward-management/ward-patients";
 import styles from "./community.module.css";
 import { contactSavedLine, useCommunityContactSave } from "./use-community-contact-save";
+import { latestFollowUpResult } from "./community-seven-day-follow-up";
 import { CommunityAboutThisData, CommunityWorthAttention, type CommunityPhoneListId } from "./community-team-phone";
 import v6 from "./community-team-v6.module.css";
 import { DEMO_COMMUNITY_CASELOAD, DEMO_COMMUNITY_UMRNS, resolveCommunityTeamConfig } from "./community-demo-cohort";
@@ -316,7 +317,9 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     shared,
     worldGeneration,
     dayZero,
+    clinicalContacts,
   } = useWardFlowSelect(
+    "clinicalContacts",
     "admissions",
     "notices",
     "units",
@@ -768,6 +771,13 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
           ? "Awaiting referral acceptance result."
           : null);
   const lists = communityHubLists(source, team, sourceReferrals);
+  const followUpResultOf = (admission: Admission) =>
+    latestFollowUpResult(
+      clinicalContacts ?? [],
+      teamId,
+      resolveSubjectPatient(admission, umrnLookup).umrn,
+      admission.leftAt,
+    );
   const filteredDepartures = lists.dischargedIntoTheArea.filter(
     (a) =>
       followUpFilter === "all" ||
@@ -781,7 +791,8 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
             now,
             onCto: false,
           }).warning
-        : !currentCareContactCompleted(a.careJourney)),
+        : // D-562 item 14: "Seen" or "Spoke by phone" on the 7-day follow-up counts as contact.
+          !currentCareContactCompleted(a.careJourney) && !["seen", "phone"].includes(followUpResultOf(a) ?? "")),
   );
   const unattributable = admissionsWithNoCommunityTeam(source, sourceReferrals);
   /*
@@ -1133,6 +1144,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     acceptanceRefusal,
     acceptanceMessage,
     lists,
+    followUpResultOf,
     filteredDepartures,
     unattributable,
     visibleReferralIds,

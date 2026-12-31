@@ -113,12 +113,10 @@ function movementReferralFacts(
   };
 }
 
-/** The referral's own answers the ED to ward handover pack prints (R2-13-10, 26 Dec 2026). */
+/** The referral's own answers the ED to ward handover pack prints (R2-13-10; D-562 item 11: no story or diagnosis). */
 export type HandoverReferralFacts = {
   noKnownRisks?: boolean;
   reason?: string;
-  story?: string;
-  diagnosis?: string;
   medicationChart?: "attached" | "to_follow";
 };
 
@@ -134,8 +132,6 @@ export function handoverReferralFacts(movement: Movement, referrals: readonly Re
   return {
     noKnownRisks: facts.noKnownRisks,
     reason: intake?.reasonForReferral ?? seededReferralDossier(movement.id, movement)?.reasonForReferral,
-    story: named?.history,
-    diagnosis: facts.diagnosisAsWritten,
     medicationChart: intake?.charts.some((chart) => chart.kind === "medication")
       ? "attached"
       : intake?.chartsToFollow?.includes("medication")

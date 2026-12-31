@@ -270,7 +270,7 @@ function patternsOf(rows: EpisodeRow[]): { k: string; v: string }[] {
 
 // ── Current presentation events ───────────────────────────────────────────────────────────────
 
-/** R2-37-4: each change of the recorded gender, with the one it replaced. */
+/** R2-37-4, D-562 item 12: the current gender answer only. */
 const genderEvents = (movement: Movement): LogEvent[] =>
   genderLines(movement).map((line) => ({ ...line, tone: "neutral" }));
 
