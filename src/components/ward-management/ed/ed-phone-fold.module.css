@@ -104,3 +104,11 @@
     z-index: 6;
   }
 }
+
+/* REG-141: short laptop screens draw the board's tabs a little closer (40px). */
+@media screen and (min-width: 64rem) and (max-height: 760px) {
+  .pageTabs.pageTabs.pageTabs.pageTabs :is([role="tab"], [role="radio"]) {
+    height: 40px;
+    min-height: 40px;
+  }
+}

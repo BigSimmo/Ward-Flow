@@ -384,7 +384,8 @@ export function useWardReferralDrawerState({
     // PJ-24: a community team's own location for this person, from its earlier referrals of them.
     known: effectiveInitialOriginSiteCode ?? kept?.originSiteCode ?? deskOriginSite ?? journeySite,
     kept: !!kept,
-    community: sourceKind === "community",
+    // A team sending its own referral is not asked for a location (D-804), so none is carried onto it.
+    community: sourceKind === "community" && sendingTeam !== openerTeam,
     patientId: patientRecord?.id,
     sendingTeam,
     state: recordState,
