@@ -77,7 +77,9 @@ describe("NEW-29: a person added in the community referral slide-out survives a 
     fireEvent.click(
       within(screen.getByRole("group", { name: "Has the patient been medically cleared?" })).getByLabelText("Yes"),
     );
-    fireEvent.change(screen.getByLabelText(/Referring service location/), { target: { value: "SJGM" } });
+    // REG-175: the team is the sender, so no hospital location is asked.
+    expect(screen.queryByLabelText(/Referring service location/)).toBeNull();
+    expect(screen.getByTestId("ward-referral-drawer-sending-team")).toHaveTextContent("Midland");
     const legal = screen.getByLabelText(/^Legal status/) as HTMLSelectElement;
     fireEvent.change(legal, { target: { value: [...legal.options].find((o) => o.text === "Voluntary")!.value } });
     fireEvent.click(steps().getByRole("button", { name: "Team" }));
@@ -94,6 +96,7 @@ describe("NEW-29: a person added in the community referral slide-out survives a 
     await waitFor(() => expect(store.current!.referrals).toHaveLength(referralsBefore + 1));
     expect(screen.getByTestId("referral-errors")).toBeEmptyDOMElement();
     const sentId = store.current!.referrals.at(-1)!.id;
+    expect(store.current!.referrals.at(-1)).toMatchObject({ source: "community", sendingTeamName: "Midland" });
 
     await waitFor(() => expect(stored()).toContain(sentId));
     expect(store.current!.savingOnDevice).toBe(true);

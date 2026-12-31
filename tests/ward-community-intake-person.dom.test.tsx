@@ -65,11 +65,17 @@ function sendBlockedReason() {
   return screen.getByRole("alert");
 }
 
-it("names the sending team in From before its location is chosen (REG-175)", () => {
+it("shows a team its own name as the sender and asks for no location (REG-175)", () => {
   renderIntake();
   expect(screen.getByTestId("ward-referral-from")).toHaveTextContent(`From ${TEAM}`);
   const rail = within(screen.getByTestId("ward-referral-summary-rail"));
-  expect(rail.getByRole("button", { name: "Go to From" }).closest("div")).toHaveTextContent("Needed");
+  // The summary lists what is still needed; the sender is not among it.
+  expect(rail.queryByRole("button", { name: "Go to From" })).not.toBeInTheDocument();
+  fireEvent.click(
+    within(screen.getByRole("group", { name: "Referral sections" })).getByRole("button", { name: "Referral" }),
+  );
+  expect(screen.getByTestId("ward-referral-drawer-sending-team")).toHaveTextContent(TEAM);
+  expect(screen.queryByLabelText("Referring service location")).not.toBeInTheDocument();
 });
 
 function patientRow() {

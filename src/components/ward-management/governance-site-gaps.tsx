@@ -75,7 +75,7 @@ export function siteGaps(flow: WardFlowContextValue | null, now: Instant): SiteG
       movement.originEdId === undefined
         ? site(
             movement.originUnitId === undefined
-              ? `community-${movement.originCommunity?.siteCode}`
+              ? `community-${movement.originCommunity?.siteCode ?? movement.originCommunity?.teamName}`
               : `ward-${movement.originUnitId}`,
             nonEdOriginLabel(movement),
             "community",
