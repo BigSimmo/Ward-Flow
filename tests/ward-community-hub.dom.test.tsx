@@ -14,7 +14,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { contactForTeam } from "@/components/ward-management/community/community-team-contact-mapping";
+import { contactForTeam } from "@/components/ward-management/community-team-contact-mapping";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { CommunityScreen } from "@/components/ward-management/community/community-screen";
 // Moved 2026-09-10: the one team-href builder now lives in the shared facade rather than inside a

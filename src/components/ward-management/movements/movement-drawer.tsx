@@ -1,6 +1,6 @@
 "use client";
 
-import { useNoEligibleIds } from "@/components/ward-management/movements/use-no-eligible-ward";
+import { useNoEligibleIds } from "@/components/ward-management/use-no-eligible-ward";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import Link from "next/link";
 import { movementStatusLabel } from "@/components/ward-management/ward-stage-copy";

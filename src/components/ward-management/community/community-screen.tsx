@@ -98,7 +98,7 @@ import {
   type CommunityTeamSection,
 } from "./community-screen-hero";
 import { CommunityTeamEmptyCard, CommunityTeamEmptyHero, communityTeamIsEmpty } from "./community-team-empty";
-import { contactForTeam } from "./community-team-contact-mapping";
+import { contactForTeam } from "../community-team-contact-mapping";
 import { CommunityScreenWaitingTab } from "./community-screen-waiting-tab";
 import { CommunityScreenInBedTab } from "./community-screen-in-bed-tab";
 import { CommunityScreenBackTab } from "./community-screen-back-tab";

@@ -545,6 +545,8 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-793](#d-793-a-wards-count-leaves-out-answers-on-patients-hidden-from-it-26-december-2026)                                                                                   | Ward counts leave out hidden patients                                                                                      | Active; no change                                                                    |
 | [D-794](#d-794-help-lines-follow-what-the-app-does-now-26-december-2026)                                                                                                       | Help follows the app                                                                                                       | Active                                                                               |
 | [D-795](#d-795-four-reworded-count-labels-are-kept-26-december-2026)                                                                                                           | Four reworded count labels kept                                                                                            | Active                                                                               |
+| [D-800](#d-800-tiny-tidy-ups-are-built-first-and-shown-afterwards-31-december-2026)                                                                                            | Tiny tidy-ups built first, shown afterwards                                                                                | Active                                                                               |
+| [D-801](#d-801-copying-an-approved-pattern-to-another-screen-needs-no-mock-up-31-december-2026)                                                                                | Copying an approved pattern needs no mock-up                                                                               | Active                                                                               |
 
 ---
 
@@ -5347,3 +5349,16 @@ D-788 is reserved for the live-site thread, noted in PR #1867. D-789 is reserved
 - **Decision (N-38):** keep the four reworded labels: "No ward asked, over 2 h"; "3 beds being made ready"; "2 of 9 declined by every ward asked"; "Releases held up by tomorrow". The numbers are examples.
 - **Why:** the old labels did not say what was being counted.
 - **Boundary:** wording only. The occupancy bands (N-33) stay with the clinical sign-off.
+
+## D-800. Tiny tidy-ups are built first and shown afterwards (31 December 2026)
+
+- **Date:** 31 December 2026, 5:45 pm AWST (09:45 UTC), in the project chat. **Decided by:** Josh: "Yes i approve" (message `cmsg_01BqEhuU4eRDyJKeeUKpga8zG6NyZbXE227oV3X8nHdkEy`), answering "May tiny tidy-ups skip the mock-up?" (message `cmsg_01BqEhuU4eRDyJKeeUKpga8zD4EjNPT51Yg6dYxzHXdySn`).
+- **Decision:** cut-off text, uneven edges, small tap areas and lighter unit text may be built without a mock-up. Josh sees before and after pictures afterwards, and any he dislikes are undone.
+- **Built under it (leftovers PR):** NEW-26, NEW-44, F14, A-44 A-4, D-4 D-27, LE-02.
+- **Boundary:** new layouts and anything clinical still get a mock-up first (project design rule 3).
+
+## D-801. Copying an approved pattern to another screen needs no mock-up (31 December 2026)
+
+- **Date:** 31 December 2026, 5:55 pm AWST (09:55 UTC), in the project chat. **Decided by:** Josh: "Yes sure" (message `cmsg_01BqEhuU4eRDyJKeeUKpga8zMkggw5nQGDKpzBF1yRDACF`), answering message `cmsg_01BqEhuU4eRDyJKeeUKpga8zF8sGeTwZN4SKPecKpJNDFo`.
+- **Decision:** a non-clinical fix that only copies something already approved on another screen may be built without a mock-up, with before and after pictures shown afterwards. Example: the Shortlist's "limiting intake" note added to the New referral ward list (R2-1-5).
+- **Boundary:** non-clinical items only.

@@ -8,7 +8,7 @@ import {
   ESCALATED_STEP_LABEL,
   nextStepAction,
 } from "@/components/ward-management/movements/movement-next-step";
-import { isNoEligibleItem } from "@/components/ward-management/movements/use-no-eligible-ward";
+import { isNoEligibleItem } from "@/components/ward-management/use-no-eligible-ward";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";

@@ -4,7 +4,7 @@
  */
 import { Inbox, Plus } from "lucide-react";
 import { Button, Card, Hero, Icon } from "@/components/wf";
-import { contactForTeam } from "@/components/ward-management/community/community-team-contact-mapping";
+import { contactForTeam } from "@/components/ward-management/community-team-contact-mapping";
 import { NO_TEAM_CONTACT } from "@/components/ward-management/reference/ward-reference-teams";
 import { CommunityViewerLine, SwitchTeamButton } from "./community-screen-hero";
 import { teamUnchangedThisShift } from "./community-screen-panels";

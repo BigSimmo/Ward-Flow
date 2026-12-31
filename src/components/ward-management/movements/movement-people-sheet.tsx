@@ -6,7 +6,7 @@
  * longest wait first, rather than marking rows somewhere down the worklist. A row opens that
  * patient's usual movement pop-up.
  */
-import { useNoEligibleIds } from "@/components/ward-management/movements/use-no-eligible-ward";
+import { useNoEligibleIds } from "@/components/ward-management/use-no-eligible-ward";
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { escortText } from "@/components/ward-management/ward-model-movement-parts";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";

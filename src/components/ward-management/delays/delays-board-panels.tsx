@@ -6,7 +6,7 @@
 //
 // Waiting redesign (round 8, approved 31 Oct 2026): Summary and Wards tabs, pinned links, and the
 // recorded form time as typed, with no countdown (D-93).
-import { useNoEligibleIds } from "@/components/ward-management/movements/use-no-eligible-ward";
+import { useNoEligibleIds } from "@/components/ward-management/use-no-eligible-ward";
 import { waitPlaceWords } from "@/components/ward-management/ward-movement-origin";
 import {
   ESCALATION_CONTACTS,

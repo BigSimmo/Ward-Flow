@@ -48,7 +48,7 @@ import { useUnconfirmedWards, WardUpdatesRequest } from "./ward-tools-quick-acti
 
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { NO_TEAM_CONTACT } from "@/components/ward-management/reference/ward-reference-teams";
-import { contactForTeam } from "@/components/ward-management/community/community-team-contact-mapping";
+import { contactForTeam } from "@/components/ward-management/community-team-contact-mapping";
 import { DOWNTIME_PACK_HREF, PATIENT_CHRONOLOGY_HREF } from "@/components/ward-management/reports/report-routes";
 import { handoverHref } from "@/components/ward-management/shell/ward-facade";
 import { useAccessNavFilter, useCanOpenHref } from "@/components/ward-management/shell/ward-access";

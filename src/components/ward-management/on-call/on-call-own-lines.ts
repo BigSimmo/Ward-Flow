@@ -1,5 +1,5 @@
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
-import { contactDecisionFor } from "@/components/ward-management/community/community-team-contact-mapping";
+import { contactDecisionFor } from "@/components/ward-management/community-team-contact-mapping";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
 import { isAnswering, type CoverDays, type DirectoryEntry, type DirectoryService } from "./on-call-directory";

@@ -3,7 +3,7 @@
 // The Movements worklist row (StageRow) and the small pieces the screen draws beside it: the hero
 // highlight stat, the phone group heading and the tier pill. Split out of movements-screen.tsx to
 // keep that file under the line cap.
-import { useNoEligibleIds } from "@/components/ward-management/movements/use-no-eligible-ward";
+import { useNoEligibleIds } from "@/components/ward-management/use-no-eligible-ward";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import {

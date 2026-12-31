@@ -31,7 +31,7 @@ import { WARD_REFERRAL_INTAKE_HREF } from "@/components/ward-management/ward-nav
 import {
   contactDecisionFor,
   contactForTeam,
-} from "@/components/ward-management/community/community-team-contact-mapping";
+} from "@/components/ward-management/community-team-contact-mapping";
 import { NO_TEAM_CONTACT, REFERENCE_TEAM_CAVEAT } from "@/components/ward-management/reference/ward-reference-teams";
 import styles from "./community.module.css";
 import phoneCss from "./community-team-phone.module.css";
