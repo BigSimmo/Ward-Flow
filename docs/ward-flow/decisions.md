@@ -547,6 +547,8 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-795](#d-795-four-reworded-count-labels-are-kept-26-december-2026)                                                                                                           | Four reworded count labels kept                                                                                            | Active                                                                                                  |
 | [D-800](#d-800-tiny-tidy-ups-are-built-first-and-shown-afterwards-31-december-2026)                                                                                            | Tiny tidy-ups built first, shown afterwards                                                                                | Active                                                                                                  |
 | [D-801](#d-801-copying-an-approved-pattern-to-another-screen-needs-no-mock-up-31-december-2026)                                                                                | Copying an approved pattern needs no mock-up                                                                               | Active                                                                                                  |
+| [D-802](#d-802-the-approved-second-batch-pictures-are-built-31-december-2026)                                                                                                  | Approved second-batch pictures are built                                                                                   | Active                                                                                                  |
+| [D-803](#d-803-leftover-fixes-built-on-the-recommended-answer-31-december-2026)                                                                                                | Leftover fixes built on the recommended answer                                                                             | Active                                                                                                  |
 
 ---
 
@@ -5364,3 +5366,16 @@ D-796 is reserved for other threads, noted in PR #1880. D-797 is reserved for ot
 - **Date:** 31 December 2026, 5:55 pm AWST (09:55 UTC), in the project chat. **Decided by:** Josh: "Yes sure" (message `cmsg_01BqEhuU4eRDyJKeeUKpga8zMkggw5nQGDKpzBF1yRDACF`), answering message `cmsg_01BqEhuU4eRDyJKeeUKpga8zF8sGeTwZN4SKPecKpJNDFo`.
 - **Decision:** a non-clinical fix that only copies something already approved on another screen may be built without a mock-up, with before and after pictures shown afterwards. Example: the Shortlist's "limiting intake" note added to the New referral ward list (R2-1-5).
 - **Boundary:** non-clinical items only.
+
+## D-802. The approved second-batch pictures are built (31 December 2026)
+
+- **Date:** 31 December 2026, 7:18 pm AWST (11:18 UTC), in the project chat. **Decided by:** Josh: "I approve every mockup you made" and "I approve all visual changes", then "Please go ahead and implement and fix everything now for me".
+- **Decision:** build the seven pictured changes from the recommendations page: LE-10 (no "Waits, oldest first" line on ED cards), LE-08 (the coordinator Referrals top shows an overdue wait once), A-46 (the same foot notice on every page), B-53 (the Ready beds chart drops its own 0 to 100% axis to match the others), F50 (the weekly report title names the week, said once), REG-244 (the Tools area label is plain text) and N-08 (an ED arrival with no recorded time is its own group, left out of under-8 h and the wait bars, and the chart says "1 with no arrival time, not plotted").
+- **Note on D-499 item 9:** the sort is unchanged; the person with no arrival time still comes after everyone under 8 h, now under their own heading, as pictured.
+- **Boundary:** REG-175 stays as question 108 ruled (D-692) until Josh answers; FE-20 waits for a picture.
+
+## D-803. Leftover fixes built on the recommended answer (31 December 2026)
+
+- **Date:** 31 December 2026, 7:18 pm AWST (11:18 UTC), in the project chat. **Decided by:** Josh: "Please go ahead and implement and fix everything now for me", taken as yes to the recommendations page (no layout change).
+- **Decision:** R2-10-10 "Pulled, not arrived" reads oldest pull first; RR-16 "Their bed is held for them" is shown only where a hold is recorded (leave beds); N-42 fixed labels use one time-length style ("2 h 15 min"), with compact chart scales left as they are; R2-7-17 every check-in dialog with an open check asks "crew time or now" when they differ; R2-24-5 the community desk switcher shows the desk's own referrals-to-answer figure; NEW-42 the Governance Overrides figure counts only events that recorded an override, so the hero matches the register, and a ward's override register includes the sample overrides; RR-31 26 more status rows now say which later ruling changed them.
+- **Boundary:** non-clinical. FE-06 (record who was chased and when) needs a new event, so it waits for Josh.
