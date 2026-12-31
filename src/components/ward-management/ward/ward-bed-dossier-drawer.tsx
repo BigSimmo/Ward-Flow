@@ -533,7 +533,9 @@ export function WardBedDossierDrawer({
       <Row label="Who chases it">
         <div className={styles.valueWithAction}>
           <span className={styles.valueMain} data-testid="ward-drawer-hold-up-chase">
-            {chaseText ?? "Not set"}
+            {chaseText && !chaseSet
+              ? `Not set · ${chaseText.charAt(0).toLowerCase()}${chaseText.slice(1)}`
+              : (chaseText ?? "Not set")}
           </span>
           {canSetChase && !chaseOpen ? (
             <Button
