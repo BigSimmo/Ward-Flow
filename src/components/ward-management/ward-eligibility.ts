@@ -631,7 +631,8 @@ function bedKindGateDetail(needsSecureBed: boolean, unit: Unit): string {
       : // U5 (friction review, 30 Nov 2026): "(All open)" only repeated "no locked beds".
         `${unit.name} has no locked beds`;
   }
-  if (unit.allocatable.value <= 0) return `${unit.name} has no free bed`;
+  // NEW-43: this check passes on an open request, so it names the bed kind. The bed count has its own check.
+  if (unit.allocatable.value <= 0) return `${unit.name}: no locked bed needed`;
   return openBedsFree(unit) > 0
     ? `${unit.name} has ${openBedsFree(unit)} open bed${openBedsFree(unit) === 1 ? "" : "s"} free`
     : `${unit.name} has only locked beds free — open admission is possible but not usual`;

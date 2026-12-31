@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { withdrawalReasonLabels } from "@/components/ward-management/ward-change-reasons";
 import { wardMovements } from "@/components/ward-management/ward-movements";
+import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import {
   allEmergencyDepartments,
   allUnits,
@@ -353,5 +354,19 @@ describe("FD-23 on the ward page", () => {
     // The floor is enforced rather than assumed: a 2-character entry arriving later must throw here
     // instead of quietly matching half the alphabet.
     expect(() => namesRealPlace("anything", "AB")).toThrow(/3-character floor/);
+  });
+});
+
+describe("an empty withdrawn list (NEW-34)", () => {
+  it("says none is shown here, not that none was withdrawn", () => {
+    const unitId = seedWardFlowState().units.find(
+      (unit) => !seedWardFlowState().movements.some((m) => m.withdrawnReferrals.some((w) => w.unitId === unit.id)),
+    )!.id;
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <WardScreen unitId={unitId} />
+      </WardFlowProvider>,
+    );
+    expect(screen.getByText(/No withdrawn referral to .* is shown here\./)).toBeInTheDocument();
   });
 });
