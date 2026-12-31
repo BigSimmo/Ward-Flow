@@ -3650,7 +3650,7 @@
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
           "line": 1382,
-          "sha256": "d9f02f836a17fe8c9b068f94fb0a6f7aba8193817f600aa9d39c0d9c7a4d93f3"
+          "sha256": "40ee308796847d88d80341b99b5dd79c6c443d453136467ccaa40c4778461f0a"
         },
         {
           "path": "src/components/ward-management/ward/ward-screen.tsx",
@@ -5276,7 +5276,7 @@
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
           "line": 485,
-          "sha256": "d9f02f836a17fe8c9b068f94fb0a6f7aba8193817f600aa9d39c0d9c7a4d93f3"
+          "sha256": "40ee308796847d88d80341b99b5dd79c6c443d453136467ccaa40c4778461f0a"
         },
         {
           "path": "src/components/ward-management/use-ward-minute-tick.ts",
@@ -5323,7 +5323,7 @@
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
           "line": 1282,
-          "sha256": "d9f02f836a17fe8c9b068f94fb0a6f7aba8193817f600aa9d39c0d9c7a4d93f3"
+          "sha256": "40ee308796847d88d80341b99b5dd79c6c443d453136467ccaa40c4778461f0a"
         },
         {
           "path": "src/components/ward-management/tools/ward-demo-panel.tsx",
@@ -5467,7 +5467,7 @@
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
           "line": 1407,
-          "sha256": "d9f02f836a17fe8c9b068f94fb0a6f7aba8193817f600aa9d39c0d9c7a4d93f3"
+          "sha256": "40ee308796847d88d80341b99b5dd79c6c443d453136467ccaa40c4778461f0a"
         },
         {
           "path": "src/components/ward-management/ward-flow-protected-record-events.ts",
@@ -5518,7 +5518,7 @@
         {
           "path": "src/components/ward-management/ward-flow-provider.tsx",
           "line": 1437,
-          "sha256": "d9f02f836a17fe8c9b068f94fb0a6f7aba8193817f600aa9d39c0d9c7a4d93f3"
+          "sha256": "40ee308796847d88d80341b99b5dd79c6c443d453136467ccaa40c4778461f0a"
         }
       ]
     }
@@ -5555,7 +5555,7 @@
         {
           "path": "src/components/ward-management/governance-registers.tsx",
           "line": 633,
-          "sha256": "e02becd1ed93f6ecbb27c1069662c4a2845a8ff0180aa1a89310c2005a4e5a42"
+          "sha256": "0415c4550135947195772428f15a6e1d7f3a47bc653babc0f4880668d2538493"
         }
       ]
     }

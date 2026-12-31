@@ -21,17 +21,13 @@ const engine = {
     scope: ward(...access.scope.unitIds, ...extra.flatMap((scope) => scope.unitIds)),
   }),
   validWorld: () => true,
+  teamDeskWaiting: (/** @type {any} */ _world, /** @type {any} */ access) => (access.scope.teamName === "T" ? 2 : 0),
   scopedActNowAlerts: (/** @type {any} */ _world, /** @type {any} */ access) =>
     access.role === "officer"
       ? [{ id: "job-1", kind: "job" }]
-      : access.role === "community"
-        ? [
-            { id: "u1", kind: "community" },
-            { id: "u2", kind: "community", ended: true },
-          ]
-        : access.role === "ed"
-          ? [{ id: "a", kind: "act-now", site: "RPH" }, { id: "b" }]
-          : [],
+      : access.role === "ed"
+        ? [{ id: "a", kind: "act-now", site: "RPH" }, { id: "b" }]
+        : [],
 };
 const store = (/** @type {any[]} */ rows, /** @type {any[]} */ asked = []) =>
   pushStore(
@@ -53,9 +49,9 @@ const store = (/** @type {any[]} */ rows, /** @type {any[]} */ asked = []) =>
     }),
   );
 
-test("a community team's desk counts its open updates, not its ended ones", async () => {
+test("a community team's desk shows its referrals-to-answer figure, not its updates", async () => {
   const choice = { workingAs: "4", role: "community", scope: { kind: "team", teamName: "T" } };
-  assert.deepEqual(await store([]).deskWaiting([choice]), [{ ...choice, waiting: 1 }]);
+  assert.deepEqual(await store([]).deskWaiting([choice]), [{ ...choice, waiting: 2 }]);
 });
 
 test("each own desk is sent a number and nothing else about what waits there", async () => {

@@ -22,7 +22,6 @@ const WAITS_AT = {
   ward: isActNowRow,
   ed: isActNowRow,
   officer: openUpdate,
-  community: openUpdate,
 };
 /** A membership still in use, as the viewer counts it: cover, or used since `param` (a cutoff). */
 const inUse = (param) => `(m.kind = 'cover' OR coalesce(m.last_used_at, m.granted_at) > ${param}::timestamptz)`;
@@ -649,13 +648,19 @@ export function pushStore({
     /**
      * Card 26 (R2-24-5): what waits at each of the account's own desks, beside its name in the Switch
      * desk list. A number only, and only what that desk's own phone would hear, so no patient detail of
-     * a desk that is not open is sent: act-now rows, an officer's open jobs, a community team's updates.
+     * a desk that is not open is sent: act-now rows, an officer's open jobs, or a community team's
+     * referrals to answer (the figure its own page shows).
      */
     async deskWaiting(choices) {
       const stored = await readWorld(pool, undefined, { copy: false });
       if (!stored || !engine.validWorld(stored.payload)) return choices;
       const at = clock();
       return choices.map((choice) => {
+        if (choice.role === "community")
+          return {
+            ...choice,
+            waiting: engine.teamDeskWaiting(stored.payload, { role: choice.role, scope: choice.scope }, at),
+          };
         const waits = WAITS_AT[choice.role];
         return waits
           ? {
