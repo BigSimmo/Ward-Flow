@@ -577,6 +577,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-804](#d-804-a-community-team-sending-its-own-referral-is-not-asked-for-a-location-31-december-2026)                                                                         | Community team sender not asked for a location                                                                             | Active                                                                                      |
 | [D-805](#d-805-transport-may-type-the-actual-set-off-time-31-december-2026)                                                                                                    | Transport may type the actual set-off time                                                                                 | Active                                                                                      |
 | [D-806](#d-806-automatic-checks-run-at-once-rule-tests-first-sweep-in-16-parts-31-december-2026)                                                                               | Automatic checks run at once, rule tests first, sweep in 16 parts                                                          | Active                                                                                      |
+| [D-807](#d-807-chase-record-fewer-repeated-numbers-and-own-ward-forms-kept-31-december-2026)                                                                                   | Chase record, fewer repeated numbers and own-ward forms kept                                                               | Active                                                                                      |
 
 ---
 
@@ -5721,3 +5722,13 @@ D-796 is reserved for other threads, noted in PR #1880. D-797 is reserved for ot
 - **Date:** 31 December 2026, 10:05 pm AWST (14:05 UTC), in thread "Speed up the automatic checks". **Decided by:** Josh, choosing "Yes, all three" on the decision card `cmsg_01BqEhuU4eRDyJKeeUKpga8zGuSQg5YBRVTMzRqhKo1FJH`, after asking for all checks to run in parallel and much faster (message `cmsg_01BqEhuU4eRDyJKeeUKpga8zTUKpgWRhYyfSBYw1JJoJ9D`).
 - **Decision:** (A) a "Ward Flow quick rule tests" job runs the cheap rule, ratchet, baseline and contract unit tests (`scripts/ward-ci-public/rule-tests.json`) beside the static checks, drafts included, as an early warning; the unit shards still run them. (B) The unit shards, browser journeys and release gate no longer wait for the static checks or production build. This replaces "cheap first" (4 November 2026). Ward Flow required still needs every in-scope job, so no check is dropped. (C) The legal-figure dueAt sweep runs as 16 files (one code group and one pass each) instead of 8 two-pass files; the same cases run.
 - **Boundary:** no check is removed or loosened; only the order and the split change.
+
+## D-807. Chase record, fewer repeated numbers and own-ward forms kept (31 December 2026)
+
+- **Date:** 31 December 2026. Pictures approved 18:01 UTC (2:01 am AWST, 1 January), project chat: "I approve everything here", replying to the before and after page https://claude.ai/artifact/SE9fRbnLUnqy7A6U759Xf4. Own-ward forms chosen on a decision card, 17:45 UTC: "Yes, keep own-ward forms". **Decided by:** Josh.
+- **Decision:**
+  1. FE-06: "Chase blocker" records that a hold-up was chased (new event RECORD_HOLD_UP_CHASED), shows "Chase recorded for <name>" with Undo, and adds "chased <time>" to the existing hold-up line. Changes D-803's "waits for Josh" for FE-06.
+  2. SA-19: four numbers shown twice on one screen are shown once (Waiting banner duration, Transport repeats, Ward arrivals repeat, Statistics bed total), as pictured.
+  3. R2-24-7: starting ward cover keeps half-typed forms; ending cover wipes only forms for the ward no longer covered. Nothing new is stored; forms stay in the browser tab within the session limit. Sign-out or any other change of person or role still wipes all.
+- **Boundary:** no clinical value, colour or alert rule changes. FR-07 (second confirm screen) stays as it is. Real community team details are not added.
+- **Built in:** the follow-up after PR #1886.
