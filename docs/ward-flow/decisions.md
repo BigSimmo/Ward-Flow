@@ -4959,6 +4959,15 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
 - **Boundary:** no other late-entry rule changes. The raised limits can be lowered again later.
 - **Built in:** the held clinical update.
 
+## D-565. The clinical update goes live with two follow-ups (31 December 2026)
+
+- **Date:** 31 December 2026, 14:38 UTC (10:38 pm AWST), project chat: "Yes to all your recommendations". **Decided by:** Josh.
+- **Decision:**
+  1. The held clinical update goes live with one check-in route still to fix (MR-21): confirming a hospital-system arrival in Tools, with no bed pulled, now asks which bed in the follow-up.
+  2. The compact ED board header for short screens (REG-141) is approved as pictured.
+- **Boundary:** no other clinical change.
+- **Built in:** the follow-up after the clinical update.
+
 ## D-600. ED, site and community desks see and act on all their own patients (26 December 2026)
 
 - **Date:** 26 December 2026, 4:48 to 4:50 pm AWST (08:48 to 08:50 UTC), decision cards 11, 12 and 20 in the thread "Build master list of all issues". **Decided by:** Josh, the recommended option on each. Built on his "complete and build all of these live for me".
