@@ -2,7 +2,7 @@
 
 _Updated 2026-12-05 - hooks installer leaves a chaining machine-wide hooks path in place; Documentation owns._
 
-Curated map of `scripts/` (184 files) and the `package.json` script surface (90 entries),
+Curated map of `scripts/` (186 files) and the `package.json` script surface (90 entries),
 grouped by what each part protects. `package.json` is the command surface; this page says why
 each group exists. `npm run docs:check-inventory` compares the two counts above exactly,
 and `npm run docs:check-scripts` checks that every `npm run` named in maintained docs
@@ -60,6 +60,7 @@ result on main), `changed-checks.mjs` (format, lint, the test-deletion guard and
 before the production build measures the phone script budget),
 `main-measured.mjs` (lets the budget gate reuse main's saved measurements instead of building main again),
 `identifier-scan.mjs` (runs the pre-commit secret and patient-identifier scan on a pull request's added lines, D-122) and
+`rule-tests.mjs` (runs the quick rule tests listed in `rule-tests.json` as the early-warning job "Ward Flow quick rule tests", failing closed on a missing listed file; Josh, 31 Dec 2026).
 `budget-raise-cap.mjs` (fails a phone limit raised more than 5 KB unless the PR's budget history records Josh's approval, D-121, and fails any limit above its hard ceiling in `script-budget-ceiling.json` with no override, audit M4).
 The other workflows need no script here: `release-tag.yml` tags each CI-passed main commit
 `release-YYYY-MM-DD-<short sha>`, dated in UTC by the CI run's start, not Perth (the full commit id if a different same-day commit already holds the short one), and `backend-uptime.yml` checks the hosted backend's `/healthz` every
