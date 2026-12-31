@@ -12,6 +12,9 @@ import { HOME_REGION_NOT_RECORDED } from "@/components/ward-management/ward-mode
 import { currentCareContact } from "../ward-care-journey";
 import { CommunityFollowUp } from "./community-follow-up";
 import { CommunityFollowUpReply } from "./community-follow-up-reply";
+import { CommunitySevenDayFollowUp } from "./community-seven-day-follow-up";
+import { CLINICAL_FOLLOW_UP_WORDS } from "../ward-clinical-follow-up";
+import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { CommunityFollowUpReplies } from "./community-follow-up-replies";
 import { FileText, Phone, Users } from "lucide-react";
 import { Button, PhoneSheet, Radio } from "@/components/wf";
@@ -106,6 +109,7 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
     acceptanceMessage,
     lists,
     filteredDepartures,
+    followUpResultOf,
     cannotResolve,
     waitingReferrals,
     caseloadRows,
@@ -131,6 +135,7 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
     setToastMessage,
     umrnLookup,
   } = view;
+  const phoneDepartureResult = phoneDeparture ? followUpResultOf(phoneDeparture) : undefined;
   // REG-229: said in words when nothing has been sent, asked, in a bed or due back.
   const nothingWaiting =
     sentReferrals.sent.length +
@@ -556,9 +561,17 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
                 {
                   label: "Contact",
                   value:
-                    currentCareContact(phoneDeparture.careJourney)?.outcome?.replaceAll("_", " ") ?? "Not recorded",
+                    currentCareContact(phoneDeparture.careJourney)?.outcome?.replaceAll("_", " ") ??
+                    (phoneDepartureResult ? CLINICAL_FOLLOW_UP_WORDS[phoneDepartureResult] : "Not recorded"),
                 },
               ]}
+            />
+            <CommunitySevenDayFollowUp
+              admissionId={phoneDeparture.id}
+              teamId={team.id}
+              person={resolveSubjectPatient(phoneDeparture, umrnLookup)}
+              result={phoneDepartureResult}
+              onMessage={setToastMessage}
             />
             {/* Feature 13 (9 Nov 2026): the team's follow-up reply, as on the desk's departure card. */}
             <CommunityFollowUpReply admission={phoneDeparture} teamId={team.id} onMessage={setToastMessage} />

@@ -448,6 +448,28 @@ describe("community hub — an empty list must never read as an all-clear", () =
     );
   });
 
+  it("records a 7-day follow-up as Spoke by phone against the person (D-562 item 14)", () => {
+    const [toA] = referralsNaming([TEAM_A.name], "Perth Metropolitan");
+    const patient = seedWardFlowState().patients.find((candidate) => /^UM\d{6}$/u.test(candidate.umrn))!;
+    const wentHome = admission({
+      id: "AD-HOME",
+      referralId: toA.id,
+      patientId: patient.id,
+      state: "departed",
+      leavingDestination: "discharged-to-the-community",
+      leftAt: NOW_ANCHOR - 60,
+    });
+
+    // The referral names the same person, so the resolver can say who the card is for.
+    renderTeam(TEAM_A.id, [wentHome], [{ ...toA, patientId: patient.id }]);
+    const row = screen.getByTestId("ward-community-seven-day-AD-HOME");
+    const phone = within(row).getByRole("button", { name: "Spoke by phone" });
+    expect(phone).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(phone);
+    expect(within(row).getByRole("button", { name: "Spoke by phone" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("ward-community-discharged-AD-HOME").textContent).toContain("Contact: Spoke by phone");
+  });
+
   it("never writes the spec's own heading, which would assert the half the model cannot express", () => {
     const [toA] = referralsNaming([TEAM_A.name], "Perth Metropolitan");
     renderTeam(TEAM_A.id, [admission({ id: "AD-A", referralId: toA.id })], [toA]);
