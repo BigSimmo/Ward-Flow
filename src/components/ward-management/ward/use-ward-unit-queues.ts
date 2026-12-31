@@ -8,6 +8,7 @@ import {
   recordedWithoutPlace,
   waitlistAnswersWithoutDecline,
 } from "@/components/ward-management/ward-waitlist";
+import { isStayStandIn } from "@/components/ward-management/ward-stay-form-movement";
 import { repeatedAcceptanceIds } from "@/components/ward-management/ward-undone-pull";
 import type { BedRelease, DeclineReason, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
 
@@ -67,6 +68,8 @@ export function useWardUnitQueues({
     const repeated = repeatedAcceptanceIds(movements, unit.id);
     return movements
       .flatMap((movement) => {
+        // REG-211: a form recorded on a stay makes a stand-in journey; the ward answered nothing.
+        if (isStayStandIn(movement.id)) return [];
         const wardAnswers: Array<{
           key: string;
           movementId: string;
