@@ -270,8 +270,7 @@ export function WardScreenBedDrawer({
                             // FE-68 (D-707): the old delay reason goes too, as from Hold cleared.
                             endsDelay: true,
                           });
-                        if (stay && stay.blockReason !== null)
-                          return raiseBlocker("CLEAR_STAY_DISCHARGE_BLOCKER", own);
+                        if (stay && stay.blockReason !== null) return raiseBlocker("CLEAR_STAY_DISCHARGE_BLOCKER", own);
                         return {
                           commandId: "",
                           status: "refused",

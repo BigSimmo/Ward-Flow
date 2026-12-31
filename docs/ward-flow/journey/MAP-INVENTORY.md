@@ -429,7 +429,7 @@ Source-contract SHA256: 7a52ed3c45590362420fbaa9e15417a23491419d0b764ce3c701ab54
   Reviewed source: src/components/ward-management/ward-flow-bed-events.ts:761; SHA256 286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:220; SHA256 cf22dbdeeaa80714bf7049a26b902fe3bc5442ff0a5dea892698fe4752a5e210
   Reviewed source: src/components/ward-management/ward-flow-events.ts:1507; SHA256 da8d276cffcfdb16502a5efa8d9b2616ded6211d5b0b3da33de11002a7527fee
-  Reviewed source: src/components/ward-management/patients/patient-now-screen.tsx:864; SHA256 7fc9aeec9172f4f9b1616775d7da6466e5fe311b7239067f18bd22847e1641a2
+  Reviewed source: src/components/ward-management/patients/patient-now-screen.tsx:864; SHA256 eec28661a50cf5bafd939b021ff713f873f160e8c1254304290468339f69ca9c
 - RECORD_ABSENT_WITHOUT_LEAVE — modelled; event roles: ward, coordinator
   Source-reviewed command model: Leave-bed record carries absentWithoutLeave {since,steps:[]}; stay remains occupied.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:226
@@ -1623,7 +1623,7 @@ Source-contract SHA256: 7a52ed3c45590362420fbaa9e15417a23491419d0b764ce3c701ab54
   Reviewed source: src/components/ward-management/ward-flow-bed-events.ts:991; SHA256 286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:579; SHA256 cf22dbdeeaa80714bf7049a26b902fe3bc5442ff0a5dea892698fe4752a5e210
   Reviewed source: src/components/ward-management/ward-delayed-discharge.ts:45; SHA256 7c2e2e72ceb65a4d49cf8b8dacedba3f2dd8337421331502f392be5532c96d6f
-  Reviewed source: src/components/ward-management/ward/ward-screen-overlays.tsx:313; SHA256 cd8e9a80c818ddc169db2cb4e2e6734b856f9133cb6e003d26e4e999ad7b6efe
+  Reviewed source: src/components/ward-management/ward/ward-screen-overlays.tsx:313; SHA256 20fa5c7d2a30630c47c42353db57c545664e8ca144795119fc3950758fab55a0
   Reviewed source: src/components/ward-management/board/ward-board-blocker-dialog.tsx:108; SHA256 ac8f5c71b8b2cb9c2c9f5f78fbdf90bf55f7a2a7668d8c4be759e2aadc9d1d91
 - SET_DISCHARGE_CRITERIA — modelled; event roles: ward, coordinator
   Reviewed command model: Criteria set/reviewed, cleared, or one stored criterion ticked/unticked.
