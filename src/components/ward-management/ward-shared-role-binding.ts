@@ -23,9 +23,8 @@ export type SentBinding = { access: string; context: string; epoch: number; gran
 export type RoleBindingHost = {
   view: () => SharedView;
   publish: (update: Partial<SharedView>) => void;
-  /** Cancels this desk's commands for a role change, then clears its recovery receipt. A reply whose
-   * context changed may only be a cover change (R2-24-7), which keeps that person's half-typed forms. */
-  endRole: (changedContext?: Reply) => void;
+  /** Cancels this desk's commands for a role change, then clears its recovery receipt. */
+  endRole: () => void;
 };
 
 const roleOf = (access: unknown) => (access as { role?: unknown } | undefined)?.role;
@@ -251,7 +250,7 @@ export async function bindWorkspaceReply(
         incomingContext !== current.accessContext))
   ) {
     // Clear an ended binding in this call stack, before either lazy validator can yield.
-    host.endRole(value);
+    host.endRole();
     host.publish({ snapshot: null, eventLog: [], access: undefined, actorId: null, status: "loading" });
   }
   let actualAccess = value.access;
