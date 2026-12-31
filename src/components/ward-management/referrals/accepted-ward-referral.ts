@@ -70,6 +70,8 @@ export type RecordedPullDetails = {
    * not hold that form or there is no ED record. Shown beside the choices, never chosen for the desk (D-188).
    */
   referralSaid?: string;
+  /** D-562 item 9: a ward-to-ward transfer's form, filled from the referral for staff to confirm. */
+  confirmForm?: true;
   /** Q27a: someone recorded "Not medically cleared" on the referral or on the person's ED wait. */
   notCleared?: true;
 };
@@ -119,6 +121,17 @@ export function recordedPullDetails(
     referral.medicalClearance?.cleared === false || (edWait && recordedNotMedicallyCleared(edWait, []))
       ? { notCleared: true as const }
       : {};
+  // D-562 item 9: on a ward-to-ward transfer the form the sending ward named is not asked again. It is
+  // filled in and staff confirm it by pulling the bed. No status is worked out from it (WT-06).
+  const wardTransfer = referral.source === "psychiatric_ward" && referral.originUnitId !== undefined;
+  if (!edWait && wardTransfer && referralForm)
+    return {
+      ...notCleared,
+      legalFormCode: referralForm.code,
+      confirmForm: true,
+      ...(referralStatus ? { legalStatus: referralStatus } : {}),
+      fromEdBoard: false,
+    };
   // S4 (clinical sitting 26 Dec 2026): with no ED record the referral's form is shown, never chosen, so
   // the desk still picks the status and the form (D-188).
   if (!edWait)

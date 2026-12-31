@@ -25,13 +25,17 @@ import { ToastProvider } from "@/components/wf";
 afterEach(cleanup);
 
 /** The first accepted ED referral, its Legal status answer set, and (when asked) an ED board wait for the person. */
-function Sheet({ said, edWait }: { said: string; edWait?: Partial<Movement> }) {
+function Sheet({ said, edWait, wardTransfer }: { said: string; edWait?: Partial<Movement>; wardTransfer?: true }) {
   const flow = useWardFlow();
   const [scene] = useState(() => {
     const found = acceptedReferralsAwaitingPull(flow.referrals, flow.units, flow.movements).find(
       (entry) => entry.startsJourney && startsAcceptedJourneyAtEd(entry.referral.source) && entry.referral.intake,
     )!;
-    const referral = { ...found.referral, intake: { ...found.referral.intake!, legalStatus: said } };
+    const referral = {
+      ...found.referral,
+      intake: { ...found.referral.intake!, legalStatus: said },
+      ...(wardTransfer ? { source: "psychiatric_ward" as const, originUnitId: found.unitId } : {}),
+    };
     const ed = allEmergencyDepartments().find((place) => place.siteCode === referral.originSiteCode)!;
     const template = flow.movements.find((movement) => isWaitingInEd(movement))!;
     const wait = {
@@ -87,6 +91,14 @@ describe("bed pull sheet: what the referral said (sitting Q4)", () => {
     expect(screen.getByTestId("ward-pull-accepted-legal-status")).toHaveTextContent(
       "Referral said: Form 3A. Choose the legal status.",
     );
+  });
+
+  it("fills the sending ward's form on a ward-to-ward transfer and asks to confirm it (D-562 item 9)", () => {
+    open({ said: "Form 3A", wardTransfer: true });
+    expect(form().value).toBe("3A");
+    // The status is still the desk's to choose: none is worked out from the form (WT-06).
+    expect(checked()).toEqual([]);
+    expect(screen.getByTestId("ward-pull-accepted-confirm-form")).toHaveTextContent("Confirm it is still current.");
   });
 
   it("keeps the ED board's own No form when the referral said Voluntary", () => {

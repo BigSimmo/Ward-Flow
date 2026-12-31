@@ -39,6 +39,7 @@ import { edById } from "@/components/ward-management/ward-sites";
 import { arrivalFloor, crewStepFloor } from "@/components/ward-management/ward-entered-late";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import { transportRouteLabels } from "./movements-screen-helpers";
+import { TRANSPORT_PROGRESS_STEPS } from "@/components/ward-management/ward-derivations-transport";
 import s from "./movement-check-in-drawer.module.css";
 
 type Step = { id: string; label: string; at?: Instant };
@@ -183,7 +184,7 @@ export function MovementCheckInDrawer({
   // Note 7 polish (9 Nov 2026): the leg's state as a small tag beside the name, and the four facts a
   // crew checks before moving the patient, read from the record ("Not recorded" when missing).
   const delivered = job?.arrivedAt !== undefined;
-  const legLabel = delivered ? "Delivered" : job?.diversion ? "Diverted" : leg === "Accepted" ? "Booked" : leg;
+  const legLabel = delivered ? "Delivered" : job?.diversion ? "Diverted" : leg;
   // Review R3: the one paperwork rule decides the order fact, with its "rule not signed" words.
   // D-332 item 8: a recorded order whose typed end time has passed says "Form 4C ended 3:42 pm".
   const order = transportOrderFactWords(movement, units, now, dayZero);
@@ -202,12 +203,7 @@ export function MovementCheckInDrawer({
     },
   ];
 
-  const steps: Step[] = [
-    { id: "booked", label: "Booked", at: job?.acceptedAt },
-    { id: "enroute", label: "On the way to collect", at: job?.enRouteAt },
-    { id: "collected", label: "Collected", at: job?.collectedAt },
-    { id: "arrived", label: "Arrived", at: job?.arrivedAt },
-  ];
+  const steps: Step[] = TRANSPORT_PROGRESS_STEPS.map(({ id, label, at }) => ({ id, label, at: job?.[at] }));
   const firstOpen = steps.findIndex((entry) => entry.at === undefined);
 
   return (

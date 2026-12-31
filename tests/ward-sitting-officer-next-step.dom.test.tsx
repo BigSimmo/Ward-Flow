@@ -22,7 +22,15 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 const job = seedWardFlowState().movements.find(isOfficerJob)!;
 
-function Desk({ transport, eta }: { transport: Partial<TransportJob>; eta?: number }) {
+function Desk({
+  transport,
+  eta,
+  movement,
+}: {
+  transport: Partial<TransportJob>;
+  eta?: number;
+  movement?: Partial<typeof job>;
+}) {
   const world = useWardFlow();
   return (
     <WardFlowOverride
@@ -32,6 +40,7 @@ function Desk({ transport, eta }: { transport: Partial<TransportJob>; eta?: numb
           {
             ...job,
             closure: undefined,
+            ...movement,
             arrivalDetails:
               eta === undefined
                 ? undefined
@@ -53,10 +62,10 @@ function Desk({ transport, eta }: { transport: Partial<TransportJob>; eta?: numb
     </WardFlowOverride>
   );
 }
-const show = (transport: Partial<TransportJob> = {}, eta?: number) =>
+const show = (transport: Partial<TransportJob> = {}, eta?: number, movement?: Partial<typeof job>) =>
   render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
-      <Desk transport={transport} eta={eta} />
+      <Desk transport={transport} eta={eta} movement={movement} />
     </WardFlowProvider>,
   );
 afterEach(cleanup);
@@ -73,6 +82,25 @@ describe("the transport officer's next step", () => {
     expect(panel.queryByText("Check name and date of birth first, then collect.")).toBeNull();
     fireEvent.click(panel.getByTestId(`ward-officer-identity-undo-${job.id}`));
     expect(panel.getByTestId(`ward-officer-identity-check-${job.id}`)).toBeInTheDocument();
+  });
+
+  it("lets the check be ticked before Ready to move, and before setting off (D-562 item 13)", () => {
+    show({}, undefined, { stage: "pulled" });
+    fireEvent.click(screen.getByTestId(`ward-officer-select-${job.id}`));
+    const panel = within(screen.getByTestId("ward-officer-detail"));
+    const check = panel.getByTestId(`ward-officer-identity-check-${job.id}`);
+    expect(check).not.toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(check);
+    expect(panel.getByTestId(`ward-officer-identity-done-${job.id}`)).toBeInTheDocument();
+  });
+
+  it("shows who is being collected from the first stage of the job (D-562 item 13)", () => {
+    show({ enRouteAt: undefined, acceptedAt: undefined }, undefined, { stage: "pulled" });
+    fireEvent.click(screen.getByTestId(`ward-officer-select-${job.id}`));
+    const panel = within(screen.getByTestId("ward-officer-detail"));
+    expect(panel.getByTestId(`ward-officer-identity-${job.id}`)).toHaveTextContent(/DOB/u);
+    fireEvent.click(panel.getByTestId(`ward-officer-identity-check-${job.id}`));
+    expect(panel.getByTestId(`ward-officer-identity-done-${job.id}`)).toBeInTheDocument();
   });
 
   it("leads with the next job on a computer, in red once it is past its ward ETA", () => {

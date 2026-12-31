@@ -1323,6 +1323,7 @@ export function useWardReferralDrawerState({
     carry,
     alternatives,
     sendingWard,
+    recordedWardLegal: fromRecord.recordedSendingWardLegal(sendingWard?.id, patientRecord?.id, recordState, now),
     senderMissing,
     notOnSendingWard,
     notOnWardReason,

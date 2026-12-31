@@ -1,5 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { arrivalBedWords } from "@/components/ward-management/arrival-bed-words";
 import { useFormModalFocus } from "@/components/ward-management/ward-modal-focus";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
@@ -106,6 +108,11 @@ import { createReadmissionIndex } from "@/components/ward-management/ward-readmi
 import { stayReadmissionCopy } from "@/components/ward-management/ward-readmission-copy";
 import { SAVE_NOT_CONFIRMED, saveProblem } from "@/components/ward-management/ward-save-failure";
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
+
+const WardArrivalBed = dynamic(
+  withLoadRetry(() => import("@/components/ward-management/ward/ward-arrival-bed").then((m) => m.WardArrivalBed)),
+  { ssr: false },
+);
 export { boardArrivalAllowed, movementForBoardArrival } from "./ward-board-model";
 
 /**
@@ -438,6 +445,8 @@ export function WardBoard({
     reason?: TransportExceptionReason,
     /** D-339 item 3: the typed real time of an arrival, or (R2-7-17) which arrival time the ward confirmed. */
     late: ArrivalTimes = {},
+    /** MR-21: the bed chosen for someone with none pulled. */
+    bedNumber?: number,
   ) => {
     const movement = movements.find((candidate) => candidate.id === movementId);
     dispatchAndReport(
@@ -447,6 +456,7 @@ export function WardBoard({
           actingUnitId: unit.id,
           ...(reason && movement ? { exception: { gaps: arrivalGaps(movement), reason } } : {}),
           ...late,
+          ...(bedNumber === undefined ? {} : { bedNumber }),
         }),
       `Patient arrived: ${who} confirmed on the ward.`,
       who,
@@ -1632,23 +1642,29 @@ export function WardBoard({
           </Dialog>
         ) : null}
       </BoardMain>
-      <TransportExceptionDialog
-        open={arriveCheck !== null}
-        who={arriveCheck?.who ?? "this patient"}
-        action="Record check-in"
-        gaps={(() => {
-          const movement = arriveCheck && movements.find((candidate) => candidate.id === arriveCheck.movementId);
-          return movement ? arrivalGaps(movement) : [];
-        })()}
-        onClose={() => setArriveCheck(null)}
-        enteredLate={arriveCheck ? movements.find((candidate) => candidate.id === arriveCheck.movementId) : undefined}
-        onConfirm={(reason, lateArrival) => {
-          const pending = arriveCheck;
-          setArriveCheck(null);
-          if (pending) confirmBoardArrival(pending.movementId, pending.who, reason, lateArrival);
-        }}
-        testId="ward-board-arrive-check"
-      />
+      {(() => {
+        const movement = arriveCheck && movements.find((candidate) => candidate.id === arriveCheck.movementId);
+        if (!arriveCheck || !movement) return null;
+        return (
+          <WardArrivalBed key={movement.id} movement={movement} unit={unit} onClose={() => setArriveCheck(null)}>
+            {(_bed, bedNumber) => (
+              <TransportExceptionDialog
+                open
+                who={arriveCheck.who}
+                action="Record check-in"
+                gaps={arrivalGaps(movement)}
+                onClose={() => setArriveCheck(null)}
+                enteredLate={movement}
+                onConfirm={(reason, lateArrival) => {
+                  setArriveCheck(null);
+                  confirmBoardArrival(movement.id, arriveCheck.who, reason, lateArrival, bedNumber);
+                }}
+                testId="ward-board-arrive-check"
+              />
+            )}
+          </WardArrivalBed>
+        );
+      })()}
       {(() => {
         const movement = arriveConfirm && movements.find((candidate) => candidate.id === arriveConfirm.movementId);
         if (!arriveConfirm || !movement) return null;
@@ -1656,22 +1672,26 @@ export function WardBoard({
           ? resolvePatientIdentity(movement)
           : resolveSubjectPatient(movement, { patients, movements });
         return (
-          <ArrivalIdentityDialog
-            open
-            person={identity.patient}
-            identity={patientIdentityLine(identity)}
-            wardName={unit.name}
-            comingFrom={originPlaceLabel(movement)}
-            bed={arrivalBedWords(movement, admissions)}
-            onClose={() => setArriveConfirm(null)}
-            enteredLate={movement}
-            crewArrivedAt={crewArrivalTime(movement)}
-            onConfirm={(lateArrival) => {
-              setArriveConfirm(null);
-              confirmBoardArrival(movement.id, arriveConfirm.who, undefined, lateArrival);
-            }}
-            testId="ward-board-arrival-identity"
-          />
+          <WardArrivalBed key={movement.id} movement={movement} unit={unit} onClose={() => setArriveConfirm(null)}>
+            {(bed, bedNumber) => (
+              <ArrivalIdentityDialog
+                open
+                person={identity.patient}
+                identity={patientIdentityLine(identity)}
+                wardName={unit.name}
+                comingFrom={originPlaceLabel(movement)}
+                bed={bed ?? arrivalBedWords(movement, admissions)}
+                onClose={() => setArriveConfirm(null)}
+                enteredLate={movement}
+                crewArrivedAt={crewArrivalTime(movement)}
+                onConfirm={(lateArrival) => {
+                  setArriveConfirm(null);
+                  confirmBoardArrival(movement.id, arriveConfirm.who, undefined, lateArrival, bedNumber);
+                }}
+                testId="ward-board-arrival-identity"
+              />
+            )}
+          </WardArrivalBed>
         );
       })()}
       {embedded ? null : <WardPrototypeFooter className={footerStyles.inset} />}

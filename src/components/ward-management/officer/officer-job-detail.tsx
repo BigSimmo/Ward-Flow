@@ -70,6 +70,7 @@ import {
   transportStatusClashes,
   TRANSPORT_EXCEPTION_STEP_LABELS,
 } from "@/components/ward-management/ward-transport-checks";
+import { TRANSPORT_PROGRESS_STEPS } from "@/components/ward-management/ward-derivations-transport";
 import {
   OFFICER_LEG_STEPS,
   acceptedBlockedReason,
@@ -79,7 +80,6 @@ import {
   enRouteBlockedReason,
   estimatedTimeLabel,
   expectedArrival,
-  COLLECTION_IDENTITY_NEEDED,
   formRequiredLabel,
   officerLeg,
   transportLegalStatusLabel,
@@ -97,6 +97,8 @@ export type OfficerJobDetailContext = {
   lateField: ReactNode;
   lateBlock: string | undefined;
   blockedNote: (movement: Movement) => string | undefined;
+  /** Why this desk cannot take the crew's steps, if it is only following along. */
+  crewLimit: string | undefined;
   destinationLabelFor: (movement: Movement) => string;
   /** Transport mock-up: the job panel's open tab, kept by the screen and reset per job. */
   detailTab: OfficerDetailTab;
@@ -222,6 +224,7 @@ export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailCon
   // Steps list above stays the record of what is done.
   // DA-092 (26 Dec 2026): on the way to collect, the one big button is the identity check, then the
   // same button records the collection. The engine still refuses a collection without it (D-299).
+  // D-562 item 13: the check is never greyed for the stage; only a following desk cannot press it.
   const checkFirst = officerLeg(transport) === "On the way to collect" && !identityChecked(movement);
   const step = checkFirst
     ? {
@@ -229,14 +232,13 @@ export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailCon
         button: IDENTITY_CHECK_LABEL,
         testId: "ward-officer-identity-check",
         run: () => ctx.toggleIdentityChecked(movement),
-        blocked: () => collectedBlockedReason(movement, patientName, true),
+        blocked: () => ctx.crewLimit,
       }
     : steps[index];
   if (!step) return null;
-  // Q154: `blockedNote` also carries a desk's "Transport officer only" (`withCrewLimit`). The missing
-  // check, like a late time typed for the step, is not a reason the check itself cannot be made.
-  const note = blockedNote(movement);
-  const standingNote = checkFirst && note === COLLECTION_IDENTITY_NEEDED ? undefined : note;
+  // Q154: `blockedNote` also carries a desk's "Transport officer only" (`withCrewLimit`). The stage
+  // or a late time typed for the step is not a reason the check itself cannot be made.
+  const standingNote = checkFirst ? ctx.crewLimit : blockedNote(movement);
   const blocked = step.blocked() ?? (checkFirst ? undefined : ctx.lateBlock) ?? standingNote;
   return (
     <div className={styles.phStageRow}>
@@ -363,8 +365,6 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
     edById(movement.originEdId)?.referenceEdId,
     destinationUnit ? siteByCode(destinationUnit.siteCode)?.referenceSiteId : undefined,
   );
-  const stepLabels = ["Accepted", "On the way to collect", "Collected", "Arrived"] as const;
-  const stepTimes = [transport.acceptedAt, transport.enRouteAt, transport.collectedAt, transport.arrivedAt];
   const packOpen = packRequired(movement) ? PACK_SLOTS.length - packCount(movement) : 0;
   const tab = detailTab;
   const transportLoggedRecorded = transportLegalStatusLabel(transport) !== "Not recorded";
@@ -401,11 +401,11 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
       </div>
 
       <ol className={styles.progress} aria-label={`Progress, ${Math.max(0, legIndex)} of 4 done`}>
-        {stepLabels.map((label, index) => {
+        {TRANSPORT_PROGRESS_STEPS.map(({ label, at: field }, index) => {
           const diverted = transport.diversion !== undefined && index === 3;
           const done = !diverted && legIndex >= index + 1;
           const current = !diverted && index === legIndex;
-          const at = stepTimes[index];
+          const at = transport[field];
           return (
             <li key={label} className={styles.progressStep} data-state={done ? "done" : current ? "now" : undefined}>
               <span className={styles.progressDot} aria-hidden="true">
@@ -418,9 +418,10 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
         })}
       </ol>
 
-      {/* #236 (Josh, 27 Oct 2026): the facts to check before Collected. The check is the foot's big
-          button (DA-092), and a collection waits for it (D-299). */}
-      {leg === "On the way to collect" && !movement.closure
+      {/* #236 (Josh, 27 Oct 2026): the facts to check before Collected; a collection waits for the check
+          (D-299). D-562 item 13: who is being collected shows from the first stage of the job, and the
+          check can be ticked at any point before collection. On the way, the foot's big button is it. */}
+      {leg !== undefined && leg !== "Collected" && transport.collectedAt === undefined && !movement.closure
         ? (() => {
             const identity = identityFor(movement);
             const checked = identityChecked(movement);
@@ -447,6 +448,17 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
                       Undo
                     </Button>
                   </p>
+                ) : leg !== "On the way to collect" ? (
+                  <OfficerOnly>
+                    <Button
+                      size="sm"
+                      variant="sec"
+                      data-testid={`ward-officer-identity-check-${movement.id}`}
+                      onClick={() => toggleIdentityChecked(movement)}
+                    >
+                      {IDENTITY_CHECK_LABEL}
+                    </Button>
+                  </OfficerOnly>
                 ) : null}
               </section>
             );
