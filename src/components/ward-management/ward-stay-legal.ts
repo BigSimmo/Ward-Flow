@@ -24,7 +24,7 @@ export type StayLegalSource = {
  * only `movement.admissionId` (seeded stays and converted bookings keep `movementId: null`). Reading
  * one link alone missed an absent patient on an order (fresh audit S-1, 26 Oct 2026).
  */
-function stayMovement(admission: Admission, source: StayLegalSource): Movement | undefined {
+export function stayMovement(admission: Admission, source: StayLegalSource): Movement | undefined {
   if (admission.movementId) return source.movements?.find((candidate) => candidate.id === admission.movementId);
   return source.movements?.find((candidate) => candidate.admissionId === admission.id);
 }

@@ -26,7 +26,14 @@ import { siteDirectory } from "@/components/ward-management/ward-sites";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import styles from "./ward-referral-drawer.module.css";
 import { TENTATIVE_DIAGNOSIS_BLOCKS } from "../ward-diagnosis";
-import { StatusGlyph, TIME_FIELD_ERROR, TimeField, parseTypedTime, type ErrorSummaryItem } from "@/components/wf";
+import {
+  Button,
+  StatusGlyph,
+  TIME_FIELD_ERROR,
+  TimeField,
+  parseTypedTime,
+  type ErrorSummaryItem,
+} from "@/components/wf";
 import { ED_ARRIVAL_MODES, FIRST_CONTACT_TARGETS } from "./referral-submission";
 import {
   GENDER_UNANSWERED,
@@ -266,6 +273,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
     toggleRisk,
     originValid,
     sendingWard,
+    recordedWardLegal,
     senderMissing,
     reasonRoom,
     reasonNoteRequired,
@@ -491,6 +499,14 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                 </select>
               </SelectBox>
               <CarriedNote note={carriedNotes.legalStatus} field="legal" />
+              {recordedWardLegal && legalStatus === "" ? (
+                <p className={styles.fieldHint} data-testid="ward-referral-drawer-recorded-legal">
+                  On record: {recordedWardLegal}{" "}
+                  <Button type="button" onClick={() => setLegalStatus(recordedWardLegal)}>
+                    Confirm
+                  </Button>
+                </p>
+              ) : null}
             </Field>
             {community ? null : (
               <fieldset className={styles.radioField}>

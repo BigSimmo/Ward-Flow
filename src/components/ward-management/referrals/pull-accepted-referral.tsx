@@ -659,6 +659,11 @@ function PullAcceptedReferralForm({
                   )}
                 </Select>
               </Field>
+              {recorded.confirmForm && legalForm === recordedForm ? (
+                <p className={styles.ctx} data-testid="ward-pull-accepted-confirm-form">
+                  On record from the sending ward. Confirm it is still current.
+                </p>
+              ) : null}
               {recorded.endedForm ? (
                 <p className={styles.ctx} data-testid="ward-pull-accepted-ended-form">
                   {endedFormWords(recorded.endedForm, now, dayZero)}
