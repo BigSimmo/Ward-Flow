@@ -39,6 +39,7 @@ export function AlertKindGroupRow({
   groupWord,
   listId,
   renderMember,
+  toneOf = (item) => item.tone,
 }: {
   group: AlertKindGroup;
   icon: LucideIcon;
@@ -46,16 +47,19 @@ export function AlertKindGroupRow({
   groupWord: string;
   listId: string;
   renderMember: (item: InboxItem) => ReactNode;
+  /** The colour a row is drawn in (D-562 item 3); the row's own tone by default. */
+  toneOf?: (item: InboxItem) => InboxItem["tone"];
 }) {
   const [showAll, setShowAll] = useState(false);
   const first = group.items[0]!;
   // Q16: the accepted group keeps the plain ring it has on Home and Alerts.
-  const severity: WfTone = first.tone === "danger" ? "danger" : first.tone === "neutral" ? "neutral" : "warning";
+  const firstTone = toneOf(first);
+  const severity: WfTone = firstTone === "danger" ? "danger" : firstTone === "neutral" ? "neutral" : "warning";
   const long = group.items.length > GROUP_SHOW_FIRST + 2;
   const expanded = !long || showAll;
   const shown = expanded ? group.items : group.items.slice(0, GROUP_SHOW_FIRST);
   return (
-    <li className={styles.row} data-tone={first.tone} data-group="" data-testid={`ward-task-${group.key}`}>
+    <li className={styles.row} data-tone={firstTone} data-group="" data-testid={`ward-task-${group.key}`}>
       <div className={styles.rowHead}>
         <span className={styles.rowIcon} aria-hidden="true">
           <Icon aria-hidden="true" />

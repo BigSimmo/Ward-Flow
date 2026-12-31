@@ -562,6 +562,11 @@ export function actNowRowIsRed(item: Pick<InboxItem, "id" | "detail" | "dueAt">,
   return item.dueAt !== undefined && minutesUntil(item.dueAt, now) <= urgentMinutes;
 }
 
+/** The colour the bell drawer draws a row in: `actNowRowIsRed` turns a red row amber, as on Home and Alerts. */
+export function drawnTone(item: InboxItem, now: Instant, urgentMinutes: number): InboxItem["tone"] {
+  return item.tone === "danger" && !actNowRowIsRed(item, now, urgentMinutes) ? "warning" : item.tone;
+}
+
 /** The whole overdue duration the engine wrote into a row's detail, such as `1d 3h overdue`. */
 export function extractOverdue(detail: string): string | null {
   const match = detail.match(/(\d+\s*d(?:\s*\d+\s*h)?\s*overdue|\d+\s*(?:h|min|m)(?:\s*\d+\s*(?:min|m))?\s*overdue)/i);

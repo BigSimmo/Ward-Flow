@@ -37,7 +37,8 @@ import { usePatientNameDisplay } from "@/components/ward-management/ward-discree
 import { edById } from "./ward-sites";
 import { stageCopy } from "./ward-derivations";
 import type { Admission } from "./ward-admissions";
-import { useOptionalWardFlowSelect } from "./ward-flow-provider";
+import { useDueSoonThresholds, useOptionalWardFlowSelect } from "./ward-flow-provider";
+import { drawnTone } from "./alerts/alerts-model";
 import type { Movement, Referral, Unit } from "./ward-model";
 import type { Patient } from "./ward-patients";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
@@ -342,6 +343,7 @@ export function WardTasksDrawer({
   const drawerRef = useRef<HTMLElement>(null);
   const toast = useOptionalToast();
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  const { urgentMinutes } = useDueSoonThresholds();
   const words = alertsScreenOpen && alertsQueueForDesk ? ALERTS_WORDS : TASKS_WORDS;
   // A2-20: a row's name follows Discreet names (initials plus UMRN).
   const nameFor = usePatientNameDisplay();
@@ -596,6 +598,7 @@ export function WardTasksDrawer({
           groupWord={groupWord}
           listId={`${sectionId}-${group.key}`}
           renderMember={renderGroupMember}
+          toneOf={(item) => drawnTone(item, now, urgentMinutes)}
         />
       );
     });
@@ -931,7 +934,8 @@ export function WardTasksDrawer({
       : patient
         ? nameFor(patient.formalName, patient.patient ? patient.umrn : null)
         : "Patient not linked";
-    const severity: WfTone = item.tone === "danger" ? "danger" : item.tone === "neutral" ? "neutral" : "warning";
+    const tone = drawnTone(item, now, urgentMinutes);
+    const severity: WfTone = tone === "danger" ? "danger" : tone === "neutral" ? "neutral" : "warning";
     const detail = rowDetail(item, movement, records?.units, now, dayZero);
 
     return (
@@ -939,7 +943,7 @@ export function WardTasksDrawer({
       <li
         key={item.id}
         className={styles.row}
-        data-tone={item.tone}
+        data-tone={tone}
         data-expanded={isExpanded}
         data-done={done}
         onClick={(event) => {

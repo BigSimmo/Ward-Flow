@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { actNowRowIsRed } from "@/components/ward-management/alerts/alerts-model";
+import { actNowRowIsRed, drawnTone } from "@/components/ward-management/alerts/alerts-model";
 import {
   alertMayPush,
   bedManagerCountsAlert,
@@ -127,5 +127,15 @@ describe("D-562 item 5: the site bed manager's bell counts bed problems at their
 
   it("stays view only: the bed manager owns no alert, so no phone alert is added", () => {
     expect(deskCountsAlert(expired, manager)).toBe(false);
+  });
+});
+
+describe("D-562 item 3 in the bell drawer", () => {
+  it("draws an every-ward-declined row amber and keeps No eligible bed red", () => {
+    const declined = row(`${INBOX_CATEGORIES.destinations_declined.idPrefix}x`);
+    const noBed = row(`${INBOX_CATEGORIES.no_eligible_bed.idPrefix}x`);
+    expect(drawnTone(declined, NOW, URGENT)).toBe("warning");
+    expect(drawnTone(noBed, NOW, URGENT)).toBe("danger");
+    expect(drawnTone(row("x", { tone: "neutral" }), NOW, URGENT)).toBe("neutral");
   });
 });
