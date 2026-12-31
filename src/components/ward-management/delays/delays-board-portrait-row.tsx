@@ -1,3 +1,4 @@
+import { waitPlaceWords } from "@/components/ward-management/ward-movement-origin";
 import type { PortraitGroup } from "@/components/wf";
 import { splitDuration, type DueSoonThresholds, type Instant } from "@/components/ward-management/ward-clock";
 import type { usePatientOf } from "@/components/ward-management/ward-patient-name";
@@ -27,7 +28,12 @@ export function waitingPortraitRow(
 ): PortraitGroup["rows"][number] {
   const { patientOf, now, dayZero, edDesk, causeTitle, selectedId, sameNames, thresholds } = view;
   const patient = patientOf(row.movement);
-  const inEd = edWaitWords(row.movement, now, splitDuration, (minutes) => `${splitDuration(minutes)} in ED`);
+  const inEd = edWaitWords(
+    row.movement,
+    now,
+    splitDuration,
+    (minutes) => `${splitDuration(minutes)} ${waitPlaceWords(row.movement)}`,
+  );
   return {
     id: row.movement.id,
     name: sameNames.has(row.movement.id)

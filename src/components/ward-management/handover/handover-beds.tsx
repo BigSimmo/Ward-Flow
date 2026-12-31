@@ -54,7 +54,7 @@ export function incomingCounts(rows: readonly HandoverRow[]): Map<string, { acce
   for (const row of rows) {
     // Owner ruling 2026-10-13 22:13 AWST (PR #279): a stopped journey is not coming; keep it out of incoming.
     if (row.to && !isStoppedAwaitingRelease(row)) bump(row.to.unitId, "accepted");
-    for (const asked of row.asked) bump(asked.unitId, "reviewing");
+    for (const asked of row.asked) if (!asked.waitlisted) bump(asked.unitId, "reviewing");
   }
   return map;
 }

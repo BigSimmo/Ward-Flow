@@ -90,6 +90,9 @@ const M = {
   // FLOW-15 / FLOW-17 (D-441): a corrected CAD number and a UMRN allocated later. Real shapes, as
   // the CAD placeholder rule refuses words alone.
   amendedCadNumber: "CAD-77310-4D",
+  correctedUmrn: "UMRN-marker-4c81b2",
+  correctedGivenName: "Given-marker-91ad3e",
+  correctedFamilyName: "Family-marker-5be27f",
   allocatedUmrn: "UMRN-marker-7d20e4",
   addPatientUmrn: "UMRN-marker-4b7e19",
   addPatientGivenName: "Givenname-marker-0c3d",
@@ -451,6 +454,30 @@ export const TYPED_TEXT_FIXTURES: readonly TypedTextFixture[] = [
       };
     },
     markers: [M.amendedCadNumber],
+  },
+  {
+    label: "CORRECT_PATIENT_IDENTITY",
+    type: "CORRECT_PATIENT_IDENTITY",
+    // R2-14-6: the corrected details are typed; the ones they replaced stay on the record.
+    build: (seed) => {
+      const now = typedTextFixtureClock(seed);
+      const person = seed.patients.find((candidate) => candidate.umrn !== "");
+      if (!person) throw new Error("CORRECT_PATIENT_IDENTITY: the seed has no person with a UMRN");
+      return {
+        before: seed,
+        event: {
+          type: "CORRECT_PATIENT_IDENTITY",
+          role: "coordinator",
+          now,
+          patientId: person.id,
+          umrn: M.correctedUmrn,
+          givenName: M.correctedGivenName,
+          familyName: M.correctedFamilyName,
+          dateOfBirth: "1981-02-03",
+        },
+      };
+    },
+    markers: [M.correctedUmrn, M.correctedGivenName, M.correctedFamilyName],
   },
   {
     label: "RECORD_PATIENT_UMRN",

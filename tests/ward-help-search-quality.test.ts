@@ -57,7 +57,6 @@ const GOLDEN: readonly (readonly [question: string, top: string])[] = [
   ["handove", "sign-off-handover"],
   ["compact rows", "density"],
   ["turn on notifications", "notifications"],
-  ["mute sound", "buzz"],
   ["undo mistake", "undo"],
   ["revert", "undo"],
   ["crashed", "downtime"],

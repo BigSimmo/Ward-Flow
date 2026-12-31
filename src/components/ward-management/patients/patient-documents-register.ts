@@ -50,6 +50,8 @@ export type RegisterRow = {
   /** For ordering only; NaN when no date is held. */
   sortAt: number;
   by?: string;
+  /** R2-11-8: `by` is the desk that replaced this form, not the one that recorded it. */
+  replaced?: boolean;
   status: DocStatus;
   /** A recorded fact beside the status, e.g. "At the examination, 09:02". Never a countdown. */
   statusNote?: string;

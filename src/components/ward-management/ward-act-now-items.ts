@@ -14,6 +14,8 @@
  */
 import { BedSingle, BellRing, CircleAlert, ClipboardList } from "lucide-react";
 
+import { COORDINATOR_TO_PLACE } from "@/components/ward-management/ward-referrals";
+import { ESCALATION_RECORDED_ONLY } from "@/components/ward-management/ward-change-reasons";
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import {
   BED_MEETING_AGENDA_HREF,
@@ -28,6 +30,13 @@ import type { WardChromeRole } from "@/components/ward-management/ward-chrome-ro
 import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
 import { absenceInboxItems, leaveReturnPassedInboxItems } from "@/components/ward-management/ward-absence-tasks";
+import {
+  homeReturnReviewsPassed,
+  homeServiceReturnHref,
+  reviewDayEndsAt,
+  reviewDayText,
+} from "@/components/ward-management/out-of-area/home-service-return";
+import { siteByCode } from "@/components/ward-management/ward-sites";
 import { isAlertLive } from "@/components/ward-management/alerts/global-alert-view";
 import {
   alertAsksDesk,
@@ -85,6 +94,8 @@ export type TaskSource = Pick<WardFlowState, "movements" | "units" | "configurat
     /** REG-31 and BL-31: the wards a ward desk runs, for its own reminders. Left out on every other desk. */
     ownWardIds?: readonly string[];
     morningRollupConfirmations?: WardFlowState["morningRollupConfirmations"];
+    /** R2-3-8: the asks to home services, for the row when a review day has ended. Coordinator only. */
+    homeServiceReturns?: WardFlowState["homeServiceReturns"];
   };
 
 /**
@@ -109,6 +120,7 @@ export const taskItems = rememberLastCall(
     source.plannedAdmissions,
     source.leaveBeds,
     source.broadcastAlerts,
+    source.homeServiceReturns,
     source.stuckHandoverMinutes,
     source.dayZero,
     source.ownWardIds,
@@ -160,6 +172,7 @@ function deriveTaskItems(source: TaskSource, now: Instant): InboxItem[] {
     ...stuckRowItems(source, now),
     // REG-31, BL-31 and PJ-13: the nurse in charge of the ward's own rows.
     ...nurseInChargeItems(source, now),
+    ...homeReturnReviewInboxItems(source, now),
   ];
   // Q18: one owner for each kind of alert, from one table, and one key for each person.
   return withAlertOwners(source, withPersonKeys(source, rows), now);
@@ -407,17 +420,21 @@ export function silentWardReminderInboxItems(
     const wait = silentWardReminderWait(referral, now, source.configuration, source.units, source.dayZero);
     if (!wait) continue;
     const patient = resolveSubjectPatient(referral, source).patient;
+    // REG-243: no ward was asked, so no ward owes a reply; the bed coordinator places it.
+    const toPlace = wait.place === COORDINATOR_TO_PLACE;
     rows.push({
       id: `${INBOX_CATEGORIES.silent_ward_reminder.idPrefix}${referral.id}`,
       kind: INBOX_CATEGORIES.silent_ward_reminder.kind,
-      tone: "danger",
+      tone: "warning",
       icon: BellRing,
       // REG-133: the row's own age says how long since asked, so the title carries no second clock.
-      title: `No reply from ${wait.place}`,
+      title: toPlace ? COORDINATOR_TO_PLACE : `No reply from ${wait.place}`,
       // Q26: a community team's wait counts open hours only, which the row's age does not.
-      detail: `Asked ${formatInstantWithDay(wait.askedAt, now)}. ${
-        wait.openHoursOnly ? `${splitDuration(wait.waitedMinutes)} in open hours. ` : ""
-      }${noReplyPastSecondAsk(wait) ? `${SILENT_WARD_ANOTHER_WARD_SUGGESTION} ` : ""}Clears when they reply.`,
+      detail: toPlace
+        ? `Asked ${formatInstantWithDay(wait.askedAt, now)}. Clears when a ward's answer is recorded.`
+        : `Asked ${formatInstantWithDay(wait.askedAt, now)}. ${
+            wait.openHoursOnly ? `${splitDuration(wait.waitedMinutes)} in open hours. ` : ""
+          }${noReplyPastSecondAsk(wait) ? `${SILENT_WARD_ANOTHER_WARD_SUGGESTION} ` : ""}Clears when they reply.`,
       waitClock: "since asked",
       waitFrom: wait.askedAt,
       owner: DUPLICATE_OWNER,
@@ -476,6 +493,32 @@ export function leaveBedReminderInboxItems(
     });
 }
 
+/**
+ * R2-3-8 (26 Dec 2026): one amber row per person whose home service review day has ended with no answer
+ * or new day recorded since. Today is never passed. It opens that person's home service step.
+ */
+export function homeReturnReviewInboxItems(
+  source: Pick<TaskSource, "admissions" | "homeServiceReturns">,
+  now: Instant,
+): InboxItem[] {
+  return homeReturnReviewsPassed(source.homeServiceReturns, source.admissions ?? [], now).map((record) => {
+    const endedAt = reviewDayEndsAt(record.nextReviewAt);
+    return {
+      id: `${INBOX_CATEGORIES.home_return_review.idPrefix}${record.admissionId}`,
+      kind: INBOX_CATEGORIES.home_return_review.kind,
+      tone: "warning" as const,
+      icon: ClipboardList,
+      title: "Return home: review date passed",
+      detail: `${reviewDayText(record.nextReviewAt, now)}. ${siteByCode(record.homeHospital)?.name ?? record.homeHospital} was asked to take this person back. Clears when an answer or a new review day is recorded.`,
+      owner: DUPLICATE_OWNER,
+      movementId: "",
+      href: homeServiceReturnHref(record.admissionId),
+      dueAt: endedAt,
+      since: endedAt,
+    };
+  });
+}
+
 /** The owner words for each bed meeting owner, read back to roles by `inboxOwnerRoles`. */
 const MEETING_OWNER_WORDS = {
   coordinator: "Bed coordinator",
@@ -521,6 +564,9 @@ export function bedMeetingActionInboxItems(
       const owner =
         action.owner === "ward" ? (unitName(action.ownerUnitId) ?? "Ward") : MEETING_OWNER_WORDS[action.owner];
       const due = formatInstantWithDay(action.dueAt, now);
+      // R2-7-08: a coordinator's Escalate is a record, not something the meeting agreed.
+      const escalated = action.kind === "escalate_ward_answer";
+      const agreed = escalated ? ESCALATION_RECORDED_ONLY : "Agreed at the bed meeting.";
       const href =
         action.owner === "coordinator"
           ? BED_MEETING_AGENDA_HREF
@@ -534,9 +580,8 @@ export function bedMeetingActionInboxItems(
         kind: INBOX_CATEGORIES.bed_meeting_action.kind,
         tone: "warning" as const,
         icon: ClipboardList,
-        title: `Bed meeting action: ${bedMeetingActionLabel(action.kind)}`,
-        detail:
-          action.dueAt < now ? `Agreed at the bed meeting. Was due ${due}.` : `Agreed at the bed meeting. Due ${due}.`,
+        title: `${escalated ? "" : "Bed meeting action: "}${bedMeetingActionLabel(action.kind)}`,
+        detail: `${agreed} ${action.dueAt < now ? "Was due" : "Due"} ${due}.`,
         owner,
         ownerDesk: meetingActionDesk(
           action,
@@ -608,6 +653,8 @@ export function inboxItemsForRole(
         !item.id.startsWith(INBOX_CATEGORIES.bed_held_elsewhere.idPrefix) &&
         // K9: the coordinator pulls the agreed bed, so this row stays with the coordinator.
         !item.id.startsWith(INBOX_CATEGORIES.bed_agreed_pull.idPrefix) &&
+        // R2-3-8: only the coordinator can record on a home service return.
+        !item.id.startsWith(INBOX_CATEGORIES.home_return_review.idPrefix) &&
         // Its copy does not show the other wards asked (FD-23), so it cannot say nobody was asked.
         deskCanReadRow(item, "bed_manager"),
     );

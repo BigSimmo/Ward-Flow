@@ -52,7 +52,7 @@ export type LateNoticePlan = {
 };
 
 export type LateNoticeMovement = ArrivalTimingMovement &
-  Pick<Movement, "id" | "originEdId" | "originCommunity" | "acceptedUnitId" | "arrivalLateNotifiedAt">;
+  Pick<Movement, "id" | "originEdId" | "originCommunity" | "originUnitId" | "acceptedUnitId" | "arrivalLateNotifiedAt">;
 
 type LateNoticeTarget = Pick<LateNoticeDraft, "kind" | "to" | "about">;
 
@@ -64,7 +64,13 @@ type LateNoticeTarget = Pick<LateNoticeDraft, "kind" | "to" | "about">;
 export function lateNoticeTargets(movement: LateNoticeMovement): LateNoticeTarget[] {
   const targets: LateNoticeTarget[] = [];
   const teamName = movement.originCommunity?.teamName;
-  if (movement.originEdId !== undefined) {
+  if (movement.originUnitId !== undefined) {
+    targets.push({
+      kind: "arrival_late_referrer",
+      to: { role: "ward", placeId: movement.originUnitId },
+      about: { movementId: movement.id, unitId: movement.originUnitId },
+    });
+  } else if (movement.originEdId !== undefined) {
     targets.push({
       kind: "arrival_late_referrer",
       to: { role: "ed", placeId: movement.originEdId },

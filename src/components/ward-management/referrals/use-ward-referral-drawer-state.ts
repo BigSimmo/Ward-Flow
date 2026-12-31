@@ -73,6 +73,7 @@ import { useReferralSectionNavigation } from "./use-referral-section-navigation"
 import { drawerFootStatus } from "./referral-drawer-foot-status";
 import { focusFirstInvalidField, referralInboxSummary } from "./referral-drawer-helpers";
 import * as fromRecord from "./referral-record-prefill";
+import * as facts from "./use-referral-recorded-facts";
 import { catchmentFromAddress, catchmentLetterWords, catchmentReadyRow } from "./referral-catchment-suggestion";
 import { useReferralCarryOver } from "./use-referral-carry-over";
 import { useReferralAlternatives } from "./use-referral-alternatives";
@@ -99,7 +100,8 @@ import * as warn from "./referral-send-warnings";
 import { COORDINATOR_TO_PLACE, wardsMatchingNeed } from "@/components/ward-management/ward-referrals";
 import { AGE_NOT_KNOWN, type ReferralAgeBand } from "@/components/ward-management/ward-model-vocabulary";
 import type { WardChoiceReasons } from "@/components/ward-management/ward-choice-checks";
-import { chosenWardArms, wardListedFor } from "./referral-ward-arms";
+import { chosenWardArms } from "./referral-ward-arms";
+import { referralWardMatch } from "./referral-ward-match";
 import { copyReferralText, phoneLayoutMode, phoneNeedsLine } from "./referral-phone-layout";
 import { deskRoleForAccess } from "@/components/ward-management/ward-desk";
 import { useWardAccessEnabled } from "@/components/ward-management/shell/ward-shell-public-context";
@@ -209,7 +211,6 @@ export function useWardReferralDrawerState({
   const { scenario, worldGeneration } = useWardFlowSelect("scenario", "worldGeneration");
   const now = useWardFlowClock();
   const zone = useClockZoneLabel();
-  const { sendGate, sendingWard, senderMissing } = useSheetSender(gate, units, pathname, searchId);
   const toast = useOptionalToast();
   const urlPrefill = useReferralUrlPrefill({
     initialOriginSiteCode,
@@ -306,10 +307,11 @@ export function useWardReferralDrawerState({
     : activePatientKey.startsWith(PATIENT_KEY_PREFIX)
       ? patients.find((patient) => patient.id === activePatientKey.slice(PATIENT_KEY_PREFIX.length))
       : undefined;
+  const { sendGate, sendingWard, senderMissing } = useSheetSender(gate, units, pathname, searchId, patientRecord?.id);
   const movementCohort = liveMovement?.cohort;
   const effectiveCohort: ReferralAgeBand | "" = movementCohort ?? ageBand;
   const arrivalRole = initialCategory === "community" ? "community" : initialCategory === "ed" ? "ed" : "ward";
-  const recordState = { patients, referrals, movements }; // WS-06, WS-08, WS-11: referral-record-prefill.ts
+  const recordState = { patients, referrals, movements, admissions, dayZero }; // WS-06, WS-08, WS-11: referral-record-prefill.ts
   const [documentation, setDocumentation] = useState<DocumentationDraft>(
     () => kept?.documentation ?? fromRecord.documentationFromBoard(liveMovement),
   );
@@ -334,12 +336,13 @@ export function useWardReferralDrawerState({
       initialFromAddress?.service ??
       "",
   );
-  const [recordedRegion] = useState(() => fromRecord.recordedHomeRegion(patientRecord?.id, liveMovement, recordState));
+  // PJ-24: the region and the note naming its record, which a kept draft drops as feature 39 does.
+  const region = facts.useRecordedRegion(!!kept, patientRecord?.id, liveMovement, recordState);
   // The step the sheet opens on reads this, as before D-436 item 8: an address alone skips no step.
   const confirmedOnOpen =
     kept?.catchmentConfirmed ??
     ((fromEntryPoint && !!(initialTeams?.length === 1 ? initialTeams[0] : defaultPatient.catchment)?.trim()) ||
-      fromRecord.catchmentFromRecord(patientRecord, catchmentTeam, recordedRegion));
+      facts.recordConfirmsCatchment(region.fact, patientRecord, catchmentTeam));
   const [catchmentConfirmed, setCatchmentConfirmed] = useState(
     confirmedOnOpen || (kept?.catchmentConfirmed === undefined && !!initialFromAddress),
   );
@@ -348,11 +351,14 @@ export function useWardReferralDrawerState({
   const [catchmentNotKnown, setCatchmentNotKnown] = useState(kept?.catchmentNotKnown ?? false);
   const catchmentAnswered = catchmentNotKnown || (catchmentConfirmed && !!catchmentTeam.trim());
   const [homeRegion, setHomeRegion] = useState<HomeRegion | "">(
-    kept?.homeRegion ?? recordedRegion ?? initialFromAddress?.region ?? "",
+    kept?.homeRegion ?? facts.startingRegion(region.fact, initialFromAddress?.region),
   );
+  const openedRegion = region.fact.note ? undefined : region.fact.region; // PJ-24: a noted one is checked first.
   const [activeSection, setActiveSection] = useState<DrawerSection>(
-    (kept?.destType === "community" && kept.activeSection === "documentation" ? "referral" : kept?.activeSection) ??
-      (confirmedOnOpen && !!(kept?.homeRegion ?? recordedRegion) && !!liveMovement?.cohort ? "referral" : "patient"),
+    ((initialDestination ?? kept?.destType) === "community" && kept?.activeSection === "documentation"
+      ? "referral"
+      : kept?.activeSection) ??
+      (confirmedOnOpen && !!(kept?.homeRegion ?? openedRegion) && !!liveMovement?.cohort ? "referral" : "patient"),
   );
   const [unidentified, setUnidentified] = useState<string | null>(kept?.unidentified ?? null);
   const liveOriginSite = liveMovement ? edById(liveMovement.originEdId)?.siteCode : undefined;
@@ -376,11 +382,17 @@ export function useWardReferralDrawerState({
           ? "community"
           : ""),
   );
-  const [originSiteCode, setOriginSiteCode] = useState(
-    effectiveInitialOriginSiteCode ?? kept?.originSiteCode ?? deskOriginSite ?? liveOriginSite ?? "",
-  );
-  const openJourney = fromRecord.openEdJourneyFor(patientRecord?.id, recordState);
   const [sendingTeam, setSendingTeam] = useState(initialSendingTeam ?? kept?.sendingTeam ?? deskSendingTeam ?? "");
+  // PJ-24: a community team's own location for this person, from its earlier referrals of them.
+  const { originSiteCode, setOriginSiteCode, readReferringSite, siteNote } = facts.useReferringSite({
+    known: effectiveInitialOriginSiteCode ?? kept?.originSiteCode ?? deskOriginSite ?? liveOriginSite,
+    kept: !!kept,
+    community: sourceKind === "community",
+    patientId: patientRecord?.id,
+    sendingTeam,
+    state: recordState,
+  });
+  const openJourney = fromRecord.openEdJourneyFor(patientRecord?.id, recordState);
   // WS-01 (workflow speed audit, 26 Oct 2026): from the record, else the journey the ED board shows.
   const [known] = useState(() => recordedSexAndGender(patientRecord, liveMovement));
   const [referralSex, setReferralSex] = useState<RecordedSex>(kept?.referralSex ?? known.sex);
@@ -403,7 +415,9 @@ export function useWardReferralDrawerState({
     kept?.urgency ??
       (urlPrefill?.ats ? (urlPrefill.ats <= 2 ? "1" : urlPrefill.ats === 3 ? "2" : "3") : defaultPatient.urgency),
   );
-  const [atsCategory, setAtsCategory] = useState<AtsCategory | undefined>(kept?.atsCategory ?? urlPrefill?.ats);
+  const [atsCategory, setAtsCategory] = useState<AtsCategory | undefined>(
+    destType === "community" ? undefined : (kept?.atsCategory ?? urlPrefill?.ats),
+  );
   // A9-10: from the record, or empty until the referrer answers (never "Open" by default).
   const [security, setSecurity] = useState<string>(start.security ?? recordedBedSecurity(defaultPatient.security));
   const [provisionalDiag, setProvisionalDiag] = useState(
@@ -711,11 +725,12 @@ export function useWardReferralDrawerState({
     const nextCarry = carryFor(key, !!band?.band);
     setAgeBand(band?.band ?? nextCarry.ageBand ?? "");
     setAgeBandNote(band?.note ?? null);
-    const region = fromRecord.recordedHomeRegion(record?.id, matchedMovement, recordState);
+    if (!originSite) readReferringSite(record?.id);
+    const nextRegion = region.readRegion(record?.id, matchedMovement);
     const fromAddress = catchmentFromAddress(p.suburb, team, record?.catchmentCommunityTeam);
-    setHomeRegion(region ?? fromAddress?.region ?? "");
+    setHomeRegion(facts.startingRegion(nextRegion, fromAddress?.region));
     setCatchmentService(fromAddress?.service ?? "");
-    setCatchmentConfirmed(fromRecord.catchmentFromRecord(record, team, region) || !!fromAddress);
+    setCatchmentConfirmed(facts.recordConfirmsCatchment(nextRegion, record, team) || !!fromAddress);
     const identity = recordedSexAndGender(record, matchedMovement);
     setReferralSex(identity.sex);
     setReferralGender(identity.gender);
@@ -766,21 +781,11 @@ export function useWardReferralDrawerState({
     });
 
   // Live capacity for the patient's cohort (from the record or age band) and chosen bed security.
-  const realTimeMatch = (() => {
-    const patientCohort = movementCohort ?? ageBand;
-    // A ward never refers to itself (Qodo's review), so the sending ward is not offered.
-    const matchingRecords = capacityRecords.filter((r) => wardListedFor(r, patientCohort, security, sendingWard?.id));
-    const readyBedsCount = matchingRecords.reduce((sum, r) => sum + r.readyBeds, 0);
-    const pulledBedsCount = matchingRecords.reduce((sum, r) => sum + r.pulledBeds, 0);
-    // D-179 item 8 (13 Nov 2026): `readyBedsCount` leaves these out; they are counted on their own.
-    const pendingPreparationCount = matchingRecords.reduce((sum, r) => sum + (r.pendingPreparation ?? 0), 0);
-    // Audit 1 (decision 6), Josh 20 Oct: a fixed, neutral order (health service, then ward name),
-    // never catchment first or most ready beds. Every matching ward stays listed.
-    const sortedUnits = [...matchingRecords].sort(
-      (a, b) => (a.healthService ?? "~").localeCompare(b.healthService ?? "~") || a.name.localeCompare(b.name),
-    );
-    return { readyBedsCount, pulledBedsCount, pendingPreparationCount, sortedUnits };
-  })();
+  const realTimeMatch = referralWardMatch(capacityRecords, {
+    ageBand: movementCohort ?? ageBand,
+    security,
+    sendingUnitId: sendingWard?.id,
+  });
 
   /** The chosen wards still offered, so a ward the match no longer lists (the sending ward, or one a
    *  changed need rules out) neither counts toward the cap nor is sent to. */
@@ -1083,7 +1088,7 @@ export function useWardReferralDrawerState({
       ...(sendingWard ? { originUnitId: sendingWard.id, actingUnitId: sendingWard.id } : {}),
       sendingTeamName: needsSendingTeam && sendingTeam.trim() ? cleanReferralText(sendingTeam) : undefined,
       urgency: tier,
-      ...(atsCategory === undefined ? {} : { atsCategory }),
+      ...(community || atsCategory === undefined ? {} : { atsCategory }),
       // A9-11: only a chosen vehicle is a transport request; "Not chosen" ("") asks for nothing.
       transportNeeded: transportRequested(destType, transport),
       history: cleanReferralText(unidentifiedHistory),
@@ -1102,7 +1107,7 @@ export function useWardReferralDrawerState({
   );
   const clearance = warn.clearanceLabel(documentation.medical);
   // FORM-REF: the referrer's contact warns, never blocks, so each blank field is named as it is.
-  const contactErrors = contactFieldErrors(contact);
+  const contactErrors = contactFieldErrors(contact, totalNeeded > 0);
   const contactNeeded = Object.keys(contactErrors).length;
   const sendWarnings = warn.referralSendWarnings({
     catchmentAnswered,
@@ -1162,7 +1167,7 @@ export function useWardReferralDrawerState({
       state: patientRecord || unidentifiedName ? "done" : "needed",
     },
     catchmentReadyRow(catchmentAnswer),
-    { label: "From", value: originLabel || "Needed", state: originValid ? "done" : "needed" },
+    { label: "From", value: (originValid && originLabel) || "Needed", state: originValid ? "done" : "needed" },
     ...(community ? [communityPurposeRow(communityPurpose)] : []),
     {
       label: "Legal status",
@@ -1217,6 +1222,7 @@ export function useWardReferralDrawerState({
   function chooseDestination(kind: DrawerCategory) {
     if (kind === destType || sendPending || sentReferralId) return;
     setDestType(kind);
+    if (kind === "community") setAtsCategory(undefined);
     if (kind === "community" && activeSection === "documentation") setActiveSection("referral");
     setSelectedUnitIds([]);
     setSelectedRecipient("");
@@ -1292,6 +1298,8 @@ export function useWardReferralDrawerState({
   const phStepIndex = sectionIds.indexOf(activeSection);
 
   return {
+    regionNote: region.regionNoteFor(homeRegion),
+    siteNote,
     onClose: requestClose,
     onSelectPatient,
     withBackdrop,

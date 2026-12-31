@@ -277,13 +277,7 @@ describe("a coloured row flag is never the only carrier of its information", () 
     // Floor the population. A scan over an empty or truncated file list reports "clean", and clean
     // is indistinguishable from correct.
     expect(files.length).toBeGreaterThanOrEqual(6);
-    for (const screen of [
-      "statistics-ed-screen.tsx",
-      "statistics-overview-screen.tsx",
-      "statistics-service-screen.tsx",
-      "statistics-compare-screen.tsx",
-      "statistics-ward-screen.tsx",
-    ]) {
+    for (const screen of ["statistics-ed-screen.tsx", "statistics-service-screen.tsx", "statistics-ward-screen.tsx"]) {
       expect(files).toContain(screen);
     }
   });

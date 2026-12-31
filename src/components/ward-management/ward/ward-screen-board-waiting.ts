@@ -7,6 +7,7 @@ import { startsAcceptedJourney } from "@/components/ward-management/ward-accepte
 import { wardTransferNeedsCoordinator } from "@/components/ward-management/ward-referrals";
 import type { WaitingReferral } from "./ward-bed-board";
 import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 
 /**
  * The Bed board's waiting list: the referrals waiting for this ward that it can place, straight from
@@ -19,7 +20,7 @@ export function boardWaitingReferrals({
   movements,
   admissions,
   incoming,
-  accepted,
+  accepted = [],
   unitId,
   units,
   now,
@@ -30,7 +31,7 @@ export function boardWaitingReferrals({
   admissions: readonly Admission[];
   incoming: readonly Movement[];
   /** The movements this ward accepted, whatever their stage. */
-  accepted: readonly Movement[];
+  accepted?: readonly Movement[];
   unitId: string;
   units: readonly Unit[];
   now: Instant;
@@ -43,9 +44,10 @@ export function boardWaitingReferrals({
     umrn: resolvePatientIdentity(movement).umrn,
     sex: movement.sex === "Female" ? "F" : movement.sex === "Male" ? "M" : "Not recorded",
     waitedMinutes: Math.max(0, now - queueWaitStartedAt(movement)),
+    ...(movement.referredAt === undefined ? { waitClock: "since the request" as const } : {}),
     secureBedNeeded: movement.security === "Secure",
   });
-  const rows: WaitingReferral[] = [
+  const waiting: WaitingReferral[] = [
     ...accepted
       .filter((movement) => movement.stage === "accepted_awaiting_bed")
       .map((movement) => ({ ...movementRow(movement), accepted: true, heldBed: movement.heldBedNumber })),
@@ -54,7 +56,12 @@ export function boardWaitingReferrals({
         (entry) =>
           (entry.state === "queued" || entry.state === "accepted") &&
           entry.withdrawnAt === undefined &&
-          !movements.some((movement) => movement.referralId === entry.id) &&
+          !movements.some(
+            (movement) =>
+              movement.referralId === entry.id &&
+              // PJ-02: a transfer whose bed pull was released waits here for a bed again.
+              !(entry.source === "psychiatric_ward" && movement.closure?.outcome === "did_not_proceed"),
+          ) &&
           !admissions.some(
             (admission) =>
               admission.referralId === entry.id &&
@@ -65,6 +72,8 @@ export function boardWaitingReferrals({
         id: entry.id,
         accepted: entry.state === "accepted",
         startsJourney: startsAcceptedJourney(entry),
+        // An ED or community pull names its bed on the Pull the bed sheet instead.
+        heldBed: entry.source === "psychiatric_ward" ? entry.heldBedNumber : undefined,
         name: resolvePatientIdentity(entry).formalName,
         umrn: resolvePatientIdentity(entry).umrn,
         sex: entry.destination.sex === "Female" ? "F" : entry.destination.sex === "Male" ? "M" : entry.destination.sex,
@@ -77,5 +86,7 @@ export function boardWaitingReferrals({
       })),
     ...incoming.map(movementRow),
   ];
-  return [...rows.filter((row) => row.accepted), ...rows.filter((row) => !row.accepted)];
+  // R2-10-15: longest wait first (D-71 item 3, D-602 item 2). REG-29: people already accepted come first.
+  waiting.sort((a, b) => b.waitedMinutes - a.waitedMinutes || byRecordOrder(a, b));
+  return [...waiting.filter((row) => row.accepted), ...waiting.filter((row) => !row.accepted)];
 }

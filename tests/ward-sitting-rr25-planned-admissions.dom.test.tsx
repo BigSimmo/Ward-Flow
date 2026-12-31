@@ -5,6 +5,7 @@ import { PlannedAdmissionsPanel } from "@/components/ward-management/capacity/pl
 import { PLANNED_ADMISSION_REASONS } from "@/components/ward-management/ward-admissions";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { givePlannedBookingWhen } from "./helpers/planned-booking-when";
 
 /* RR-25 (clinical sitting 26 Dec 2026): no age group is assumed, and a booking never reads as a kept bed. */
 describe("planned admissions", () => {
@@ -23,6 +24,8 @@ describe("planned admissions", () => {
     set("ward-planned-reason", PLANNED_ADMISSION_REASONS[0]);
     set("ward-planned-unit", "sjgs-adult-open");
     set("ward-planned-legal", "Voluntary");
+    // D-701: the day, time and stay are asked for too.
+    givePlannedBookingWhen();
     expect(screen.getByTestId("ward-planned-age")).toHaveValue("");
     expect(screen.getByTestId("ward-planned-submit")).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByTestId("ward-planned-submit"));

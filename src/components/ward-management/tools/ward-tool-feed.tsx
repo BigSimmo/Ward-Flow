@@ -1,5 +1,6 @@
 "use client";
 
+import { bothArrivalTimes } from "@/components/ward-management/ward-crew-arrival-time";
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -167,7 +168,10 @@ export function ToolFeed({ onNavigate }: { onNavigate: () => void }) {
     const who = personOf(suggestion)?.who ?? "this person";
     const doneText =
       suggestion.kind === "arrival"
-        ? `Arrival confirmed: ${who} on ${unitName(suggestion.unitId)}.`
+        ? `Arrival confirmed: ${who} on ${unitName(suggestion.unitId)}. ${bothArrivalTimes(
+            movements.find((movement) => movement.id === suggestion.movementId),
+            now,
+          )}`.trim()
         : `Discharge recorded: ${who} from ${unitName(suggestion.unitId)}.`;
     const step = {
       success: doneText,

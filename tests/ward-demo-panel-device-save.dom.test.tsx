@@ -16,15 +16,25 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-function Saving({ on, children }: { on: boolean; children: ReactNode }) {
+function Saving({ on, shared = false, children }: { on: boolean; shared?: boolean; children: ReactNode }) {
   const value = useWardFlow();
-  return <WardFlowOverride value={{ ...value, savingOnDevice: on }}>{children}</WardFlowOverride>;
+  return (
+    <WardFlowOverride
+      value={{
+        ...value,
+        savingOnDevice: on,
+        ...(shared ? { shared: { status: "ready", error: null, ...value.shared, enabled: true } } : {}),
+      }}
+    >
+      {children}
+    </WardFlowOverride>
+  );
 }
 
-function renderPanel(on: boolean) {
+function renderPanel(on: boolean, shared = false) {
   return render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
-      <Saving on={on}>
+      <Saving on={on} shared={shared}>
         <WardDemoPanel />
       </Saving>
     </WardFlowProvider>,
@@ -42,6 +52,11 @@ describe("Demo panel: a world that is not saved on this device", () => {
 
   it("shows nothing while the device is saving", () => {
     renderPanel(true);
+    expect(screen.queryByTestId("ward-tools-device-save-paused")).toBeNull();
+  });
+
+  it("shows nothing on a shared board, which is not saved on this device at all", () => {
+    renderPanel(false, true);
     expect(screen.queryByTestId("ward-tools-device-save-paused")).toBeNull();
   });
 });

@@ -39,7 +39,6 @@ import { NextRailBody as WardRail } from "@/components/ward-management/shell-nex
 // CB-1 (Josh, 6 Nov 2026): the Metro occupancy case stays on the retired rail until Josh decides. The
 // live rail reads Metro aloud as "Metro 86%", without the "full" this case pins, and prints it as
 // "Metro 86%" on its own line (WF-44), so it has no equivalent of the retired wording.
-import { WardRail as RetiredWardRail } from "@/components/ward-management/shell/ward-rail";
 import { setRailOpenPreference } from "@/components/ward-management/shell/ward-rail-preferences";
 import { deriveServiceBedAlerts } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import { resetServiceScopeForTests, setServiceScope } from "@/components/ward-management/shell/ward-service-store";
@@ -184,36 +183,5 @@ describe("rail bed alerts (live figures)", () => {
     expect(screen.queryByTestId("ward-rail-capacity-alerts-trigger")).toBeNull();
     expect(screen.queryByText("Beds nearly full")).toBeNull();
     expect(screen.getAllByRole("link", { name: /^Capacity/ })[0]).toHaveAttribute("href", "/bedchart/capacity");
-  });
-
-  it("labels Metro occupancy from the three metro services only — not a fixed 96.4%", () => {
-    setRailOpenPreference(true);
-    renderRail(NOW_ANCHOR, RetiredWardRail);
-    const expected = seededBedAlerts();
-    const trigger = screen.getByTestId("ward-rail-capacity-alerts-trigger");
-    expect(trigger.textContent).not.toContain("96.4%");
-    expect(expected.metroOccupancyPercent).not.toBeNull();
-    // The new sidebar's capacity card (Josh, 30 Oct 2026): one row per place, its name, meter and
-    // occupancy as a whole percent (CL-9), read aloud as "Metro 86% full".
-    expect(trigger).toHaveTextContent(`Metro${Math.round(expected.metroOccupancyPercent!)}%`);
-    expect(trigger.textContent).toContain(`Metro ${Math.round(expected.metroOccupancyPercent!)}% full`);
-  });
-});
-
-/** The button's spoken name: its text without the aria-hidden visible parts (the name is screen-reader text, not an aria-label). */
-function spokenName(element: HTMLElement): string {
-  const copy = element.cloneNode(true) as HTMLElement;
-  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
-  return element.getAttribute("aria-label") ?? copy.textContent ?? "";
-}
-
-describe("rail bed alert count (#793)", () => {
-  it("says it counts services over the bed alert line, never a bare 'N alerts' like the Alerts page", () => {
-    setRailOpenPreference(true);
-    renderRail(NOW_ANCHOR, RetiredWardRail);
-    const trigger = screen.getByTestId("ward-rail-capacity-alerts-trigger");
-    const label = spokenName(trigger);
-    expect(label).toMatch(/Beds nearly full: (None|\d+) at or over 95% full/u);
-    expect(label).not.toMatch(/\b(No alerts|\d+ alerts?)\b/u);
   });
 });

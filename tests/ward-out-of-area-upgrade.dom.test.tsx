@@ -199,7 +199,7 @@ describe("out-of-area upgrade — the new 'At a glance' selection panel", () => 
     // Feedback notice appears
     const notice = screen.getByTestId("ward-out-of-area-repat-notice");
     expect(notice).toBeInTheDocument();
-    expect(notice.textContent).toContain("Return transfer movement queued for bed placement at home health service.");
+    expect(notice.textContent).toContain("Return transfer movement waiting for bed placement at home health service.");
     expect(notice.textContent).toContain("Royal Perth Hospital");
   });
 

@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
-import { WardPatientWorkspace } from "@/components/ward-management/ward-management-console";
+import { MovementWorkspaceCockpit } from "@/components/ward-management/movements/movement-workspace-cockpit";
 import type { MovementId } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -59,7 +59,7 @@ function WorkspaceTestControls({ movementId }: { movementId: MovementId }) {
 function renderWorkspace(movementId: MovementId) {
   render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
-      <WardPatientWorkspace movementId={movementId} />
+      <MovementWorkspaceCockpit movementId={movementId} />
       <WorkspaceTestControls movementId={movementId} />
     </WardFlowProvider>,
   );

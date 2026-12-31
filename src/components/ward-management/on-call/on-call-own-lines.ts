@@ -1,7 +1,7 @@
 import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
-import { isAnswering, type DirectoryEntry, type DirectoryService } from "./on-call-directory";
+import { isAnswering, type CoverDays, type DirectoryEntry, type DirectoryService } from "./on-call-directory";
 
 /** REG-49: the health service a community team's desk belongs to. Every other desk has none. */
 export function ownLineService(access: WardAccess): DirectoryService | undefined {
@@ -19,6 +19,7 @@ export function ownLineIds(
   serviceKey: string,
   entries: readonly DirectoryEntry[],
   minute: number,
+  days: CoverDays,
 ): string[] {
   const own = entries.filter(
     (entry) =>
@@ -34,7 +35,7 @@ export function ownLineIds(
   ];
   const answers = (id: string) => {
     const entry = entries.find((candidate) => candidate.id === id);
-    return entry !== undefined && isAnswering(entry, minute);
+    return entry !== undefined && isAnswering(entry, minute, days);
   };
   return [...ids.filter(answers), ...ids.filter((id) => !answers(id))];
 }

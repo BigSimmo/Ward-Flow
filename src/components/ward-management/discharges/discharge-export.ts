@@ -1,6 +1,7 @@
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease } from "@/components/ward-management/ward-model-bed-release";
 import type { DischargeRecord } from "@/components/ward-management/ward-discharge-records";
+import { holdUpLine, listedHoldUps } from "./discharge-hold-ups";
 import type { FollowUpCheck } from "./discharge-follow-up-check";
 import { downloadCsv } from "@/components/ward-management/statistics/statistics-csv";
 
@@ -10,13 +11,15 @@ export type ListExportProvenance = NonNullable<Parameters<typeof downloadCsv>[2]
 /**
  * Export (feature 44): the Discharges board as a spreadsheet, Now (bed releases) or Recorded
  * (discharges in the last days). Record numbers, wards, times and status labels only: never a name,
- * initials or a typed note. A release's hold-up and waiting-on are fixed lists, never free text; a
- * record's typed block reason is left out.
+ * initials or a typed note. A release's hold-ups (PJ-11, D-764: every kind the row shows) and
+ * waiting-on are fixed lists, never free text; a record's typed block reason is left out.
  */
-export type DischargeExportRelease = Pick<
-  BedRelease,
-  "id" | "admissionId" | "unitId" | "expectedAt" | "blocker" | "waitingOn"
->;
+export type DischargeExportRelease = Pick<BedRelease, "id" | "admissionId" | "unitId" | "blocker" | "waitingOn"> & {
+  /** `null` for a held-up person with no expected discharge date (N-07). */
+  readonly expectedAt: Instant | null;
+  /** The row's listed reasons. Left out, the release's own blocker, when it is on its list. */
+  readonly holdUps?: readonly string[];
+};
 
 export type DischargeReleaseExportContext<R extends DischargeExportRelease = DischargeExportRelease> = {
   readonly umrnOf: (release: R) => string;
@@ -46,8 +49,8 @@ export function dischargeReleaseExportLines<R extends DischargeExportRelease>(
       ctx.umrnOf(release),
       ctx.wardName(release.unitId),
       ctx.statusOf(release),
-      ctx.at(release.expectedAt),
-      release.blocker ?? "",
+      release.expectedAt === null ? "No date" : ctx.at(release.expectedAt),
+      holdUpLine(release.holdUps ?? listedHoldUps({ blocker: release.blocker })),
       release.waitingOn ?? "",
     ]),
   ];
@@ -130,6 +133,7 @@ export function exportDischargeList<
   readonly nowView: boolean;
   readonly narrowed: boolean;
   readonly recordedDays: number;
+  readonly olderOpen: number;
   readonly asAt: string;
   readonly at: (instant: Instant) => string;
   readonly wardName: (unitId: string) => string;
@@ -139,7 +143,9 @@ export function exportDischargeList<
   readonly destinationOf: (record: Rec) => string;
   readonly followUpOf: (record: Rec) => FollowUpCheck["status"];
 }): void {
-  const what = o.nowView ? "Discharges, Now" : `Discharges, Recorded in the last ${o.recordedDays} days`;
+  const what = o.nowView
+    ? "Discharges, Now"
+    : `Discharges, Recorded in the last ${o.recordedDays} days${o.olderOpen > 0 ? " and older ones still open" : ""}`;
   // Now exports the release groups the list shows, not every record in scope; the header says so.
   const shownWords = o.nowView
     ? `the discharges by bed ${o.narrowed ? "the current filters show" : "the list shows"}, by status`

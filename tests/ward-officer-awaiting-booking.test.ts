@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { bookTransportBlockedReason } from "../src/components/ward-management/ed/ed-blocked-reasons";
 import { wardPlaceLookup } from "../src/components/ward-management/ward-access-places";
+import { scopeWardFlowState } from "../src/components/ward-management/ward-access-state";
 import { scopeWorkspace } from "../src/components/ward-management/ward-access-scope";
 import { seedWardFlowState } from "../src/components/ward-management/ward-flow-reducer";
+import type { WardAccess } from "../src/components/ward-management/ward-role-access";
 import { HEALTH_SERVICES } from "../src/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 
@@ -43,5 +45,32 @@ describe("officer's count of pulled beds with no transport booked (D-285)", () =
       { role: "ed", scope: { kind: "ed", edId: "peel-ed" } },
     ] as const)
       expect(scopeWorkspace(state, access, options).officerAwaitingBooking, access.role).toBeUndefined();
+  });
+
+  it("goes to a signed-in officer desk as a number only, and to no other desk (REG-285)", () => {
+    const officer = scopeWardFlowState(state, { role: "officer", scope: { kind: "jobs" } }, options).state;
+    expect(officer.officerAwaitingBooking).toBe(awaiting.length);
+    const sent = JSON.stringify(officer);
+    for (const movement of awaiting) expect(sent).not.toContain(movement.id);
+    for (const service of HEALTH_SERVICES) {
+      const access = { role: "officer", scope: { kind: "jobs", service } } as const;
+      expect(scopeWardFlowState(state, access, options).state.officerAwaitingBooking).toBe(
+        scopeWorkspace(state, access, options).officerAwaitingBooking,
+      );
+    }
+    // Every other kind of desk, the statewide coordinator included.
+    for (const access of [
+      { role: "coordinator", scope: { kind: "statewide" } },
+      { role: "coordinator", scope: { kind: "service", service: "North Metro" } },
+      { role: "bed_manager", scope: { kind: "site", siteCode: "RPH" } },
+      { role: "ward", scope: { kind: "ward", unitIds: ["rph-adult-secure"] } },
+      { role: "ed", scope: { kind: "ed", edId: "peel-ed" } },
+      { role: "community", scope: { kind: "team", teamName: "Midland Community Team" } },
+      { role: "executive", scope: { kind: "statewide" } },
+      { role: "admin", scope: { kind: "statewide" } },
+    ] as WardAccess[])
+      expect(scopeWardFlowState(state, access, options).state, access.role).not.toHaveProperty(
+        "officerAwaitingBooking",
+      );
   });
 });

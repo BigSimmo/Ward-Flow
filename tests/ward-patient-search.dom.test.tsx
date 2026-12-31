@@ -1,10 +1,8 @@
-import { declinedAddressings, referralState } from "../src/components/ward-management/ward-referrals";
+import { referralState } from "../src/components/ward-management/ward-referrals";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { expectSays } from "./helpers/ward-caption";
-import type { Movement, Referral } from "@/components/ward-management/ward-model";
 
 // Same reason as every sibling dom suite (ward-handover.dom.test.tsx, ward-escalation.dom.test.tsx,
 // ward-screen.dom.test.tsx): `ClinicalRail` renders next/link anchors and this suite checks the
@@ -18,7 +16,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { PatientSearchPage, ResultsSection } from "@/components/ward-management/search/patient-search";
+import { PatientSearchPage } from "@/components/ward-management/search/patient-search";
 import {
   handOffPatientSearchText,
   takeHandedOffPatientQuery,
@@ -28,7 +26,7 @@ import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { NOW_ANCHOR, allUnits } from "@/components/ward-management/ward-sites";
+import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { wardMovements } from "@/components/ward-management/ward-movements";
 
 // The Patients census search is the kit's one page search field (D-91, Patients redesign).
@@ -62,13 +60,11 @@ const openCount = movements.filter(isOpen).length;
 const queuedReferrals = seedWardFlowState().referrals.filter((referral) => referralState(referral) === "queued");
 
 describe("PatientSearchPage", () => {
-  it("renders the root, the three labelled fields, and the results section", () => {
+  it("renders the root, the labelled search field, and the results section", () => {
     renderSearch();
 
     expect(screen.getByTestId("ward-patient-search")).toBeInTheDocument();
     expect(screen.getByLabelText(SEARCH_LABEL)).toBeInTheDocument();
-    expect(screen.getByLabelText("Stage")).toBeInTheDocument();
-    expect(screen.getByLabelText("Department")).toBeInTheDocument();
     expect(screen.getByTestId("ward-patient-search-results-console")).toBeInTheDocument();
   });
 
@@ -136,9 +132,11 @@ describe("PatientSearchPage", () => {
     // because a person referred and not yet accepted has no movement at all. Stated as a sum with
     // both halves named, never copied out of what the page now prints.
     expect(queuedReferrals.length, "no queued referral seeded — this assertion would prove nothing").toBeGreaterThan(0);
-    expect(screen.getByTestId("ward-patient-search-yield-total")).toHaveTextContent(
-      String(openCount + queuedReferrals.length),
-    );
+    const rows = Number(screen.getByTestId("ward-patient-search-count").textContent?.replace(/\D/gu, ""));
+    expect(rows).toBeGreaterThanOrEqual(openCount + queuedReferrals.length);
+    // Card 9 (26 Dec 2026): no filter a sighted reader cannot see, and one hidden count line.
+    expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+    expect(screen.queryByRole("group", { name: "Quick queries" })).toBeNull();
   });
 
   it("narrows to the matching movement when searching by id, and links to its movement page", () => {
@@ -148,7 +146,7 @@ describe("PatientSearchPage", () => {
     fireEvent.change(screen.getByLabelText(SEARCH_LABEL), { target: { value: "wf-003" } });
 
     const results = screen.getByTestId(`ward-patient-search-case-WF-003`);
-    expect(screen.getByTestId("ward-patient-search-yield-total")).toHaveTextContent("1");
+    expect(screen.getByTestId("ward-patient-search-count")).toHaveTextContent("1 person shown");
 
     // Owner, 26 Sept 2026: the row shows the patient's name, never the WF journey number.
     const seedForName = seedWardFlowState();
@@ -171,7 +169,7 @@ describe("PatientSearchPage", () => {
 
     expect(screen.getByTestId("ward-patient-search-results-console")).toHaveTextContent("No patient matches");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    expect(screen.getByTestId("ward-patient-search-yield-total")).toHaveTextContent("0");
+    expect(screen.getByTestId("ward-patient-search-count")).toHaveTextContent("0 people shown");
     // S11: zero is not counted a third time in the foot line.
     expect(screen.queryByText(/found across/u)).not.toBeInTheDocument();
   });
@@ -187,27 +185,6 @@ describe("PatientSearchPage", () => {
 
     expect(screen.getByTestId("ward-patient-search-results-console")).toHaveTextContent("No patient matches");
     expect(screen.queryByText("WF-007")).not.toBeInTheDocument();
-  });
-
-  it("narrows by the stage select alone", () => {
-    renderSearch();
-
-    fireEvent.change(screen.getByLabelText("Stage"), { target: { value: "pulled" } });
-
-    // Measured (tests/ward-patient-search.test.ts): exactly seven OPEN movements are "pulled".
-    // 7 → 9: the 17 Sept sample-data addition, WF-024/WF-029 (both stage "pulled").
-    // 9 → 8: WF-024 removed (40-60 range), 17 Sept
-    expect(screen.getByTestId("ward-patient-search-yield-total")).toHaveTextContent("8");
-    expect(document.querySelectorAll('[data-testid^="ward-patient-search-case-"]')).toHaveLength(8);
-  });
-
-  it("narrows by the department select alone", () => {
-    renderSearch();
-
-    fireEvent.change(screen.getByLabelText("Department"), { target: { value: "arm-ed" } });
-
-    const armEdCount = movements.filter((m) => isOpen(m) && m.originEdId === "arm-ed").length;
-    expect(screen.getByTestId("ward-patient-search-yield-total")).toHaveTextContent(String(armEdCount));
   });
 
   // This board is deliberately live, like the escalation board and unlike the frozen shift
@@ -429,368 +406,6 @@ describe("the results table never claims more than the record holds", () => {
   });
 });
 
-/*
- * 🔴 THE REFERRAL ROW NEVER SAID HOW MANY DESTINATIONS HAD ALREADY DECLINED.
- *
- * Every queued-referral row rendered the same sentence — "waiting for a decision, no bed accepted
- * yet" — whether nobody had been asked yet or several destinations had already said no. Those are
- * opposite clinical situations and the sentence could not tell them apart. `declinedAddressings`
- * already existed for exactly this and this row never called it.
- *
- * Both fixtures below are built from a REAL seeded referral (RF-011: two queued destinations, one
- * ward and one ED) rather than invented from scratch, so the shape stays whatever `Referral`
- * actually requires. Only `destinations` is touched.
- *
- * ⚠️ THE EXPECTED COUNTS ARE COMPUTED FROM THE MODEL, NEVER HAND-TYPED. `declinedAddressings` is
- * the same function the component must call — asserting a hand-typed "1" would pass even if the
- * component counted something else that happened to also be 1 on this fixture.
- */
-describe("the referral row states how many destinations have declined", () => {
-  const seededReferrals = seedWardFlowState().referrals;
-  const baseReferral = seededReferrals.find((referral) => referral.id === "RF-011");
-  if (!baseReferral) {
-    throw new Error("fixture RF-011 (two queued destinations) is required by this suite and is missing");
-  }
-  // Guards the fixture assumption this whole suite is built on: two destinations, neither declined.
-  if (baseReferral.destinations.length !== 2 || declinedAddressings(baseReferral).length !== 0) {
-    throw new Error("RF-011 no longer has two queued destinations with none declined — re-point this fixture");
-  }
-
-  const noneDeclinedReferral: Referral = baseReferral;
-
-  const partiallyDeclinedReferral: Referral = {
-    ...baseReferral,
-    id: "RF-011-TEST-partial-decline",
-    destinations: [
-      {
-        ...baseReferral.destinations[0],
-        state: "declined",
-        declineReason: "belongs_to_another_service",
-        decidedAt: NOW_ANCHOR - 10,
-        decidedBy: "Bed coordinator",
-      },
-      baseReferral.destinations[1],
-    ],
-  };
-  // Guards that the mutation actually produced a still-QUEUED referral with exactly one decline —
-  // the case this fix is for. If this ever fails, the built fixture no longer exercises the row
-  // this suite exists to check.
-  if (
-    referralState(partiallyDeclinedReferral) !== "queued" ||
-    declinedAddressings(partiallyDeclinedReferral).length !== 1
-  ) {
-    throw new Error("the constructed partial-decline fixture is no longer queued-with-one-decline");
-  }
-
-  function renderRow(referral: Referral) {
-    render(<ResultsSection results={[{ kind: "referral", referral }]} units={allUnits()} now={NOW_ANCHOR} />);
-    return screen.getByTestId(`ward-patient-search-referral-${referral.id}`);
-  }
-
-  it("says nothing has declined when declinedAddressings is empty", () => {
-    const row = renderRow(noneDeclinedReferral);
-    const declinedCount = declinedAddressings(noneDeclinedReferral).length;
-
-    expect(declinedCount, "this fixture is the zero-decline case; if it is not 0 the test proves nothing").toBe(0);
-    expect(row).not.toHaveTextContent(/declined/i);
-  });
-
-  it("states the exact number of destinations that have declined, computed from declinedAddressings", () => {
-    const row = renderRow(partiallyDeclinedReferral);
-    const declinedCount = declinedAddressings(partiallyDeclinedReferral).length;
-    const totalCount = partiallyDeclinedReferral.destinations.length;
-
-    expect(row).toHaveTextContent(String(declinedCount));
-    expect(row).toHaveTextContent(new RegExp(`\\b${declinedCount}\\b.*declined`, "i"));
-    // The referral is still QUEUED — at least one destination has not declined — so a sentence
-    // claiming every destination declined would be a false claim this data cannot support.
-    expect(row).not.toHaveTextContent(/all.*declined/i);
-    expect(row).toHaveTextContent(String(totalCount));
-  });
-
-  it("uses different wording for zero declines than for one or more — not the same template with a swapped number", () => {
-    const zeroRow = renderRow(noneDeclinedReferral);
-    const zeroText = zeroRow.textContent ?? "";
-    document.body.innerHTML = "";
-    const declinedRow = renderRow(partiallyDeclinedReferral);
-    const declinedText = declinedRow.textContent ?? "";
-
-    // Strip the shared prefix (origin/age/region, which both rows legitimately share) and compare
-    // only the clause this fix actually changes.
-    const zeroClause = zeroText.split("—")[1] ?? zeroText;
-    const declinedClause = declinedText.split("—")[1] ?? declinedText;
-    expect(declinedClause).not.toBe(zeroClause);
-  });
-
-  it("never claims a declined destination is a 'ward' when the model does not say so — a declined destination can be an ED or a community team", () => {
-    // RF-011's first destination (the one mutated to declined above) is a psychiatric ward, so this
-    // fixture alone cannot prove the word "ward" is safe in general. The row must not assert
-    // "ward" from `declinedAddressings` alone, since a declined addressing can be any of the three
-    // destination kinds and the component has no per-kind branch.
-    const edDeclinedReferral: Referral = {
-      ...baseReferral,
-      id: "RF-011-TEST-ed-decline",
-      destinations: [
-        baseReferral.destinations[0],
-        {
-          ...baseReferral.destinations[1],
-          state: "declined",
-          declineReason: "belongs_to_another_service",
-          decidedAt: NOW_ANCHOR - 10,
-          decidedBy: "Bed coordinator",
-        },
-      ],
-    };
-    expect(referralState(edDeclinedReferral)).toBe("queued");
-    expect(declinedAddressings(edDeclinedReferral).length).toBe(1);
-
-    const row = renderRow(edDeclinedReferral);
-    expect(
-      row,
-      "the declined destination here is an emergency department, not a ward — the row must not say " +
-        '"ward" for a count that includes non-ward destinations.',
-    ).not.toHaveTextContent(/\bwards?\b/i);
-  });
-});
-
-/*
- * TASK 4'S RULING (Ward Lead, recorded on the task brief): keep the app's three-population search
- * — people, referrals and movements — as this screen's spine (owner ruling Q-3, "the person-first
- * list"). The third-edition drawing's facets ("Everything", "Accepted", "No ward yet", "No owner",
- * the three wait bands) are every one a MOVEMENT predicate — the drawing's own `test: function (m)`
- * reads `m.accepted` and `m.owner`, fields a person or a still-waiting referral does not have — so
- * they are rendered as a facet row over the movement table ALONE, inside that section, and the
- * section says so in words. This suite is the guard: every declared count is proven against the
- * rows that facet actually shows, every empty state carries its own copied sentence, and — the
- * guard for the ruling itself — switching a facet leaves the people panel and the referral list
- * untouched.
- */
-describe('"What to show" — the movement-only facet row', () => {
-  const baseMovement = wardMovements[0];
-  if (!baseMovement) {
-    throw new Error(
-      "wardMovements is empty — this suite needs at least one seeded movement to build its own facet fixtures from",
-    );
-  }
-
-  function movementFixture(overrides: Partial<Movement> & { id: string }): Movement {
-    return { ...baseMovement, ...overrides };
-  }
-
-  const HOUR = 60;
-
-  function renderMovements(movements: Movement[]) {
-    return render(
-      <ResultsSection
-        results={movements.map((movement) => ({ kind: "movement" as const, movement }))}
-        units={allUnits()}
-        now={NOW_ANCHOR}
-      />,
-    );
-  }
-
-  // Four movements, each a different corner of the four independent facets, so the seven counts
-  // below are neither all-zero nor all-equal — a fixture where every count matched could pass a
-  // component that always shows every row regardless of which tab is pressed.
-  const mAcceptedUnder6 = movementFixture({
-    id: "WF-FACET-1",
-    acceptedUnitId: "unit-fixture-a",
-    owner: "Bed coordinator",
-    openedAt: NOW_ANCHOR - 1 * HOUR,
-  });
-  const mWaiting6to24 = movementFixture({
-    id: "WF-FACET-2",
-    acceptedUnitId: undefined,
-    owner: "Bed coordinator",
-    openedAt: NOW_ANCHOR - 10 * HOUR,
-  });
-  const mUnownedOver24 = movementFixture({
-    id: "WF-FACET-3",
-    acceptedUnitId: "unit-fixture-b",
-    owner: "",
-    openedAt: NOW_ANCHOR - 30 * HOUR,
-  });
-  const mWaitingUnownedUnder6 = movementFixture({
-    id: "WF-FACET-4",
-    acceptedUnitId: undefined,
-    owner: "",
-    openedAt: NOW_ANCHOR - 2 * HOUR,
-  });
-
-  const fourMovements = [mAcceptedUnder6, mWaiting6to24, mUnownedOver24, mWaitingUnownedUnder6];
-
-  it("carries one tablist named \"What to show\", with the drawing's seven facets in the drawing's order", () => {
-    renderMovements(fourMovements);
-    const tablist = screen.getByRole("tablist", { name: "What to show" });
-    const labels = within(tablist)
-      .getAllByRole("tab")
-      .map((tab) => (tab.textContent ?? "").replace(/\s*(none|\d+)\s*$/, "").trim());
-
-    // Copied verbatim, in order, from docs/history/plans-2026-09/2026-09-1x-lane-c-drawing-facts.md §A3, with
-    // "Over 24 hours" now "Over 24h" (Josh, 9 Nov 2026):
-    // "Everything · Accepted · No ward yet · No owner · Under 6 hours · 6 to 24 hours · Past 24 hours".
-    expect(labels).toEqual([
-      "Everything",
-      "Accepted",
-      "No ward yet",
-      "No owner",
-      "Under 6 hours",
-      "6 to 24 hours",
-      "Over 24 h",
-    ]);
-  });
-
-  it("declares a derived count on every facet, equal to the movement rows that facet actually shows — looped over every tab, never spot-checked", async () => {
-    renderMovements(fourMovements);
-    const user = userEvent.setup();
-    const tabs = within(screen.getByRole("tablist", { name: "What to show" })).getAllByRole("tab");
-    expect(tabs.length).toBe(7);
-
-    for (const tab of tabs) {
-      const countEl = within(tab).getByTestId(/^ward-patient-search-show-facet-count-/);
-      const declaredText = countEl.textContent ?? "";
-      const declared = declaredText === "none" ? 0 : Number(declaredText);
-      expect(declaredText, `facet count read as neither "none" nor a number: ${JSON.stringify(declaredText)}`).toMatch(
-        /^(none|\d+)$/,
-      );
-
-      // Each click must settle before this tab's count is read; firing all seven concurrently
-      // would race the DOM this loop reads.
-      await user.click(tab);
-
-      if (declared === 0) {
-        expect(screen.queryByRole("table")).not.toBeInTheDocument();
-        expect(screen.getByTestId("ward-patient-search-facet-empty")).toBeInTheDocument();
-      } else {
-        const shownRows = within(screen.getByRole("table"))
-          .getAllByRole("row")
-          .filter((row) => row.closest("tbody") !== null);
-        expect(
-          shownRows.length,
-          `tab "${tab.textContent}" declared ${declared} but showed ${shownRows.length} row(s)`,
-        ).toBe(declared);
-      }
-    }
-  });
-
-  it("states in words, true read alone, that these filters narrow the movements below and not the results above", () => {
-    renderMovements(fourMovements);
-    const note = screen.getByTestId("ward-patient-search-movement-scope-note");
-    expect(note).toHaveTextContent(/movement filters only/i);
-    expect(note).toHaveTextContent(/people and waiting referrals are unchanged/i);
-  });
-
-  it('shows the "Accepted" facet\'s own empty sentence, copied verbatim, when no open movement has an accepted ward', async () => {
-    const movements = [
-      movementFixture({
-        id: "WF-FACET-ACC-EMPTY-1",
-        acceptedUnitId: undefined,
-        owner: "Bed coordinator",
-        openedAt: NOW_ANCHOR - 1 * HOUR,
-      }),
-      movementFixture({
-        id: "WF-FACET-ACC-EMPTY-2",
-        acceptedUnitId: undefined,
-        owner: "Bed coordinator",
-        openedAt: NOW_ANCHOR - 2 * HOUR,
-      }),
-    ];
-    renderMovements(movements);
-    await userEvent.setup().click(screen.getByRole("tab", { name: /^Accepted/ }));
-    expect(screen.getByTestId("ward-patient-search-facet-empty")).toHaveTextContent(
-      "No open movement here has an accepted ward.",
-    );
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
-  });
-
-  it('shows the "No ward yet" facet\'s own empty sentence when every open movement already has an accepted ward', async () => {
-    const movements = [
-      movementFixture({
-        id: "WF-FACET-WAIT-EMPTY-1",
-        acceptedUnitId: "unit-fixture-c",
-        owner: "Bed coordinator",
-        openedAt: NOW_ANCHOR - 1 * HOUR,
-      }),
-      movementFixture({
-        id: "WF-FACET-WAIT-EMPTY-2",
-        acceptedUnitId: "unit-fixture-d",
-        owner: "Bed coordinator",
-        openedAt: NOW_ANCHOR - 2 * HOUR,
-      }),
-    ];
-    renderMovements(movements);
-    await userEvent.setup().click(screen.getByRole("tab", { name: /^No ward yet/ }));
-    expect(screen.getByTestId("ward-patient-search-facet-empty")).toHaveTextContent(
-      "Every open movement here has an accepted ward.",
-    );
-  });
-
-  it('shows the "No owner" facet\'s own empty sentence when every open movement already has an owner', async () => {
-    const movements = [
-      movementFixture({
-        id: "WF-FACET-OWN-EMPTY-1",
-        acceptedUnitId: undefined,
-        owner: "Bed coordinator",
-        openedAt: NOW_ANCHOR - 1 * HOUR,
-      }),
-      movementFixture({
-        id: "WF-FACET-OWN-EMPTY-2",
-        acceptedUnitId: undefined,
-        owner: "Ward nurse in charge",
-        openedAt: NOW_ANCHOR - 2 * HOUR,
-      }),
-    ];
-    renderMovements(movements);
-    await userEvent.setup().click(screen.getByRole("tab", { name: /^No owner/ }));
-    expect(screen.getByTestId("ward-patient-search-facet-empty")).toHaveTextContent(
-      "Every open movement here has an owner.",
-    );
-  });
-
-  // The drawing gives no `empty` sentence for the three wait bands (see the doc comment on
-  // `SHOW_FACETS` in patient-search.tsx); this proves the mechanism still gives each one its OWN
-  // wording rather than falling back to a generic sentence, or to another facet's.
-  it("shows the \"Past 24 hours\" facet's own composed empty sentence — never the generic sentence, and never another facet's", async () => {
-    const movements = [
-      movementFixture({
-        id: "WF-FACET-24-EMPTY-1",
-        acceptedUnitId: undefined,
-        owner: "Bed coordinator",
-        openedAt: NOW_ANCHOR - 1 * HOUR,
-      }),
-    ];
-    renderMovements(movements);
-    await userEvent.setup().click(screen.getByRole("tab", { name: /^Over 24 h/ }));
-    const empty = screen.getByTestId("ward-patient-search-facet-empty");
-    expect(empty).toHaveTextContent("No open movement here has waited over 24 hours.");
-    expect(empty).not.toHaveTextContent(/no open movement fits the current search/i);
-    expect(empty).not.toHaveTextContent(/accepted ward/i);
-    expect(empty).not.toHaveTextContent(/has an owner/i);
-  });
-
-  it("keeps only the selected facet in the tab order, and Right/Left move the roving selection with focus following it", async () => {
-    renderMovements(fourMovements);
-    const tabs = () => within(screen.getByRole("tablist", { name: "What to show" })).getAllByRole("tab");
-
-    const reachable = tabs().filter((tab) => tab.tabIndex === 0);
-    expect(reachable).toHaveLength(1);
-    expect(reachable[0]).toHaveAttribute("aria-selected", "true");
-    expect(reachable[0]).toHaveTextContent(/^Everything/);
-
-    fireEvent.keyDown(reachable[0] as HTMLElement, { key: "ArrowRight" });
-    const afterRight = tabs().filter((tab) => tab.tabIndex === 0);
-    expect(afterRight).toHaveLength(1);
-    expect(afterRight[0]).toHaveTextContent(/^Accepted/);
-    expect(afterRight[0]).toHaveAttribute("aria-selected", "true");
-    expect(document.activeElement).toBe(afterRight[0]);
-
-    fireEvent.keyDown(afterRight[0] as HTMLElement, { key: "ArrowLeft" });
-    const afterLeft = tabs().filter((tab) => tab.tabIndex === 0);
-    expect(afterLeft[0]).toHaveTextContent(/^Everything/);
-    expect(document.activeElement).toBe(afterLeft[0]);
-  });
-});
-
 /**
  * 🔴 A REFUSED SEARCH MUST NOT ALSO ANNOUNCE AN EMPTY RESULT.
  *
@@ -823,77 +438,7 @@ describe("a refused search never also claims nobody matched", () => {
   });
 });
 
-describe("Third Edition dropdown filters and yield strip", () => {
-  it("renders the 4 dropdown filters with labels and default 'all' selection", () => {
-    renderSearch();
-
-    expect(screen.getByLabelText("Service")).toBeInTheDocument();
-    expect(screen.getByLabelText("Setting")).toBeInTheDocument();
-    expect(screen.getByLabelText("Legal status")).toBeInTheDocument();
-    expect(screen.getByLabelText("Wait band")).toBeInTheDocument();
-
-    expect(screen.getByLabelText("Service")).toHaveValue("all");
-    expect(screen.getByLabelText("Setting")).toHaveValue("all");
-    expect(screen.getByLabelText("Legal status")).toHaveValue("all");
-    expect(screen.getByLabelText("Wait band")).toHaveValue("all");
-  });
-
-  it("renders the yield summary strip with all 5 metric cards", () => {
-    renderSearch();
-
-    expect(screen.getByTestId("ward-patient-search-yield-strip")).toBeInTheDocument();
-    expect(screen.getByTestId("ward-patient-search-yield-total")).toBeInTheDocument();
-    expect(screen.getByTestId("ward-patient-search-yield-unplaced")).toBeInTheDocument();
-    expect(screen.getByTestId("ward-patient-search-yield-holds")).toBeInTheDocument();
-    expect(screen.getByTestId("ward-patient-search-yield-transit")).toBeInTheDocument();
-    expect(screen.getByTestId("ward-patient-search-yield-breaches")).toBeInTheDocument();
-
-    const total = Number(screen.getByTestId("ward-patient-search-yield-total").textContent);
-    expect(total).toBe(openCount + queuedReferrals.length);
-  });
-
-  // D-24 item 1 (docs/ward-flow/decisions.md): the 24-hour wait card is Josh's own labelled
-  // default, never a legal breach — worded "Waiting over 24 hours", captioned as his default, and
-  // the word "Breach" must not appear anywhere on the page.
-  it("labels the 24-hour wait card as Josh's default, never a breach", () => {
-    renderSearch();
-
-    const card = document.getElementById("kpi-breaches");
-    expect(card).toHaveTextContent("Waiting over 24 hours");
-    expect(card).toHaveTextContent("Your default");
-    expect(card).not.toHaveTextContent("legal limit");
-    expect(document.body.textContent).not.toMatch(/breach/i);
-  });
-
-  it("narrows results when selecting a Service dropdown filter", () => {
-    renderSearch();
-
-    fireEvent.change(screen.getByLabelText("Service"), { target: { value: "East Metro" } });
-
-    const total = Number(screen.getByTestId("ward-patient-search-yield-total").textContent);
-    expect(total).toBeLessThan(openCount + queuedReferrals.length);
-    expect(total).toBeGreaterThan(0);
-  });
-
-  it("narrows results when selecting a Setting dropdown filter", () => {
-    renderSearch();
-
-    fireEvent.change(screen.getByLabelText("Setting"), { target: { value: "transit" } });
-
-    const transitCard = screen.getByTestId("ward-patient-search-yield-transit");
-    const total = Number(screen.getByTestId("ward-patient-search-yield-total").textContent);
-    expect(total).toBe(Number(transitCard.textContent));
-  });
-
-  it("narrows results when selecting a Legal status dropdown filter", () => {
-    renderSearch();
-
-    fireEvent.change(screen.getByLabelText("Legal status"), { target: { value: "Form 1A" } });
-
-    const total = Number(screen.getByTestId("ward-patient-search-yield-total").textContent);
-    expect(total).toBeGreaterThan(0);
-  });
-
+describe("the search box and its hidden count line", () => {
   it("finds a row by the patient name the table shows, not only by the record's own fields", () => {
     const seed = seedWardFlowState();
     const movement = seed.movements.filter(isOpen)[0];
@@ -904,7 +449,7 @@ describe("Third Edition dropdown filters and yield strip", () => {
     fireEvent.change(screen.getByLabelText(SEARCH_LABEL), { target: { value: familyName.slice(0, 5).toLowerCase() } });
 
     expect(screen.getByTestId(`ward-patient-search-case-${movement.id}`)).toBeInTheDocument();
-    expect(Number(screen.getByTestId("ward-patient-search-yield-total").textContent)).toBeGreaterThan(0);
+    expect(screen.getByTestId("ward-patient-search-count")).not.toHaveTextContent("0 people shown");
   });
 
   it("finds a row by its record number", () => {
@@ -918,105 +463,6 @@ describe("Third Edition dropdown filters and yield strip", () => {
     expect(screen.getByTestId(`ward-patient-search-case-${movement.id}`)).toBeInTheDocument();
   });
 
-  it("narrows to the chosen tier when selecting the Tier dropdown filter", () => {
-    const seed = seedWardFlowState();
-    const urgencyById = new Map<string, number>([
-      ...seed.movements.map((m) => [m.id, m.urgency] as [string, number]),
-      ...seed.referrals.map((r) => [r.id, r.urgency] as [string, number]),
-    ]);
-    renderSearch();
-    const before = Number(screen.getByTestId("ward-patient-search-yield-total").textContent);
-
-    fireEvent.change(screen.getByLabelText("Acuity tier"), { target: { value: "Tier 1" } });
-
-    const total = Number(screen.getByTestId("ward-patient-search-yield-total").textContent);
-    expect(total).toBeGreaterThan(0);
-    expect(total).toBeLessThan(before);
-    const rows = document.querySelectorAll<HTMLElement>('[data-testid^="ward-patient-search-case-"]');
-    expect(rows.length).toBe(total);
-    for (const row of rows) expect(urgencyById.get(row.dataset.id ?? "")).toBe(1);
-  });
-
-  it("narrows results when selecting a Wait Band dropdown filter", () => {
-    renderSearch();
-
-    fireEvent.change(screen.getByLabelText("Wait band"), { target: { value: "over24" } });
-
-    const total = Number(screen.getByTestId("ward-patient-search-yield-total").textContent);
-    expect(total).toBeGreaterThan(0);
-  });
-
-  it("applies a quick query chip and updates the search box", () => {
-    renderSearch();
-
-    const chip = screen.getByRole("button", { name: /Form 1A/i });
-    fireEvent.click(chip);
-
-    expect(screen.getByLabelText(SEARCH_LABEL)).toHaveValue("Form 1A");
-  });
-
-  it("resets all dropdowns and search text when clicking 'Reset filters'", () => {
-    renderSearch();
-
-    fireEvent.change(screen.getByLabelText(SEARCH_LABEL), { target: { value: "WF-003" } });
-    fireEvent.change(screen.getByLabelText("Service"), { target: { value: "East Metro" } });
-    fireEvent.change(screen.getByLabelText("Setting"), { target: { value: "transit" } });
-    fireEvent.change(screen.getByLabelText("Legal status"), { target: { value: "Voluntary" } });
-    fireEvent.change(screen.getByLabelText("Wait band"), { target: { value: "under6" } });
-
-    const resetBtn = screen.getByTestId("ward-patient-search-reset-filters");
-    // Spec item 9 (13 Nov 2026): the accessible name starts with the visible words.
-    expect(resetBtn.getAttribute("aria-label")).toMatch(/^Reset \(\d+\), /u);
-    expect(resetBtn.getAttribute("aria-label")?.startsWith(resetBtn.textContent ?? "")).toBe(true);
-    fireEvent.click(resetBtn);
-
-    expect(screen.getByLabelText(SEARCH_LABEL)).toHaveValue("");
-    expect(screen.getByLabelText("Service")).toHaveValue("all");
-    expect(screen.getByLabelText("Setting")).toHaveValue("all");
-    expect(screen.getByLabelText("Legal status")).toHaveValue("all");
-    expect(screen.getByLabelText("Wait band")).toHaveValue("all");
-    expect(Number(screen.getByTestId("ward-patient-search-yield-total").textContent)).toBe(
-      openCount + queuedReferrals.length,
-    );
-  });
-
-  /**
-   * 2026-09-14. The legal filter once read "Form 1A (ED 24h)" and "Form 5A (Involuntary)": the first
-   * attached the ED access target to a legal form, the second mislabelled a Community Treatment
-   * Order and offered a form Ward Flow cannot record. This pins what a clinician actually reads.
-   */
-  it("names every legal option by status or by the register's own form title, with no duration and no Form 5A", async () => {
-    const { SELECTABLE_LEGAL_FORMS, legalFormName } =
-      await import("../src/components/ward-management/ward-legal-forms");
-    renderSearch();
-
-    const optionLabels = Array.from(
-      (screen.getByLabelText("Legal status") as HTMLSelectElement).options,
-      (option) => option.textContent?.replace(/\s*\(\d+\)\s*$/, "") ?? "",
-    );
-    expect(optionLabels).toEqual([
-      "All legal statuses",
-      "Voluntary",
-      "Involuntary",
-      ...SELECTABLE_LEGAL_FORMS.map((form) => legalFormName(form)),
-    ]);
-    for (const label of optionLabels) {
-      expect(label, `a legal option carries a duration: ${label}`).not.toMatch(
-        /\d+\s*(h|hrs?|hours?|mins?|minutes?|days?)\b/i,
-      );
-      expect(label).not.toContain("Form 5A (Involuntary)");
-    }
-
-    // v6 (Patients.png): each result row is itself a button carrying its own recorded due time, so
-    // the chip check reads every button except the result rows.
-    const chipNames = screen
-      .getAllByRole("button")
-      .filter((button) => !button.getAttribute("data-testid")?.startsWith("ward-patient-search-case-"))
-      .map((button) => button.textContent ?? "");
-    expect(chipNames.filter((name) => /Form \d[A-Z]/.test(name) && /\d+\s*h\b|Involuntary/i.test(name))).toEqual([]);
-    expect(chipNames.some((name) => name.includes("Form 5A"))).toBe(false);
-  });
-
   it("focuses search input when pressing '/' key outside inputs", () => {
     renderSearch();
     const searchInput = screen.getByLabelText(SEARCH_LABEL);
@@ -1024,18 +470,6 @@ describe("Third Edition dropdown filters and yield strip", () => {
 
     fireEvent.keyDown(window, { key: "/" });
     expect(document.activeElement).toBe(searchInput);
-  });
-
-  it("yields matching live caseload when clicking quick query chips", () => {
-    renderSearch();
-    const liveChip = screen.getByRole("button", { name: "On this board" });
-    fireEvent.click(liveChip);
-
-    const yieldTotal = Number(screen.getByTestId("ward-patient-search-yield-total").textContent);
-    expect(yieldTotal).toBeGreaterThan(0);
-
-    const resetBtn = screen.getByTestId("ward-patient-search-reset-filters");
-    expect(resetBtn.textContent).toContain("(1)");
   });
 });
 

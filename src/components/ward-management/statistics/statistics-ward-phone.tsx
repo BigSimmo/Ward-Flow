@@ -8,7 +8,7 @@ import { useStatisticsCounts } from "@/components/ward-management/shell/ward-acc
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
-import { heldBedLabel, type LeaveBed, type Unit } from "@/components/ward-management/ward-model";
+import { leaveStateWords, type LeaveBed, type Unit } from "@/components/ward-management/ward-model";
 import { BED_MAP_LABELS, type BedMap } from "./statistics-bed-map";
 import { PhoneBody, PhoneList, phoneBodyStyles as phone } from "./statistics-phone-parts";
 import { dateOf, isDueWithinDays, isPastDate } from "./statistics-dates";
@@ -36,17 +36,19 @@ const ADMISSION_STATE_LABELS: Record<Admission["state"], string> = {
 };
 
 /**
- * A roster row's status. A held bed reads as the census reads it (`heldBedLabel`, D-38), so an
- * absence without leave is never shown as approved leave; anyone else reads their stay's state.
+ * A roster row's status. A held bed reads as the census reads it (`leaveStateWords`, D-38, MR-05), so
+ * an absence or a passed return time is never shown as leave; anyone else reads their stay's state.
  */
 export function rosterStatus(
   admission: Pick<Admission, "id" | "state">,
-  leaveBeds: readonly Pick<LeaveBed, "admissionId" | "absentWithoutLeave">[],
+  leaveBeds: readonly Pick<LeaveBed, "admissionId" | "absentWithoutLeave" | "expectedReturn">[],
   /** D-493: stays absent and recorded Voluntary (`voluntaryAbsenceIds`). */
   voluntaryIds?: ReadonlySet<string>,
+  /** MR-05: the clock a typed return time is read against. */
+  now = 0,
 ): string {
   const held = leaveBeds.find((bed) => bed.admissionId === admission.id);
-  return held ? heldBedLabel(held, voluntaryIds?.has(admission.id)) : ADMISSION_STATE_LABELS[admission.state];
+  return held ? leaveStateWords(held, now, voluntaryIds?.has(admission.id)) : ADMISSION_STATE_LABELS[admission.state];
 }
 
 /** Whole days since arrival, or null when the person has not arrived (or the record says later). */
@@ -75,7 +77,7 @@ export function WardPhone({
   current: Admission[];
   now: number;
   dayZero: Date;
-  leaveBeds: readonly Pick<LeaveBed, "admissionId" | "absentWithoutLeave">[];
+  leaveBeds: readonly Pick<LeaveBed, "admissionId" | "absentWithoutLeave" | "expectedReturn">[];
   voluntaryIds: ReadonlySet<string>;
   /** The Length of stay card (`#ward-stay`), after the lists, so the ward page's link lands here too. */
   stay?: ReactNode;
@@ -142,7 +144,7 @@ export function WardPhone({
             >
               {(expanded ? shown : shown.slice(0, ROSTER_FIRST_ROWS)).map((admission) => {
                 const days = stayDaysOf(admission, now);
-                const status = rosterStatus(admission, leaveBeds, voluntaryIds);
+                const status = rosterStatus(admission, leaveBeds, voluntaryIds, now);
                 return (
                   <PhoneListRow
                     key={admission.id}

@@ -98,7 +98,8 @@ export function sevenDayHorizon(
   for (const booking of planned) {
     const unit = open.get(booking.unitId);
     if (!unit || booking.state !== "booked") continue;
-    const offset = slot(booking.expectedArrivalAt);
+    // D-701: a booking with no day yet sits on no day here.
+    const offset = booking.expectedArrivalAt === null ? undefined : slot(booking.expectedArrivalAt);
     if (offset !== undefined) rowOf(unit).arriving[offset]! += 1;
   }
   const list = [...rows.values()].sort(

@@ -11,10 +11,9 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { DischargeBoard, DischargeGroupSection } from "@/components/ward-management/discharges/discharge-board";
-import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import { DischargeBoard } from "@/components/ward-management/discharges/discharge-board";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
-import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**
  * THE ELEVATED PANEL ON THE DISCHARGES BOARD MARKS WORK, NOT A HEADING.
@@ -113,36 +112,5 @@ describe("the discharges board raises the blocked group, and only while it has r
     const blocked = groupSection("blocked");
     expect(blocked).toHaveAttribute("data-has-items", "true");
     expect(blocked.querySelectorAll("td button").length).toBeGreaterThan(0);
-  });
-
-  it("does NOT raise an empty blocked group — the direction a careless emphasis breaks", () => {
-    const { container } = render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <DischargeGroupSection groupKey="blocked" releases={[]} units={allUnits()} now={NOW_ANCHOR} />
-      </WardFlowProvider>,
-    );
-    const section = container.querySelector('[data-testid="ward-discharge-group-blocked"]') as HTMLElement;
-    expect(section, "the section did not render at all").toBeTruthy();
-    expect(
-      screen.getByTestId("ward-discharge-group-blocked-empty"),
-      "this render was supposed to exercise the EMPTY arm and did not",
-    ).toBeTruthy();
-    expect(
-      isElevated(section),
-      "an empty blocked group is raised — a board where nothing is stuck now shouts an empty " +
-        "panel at the coordinator, which is the good morning made to look like the urgent one",
-    ).toBe(false);
-  });
-
-  it("raises a populated blocked group rendered on its own, so the lift is not an accident of the board", () => {
-    const blocked = seedWardFlowState().bedReleases.filter((release) => release.blocker !== null);
-    expect(blocked.length, "no seeded release carries a blocker, so this case is untested").toBeGreaterThan(0);
-    const { container } = render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <DischargeGroupSection groupKey="blocked" releases={blocked} units={allUnits()} now={NOW_ANCHOR} />
-      </WardFlowProvider>,
-    );
-    const section = container.querySelector('[data-testid="ward-discharge-group-blocked"]') as HTMLElement;
-    expect(isElevated(section), "a populated blocked group is not raised").toBe(true);
   });
 });

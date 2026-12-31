@@ -14,6 +14,8 @@ export type SharedRecordView = {
    * Absent from a server that predates the Reason column.
    */
   break_glass_reason?: string | null;
+  /** REG-35: the reason a coordinator chose from the fixed list, when it gave one. */
+  on_behalf_reason?: string | null;
 };
 /**
  * D-80 item 14: a break glass opening, as the server lists it for a

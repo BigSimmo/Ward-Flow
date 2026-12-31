@@ -29,8 +29,8 @@
     "Stat": { "file": "src/components/wf/stat.tsx", "export": "Stat" },
     "Hero band": { "file": "src/components/wf/hero.tsx", "export": "Hero" },
     "Card": { "file": "src/components/wf/card.tsx", "export": "Card" },
-    "Input": { "file": "src/components/wf/form.tsx", "export": "TextInput" },
-    "Field": { "file": "src/components/wf/form.tsx", "export": "Field" },
+    "Input": { "file": "src/components/wf/form-text.tsx", "export": "TextInput" },
+    "Field": { "file": "src/components/wf/form-field.tsx", "export": "Field" },
     "Choice": { "file": "src/components/wf/choice.tsx", "export": "FilterChip" },
     "Segmented": { "file": "src/components/wf/choice.tsx", "export": "Segmented" },
     "Tabs": { "file": "src/components/wf/choice.tsx", "export": "Tabs" },
@@ -41,11 +41,11 @@
     "Tier tile": { "file": "src/components/wf/table.tsx", "export": "TierTile" },
     "Table cell": { "file": "src/components/wf/table.tsx", "export": "Cell" },
     "Drawer": { "file": "src/components/wf/sheet.tsx", "export": "Drawer" },
-    "Shell/Sidebar": { "file": "src/components/ward-management/shell/ward-rail.tsx", "export": "WardRail" },
-    "Shell/Header": { "file": "src/components/ward-management/shell/ward-bar.tsx", "export": "WardBar" },
+    "Shell/Sidebar": { "file": "src/components/ward-management/shell-next/next-rail.tsx", "export": "NextRail" },
+    "Shell/Header": { "file": "src/components/ward-management/shell-next/next-bar.tsx", "export": "NextBar" },
     "Shell/Phone header": {
-      "file": "src/components/ward-management/shell/ward-bar.tsx",
-      "export": "WardBar",
+      "file": "src/components/ward-management/shell-next/next-bar.tsx",
+      "export": "NextBar",
       "note": "Same component; the phone layout is the 40rem breakpoint in ward-bar.module.css."
     }
   },

@@ -1,3 +1,4 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
 
@@ -12,5 +13,5 @@ export function openRaisedFromEd(movements: readonly Movement[], edId: string | 
     .filter(
       (movement) => movement.originEdId === edId && movement.closure === undefined && movement.edOutcome === undefined,
     )
-    .sort((a, b) => queueWaitStartedAt(a) - queueWaitStartedAt(b));
+    .sort((a, b) => queueWaitStartedAt(a) - queueWaitStartedAt(b) || byRecordOrder(a, b));
 }

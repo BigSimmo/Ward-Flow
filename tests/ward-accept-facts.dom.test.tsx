@@ -48,7 +48,7 @@ describe("REG-110: Legal status not recorded beside Accept", () => {
 describe("changed since the ward accepted (Q5, Q6)", () => {
   const base = { acceptedAt: 100 } as Movement;
 
-  it("names a later legal change by someone else, and not one from before or by the ward", () => {
+  it("names a later legal change, a sending ward's too, and not one from before (PJ-18)", () => {
     const change = (at: number, by: string) => ({ at, by, from: "Voluntary", to: "Detained" });
     const changed = (at: number, by: string) =>
       changedSinceAccepted({ ...base, statusChanges: [change(at, by)] } as unknown as Movement).map(
@@ -56,7 +56,8 @@ describe("changed since the ward accepted (Q5, Q6)", () => {
       );
     expect(changed(120, "ed")).toEqual(["Legal status changed"]);
     expect(changed(90, "ed")).toEqual([]);
-    expect(changed(120, "ward")).toEqual([]);
+    // A "ward" entry on a journey is the sending ward's, so the accepting ward is told.
+    expect(changed(120, "ward")).toEqual(["Legal status changed"]);
   });
 
   it("names a later clearance answer, and nothing for a ward that has not accepted", () => {

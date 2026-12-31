@@ -34,3 +34,16 @@
     transition: none;
   }
 }
+
+/* F14: the fold line reaches a 44px tap area that does not show. */
+@media (max-width: 46.4375rem), (pointer: coarse) {
+  .fold > summary {
+    position: relative;
+  }
+
+  .fold > summary::after {
+    content: "";
+    position: absolute;
+    inset: -13px 0;
+  }
+}

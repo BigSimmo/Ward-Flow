@@ -296,7 +296,7 @@ describe("a ward that does not exist, and a step already taken", () => {
       movementId: "WF-005",
     });
     expect(added(departed, again)).toEqual([
-      `transport for movement ${movementUmrn("WF-005", departed)} is already en route`,
+      `transport for movement ${movementUmrn("WF-005", departed)} is already on the way to collect`,
     ]);
 
     // Control: the same event on the same movement BEFORE it ever departed must not draw that
@@ -307,6 +307,6 @@ describe("a ward that does not exist, and a step already taken", () => {
       now: NOW + 1,
       movementId: "WF-005",
     });
-    expect(added(seeded, first)).not.toContain("transport for movement WF-005 is already en route");
+    expect(added(seeded, first)).not.toContain("transport for movement WF-005 is already on the way to collect");
   });
 });

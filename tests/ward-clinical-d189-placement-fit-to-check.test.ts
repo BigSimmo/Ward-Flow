@@ -109,7 +109,7 @@ describe("the fit check's To check group", () => {
     expect(fit.patientCheckNames).not.toContain("MHA authorisation");
     // Go question 3 (Josh, 13 Nov 2026) adds the authorisation sentence for this status.
     expect(patientFitLine(fit)).toBe(
-      `Passes the ${fit.patientTotal} patient checks. ${escortNeedLine(undefined)} Involuntary admissions: authorised for the hospital (Chief Psychiatrist register, 7 Sep 2026), ward not checked.`,
+      `Passes the ${fit.patientTotal} patient checks. ${escortNeedLine(undefined)} Involuntary admissions: authorised for the hospital (Chief Psychiatrist register, 7 Sept 2026), ward not checked.`,
     );
     // Clinical sitting 26 Dec 2026, Q4: the card lists risk, observation level and clearance as facts, so
     // its one line is left with the escort need.
@@ -118,17 +118,17 @@ describe("the fit check's To check group", () => {
 });
 
 describe("go question 3 (Josh, 13 Nov 2026): authorisation joins To check when the status needs it", () => {
-  // D-209 item 9: the label now reads the Chief Psychiatrist's register (7 Sep 2026) for this ward.
+  // D-209 item 9: the label now reads the Chief Psychiatrist's register (7 Sept 2026) for this ward.
   it("adds the ward's authorisation label for a status that needs an involuntary-capable bed", () => {
     const subject = movement({ legalStatus: "Involuntary inpatient" });
     const unit = fittingUnit(subject);
     const fit = referralFit(eligibility(subject, unit, NOW).gates, unit, NOW);
     expect(fit.patientIssues).toEqual([]);
     expect(fit.authorisationToCheck).toBe(
-      "Involuntary admissions: authorised for the hospital (Chief Psychiatrist register, 7 Sep 2026), ward not checked",
+      "Involuntary admissions: authorised for the hospital (Chief Psychiatrist register, 7 Sept 2026), ward not checked",
     );
     expect(patientFitLine(fit)).toBe(
-      `Passes the ${fit.patientTotal} patient checks. ${escortNeedLine(undefined)} Involuntary admissions: authorised for the hospital (Chief Psychiatrist register, 7 Sep 2026), ward not checked.`,
+      `Passes the ${fit.patientTotal} patient checks. ${escortNeedLine(undefined)} Involuntary admissions: authorised for the hospital (Chief Psychiatrist register, 7 Sept 2026), ward not checked.`,
     );
     // Still information only: never counted and never a fail.
     expect(fit.patientCheckNames).not.toContain("MHA authorisation");
@@ -139,7 +139,7 @@ describe("go question 3 (Josh, 13 Nov 2026): authorisation joins To check when t
     const unit = fittingUnit(subject);
     const fit = referralFit(eligibility(subject, unit, NOW).gates, unit, NOW);
     expect(fit.authorisationToCheck).toBe(
-      "Involuntary admissions: authorised for the hospital (Chief Psychiatrist register, 7 Sep 2026), ward not checked",
+      "Involuntary admissions: authorised for the hospital (Chief Psychiatrist register, 7 Sept 2026), ward not checked",
     );
   });
 

@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 
 import { isDetainedUnderTheAct, isUnderAForm } from "@/components/ward-management/ed/ed-home-derivations";
 import { PatientLegalNowCard } from "@/components/ward-management/patients/patient-now-cards";
-import { matchesLegal } from "@/components/ward-management/search/search-filters";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { isDetained, isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
 import type { LegalStatus, Movement } from "@/components/ward-management/ward-model";
@@ -62,19 +61,6 @@ describe("D-186 item 4 and D-187 item 3: two named legal rules", () => {
     // "Under a form" still counts a referral only when a form is on record.
     expect(isUnderAForm({ legalStatus: "Referred for psychiatric examination", legalForm: undefined })).toBe(false);
     expect(isUnderAForm({ legalStatus: "Involuntary inpatient", legalForm: undefined })).toBe(true);
-  });
-
-  it("the Involuntary search filter leaves out people referred for psychiatric examination", () => {
-    const base = seed.movements[0]!;
-    const result = (legalStatus: LegalStatus) => ({ kind: "movement" as const, movement: { ...base, legalStatus } });
-    expect(matchesLegal(result("Referred for psychiatric examination"), "Involuntary")).toBe(false);
-    expect(matchesLegal(result("Detained awaiting examination"), "Involuntary")).toBe(true);
-    expect(matchesLegal(result("Involuntary inpatient"), "Involuntary")).toBe(true);
-    expect(matchesLegal(result("Voluntary"), "Involuntary")).toBe(false);
-    expect(matchesLegal(result("Voluntary"), "Voluntary")).toBe(true);
-    // A referred person is neither Voluntary nor Involuntary; "All" still finds them.
-    expect(matchesLegal(result("Referred for psychiatric examination"), "Voluntary")).toBe(false);
-    expect(matchesLegal(result("Referred for psychiatric examination"), "all")).toBe(true);
   });
 });
 

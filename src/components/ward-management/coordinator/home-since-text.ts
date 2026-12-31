@@ -71,3 +71,13 @@ export function sinceBannerText(changes: ChangesSinceLastLook, sinceLabel: strin
   const lead = changes.basis === "shift" ? `Since the previous shift started at ${sinceLabel}` : `Since ${sinceLabel}`;
   return `${lead}: ${parts.join(", ")}`;
 }
+
+/**
+ * D-680: what the line counts, beside its link to Activity. Before a first review it reads recorded
+ * times alone, so delays and beds freed (which need a remembered picture) are not in it.
+ */
+export function sinceBannerCountsNote(changes: ChangesSinceLastLook): string {
+  return changes.basis === "shift"
+    ? "Counts new requests, escalations, withdrawn acceptances and moved discharge dates."
+    : "Counts new requests, escalations, delays, beds freed, withdrawn acceptances and moved discharge dates.";
+}

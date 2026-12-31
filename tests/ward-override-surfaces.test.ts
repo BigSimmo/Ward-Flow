@@ -4,7 +4,6 @@ import path from "node:path";
 import { parse } from "@babel/parser";
 import { describe, expect, it } from "vitest";
 
-import { isRedesignFork } from "./helpers/redesign-design-copies";
 import { UNDO_STEP_TYPES } from "@/components/ward-management/ward-undo";
 
 /**
@@ -165,10 +164,6 @@ function listSourceFiles(dir: string, out: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      // The redesign fork copies (D-89, D-91) dispatch inside the mock-up viewer's synthetic world
-      // only: blocked in production, and each deleted when its page is built. A built page lands in
-      // ward-management, where this guard judges it; the real screens they copy are judged now.
-      if (isRedesignFork(path.relative(REPO_ROOT, full) + "/")) continue;
       listSourceFiles(full, out);
     } else if (
       /\.(ts|tsx)$/.test(entry.name) &&
@@ -278,6 +273,11 @@ function findConstructionSites(eventTypes: readonly string[]): ConstructionSite[
  * ordinary no-override-needed path — that is expected, not a gap.
  */
 const ALLOWED_SURFACES_WITHOUT_OVERRIDE_REASON: Record<string, string> = {
+  // PJ-02 (D-732): not screens. The first names the bed for a referral already accepted, whose own
+  // pull carries the reason. The second turns a bed already held for a transfer into its journey when
+  // the patient leaves; a refusal there leaves the departure recorded as before, with no journey.
+  "src/components/ward-management/ward-flow-pull-bed-number.ts": "HOLD_REFERRAL_BED",
+  "src/components/ward-management/ward-transfer-journey.ts": "HOLD_REFERRAL_BED",
   // Approved recipient inbox accepts only through normal engine eligibility; refusals remain visible.
   // Exceptional placement continues in the existing coordinator review with its recorded reason.
   "src/components/ward-management/referrals/ward-referral-inbox.tsx": "ACCEPT_REFERRAL",
@@ -580,6 +580,8 @@ describe("ward override-surface guard", () => {
     // D-223 (Josh, 14 Nov 2026, Together-X2-4): a planned arrival recorded on an old bed count names
     // a reason; only the bed-count check may be overridden (PLANNED_ARRIVAL_OVERRIDABLE_GATES).
     "CONVERT_PLANNED_ADMISSION",
+    // PJ-02 (D-732, 26 Dec 2026): a transfer pull the ward cannot staff now asks for its reason.
+    "HOLD_REFERRAL_BED",
   ];
 
   it("the derived overridable set equals its snapshot, so any change is a decision somebody takes", () => {
@@ -697,8 +699,9 @@ describe("ward override-surface guard", () => {
     // Review P4-1 (PR #1659): the pull form's pull again after an Undo (6).
     // D-273 (21 Nov 2026): Weekly's scripted example journeys, which no one presses (7).
     // Audit four item 13 (r10, 28 Nov 2026): the planned-arrival alert's Check in (8).
-    expect(Object.keys(ALLOWED_SURFACES_WITHOUT_OVERRIDE_REASON).length).toBe(8);
-    expect(stillInViolation.size).toBe(8);
+    // PJ-02 (26 Dec 2026): the two engine steps that hold a referral's numbered bed (10).
+    expect(Object.keys(ALLOWED_SURFACES_WITHOUT_OVERRIDE_REASON).length).toBe(10);
+    expect(stillInViolation.size).toBe(10);
   });
 
   // --- The compliance guard: every site the scan CAN see meets the rule. ---
@@ -804,6 +807,10 @@ describe("ward override-surface guard", () => {
     // one construction site each) left with the file itself, deleted outright by item 41
     // (owner-approved 2026-09-17). Re-derived by running this file, not by arithmetic.
     expect(counts).toEqual({
+      // PJ-02 (26 Dec 2026): the transfer pull with its reason, and the two engine steps above.
+      "src/components/ward-management/ward-flow-pull-bed-number.ts::HOLD_REFERRAL_BED": 1,
+      "src/components/ward-management/ward-transfer-journey.ts::HOLD_REFERRAL_BED": 1,
+      "src/components/ward-management/ward/ward-screen.tsx::HOLD_REFERRAL_BED": 1,
       // Audit four item 13 (r10, 28 Nov 2026): the planned-arrival alert's Check in (allowlisted above).
       "src/components/ward-management/alerts/alert-planned-arrival.tsx::CONVERT_PLANNED_ADMISSION": 1,
       // Audit 24-1 decision 2: the booking form's Book and Save.

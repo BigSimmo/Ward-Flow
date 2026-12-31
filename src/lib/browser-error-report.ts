@@ -12,16 +12,7 @@ const CLIENT_ERROR_PATH = "/api/client-error";
 export const CLIENT_REPORTS_PER_MINUTE = 3;
 
 // The segment after one of these is a record or place id in every Ward Flow route.
-const ID_PARENTS = new Set([
-  "board",
-  "ward",
-  "community",
-  "ed",
-  "movements",
-  "people",
-  "service",
-  "ward-flow-redesign",
-]);
+const ID_PARENTS = new Set(["board", "ward", "community", "ed", "movements", "people", "service"]);
 const CODE_NAME = /^[A-Za-z_$][\w$]{0,63}$/;
 const ROLE = /^[a-z_]{1,24}$/;
 

@@ -137,9 +137,10 @@ describe("a full ward and a desk that cannot pull", () => {
     expect(full, "the seed holds a full ward that fits").toBeDefined();
     const { unit, movement } = full!;
     show(<Deck id={movement.id} patch={(live) => ({ ...live, referredUnitIds: [unit.id] })} />);
-    expect(screen.getByRole("button", { name: `Accept at ${unit.name}, wait for a bed` })).not.toHaveAttribute(
-      "aria-disabled",
-    );
+    // FE-26 (D-651): the coordinator records the ward's yes; only the ward itself "accepts".
+    expect(
+      screen.getByRole("button", { name: `Record that ${unit.name} said yes, wait for a bed` }),
+    ).not.toHaveAttribute("aria-disabled");
   });
 
   it("R2-12-07: an ED is not offered the pull or its questions; the coordinator is", () => {

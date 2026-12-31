@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import loadNextConfig from "../next.config";
 
 /**
- * The header (ward-bar.tsx) is on every page's first load, which the phone script budget measures
+ * The header (next-bar.tsx) is on every page's first load, which the phone script budget measures
  * (script-budget.json). On 31 October 2026 one constant imported from the rail's parts pulled the
  * rail's capacity card, its stylesheet map and the bed alert model into every route, about 10 KB.
  * The rail, its parts, the phone Menu sheet, the executive chrome, the Activity panel and the
@@ -18,16 +18,18 @@ function staticImportsOf(file: string) {
     .filter((match) => !/^import\s+type\s/u.test(match[0]))
     .map((match) => ({ names: match[0], from: match[1] }));
 }
-const staticImports = staticImportsOf("src/components/ward-management/shell/ward-bar.tsx").map((entry) => entry.from);
+const staticImports = staticImportsOf("src/components/ward-management/shell-next/next-bar.tsx").map(
+  (entry) => entry.from,
+);
 
 describe("the header's first load", () => {
   it("does not import the rail, its parts, the phone Menu sheet or the executive chrome eagerly", () => {
     for (const heavy of [
-      "./ward-rail",
-      "./ward-rail-parts",
-      "./ward-phone-menu-sheet",
-      "./ward-executive-chrome",
-      "./ward-bar-activity",
+      "@/components/ward-management/shell-next/next-rail",
+      "@/components/ward-management/shell-next/next-rail-body",
+      "@/components/ward-management/shell-next/next-rail-parts",
+      "@/components/ward-management/shell-next/next-phone-menu-sheet",
+      "@/components/ward-management/shell/ward-executive-chrome",
       "@/components/ward-management/coordinator/activity-panel",
     ]) {
       expect(staticImports, heavy).not.toContain(heavy);
@@ -47,7 +49,7 @@ describe("the header's first load", () => {
   });
 
   it("takes the close-menus event from its own small module", () => {
-    expect(staticImports).toContain("./ward-menu-events");
+    expect(staticImports).toContain("@/components/ward-management/shell/ward-menu-events");
   });
 
   it("loads the styled confirm and the step-up sign-in dialogs only when needed", () => {

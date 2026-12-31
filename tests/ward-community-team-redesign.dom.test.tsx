@@ -46,8 +46,8 @@ import { ToastProvider, WF_PHONE_QUERY } from "@/components/wf";
 /**
  * The Community team redesign (Josh, approved 31 Oct 2026): the community desk's own-team view, the
  * phone lists' Show more, and the redesigned pop-ups. The pop-up states below cannot be reached from
- * the synthetic sample (no waiting referral, pulled bed or community booking there, and nothing
- * opens the crisis dialog), so these tests are their evidence.
+ * the synthetic sample (no waiting referral, pulled bed or community booking there), so these tests
+ * are their evidence.
  */
 
 const team = COMMUNITY_TEAM_PAGES[0];
@@ -245,7 +245,7 @@ describe("the redesigned pop-ups (states the sample cannot reach)", () => {
     }
   });
 
-  function noteView(type: "contact" | "handover" | "crisis") {
+  function noteView(type: "contact" | "handover") {
     return {
       now: NOW_ANCHOR,
       team: { name: "Synthetic Team" },
@@ -289,15 +289,6 @@ describe("the redesigned pop-ups (states the sample cannot reach)", () => {
     }
     expect(dialog).toHaveTextContent("Synthetic figures, not a record of any real day.");
     expect(within(dialog).getByRole("button", { name: "Print report" })).toBeInTheDocument();
-  });
-
-  it("crisis example: kept on the kit frame, labelled synthetic, never live", () => {
-    render(<CommunityScreenNoteModal view={noteView("crisis") as never} />);
-    const dialog = screen.getByRole("dialog", { name: "Catchment crisis response & outreach duty" });
-    expect(dialog).toHaveAttribute("id", "crisisModal");
-    expect(dialog).toHaveTextContent("Synthetic example. Not a live roster, vehicle or deployment.");
-    expect(dialog).toHaveTextContent("Example deployment (synthetic):");
-    expect(dialog).toHaveTextContent("0491 570 110");
   });
 
   it("Cancel this team's booking: names the booking, shows why Confirm cancel waits, and keeps the provider wording", () => {

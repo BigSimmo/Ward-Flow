@@ -1,6 +1,8 @@
 import { isAlertLive } from "./alerts/global-alert-view";
 import { broadcastKind, latestReplies } from "./alerts/ward-broadcast-model";
 import type { Instant } from "./ward-clock";
+import type { Admission } from "./ward-admissions";
+import type { Referral, ReferralAddressing } from "./ward-model";
 import type { WardFlowState } from "./ward-flow-reducer";
 import { cancelledDestinationUnit, retainedCancellationDestination } from "./ward-transport-cancellation";
 
@@ -38,7 +40,7 @@ function fingerprint(parts: readonly (string | number | boolean | undefined)[]):
   return hash.toString(36);
 }
 
-const recent = (at: Instant | null | undefined, now: Instant) =>
+const recent = (at: Instant | null | undefined, now: Instant): at is Instant =>
   at !== null && at !== undefined && at <= now && now - at < ROLE_ALERT_WINDOW_MINUTES;
 
 function endedJobAlert(
@@ -128,25 +130,50 @@ function destinationKey(destination: WardFlowState["referrals"][number]["destina
   }
 }
 
-/** A community team's referral answered, and stays admitted or left, in the last window. */
-export function communityAlerts(state: Pick<WardFlowState, "referrals" | "admissions">, now: Instant): RoleAlert[] {
-  const alerts: RoleAlert[] = [];
+export type CommunityUpdate =
+  | { kind: "answered"; at: Instant; referral: Referral; line: ReferralAddressing; place: string }
+  | { kind: "admitted" | "left"; at: Instant; admission: Admission };
+
+/**
+ * What a community team's phone alert covers (D-80): its referral answered, and stays admitted or
+ * left, in the last window. Q72 (D-685): the alert (`communityAlerts`) and the Referrals list it
+ * opens both read this, so the page always lists the change that was sent.
+ */
+export function communityUpdates(
+  state: { readonly referrals: readonly Referral[]; readonly admissions: readonly Admission[] },
+  now: Instant,
+): CommunityUpdate[] {
+  const updates: CommunityUpdate[] = [];
   for (const referral of state.referrals) {
     if (referral.source !== "community") continue;
-    // Named by the destination and the answer's time, not its place in the list, so a desk's
-    // trimmed copy of the referral gives the same id as the whole record, and two wards answering
-    // in the same minute are two alerts. A team's name is hashed, never written into the id.
-    for (const line of referral.destinations)
-      if ((line.state === "accepted" || line.state === "declined") && recent(line.decidedAt, now))
-        alerts.push({
-          id: `answered:${referral.id}:${destinationKey(line.destination)}:${line.decidedAt}:${line.state}`,
-          kind: "community",
-        });
+    // D-657: the sending team's copy names no ward, so only there does the place in the list tell
+    // two wards apart. That copy keeps every line, in order.
+    referral.destinations.forEach((line, index) => {
+      if ((line.state !== "accepted" && line.state !== "declined") || !recent(line.decidedAt, now)) return;
+      const unnamedWard = line.destination.kind === "psychiatric_ward" && line.destination.unitId === undefined;
+      const place = unnamedWard ? `ward-${index + 1}` : destinationKey(line.destination);
+      updates.push({ kind: "answered", at: line.decidedAt, referral, line, place });
+    });
   }
   for (const admission of state.admissions) {
-    if (recent(admission.arrivedAt, now)) alerts.push({ id: `admitted:${admission.id}`, kind: "community" });
-    if (recent(admission.leftAt, now)) alerts.push({ id: `left:${admission.id}`, kind: "community" });
+    if (recent(admission.arrivedAt, now)) updates.push({ kind: "admitted", at: admission.arrivedAt, admission });
+    if (recent(admission.leftAt, now)) updates.push({ kind: "left", at: admission.leftAt, admission });
   }
+  return updates;
+}
+
+/** A community team's referral answered, and stays admitted or left, in the last window. */
+export function communityAlerts(state: Pick<WardFlowState, "referrals" | "admissions">, now: Instant): RoleAlert[] {
+  // Named by the destination and the answer's time, not its place in the list, so a desk's
+  // trimmed copy of the referral gives the same id as the whole record, and two wards answering
+  // in the same minute are two alerts. A team's name is hashed, never written into the id.
+  const alerts = communityUpdates(state, now).map((update): RoleAlert => ({
+    id:
+      update.kind === "answered"
+        ? `answered:${update.referral.id}:${update.place}:${update.at}:${update.line.state}`
+        : `${update.kind}:${update.admission.id}`,
+    kind: "community",
+  }));
   // Two answers in the same millisecond share an id; the push tables take each id once.
   return [...new Map(alerts.map((alert) => [alert.id, alert])).values()];
 }

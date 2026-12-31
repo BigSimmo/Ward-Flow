@@ -51,17 +51,19 @@ describe("search text (search and forms review, 31 Oct 2026)", () => {
 });
 
 describe("header search matching", () => {
-  it("finds an open movement by its destination words in any order", () => {
-    const movement = wardMovements.find(
-      (item) => isOpen(item) && (destinationUnit(item, units)?.name.split(" ").length ?? 0) > 1,
-    );
-    if (!movement) throw new Error("fixture drifted: no open movement to a two-word ward");
-    const unit = destinationUnit(movement, units);
-    if (!unit) throw new Error("fixture drifted: destination unit missing");
-    const words = unit.name.split(" ");
-    const reversed = [...words].reverse().join(" ");
-    const found = searchMovements(wardMovements, units, { text: reversed });
-    expect(found.map((item) => item.id)).toContain(movement.id);
+  it("does not list a person by the ward they are going to (D-23)", () => {
+    const movement = wardMovements.find((item) => isOpen(item) && destinationUnit(item, units));
+    const unit = movement && destinationUnit(movement, units);
+    if (!movement || !unit) throw new Error("fixture drifted: no open movement to a named ward");
+    const going = { ...movement, originUnitId: undefined };
+    expect(searchMovements([going], units, { text: unit.name }).map((item) => item.id)).toEqual([]);
+  });
+
+  it("finds an open movement by its owner's words in any order", () => {
+    const movement = wardMovements.find((item) => isOpen(item) && item.owner.split(" ").length > 1);
+    if (!movement) throw new Error("fixture drifted: no open movement with a two-word owner");
+    const reversed = movement.owner.split(" ").reverse().join(" ");
+    expect(searchMovements(wardMovements, units, { text: reversed }).map((item) => item.id)).toContain(movement.id);
   });
 
   it("forgives a slip in a ward or screen name, but not when a person matched", () => {

@@ -3,7 +3,12 @@ import { join, relative } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { SORT_INVENTORY, SORT_ORDER_CLASSES, type SortInventoryEntry } from "./ward-never-build-sort-inventory";
+import {
+  RULED_PATIENT_ORDERS,
+  SORT_INVENTORY,
+  SORT_ORDER_CLASSES,
+  type SortInventoryEntry,
+} from "./ward-never-build-sort-inventory";
 
 /*
  * Never-build rule in behaviour, not just wording (audit M116, D-71; D-110's neutral fit line).
@@ -14,6 +19,9 @@ import { SORT_INVENTORY, SORT_ORDER_CLASSES, type SortInventoryEntry } from "./w
  * `ward-never-build-sort-inventory.ts` saying what it sorts, by what, and why that order is allowed
  * (or that it NEEDS JOSH). A comparator that calls a helper in the same file (`byName`,
  * `compareSites(a, b, lens)`) is read through that helper, two calls deep.
+ *
+ * It reads capacity, fit and score words only, so it covers wards and beds, not every patient list.
+ * The patient list orders Josh ruled on are checked by name (`RULED_PATIENT_ORDERS`).
  *
  * Fixing a NEEDS JOSH list is Josh's call: this guard only makes the order visible and stops a new
  * capacity-ordered list arriving unannounced.
@@ -279,6 +287,11 @@ describe("never-build sort inventory (D-71, audit M116)", () => {
       return found === expected ? [] : [`${entry.file}: "${entry.match}" matches ${found} calls, not ${expected}`];
     });
     expect(stale).toEqual([]);
+  });
+
+  it.each(RULED_PATIENT_ORDERS)("$list, as Josh ruled (card 28)", ({ file, match }) => {
+    const folded = readFileSync(join(ROOT, file), "utf8").replace(/\s+/gu, " ");
+    expect(folded).toContain(match);
   });
 
   it("each entry is classified, keyed and explained", () => {

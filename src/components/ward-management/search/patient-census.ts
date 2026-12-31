@@ -15,8 +15,12 @@
  * page's own cause ranking (`delayGroups` and `ownerOf`), so the two pages never disagree about why
  * somebody is waiting. Nothing here ranks people by need; the sort is wait, tier or name only.
  */
+import { handoverFormEnd } from "@/components/ward-management/handover/handover-form-warning";
+import { admittedOnAForm } from "@/components/ward-management/ward-legal-admitted";
 import { voluntaryAbsence } from "@/components/ward-management/ward-absence-words";
 import { RECORDED_END_TIME_PASSED_SHORT } from "@/components/ward-management/ward-legal-end-time";
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
+import { noWardText } from "@/components/ward-management/ward-withheld";
 import { ORIGIN_NOT_RECORDED, leaveStateWords } from "@/components/ward-management/ward-model";
 import {
   delayGroups,
@@ -25,6 +29,7 @@ import {
   type DelayOwnerId,
 } from "@/components/ward-management/delays/delays-derivations";
 import {
+  admittedStayForArrival,
   isPastExpectedDischarge,
   LEAVING_DESTINATIONS,
   type Admission,
@@ -58,11 +63,12 @@ import {
   foldPatientSearchHaystack,
   foldPatientSearchText,
   patientAgeYears,
+  patientGoesBy,
   type Patient,
 } from "@/components/ward-management/ward-patients";
-import { isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
+import { edStillHoldsPerson, isAwaitingAnswer, referralState } from "@/components/ward-management/ward-referrals";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
-import { communityOriginLabel } from "@/components/ward-management/ward-movement-origin";
+import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { isEdOriginJourney, referralPersonInEd } from "@/components/ward-management/ward-ed-presence";
 import {
@@ -115,6 +121,8 @@ export type CensusRow = {
   /** Recorded date of birth, ISO `YYYY-MM-DD`, or `null`. */
   dob: string | null;
   patientRecordId: string | null;
+  /** The recorded preferred name, shown as "Goes by" while a search runs. */
+  goesBy?: string;
   communityTeam: string | null;
   /** The origin's health service for a movement or referral ("North Metro"), else `null`. */
   service: string | null;
@@ -138,6 +146,8 @@ export type CensusRow = {
   formDueAt: Instant | null;
   /** P-251: a current form with no end time typed, shown in amber and counted. */
   formEndMissing?: boolean;
+  /** D-544: a typed form end near or past, the same words and tone as Handover's. */
+  formEnd?: ReturnType<typeof handoverFormEnd>;
   /**
    * Minutes waited on an open movement or referral; `null` for everybody else, and for a movement
    * with no ED arrival time recorded (item 2c, D-296), whose `timeText` then says so.
@@ -280,6 +290,14 @@ export function buildCensus(state: {
     for (const movement of group.movements) causeById.set(movement.id, group.cause);
   }
 
+  // D-544: an admitted person keeps the typed end of the form they arrived on.
+  const formEndByStay = new Map<string, CensusRow["formEnd"]>();
+  for (const movement of admittedOnAForm(movements, admissions)) {
+    const stay = admittedStayForArrival(movement, admissions);
+    const end = handoverFormEnd({ movement }, now, state.thresholds);
+    if (stay && end) formEndByStay.set(stay.id, end);
+  }
+
   const busy = new Set<string>();
   // A ward patient on an open transfer is shown by that movement, so their ward bed adds no row.
   const coveredAdmissions = new Set<string>();
@@ -297,6 +315,7 @@ export function buildCensus(state: {
       sex: patient?.sex ?? patient?.gender ?? null,
       dob: patient?.dateOfBirth ?? null,
       patientRecordId: patient?.id ?? null,
+      goesBy: patientGoesBy(patient),
       communityTeam: patient?.catchmentCommunityTeam ?? null,
       searchText: foldPatientSearchHaystack(`${info.displayName} ${info.formalName} ${info.umrn}`),
     };
@@ -320,8 +339,8 @@ export function buildCensus(state: {
     const ed = edById(movement.originEdId);
     const edText = ed
       ? `${ed.siteCode} ED`
-      : movement.originCommunity
-        ? communityOriginLabel(movement.originCommunity)
+      : movement.originCommunity || movement.originUnitId
+        ? nonEdOriginLabel(movement)
         : "ED not recorded";
     const source = operational.sourceAdmission ? unitOf.get(operational.sourceAdmission.unitId) : undefined;
     const sourceLeave = operational.sourceAdmission ? leaveByAdmission.get(operational.sourceAdmission.id) : undefined;
@@ -418,6 +437,9 @@ export function buildCensus(state: {
       formCode: form?.code ?? null,
       formDueAt: legalPosition.dueAt ?? null,
       formEndMissing: legalEndMissing(movement),
+      formEnd:
+        handoverFormEnd({ movement }, now, state.thresholds) ??
+        (operational.sourceAdmission ? formEndByStay.get(operational.sourceAdmission.id) : undefined),
       ...(waited === undefined
         ? {
             waitMinutes: null,
@@ -438,7 +460,7 @@ export function buildCensus(state: {
       reservedTimePassed: cause === "bed_pull_expired",
       acceptedUnitName: accepted?.name ?? null,
       timeline: timeline.sort((a, b) => b.at - a.at),
-      placeText: foldPatientSearchText(`${edText} ${ed?.name ?? ""} ${accepted?.name ?? ""} ${source?.name ?? ""}`),
+      placeText: foldPatientSearchText(`${edText} ${ed?.name ?? ""} ${source?.name ?? ""}`),
     });
   }
 
@@ -448,7 +470,9 @@ export function buildCensus(state: {
     // accepted referral with no movement yet still has a person waiting for that movement.
     const awaiting = referral.destinations.filter(isAwaitingAnswer);
     const accepted = outcome === "accepted" ? referral.destinations.find((arm) => arm.state === "accepted") : undefined;
-    if (accepted === undefined && (outcome !== "queued" || awaiting.length === 0)) continue;
+    // R2-15-07: the ED closed its review and no bed journey stands for the person, so they stay listed.
+    const heldByEd = accepted === undefined && awaiting.length === 0 && edStillHoldsPerson(referral, movements);
+    if (accepted === undefined && !heldByEd && (outcome !== "queued" || awaiting.length === 0)) continue;
     const linked = resolve(referral).patient;
     if (linked && busy.has(linked.id)) continue;
     // Completion belongs to this referral episode, never to the person's lifetime history.
@@ -487,7 +511,13 @@ export function buildCensus(state: {
     const wards = awaiting.filter((arm) => arm.destination.kind === "psychiatric_ward").length;
     const others = awaiting.length - wards;
     const acceptedUnit = accepted?.acceptedUnitId ? unitOf.get(accepted.acceptedUnitId) : undefined;
-    const answerer = wards > 0 ? "Ward" : awaiting[0]?.destination.kind === "emergency_department" ? "ED" : "Team";
+    const answerer = heldByEd
+      ? "ED"
+      : wards > 0
+        ? "Ward"
+        : awaiting[0]?.destination.kind === "emergency_department"
+          ? "ED"
+          : "Team";
     rows.push({
       key: referral.id,
       kind: "referral",
@@ -505,11 +535,13 @@ export function buildCensus(state: {
         : referralOriginService(referral.originSiteCode),
       to: accepted
         ? (acceptedUnit?.name ?? "Accepted")
-        : wards > 0 && others === 0
-          ? `Sent to ${plural(wards, "ward")}`
-          : `Sent to ${plural(awaiting.length, "place")}`,
-      toSub: accepted ? "Accepted, no movement yet" : "Awaiting answer",
-      next: accepted ? "Arrange the move" : `${answerer} to answer`,
+        : heldByEd
+          ? "No bed request"
+          : wards > 0 && others === 0
+            ? `Sent to ${plural(wards, "ward")}`
+            : `Sent to ${plural(awaiting.length, "place")}`,
+      toSub: accepted ? "Accepted, no movement yet" : heldByEd ? "With the ED" : "Awaiting answer",
+      next: accepted ? "Arrange the move" : heldByEd ? "ED to decide" : `${answerer} to answer`,
       nextWho: accepted ? "State bed desk" : answerer,
       glyph: "wait",
       // The referral's own legal status first, then the person's record; "Not recorded" only when neither has one.
@@ -557,7 +589,7 @@ export function buildCensus(state: {
         escort: false,
         where: "Not in hospital",
         whereSub: who.communityTeam ?? "No team recorded",
-        to: unit?.name ?? "Ward not recorded",
+        to: unit?.name ?? noWardText(admission.unitId),
         // F-91 (K23): a bed for an incoming patient is pulled, never "reserved".
         toSub: pulled ? "Bed pulled" : "On the waiting list",
         bedReserved: pulled,
@@ -580,7 +612,8 @@ export function buildCensus(state: {
           since !== null && admission.pulledAt !== null
             ? [{ at: admission.pulledAt, glyph: "done", text: `Bed pulled on ${unit?.name ?? "the ward"}` }]
             : [],
-        placeText: foldPatientSearchText(`${unit?.name ?? ""} ${unit?.siteCode ?? ""} ${siteName(unit?.siteCode)}`),
+        // D-23: the bed is where they are going, not where they are, so the ward does not find them.
+        placeText: "",
       });
       continue;
     }
@@ -613,7 +646,7 @@ export function buildCensus(state: {
       transport: null,
       escort: false,
       // At ED for review the person is in ED while the ward keeps their bed.
-      where: away ? "At ED" : leave ? leaveWords(leave) : (unit?.name ?? "Ward not recorded"),
+      where: away ? "At ED" : leave ? leaveWords(leave) : (unit?.name ?? noWardText(admission.unitId)),
       whereSub: away || leave ? `${unit?.name ?? "Ward"} bed kept` : siteName(unit?.siteCode),
       to:
         edd === null
@@ -631,6 +664,7 @@ export function buildCensus(state: {
       legalSub: "On the record",
       formCode: null,
       formDueAt: null,
+      formEnd: formEndByStay.get(admission.id),
       waitMinutes: null,
       timeText: since === null ? "Not recorded" : since < MINUTES_PER_DAY ? durMinutes(since) : daysText(since),
       timeSub: "on ward",
@@ -665,6 +699,7 @@ export function buildCensus(state: {
       sex: patient.sex ?? patient.gender ?? null,
       dob: patient.dateOfBirth ?? null,
       patientRecordId: patient.id,
+      goesBy: patientGoesBy(patient),
       communityTeam: patient.catchmentCommunityTeam ?? null,
       service: null,
       transport: null,
@@ -796,7 +831,7 @@ export type CensusSort = "wait" | "tier" | "name";
 export function sortCensusRows(rows: readonly CensusRow[], sort: CensusSort, lifted: (row: CensusRow) => boolean) {
   // Item 2c (D-296): no recorded ED arrival sorts by when the request was made, never last.
   const waitOf = (row: CensusRow) => row.waitMinutes ?? row.waitSortMinutes ?? -1;
-  const byWait = (a: CensusRow, b: CensusRow) => waitOf(b) - waitOf(a);
+  const byWait = (a: CensusRow, b: CensusRow) => waitOf(b) - waitOf(a) || byRecordOrder({ id: a.key }, { id: b.key });
   const by =
     sort === "tier"
       ? (a: CensusRow, b: CensusRow) => (a.tier ?? 9) - (b.tier ?? 9) || byWait(a, b)

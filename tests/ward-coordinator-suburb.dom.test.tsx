@@ -128,14 +128,16 @@ describe("coordinator shortlist shows a referred patient's suburb", () => {
     expect(screen.getByTestId("ward-shortlist-suburb")).toHaveTextContent(TEST_SUBURB);
   });
 
-  it("shows no suburb line for a movement with no linked referral", () => {
+  it("shows no suburb line when neither a referral nor the patient record gives one", () => {
     // WF-308 is the real fixture's own hand-authored movement, seeded with no `referralId` (see
     // that field's own doc comment on `Movement`: "OPTIONAL, AND NEVER BACKFILLED"). The absence
-    // of the badge for the ordinary case is as much a contract as its presence for the seeded one
+    // of the badge when nobody recorded a suburb is as much a contract as its presence for the seeded one
+    // (R2-43-3: a suburb on the patient record is shown, so this one is taken off its patient)
     // — a placeholder suburb here would be an invented administrative fact.
     function OrdinaryMovementHarness() {
       const { movements, units, bedReleases, leaveBeds, referrals, now, dispatch, configuration } = useWardFlow();
-      const movement = movements.find((candidate) => candidate.id === "WF-308");
+      const seeded = movements.find((candidate) => candidate.id === "WF-308");
+      const movement = seeded && { ...seeded, patientId: undefined };
       return (
         <ShortlistPanel
           movement={movement}

@@ -1,18 +1,5 @@
-import type { HandoverGrouping, HandoverSort } from "./handover-model";
-
-export const SORT_LABEL: Record<HandoverSort, string> = {
-  wait: "Longest wait first",
-  tier: "Tier first",
-  due: "Due first",
-};
-
-export const GROUPING_LABEL: Record<HandoverGrouping, string> = {
-  meet: "Group: meeting order",
-  ed: "Group: emergency department",
-  ward: "Group: destination ward",
-  owner: "Group: owner",
-  none: "No groups",
-};
+import type { HandoverGrouping } from "./handover-model";
+import { GROUPING_LABEL } from "./handover-view-state";
 
 /** "Meeting order" from "Group: meeting order", for the arrange button and the Group menu. */
 export function groupingName(id: HandoverGrouping): string {

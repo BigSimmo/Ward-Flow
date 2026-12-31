@@ -47,6 +47,8 @@ export type TourStep = {
 
 /** What the tour knows about the signed-in person and their screen. Every figure is optional. */
 export type TourFacts = {
+  /** A signed-in desk is greeted by its role, never as the demo's drawn person (REG-208). */
+  readonly signedIn?: boolean;
   /** Where the desk stands, as a phrase: "Dabakarn at Royal Perth Hospital", "the Midland team". */
   readonly place?: string;
   /** The ward, ED or team name on its own, for titles. */
@@ -191,7 +193,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your desk",
           "welcome",
           PERSONA,
-          `Welcome, ${tourGreeting(role)}`,
+          `Welcome, ${tourGreeting(role, facts.signedIn)}`,
           `${signedInAs(role, f, "for the whole network")} This tour shows where your work lives. You can leave at any step and pick it up again from Help.`,
         ),
         step(
@@ -274,7 +276,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your desk",
           "welcome",
           undefined,
-          `Welcome, ${tourGreeting(role)}`,
+          `Welcome, ${tourGreeting(role, facts.signedIn)}`,
           `${signedInAs(role, f, "")} You see your own ward's patients and the referrals sent to it.`,
         ),
         step(
@@ -316,7 +318,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           { sel: "#bed-capacity" },
           "Every bed",
           "One tile per bed with who is in it, the length of stay and any flag. Filter to Needs a look, Ready or No discharge due.",
-          "Select a bed to record a discharge, move the date or record why they are not leaving.",
+          "Select a bed to record a discharge, move the date or record a held-up reason.",
         ),
         step(
           "Your daily work",
@@ -365,7 +367,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your desk",
           "welcome",
           undefined,
-          `Welcome, ${tourGreeting(role)}`,
+          `Welcome, ${tourGreeting(role, facts.signedIn)}`,
           `${signedInAs(role, f, "")} You see the people on your board and the referrals you have sent.`,
         ),
         step(
@@ -435,7 +437,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your desk",
           "welcome",
           undefined,
-          `Welcome, ${tourGreeting(role)}`,
+          `Welcome, ${tourGreeting(role, facts.signedIn)}`,
           `${signedInAs(role, f, "")} You see the people referred to your team and the referrals you send.`,
         ),
         step(
@@ -502,7 +504,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your desk",
           "welcome",
           undefined,
-          `Welcome, ${tourGreeting(role)}`,
+          `Welcome, ${tourGreeting(role, facts.signedIn)}`,
           `${signedInAs(role, f, "")} You see the transport jobs assigned to you.`,
         ),
         step(
@@ -517,7 +519,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "summary",
           HERO,
           "Your jobs at a glance",
-          `${f.activeJobs === undefined ? "" : `${count(f.activeJobs, "job is", "jobs are")} still on the road. `}The chips count jobs to accept, crews to send, crews en route, patients collected, jobs past the ward's ETA and jobs that still need forms.`,
+          `${f.activeJobs === undefined ? "" : `${count(f.activeJobs, "job is", "jobs are")} still on the road. `}The chips count jobs to accept, crews to send, crews on the way to collect, patients collected, jobs past the ward's ETA and jobs that still need forms.`,
         ),
         step(
           "Your daily work",
@@ -532,7 +534,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "next",
           { sel: '[data-testid^="ward-officer-next-"]' },
           "Record the next step",
-          "Next is the one step to record now, such as En route or Check in. It is recorded with the time.",
+          "Next is the one step to record now, such as On the way to collect or Check in. It is recorded with the time.",
         ),
         step(
           "Your daily work",
@@ -553,7 +555,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "history",
           { sel: "#ward-officer-jobs-tab-history" },
           "Today's closed jobs",
-          "History, beside Jobs, lists today's closed records: Arrived today, Refused and Cancelled.",
+          "History, beside Jobs, lists this session's Refused and Cancelled jobs. A job leaves this desk once it arrives.",
           "Open History, then go back to Jobs.",
         ),
         step(
@@ -577,7 +579,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your desk",
           "welcome",
           undefined,
-          `Welcome, ${tourGreeting(role)}`,
+          `Welcome, ${tourGreeting(role, facts.signedIn)}`,
           `${signedInAs(role, f, "")} You see your site's wards, movements and waits.`,
         ),
         step(
@@ -608,7 +610,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "meeting",
           { sel: '[data-testid="capacity-bed-meeting"]' },
           "The bed meeting",
-          "Bed meeting sheet opens the sheet in one tap. Open on TV is in the sheet's footer, for the meeting room screen. The arrow beside it, where shown, holds Open the meeting agenda.",
+          "Bed meeting sheet opens the sheet in one tap. Open on TV is in the sheet's footer, for the meeting room screen. Meeting agenda beside it, where shown, opens the running meeting.",
         ),
         step(
           "Your daily work",
@@ -634,7 +636,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your desk",
           "welcome",
           undefined,
-          `Welcome, ${tourGreeting(role)}`,
+          `Welcome, ${tourGreeting(role, facts.signedIn)}`,
           `${signedInAs(role, f, "for the whole state")} You see figures as counts, never patient names.`,
         ),
         step(
@@ -689,7 +691,7 @@ function deskSteps(role: TourRole, facts: TourFacts): TourStep[] {
           "Your desk",
           "welcome",
           undefined,
-          `Welcome, ${tourGreeting(role)}`,
+          `Welcome, ${tourGreeting(role, facts.signedIn)}`,
           `${signedInAs(role, f, "for the whole state")} You give staff access to the right desk and place. Governance also shows overrides, refused actions and who opened which record.`,
         ),
         step(
@@ -738,7 +740,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
       "Your desk",
       "welcome",
       role === "coordinator" ? HERO : undefined,
-      `Welcome, ${tourGreeting(role)}`,
+      `Welcome, ${tourGreeting(role, facts.signedIn)}`,
       `${signedInAs(role, f, scope)} ${extra}`,
     );
   switch (role) {
@@ -778,7 +780,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
         ),
         phoneCreate("New referral, New triage, Go to Waiting, Update a bed and Add patient"),
         phoneDock(
-          `Home, Capacity, Alerts and Tools. Referrals${f.referralsWaiting === undefined ? "" : `, with ${f.referralsWaiting} awaiting a decision,`} is in the menu.`,
+          `Home, Waiting, Alerts and Menu. Referrals${f.referralsWaiting === undefined ? "" : `, with ${f.referralsWaiting} awaiting a decision,`} is in the menu.`,
         ),
         step(
           "Finding your way",
@@ -827,7 +829,7 @@ function phoneSteps(role: TourRole, facts: TourFacts): TourStep[] {
         step(
           "Your daily work",
           "answer",
-          { sel: '[data-testid="ward-phone-all-clear"], #ward-awaiting-answer' },
+          { sel: "#ward-awaiting-answer" },
           "Referrals to answer",
           `Referrals sent to ${place ?? "your ward"} wait here for your answer.`,
         ),
@@ -1037,7 +1039,7 @@ const TABLET_WORDS: Readonly<
     body: `${TABLET_MENU}. Handover there opens the sheet you pass to the next shift.`,
     tryIt: "Open Menu, then Handover.",
   },
-  you: { title: "Your side menu", body: `${TABLET_MENU}: your screens, Help, and your name and role at its foot.` },
+  you: { title: "Your side menu", body: `${TABLET_MENU}: your screens, and your name and role at its foot.` },
   search: { body: TABLET_SEARCH_BODY, tryIt: "Tap the magnifier and type the name of a ward." },
   "more-search": { body: `${TABLET_SEARCH_BODY} Type a question and Help's answers show too.` },
 };

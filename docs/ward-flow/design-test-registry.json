@@ -155,7 +155,7 @@
       "mockup": "search-hub-third-edition.html",
       "route": "/hub",
       "folder": "hub",
-      "component": "src/components/ward-management/hub/hub-screen.tsx",
+      "component": "src/components/ward-management/hub/find-screen.tsx",
       "testFiles": ["tests/ward-community-hub.dom.test.tsx", "tests/ward-nav.test.ts"],
       "invariants": {
         "protectedClinicalFields": ["searchQuery", "matchedFilters"],
@@ -181,7 +181,7 @@
       "mockup": "statistics-overview-third-edition.html",
       "route": "/statistics/overview",
       "folder": "statistics",
-      "component": "src/components/ward-management/statistics/statistics-overview-screen.tsx",
+      "component": "src/components/ward-management/statistics/statistics-screen.tsx",
       "testFiles": ["tests/ward-statistics.test.ts", "tests/ward-browser-build-css.test.ts"],
       "invariants": {
         "protectedClinicalFields": ["serviceId", "admissionsCount", "occupancyRate"],
@@ -402,8 +402,8 @@
       "mockup": "statistics-compare-third-edition.html",
       "route": "/statistics/compare",
       "folder": "statistics",
-      "component": "src/components/ward-management/statistics/statistics-compare-screen.tsx",
-      "testFiles": ["tests/ward-statistics-compare-two-tables.dom.test.tsx", "tests/ward-statistics.test.ts"],
+      "component": "src/components/ward-management/statistics/statistics-wards-index.tsx",
+      "testFiles": ["tests/ward-statistics.test.ts"],
       "invariants": {
         "protectedClinicalFields": ["comparisonCohort", "serviceMetricDeltas"],
         "primaryTestIds": ["statistics-compare-screen"],

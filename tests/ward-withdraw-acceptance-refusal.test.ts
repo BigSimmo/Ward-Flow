@@ -169,7 +169,7 @@ describe("a transport refusal does not deny a state the movement has already pas
 
   it.each([
     ["TRANSPORT_EN_ROUTE", /not been accepted|before it has been accepted/i],
-    ["PATIENT_COLLECTED", /before transport is en route|is not en route/i],
+    ["PATIENT_COLLECTED", /before transport is (?:en route|on the way)|(?:is|transport) not (?:en route|on the way)/i],
   ] as const)("%s does not deny a transport state that is already recorded", (type, deniesAPassedState) => {
     const state = seedWardFlowState();
     const movement = openMovingMovement(state);
@@ -212,7 +212,11 @@ describe("a transport refusal does not deny a state the movement has already pas
 describe("the officer screen's mirrored refusals do not deny a passed transport state", () => {
   it.each([
     ["enRouteBlockedReason", enRouteBlockedReason, /before it has been accepted|not been accepted/i],
-    ["collectedBlockedReason", collectedBlockedReason, /before transport is en route|is not en route/i],
+    [
+      "collectedBlockedReason",
+      collectedBlockedReason,
+      /before transport is (?:en route|on the way)|(?:is|transport) not (?:en route|on the way)/i,
+    ],
   ] as const)("%s does not deny a state the movement has already passed", (name, reasonFor, deniesAPassedState) => {
     const state = seedWardFlowState();
     const movement = state.movements.find(

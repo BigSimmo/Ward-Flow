@@ -16,23 +16,5 @@
     "rule": "hour window",
     "text": "discharged 24 h+ ago",
     "owner": "Remove invented data"
-  },
-  {
-    "file": "patients/patient-now-records.ts",
-    "rule": "hour window",
-    "text": "11 hours in ED",
-    "owner": "Build linked demo data"
-  },
-  {
-    "file": "patients/patient-now-records.ts",
-    "rule": "hour window",
-    "text": "11 hours, discharged from the emergency department",
-    "owner": "Build linked demo data"
-  },
-  {
-    "file": "patients/patient-now-records.ts",
-    "rule": "hour window",
-    "text": "Discharged from the emergency department after 11 hours with crisis team follow ",
-    "owner": "Build linked demo data"
   }
 ]

@@ -11,7 +11,6 @@ vi.mock("next/link", () => ({
 }));
 
 import { DelaysScreen } from "@/components/ward-management/delays/delays-screen";
-import { waitingSplit } from "@/components/ward-management/delays/delays-derivations";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { wardMovements } from "@/components/ward-management/ward-movements";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -57,20 +56,6 @@ function renderWith(movements: Movement[]) {
 }
 
 describe("the delays screen when nobody is waiting", () => {
-  it("renders at all — this is the state that used to throw", () => {
-    // Anti-vacuity: the fixture must actually produce the all-zero split that WardBar refuses, or
-    // this test is rendering some other empty state and proving nothing about the crash.
-    const split = waitingSplit([], NOW);
-    expect(split.length, "waitingSplit no longer returns segments; this fixture proves nothing").toBeGreaterThan(1);
-    expect(
-      split.reduce((sum, segment) => sum + segment.value, 0),
-      "waitingSplit over no open movements no longer sums to zero, so this render no longer reaches the crash path",
-    ).toBe(0);
-
-    expect(() => renderWith([])).not.toThrow();
-    expect(screen.getByTestId("ward-delays-page")).not.toBeNull();
-  });
-
   it("says nobody is waiting as a measured none, not as something it could not measure", () => {
     renderWith([]);
     const text = (screen.getByTestId("ward-delays-nobody-waiting").textContent ?? "").replace(/\s+/gu, " ").trim();

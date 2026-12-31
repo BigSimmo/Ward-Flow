@@ -41,6 +41,9 @@ import { WardFlowProvider } from "@/components/ward-management/ward-flow-provide
 import { heldUpDueByTomorrow } from "@/components/ward-management/ward-held-up";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Unit } from "@/components/ward-management/ward-model";
+import { bedStates } from "@/components/ward-management/ward-bed-states";
+import { createPatientResolver } from "@/components/ward-management/ward-patient-resolver";
+import { wardBedRoster } from "@/components/ward-management/ward/ward-screen-derivations";
 import { wardSites } from "@/components/ward-management/ward-sites";
 
 /**
@@ -658,14 +661,77 @@ describe("what the sheet may never show", () => {
     expect(lines).toEqual([]);
   });
 
-  it("never numbers a bed and never names a person", () => {
+  it("numbers a bed on the overdue lines only, and never names a person", () => {
     renderWardBoard(UNIT_ID);
-    const text = screen.getByTestId("ward-daily-sheet").textContent ?? "";
-    // An admission records the ward and never a bed (D6). Nothing on this sheet may imply one.
-    expect(text).not.toMatch(/\bBed \d/);
+    const sheet = screen.getByTestId("ward-daily-sheet");
+    const text = sheet.textContent ?? "";
+    // REG-307 (D-765, Josh, 26 Dec 2026): each overdue line says which bed. Nothing else on this
+    // sheet may imply one, so the overdue group is taken out before the rest is read.
+    const rest = sheet.cloneNode(true) as HTMLElement;
+    rest.querySelector('[data-testid="ward-daily-sheet-overdue"]')?.remove();
+    expect(rest.textContent).not.toMatch(/\bBed (\d|not recorded)/);
     // The record holds no name, no date of birth and no address, and the only ids in the model are
     // record handles that must never reach the page.
     expect(text).not.toMatch(/\bAD-[a-z]/i);
+  });
+
+  it("says the recorded bed on every overdue line, or that none is recorded, with no name (REG-307)", () => {
+    const state = seedWardFlowState();
+    const unit = state.units.find((candidate) =>
+      admissionsForUnit(state.admissions, candidate.id).some(
+        (admission) => bedIsOccupied(admission) && isPastExpectedDischarge(admission, WARD_ADMISSIONS_ANCHOR),
+      ),
+    ) as Unit;
+    const { unmount } = render(
+      <WardFlowProvider initialNow={WARD_ADMISSIONS_ANCHOR}>
+        <WardDailySheet unit={unit} now={WARD_ADMISSIONS_ANCHOR} />
+      </WardFlowProvider>,
+    );
+    const overdue = admissionsForUnit(state.admissions, unit.id).filter(
+      (admission) => bedIsOccupied(admission) && isPastExpectedDischarge(admission, WARD_ADMISSIONS_ANCHOR),
+    );
+    expect(overdue.length).toBeGreaterThan(0);
+    const rosterBeds = wardBedRoster({
+      unit,
+      unitLeaveBeds: state.leaveBeds.filter((bed) => bed.unitId === unit.id),
+      admissions: state.admissions,
+      bedReleases: state.bedReleases,
+      states: bedStates(unit, state.admissions, state.bedReleases, state.leaveBeds, []),
+      accepted: [],
+      movements: state.movements,
+      resolvePatientIdentity: createPatientResolver(state),
+      now: WARD_ADMISSIONS_ANCHOR,
+      criteriaLedOn: false,
+      patients: state.patients,
+      plannedAdmissions: state.plannedAdmissions,
+      dayZero: new Date("2026-10-19T00:00:00Z"),
+      wardReferralInbox: () => [],
+    }).bedsList;
+    for (const admission of overdue) {
+      const line = screen.getByTestId(`ward-daily-sheet-overdue-${admission.id}`);
+      // The number the ward's own bed screen shows for that stay.
+      const shown = rosterBeds.find((bed) => bed.admissionId === admission.id);
+      expect(shown).toBeDefined();
+      expect(line).toHaveTextContent(shown!.bedLabel);
+      const patient = state.patients.find((person) => person.id === admission.patientId);
+      if (patient) expect(line).not.toHaveTextContent(patient.familyName);
+    }
+    unmount();
+
+    const person: DailySheetPerson = {
+      key: "no-bed",
+      days: 3,
+      dayNumber: 4,
+      bandLabel: null,
+      pastDate: true,
+      sex: "Female",
+      homeRegion: null,
+      awayAtEdHours: null,
+      expectedDays: -1,
+      blockReason: null,
+    };
+    render(<WardDailySheet people={[person]} now={WARD_ADMISSIONS_ANCHOR} />);
+    expect(screen.getByTestId("ward-daily-sheet-overdue-no-bed")).toHaveTextContent("Bed not recorded");
   });
 
   it("states the headline figure once on the page, in the heading, and not again on the sheet", () => {

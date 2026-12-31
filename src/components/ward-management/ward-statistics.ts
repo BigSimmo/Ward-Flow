@@ -1,5 +1,5 @@
 import { admissionsForUnit, daysInBed, stayBand, type Admission } from "@/components/ward-management/ward-admissions";
-import { MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
+import { dayOf, MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
 import { countStaysAtLongBand } from "@/components/ward-management/ward-stranded";
 import type { Unit } from "@/components/ward-management/ward-model";
 
@@ -35,13 +35,28 @@ import type { Unit } from "@/components/ward-management/ward-model";
  *   - `consideredCount` is `met + missed` — the admissions this figure has actually judged, kept
  *     separate so a caller can tell "no discharge dates were met" apart from "no discharge dates
  *     have resolved yet" (both would otherwise print `met: 0`).
+ *   - R2-42-03 (Josh, 26 Dec 2026): a date moved on or after its own day was not kept, whatever the
+ *     new date says, so that stay is `missed` and counted in `movedLate`. `movedBefore` is the
+ *     judged stays whose every move came before the day. A stay that left by its current date but
+ *     whose moves were not all timed (an older record) cannot be judged: it is in neither `met` nor
+ *     `missed`, only in `moveTimeUnknown`.
  */
 export type DischargeDateOutcomes = {
   met: number;
   missed: number;
   moved: number;
   consideredCount: number;
+  movedLate: number;
+  movedBefore: number;
+  moveTimeUnknown: number;
 };
+
+/** Whether any move of this stay's date came on or after the day it replaced; null when not known. */
+function movedOnOrAfterItsDay(admission: Admission): boolean | null {
+  const revisions = admission.dischargeDateTrail?.revisions ?? [];
+  if (revisions.some((revision) => dayOf(revision.at) >= dayOf(revision.previousExpectedAt))) return true;
+  return revisions.length < admission.dischargeDateMoves ? null : false;
+}
 
 export type WardStatistics = {
   unitId: string;
@@ -322,6 +337,9 @@ export function wardStatistics(unitId: string, admissions: Admission[], now: Ins
   let met = 0;
   let missed = 0;
   let moved = 0;
+  let movedLate = 0;
+  let movedBefore = 0;
+  let moveTimeUnknown = 0;
   for (const admission of forThisUnit) {
     const expectedDischargeAt = admission.expectedDischargeAt;
     const hasExpectedDate = expectedDischargeAt !== null && Number.isFinite(expectedDischargeAt);
@@ -332,7 +350,14 @@ export function wardStatistics(unitId: string, admissions: Admission[], now: Ins
     const leftAt = admission.leftAt;
     if (leftAt === null || !Number.isFinite(leftAt)) continue; // no outcome yet — not met, not missed
 
-    if (leftAt <= expectedDischargeAt) met += 1;
+    const late = movedOnOrAfterItsDay(admission);
+    if (late === null && leftAt <= expectedDischargeAt) {
+      moveTimeUnknown += 1;
+      continue;
+    }
+    if (late) movedLate += 1;
+    else if (late === false && admission.dischargeDateMoves > 0) movedBefore += 1;
+    if (!late && leftAt <= expectedDischargeAt) met += 1;
     else missed += 1;
   }
 
@@ -351,7 +376,15 @@ export function wardStatistics(unitId: string, admissions: Admission[], now: Ins
     emptyBedIncoherentCount,
     emptyBedMinutesShortest,
     emptyBedMinutesLongest,
-    dischargeDateOutcomes: { met, missed, moved, consideredCount: met + missed },
+    dischargeDateOutcomes: {
+      met,
+      missed,
+      moved,
+      consideredCount: met + missed,
+      movedLate,
+      movedBefore,
+      moveTimeUnknown,
+    },
     averageWaitlistWaitMinutes: null,
     readyToLeaveCannot,
     longStays,

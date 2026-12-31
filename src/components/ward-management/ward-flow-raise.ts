@@ -5,6 +5,8 @@ import { useMemo } from "react";
 import type { WardCommandDispatch } from "./ward-shared-client";
 import type { Instant } from "./ward-clock";
 import type { WardFlowEvent, WardFlowRole } from "./ward-flow-events";
+import { useWardSharedSave } from "./shell/ward-shared-save-context";
+import { useWardShellAuthority } from "./shell/ward-shell-public-context";
 import { useOptionalWardFlowSelect, useWardFlowClock, useWardFlowSelect } from "./ward-flow-provider";
 
 /**
@@ -48,4 +50,14 @@ export const DEMO_CONTROLS_OFF = "Demo controls are switched off on the shared w
  */
 export function useDemoControlsAvailable(): boolean {
   return useOptionalWardFlowSelect("demoControlsAvailable")?.demoControlsAvailable !== false;
+}
+
+/**
+ * REG-172 (D-770): the signed-in site offers no way into the Demo tool where the server has switched
+ * its controls off. An executive's report always arrives with them off. The public demo keeps it.
+ */
+export function useDemoToolShown(): boolean {
+  const available = useDemoControlsAvailable();
+  const executive = useWardShellAuthority()?.role === "executive";
+  return useWardSharedSave() === null || (available && !executive);
 }

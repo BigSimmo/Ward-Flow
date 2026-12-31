@@ -95,7 +95,7 @@ const FOLLOWS = /--wf-dock-(?:clear|top)|--keyboard-height|safe-area-inset-botto
 function cssFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name).split("\\").join("/");
-    if (/mockups|ward-redesign/.test(path)) return [];
+    if (/mockups/.test(path)) return [];
     if (entry.isDirectory()) return cssFiles(path);
     return entry.name.endsWith(".css") ? [path] : [];
   });

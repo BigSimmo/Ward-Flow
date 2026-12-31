@@ -39,7 +39,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-import { applyAppearance } from "@/components/ward-management/shell/ward-bar";
+import { applyAppearance } from "@/components/ward-management/shell/ward-appearance-store";
 import { NextBar as WardBar } from "@/components/ward-management/shell-next/next-bar";
 import { WardLiveRegion, resetWardLiveRegionForTests } from "@/components/ward-management/shell/ward-live-region";
 import { computeShiftProgress } from "@/components/ward-management/shell/ward-rail-helpers";
@@ -47,19 +47,12 @@ import { NextRailBody as WardRail } from "@/components/ward-management/shell-nex
 // CB-1 (Josh, 6 Nov 2026): two cases stay on the retired shell until Josh decides, because the live
 // shell has no equivalent. Its Activity trigger reads "Activity" alone, with no "synthetic activity"
 // words, and its Settings is an account-menu item (DK1, 3 Nov 2026), not a link in the rail.
-import { WardBar as RetiredWardBar } from "@/components/ward-management/shell/ward-bar";
-import { WardRail as RetiredWardRail } from "@/components/ward-management/shell/ward-rail";
 import { resetWardChecksForTests, useWardChecksPublisher } from "@/components/ward-management/shell/ward-checks";
 import type { WardReconciliationCheck } from "@/components/ward-management/shell/ward-shell-types";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
-import {
-  WARD_NAV,
-  WARD_VIEWS,
-  resolveWardPrimaryAction,
-  type WardPrimaryAction,
-} from "@/components/ward-management/ward-nav";
+import { WARD_NAV, WARD_VIEWS, resolveWardPrimaryAction } from "@/components/ward-management/ward-nav";
 import { WARD_SCENARIOS } from "@/components/ward-management/ward-scenarios";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { movementHref } from "@/components/ward-management/shell/ward-facade";
@@ -693,15 +686,6 @@ function renderBarOnly(checks?: WardReconciliationCheck[], Bar: typeof WardBar =
 }
 
 describe("Activity distinguishes demo provenance from published figure checks", () => {
-  it("labels Command activity as synthetic demo state without claiming reconciliation", () => {
-    renderBarOnly(undefined, RetiredWardBar);
-    const trigger = screen.getByTestId("ward-bar-activity-trigger");
-    expect(trigger.textContent ?? "").toContain("synthetic activity");
-    expect(trigger).not.toHaveTextContent(/\d{1,2}:\d{2}/u);
-    expect(trigger.textContent ?? "").not.toMatch(/reconcil/i);
-    expect(trigger.querySelector('[data-tone][aria-hidden="true"]')).toBeNull();
-  });
-
   it("does not invent a figure-check result when no screen has published", async () => {
     const user = userEvent.setup();
     renderBarOnly();
@@ -815,14 +799,6 @@ describe("assertion 5 — demonstration controls reachable from Tools", () => {
     const scenarios = within(panel).getByRole("group", { name: "Demo scenario" });
     expect(within(scenarios).getAllByRole("button")).toHaveLength(WARD_SCENARIOS.length);
     expect(within(panel).queryByTestId("ward-demo-reset")).toBeNull();
-  });
-
-  it("reaches Appearance and Settings from the rail's role controls", async () => {
-    renderShell(OK_CHECKS, RetiredWardRail, RetiredWardBar);
-
-    const appearance = screen.getByRole("group", { name: "Appearance" });
-    expect(within(appearance).getByRole("button", { name: "Dark" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/bedchart/settings");
   });
 });
 
@@ -1034,24 +1010,10 @@ describe("assertion 8 — round-3 review, Important B: no media-set `display` is
   }
 });
 
-/* ── 9. item 43 (build plan A1) — the three unwired primary-action kinds open a popover whose
-      visible text reads EXACTLY "Not wired in this prototype.", not only an SR-only announcement ── */
+/* ── 9. item 43 — every page's header action leads somewhere real ── */
 
-describe("assertion 9 — item 43: the unwired primary action shows visible text, and Escape closes it", () => {
-  /**
-   * `/movements`, `/community/<a real team id>` and `/statistics` — the brief's own three routes,
-   * one for each of the three kinds `ward-nav.ts`'s `WARD_PRIMARY_ACTIONS` resolves no `href` for
-   * (`resolveWardPrimaryAction`, confirmed by the anti-vacuity test just below rather than assumed).
-   * The community route uses `COMMUNITY_TEAM_PAGES[0].id` — a REAL derived team slug, never a
-   * hand-typed placeholder id that could stop matching `ward-nav.ts`'s dynamic-route pattern.
-   */
-  // Device audit, 11 Oct 2026 (stable shell): no route resolves an unwired kind any more —
-  // movements and community now carry New referral like every page. The unwired panel is still
-  // real for the kinds, so it is exercised by passing each action to the bar directly.
-  const UNWIRED_PRIMARY_ACTIONS: ReadonlyArray<readonly [WardPrimaryAction["kind"], string]> = [
-    ["record-decision", "Record a decision"],
-    ["contact-team", "Contact a team"],
-  ];
+describe("assertion 9 — item 43: every page's primary action is a real one", () => {
+  // The community route uses a real derived team slug, never a hand-typed placeholder id.
   const STABLE_ROUTES = ["/bedchart/movements", `/bedchart/community/${COMMUNITY_TEAM_PAGES[0]!.id}`];
 
   // Unlike `renderShell()` above, this resolves and passes `primaryAction` for the given route —
@@ -1082,36 +1044,6 @@ describe("assertion 9 — item 43: the unwired primary action shows visible text
   it.each(STABLE_ROUTES)("%s resolves New referral as its header primary", (pathname) => {
     expect(resolveWardPrimaryAction(pathname)?.kind).toBe("new-referral");
   });
-
-  it.each(UNWIRED_PRIMARY_ACTIONS)(
-    "for %s, clicking the unwired primary action shows the visible text exactly " +
-      '"Not wired in this prototype.", and Escape closes it with focus returning to the button',
-    async (kind, label) => {
-      const user = userEvent.setup();
-      renderShellAt("/bedchart", { kind, label } as WardPrimaryAction);
-
-      const trigger = screen.getByTestId("ward-bar-primary-action");
-      expect(trigger).toHaveTextContent(label);
-      expect(screen.queryByTestId("ward-bar-primary-panel")).toBeNull();
-
-      await user.click(trigger);
-
-      const panel = screen.getByTestId("ward-bar-primary-panel");
-      // Exact text, not a substring match on a longer sentence — the constraint is the VISIBLE
-      // words are exactly this, nothing prepended and nothing appended.
-      const note = within(panel).getByText("Not wired in this prototype.");
-      expect(note.textContent).toBe("Not wired in this prototype.");
-
-      // The SR-only announcement is unchanged (build plan §3): the fuller sentence still reaches
-      // the live region, distinct from the shorter visible panel text asserted above.
-      expect(screen.getByTestId("ward-live-region").textContent ?? "").toBe(`${label} is not wired in this prototype.`);
-
-      await user.keyboard("{Escape}");
-
-      expect(screen.queryByTestId("ward-bar-primary-panel")).toBeNull();
-      expect(document.activeElement).toBe(trigger);
-    },
-  );
 });
 
 describe("computeShiftProgress", () => {

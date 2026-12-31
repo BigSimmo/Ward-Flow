@@ -2,7 +2,14 @@
 
 import { useEffect, type RefObject } from "react";
 import { lockPageScroll } from "@/components/wf/sheet-focus";
-import { useModalFocus } from "@/components/wf";
+import { useModalFocus, type UseModalFocusOptions } from "@/components/wf";
+import { useCloseAskingFirst } from "@/components/wf/sheet-leave";
+
+/** `useModalFocus` for a hand-built form: Escape asks before unsaved entries are lost (R2-25-05). */
+export function useFormModalFocus(options: UseModalFocusOptions) {
+  const onClose = useCloseAskingFirst(options.open, false, options.onClose, options.panelRef);
+  return useModalFocus({ ...options, onClose });
+}
 
 /**
  * Ward dialog lifecycle for a hand-built modal panel, on the one shared contract (`useModalFocus`):
@@ -12,7 +19,7 @@ import { useModalFocus } from "@/components/wf";
  * over keep window-level Escape shortcuts of their own.
  */
 export function useWardModalFocus(open: boolean, ref: RefObject<HTMLElement | null>, onClose: () => void) {
-  useModalFocus({ open, onClose, panelRef: ref, focusOnOpen: "immediate", keyPhase: "capture" });
+  useFormModalFocus({ open, onClose, panelRef: ref, focusOnOpen: "immediate", keyPhase: "capture" });
 }
 
 /**

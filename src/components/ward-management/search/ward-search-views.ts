@@ -206,6 +206,22 @@ export const CORE_SEARCH_VIEWS: readonly CoreSearchView[] = [
     nameOnly: true,
   },
   {
+    key: "triage-new",
+    title: "Start a triage",
+    href: "/bedchart/triage/new",
+    keywords: ["triage", "new triage", "start a triage"],
+    description: "Choose who the triage is for",
+    nameOnly: true,
+  },
+  {
+    key: "bed-meeting-tv",
+    title: "Bed meeting TV",
+    href: "/bedchart/bed-meeting",
+    keywords: ["bed meeting tv", "tv", "tv view", "big screen"],
+    description: "Meeting room screen",
+    nameOnly: true,
+  },
+  {
     key: "downtime",
     title: "Downtime pack",
     href: "/bedchart/reports/downtime",

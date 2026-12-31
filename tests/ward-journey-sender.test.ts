@@ -54,7 +54,8 @@ describe("the sender's own journey tools (D-80)", () => {
       expect(EVENT_ROLE[type], type).toEqual(expect.arrayContaining(["ward", "community"]));
     }
     expect(EVENT_ROLE.HANDOVER_READY).toContain("community");
-    expect(EVENT_ROLE.HANDOVER_READY).not.toContain("ward");
+    // R2-3-16 (26 Dec 2026): the ward that has the patient readies its own handover.
+    expect(EVENT_ROLE.HANDOVER_READY).toContain("ward");
     expect(EVENT_ROLE.FLAG_MOVEMENT_URGENT).toEqual(["coordinator", "ed"]);
   });
 

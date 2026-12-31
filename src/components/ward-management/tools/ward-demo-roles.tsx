@@ -29,7 +29,7 @@ import {
 } from "./ward-demo-role-session";
 import styles from "./ward-demo-roles.module.css";
 
-/** The Midland demo team's page id, the one `MIDLAND_DEMO_TEAM` matches (kept apart from its 24 KB module). */
+/** The Midland team's page id. */
 export const DEMO_COMMUNITY_TEAM_ID = "midland";
 
 /** The router, or null where the panel renders outside the app router (a panel rendered on its own in a test). */
@@ -156,9 +156,8 @@ function LocalDemoRoles({ enabled }: { enabled: boolean }) {
     const eds = network.sites.flatMap((site) => (site.emergencyDepartment ? [site.emergencyDepartment] : []));
     const ed =
       eds.find((candidate) => world.movements.some((movement) => movement.originEdId === candidate.id)) ?? eds[0];
-    // F-108 (A14-15): the Midland team is the one the demo builds a full team page for
-    // (`MIDLAND_DEMO_TEAM`, `community/team-2026/midland-demo.ts`), so the community desk opens there
-    // rather than on a team with nobody on its caseload. Any other scenario keeps the first team with people.
+    // F-108 (A14-15): the community desk opens on Midland, which has people on its live
+    // caseload in the standard day, rather than on a team with nobody. Any other scenario keeps the first team with people.
     const team =
       COMMUNITY_TEAM_PAGES.find((candidate) => candidate.id === DEMO_COMMUNITY_TEAM_ID) ??
       COMMUNITY_TEAM_PAGES.find((candidate) => {

@@ -7,12 +7,14 @@ import type { Movement, Notice } from "./ward-model";
 import { currentLegalDueAt } from "./ward-legal-form-progression";
 import { awayStayCountsAsOnOrder, leaveReturnPassedApplies } from "./ward-stay-legal";
 import { SNOOZE_MAX_MINUTES } from "./ward-operational-defaults";
+import { plannedArrivalDueAt } from "./ward-admissions";
 import { ARRIVAL_LATE_GRACE_MINUTES, expectedArrival } from "./ward-arrival-timing";
 import { declinedByManySince } from "./ward-waitlist";
 import { duplicateBedRequestSince } from "./ward-duplicate-bed-requests";
 import { heldBedElsewhereOf } from "./ward-held-bed-elsewhere";
 import { leaveBedReminderAt, silentWardAskedAt, silentWardReminderWait } from "./ward-timed-reminders";
 import { dischargeDatePromptSince, morningNumbersLateSince } from "./ward-own-reminders";
+import { homeServiceReturnOf, reviewDayEndsAt } from "./out-of-area/home-service-return";
 import {
   BED_MEETING_ACTION_INBOX_PREFIX,
   meetingActionOfInboxId,
@@ -176,6 +178,10 @@ export const INBOX_CATEGORIES = {
   morning_numbers_late: { idPrefix: "morning-numbers-late-", kind: "fact" },
   discharge_date_prompt: { idPrefix: "discharge-date-prompt-", kind: "fact" },
   arrived_not_checked_in: { idPrefix: "arrived-not-checked-in-", kind: "fact" },
+  /** R2-3-8 (26 Dec 2026): the review day set on a home service return has ended, from
+   *  `homeReturnReviewInboxItems`. Amber, coordinator only. Remainder is the stay's id. Leaves when an
+   *  answer or a new review day is recorded, or the stay ends. */
+  home_return_review: { idPrefix: "home-return-review-", kind: "fact" },
 } as const satisfies Record<string, { readonly idPrefix: string; readonly kind: InboxItemKind }>;
 
 /** D-333 item 1: the one network row counting people who fit a ward that only lacks a free bed. */
@@ -216,13 +222,11 @@ const INBOX_REVIEW_CATEGORIES: readonly (keyof typeof INBOX_CATEGORIES)[] = [
   // Overall review (20 Oct 2026): a bed meeting action is a task; overdue is shown, not escalated.
   "bed_meeting_action",
   // R-HOME-10: timed reminders are to chase or consider, not act-now rows; the signed times are unchanged.
-  // Clinical sitting 26 Dec 2026, Q18: a direct request a ward has not answered is act now at the same
-  // time as a coordinator's, so `silent_ward_reminder` is no longer listed here.
+  // "No reply" stays amber: the 26 Dec 2026 sitting named its owner and timing (D-548), not its colour.
+  "silent_ward_reminder",
   "leave_bed_reminder",
-  // Clinical sitting 26 Dec 2026, Q15 and Q16: a wait alone is never red. A person no ward suits, or
-  // every ward declined, is amber. An accepted person whose bed is not pulled is neutral.
-  "no_eligible_bed",
-  "destinations_declined",
+  // Clinical sitting 26 Dec 2026, Q15 and Q16: a wait alone is never red. An accepted person whose bed
+  // is not pulled is neutral. "No eligible bed" and "Multiple destinations declined" stay red (D-333).
   "bed_agreed_pull",
   // Clinical sitting 26 Dec 2026, Q19.
   "no_ward_asked",
@@ -232,20 +236,20 @@ const INBOX_REVIEW_CATEGORIES: readonly (keyof typeof INBOX_CATEGORIES)[] = [
   "morning_numbers_late",
   "discharge_date_prompt",
   "arrived_not_checked_in",
+  // R2-3-8: a passed review day is a return to follow up, not an emergency.
+  "home_return_review",
 ];
 
 /**
  * H-36 (5 Dec 2026): the two timed reminders that chase a ward that has not answered, or a bed left
  * open. They are review level, so they get a shorter snooze cap: at most the end of the shift. The
- * rows that stopped being red on 26 Dec 2026 (Q15, Q16) and the new stuck rows (Q19) keep that cap.
+ * row that stopped being red on 26 Dec 2026 (Q16) and the new stuck rows (Q19) keep that cap.
  */
 export function inboxItemSnoozeCapsAtShiftEnd(inboxItemId: string): boolean {
   return (
     [
       "silent_ward_reminder",
       "leave_bed_reminder",
-      "no_eligible_bed",
-      "destinations_declined",
       "bed_agreed_pull",
       "no_ward_asked",
       "no_crew_accepted",
@@ -323,6 +327,9 @@ export function inboxRowExists(state: WardFlowState, inboxItemId: string): boole
   if (wardReminderUnitId(inboxItemId) !== undefined) {
     return state.units.some((unit) => unit.id === wardReminderUnitId(inboxItemId));
   }
+  if (inboxItemId.startsWith(INBOX_CATEGORIES.home_return_review.idPrefix)) {
+    return homeReturnReviewAt(state, inboxItemId) !== undefined;
+  }
   // Stream D: a planned arrival row names its booking, not a movement.
   if (plannedRowBooking(state, inboxItemId) !== undefined) return true;
   return inboxRowMovementId(state.movements, inboxItemId) !== undefined;
@@ -355,6 +362,13 @@ function leaveReturnPassedBed(state: WardFlowState, inboxItemId: string) {
 function leaveBedOfReminderRow(state: WardFlowState, inboxItemId: string) {
   const leaveBedId = inboxItemId.slice(INBOX_CATEGORIES.leave_bed_reminder.idPrefix.length);
   return state.leaveBeds.find((bed) => bed.id === leaveBedId && bed.absentWithoutLeave === undefined);
+}
+
+/** The review day a home service return row names, while its stay is current and a day is set. */
+function homeReturnReviewAt(state: WardFlowState, inboxItemId: string): Instant | undefined {
+  const admissionId = inboxItemId.slice(INBOX_CATEGORIES.home_return_review.idPrefix.length);
+  const current = state.admissions.some((stay) => stay.id === admissionId && stay.state !== "departed");
+  return current ? homeServiceReturnOf(state.homeServiceReturns, admissionId)?.nextReviewAt : undefined;
 }
 
 /** The open bed meeting action a row id names, when its record exists and the action is not done. */
@@ -455,7 +469,7 @@ function inboxRowSince(
   // A planned arrival row's occurrence starts at its expected arrival, so moving the booking starts
   // a new one and an earlier snooze or owner no longer applies.
   const planned = plannedRowBooking(state, inboxItemId);
-  if (planned) return planned.expectedArrivalAt;
+  if (planned) return plannedArrivalDueAt(planned) ?? undefined;
   // Audit A3-1: an absence row's occurrence starts when the absence was recorded.
   const absencePrefix = INBOX_CATEGORIES.absent_without_leave.idPrefix;
   if (inboxItemId.startsWith(absencePrefix)) {
@@ -497,6 +511,11 @@ function inboxRowSince(
     return inboxItemId.startsWith(INBOX_CATEGORIES.morning_numbers_late.idPrefix)
       ? morningNumbersLateSince(state, wardId, now)
       : dischargeDatePromptSince(state.admissions, wardId, now)?.since;
+  }
+  // R2-3-8: a review day row's occurrence starts when that day ended, so a new day starts a new one.
+  if (inboxItemId.startsWith(INBOX_CATEGORIES.home_return_review.idPrefix)) {
+    const reviewAt = homeReturnReviewAt(state, inboxItemId);
+    return reviewAt === undefined ? undefined : reviewDayEndsAt(reviewAt);
   }
   // A bed meeting action row's occurrence starts when the meeting recorded that action.
   if (inboxItemId.startsWith(INBOX_CATEGORIES.bed_meeting_action.idPrefix)) {
@@ -573,7 +592,8 @@ export function reduceInboxEvent(
         inboxCategory === INBOX_CATEGORIES.bed_held_elsewhere ||
         inboxCategory === INBOX_CATEGORIES.bed_meeting_action ||
         inboxCategory === INBOX_CATEGORIES.silent_ward_reminder ||
-        inboxCategory === INBOX_CATEGORIES.leave_bed_reminder
+        inboxCategory === INBOX_CATEGORIES.leave_bed_reminder ||
+        inboxCategory === INBOX_CATEGORIES.home_return_review
           ? inboxRowExists(state, inboxItemId)
           : inboxCategory === INBOX_CATEGORIES.support_notification_discharge
             ? state.admissions.some((admission) => admission.id === inboxMovementId)

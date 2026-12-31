@@ -8,7 +8,7 @@ import type { CriteriaLedChip } from "@/components/ward-management/ward-discharg
 import { ShowMoreRow, StatusGlyph, type WfTone } from "@/components/wf";
 
 import type { BedItem } from "./ward-bed-tone";
-import { CriteriaLedTag } from "./ward-criteria-led-tag";
+import { CriteriaLedTag, DateMovedTag } from "./ward-criteria-led-tag";
 import styles from "./ward-home-tab.module.css";
 import outageTag from "./ward-outage-bed-tag.module.css";
 import { NOT_CONFIRMED_SINCE_OUTAGE } from "@/components/ward-management/use-outage-catch-up";
@@ -26,6 +26,8 @@ export type PhoneRoundRow = {
   days: string;
   note: string;
   criteriaTag: CriteriaLedChip | null;
+  /** R2-3-18: "Date moved N times", when the ward keeps moving the discharge date. */
+  dateMoved?: string | null;
   glyph: WfTone | null | undefined;
   number: string;
   name: string;
@@ -98,6 +100,7 @@ export function WardPhoneRoundList<Row extends PhoneRoundRow>({
           // words (and a tag's full phrase) follow for a screen reader only.
           const spoken = [
             row.criteriaTag?.phrase ?? "",
+            row.dateMoved ?? "",
             empty ? "open the bed" : rowLabel("", { ...marks, changed: false }),
           ]
             .filter(Boolean)
@@ -140,7 +143,8 @@ export function WardPhoneRoundList<Row extends PhoneRoundRow>({
                       <span className={roundNote(row) === "Occupied" && !row.glyph ? "sr-only" : undefined}>
                         {roundNote(row)}
                       </span>{" "}
-                      {row.criteriaTag ? <CriteriaLedTag chip={row.criteriaTag} /> : null}
+                      {row.criteriaTag ? <CriteriaLedTag chip={row.criteriaTag} /> : null}{" "}
+                      {row.dateMoved ? <DateMovedTag badge={row.dateMoved} /> : null}
                     </span>
                   )}
                   {row.sameNameUmrn ? (

@@ -66,7 +66,12 @@ describe("ED board tier key", () => {
         const accepted = within(group).getAllByRole("listitem").length;
         const rows = screen.queryAllByTestId(/^ward-ed-patient-WF-/).length;
         const hero = screen.getByTestId("ward-ed-figure-on-board").textContent!.match(/\d+/)![0];
-        expect(rows + accepted).toBe(Number(hero));
+        // People asked for a bed, and people here with no request yet, have short lists of their own.
+        const listed = ["ed-sent-for-bed", "ed-in-department"].reduce((sum, id) => {
+          const list = screen.queryByTestId(id);
+          return sum + (list ? within(list).getAllByRole("listitem").length : 0);
+        }, 0);
+        expect(rows + accepted + listed).toBe(Number(hero));
         if (rows > 0) expect(screen.getByText(`On the board ${hero}`)).toBeInTheDocument();
       }
       view.unmount();

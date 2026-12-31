@@ -285,7 +285,7 @@ export function CommunityScreenCaseloadTab({ view }: { view: CommunityScreenView
                           </span>
                         </td>
                         <td>{expiryLabel}</td>
-                        <td>{row.addressingState === "accepted" ? "Accepted" : "From matched admission"}</td>
+                        <td>{row.addressingState === "accepted" ? "Referral accepted" : "From matched admission"}</td>
                         <td>
                           {row.patientId !== undefined ? (
                             <button

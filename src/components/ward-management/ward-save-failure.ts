@@ -124,3 +124,10 @@ export function isServerOwnReply(status: number, body: unknown): boolean {
   if (status !== 502 && status !== 503 && status !== 504) return true;
   return !!body && typeof body === "object" && typeof (body as { error?: unknown }).error === "string";
 }
+
+/** Sent on `window` when the server refuses a save. It carries nothing: no record, name or typed text. */
+export const SAVE_REFUSED_EVENT = "ward-flow-save-refused";
+
+export function reportSaveRefused(): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(SAVE_REFUSED_EVENT));
+}

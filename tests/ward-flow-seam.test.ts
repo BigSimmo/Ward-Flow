@@ -3,8 +3,6 @@ import { join, posix, relative, resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import { isRedesignMockup } from "./helpers/redesign-design-copies";
-
 /**
  * Ward Flow's seam with the rest of this repository.
  *
@@ -80,6 +78,12 @@ const APPROVED_SHARED_MODULES = new Map([
       "singleton for topmost Escape, inert background and safe focus return; a separate stack " +
       "would conflict with nested Sheets. This exact lifecycle dependency travels with Sheet " +
       "when extracted; it does not approve the rest of components/ui.",
+  ],
+  [
+    "@/components/wf/sheet-leave",
+    "R2-25-05 (Josh, 26 Dec 2026, card 30): the one rule that asks before an unsaved form closes. Inside the " +
+      "already-approved wf folder, so it travels with the kit. The page guard and the save path read it from its own " +
+      "file because the barrel would pull the whole kit into the first load.",
   ],
   [
     "@/components/wf/synthetic-mark",
@@ -286,10 +290,6 @@ describe("ward flow keeps its seam with the rest of the repository", { timeout: 
     const inbound: string[] = [];
     for (const file of allSourceFiles) {
       if (isWardPath(file)) continue;
-      // The redesign mock-ups (D-89, D-91) are Ward Flow's own design copies and their viewer, not
-      // the host app depending on Ward Flow: blocked in production, deleted page by page as each is
-      // built, and leaving with Ward Flow if it goes first. See the helper for the boundary.
-      if (isRedesignMockup(file)) continue;
       for (const specifier of moduleSpecifiers(file)) {
         const target = resolveSpecifier(file, specifier);
         if (target && isWardPath(target)) inbound.push(file + " -> " + specifier);
@@ -325,9 +325,6 @@ describe("ward flow keeps its seam with the rest of the repository", { timeout: 
   it("has its route hardcoded outside itself only in the explicitly approved places", () => {
     const unexpected = allSourceFiles
       .filter((file) => !isWardPath(file))
-      // The redesign mock-ups name Ward Flow's routes because they are copies of its screens
-      // (D-89, D-91), not host files that would need an edit on the day it leaves.
-      .filter((file) => !isRedesignMockup(file))
       .filter((file) => !APPROVED_ROUTE_REFERENCES.has(file))
       .filter((file) => readFileSync(file, "utf8").match(WARD_ROUTE_PATTERN) !== null);
 
@@ -374,7 +371,9 @@ describe("ward flow keeps its seam with the rest of the repository", { timeout: 
     // explanatory tip (D-224), first read by the rail's Ready rule (R-BEDS-5).
     // 17 -> 20 on 2026-11-28 (D-284, Josh): @/components/wf/menu, @/components/wf/overlay.module.css
     // and @/components/wf/phone, leaf paths inside the approved kit folder for the r10 phone size trim.
-    expect(APPROVED_SHARED_MODULES.size).toBe(20);
+    // 20 -> 21 on 2026-12-27: @/components/wf/sheet-leave, the leave question's own file inside the
+    // approved kit folder (R2-25-05), read by the page guard, the hand-built dialogs and the save path.
+    expect(APPROVED_SHARED_MODULES.size).toBe(21);
     // ⚠️ AND THE MEMBERSHIP, NOT ONLY THE COUNT. A size pin cannot tell a widening from a SWAP:
     // remove one approved module, add another, and the count stays unchanged while Ward Flow's seam
     // has changed — which is the thing this list exists to control. The argument is already made
@@ -394,6 +393,7 @@ describe("ward flow keeps its seam with the rest of the repository", { timeout: 
       "@/components/wf/phone",
       "@/components/wf/sheet",
       "@/components/wf/sheet-focus",
+      "@/components/wf/sheet-leave",
       "@/components/wf/synthetic-mark",
       "@/components/wf/tooltip",
       "@/lib/brand-mark",

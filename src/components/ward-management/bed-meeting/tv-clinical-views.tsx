@@ -459,9 +459,6 @@ export function EdClinicalTvView({
       body.push(
         <tr key={`band-${row.band}`} className={styles.band} data-band={row.band}>
           <th colSpan={7} scope="rowgroup">
-            {row.band === "under" || row.band === "unrecorded" ? null : (
-              <StatusGlyph tone={row.band === "over" ? "danger" : "warning"} size={12} />
-            )}
             {bandTitle[row.band]} <span className={styles.groupCount}>{inBand}</span>
           </th>
         </tr>,
@@ -519,7 +516,6 @@ export function EdClinicalTvView({
           {
             label: `over ${targetHours} hours`,
             value: rows.filter((row) => row.band === "over").length,
-            tone: "danger",
           },
           { label: "under a form", value: rows.filter((row) => row.underForm).length },
           { label: "not yet reviewed", value: rows.filter((row) => !row.reviewed).length },

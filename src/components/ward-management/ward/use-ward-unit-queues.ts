@@ -1,7 +1,13 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useMemo } from "react";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { isOpen, isStoppedTransportAwaitingRelease } from "@/components/ward-management/ward-derivations";
-import { awaitingWardAnswer, isWaitlistReason } from "@/components/ward-management/ward-waitlist";
+import {
+  awaitingWardAnswer,
+  isWaitlistReason,
+  recordedWithoutPlace,
+  waitlistAnswersWithoutDecline,
+} from "@/components/ward-management/ward-waitlist";
 import { repeatedAcceptanceIds } from "@/components/ward-management/ward-undone-pull";
 import type { BedRelease, DeclineReason, LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
 
@@ -39,7 +45,7 @@ export function useWardUnitQueues({
               (movement) =>
                 isOpen(movement) && movement.stage === "destination_review" && awaitingWardAnswer(movement, unit.id),
             )
-            .sort((left, right) => left.openedAt - right.openedAt),
+            .sort((left, right) => left.openedAt - right.openedAt || byRecordOrder(left, right)),
     [movements, unit],
   );
   const accepted = useMemo(
@@ -64,7 +70,7 @@ export function useWardUnitQueues({
         const wardAnswers: Array<{
           key: string;
           movementId: string;
-          outcome: "Accepted" | "Declined" | "Waitlisted";
+          outcome: "Accepted" | "Declined" | "Waitlisted" | "No bed yet";
           at?: Instant;
           reason?: DeclineReason;
         }> = [];
@@ -85,11 +91,24 @@ export function useWardUnitQueues({
               key: `${movement.id}-declined-${index}`,
               movementId: movement.id,
               // A9-05: "No suitable bed" puts the referral on this ward's wait list.
-              outcome: isWaitlistReason(decline.reason) ? "Waitlisted" : "Declined",
+              outcome: recordedWithoutPlace(movement, decline)
+                ? "No bed yet"
+                : isWaitlistReason(decline.reason)
+                  ? "Waitlisted"
+                  : "Declined",
               at: decline.at,
               reason: decline.reason,
             });
           });
+
+        waitlistAnswersWithoutDecline(movement, unit.id).forEach((entry, index) => {
+          wardAnswers.push({
+            key: `${movement.id}-waitlisted-${index}`,
+            movementId: movement.id,
+            outcome: "Waitlisted",
+            at: entry.at,
+          });
+        });
 
         return wardAnswers;
       })

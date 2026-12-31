@@ -58,3 +58,41 @@ describe("Referral form: a patient added inside it keeps what was typed first", 
     );
   });
 });
+
+/** D-653 (question 18, Josh, 26 Dec 2026): a referral can start before a record number exists. */
+describe("Referral form: a new person with no UMRN yet", () => {
+  function addWithoutNumber(given: string) {
+    fireEvent.click(screen.getByTestId("ward-referral-new-patient-toggle"));
+    const form = within(screen.getByTestId("ward-referral-new-patient"));
+    fireEvent.change(form.getByLabelText(/Family name/), { target: { value: "Rostova" } });
+    fireEvent.change(form.getByLabelText(/Given name/), { target: { value: given } });
+    fireEvent.change(form.getByLabelText(/Date of birth/), { target: { value: "15/05/1991" } });
+    return form;
+  }
+  const add = (form: ReturnType<typeof addWithoutNumber>) =>
+    fireEvent.click(form.getByRole("button", { name: "Add and use for this referral" }));
+
+  it("asks for the number until the tick says it comes later, then uses the person", () => {
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <WardReferralDrawer onClose={vi.fn()} />
+      </WardFlowProvider>,
+    );
+    const form = addWithoutNumber("Elena");
+    add(form);
+    expect(form.getByRole("alert")).toHaveTextContent("Enter the UMRN.");
+    fireEvent.click(form.getByRole("checkbox", { name: "Not allocated yet, add it later" }));
+    expect(form.getByLabelText(/^UMRN/)).toBeDisabled();
+    add(form);
+    expect(screen.getByText(/Rostova, Elena \(35/)).toBeInTheDocument();
+    expect(screen.getAllByText("UMRN to allocate").length).toBeGreaterThan(0);
+
+    // A second person with no number is their own record, and the same name and birth date is warned of.
+    const second = addWithoutNumber("Elena");
+    expect(second.getByTestId("ward-referral-duplicate-check")).toHaveTextContent("UMRN to allocate");
+    fireEvent.change(second.getByLabelText(/Given name/), { target: { value: "Marina" } });
+    fireEvent.click(second.getByRole("checkbox", { name: "Not allocated yet, add it later" }));
+    add(second);
+    expect(screen.getByText(/Rostova, Marina \(35/)).toBeInTheDocument();
+  });
+});

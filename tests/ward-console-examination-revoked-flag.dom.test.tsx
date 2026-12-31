@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
-import { WardPatientWorkspace } from "@/components/ward-management/ward-management-console";
+import { MovementWorkspaceCockpit } from "@/components/ward-management/movements/movement-workspace-cockpit";
 import { allEmergencyDepartments, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { EXAMINATION_REVOKED_WHILE_BED_HELD_NOTICE } from "@/components/ward-management/ward-derivations";
 import { GENERAL_OBSERVATION } from "../src/components/ward-management/ward-observation";
@@ -144,7 +144,7 @@ function ConsoleFlagHarness() {
           >
             revoke
           </button>
-          <WardPatientWorkspace movementId={target.id} />
+          <MovementWorkspaceCockpit movementId={target.id} />
         </>
       ) : null}
     </div>

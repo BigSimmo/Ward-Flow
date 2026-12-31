@@ -200,12 +200,6 @@
   }
 }
 
-/* Preview only: the statistics mock-ups not yet built wrap their page in this (no layout change).
-   Delete it with the last statistics fork under src/components/ward-redesign/. */
-.scope {
-  display: contents;
-}
-
 /* G-01 (5 Dec 2026, D-375), review fix: the scope picker and Share share one row under the tabs. */
 .scopeRow {
   display: flex;

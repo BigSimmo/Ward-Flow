@@ -5,6 +5,7 @@ vi.mock("../src/components/ward-management/ward-flow-provider", () => ({
   useWardFlowClock: () => {
     throw new Error("Public chrome called the operational clock");
   },
+  useOptionalWardFlowSelect: () => null,
 }));
 import { WardBarFrame, WardRailFrame } from "../src/components/ward-management/shell/ward-chrome-frame";
 import { WardShellPublicProvider } from "../src/components/ward-management/shell/ward-shell-public-context";

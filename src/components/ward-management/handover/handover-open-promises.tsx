@@ -12,7 +12,7 @@ import {
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral, Unit } from "@/components/ward-management/ward-model";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useRouteRole } from "@/components/ward-management/ward-role-gate";
@@ -133,7 +133,7 @@ export function promisesHeroAct(
 }
 
 /**
- * Whether the page's card is open. Note 12: the top's button opens and shuts it. REG-107: until the
+ * Whether the page's card is open. Note 12: the top's button opens and shuts it. REG-107, D-718: until the
  * reader presses that, it is open by itself while a call back or a ward reply is overdue.
  */
 export function usePromises(referrals: readonly Referral[], now: Instant) {

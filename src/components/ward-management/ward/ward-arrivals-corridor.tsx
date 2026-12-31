@@ -3,6 +3,7 @@
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import type { LateEntry } from "@/components/ward-management/ward-entered-late";
+import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 
 import { arrivalTimingPhrase } from "@/components/ward-management/ward-arrival-timing";
@@ -11,7 +12,9 @@ import { Clock, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 import { ignoreUnavailableActivation, Button } from "@/components/wf";
+import { MovementStatusSentence } from "@/components/ward-management/movement-status-sentence";
 import styles from "./ward-arrivals-corridor.module.css";
+import type { Admission } from "@/components/ward-management/ward-admissions";
 import { wardSafeRejectionReason } from "./ward-rejection-text";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import type {
@@ -22,11 +25,7 @@ import type {
   TransportExceptionReason,
 } from "@/components/ward-management/ward-model";
 import { legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
-import {
-  RELEASE_PULL_REASONS,
-  changeReasonLabels,
-  type ReleasePullReason,
-} from "@/components/ward-management/ward-change-reasons";
+import { changeReasonLabels, type ReleasePullReason } from "@/components/ward-management/ward-change-reasons";
 import {
   formatInstantWithDay,
   formatRemaining,
@@ -34,7 +33,7 @@ import {
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import { restrictionNotice, eligibilityWarning } from "@/components/ward-management/ward-derivations";
-import { deliveredAwaitingWard, movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
+import { deliveredAwaitingWard } from "@/components/ward-management/ward-stage-copy";
 const WARD_ACTION_REJECTION_LABELS: Record<string, string> = {
   ACCEPT_IN_PRINCIPLE: "Accept",
   PULL_PATIENT: "Pull the bed",
@@ -54,15 +53,18 @@ import { useUndoableStep } from "@/components/ward-management/use-undoable-step"
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { WardArrivalRecordLazy } from "./ward-arrival-record-lazy";
 import { pullBlockedReason } from "./ward-pull-blocked";
+import { waitingWithNoJourney } from "./ward-waiting-no-journey";
 import { arrivalRecordedWords } from "./ward-coming-and-going-rows";
 import type { BedItem } from "./ward-bed-tone";
 import { ExtendHoldControl } from "@/components/ward-management/ward-extend-hold";
-import { PULL_NO_LIMIT_RECORDED } from "@/components/ward-management/ward-bed-hold";
+import { PULL_NO_LIMIT_RECORDED, releasePullReasonsFor } from "@/components/ward-management/ward-bed-hold";
 import { observationSummary } from "@/components/ward-management/ward-observation";
+import { leftOnTransfer } from "@/components/ward-management/ward-left-on-transfer";
 import { originPlaceLabel } from "@/components/ward-management/ward-movement-origin";
 import { ReadmissionFlag } from "@/components/ward-management/ward-readmission-flag";
 import { wardCopyReadmission } from "@/components/ward-management/ward-readmission-copy";
 import { WardArrivalCheck } from "./ward-arrival-check";
+import type { ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
 
 export { pullBlockedReason };
 
@@ -82,6 +84,9 @@ function tapNow(): number {
 interface WardArrivalsCorridorProps {
   unit: Unit;
   accepted: Movement[];
+  /** D-704: every stay and journey, to name people waiting for a bed here with no journey. */
+  admissions?: readonly Admission[];
+  movements?: readonly Movement[];
   heldAfterStop?: Movement[];
   now: Instant;
   resolvePatientIdentity: (movementOrAdmission: Parameters<typeof resolveSubjectPatient>[0]) => ResolvedPatientInfo;
@@ -106,6 +111,8 @@ interface WardArrivalsCorridorProps {
 export function WardArrivalsCorridor({
   unit,
   accepted,
+  admissions = [],
+  movements = [],
   heldAfterStop = [],
   now,
   resolvePatientIdentity,
@@ -124,6 +131,7 @@ export function WardArrivalsCorridor({
   beds = [],
 }: WardArrivalsCorridorProps) {
   const canOpen = useCanOpenHref();
+  const waitingNoJourney = waitingWithNoJourney(unit.id, admissions, movements, resolvePatientIdentity);
   // Audit r1 item 4: the journey whose arrival is waiting on the fit to travel warning.
   const [arriveCheckId, setArriveCheckId] = React.useState<string | null>(null);
   // Walk-through WT-11: an arrival with nothing open still checks the name and UMRN first.
@@ -173,8 +181,11 @@ export function WardArrivalsCorridor({
   const confirmArrival = (
     movement: Movement,
     exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason },
-    /** D-339 item 3: the typed real time of an arrival, when one was typed. */
-    late: LateEntry = {},
+    /**
+     * D-339 item 3: the typed real time of an arrival, when one was typed, or the time the ward
+     * confirmed when shown the crew's recorded arrival (R2-7-17).
+     */
+    late: LateEntry & Pick<ArrivalTimes, "arrivalTime"> = {},
     /** MR-21: the bed chosen for someone with none pulled. */
     bedNumber?: number,
   ) => {
@@ -213,11 +224,11 @@ export function WardArrivalsCorridor({
           <h2 className={styles.title}>Coming in</h2>
         </div>
         <span className={`${styles.statusTag} ${styles.modeTagCompact}`} data-type="mode">
-          {accepted.length} coming in
+          {accepted.length + waitingNoJourney.length} coming in
         </span>
       </div>
 
-      {accepted.length === 0 ? (
+      {accepted.length + waitingNoJourney.length === 0 ? (
         <p className={styles.placeholder}>Nobody accepted, pulled or en route to {unit.name}.</p>
       ) : (
         <div className={styles.inboundStream}>
@@ -243,18 +254,21 @@ export function WardArrivalsCorridor({
                 (noTransportNeeded && (movement.stage === "pulled" || movement.stage === "handover_ready")));
             const arriveBlocked = movement.transport?.diversion
               ? `${patientInfo.displayName} was diverted; release the pulled bed rather than recording arrival.`
-              : noTransportNeeded
-                ? movement.stage === "pulled" || movement.stage === "handover_ready"
-                  ? undefined
-                  : `${patientInfo.displayName} needs their bed pulled before an arrival can be recorded.`
-                : movement.stage !== "moving" || movement.transport?.collectedAt === undefined
-                  ? `${patientInfo.displayName} cannot be marked arrived before the patient has been collected.`
-                  : undefined;
+              : leftOnTransfer(movement)
+                ? undefined
+                : noTransportNeeded
+                  ? movement.stage === "pulled" || movement.stage === "handover_ready"
+                    ? undefined
+                    : `${patientInfo.displayName} needs their bed pulled before an arrival can be recorded.`
+                  : movement.stage !== "moving" || movement.transport?.collectedAt === undefined
+                    ? `${patientInfo.displayName} cannot be marked arrived before the patient has been collected.`
+                    : undefined;
             const canCancel =
               movement.transport !== undefined &&
               movement.transport.cancelledAt === undefined &&
               movement.transport.collectedAt === undefined &&
-              movement.transport.arrivedAt === undefined;
+              movement.transport.arrivedAt === undefined &&
+              !leftOnTransfer(movement);
             const releaseOpen = releaseOpenFor === movement.id;
 
             // Determine Stepper Stage (0 to 3)
@@ -311,7 +325,8 @@ export function WardArrivalsCorridor({
                       <span className={styles.statusTag} data-type="acuity">
                         {observationSummary(movement.observation)}
                       </span>
-                    ) : movement.highAcuity ? (
+                    ) : null}
+                    {movement.highAcuity ? (
                       <span className={styles.statusTag} data-type="acuity">
                         High-acuity nursing
                       </span>
@@ -357,9 +372,7 @@ export function WardArrivalsCorridor({
                 {/* Column 2: Corridor Transit Stepper */}
                 <div className={styles.stepperWrap}>
                   <div className={styles.stepperLabelRow}>
-                    <span>
-                      Stage: <strong>{movementStatusLabel(movement)}</strong>
-                    </span>
+                    <MovementStatusSentence movement={movement} now={now} />
                     <span className={styles.statusTag} data-type={canPull ? "acuity" : "mode"}>
                       {/* D-221: the one arrival-timing phrase every desk shows. */}
                       {timingPhrase
@@ -410,9 +423,13 @@ export function WardArrivalsCorridor({
                           ? `Bed pull · ${PULL_NO_LIMIT_RECORDED}` // D-187 (F-46)
                           : deliveredAwaitingWard(movement) && movement.transport?.arrivedAt !== undefined
                             ? `Arrived at ward at ${formatInstantWithDay(movement.transport.arrivedAt, now)}, check in`
-                            : movement.transport?.collectedAt !== undefined
-                              ? `Collected from ED at ${formatInstantWithDay(movement.transport.collectedAt, now)}`
-                              : arrivalTransportFallbackLine(movement)}
+                            : movement.transport?.diversion !== undefined
+                              ? `Diverted at ${formatInstantWithDay(movement.transport.diversion.at, now)}. ${newDestinationLine(movement.transport.diversion)}`
+                              : movement.transport?.collectedAt !== undefined
+                                ? `Collected from ${movement.originUnitId === undefined ? "ED" : "the sending ward"} at ${formatInstantWithDay(movement.transport.collectedAt, now)}`
+                                : movement.sendingWardLeftAt !== undefined
+                                  ? `Left the sending ward at ${formatInstantWithDay(movement.sendingWardLeftAt, now)}`
+                                  : arrivalTransportFallbackLine(movement)}
                     </span>
                   </div>
                 </div>
@@ -554,7 +571,7 @@ export function WardArrivalsCorridor({
                         <option value="" disabled>
                           Choose a reason
                         </option>
-                        {RELEASE_PULL_REASONS.map((reason) => (
+                        {releasePullReasonsFor(movement, now).map((reason) => (
                           <option key={reason} value={reason}>
                             {changeReasonLabels[reason]}
                           </option>
@@ -591,6 +608,30 @@ export function WardArrivalsCorridor({
                       bed coordinator.
                     </p>
                   ) : null}
+                </div>
+              </article>
+            );
+          })}
+          {waitingNoJourney.map((stay) => {
+            const patient = resolvePatientIdentity(stay);
+            return (
+              <article key={stay.id} className={styles.inboundCard} data-testid={`ward-waiting-no-journey-${stay.id}`}>
+                <div className={styles.patientMeta}>
+                  <div className={styles.patientHeaderRow}>
+                    <span className={styles.patientName}>{patient.formalName}</span>
+                    {patient.umrn ? <span className={styles.patientUmrn}>UMRN: {patient.umrn}</span> : null}
+                  </div>
+                </div>
+                <div className={styles.stepperWrap}>
+                  <div className={styles.stepperLabelRow}>
+                    <span>
+                      Stage: <strong>Waiting for a bed</strong>
+                    </span>
+                  </div>
+                  <div className={styles.corridorSubtext}>
+                    <Clock size={12} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Start time not recorded</span>
+                  </div>
                 </div>
               </article>
             );

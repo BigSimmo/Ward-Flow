@@ -109,7 +109,7 @@ export function leaveReturnPassedInboxItems(source: AbsenceTaskSource, now: Inst
       tone: "danger",
       icon: Clock,
       title: "Return time has passed",
-      detail: `Due back at ${ward} ${formatInstantWithDay(leaveBed.expectedReturn, now)}, as typed by the ward. No return recorded.`,
+      detail: `Due back at ${ward} ${formatInstantWithDay(leaveBed.expectedReturn, now)}. No return recorded.`,
       owner: "Nurse in charge",
       movementId: admission.movementId ?? "",
       ...(patient ? { href: patientHref(patient.id) } : {}),

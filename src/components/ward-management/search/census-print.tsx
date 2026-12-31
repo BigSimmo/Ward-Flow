@@ -134,7 +134,10 @@ function ShortPrintRow({ row }: { row: CensusRow }) {
       </td>
       <td>{joined(row.next, row.nextWho)}</td>
       {/* "Voluntary · No form" says nothing the first word does not; a form's due time stays. */}
-      <td>{joined(row.legal, row.legalSub === "No form" ? null : row.legalSub)}</td>
+      <td>
+        {joined(row.legal, row.legalSub === "No form" ? null : row.legalSub)}
+        {row.formEnd ? ` · ${row.formEnd.text}` : ""}
+      </td>
       <td className={styles.num} data-census-short-time>
         {row.timeText || "Not recorded"}
       </td>

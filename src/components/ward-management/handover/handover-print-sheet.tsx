@@ -60,6 +60,7 @@ import styles from "./handover-print-sheet.module.css";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { DEFAULT_PRINT_OPTIONS, type PrintOptions } from "./handover-print-options";
 import type { WatchRow } from "./needs-watching";
+import { openActNowNames } from "./use-handover-watching";
 
 export { DEFAULT_PRINT_OPTIONS, type PrintOptions };
 
@@ -138,6 +139,8 @@ function paperWidth(column: HandoverColumn, columns: HandoverColumn[]): string {
 export type HandoverPrintSheetProps = {
   /** Q7 (26 Dec 2026): the people under Needs watching, in the order the page lists them. */
   watching?: readonly WatchRow[];
+  /** The person behind a row, read by the page: this sheet never reads the patient link itself (D-14). */
+  personIdOf?: (row: HandoverRow) => string | undefined;
   groups: RowGroup[];
   columns: HandoverColumn[];
   ctx: ColumnContext;
@@ -175,6 +178,7 @@ const INCLUDE: { key: "isbar" | "beds" | "holds" | "signatures" | "highlightFirs
 
 export function HandoverPrintSheet({
   watching = NOBODY,
+  personIdOf,
   groups,
   columns,
   ctx,
@@ -270,7 +274,14 @@ export function HandoverPrintSheet({
     // NA3-07 (audit 26 Oct 2026): a stopped transport still waiting on its bed is listed, but it is
     // not an open journey, so "Open" leaves it out as the menu's Movements count and the screen do.
     ["Open", rows.filter((row) => isOpen(row.movement)).length],
-    ["Act now", rows.filter((row) => isActNow(row, ctx.now)).length],
+    // MR-07: and everyone in red under Needs watching, so this never reads 0 beside them.
+    [
+      "Act now",
+      openActNowNames(
+        rows.filter((row) => isActNow(row, ctx.now)).map((row) => ({ ...row, personId: personIdOf?.(row) })),
+        watching,
+      ).length,
+    ],
     ["Needs watching", watching.length],
     ["Flagged urgent", rows.filter((row) => groupOf(row, ctx.now, ctx.cutoff) === "urg").length],
     [dueTitle, rows.filter((row) => groupOf(row, ctx.now, ctx.cutoff) === "due").length],

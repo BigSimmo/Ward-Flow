@@ -100,8 +100,10 @@ describe.each(VARIANTS)("the EMHS %s network", (variant) => {
   });
 
   it("carries one involuntary transfer in transit with every booking fact", () => {
+    // R2-22-07: the two surge days have other people on the road too; this one is always the first.
     const moving = network.movements.filter((movement) => movement.stage === "moving");
-    expect(moving).toHaveLength(1);
+    if (variant === "surge" || variant === "winter") expect(moving.length).toBeGreaterThan(1);
+    else expect(moving).toHaveLength(1);
     // D-170 item 4: on a Form 4A with no examination recorded, the sample person is referred.
     expect(moving[0].legalStatus).toBe("Referred for psychiatric examination");
     expect(moving[0].transport?.cadNumber).toBeTruthy();

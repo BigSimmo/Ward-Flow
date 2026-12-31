@@ -17,15 +17,21 @@ import type { Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { edById } from "@/components/ward-management/ward-sites";
 import type { MovementLegState, TransportLegRow } from "./movements-derivations";
-import { LEG_STATE_LABEL, LEG_STATE_TONE, transportRouteLabels } from "./movements-screen-helpers";
+import { LEG_STATE_LABEL, LEG_STATE_TONE, legStateWord, transportRouteLabels } from "./movements-screen-helpers";
 import tr from "./movements-transport-now.module.css";
 
 const TRANSPORT_HREF = "/bedchart/transport/officer";
 
-const LEG_GROUP_ORDER: readonly MovementLegState[] = ["Collected", "En route", "Accepted", "Arrived", "Cancelled"];
+const LEG_GROUP_ORDER: readonly MovementLegState[] = [
+  "Collected",
+  "On the way to collect",
+  "Accepted",
+  "Arrived",
+  "Cancelled",
+];
 const LEG_GROUP_WORD: Record<MovementLegState, string> = {
   Collected: "on the road",
-  "En route": "on the road",
+  "On the way to collect": "on the road",
   Accepted: "booked, not collected",
   Arrived: "delivered",
   Cancelled: "will not run",
@@ -52,8 +58,8 @@ function legSteps(movement: Movement, state: MovementLegState): Step[] {
 export function nextStepWord(state: MovementLegState): string | undefined {
   // Codex review on #1363: the steps run accepted, en route, collected, arrived, and the record
   // refuses collection before en route and arrival before collection.
-  if (state === "Accepted") return "Mark en route";
-  if (state === "En route") return "Record collected";
+  if (state === "Accepted") return "On the way to collect";
+  if (state === "On the way to collect") return "Record collected";
   // Item 156 (D-441): the entry reads "Check in" and the drawer's last button "Record check-in", two steps.
   if (state === "Collected") return "Check in";
   return undefined;
@@ -101,7 +107,7 @@ export function TransportFeed({
               const person = resolveSubjectPatient(leg.movement, { patients, referrals });
               const { originLabel, destinationLabel } = transportRouteLabels(leg.movement, units);
               const originEd = edById(leg.movement.originEdId);
-              const next = nextStepWord(leg.state);
+              const next = leg.movement.transport?.diversion ? undefined : nextStepWord(leg.state);
               return (
                 <div
                   key={leg.movement.id}
@@ -145,10 +151,8 @@ export function TransportFeed({
                       <Units>{durMinutes(leg.minutesSinceBooked)}</Units>
                     </span>
                     <span className="sr-only">
-                      {`, ${LEG_STATE_LABEL[leg.state]} via ${leg.provider}, booked ${durMinutes(leg.minutesSinceBooked)} ago`}
-                      {leg.movement.transport?.escortRequired
-                        ? `, ${escortText(leg.movement.transport).toLowerCase()}`
-                        : ""}
+                      {`, ${legStateWord(leg.movement, leg.state)} via ${leg.provider}, booked ${durMinutes(leg.minutesSinceBooked)} ago`}
+                      {leg.movement.transport ? `, ${escortText(leg.movement.transport).toLowerCase()}` : ""}
                     </span>
                   </button>
                   {next && transportOpen ? (

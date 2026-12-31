@@ -240,7 +240,7 @@ describe("Alerts redesign: transport officer (ROLE BRANCH officer)", () => {
   it("opens the officer's jobs from each alert, with the coordinator's actions left out", () => {
     renderAs({ role: "officer", scope: { kind: "jobs" } });
     // Drawer review (6 Nov 2026): the alert opens in the kit drawer once a row is chosen.
-    fireEvent.click(screen.getAllByTestId("ward-alerts-open")[0]!);
+    fireEvent.click(screen.getAllByRole("button", { name: /, open Late arrival/u })[0]!);
     const detail = panel();
     // REG-284 (26 Dec 2026): the link opens that one job.
     expect(within(detail).getByRole("link", { name: "Open my jobs" })).toHaveAttribute(

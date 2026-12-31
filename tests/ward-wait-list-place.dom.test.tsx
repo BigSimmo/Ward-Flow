@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { wardReferralInboxEntries } from "@/components/ward-management/referrals/referral-inbox";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -21,6 +22,7 @@ import {
   waitListAhead,
   WardWaitList,
   wardWaitList,
+  wardWaitListEntries,
 } from "@/components/ward-management/ward/ward-wait-list";
 
 /**
@@ -36,6 +38,39 @@ describe("waitListAhead", () => {
     const list = wardWaitList(state.movements, UNIT);
     expect(list.length).toBeGreaterThan(1);
     list.forEach((movement, index) => expect(waitListAhead(state.movements, UNIT, movement.id)).toBe(index));
+  });
+
+  it("puts a referral the ward wait-listed in the same order, once, until it is answered (R2-3-3)", () => {
+    const listed = wardWaitList(state.movements, UNIT);
+    const base = state.referrals.find((item) =>
+      item.destinations.some((line) => line.destination.kind === "psychiatric_ward"),
+    )!;
+    const line = base.destinations.find((item) => item.destination.kind === "psychiatric_ward")!;
+    const asked = {
+      ...base,
+      id: "RF-R233",
+      raisedAt: 1,
+      destinations: [
+        {
+          ...line,
+          destination: { ...line.destination, unitId: UNIT } as typeof line.destination,
+          state: "queued" as const,
+          withdrawnAt: undefined,
+          addedBy: undefined,
+          waitlistedAt: 5,
+        },
+      ],
+    };
+    const entries = wardWaitListEntries(state.movements, wardReferralInboxEntries([asked], UNIT), UNIT);
+    expect(entries.map((entry) => entry.id)).toEqual(["RF-R233", ...listed.map((movement) => movement.id)]);
+    expect(waitListAhead(state.movements, UNIT, listed[0]!.id, wardReferralInboxEntries([asked], UNIT))).toBe(1);
+    const answered = { ...asked, destinations: [{ ...asked.destinations[0]!, state: "accepted" as const }] };
+    expect(wardWaitListEntries(state.movements, wardReferralInboxEntries([answered], UNIT), UNIT)).toHaveLength(
+      listed.length,
+    );
+    expect(
+      wardWaitListEntries(state.movements, wardReferralInboxEntries([asked], "another-ward"), "another-ward"),
+    ).toHaveLength(0);
   });
 
   it("is undefined for someone not on that ward's list", () => {

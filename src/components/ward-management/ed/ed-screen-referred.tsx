@@ -90,7 +90,9 @@ export function EdReferredPanel({ ctx, inline = false }: { ctx: EdScreenContext;
         <SubHeading className={styles.sectionHeading}>
           Still to be moved &middot; {outbox.length} patient{outbox.length === 1 ? "" : "s"}
         </SubHeading>
-        <p className={styles.unitMeta}>Referred onward, still in {department.name}.</p>
+        <p className={styles.unitMeta}>
+          Referred onward, still in {department.name}.{outbox.length > 0 ? " In the order recorded." : null}
+        </p>
         {outbox.length === 0 ? (
           <p className={styles.placeholder} data-testid="ward-ed-outbox-empty">
             No patient here is waiting to be moved onward.

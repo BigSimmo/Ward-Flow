@@ -13,6 +13,8 @@ vi.mock("@/components/ward-management/shell/ward-access-store", async (original)
 }));
 vi.mock("@/components/ward-management/use-desk-nav-counts", () => ({ useDeskNavCounts: () => ({}) }));
 
+import { noticeIsForWardChrome } from "@/components/ward-management/ward-chrome-role";
+import type { Notice } from "@/components/ward-management/ward-model-notices";
 import { useWardNavCounts } from "@/components/ward-management/use-ward-nav-counts";
 import { everyAskedWardDeclined } from "@/components/ward-management/ward-referrals";
 import type { Referral } from "@/components/ward-management/ward-model";
@@ -30,6 +32,26 @@ describe("PJ-17: a desk's notices match its own place on every page", () => {
     expect(placeAt("/bedchart/ward/ward-b", ward)).toBe("ward-b");
     expect(placeAt("/bedchart/ward/ward-c", ward)).toBe("ward-a");
     expect(placeAt("/bedchart/handover", { role: "ed", scope: { kind: "ed", edId: "rph-ed" } })).toBe("rph-ed");
+  });
+  const seenAt = (path: string, access: WardAccess, placeId: string) => {
+    placeAt(path, access);
+    const { role, noticePlaces } = renderHook(() => useWardNavCounts()).result.current;
+    return noticeIsForWardChrome({ raisedAt: 0, to: { role, placeId } } as Notice, role, noticePlaces, 1);
+  };
+  it("shows a desk covering several wards every one of its wards' notices", () => {
+    const ward: WardAccess = { role: "ward", scope: { kind: "ward", unitIds: ["ward-a", "ward-b"] } };
+    expect(seenAt("/bedchart/alerts", ward, "ward-a")).toBe(true);
+    expect(seenAt("/bedchart/alerts", ward, "ward-b")).toBe(true);
+    expect(seenAt("/bedchart/alerts", ward, "ward-c")).toBe(false);
+    expect(seenAt("/bedchart/ward/ward-b", ward, "ward-b")).toBe(true);
+    expect(seenAt("/bedchart/ward/ward-b", ward, "ward-a")).toBe(false);
+  });
+  it("shows a community team desk its team's notices on every page, and the page's team to others", () => {
+    const team: WardAccess = { role: "community", scope: { kind: "team", teamName: "Synthetic Hills Team" } };
+    expect(seenAt("/bedchart/alerts", team, "synthetic-hills-team")).toBe(true);
+    expect(seenAt("/bedchart/alerts", team, "other-team")).toBe(false);
+    const coordinator: WardAccess = { role: "coordinator", scope: { kind: "statewide" } };
+    expect(placeAt("/bedchart/community/other-team", coordinator)).toBe("other-team");
   });
 });
 

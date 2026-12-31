@@ -8,6 +8,8 @@ import { absoluteWallClockMinutes, wallClockNow } from "@/components/ward-manage
 import { WardFlowProvider, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
+import { ResetDemoButton } from "./helpers/ward-reset-demo-button";
+
 vi.mock("@/components/ward-management/ward-clock", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/components/ward-management/ward-clock")>();
   return {
@@ -58,6 +60,7 @@ it("holds Board time while paused and carries on from the paused minute after Re
     <WardFlowProvider>
       <ClockProbe />
       <WardDemoPanel />
+      <ResetDemoButton />
     </WardFlowProvider>,
   );
   passMinutes(5);
@@ -88,6 +91,7 @@ it("ends a pause at Reset without counting the paused minutes, so the new day st
     <WardFlowProvider>
       <ClockProbe />
       <WardDemoPanel />
+      <ResetDemoButton />
     </WardFlowProvider>,
   );
   passMinutes(5);
@@ -95,7 +99,7 @@ it("ends a pause at Reset without counting the paused minutes, so the new day st
   passMinutes(60);
   expect(boardNow()).toBe(NOW_ANCHOR + 5);
 
-  fireEvent.click(screen.getByTestId("ward-tools-demo-reset"));
+  fireEvent.click(screen.getByTestId("reset-demo"));
   fireEvent.click(
     within(screen.getByRole("dialog", { name: "Reset the demo?" })).getByRole("button", { name: "Reset demo" }),
   );

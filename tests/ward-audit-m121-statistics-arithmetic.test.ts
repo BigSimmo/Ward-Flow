@@ -74,8 +74,6 @@ describe("M121 hand-worked figures", () => {
     expect(occupancyText({ beds: 3, inUse: 0 })).toBe("0%");
     const src = (file: string) => readFileSync(path.join(__dirname, "..", file), "utf8");
     const dir = "src/components/ward-management/";
-    expect(src(`${dir}statistics/hospital-capacity-matrix.tsx`)).toContain("occupancyText({ beds: r.beds");
-    expect(src(`${dir}statistics/hospital-capacity-matrix.tsx`)).not.toContain("{r.occRate}%");
     expect(src(`${dir}tools/ward-tool-messages.tsx`)).toContain("`Occupancy: ${NO_BEDS_TEXT}.`");
     expect(src(`${dir}tools/ward-tool-messages.tsx`)).not.toMatch(/`Occupancy: \$\{(?:f\.)?occupancy\}%/);
     expect(src(`${dir}statistics/statistics-ward-top.tsx`)).toContain("unit.beds > 0 ? `in use, ${occupancyPct}%`");

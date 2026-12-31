@@ -15,8 +15,8 @@ const SENT = 8 * 60; // 08:00, inside the 07:00 to 15:00 shift.
 describe("silent ward reminder tiers", () => {
   it("uses the two clinical values as its tiers", () => {
     expect(silentWardReminder(SENT, SENT + FIRST - 1)).toBeUndefined();
-    expect(silentWardReminder(SENT, SENT + FIRST)).toContain(`Ward silent ${FIRST / 60} hours`);
-    expect(silentWardReminder(SENT, SENT + SECOND)).toContain(`Ward silent ${SECOND / 60} hours`);
+    expect(silentWardReminder(SENT, SENT + FIRST)).toContain(`No reply from the ward yet after ${FIRST / 60} hours`);
+    expect(silentWardReminder(SENT, SENT + SECOND)).toContain(`No reply from the ward yet after ${SECOND / 60} hours`);
   });
 
   it("suggests another ward only from the second reminder", () => {

@@ -66,6 +66,8 @@ export const INSTANT_FIELDS: ReadonlySet<string> = new Set([
   "auditCaptureStartedAt",
   // v10 pass 2: when Add patient created a record (`Patient.addedAt`).
   "addedAt",
+  // PJ-02 (26 Dec 2026): when the sending ward recorded a transfer leaving.
+  "sendingWardLeftAt",
   "acceptedAt",
   "waitlistedAt",
   "referredAt",
@@ -167,6 +169,7 @@ export const INSTANT_FIELDS: ReadonlySet<string> = new Set([
   // that had moved — and "18h in department" beside "40m since referral" reads as a data
   // error, not a bug, to the person looking at it.
   "triagedAt",
+  "undoneAt",
   // 2026-09-07, with `Referral.inDepartmentAt`. Added because the guard refused the commit without
   // it — and the guard is right: an instant the model declares and this list omits stays on the OLD
   // anchor when the demo clock re-anchors, so one arrival time would disagree with every other
@@ -204,6 +207,7 @@ export const INSTANT_FIELDS: ReadonlySet<string> = new Set([
   "dispatchedAt",
   "expiresAt",
   "extendedHoldAt",
+  "wardRangAt",
   "stoodDownAt",
   // D-34: re-clearance resumes a paused movement at a point in time, never a duration.
   "resumedAt",

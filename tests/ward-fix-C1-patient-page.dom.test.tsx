@@ -132,7 +132,7 @@ describe("a person whose only open record is a referral (A16-11)", () => {
   it("shows a booked planned admission as open work", () => {
     const status = buildPatientStatus(
       "idle",
-      context({ patient, plannedAdmission: { unitName: "Synthetic ward", expectedArrivalAt: 600 } }),
+      context({ patient, plannedAdmission: { unitName: "Synthetic ward", expectedText: "10:00 am" } }),
     );
     expect(status.verdict).toBe("Planned admission booked");
     expect(status.meta).not.toMatch(/No open referral/u);

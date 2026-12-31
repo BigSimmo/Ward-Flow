@@ -12,6 +12,7 @@ import {
   bedMeetingActionInboxItems,
   duplicateBedRequestInboxItems,
   leaveBedReminderInboxItems,
+  homeReturnReviewInboxItems,
   overduePullNowInboxItems,
   silentWardReminderInboxItems,
   heldBedElsewhereInboxItems,
@@ -60,6 +61,8 @@ const STUCK_ROW_CATEGORIES = 3;
 const NURSE_IN_CHARGE_CATEGORIES = 3;
 /** Same sitting, Q9 and Q10: `legalEndInboxItems` (`ward-legal-end-alerts.ts`) emits five categories. */
 const FORM_END_CATEGORIES = 5;
+/** R2-3-8 (26 Dec 2026): `homeReturnReviewInboxItems` (`ward-act-now-items.ts`) emits one category. */
+const HOME_RETURN_REVIEW_CATEGORIES = 1;
 /**
  * Overall review (20 Oct 2026): the daily check is a commitment the coordinator ticks off once a
  * day (`dailyCheckId`). It names a day, not a row, so no list ever emits it.
@@ -226,6 +229,23 @@ function allInboxRows(movements: Movement[]): InboxItem[] {
         units: allUnits(),
         leaveBeds: [
           { ...absenceOnOrderRecords().leaveBeds[0]!, absentWithoutLeave: undefined, confirmedAt: NOW - 24 * 60 },
+        ],
+      },
+      NOW,
+    ),
+    // R2-3-8: a home service review day that ended yesterday.
+    ...homeReturnReviewInboxItems(
+      {
+        admissions: seedWardFlowState().admissions,
+        homeServiceReturns: [
+          {
+            admissionId: "AD-RPHS-18",
+            homeHospital: "BUN",
+            requestedAt: NOW - 3 * 24 * 60,
+            requestedBy: "coordinator",
+            prerequisites: [],
+            nextReviewAt: NOW - 24 * 60,
+          },
         ],
       },
       NOW,
@@ -518,7 +538,8 @@ describe("every action-inbox category is classified as a fact or a commitment", 
         TIMED_REMINDER_CATEGORIES -
         STUCK_ROW_CATEGORIES -
         FORM_END_CATEGORIES -
-        NURSE_IN_CHARGE_CATEGORIES,
+        NURSE_IN_CHARGE_CATEGORIES -
+        HOME_RETURN_REVIEW_CATEGORIES,
     );
   });
 

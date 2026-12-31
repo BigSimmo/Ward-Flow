@@ -3,7 +3,8 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { cn } from "@/components/ui-primitives";
+import { primaryControl } from "@/components/ui-primitives";
+import { cn } from "@/lib/cn";
 import { CLINICAL_TWMERGE_THEME, twMergeClinical } from "@/lib/tailwind-merge";
 
 const GLOBALS_CSS = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
@@ -175,12 +176,14 @@ describe("the config tracks globals.css", () => {
 describe("cn module location", () => {
   const recipesSource = readFileSync(join(process.cwd(), "src/components/primitive-recipes/recipes.ts"), "utf8");
 
-  it("lives in src/lib/cn.ts and is re-exported from the primitive recipes", async () => {
+  it("lives in src/lib/cn.ts and is not re-exported, so no page loads the merge for it", async () => {
     const libCnSource = readFileSync(join(process.cwd(), "src/lib/cn.ts"), "utf8");
     expect(libCnSource).toMatch(/export function cn\(/);
     expect(libCnSource).toContain("twMergeClinical");
-    expect(recipesSource).toMatch(/from ["\']@\/lib\/cn["\']/);
-    expect(recipesSource).toMatch(/export \{[\s\S]*?\bcn\b[\s\S]*?\}/);
+    // Phone page size, 27 Dec 2026: the merge is about 8 KB on every page and only four kit files
+    // used it. They join classes with `cx` and spell no conflicting pair (`wf-kit-class-conflicts`).
+    expect(recipesSource).not.toMatch(/["\']@\/lib\/(?:cn|tailwind-merge)["\']/);
+    expect(primaryControl).toBe(cn(primaryControl));
     expect(recipesSource).not.toMatch(/export function cn\(/);
 
     const lib = await import("@/lib/cn");

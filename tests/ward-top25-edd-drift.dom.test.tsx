@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useEffect, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -74,6 +74,13 @@ function setUp() {
 }
 
 describe("the moved date badge on the ward screen", () => {
+  it("shows on the Home bed picture and is read in the tile's name (R2-3-18, D-703)", () => {
+    setUp();
+    const list = screen.getByRole("list", { name: /^Beds at / });
+    const tile = within(list).getByRole("button", { name: /Date moved 3 times/u });
+    expect(within(tile).getByTestId("ward-date-moved-tag")).toHaveTextContent("Date moved");
+  });
+
   it("shows on the bed tile and beside the date in the bed drawer", async () => {
     const admissionId = setUp();
     const card = (await screen.findAllByTestId(/^ward-bed-card-/)).find(

@@ -1,3 +1,4 @@
+import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import { ARRIVAL_MODE_LABELS, type Movement } from "@/components/ward-management/ward-model";
 import { transportStatusLabel } from "@/components/ward-management/ward-derivations-transport";
 
@@ -34,7 +35,8 @@ export function arrivalTransportTag(movement: ArrivalTransportFacts): string {
  */
 export function arrivalTransportFallbackLine(movement: ArrivalTransportFacts): string {
   const job = liveJob(movement);
-  if (job && (job.enRouteAt !== undefined || movement.stage === "moving")) {
+  if (job?.diversion) return `Diverted. ${newDestinationLine(job.diversion)}`;
+  if (job && (job.collectedAt !== undefined || movement.stage === "moving")) {
     return "Transport moving according to state protocol";
   }
   if (job) return `Transport: ${transportStatusLabel(job)}`;

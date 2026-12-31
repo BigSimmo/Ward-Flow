@@ -17,7 +17,11 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
  * and records nothing until the Undo window ends.
  */
 const seed = seedWardFlowState();
-const items = buildActionInbox(seed.movements.filter(isOpen), NOW_ANCHOR, seed.units);
+// These two rows are red on screen (D-333). They are made amber here only so there are several
+// alerts to acknowledge together, which is what this file tests.
+const items = buildActionInbox(seed.movements.filter(isOpen), NOW_ANCHOR, seed.units).map((item) =>
+  /^(?:declines|no-eligible-bed)-/u.test(item.id) ? { ...item, tone: "warning" as const } : item,
+);
 
 function renderDrawer(dispatch: ReturnType<typeof vi.fn> = vi.fn()) {
   render(

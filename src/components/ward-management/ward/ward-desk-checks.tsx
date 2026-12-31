@@ -32,3 +32,21 @@ export function WardDeskChecks({
     </details>
   );
 }
+
+/**
+ * The same card at the foot of a phone's Ward home. The bed counts repeated the hero and the group
+ * headings, so the fold keeps only the ward's details and what is not checked (audit, 11 Oct 2026).
+ */
+export function WardPhoneChecks({ line, foot }: { line: ReactNode; foot: ReactNode }) {
+  return (
+    <details className={styles.phoneFigures} data-testid="ward-phone-figures">
+      <summary>
+        <span className={styles.phoneFiguresTitle}>Checks and ward details</span>
+        {line ? <span className={styles.phoneFiguresLine}>{line}</span> : null}
+      </summary>
+      <div className={styles.phoneFiguresBody}>
+        {foot ? <div className={styles.phoneFiguresFoot}>{foot}</div> : null}
+      </div>
+    </details>
+  );
+}

@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { Button, StatusGlyph } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { ESCALATION_RECORDED_ONLY } from "@/components/ward-management/ward-change-reasons";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { openMeetingAction } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
@@ -40,7 +41,8 @@ function useMovementOfferWaits(movement: Movement | undefined, now: Instant): No
 
 /**
  * One tap for the coordinator once a ward's answer is overdue. Once recorded it reads
- * "Escalated · due 10:30" until the action is done. Call only inside the Ward Flow provider.
+ * "Recorded only. Someone still needs to ring. Due 10:30" until the action is done, since nobody is
+ * told (R2-7-08). Call only inside the Ward Flow provider.
  */
 export function EscalateNoReply({
   movement,
@@ -83,7 +85,7 @@ export function EscalateNoReply({
           }
         }}
       >
-        Escalated · due {formatInstantWithDay(open.dueAt, now)}
+        {ESCALATION_RECORDED_ONLY} Due {formatInstantWithDay(open.dueAt, now)}
       </span>
     );
   if (!wait?.pastLimit || wait.unitId === undefined)
@@ -114,7 +116,7 @@ export function EscalateNoReply({
           owner: "ward",
           unitId,
           dueAt: now + 60,
-          success: `Escalated ${wait.place}`,
+          success: ESCALATION_RECORDED_ONLY,
         });
       }}
     >

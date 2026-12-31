@@ -45,6 +45,7 @@ const REDUCER = fileURLToPath(
 /** Fields no `RECEIVE_REFERRAL` can carry, each with the event that does write it. */
 const WRITTEN_ELSEWHERE: Record<string, string> = {
   // The reducer mints it, and a caller choosing referral ids would be a different defect entirely.
+  acceptOverrides: "appended by ACCEPT_REFERRAL when an override is used",
   id: "assigned by the reducer from frontDoorReferralSequence",
   // Every destination starts queued; the answers land through ACCEPT_REFERRAL / DECLINE_REFERRAL.
   destinations: "RECEIVE_REFERRAL creates them queued; answered by ACCEPT_REFERRAL/DECLINE_REFERRAL",

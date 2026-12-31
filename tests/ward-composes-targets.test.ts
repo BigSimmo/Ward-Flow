@@ -247,13 +247,13 @@ describe("ward-management composes: targets resolve to real files and real class
   /**
    * Sanity floor named in the brief: known-good instances that must always be found so a matcher
    * that silently stops working shows up as a missing member, not just a smaller number.
-   * `ward-panel.module.css`, `ward-chip.module.css` and `ward-figure.module.css` each carry
+   * `ward-panel.module.css` carries
    * exactly one `composes: wardTokens from "./ward-tokens.module.css"`, and the community/ed
    * adopters use `"../ward-tokens.module.css"`.
    */
   it("finds the known-good composes declarations this guard is built on", () => {
     const byFile = (name: string) => ALL_DECLARATIONS.filter((d) => d.file.endsWith(name));
-    for (const name of [join("ward-panel.module.css"), join("ward-chip.module.css"), join("ward-figure.module.css")]) {
+    for (const name of [join("ward-panel.module.css")]) {
       expect(byFile(name).length, `expected exactly one composes declaration in ${name}`).toBe(1);
     }
     // The other five adopters (community-home, community-team-hub, community-teams-table, ed-home

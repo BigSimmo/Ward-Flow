@@ -68,7 +68,7 @@ export function TransportCadToFollow({
       () => setCad(""),
     );
   return (
-    <div className={styles.form} data-testid={testId}>
+    <div className={styles.form} data-leave-form="" data-testid={testId}>
       {unavailable ? (
         <>
           <p className={styles.warn} data-testid={`${testId}-warning`}>

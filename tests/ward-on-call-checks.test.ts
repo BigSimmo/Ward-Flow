@@ -3,6 +3,8 @@
 // and a check recorded now replaces the synthetic one. Contacts stay mocks.
 import { describe, expect, it } from "vitest";
 
+import { ownLineIds } from "@/components/ward-management/on-call/on-call-own-lines";
+import { searchContacts } from "@/components/ward-management/search/search-directory";
 import {
   checkIsDue,
   lastCheckOf,
@@ -10,7 +12,17 @@ import {
   notCheckedNote,
   withRecordedChecks,
 } from "@/components/ward-management/on-call/on-call-checks";
-import { buildOnCallDirectory, CHECK_DUE_DAYS } from "@/components/ward-management/on-call/on-call-directory";
+import {
+  availability,
+  buildOnCallDirectory,
+  CHECK_DUE_DAYS,
+  coverDaysAt,
+  hoursText,
+  isAnswering,
+  windowText,
+  type DirectoryEntry,
+} from "@/components/ward-management/on-call/on-call-directory";
+import { MINUTES_PER_DAY, perthMidnight, type Instant } from "@/components/ward-management/ward-clock";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
 import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -80,5 +92,82 @@ describe("on-call directory last checked", () => {
       entryId: "a name with spaces",
     });
     expect(state.directoryChecks ?? []).toEqual([]);
+  });
+});
+
+describe("weekend and public holiday hours (R2-24-2, D-762)", () => {
+  const entry = (lines: DirectoryEntry["lines"]) => ({ ...buildOnCallDirectory()[0]!, id: "t", lines });
+  const office = entry([{ label: "Office", number: null, window: [480, 1020] }]);
+  const rota = entry([
+    { label: "Office", number: null, window: [480, 1020] },
+    { label: "On-call phone", number: null, window: [1020, 480] },
+  ]);
+  const allDay = entry([{ label: "Switchboard", number: null, window: null }]);
+  // Friday 22 January 2027; Australia Day is the Tuesday after.
+  const dayZero = perthMidnight(2027, 0, 22);
+  const on = (day: number) => coverDaysAt((day * MINUTES_PER_DAY) as Instant, dayZero);
+  const [friday, saturday, sunday, monday, holiday] = [on(0), on(1), on(2), on(3), on(4)] as const;
+
+  it("reads office hours as open on a working day and not confirmed on a weekend or holiday", () => {
+    expect(availability(office, 600, on(5)).kind).toBe("on");
+    expect(availability(office, 600, saturday)).toMatchObject({ kind: "unconfirmed", day: "weekend" });
+    expect(availability(office, 600, holiday)).toMatchObject({ kind: "unconfirmed", day: "holiday" });
+    // Out of hours too: nothing says the line is closed, or when it opens.
+    expect(availability(office, 1200, saturday).kind).toBe("unconfirmed");
+    expect(isAnswering(office, 600, saturday)).toBe(false);
+    expect(hoursText([480, 1020], saturday)).toBe("Weekend hours not confirmed");
+    expect(hoursText([480, 1020], holiday)).toBe("Holiday hours not confirmed");
+    expect(hoursText([480, 1020], monday)).toBe(windowText([480, 1020]));
+  });
+
+  it("reaches a team's own lines and contact search too", () => {
+    const listed = [
+      { ...office, id: "wachs-bfc" },
+      { ...allDay, id: "wachs-exec" },
+    ];
+    expect(ownLineIds("No such team", "wachs", listed, 600, on(5))[0]).toBe("wachs-bfc");
+    expect(ownLineIds("No such team", "wachs", listed, 600, saturday)[0]).toBe("wachs-exec");
+    // Overnight cover listed first, so it is the number to show once office hours are not known to hold.
+    const both = entry([
+      { label: "On-call phone", number: "08 5550 0001", window: [1020, 480] },
+      { label: "Office", number: "08 5550 0002", window: [480, 1020] },
+    ]);
+    const found = (day: number) =>
+      searchContacts(both.name, day * MINUTES_PER_DAY + 600, [both], true, dayZero)[0]?.number;
+    expect(found(5)).toBe("08 5550 0002");
+    expect(found(1)).toBe("08 5550 0001");
+  });
+
+  it("does not promise a Saturday opening on Friday evening, or lose Monday's on Monday morning", () => {
+    expect(availability(office, 1200, friday)).toMatchObject({ kind: "unconfirmed", day: "weekend" });
+    expect(availability(office, 420, monday)).toMatchObject({ kind: "off", opens: 480 });
+    expect(availability(office, 1200, sunday).kind).toBe("unconfirmed");
+  });
+
+  it("keeps an overnight on-call line for its own hours and says nothing is confirmed by day", () => {
+    expect(availability(rota, 1200, saturday)).toMatchObject({
+      kind: "on",
+      line: { label: "On-call phone" },
+      then: null,
+      thenNotConfirmed: "weekend",
+    });
+    expect(availability(rota, 600, saturday).kind).toBe("unconfirmed");
+  });
+
+  it("leaves a 24-hour line the same every day", () => {
+    for (const days of [friday, saturday, holiday]) {
+      expect(availability(allDay, 600, days)).toMatchObject({ kind: "on", allDay: true });
+      expect(hoursText(null, days)).toBe("24 hours");
+    }
+  });
+});
+
+describe("country emergency departments (REG-185, D-760)", () => {
+  it("adds no EPIC or liaison line for a country ED", () => {
+    const names = buildOnCallDirectory()
+      .filter((item) => item.lines.some((line) => /EPIC|Liaison phone/u.test(line.label)))
+      .map((item) => `${item.name} ${item.place}`)
+      .join(" ");
+    expect(names).not.toMatch(/Albany|Bunbury|Broome|Geraldton/u);
   });
 });

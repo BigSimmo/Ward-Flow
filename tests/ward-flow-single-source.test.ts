@@ -4,7 +4,6 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 import { seedWardFlowState } from "../src/components/ward-management/ward-flow-reducer";
-import { isRedesignMockup } from "./helpers/redesign-design-copies";
 
 const WARD_DIR = "src/components/ward-management";
 
@@ -247,6 +246,15 @@ const UNITS_FIXTURE_ALLOWLIST = new Set([
   // ward the screen's own scoped unit list does not hold, so a slug is never printed. Name only,
   // after the caller's live units; the mutable-field guard below applies to it in full.
   "src/components/ward-management/ward-place-names.ts",
+  // NINTH ENTRY, 26 Dec 2026 (FE-02), the same shape as the seventh: the list of places a diverted
+  // patient can go to. An officer's scoped unit list does not hold every ward, so the names come from
+  // the active network's catalogue. `id`, `name` and `siteCode` only, never capacity; the mutable-field
+  // guard below applies to it in full.
+  "src/components/ward-management/ward-diversion-destination.ts",
+  // TENTH ENTRY, 26 Dec 2026 (PJ-25), the same shape as the ninth: a journey that
+  // starts at a ward names its sending ward, which another desk's scoped unit list may not hold.
+  // `id`, `name` and `siteCode` only, never capacity; the mutable-field guard applies in full.
+  "src/components/ward-management/ward-movement-origin.ts",
 ]);
 
 /**
@@ -630,10 +638,6 @@ describe("one source of truth", () => {
   it("lets only the ledger screen read the admission seed, so its 'this is not live' sentence keeps a guard", () => {
     const offenders = srcDirFiles()
       .filter(({ normalizedFile }) => !ADMISSION_SEED_ALLOWLIST.has(normalizedFile))
-      // The redesign mock-ups (D-89, D-91) are design-only copies, blocked in production and deleted
-      // as each page is built; the built page lands under ward-management and is judged here then.
-      // The dispatch rule below still reads them.
-      .filter(({ normalizedFile }) => !isRedesignMockup(normalizedFile))
       .filter(({ source }) => /from "[^"]*ward-admissions-seed"/.test(source))
       .map(({ normalizedFile }) => normalizedFile);
     expect(
@@ -744,9 +748,6 @@ describe("one source of truth", () => {
   it("restricts every read of NOW_ANCHOR under src to the named allow-list", () => {
     const offenders = srcDirFiles()
       .filter(({ normalizedFile }) => !NOW_ANCHOR_ALLOWLIST.has(normalizedFile))
-      // The mock-up viewer seeds its synthetic world from NOW_ANCHOR as the provider does; it and the
-      // fork copies are design-only (D-89, D-91), blocked in production and deleted page by page.
-      .filter(({ normalizedFile }) => !isRedesignMockup(normalizedFile))
       .filter(({ file, source }) => readsNowAnchor(source, file))
       .map(({ file }) => file);
     expect(offenders).toEqual([]);
@@ -772,8 +773,6 @@ describe("one source of truth", () => {
   it("restricts every read of allUnits/unitById under src to the named allow-list", () => {
     const offenders = srcDirFiles()
       .filter(({ normalizedFile }) => !UNITS_FIXTURE_ALLOWLIST.has(normalizedFile))
-      // Design-only redesign copies (D-89, D-91), as for NOW_ANCHOR above.
-      .filter(({ normalizedFile }) => !isRedesignMockup(normalizedFile))
       .filter(({ file, source }) => readsUnitsFixture(source, file))
       .map(({ file }) => file);
     expect(offenders).toEqual([]);

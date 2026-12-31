@@ -42,6 +42,8 @@ export function PhoneBedChip({ tone }: { tone: WfTone | null }) {
 
 interface PhoneBedSheetProps {
   bedItem: BedItem | undefined;
+  /** FE-40 (D-763): the clinically ready record's delay reason, shown read only. */
+  readyDelayReason?: string | null;
   isReady: boolean;
   /** C03: a closed bed with nobody in it, in the bed list's words, or null. */
   closedEmpty: { state: string; reason: string } | null;
@@ -101,6 +103,7 @@ interface PhoneBedSheetProps {
  */
 export function PhoneBedSheet({
   bedItem,
+  readyDelayReason,
   isReady,
   closedEmpty,
   isOccupied,
@@ -219,7 +222,7 @@ export function PhoneBedSheet({
       </div>
       <SeclusionInUseLine card inUse={bedItem?.inUse} now={now} />
       {observationControl}
-      <NotLeftNotice bedItem={bedItem} isOccupied={isOccupied} />
+      <NotLeftNotice bedItem={bedItem} isOccupied={isOccupied} readyDelayReason={readyDelayReason} />
       {safetyNote}
       {/* Audit two B5: the desktop drawer's facts in its order (Now, then Leaving), built once
           by the drawer. #30: no Observation row; the level is the fact tile above. */}

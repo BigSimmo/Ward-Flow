@@ -211,7 +211,7 @@ function PatientCallCard({ rows, title = "Who to call" }: { rows: CallRow[]; tit
                     {row.number}
                   </span>
                 ) : (
-                  <span className={styles.callRole}>No line held</span>
+                  <span className={styles.callRole}>{row.missing ?? "No line held"}</span>
                 )}
                 {failedKey === row.key ? (
                   <span className={styles.callRole} role="status">

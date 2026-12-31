@@ -453,5 +453,17 @@ describe(
           ];
           assert.deepEqual(normalised(seen.body, ids(canary)), normalised(other.body, ids(twin)));
         });
+
+    // Last, because each read is logged and the tests above compare those logs.
+    test("the count of pulled beds with no transport goes to the transport desk alone, as a number (REG-285)", async () => {
+      for (const desk of [canary.lead, canary.wardB, ...canary.desks]) {
+        const reply = await canary.call("/v1/workspace", desk);
+        assert.equal(reply.status, 200);
+        const text = JSON.stringify(reply.body);
+        if (desk.role === "officer") {
+          assert.equal(typeof reply.body.snapshot.payload.state.officerAwaitingBooking, "number");
+        } else assert.ok(!text.includes("officerAwaitingBooking"), desk.name ?? "lead or ward B");
+      }
+    });
   },
 );

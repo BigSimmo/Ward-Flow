@@ -16,6 +16,8 @@ import {
 import { TYPED_TEXT_NOT_KEPT } from "@/components/ward-management/ward-flow-typed-text-ledger";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
+import { ResetDemoButton } from "./helpers/ward-reset-demo-button";
+
 /*
  * Demo scenario files (Josh, 4 October 2026): Save writes the synthetic world to a downloaded file,
  * Load replaces the world from one. D-18 still holds: typed text never reaches browser storage. Since
@@ -232,6 +234,7 @@ describe("demo scenario save and load", () => {
       <WardFlowProvider>
         <Capture />
         <WardDemoPanel />
+        <ResetDemoButton />
       </WardFlowProvider>,
     );
     // pop-demo (Josh, 31 Oct 2026): the panel's status line sits at the foot of its scrolling part.

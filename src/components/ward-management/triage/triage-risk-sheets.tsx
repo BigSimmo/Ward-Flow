@@ -701,7 +701,9 @@ export function AllFactorsDrawer({ form, open, onClose }: { form: FormApi; open:
       bodyClassName={styles.sheetBody}
       foot={
         <>
-          <span className={styles.footText}>Rest of current risk</span>
+          <span className={styles.footText} data-own-leave="">
+            Rest of current risk
+          </span>
           <Choice
             label="Rest of current risk"
             options={[

@@ -144,6 +144,8 @@ export function PillTabs<T extends string>({
   return (
     <div
       role={toggles ? "toolbar" : "tablist"}
+      // Filters take effect at once, so a sheet holding them never asks before it closes.
+      data-leave-free={toggles ? "" : undefined}
       aria-label={label}
       className={cx(styles.pt, fill && styles.ptFill, className)}
       onKeyDown={onKeyDown}

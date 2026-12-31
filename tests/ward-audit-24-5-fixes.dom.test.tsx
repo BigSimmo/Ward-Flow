@@ -18,7 +18,7 @@ import { membershipStatus } from "../src/components/ward-management/ward-access-
 import { HEALTH_SERVICES } from "../src/components/ward-management/ward-model";
 
 const NEEDS_SERVICE =
-  "Your transport officer role names no health service. Ask your access admin to give it again with one.";
+  "Your transport officer role names no health service. Ask your access admin or the statewide bed coordinator to give it again with one.";
 
 beforeEach(() => {
   resetWardAccessStoreForTests();
@@ -45,6 +45,16 @@ describe("RA-02: transport officer role naming no health service", () => {
     render(<WardAskForAccess canRequest={false} api={null} reason="no-role" onRetry={vi.fn()} onSignOut={vi.fn()} />);
     expect(screen.getByRole("heading", { name: "No BedChart role yet" })).toBeInTheDocument();
     expect(screen.queryByText(NEEDS_SERVICE)).toBeNull();
+    expect(screen.queryByText(/role has ended/u)).toBeNull();
+  });
+
+  it("D-688: tells someone who lost their role that it ended and unsaved work was not kept", () => {
+    render(
+      <WardAskForAccess canRequest={false} api={null} reason="no-role-ended" onRetry={vi.fn()} onSignOut={vi.fn()} />,
+    );
+    const heading = screen.getByRole("heading", { name: "Your BedChart role has ended." });
+    expect(heading.nextElementSibling?.textContent).toBe("Unsaved work was not kept.");
+    expect(screen.queryByText("No BedChart role yet")).toBeNull();
   });
 
   it("reads an officer with no service as the server does, and keeps the local demo officer desk", () => {

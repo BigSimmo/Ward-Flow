@@ -1,4 +1,5 @@
 import { ARRIVED_TO_CHECK_IN, deliveredAwaitingWard } from "@/components/ward-management/ward-stage-copy";
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import {
   daysInBed,
   isPastExpectedDischarge,
@@ -415,7 +416,7 @@ export type EdClinicalInputs = RecordInputs & {
 function byInEdThenId(left: EdClinicalRow, right: EdClinicalRow): number {
   return (
     (right.waitMinutes ?? Number.MAX_SAFE_INTEGER) - (left.waitMinutes ?? Number.MAX_SAFE_INTEGER) ||
-    left.id.localeCompare(right.id)
+    byRecordOrder(left, right)
   );
 }
 
@@ -455,7 +456,7 @@ export function edClinicalRows(input: EdClinicalInputs): EdClinicalRow[] | undef
           ? {
               text: `${stage}. Asked of ${movement.referredUnitIds.length} ${movement.referredUnitIds.length === 1 ? "ward" : "wards"}`,
             }
-          : { text: stage, tone: band === "over" || band === "eight" ? "warning" : undefined };
+          : { text: stage };
       const eta = movement.transport?.estimatedAt;
       const next: ClinicalFact =
         movement.transport?.collectedAt !== undefined

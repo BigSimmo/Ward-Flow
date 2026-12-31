@@ -3,6 +3,7 @@ import {
   parseFollowUpClinicSet,
   S2015_CATCHMENT_ROWS,
 } from "@/components/ward-management/ward-catchment";
+import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import type { CommunityReferralPurpose } from "@/components/ward-management/ward-model-referral-parts";
 import { communityReferralPurposeLabel } from "@/components/ward-management/ward-referrals";
 import { communityTeamKey } from "./referral-destination-options";
@@ -16,15 +17,18 @@ import type { FIRST_CONTACT_TARGETS } from "./referral-submission";
  */
 
 /** D-122 (Josh, 23 Oct 2026, recorded 10 Nov 2026): first contact sets the urgency tier. 24 hours is Tier 1, 72 hours Tier 2, 7 days Tier 3. */
-const TIER_BY_FIRST_CONTACT: Record<(typeof FIRST_CONTACT_TARGETS)[number], string> = {
-  "24 hours": "1",
-  "72 hours": "2",
-  "7 days": "3",
+const FIRST_CONTACT_HOURS: Record<(typeof FIRST_CONTACT_TARGETS)[number], number> = {
+  "24 hours": 24,
+  "72 hours": 72,
+  "7 days": 7 * 24,
 };
 
 /** The urgency a community referral records, as the drawer holds it: "" until first contact is chosen. */
 export function communityUrgency(firstContact: (typeof FIRST_CONTACT_TARGETS)[number] | undefined): string {
-  return firstContact ? TIER_BY_FIRST_CONTACT[firstContact] : "";
+  if (!firstContact) return "";
+  const hours = FIRST_CONTACT_HOURS[firstContact];
+  if (hours <= CLINICAL_VALUES.communityFirstContactTierOne.value) return "1";
+  return hours <= CLINICAL_VALUES.communityFirstContactTierTwo.value ? "2" : "3";
 }
 
 /** The Referral step's own checks beyond source and first contact: the purpose, then clearance. */
@@ -42,7 +46,11 @@ export function communityTeamsMatching(teams: readonly string[], search: string)
   const query = normaliseSuburbKey(search);
   if (!query) return teams;
   const bySuburb = teamKeysForSuburbQuery(query);
-  return teams.filter((team) => team.toLowerCase().includes(query) || bySuburb.has(communityTeamKey(team)));
+  const nameQuery = communityTeamKey(search).replaceAll(" ", "");
+  return teams.filter((team) => {
+    const key = communityTeamKey(team);
+    return (nameQuery.length > 0 && key.replaceAll(" ", "").includes(nameQuery)) || bySuburb.has(key);
+  });
 }
 
 /*

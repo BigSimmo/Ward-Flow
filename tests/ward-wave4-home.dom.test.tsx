@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 import { CoordinatorScreen } from "@/components/ward-management/coordinator/coordinator-screen";
-import { homeActNowAnswer, homeActNowParts } from "@/components/ward-management/coordinator/home-act-now-words";
 import { MyListCard } from "@/components/ward-management/coordinator/my-list-card";
 import { PlannedList } from "@/components/ward-management/coordinator/planned-list";
 import type { PlannedRow } from "@/components/ward-management/coordinator/planned-model";
@@ -24,18 +23,6 @@ vi.mock("next/navigation", () => ({
 beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
-});
-
-describe("act box words split in two (notes item 4)", () => {
-  it("keeps the head and the parts the one-line answer had", () => {
-    expect(homeActNowParts(4, 1)).toEqual({
-      head: "4 need a person now",
-      detail: "3 alerts, 1 accepted with no bed pulled",
-    });
-    expect(homeActNowParts(3, 0)).toEqual({ head: "3 need a person now", detail: undefined });
-    const parts = homeActNowParts(2, 1, " in East Metro");
-    expect(`${parts.head}: ${parts.detail}`).toBe(homeActNowAnswer(2, 1, " in East Metro"));
-  });
 });
 
 describe("Home after wave 4", () => {

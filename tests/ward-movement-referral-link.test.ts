@@ -146,7 +146,7 @@ describe("a journey raised from a referral resolves back to that exact referral"
     expect(matches).toHaveLength(1);
 
     const resolved = referralForMovement(movement, raised.referrals);
-    expect(resolved).toBe(referral);
+    expect(resolved).toBe(newestReferral(raised));
     expect(resolved?.id).toBe(referral.id);
     expect(movement.referralId).toBe(referral.id);
 
@@ -162,13 +162,19 @@ describe("a journey raised from a referral resolves back to that exact referral"
     ).toBe("RF-902");
   });
 
-  it("keeps the two records distinct — the journey names the referral, the referral is unchanged", () => {
+  it("keeps the two records distinct — the journey names the referral, only its ED review closes", () => {
     const referred = communityRefersToEmergencyDepartment(seedWardFlowState("standard", { workedExamples: true }));
     const referral = newestReferral(referred);
     const raised = departmentRaisesJourney(referred, { referralId: referral.id });
 
-    // Ruling 8: two linked records, not one. Raising a journey answers nothing on the referral.
-    expect(newestReferral(raised)).toEqual(referral);
+    // Ruling 8: two linked records, not one. R2-15-07 (Q26): raising the journey closes that ED's own
+    // review line, and changes nothing else on the referral.
+    const { destinations, ...rest } = newestReferral(raised);
+    const { destinations: before, ...unchanged } = referral;
+    expect(rest).toEqual(unchanged);
+    expect(destinations).toEqual(
+      before.map((line) => ({ ...line, state: "cancelled", decidedAt: NOW, closedByEd: "bed_request" })),
+    );
     expect(raised.referrals).toHaveLength(referred.referrals.length);
   });
 });
@@ -259,7 +265,7 @@ describe("RAISE_REFERRAL refuses a link it cannot resolve", () => {
 
     expect(after.rejections).toEqual([]);
     expect(after.movements).toHaveLength(referred.movements.length + 1);
-    expect(referralForMovement(newestMovement(after), after.referrals)).toBe(referral);
+    expect(referralForMovement(newestMovement(after), after.referrals)).toBe(newestReferral(after));
   });
 });
 

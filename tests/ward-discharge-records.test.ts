@@ -1,6 +1,11 @@
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { describe, expect, it } from "vitest";
+import { listedHoldUps } from "@/components/ward-management/discharges/discharge-hold-ups";
+import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
+import type { WardAccess } from "@/components/ward-management/ward-role-access";
+import { scopeWardFlowState } from "@/components/ward-management/ward-access-state";
+import { ROLE_SCREENS } from "@/components/ward-management/ward-role-access";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
 import {
   selectDischargeRecord,
@@ -103,10 +108,121 @@ describe("guarded discharge projection", () => {
     if (list.status !== "allowed") throw new Error("Network denied");
     expect(list.value.find((row) => row.admissionId === admission.id)?.expectedDischargeAt).toBeNull();
     admission.dischargeConfirmedAt = null;
+    // N-07: a recorded hold-up is a discharge fact, so an undated held-up stay stays in the list.
+    admission.blockReason = "Awaiting pharmacy";
+    const held = selectDischargeRecords(state, coordinator);
+    if (held.status !== "allowed") throw new Error("Network denied");
+    expect(held.value.some((row) => row.admissionId === admission.id)).toBe(true);
+    admission.blockReason = null;
     const empty = selectDischargeRecords(state, coordinator);
     if (empty.status !== "allowed") throw new Error("Network denied");
     expect(empty.value.some((row) => row.admissionId === admission.id)).toBe(false);
   });
+});
+
+/** PJ-11 (D-764): who gets the long-stay and ready-delay reasons, desk by desk. */
+describe("the hold-up reasons on a discharge record", () => {
+  function held() {
+    const { state, admission, actor } = fixture();
+    admission.dischargeBarrier = "NDIS";
+    admission.clinicallyReadySince = NOW_ANCHOR - 1440;
+    admission.delayedDischargeReason = "RACF / Aged Care";
+    admission.delayedDischargeOwner = "social_work" as typeof admission.delayedDischargeOwner;
+    admission.delayedDischargeChaseBy = NOW_ANCHOR + 1440;
+    return { state, admission, actor };
+  }
+
+  it.each(["coordinator", "ward", "bed_manager"] as const)("gives the %s desk both, no owner or chase-by", (role) => {
+    const { state, admission, actor } = held();
+    const read = selectDischargeRecord(state, role === "ward" ? actor : { role }, admission.id);
+    if (read.status !== "allowed") throw new Error("Projection denied");
+    expect(read.value).toMatchObject({ dischargeBarrier: "NDIS", delayedDischargeReason: "RACF / Aged Care" });
+    expect(read.value).not.toHaveProperty("delayedDischargeOwner");
+    expect(read.value).not.toHaveProperty("delayedDischargeChaseBy");
+  });
+
+  it("gives a community team neither, on a record it may read", () => {
+    const { state } = held();
+    const read = COMMUNITY_TEAM_PAGES.map((team) =>
+      selectDischargeRecords(state, { role: "community", actingTeamId: team.id }),
+    ).flatMap((result) => (result.status === "allowed" ? [...result.value] : []));
+    expect(read.length).toBeGreaterThan(0);
+    for (const record of read) {
+      expect(record).not.toHaveProperty("dischargeBarrier");
+      expect(record).not.toHaveProperty("delayedDischargeReason");
+    }
+  });
+
+  it.each(["ed", "officer", "demo"] as const)("gives the %s desk no record at all", (role) => {
+    const { state, admission } = held();
+    expect(selectDischargeRecord(state, { role }, admission.id)).toEqual({ status: "denied" });
+  });
+
+  it("opens Discharges to exactly the desks that get them, and what each desk is sent agrees", () => {
+    const { state, admission } = held();
+    const unit = state.units.find((row) => row.id === admission.unitId)!;
+    const scopes = {
+      ward: { kind: "ward", unitIds: [unit.id] },
+      bed_manager: { kind: "site", siteCode: unit.siteCode },
+      ed: { kind: "ed", edId: "SYN-ED" },
+      officer: { kind: "jobs" },
+      executive: { kind: "statewide" },
+    } as const;
+    const sent = (access: WardAccess) =>
+      scopeWardFlowState(state, access, { now: NOW_ANCHOR, places: wardPlaceLookup(state.units) }).state.admissions;
+    for (const role of ["ward", "bed_manager"] as const) {
+      expect(ROLE_SCREENS[role].discharges).toBeDefined();
+      const stay = sent({ role, scope: scopes[role] } as WardAccess).find((row) => row.id === admission.id);
+      expect(stay).toMatchObject({ dischargeBarrier: "NDIS", delayedDischargeReason: "RACF / Aged Care" });
+    }
+    expect(ROLE_SCREENS.coordinator.discharges).toBeDefined();
+    for (const role of ["ed", "officer"] as const) {
+      expect(ROLE_SCREENS[role].discharges).toBeUndefined();
+      for (const stay of sent({ role, scope: scopes[role] } as WardAccess))
+        expect(stay.dischargeBarrier ?? stay.delayedDischargeReason ?? null).toBeNull();
+    }
+    expect(ROLE_SCREENS.community.discharges).toBeUndefined();
+    let teamStays = 0;
+    for (const team of COMMUNITY_TEAM_PAGES)
+      for (const stay of sent({ role: "community", scope: { kind: "team", teamName: team.name } })) {
+        teamStays += 1;
+        expect(stay.dischargeBarrier ?? stay.delayedDischargeReason ?? null).toBeNull();
+      }
+    expect(teamStays).toBeGreaterThan(0);
+    // The executive's nameless counts copy already carried both before D-764; it opens no Discharges.
+    expect(ROLE_SCREENS.executive.discharges).toBeUndefined();
+    expect(ROLE_SCREENS.admin.discharges).toBeUndefined();
+  });
+
+  it("drops a delay reason whose ready record is incomplete", () => {
+    const { state, admission } = held();
+    admission.clinicallyReadySince = null;
+    const read = selectDischargeRecord(state, coordinator, admission.id);
+    expect(read.status === "allowed" && read.value.delayedDischargeReason).toBeNull();
+  });
+});
+
+describe("the listed hold-up words Discharges prints", () => {
+  it("says each kind once, the hold-up first, and folds the two words for one reason", () => {
+    expect(
+      listedHoldUps({
+        blocker: "Awaiting transport",
+        dischargeBarrier: "NDIS",
+        delayedDischargeReason: "RACF / Aged Care",
+      }),
+    ).toEqual(["Awaiting transport", "NDIS", "RACF / Aged Care"]);
+    expect(
+      listedHoldUps({ blocker: "Awaiting accommodation", delayedDischargeReason: "Accommodation / Housing" }),
+    ).toEqual(["Awaiting accommodation"]);
+    expect(listedHoldUps({ blocker: null, dischargeBarrier: null })).toEqual([]);
+  });
+
+  it.each(["blocker", "dischargeBarrier", "delayedDischargeReason"] as const)(
+    "never prints an off-list %s, and still says something is held up",
+    (field) => {
+      expect(listedHoldUps({ [field]: "Typed words about Mrs Example" })).toEqual(["Other hold-up"]);
+    },
+  );
 });
 
 describe("deliberate discharge-open receipts", () => {

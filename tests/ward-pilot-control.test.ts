@@ -16,6 +16,7 @@ import type { WardFlowEvent } from "@/components/ward-management/ward-flow-event
 import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";
 import {
+  OUTAGE_ENTRY_ITEMS,
   bedNotConfirmedSinceOutage,
   bedsNotConfirmedSinceOutage,
   latestOutage,
@@ -205,6 +206,22 @@ describe("item 24: downtime pack up to date", () => {
   });
 });
 
+/** R2-50-02: the ward says Entered or None for all four kinds of paper change. */
+const answerAll = (state: WardFlowState, unitId: string, now = NOW_ANCHOR) =>
+  OUTAGE_ENTRY_ITEMS.reduce(
+    (at, item) =>
+      send(at, {
+        type: "RECORD_OUTAGE_ENTRIES",
+        role: "ward",
+        now,
+        unitId,
+        actingUnitId: unitId,
+        item,
+        answer: "none",
+      }),
+    state,
+  );
+
 describe("item 25: catch-up after an outage", () => {
   // The demo now seeds pack prints (19 Nov 2026, item 6); these rules start from a world with none.
   const seed: WardFlowState = { ...seedWardFlowState(), downtimePackPrints: undefined };
@@ -230,7 +247,7 @@ describe("item 25: catch-up after an outage", () => {
   it("guesses nothing: with no recorded outage no ward is asked to catch up and no bed is flagged", () => {
     expect(seed.outageWindows).toBeUndefined();
     expect(latestOutage(seed.outageWindows, NOW_ANCHOR)).toBeNull();
-    expect(wardsNotCaughtUp(seed.units, seed.outageWindows, NOW_ANCHOR)).toEqual([]);
+    expect(wardsNotCaughtUp(seed.units, seed.outageWindows, NOW_ANCHOR, seed.outageEntries)).toEqual([]);
     expect(wardCatchUp(unitOf(seed, RPH_WARD), seed, NOW_ANCHOR)).toBeNull();
     expect(bedsNotConfirmedSinceOutage(unitOf(seed, RPH_WARD), null)).toEqual([]);
   });
@@ -260,18 +277,21 @@ describe("item 25: catch-up after an outage", () => {
     const down = outage(seed);
     const window = latestOutage(down.outageWindows, NOW_ANCHOR)!;
     const before = unitOf(down, RPH_WARD);
-    expect(wardCaughtUp(before, window)).toBe(false);
+    expect(wardCaughtUp(before, window, down.outageEntries)).toBe(false);
     expect(bedsNotConfirmedSinceOutage(before, window)).toHaveLength(before.beds);
     expect(bedNotConfirmedSinceOutage(before, 1, window)).toBe(true);
-    expect(wardsNotCaughtUp(down.units, down.outageWindows, NOW_ANCHOR)).toContain(RPH_WARD);
+    expect(wardsNotCaughtUp(down.units, down.outageWindows, NOW_ANCHOR, down.outageEntries)).toContain(RPH_WARD);
 
-    const confirmed = confirm(down, RPH_WARD);
-    expect(refused(down, confirmed)).toBe(false);
+    // R2-50-02 (Josh, 26 Dec 2026): the beds clear on the confirm alone; caught up also needs the four answers.
+    const bedsOnly = confirm(down, RPH_WARD);
+    expect(refused(down, bedsOnly)).toBe(false);
+    expect(wardCaughtUp(unitOf(bedsOnly, RPH_WARD), window, bedsOnly.outageEntries)).toBe(false);
+    const confirmed = answerAll(bedsOnly, RPH_WARD);
     const after = unitOf(confirmed, RPH_WARD);
-    expect(wardCaughtUp(after, window)).toBe(true);
+    expect(wardCaughtUp(after, window, confirmed.outageEntries)).toBe(true);
     expect(bedsNotConfirmedSinceOutage(after, window)).toEqual([]);
     expect(bedNotConfirmedSinceOutage(after, 1, window)).toBe(false);
-    const still = wardsNotCaughtUp(confirmed.units, confirmed.outageWindows, NOW_ANCHOR);
+    const still = wardsNotCaughtUp(confirmed.units, confirmed.outageWindows, NOW_ANCHOR, confirmed.outageEntries);
     expect(still).not.toContain(RPH_WARD);
     // Another ward is untouched by this ward's confirmation.
     expect(still).toContain(SCGH_WARD);
@@ -282,14 +302,51 @@ describe("item 25: catch-up after an outage", () => {
     const early = confirm(seed, RPH_WARD, "ward", TO - 1);
     expect(refused(seed, early)).toBe(false);
     const down = outage(early);
-    expect(wardsNotCaughtUp(down.units, down.outageWindows, NOW_ANCHOR)).toContain(RPH_WARD);
+    expect(wardsNotCaughtUp(down.units, down.outageWindows, NOW_ANCHOR, down.outageEntries)).toContain(RPH_WARD);
     // The coordinator confirming the ward's beds is not the ward's own confirmation.
     const byCoordinator = confirm(down, RPH_WARD, "coordinator");
     expect(refused(down, byCoordinator)).toBe(false);
-    expect(wardsNotCaughtUp(byCoordinator.units, byCoordinator.outageWindows, NOW_ANCHOR)).toContain(RPH_WARD);
+    expect(
+      wardsNotCaughtUp(byCoordinator.units, byCoordinator.outageWindows, NOW_ANCHOR, byCoordinator.outageEntries),
+    ).toContain(RPH_WARD);
     // A confirmation exactly at the outage end counts.
-    const atEnd = confirm(outage(seed), RPH_WARD, "ward", TO);
-    expect(wardsNotCaughtUp(atEnd.units, atEnd.outageWindows, NOW_ANCHOR)).not.toContain(RPH_WARD);
+    const atEnd = answerAll(confirm(outage(seed), RPH_WARD, "ward", TO), RPH_WARD, TO);
+    expect(wardsNotCaughtUp(atEnd.units, atEnd.outageWindows, NOW_ANCHOR, atEnd.outageEntries)).not.toContain(RPH_WARD);
+  });
+
+  it("R2-50-02: is caught up only with all four paper answers, given since the outage ended by the ward itself", () => {
+    const answer = (state: WardFlowState, extra: Record<string, unknown> = {}) =>
+      send(state, {
+        type: "RECORD_OUTAGE_ENTRIES",
+        role: "ward",
+        unitId: RPH_WARD,
+        actingUnitId: RPH_WARD,
+        item: "moves",
+        answer: "entered",
+        ...extra,
+      });
+    expect(refused(seed, answer(seed))).toBe(true); // No outage recorded.
+    const down = confirm(outage(seed), RPH_WARD);
+    expect(refused(down, answer(down, { role: "coordinator" }))).toBe(true);
+    expect(refused(down, answer(down, { actingUnitId: SCGH_WARD }))).toBe(true);
+    expect(refused(down, answer(down, { item: "leave" }))).toBe(true);
+    expect(refused(down, answer(down, { answer: undefined }))).toBe(true);
+
+    const waiting = (state: WardFlowState) =>
+      wardsNotCaughtUp(state.units, state.outageWindows, NOW_ANCHOR, state.outageEntries).includes(RPH_WARD);
+    expect(waiting(down)).toBe(true);
+    let state = down;
+    for (const item of ["admissions", "discharges", "beds"]) state = answer(state, { item, answer: "none" });
+    expect(waiting(state)).toBe(true);
+    // An answer given before the outage ended does not count.
+    expect(waiting(answer(state, { now: TO - 1 }))).toBe(true);
+    state = answer(state);
+    expect(waiting(state)).toBe(false);
+    // Changing an answer keeps one row for the item.
+    state = answer(state, { answer: "none" });
+    expect(state.outageEntries).toHaveLength(4);
+    expect(state.units).toBe(down.units);
+    expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(state)))).toBe(true);
   });
 
   it("names the ward's last pack print before the outage ended in its catch-up prompt", () => {
@@ -337,17 +394,21 @@ describe("item 25: review follow-ups (11 Nov 2026, D-142)", () => {
     expect(state.outageWindows).toHaveLength(2);
     expect(latestOutage(state.outageWindows, NOW_ANCHOR)?.to).toBe(TO - 30);
     // A ward that confirmed between the corrected and the original end is now caught up.
-    const confirmed = confirm(state, RPH_WARD, "ward", TO - 10);
-    expect(wardsNotCaughtUp(confirmed.units, confirmed.outageWindows, NOW_ANCHOR)).not.toContain(RPH_WARD);
+    const confirmed = answerAll(confirm(state, RPH_WARD, "ward", TO - 10), RPH_WARD, TO - 10);
+    expect(
+      wardsNotCaughtUp(confirmed.units, confirmed.outageWindows, NOW_ANCHOR, confirmed.outageEntries),
+    ).not.toContain(RPH_WARD);
   });
 
   it("keeps the ward's own confirm when another desk confirms after it", () => {
     let state = send(seed, { type: "RECORD_OUTAGE_WINDOW", role: "coordinator", from: FROM, to: TO });
-    state = confirm(state, RPH_WARD, "ward", TO + 1);
-    expect(wardsNotCaughtUp(state.units, state.outageWindows, NOW_ANCHOR)).not.toContain(RPH_WARD);
+    state = answerAll(confirm(state, RPH_WARD, "ward", TO + 1), RPH_WARD, TO + 1);
+    expect(wardsNotCaughtUp(state.units, state.outageWindows, NOW_ANCHOR, state.outageEntries)).not.toContain(RPH_WARD);
     const byCoordinator = confirm(state, RPH_WARD, "coordinator", TO + 2);
     expect(refused(state, byCoordinator)).toBe(false);
-    expect(wardsNotCaughtUp(byCoordinator.units, byCoordinator.outageWindows, NOW_ANCHOR)).not.toContain(RPH_WARD);
+    expect(
+      wardsNotCaughtUp(byCoordinator.units, byCoordinator.outageWindows, NOW_ANCHOR, byCoordinator.outageEntries),
+    ).not.toContain(RPH_WARD);
     expect(isValidStoredWardFlowState(JSON.parse(JSON.stringify(byCoordinator)))).toBe(true);
   });
 

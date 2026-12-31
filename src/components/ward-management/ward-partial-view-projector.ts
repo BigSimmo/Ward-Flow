@@ -2,9 +2,15 @@ import { movementNextStep } from "./movements/movement-next-step";
 import { REFERRAL_INFORMATION_NEED_IDS, openInformationNeeds } from "./referrals/referral-information-needs";
 import { scopeWorkspace, type ScopableWorkspace, type ScopeOptions } from "./ward-access-scope";
 import { referralSentByDesk } from "./ward-referral-sender";
-import { referralDecidedAt, referralState, referralWithdrawable, referralWithdrawn } from "./ward-referrals";
+import {
+  referralClosedByEd,
+  referralDecidedAt,
+  referralState,
+  referralWithdrawable,
+  referralWithdrawn,
+} from "./ward-referrals";
 import type { Movement, Referral } from "./ward-model";
-import { edInScope, unitInScope, type WardAccess } from "./ward-role-access";
+import { edInScope, isTvAccess, unitInScope, type WardAccess } from "./ward-role-access";
 import { CLINICAL_VALUES } from "./ward-clinical-values";
 import { MINUTES_PER_DAY } from "./ward-clock";
 import type {
@@ -33,7 +39,8 @@ function senderReferral(
     kind: "sender",
     state,
     withdrawn,
-    decidedAt: state === "queued" && !withdrawn ? null : (referralDecidedAt(referral) ?? null),
+    decidedAt:
+      state === "queued" && !withdrawn && !referralClosedByEd(referral) ? null : (referralDecidedAt(referral) ?? null),
     visibleUntil,
     canWithdraw: access.role === "ward" && referralWithdrawable(referral, [...workspace.movements]),
     informationNeeds: REFERRAL_INFORMATION_NEED_IDS.filter((need) => needs.has(need)),
@@ -88,7 +95,7 @@ function wardSenderMovementDeadline(
   return record === null ? evidence : Math.min(record, evidence);
 }
 
-function senderMovement(movement: Movement, visibleUntil: number | null): SenderMovementPartialView {
+function senderMovement(movement: Movement, visibleUntil: number | null, now: number): SenderMovementPartialView {
   const destinationStatus: SenderMovementPartialView["destinationStatus"] =
     movement.acceptedUnitId !== undefined
       ? "accepted"
@@ -105,7 +112,7 @@ function senderMovement(movement: Movement, visibleUntil: number | null): Sender
     kind: "sender",
     visibleUntil,
     destinationStatus,
-    nextStep: movementNextStep(movement)?.kind ?? "none",
+    nextStep: movementNextStep(movement, now)?.kind ?? "none",
     progress:
       movement.closure === undefined &&
       movement.stage === "destination_review" &&
@@ -146,6 +153,7 @@ function bedManagerSenders(workspace: ScopableWorkspace, access: WardAccess, opt
     referral: (row: Referral) => referrals.has(row.id),
     movement: (row: Movement) =>
       edIn(row.originEdId) ||
+      (row.originUnitId !== undefined && row.sourceAdmissionId === undefined && unitIn(row.originUnitId)) ||
       (row.sourceAdmissionId !== undefined && admissions.has(row.sourceAdmissionId)) ||
       (row.referralId !== undefined && referrals.has(row.referralId)),
   };
@@ -160,7 +168,9 @@ export function projectWardPartialView(
   options: ScopeOptions,
 ): WardPartialView {
   // Only the existing ward/bed-manager sender read populations receive summaries.
-  if (access.role !== "ward" && access.role !== "bed_manager") return { version: 1, referrals: [], movements: [] };
+  // A ward TV shows no sender summary (D-772).
+  if ((access.role !== "ward" && access.role !== "bed_manager") || isTvAccess(access))
+    return { version: 1, referrals: [], movements: [] };
   const own = scopeWorkspace(workspace, access, { ...options, grants: undefined });
   const visible = options.grants?.some((grant) => grant.until > options.now)
     ? scopeWorkspace(workspace, access, options)
@@ -200,7 +210,7 @@ export function projectWardPartialView(
           ? wardSenderMovementDeadline(full, own, access, options, wardReferrals)
           : undefined;
       return until === null || (until !== undefined && options.now <= until)
-        ? senderMovement(full, until)
+        ? senderMovement(full, until, options.now)
         : { id: movement.id, kind: "restricted", restriction: "receiving" };
     }),
   };

@@ -176,7 +176,7 @@ describe("item 12: a voluntary person's passed return time raises one amber row 
     });
     expect(liveFormAlerts).toHaveLength(1);
     expect(liveFormAlerts[0]).toMatchObject({ tone: "warning", title: "Return time has passed" });
-    expect(liveFormAlerts[0]!.text).toMatch(/as typed by the ward/);
+    expect(liveFormAlerts[0]!.text).not.toMatch(/as typed/u);
     expect(liveFormAlerts[0]!.text).not.toMatch(COUNTDOWN);
   });
 });

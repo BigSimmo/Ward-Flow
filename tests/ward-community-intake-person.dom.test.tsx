@@ -65,6 +65,13 @@ function sendBlockedReason() {
   return screen.getByRole("alert");
 }
 
+it("names the sending team in From before its location is chosen (REG-175)", () => {
+  renderIntake();
+  expect(screen.getByTestId("ward-referral-from")).toHaveTextContent(`From ${TEAM}`);
+  const rail = within(screen.getByTestId("ward-referral-summary-rail"));
+  expect(rail.getByRole("button", { name: "Go to From" }).closest("div")).toHaveTextContent("Needed");
+});
+
 function patientRow() {
   return within(screen.getByTestId("ward-referral-summary-rail")).getByText("Patient").parentElement!;
 }

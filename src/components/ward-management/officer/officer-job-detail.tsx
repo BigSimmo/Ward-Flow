@@ -10,7 +10,6 @@ import { CAD_TO_FOLLOW, cadNumberToFollow, providerNeedsCadNumber } from "@/comp
 import { TransportCadToFollow } from "@/components/ward-management/transport/transport-cad-to-follow";
 import { TransportBookingAmend } from "@/components/ward-management/transport-booking-amend";
 import { amendmentLines, bookingCanBeAmended } from "@/components/ward-management/transport-booking-amend-model";
-import type { ReactNode } from "react";
 import { Check, ListChecks, Lock } from "lucide-react";
 
 import {
@@ -22,7 +21,13 @@ import {
   Timeline,
   type TimelineItem,
 } from "@/components/wf";
-import { formatInstantWithDay, type ClockZoneLabel, type Instant } from "@/components/ward-management/ward-clock";
+import { directoryEntryById, coverDaysAt, numberAt } from "@/components/ward-management/on-call/on-call-directory";
+import {
+  formatInstantWithDay,
+  minuteOfDay,
+  type ClockZoneLabel,
+  type Instant,
+} from "@/components/ward-management/ward-clock";
 import { transportEtaRemainingLabel } from "@/components/ward-management/ward-board-time-features";
 import { type Movement, type Unit } from "@/components/ward-management/ward-model";
 import { escortValue } from "@/components/ward-management/ward-model-movement-parts";
@@ -47,6 +52,12 @@ import {
 } from "@/components/ward-management/ward-arrival-timing";
 import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-am-pm";
 
+import { CrewClashLine } from "@/components/ward-management/ward-crew-clash-line";
+import { diversionHistory, newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
+import {
+  DiversionDestinationEdit,
+  DiversionDestinationField,
+} from "@/components/ward-management/ward-diversion-destination-field";
 import { FormsPack, PACK_SLOTS, packCount, packRequired } from "./officer-forms-pack";
 import { OfficerOnly, crewLimitFor } from "./officer-crew-only";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
@@ -73,7 +84,8 @@ import {
   officerLeg,
   transportLegalStatusLabel,
 } from "./officer-screen-helpers";
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
+import type { WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
 import type { WardRaise } from "@/components/ward-management/ward-flow-raise";
 import { RISK_FLAG_LABELS } from "@/components/ward-management/referral-risk-flags";
 
@@ -81,6 +93,9 @@ export type OfficerDetailTab = "details" | "forms" | "activity";
 
 /** The `OfficerScreen` state and handlers the job panel's helpers read, passed in on every render. */
 export type OfficerJobDetailContext = {
+  /** R2-50-01: the optional real-time box after a recorded outage, and why what is typed cannot go. */
+  lateField: ReactNode;
+  lateBlock: string | undefined;
   blockedNote: (movement: Movement) => string | undefined;
   destinationLabelFor: (movement: Movement) => string;
   /** Transport mock-up: the job panel's open tab, kept by the screen and reset per job. */
@@ -90,6 +105,11 @@ export type OfficerJobDetailContext = {
   diversionOpen: boolean;
   diversionPlace: TransportWhereabouts | undefined;
   diversionReason: DiversionReason | undefined;
+  /** FE-02: the new destination chosen with the diversion, optional. */
+  diversionDestination: string | undefined;
+  setDiversionDestination: Dispatch<SetStateAction<string | undefined>>;
+  /** Says the changed destination was saved, with Undo. */
+  destinationSaved: (movement: Movement, outcome: WardCommandOutcome) => void;
   diversionPending: boolean;
   diversionError?: string;
   recordDiversion: (movement: Movement) => void;
@@ -100,7 +120,8 @@ export type OfficerJobDetailContext = {
   identityFor: (movement: Movement) => { name: string; umrn: string; dob: string };
   isPhone: boolean;
   now: Instant;
-  dayZero: Date;
+  /** The board's day 0, so a weekend or public holiday is known. */
+  dayZero: Date | undefined;
   officerPatientName: (movement: Movement) => string;
   originLabelFor: (movement: Movement) => string;
   raise: WardRaise;
@@ -122,7 +143,20 @@ export type OfficerJobDetailContext = {
 };
 
 /** R-MOVE-3: said in place of the main control once a diversion is recorded. */
-export const DIVERTED_END_LINE = "Nothing more for you on this job. The coordinator or ward releases the bed.";
+const DIVERTED_END_LINE = "Nothing more for you on this job. The coordinator or ward releases the bed.";
+/** FE-02: the same, while the new destination is still to be recorded. */
+const DIVERTED_DESTINATION_LINE = "Add the new destination when you know it. The coordinator or ward releases the bed.";
+/** FE-02: who to ring about the bed, from On call. The day matters: an office line is not known to answer (D-762). */
+function bedDeskLine(now: Instant, dayZero: Date | undefined): string {
+  const desk = directoryEntryById("sw-bfc");
+  const number = desk && numberAt(desk, minuteOfDay(now), coverDaysAt(now, dayZero));
+  return number ? ` Ring the State bed desk about the bed: ${number} (synthetic).` : "";
+}
+export function divertedEndLine(movement: Movement, now: Instant, dayZero: Date | undefined): string {
+  const line =
+    movement.transport?.diversion?.newDestination === undefined ? DIVERTED_DESTINATION_LINE : DIVERTED_END_LINE;
+  return line + bedDeskLine(now, dayZero);
+}
 
 /** v10 phone: the job sheet's four stage buttons, pinned to its foot; the next one is primary and
  * an unavailable one is greyed with its reason (build guide: "the four stage buttons pinned"). */
@@ -149,7 +183,7 @@ export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailCon
     return (
       <div className={styles.phStageRow}>
         <p className={styles.nextNote} data-testid={`ward-officer-diverted-end-${movement.id}`}>
-          {DIVERTED_END_LINE}
+          {divertedEndLine(movement, ctx.now, ctx.dayZero)}
         </p>
       </div>
     );
@@ -163,7 +197,8 @@ export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailCon
       blocked: () => acceptedBlockedReason(movement, patientName),
     },
     {
-      label: "En route",
+      label: "On the way to collect",
+      button: "On the way to collect",
       testId: "ward-officer-enroute",
       run: () => runEnRoute(movement),
       blocked: () => enRouteBlockedReason(movement, patientName),
@@ -187,7 +222,7 @@ export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailCon
   // Steps list above stays the record of what is done.
   // DA-092 (26 Dec 2026): on the way to collect, the one big button is the identity check, then the
   // same button records the collection. The engine still refuses a collection without it (D-299).
-  const checkFirst = officerLeg(transport) === "En route" && !identityChecked(movement);
+  const checkFirst = officerLeg(transport) === "On the way to collect" && !identityChecked(movement);
   const step = checkFirst
     ? {
         label: IDENTITY_CHECK_LABEL,
@@ -199,10 +234,10 @@ export function renderPhoneNextStep(movement: Movement, ctx: OfficerJobDetailCon
     : steps[index];
   if (!step) return null;
   // Q154: `blockedNote` also carries a desk's "Transport officer only" (`withCrewLimit`). The missing
-  // check is not a reason the check itself cannot be made.
+  // check, like a late time typed for the step, is not a reason the check itself cannot be made.
   const note = blockedNote(movement);
   const standingNote = checkFirst && note === COLLECTION_IDENTITY_NEEDED ? undefined : note;
-  const blocked = step.blocked() ?? standingNote;
+  const blocked = step.blocked() ?? (checkFirst ? undefined : ctx.lateBlock) ?? standingNote;
   return (
     <div className={styles.phStageRow}>
       <Button
@@ -246,6 +281,8 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
     diversionOpen,
     diversionPlace,
     diversionReason,
+    diversionDestination,
+    setDiversionDestination,
     diversionPending,
     diversionError,
     recordDiversion,
@@ -280,13 +317,8 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
   const diversionReady = diversionReason !== undefined && diversionPlace !== undefined;
 
   const activity: TimelineItem[] = [];
-  if (transport.diversion) {
-    activity.push({
-      id: "diverted",
-      at: "Diverted",
-      tone: "warning",
-      text: `Diverted, ${transport.diversion.reason.toLowerCase()}`,
-    });
+  for (const entry of diversionHistory(transport).reverse()) {
+    activity.push({ id: entry.key, at: formatInstantWithDay(entry.at, now), tone: "warning", text: entry.text });
   }
   if (transport.collectedAt !== undefined) {
     activity.push({
@@ -301,7 +333,7 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
       id: "en-route",
       at: formatInstantWithDay(transport.enRouteAt, now),
       tone: "info",
-      text: "Crew en route",
+      text: "Crew on the way to collect",
     });
   }
   // FLOW-15 (D-441 item 4): each in-place CAD number or ETA change, as the record keeps it.
@@ -331,7 +363,7 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
     edById(movement.originEdId)?.referenceEdId,
     destinationUnit ? siteByCode(destinationUnit.siteCode)?.referenceSiteId : undefined,
   );
-  const stepLabels = ["Accepted", "En route", "Collected", "Arrived"] as const;
+  const stepLabels = ["Accepted", "On the way to collect", "Collected", "Arrived"] as const;
   const stepTimes = [transport.acceptedAt, transport.enRouteAt, transport.collectedAt, transport.arrivedAt];
   const packOpen = packRequired(movement) ? PACK_SLOTS.length - packCount(movement) : 0;
   const tab = detailTab;
@@ -352,8 +384,8 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
           {transport.provider}
           {roadRoute ? ` · about ${roadRoute.min} min by road` : ""}
           {/* Audit three #9: when late, the late notice below carries the ETA, so it is said once. */}
-          {lateWords ? null : " · "}
-          {lateWords ? null : eta !== undefined ? (
+          {lateWords || transport.diversion ? null : " · "}
+          {lateWords || transport.diversion ? null : eta !== undefined ? (
             <>
               {/* States B review: " · " between the clock time and how late it is. */}
               ETA <b className={styles.mono}>{formatInstantWithDay(eta, now)}</b>
@@ -364,7 +396,7 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
           )}
         </p>
         {/* REG-24 (26 Dec 2026): the one move sentence, the same on Home and Waiting. */}
-        <MovementStatusSentence movement={movement} className={styles.routeMeta} />
+        <MovementStatusSentence movement={movement} now={now} className={styles.routeMeta} />
         {roadRoute ? <p className={styles.routeCaveat}>{REFERENCE_DISTANCE_CAVEAT}</p> : null}
       </div>
 
@@ -388,7 +420,7 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
 
       {/* #236 (Josh, 27 Oct 2026): the facts to check before Collected. The check is the foot's big
           button (DA-092), and a collection waits for it (D-299). */}
-      {leg === "En route" && !movement.closure
+      {leg === "On the way to collect" && !movement.closure
         ? (() => {
             const identity = identityFor(movement);
             const checked = identityChecked(movement);
@@ -421,6 +453,8 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
           })()
         : null}
 
+      {movement.transport && !movement.transport.arrivedAt && !movement.closure ? ctx.lateField : null}
+
       {lateWords ? (
         <div
           className={styles.overdue}
@@ -435,11 +469,30 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
         </div>
       ) : null}
 
+      <CrewClashLine
+        journey={movement}
+        now={now}
+        className={styles.diverted}
+        testId={`ward-officer-crew-clash-${movement.id}`}
+        nameOf={officerPatientName}
+      />
+
       {transport.diversion ? (
         <p className={styles.diverted} data-testid={`ward-officer-diverted-${movement.id}`}>
           <StatusGlyph tone="warning" size={9} />
-          Diverted — {transport.diversion.reason}. Where they are: {transport.diversion.place}.
+          Diverted: {transport.diversion.reason}. Where they are: {transport.diversion.place}.{" "}
+          {newDestinationLine(transport.diversion)}.
         </p>
+      ) : null}
+      {transport.diversion ? (
+        <OfficerOnly>
+          <DiversionDestinationEdit
+            movement={movement}
+            role="officer"
+            testId={`ward-officer-destination-${movement.id}`}
+            onSaved={ctx.destinationSaved}
+          />
+        </OfficerOnly>
       ) : null}
 
       {canDivert && diversionOpen ? (
@@ -488,6 +541,13 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
                 </option>
               ))}
             </Select>
+            <DiversionDestinationField
+              value={diversionDestination}
+              onChange={setDiversionDestination}
+              originalUnitId={movement.acceptedUnitId}
+              disabled={diversionPending}
+              testId={`ward-officer-diversion-destination-${movement.id}`}
+            />
             <span className={styles.divertActions}>
               <Button
                 variant="ghost"

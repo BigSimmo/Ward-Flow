@@ -72,4 +72,22 @@ describe("paper legal form time left, one rule", () => {
     );
     expect(screen.getByTestId("dossier-paper-expiry-time-left").textContent).toMatch(/Ends .+/u);
   });
+
+  it("names the desk on an earlier form as the one that replaced it (R2-11-8)", () => {
+    const replaced = movement(NOW + 120);
+    replaced.legalForm = {
+      ...replaced.legalForm!,
+      earlierForms: [{ code: "3A", kind: "examination", at: NOW - 30, by: "ed" }],
+    } as Movement["legalForm"];
+    render(
+      <PatientDocumentsTab
+        record={record}
+        movement={replaced}
+        movementInForce
+        now={NOW}
+        onRecordDocument={() => undefined}
+      />,
+    );
+    expect(screen.getByText(/^Replaced by /u)).toBeTruthy();
+  });
 });

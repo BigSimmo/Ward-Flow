@@ -41,7 +41,7 @@ afterEach(() => {
 import { ReferralBoard } from "@/components/ward-management/referrals/referral-board";
 import { useWardFlow, WardFlowOverride, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import type { Referral } from "@/components/ward-management/ward-model";
+import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { isOverdue } from "@/components/ward-management/referrals/referral-board-parts";
 
@@ -51,19 +51,19 @@ const peelOpen = seed.movements.filter(
 );
 const oneQueued = seed.referrals.filter((referral) => referral.id === "RF-001");
 
-function Board({ referrals }: { referrals: Referral[] }) {
+function Board({ referrals, movements }: { referrals: Referral[]; movements?: Movement[] }) {
   const value = useWardFlow();
   return (
-    <WardFlowOverride value={{ ...value, referrals }}>
+    <WardFlowOverride value={{ ...value, referrals, movements: movements ?? value.movements }}>
       <ReferralBoard />
     </WardFlowOverride>
   );
 }
 
-function renderBoard(referrals: Referral[]) {
+function renderBoard(referrals: Referral[], movements?: Movement[]) {
   return render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
-      <Board referrals={referrals} />
+      <Board referrals={referrals} movements={movements} />
     </WardFlowProvider>,
   );
 }
@@ -97,6 +97,37 @@ describe("Referrals, ED desk", () => {
 
     // No ED review asked and nothing chosen: no decision drawer (drawer review, 6 Nov 2026).
     expect(screen.queryByTestId("ward-referral-detail")).toBeNull();
+  });
+
+  it("counts Since referral from a recorded referral time only, never the ED arrival (REG-136)", () => {
+    const base = { ...peelOpen[0]!, referredAt: undefined, referralId: undefined, openedAt: NOW_ANCHOR - 900 };
+    const ward = seed.referrals.find((referral) =>
+      referral.destinations.some((arm) => arm.destination.kind === "psychiatric_ward"),
+    )!;
+    const asked = {
+      ...ward,
+      destinations: ward.destinations.map((arm) => ({ ...arm, referredAt: NOW_ANCHOR - 75 })),
+    } as Referral;
+    renderBoard(
+      [asked],
+      [
+        { ...base, id: "WF-T1" },
+        { ...base, id: "WF-T2", referredAt: NOW_ANCHOR - 45 },
+        { ...base, id: "WF-T3", referralId: asked.id },
+      ],
+    );
+    const row = (id: string) => screen.getByTestId(`ward-referral-ed-raised-${id}`);
+    expect(row("WF-T1")).toHaveTextContent("Referral time not recorded");
+    expect(row("WF-T1")).not.toHaveTextContent("15 h");
+    expect(row("WF-T2")).toHaveTextContent("45 min");
+    expect(row("WF-T3")).toHaveTextContent("1 h 15 min");
+    expect(screen.getByTestId("ward-referral-figure-oldest")).toHaveTextContent("1 h 15 min Longest since referral");
+  });
+
+  it("says no longest wait when no referral time is recorded (REG-136)", () => {
+    renderBoard([], [{ ...peelOpen[0]!, referredAt: undefined, referralId: undefined }]);
+    expect(screen.getByTestId("ward-referral-kpis")).not.toHaveTextContent("Longest since referral");
+    expect(screen.queryByTestId("ward-referral-figure-oldest")).toBeNull();
   });
 
   it("keeps Next overdue, the highlights and the decision drawer while an ED review is asked of it", () => {

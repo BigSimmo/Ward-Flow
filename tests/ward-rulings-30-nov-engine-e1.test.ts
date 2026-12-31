@@ -364,7 +364,7 @@ describe("item 3: a passed typed leave return time raises Act now for a person o
     const [row, ...rest] = rows(state);
     expect(rest).toEqual([]);
     expect(row).toMatchObject({ title: "Return time has passed", tone: "danger", since: NOW - 30 });
-    expect(row!.detail).toMatch(/as typed by the ward/);
+    expect(row!.detail).not.toMatch(/as typed/u);
     expect(row!.detail).not.toMatch(/\d+\s*(h|min|m)\b.*(ago|overdue|late)|overdue|late by/i);
     expect(inboxItemIsActNow(rowId)).toBe(true);
     expect(inboxRowExists(state, rowId)).toBe(true);

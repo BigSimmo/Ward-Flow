@@ -10,14 +10,22 @@ import { holdUpReasonsFor } from "@/components/ward-management/ward-change-reaso
 
 // A16-06: the dialog offers only the reasons for an occupied bed (draft split, awaiting Josh).
 const BED_RELEASE_BLOCKERS = holdUpReasonsFor("occupied");
-import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 
 afterEach(cleanup);
+
+let flow: ReturnType<typeof useWardFlow> | null = null;
+function Probe() {
+  // eslint-disable-next-line react-hooks/globals -- the test reads the store the board just wrote.
+  flow = useWardFlow();
+  return null;
+}
 
 function openBlockerDialog(): HTMLElement {
   render(
     <WardFlowProvider initialNow={WARD_ADMISSIONS_ANCHOR}>
       <WardBoard unitId="rph-adult-secure" requireConfirmation={false} />
+      <Probe />
     </WardFlowProvider>,
   );
   const triggers = screen.queryAllByRole("button", { name: /^Record held-up reason, / });
@@ -55,6 +63,17 @@ describe("Record a blocker dialog", () => {
       "aria-disabled",
       "true",
     );
+  });
+
+  it("asks who chases it and by when once a reason is chosen, both optional (FR-18, D-708)", () => {
+    const dialog = openBlockerDialog();
+    expect(within(dialog).queryByTestId("ward-board-blocker-owner")).toBeNull();
+    fireEvent.click(within(dialog).getByRole("radio", { name: BED_RELEASE_BLOCKERS[1] }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Ward team" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Tomorrow/u }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirm blocker" }));
+    expect(screen.queryByRole("dialog", { name: "Record held-up reason" })).toBeNull();
+    expect(flow!.admissions.some((stay) => stay.delayedDischargeOwner === "ward" && stay.blockReason)).toBe(true);
   });
 
   it("does not carry a reason over to the next opening", () => {

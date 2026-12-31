@@ -61,11 +61,6 @@
 }
 
 /* The short-name tag before a name in a by-role row. */
-.svcTag {
-  margin-right: 6px;
-  vertical-align: middle;
-}
-
 .code {
   display: inline-flex;
   align-items: center;

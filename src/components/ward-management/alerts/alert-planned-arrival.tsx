@@ -31,7 +31,14 @@ export function usePlannedArrivalOffered(booking: PlannedAdmission | undefined):
   const flow = useOptionalWardFlowSelect("units");
   const now = useWardFlowClock();
   const role = useRouteRole();
-  if (!flow || !booking || booking.state !== "booked" || booking.expectedArrivalAt > now) return false;
+  if (
+    !flow ||
+    !booking ||
+    booking.state !== "booked" ||
+    booking.expectedArrivalAt === null ||
+    booking.expectedArrivalAt > now
+  )
+    return false;
   if (!dispatchPermission(role, "CONVERT_PLANNED_ADMISSION").allowed) return false;
   const unit = flow.units.find((candidate) => candidate.id === booking.unitId);
   if (!unit || unit.isClosed) return false;

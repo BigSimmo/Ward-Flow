@@ -30,9 +30,6 @@ const KNOWN_DROPDOWNS: Readonly<Record<string, number>> = {
   "src/components/ward-management/community/community-screen-phone.tsx": 1,
   "src/components/ward-management/community/community-screen-transport-dialogs.tsx": 1,
   "src/components/ward-management/community/community-screen-waiting-tab.tsx": 1,
-  "src/components/ward-management/community/team-2026/midland-phone.tsx": 2,
-  "src/components/ward-management/community/team-2026/team-caseload.tsx": 1,
-  "src/components/ward-management/community/team-2026/team-referrals.tsx": 2,
   "src/components/ward-management/coordinator/call-sheet.tsx": 1,
   "src/components/ward-management/coordinator/shortlist-panel.tsx": 13,
   "src/components/ward-management/discharges/discharge-care-journey.tsx": 5,
@@ -56,7 +53,9 @@ const KNOWN_DROPDOWNS: Readonly<Record<string, number>> = {
   "src/components/ward-management/officer/officer-job-detail.tsx": 2,
   "src/components/ward-management/out-of-area/home-service-return-panel.tsx": 2,
   "src/components/ward-management/out-of-area/out-of-area-return-plan.tsx": 1,
-  "src/components/ward-management/patients/patient-transit-operations.tsx": 5,
+  // Moved, not added (FE-10): the release reason left patient-transit-operations.tsx for this file.
+  "src/components/ward-management/patients/patient-release-pull-fold.tsx": 1,
+  "src/components/ward-management/patients/patient-transit-operations.tsx": 4,
   "src/components/ward-management/patients/patient-ward-change-card.tsx": 1,
   "src/components/ward-management/referrals/arrival-time-modal.tsx": 2,
   "src/components/ward-management/referrals/pull-accepted-referral.tsx": 4,
@@ -79,7 +78,6 @@ const KNOWN_DROPDOWNS: Readonly<Record<string, number>> = {
   "src/components/ward-management/search/patient-search.tsx": 8,
   "src/components/ward-management/settings/access-settings.tsx": 7,
   "src/components/ward-management/shell/ward-my-wards.tsx": 1,
-  "src/components/ward-management/statistics/statistics-compare-screen.tsx": 1,
   "src/components/ward-management/transport-exception-dialog.tsx": 1,
   "src/components/ward-management/transport/transport-booking-form.tsx": 2,
   "src/components/ward-management/ward-management-modes.tsx": 1,
@@ -94,8 +92,6 @@ const KNOWN_DROPDOWNS: Readonly<Record<string, number>> = {
   "src/components/ward-management/ward/ward-drawer-discharge-date.tsx": 1,
   "src/components/ward-management/ward/ward-observation-control.tsx": 3,
   "src/components/ward-management/wards/ward-index.tsx": 3,
-  "src/components/ward-redesign/ed-board/ed-arrival-time-modal.tsx": 2,
-  "src/components/ward-redesign/pop-alerts/alerts-drawer.tsx": 2,
   "src/components/wf/form-select.tsx": 1,
 };
 

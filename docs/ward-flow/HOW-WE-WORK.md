@@ -202,7 +202,7 @@ doc checks report their advisory/strict mode, so a warning or skipped check is n
   [`docs/design/DESIGN-SYSTEM.md`](../design/DESIGN-SYSTEM.md) (Q327);
   [`design/v9/design-system-v9.md`](../../design/v9/design-system-v9.md) section 14 keeps the earlier
   owner rulings. Standard rows use `--wf-row-default: 44px`, touch and phone rows
-  `--wf-row-touch: 52px`, and desktop buttons `--wf-target: 28px`.
+  `--wf-row-touch: 52px`, and the smallest desktop target is `--wf-target: 28px`.
 - **Control size (Josh, 31 October 2026: "no 48px controls").** On a phone a kit button shows at
   40px, a small one included (Q295, 2 Nov 2026), and keeps a 48px tap area through an invisible cover above and below
   it. Phone tabs and chips are 40px inside a 48px track (Q225, 2 Nov 2026); desktop segmented and pill tabs are 30px at 13px.

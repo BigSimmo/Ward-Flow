@@ -1,10 +1,11 @@
 import "@testing-library/jest-dom/vitest";
 import userEvent from "@testing-library/user-event";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ShortlistPanel } from "@/components/ward-management/coordinator/shortlist-panel";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import {
+  ESCALATION_RECORDED_ONLY,
   ESCALATION_CONTACTS,
   CANCEL_TRANSPORT_REASONS,
   changeReasonLabels,
@@ -88,14 +89,40 @@ describe("shortlist confirmed outcomes", () => {
       target: { value: ESCALATION_CONTACTS[0] },
     });
     fireEvent.click(screen.getByTestId("ward-shortlist-escalation-submit"));
-    expect(screen.queryByText("Escalation recorded")).toBeNull();
+    expect(screen.queryByText(ESCALATION_RECORDED_ONLY)).toBeNull();
     await act(async () => {
       result.finish({ commandId: "mine", status, message: "This escalation was refused." });
       await result.promise;
     });
     expect(screen.getByRole("status").textContent).toContain(
-      status === "accepted" ? "Escalation recorded" : "This escalation was refused.",
+      status === "accepted" ? ESCALATION_RECORDED_ONLY.replace(/\.$/, "") : "This escalation was refused.",
     );
+  });
+  // REG-131: a fact beside the ward, never an order.
+  it("marks only the wards in the person's home region Local", () => {
+    const base = state.movements.find((row) => row.id === "WF-308")!;
+    const names = (homeRegion?: "South West") => {
+      const view = panel({ ...base, homeRegion }, vi.fn<() => Promise<WardCommandOutcome>>());
+      for (const id of ["candidates", "review", "unavailable"]) {
+        const toggle = screen.queryByTestId(`ward-shortlist-${id}-toggle`);
+        if (toggle && toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(toggle);
+      }
+      const rows = [
+        ...view.container.querySelectorAll<HTMLElement>(
+          '[data-testid^="ward-shortlist-candidate-"], [data-testid^="ward-shortlist-unavailable-"]:not([data-testid$="-toggle"])',
+        ),
+      ].filter((row) => row.tagName === "BUTTON");
+      const ids = rows.map((row) => row.dataset.testid!.replace(/^ward-shortlist-(candidate|unavailable)-/, ""));
+      const local = ids.filter((_, index) => within(rows[index]!).queryByText("Local") !== null);
+      view.unmount();
+      return { ids, local };
+    };
+    const plain = names();
+    const home = names("South West");
+    expect(plain.local).toEqual([]);
+    expect(home.ids).toEqual(plain.ids);
+    expect(home.local.length).toBeGreaterThan(0);
+    for (const id of home.local) expect(state.units.find((unit) => unit.id === id)?.siteCode).toBe("BUN");
   });
   it("retains an escalation choice after refusal and while uncertain", async () => {
     const confirmation = pending();

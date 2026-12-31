@@ -94,6 +94,8 @@ function anAdmission(overrides: Partial<Admission> = {}): Admission {
     leftAt: null,
     // Item 18 (10 Nov 2026), so the built fixture carries every field.
     waitingForTransport: { since: DAY_ZERO, by: "ward" },
+    transferArrival: { state: "closed", at: DAY_ZERO, by: "ward" },
+    departureCorrections: [{ at: DAY_ZERO, by: "ward", leftAt: DAY_ZERO }],
     followUp: null,
     careJourney: { contacts: [], plan: {}, documents: {}, episodes: [] },
     dischargeBarrier: null,
@@ -101,6 +103,7 @@ function anAdmission(overrides: Partial<Admission> = {}): Admission {
     delayedDischargeReason: null,
     delayedDischargeOwner: null,
     delayedDischargeChaseBy: null,
+    endedDischargeDelays: [],
     dischargeCriteria: null,
     stepDownCandidate: false,
     // Smart features idea 5 (19 Oct 2026): bed meeting actions, so the built fixture carries every field.
@@ -615,6 +618,8 @@ describe("Admission privacy — structural", () => {
     // role from a fixed list) and the day to chase it by. Chosen, never typed.
     "delayedDischargeOwner",
     "delayedDischargeChaseBy",
+    // FE-68 (D-707): delays ended by clearing their hold-up. Two times and a listed reason, no free text.
+    "endedDischargeDelays",
     "dischargeCriteria",
     "stepDownCandidate",
     "state",
@@ -656,11 +661,14 @@ describe("Admission privacy — structural", () => {
     "leftAt",
     // Item 18: left the ward, waiting for transport. A time and a role, no free text.
     "waitingForTransport",
+    "transferArrival",
     "followUp",
     "careJourney",
     // Features 37 and 13 (9 Nov 2026): listed checklist states and a listed reply, each with a time and role.
     "dischargeChecks",
     "followUpReply",
+    // R2-14-7 (26 Dec 2026): times and roles only.
+    "departureCorrections",
     // Smart features idea 5: chosen actions, owners and instants only.
     "meetingActions",
     // Clinical sitting 26 Dec 2026, Q27e: a listed reason for recording after the person had gone.
@@ -682,6 +690,7 @@ describe("Admission privacy — structural", () => {
       // Populated, not null — this fixture's whole job is to carry EVERY field at a real value, so
       // a null here would leave the new field indistinguishable from an absent one.
       awayAtEmergencyDepartmentSince: 9 * 60,
+      departureCorrections: [{ at: 9 * 60, by: "ward", leftAt: 8 * 60 }],
       bedNumber: 4,
       id: "ADM-CANON",
       unitId: "rph-adult-open",
@@ -732,6 +741,7 @@ describe("Admission privacy — structural", () => {
       leavingDestination: "discharged-to-the-community",
       leftAt: DAY_ZERO + 30 * MINUTES_PER_DAY,
       waitingForTransport: { since: DAY_ZERO + 30 * MINUTES_PER_DAY, by: "ward" },
+      transferArrival: { state: "closed", at: DAY_ZERO + 31 * MINUTES_PER_DAY, by: "ward" },
       // Populated for the same reason the ED timestamp above is: a null here would make the new
       // field indistinguishable from an absent one, which is exactly what this fixture exists to tell
       // apart.
@@ -742,6 +752,7 @@ describe("Admission privacy — structural", () => {
       delayedDischargeReason: "Accommodation / Housing",
       delayedDischargeOwner: "social_work",
       delayedDischargeChaseBy: DAY_ZERO + 27 * MINUTES_PER_DAY,
+      endedDischargeDelays: [],
       dischargeCriteria: { setAt: DAY_ZERO, items: [{ criterion: "Accommodation confirmed", metAt: null }] },
       stepDownCandidate: true,
       meetingActions: [{ kind: "review_step_down", owner: "coordinator", dueAt: 600, recordedAt: 360 }],

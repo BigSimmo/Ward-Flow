@@ -23,7 +23,7 @@ import { join } from "node:path";
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 
-const LEFT_OUT = /mockups|ward-redesign/;
+const LEFT_OUT = /mockups/;
 
 function files(dir: string, pattern: RegExp): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

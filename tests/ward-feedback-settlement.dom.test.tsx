@@ -264,9 +264,13 @@ describe("escalation feedback", () => {
     delayPersonDrawer(movement.id);
     fireEvent.click(screen.getByTestId(`delays-escalate-${movement.id}`));
     const notice = () => [...document.querySelectorAll('[role="status"]')].map((node) => node.textContent).join(" ");
-    expect(notice().includes("Escalated to")).toBe(false);
+    expect(notice().includes("Recorded only")).toBe(false);
     await act(async () => command.resolve({ commandId: "own-escalation", status }));
-    expect(notice().includes(status === "accepted" ? "Escalated to" : "Escalation not confirmed")).toBe(true);
+    expect(
+      notice().includes(
+        status === "accepted" ? "Recorded only. Someone still needs to ring." : "Escalation not confirmed",
+      ),
+    ).toBe(true);
   });
 });
 

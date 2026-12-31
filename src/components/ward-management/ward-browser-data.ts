@@ -96,7 +96,8 @@ export function clearWardFlowBrowserData(
 /**
  * F-65 (K8, RC 5.1, A12-03, A14-17, A14-24, approved by Josh 13 Nov 2026): what Reset demo clears
  * from this browser. Each entry belongs to the demo day, not to the person or the device, and
- * outlived a reset before: the Midland team's decisions, the TV lock, the "My list" and place pins,
+ * outlived a reset before: the retired Midland sample decisions (D-686: nothing writes them now, a
+ * browser may still hold them), the TV lock, the "My list" and place pins,
  * the Home ED filter, "since you last looked" pictures and the census bed opener. An entry also
  * covers its own `entry:...` keys. Device display settings, the saved day itself (the provider
  * reseeds and saves it) and drafts (cleared on every world change) are not on it. The device-only

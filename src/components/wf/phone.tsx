@@ -22,16 +22,15 @@ import { DrawerPager, type DrawerPagerProps } from "./drawer-pager";
 import { useIsPhone } from "./use-is-phone";
 import { cx, present } from "./cx";
 import type { DialogAction } from "./dialog";
-import { Icon } from "./icon";
 import { HeroCondensedLine } from "./phone-fold";
-import { CountBubble, SrOnly } from "./primitives";
+import { SrOnly } from "./primitives";
 import { StatusGlyph, type WfTone } from "./status-glyph";
 import styles from "./phone.module.css";
 import foldStyles from "./phone-fold.module.css";
 import { useModalFocus } from "./use-modal-focus";
 import { useScrollRegionFocus } from "./use-scroll-region-focus";
 import { useSwallowRepeatClickAfterClose } from "./swallow-click";
-import { useCloseOnBack } from "./sheet-history";
+import { useCloseAskingFirst } from "./sheet-leave";
 import { SHEET_ENTER_SAVE_ATTRIBUTE, useTypedInput } from "./sheet-fields";
 
 /*
@@ -123,7 +122,7 @@ export function PhoneSheet({
     onCloseRef.current = onClose;
   }, [onClose]);
   // NAV-1: the phone or browser Back closes the sheet first; its own controls close through `closeByUser`.
-  const closeByUser = useCloseOnBack(open, onClose);
+  const closeByUser = useCloseAskingFirst(open, true, onClose, panelRef);
   const hasTypedInput = useTypedInput(panelRef, open);
 
   // Stack, inert background, opening focus, Tab wrap, top-layer Escape and focus return.
@@ -311,72 +310,6 @@ export function PhoneSheet({
 }
 
 /* ---------- PhoneTabBar ---------- */
-
-type PhoneTab = {
-  id: string;
-  /** One or two words. */
-  label: string;
-  href: string;
-  icon: LucideIcon;
-  /** A count on the icon. Leave it out to show none. */
-  count?: number;
-  /** Words for the count, read after the label ("3 open"). Defaults to the number. */
-  countLabel?: string;
-};
-
-export type PhoneTabBarProps = {
-  /** Up to five destinations. Any after the fifth are not drawn. */
-  items: PhoneTab[];
-  /** The id of the page being shown. That link carries `aria-current="page"`. */
-  current?: string;
-  /** Accessible name of the navigation. */
-  label?: string;
-  className?: string;
-  "data-testid"?: string;
-};
-
-/** The most destinations a phone bottom bar holds. */
-export const PHONE_TAB_LIMIT = 5;
-
-/**
- * Phone bottom bar: a solid, sticky row of up to five destinations, each a real link with an icon,
- * a label and an optional count. Every link is at least 44px tall, and the bar pads itself clear of
- * the home indicator. Phone bars are solid, never glass (v9 section 3).
- */
-export function PhoneTabBar({ items, current, label = "Main", className, ...data }: PhoneTabBarProps) {
-  const shown = items.slice(0, PHONE_TAB_LIMIT);
-  return (
-    <nav aria-label={label} className={cx(styles.tabBar, className)} {...data}>
-      <ul className={styles.tabList}>
-        {shown.map((item) => {
-          const selected = item.id === current;
-          return (
-            <li key={item.id} className={styles.tabItem}>
-              <Link
-                href={item.href}
-                aria-current={selected ? "page" : undefined}
-                className={cx(styles.tabLink, selected && styles.tabCurrent)}
-              >
-                <span className={styles.tabIcon}>
-                  <Icon icon={item.icon} size={21} />
-                </span>
-                <span className={styles.tabLabel}>{item.label}</span>
-                {item.count != null ? " " : null}
-                {item.count != null ? (
-                  <CountBubble
-                    n={item.count}
-                    label={item.countLabel ?? String(item.count)}
-                    className={styles.tabCount}
-                  />
-                ) : null}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
 
 /* ---------- PhoneListRow ---------- */
 
@@ -846,7 +779,9 @@ export function PhoneFilterFold({
         primary={{ label: "Done", onAction: close }}
         data-testid={testId ? `${testId}-sheet` : undefined}
       >
-        <div className={foldStyles.foldBody}>{children}</div>
+        <div className={foldStyles.foldBody} data-leave-free="">
+          {children}
+        </div>
       </PhoneSheet>
     </>
   );

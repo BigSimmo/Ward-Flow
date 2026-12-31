@@ -2,6 +2,7 @@ import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { transportStatusLabel } from "@/components/ward-management/ward-derivations";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
+import { sendingWardService } from "@/components/ward-management/ward-movement-origin";
 import { movementHasBedHold } from "@/components/ward-management/ward-movement-bed-hold";
 
 /** The current physical location and destination commitment are separate facts. Acceptance
@@ -51,7 +52,7 @@ export function movementSearchState(movement: Movement, admissions: readonly Adm
 /** Unknown origins carry an absence label rather than an invented metropolitan/regional service. */
 export function movementOriginService(movement: Movement): string {
   const ed = edById(movement.originEdId);
-  return (ed ? siteByCode(ed.siteCode)?.service : undefined) ?? "Service not recorded";
+  return (ed ? siteByCode(ed.siteCode)?.service : sendingWardService(movement)) ?? "Service not recorded";
 }
 
 export function referralOriginService(originSiteCode: string | undefined): string {

@@ -93,6 +93,27 @@ describe("isTimePassed: the one clock rule", () => {
     expect(rows(DUE + 1)).toBe(true);
   });
 
+  it("marks a pull as ending soon only inside the Settings act-now warning (REG-14)", () => {
+    const seed = seedWardFlowState();
+    const base = seed.movements.find((m) => !m.closure && m.acceptedUnitId)!;
+    const now = 600;
+    const rowFor = (left: number) =>
+      plannedRows({
+        movements: [{ ...base, stage: "pulled", pullExpiresAt: now + left } as Movement],
+        admissions: [],
+        plannedAdmissions: [],
+        units: seed.units,
+        configuration: { ...seed.configuration, dueSoonUrgentMinutes: 60 },
+        now,
+        until: now + 8 * 60,
+        endOfDay: MINUTES_PER_DAY,
+        nameOf: () => ({ formalName: "SYNTHETIC, Person" }) as never,
+      }).find((row) => row.id === `pull-limit:${base.id}`);
+    expect(rowFor(15)).toMatchObject({ endingSoon: true, what: "Pull time limit ends soon" });
+    expect(rowFor(61)?.what).toBe("Pull time limit ends");
+    expect(rowFor(61)?.endingSoon).toBeUndefined();
+  });
+
   it("offers Undo for exactly as long as the engine accepts it", () => {
     const at = 600;
     expect(undoWindowRefusal(at, at + UNDO_WINDOW_MINUTES)).toBeNull();

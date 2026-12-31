@@ -7,10 +7,15 @@ import type { Movement } from "./ward-model";
  * here; tests/ward-undone-pull-reason.test.ts keeps the two equal.
  */
 export const BED_PULL_UNDONE_REASON = "Bed pull undone; the journey did not start";
+/** PJ-02 (26 Dec 2026): a released transfer pull ends its journey the same way; the referral keeps waiting. */
+export const TRANSFER_PULL_RELEASED_REASON = "Bed pull released; the transfer waits for a bed";
 
 /** True for a journey that only exists because a pull was undone; it is not an answer or a resolution. */
 export function isUndonePullJourney(movement: Pick<Movement, "closure">): boolean {
-  return movement.closure?.outcome === "did_not_proceed" && movement.closure.reason === BED_PULL_UNDONE_REASON;
+  return (
+    movement.closure?.outcome === "did_not_proceed" &&
+    (movement.closure.reason === BED_PULL_UNDONE_REASON || movement.closure.reason === TRANSFER_PULL_RELEASED_REASON)
+  );
 }
 
 /**

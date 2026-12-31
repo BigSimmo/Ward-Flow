@@ -56,6 +56,9 @@ export function activityUndo(
     case "UNDO_TRANSPORT_STEP":
       if (movement) return { event: { ...base, type: record.undoType, movementId: id } };
       break;
+    case "UNDO_ASK_MORE_WARDS":
+      if (referral) return { event: { ...base, type: record.undoType, referralId: id } };
+      break;
     case "UNDO_SUPPORT_NOTIFICATION":
       if (movement) return { event: { ...base, type: record.undoType, movementId: id } };
       if (admission) return { event: { ...base, type: record.undoType, admissionId: id } };

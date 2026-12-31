@@ -31,7 +31,7 @@ New here? Open **Help** and choose **Take the tour**.
 4. **Book transport.** In the live service you book by phone first, then log the CAD number, ETA
    and provider. In the shadow pilot, never phone a real transport provider: invent the booking
    details and log them in the app, or record that none is needed. Use **Cancel transport** before
-   **Release the pulled bed** if plans change.
+   **Release pulled bed** if plans change.
 5. **Hand over.** Open **Handover**, check what the next shift needs, then **Sign off**.
 
 ## Do not use it for

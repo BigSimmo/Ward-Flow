@@ -6,6 +6,7 @@
 import { isCorrectionLine } from "./ward-record-corrections";
 import { enteredLateNote, readHappenedAt, readLateReason } from "./ward-entered-late";
 import { correctedFactText, correctionReasonLabel } from "./ward-correction-lines";
+import { WARD_RANG_LABEL } from "@/components/ward-management/ward-rang";
 import { observationSummary, type Observation } from "./ward-observation";
 import type { ReactNode } from "react";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
@@ -21,6 +22,8 @@ import {
   type HistoryLineAuditEvent,
 } from "./ward-audit";
 import { historyLineWording } from "./ward-history-lines";
+import { historyFactsText, lineFactsOf } from "./ward-history-facts";
+import { transportExceptionText } from "./ward-transport-checks";
 import { changeReasonLabels, legalFormReceiptCorrectionReasonLabels } from "./ward-change-reasons";
 import { snoozeReasonLabel } from "./ward-inbox-snooze";
 import { PATIENT_ARCHIVE_REASON_LABELS } from "./ward-patient-archive";
@@ -188,11 +191,19 @@ function HistoryLineFacts({
   now: Instant;
 }) {
   const unit = (id: string) => units.find((candidate) => candidate.id === id)?.name;
+  const refusal = lineFactsOf(event).find((fact) => fact.t === "refused");
   return (
     <FactList
       facts={[
-        ["Change", historyLineWording(event.action, event.details.line, { unit })],
+        [
+          "Change",
+          historyLineWording(event.action, refusal ? null : event.details.line, {
+            unit,
+            when: (at) => formatInstantWithDay(at, now),
+          }),
+        ],
         ["Outcome", outcomeLabels[event.outcome]],
+        ...(refusal ? ([["Reason", historyFactsText([refusal])]] as const) : []),
         ...correctionRows(event.details.line, now),
         ...lateRows(event.details.line, now),
       ]}
@@ -211,6 +222,7 @@ export function EventFacts({ event, units, now }: { event: AuditEvent; units: Un
             facts={[
               ["Reason supplied", display(event.details.reason)],
               ["Override fact recorded", display(event.details.overrideFactRecorded)],
+              ...(event.details.wardRang ? ([["How it came", WARD_RANG_LABEL]] as [string, string][]) : []),
               ...(event.details.secondSignOff
                 ? ([
                     [
@@ -221,6 +233,7 @@ export function EventFacts({ event, units, now }: { event: AuditEvent; units: Un
                     ],
                   ] as const)
                 : []),
+              ...(event.details.wardRang ? ([["How the answer came", WARD_RANG_LABEL]] as const) : []),
               ["Prior gate verdict", "Not captured"],
             ]}
           />
@@ -278,10 +291,13 @@ export function EventFacts({ event, units, now }: { event: AuditEvent; units: Un
                 event.details.reason ? legalFormReceiptCorrectionReasonLabels[event.details.reason] : "Not recorded",
               ],
               [
-                "Receipt corrected",
-                event.details.correctedReceivedAt === null
-                  ? "Not recorded"
-                  : formatInstantWithDay(event.details.correctedReceivedAt, now),
+                // R2-14-1: the correction clears the receipt, so both the old and new entry show.
+                "Receipt time",
+                `Was ${
+                  event.details.correctedReceivedAt === null
+                    ? "not recorded"
+                    : formatInstantWithDay(event.details.correctedReceivedAt, now)
+                }, now not recorded`,
               ],
             ]}
           />
@@ -430,10 +446,13 @@ export function EventFacts({ event, units, now }: { event: AuditEvent; units: Un
                 ? "Not recorded"
                 : event.details.answer === "waitlisted"
                   ? "Waitlisted"
-                  : "Declined",
+                  : event.details.answer === "no_bed"
+                    ? "No bed yet"
+                    : "Declined",
             ],
             ["Ward", wardName(units, event.details.unitId)],
             ["Reason", reason === null ? "Not recorded" : (labels[reason] ?? reason)],
+            ...(event.details.wardRang ? ([["How the answer came", WARD_RANG_LABEL]] as const) : []),
           ]}
         />
       );
@@ -445,6 +464,24 @@ export function EventFacts({ event, units, now }: { event: AuditEvent; units: Un
             ["Step", event.details.step === "delivered" ? "Delivered by transport" : "Arrived on the ward"],
             ["Ward", wardName(units, event.details.unitId)],
             ...lateRows(event.details, now),
+            ...(event.details.timeCheck
+              ? ([
+                  [
+                    "Crew recorded arrival",
+                    formatInstantWithDay(event.details.timeCheck.crewArrivedAt, event.details.timeCheck.at),
+                  ],
+                  ["Checked in", formatInstantWithDay(event.details.timeCheck.at, event.details.timeCheck.at)],
+                  ["Arrival time used", event.details.timeCheck.used === "crew" ? "Crew's time" : "Check-in time"],
+                ] as [string, string][])
+              : []),
+            ...(event.details.exception
+              ? ([
+                  [
+                    "Checked in with",
+                    transportExceptionText({ ...event.details.exception, at: 0, by: "ward", step: "arrived" }),
+                  ],
+                ] as const)
+              : []),
           ]}
         />
       );

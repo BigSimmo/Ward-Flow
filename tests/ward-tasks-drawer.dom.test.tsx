@@ -35,10 +35,12 @@ import { supportNotificationTaskId } from "@/components/ward-management/ward-sup
  */
 
 const seed = seedWardFlowState();
-// Clinical sitting 26 Dec 2026, Q18: the drawer shows one row for each person, so these are one each.
+// Clinical sitting 26 Dec 2026, Q18: the drawer shows one row for each person, so these are one each
+// (one per tone, so the act-now and review filters both have rows to show).
 // `ward-sitting-alert-owners.test.ts` covers a person with more than one.
 const items = buildActionInbox(seed.movements.filter(isOpen), NOW_ANCHOR, seed.units).filter(
-  (item, index, all) => all.findIndex((other) => other.movementId === item.movementId) === index,
+  (item, index, all) =>
+    all.findIndex((other) => other.movementId === item.movementId && other.tone === item.tone) === index,
 );
 
 function renderDrawer(overrides: Partial<Parameters<typeof WardTasksDrawer>[0]> = {}) {
@@ -328,11 +330,16 @@ describe("task workspace state filters and actions", () => {
 
   it("acknowledges only visible, unacknowledged review facts, never act-now rows in bulk", () => {
     const critical = items.filter((item) => item.tone === "danger");
-    const review = items.filter((item) => item.kind === "fact" && item.tone !== "danger");
+    const seedReview = items.filter((item) => item.kind === "fact" && item.tone !== "danger");
     expect(critical.length, "the seed has act-now rows").toBeGreaterThan(0);
-    expect(review.length, "the seed has at least two review rows").toBeGreaterThan(1);
+    expect(seedReview.length, "the seed has a review row").toBeGreaterThan(0);
+    // D-333: "No eligible bed" rows are act now again, so the seed may hold one review row. A second,
+    // synthetic one for another person makes the bulk acknowledgement count meaningful.
+    const second = { ...seedReview[0]!, id: `${seedReview[0]!.id}-second`, movementId: "WF-SYNTH-SECOND" };
+    const review = seedReview.length > 1 ? seedReview : [...seedReview, second];
     const acked = review[0];
     const { drawer, dispatch } = renderDrawer({
+      items: seedReview.length > 1 ? items : [...items, second],
       acknowledgements: {
         [acked.id]: [{ at: NOW_ANCHOR, by: "Bed coordinator" }],
       },

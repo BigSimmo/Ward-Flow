@@ -33,14 +33,14 @@ const row = (movement: Movement) => toHandoverRow(movement, state.units, state.p
 describe("R2-7-05: a ward's wait list is an answer", () => {
   it("counts only the wards that have not answered", () => {
     const some = row(asked([first!.id]));
-    expect(some.asked.map((ward) => ward.unitId)).toEqual([second!.id, third!.id]);
-    expect(some.waitlisted?.map((ward) => ward.unitId)).toEqual([first!.id]);
+    expect(some.asked.filter((ward) => !ward.waitlisted).map((ward) => ward.unitId)).toEqual([second!.id, third!.id]);
+    expect(some.asked.filter((ward) => ward.waitlisted).map((ward) => ward.unitId)).toEqual([first!.id]);
     expect(destinationText(some)).toBe(`2 wards reviewing, on the wait list at ${first!.name}`);
   });
 
   it("asks nobody to chase when every ward has answered", () => {
     const all = row(asked([first!.id, second!.id, third!.id]));
-    expect(all.asked).toEqual([]);
+    expect(all.asked.filter((ward) => !ward.waitlisted)).toEqual([]);
     expect(destinationText(all)).toBe("On 3 wait lists");
     expect(JSON.stringify(nextStep(all, NOW_ANCHOR, NOW_ANCHOR + 120, () => 0))).not.toMatch(/chase/i);
   });
@@ -70,6 +70,24 @@ describe("REG-29: Place or move", () => {
       ["WF-ACCEPTED", true],
       ["WF-INCOMING", false],
     ]);
+  });
+});
+
+describe("N-09: the Bed board chip names its clock", () => {
+  it("says since the request only when no referral time is recorded", () => {
+    const rows = (referredAt: number | undefined) =>
+      boardWaitingReferrals({
+        inboxEntries: [],
+        movements: [],
+        admissions: [],
+        incoming: [{ ...asked([]), referredAt }],
+        unitId: first!.id,
+        units: state.units,
+        now: NOW_ANCHOR,
+        resolvePatientIdentity: () => ({ formalName: "Synthetic, Person", umrn: "Not recorded" }) as never,
+      });
+    expect(rows(NOW_ANCHOR - 60)[0]?.waitClock).toBeUndefined();
+    expect(rows(undefined)[0]?.waitClock).toBe("since the request");
   });
 });
 

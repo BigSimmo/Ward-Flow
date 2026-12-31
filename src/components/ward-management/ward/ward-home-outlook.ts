@@ -32,6 +32,8 @@ export type WardTomorrowOutlook = {
   notFlagged: number;
   /** People accepted for this ward and not in a bed yet, plus booked admissions due by tomorrow. */
   bookedIn: number;
+  /** D-701: this ward's bookings left out because their arrival day or time is not known yet. */
+  notTimed?: number;
   /**
    * Discharges the "Discharges today" card counts whose stay now carries a planned date after
    * tomorrow, so the forecast leaves them out of `likelyOut`. Counted from the same release
@@ -81,6 +83,7 @@ export function wardTomorrowOutlook(
     unconfirmed: tomorrow.expected,
     notFlagged: tomorrow.plannedNotFlagged,
     bookedIn: tomorrow.bedsNeeded,
+    notTimed: tomorrow.notTimed.length,
     flaggedTodayPlannedLater,
   };
 }

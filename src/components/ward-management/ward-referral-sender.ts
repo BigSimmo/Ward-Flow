@@ -66,7 +66,7 @@ export function journeySentByDesk(
     referrals: readonly Pick<Referral, "id" | "source" | "originSiteCode" | "originUnitId" | "sendingTeamName">[];
     admissions: readonly Pick<Admission, "id" | "unitId">[];
   },
-  movement: Pick<Movement, "referralId" | "sourceAdmissionId">,
+  movement: Pick<Movement, "referralId" | "sourceAdmissionId" | "originUnitId">,
   access: WardAccess,
   places: PlaceLookup,
 ): boolean {
@@ -79,10 +79,7 @@ export function journeySentByDesk(
     const stayWard = leftStay
       ? records.admissions.find((admission) => admission.id === movement.sourceAdmissionId)?.unitId
       : undefined;
-    const sendingWard =
-      stayWard ??
-      (leftStay ? undefined : referral?.originUnitId) ??
-      (movement as { originUnitId?: string }).originUnitId;
+    const sendingWard = stayWard ?? (leftStay ? undefined : referral?.originUnitId) ?? movement.originUnitId;
     return sendingWard !== undefined && unitInScope(access.scope, sendingWard, places);
   }
   if (leftStay && access.role === "community") return false;

@@ -16,7 +16,7 @@ The network's rules and this device's own choices, in sections.
 8. Rule values. Each rule shows its range. Use minus and plus to change it.
 9. Save rule changes. Rule changes wait here until you Save, and every save is recorded. Discard drops them.
 10. Rules file and tables. Save or load the rules as a file, and read the published reference tables.
-11. Will alerts reach you. Alerts lists each way an alert can reach this device and which are ready, with quiet hours and the buzz sound.
+11. Will alerts reach you. Alerts lists each way an alert can reach this device and which are ready, with quiet hours.
 12. Display. Theme, row density and the other choices for this device. They save at once.
 13. Your desk. What your screens include, the service in view and the shift you are on.
 14. Demo tools. Demo controls, Reset for this browser and Copy for diagnostics. For the demo only.

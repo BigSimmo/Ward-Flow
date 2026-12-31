@@ -95,9 +95,10 @@ const DECLARED_MODULE_ENTRY = /module:\s*"([^"]+)"/gu;
 // they rendered, so the retired population is now legitimately empty. The non-vacuity floor moved
 // from "at least 8 retired suites" to the walk itself: it must still see the ward test corpus
 // (about 990 files that day), so a broken walk cannot pass by finding nothing to police. The
-// declared-module floor sits two below the 8 entries left that day, for the same headroom reason.
+// declared-module floor is zero since SA-20 (D-606) deleted every declared-unreachable module; the
+// parser itself is proved on a fixture above, and a retired suite still needs a declared module.
 const MIN_EXPECTED_CANDIDATE_FILES = 500;
-const MIN_EXPECTED_DECLARED_MODULES = 6;
+const MIN_EXPECTED_DECLARED_MODULES = 0;
 
 // This guard's own file is excluded from the population walk: its header quotes
 // `describe.skip(` and `module: "..."` in prose, which would otherwise be misread as the very

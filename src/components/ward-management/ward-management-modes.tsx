@@ -1,13 +1,10 @@
 "use client";
 
-import { ChevronDown, UserRound } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
-import { roleLabels, type ChangeAuditEntry, type WardRole } from "@/components/ward-management/ward-derivations";
+import { type ChangeAuditEntry } from "@/components/ward-management/ward-derivations";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { WardMode } from "@/components/ward-management/ward-nav";
-import { formatInstant } from "@/components/ward-management/ward-clock";
-import { DEMONSTRATION_DAY_LABEL, JURISDICTION_LABEL } from "@/components/ward-management/ward-sites";
 import { GovernanceWorkbench } from "@/components/ward-management/governance-registers";
 
 import styles from "./ward-management-modes.module.css";
@@ -17,7 +14,7 @@ import governance from "./governance-third-edition.module.css";
 /**
  * ⚠️ **KEYED BY THE MODES THIS FILE RENDERS, NOT BY EVERY WARD DESTINATION.** It was
  * `Record<WardMode, …>` — eight entries, of which `modeCopy[mode]` could only ever read two,
- * because the only caller is `ModeHeader` and the only modes reaching it are the workspace's own.
+ * because the only modes reaching it are the workspace's own.
  * The other six described screens that had moved to `CapacityScreen`, `MovementsScreen` and
  * `DelaysScreen`, each carrying its own title.
  *
@@ -26,8 +23,8 @@ import governance from "./governance-third-edition.module.css";
  * retired by MERGE 01. Narrowing the key type restores the compile-time guarantee to something
  * true: add a mode to `WardWorkspaceMode` and this stops compiling.
  */
-const modeCopy: Record<WardWorkspaceMode, { title: string; description: string }> = {
-  governance: { title: "Governance", description: "Assurance, audit and synthetic data boundary" },
+const modeCopy: Record<WardWorkspaceMode, { title: string }> = {
+  governance: { title: "Governance" },
 };
 
 /** Task 9: a short human label for each `ChangeAuditEntry` kind — never the raw union value on screen. */
@@ -43,70 +40,6 @@ export const auditKindLabels: Record<ChangeAuditEntry["kind"], string> = {
   stage_corrected: "Stage corrected",
   acceptance_withdrawn: "Acceptance withdrawn",
 };
-
-function ModeHeader({
-  mode,
-  role,
-  onRoleChange,
-}: {
-  mode: WardWorkspaceMode;
-  role: WardRole;
-  onRoleChange: (role: WardRole) => void;
-}) {
-  const now = useWardFlowClock();
-  const copy = modeCopy[mode];
-  return (
-    <header className={`${styles.modeHeader} ${styles.modeHeaderHidden}`} hidden>
-      <div className={styles.modeIdentity}>
-        {/* Ward Flow's own identity, not the host application's. This once showed the former
-            clinical app's name and its "Source-backed clinical search" tagline on every board of a
-            sandboxed synthetic prototype that does no searching and is not source-backed. Found by
-            looking at a screenshot — every
-            measurement run against this codebase missed it, because nothing was structurally
-            wrong with it. */}
-        {/* Hidden by CSS whenever the labelled sidebar panel is open, because that panel already
-            carries this exact name and tagline — seen side by side in one eyeline on a
-            screenshot, which is the only place a duplicate like this shows up. */}
-        <span className={styles.modeBrand}>
-          <strong>BedChart</strong>
-          <small>Synthetic patient-flow prototype</small>
-        </span>
-        <div className={styles.modeTitle}>
-          <span className={styles.modeTitleText}>{copy.title}</span>
-          <p>{copy.description}</p>
-        </div>
-      </div>
-      <label className={styles.roleSelect}>
-        <UserRound aria-hidden="true" />
-        <span className="sr-only">Current role</span>
-        <select
-          id="ward-mode-role-select"
-          name="wardModeRole"
-          aria-label="Current role"
-          value={role}
-          onChange={(event) => onRoleChange(event.target.value as WardRole)}
-        >
-          {Object.entries(roleLabels).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <ChevronDown aria-hidden="true" />
-      </label>
-      <div className={styles.headerMeta}>
-        <span>Updated {formatInstant(now)}</span>
-        {/* The day and jurisdiction are authored once in ward-sites.ts. This was the literal
-            "15 Aug 2026 · WA" until 2026-08-30 — a frozen date beside a live clock, on every
-            screen with a header, reading as though the system knew today's date. It is worded
-            as the day the scenario is SET ON because that is what it is. */}
-        <span>
-          Scenario set on {DEMONSTRATION_DAY_LABEL} · {JURISDICTION_LABEL}
-        </span>
-      </div>
-    </header>
-  );
-}
 
 /**
  * Task 9 (spec item 7): the not-a-medical-device statement. `coordinator-screen.tsx` carried this
@@ -288,15 +221,12 @@ export const WARD_WORKSPACE_MODES = ["governance"] as const satisfies readonly W
 export type WardWorkspaceMode = (typeof WARD_WORKSPACE_MODES)[number];
 
 export function WardModeWorkspace({ mode }: { mode: WardWorkspaceMode }) {
-  const [role, setRole] = useState<WardRole>("flow");
   return (
     <div
       className={`${styles.modeShell} ${styles.thirdEditionModeShell}`}
       data-testid={`ward-mode-${mode}`}
-      data-role={role}
       data-ward-design="third-edition"
     >
-      <ModeHeader mode={mode} role={role} onRoleChange={setRole} />
       <main id="main-content" className={styles.modeContent}>
         <h1 className="sr-only">{modeCopy[mode].title}</h1>
         {/* v10: a page opens on its hero, so the role note follows the body rather than sitting

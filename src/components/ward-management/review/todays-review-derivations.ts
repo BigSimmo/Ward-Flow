@@ -32,9 +32,12 @@ export type ReviewEvent =
       repeats: InboxItem[];
     };
 
+export type DeclineReasonCount = { reason: string | undefined; count: number };
+
 export type ReviewTodo =
   | { kind: "override"; id: string; event: AuditEvent; done: boolean }
-  | { kind: "repeat-declines"; id: string; unitId: string; reason: string | undefined; count: number }
+  /** R2-29-03: every decline the ward made today and all its reasons, not only the repeated one. */
+  | { kind: "repeat-declines"; id: string; unitId: string; count: number; reasons: DeclineReasonCount[] }
   | { kind: "open-problems"; id: string; count: number };
 
 export type TodaysReviewInput = {
@@ -65,13 +68,17 @@ export const REPEAT_DECLINE_THRESHOLD = 3;
 const isToday = (at: Instant | null | undefined, now: Instant): at is Instant =>
   typeof at === "number" && at <= now && workingDayOf(at) === workingDayOf(now);
 
-function isReviewed(event: AuditEvent, reviews: readonly AuditReview[]): boolean {
+/** The review that stands for this override, when its latest decision is "reviewed". */
+function standingReview(event: AuditEvent, reviews: readonly AuditReview[]): AuditReview | undefined {
   // Reviews are appended, so the latest decision for this event and generation is the one that stands.
   const latest = reviews
     .filter((review) => review.eventId === event.id && review.generation === event.generation)
     .at(-1);
-  return latest?.decision === "reviewed";
+  return latest?.decision === "reviewed" ? latest : undefined;
 }
+
+const isReviewed = (event: AuditEvent, reviews: readonly AuditReview[]): boolean =>
+  standingReview(event, reviews) !== undefined;
 
 /**
  * R21 (1 Dec audit): an override taken back with Undo is no longer an override to review. The undo's
@@ -96,6 +103,13 @@ function undoneOverride(event: AuditEvent, undoKeys: ReadonlySet<string>): boole
   );
 }
 
+/** A ward's declines by reason, most first; equal counts keep the order given. */
+export function declineReasonCounts(members: readonly DeclineEntry[]): DeclineReasonCount[] {
+  const counts = new Map<string | undefined, number>();
+  for (const { decline } of members) counts.set(decline.reason, (counts.get(decline.reason) ?? 0) + 1);
+  return [...counts].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count);
+}
+
 export function todaysReview(input: TodaysReviewInput): TodaysReview {
   const { now } = input;
 
@@ -108,9 +122,20 @@ export function todaysReview(input: TodaysReviewInput): TodaysReview {
   }
 
   const undoKeys = undoKeysOf(input.auditEvents);
-  const overridesToday = input.auditEvents.filter(
-    (event) => event.category === "override" && event.generation === input.generation && isToday(event.at, now),
+  const overridesSoFar = input.auditEvents.filter(
+    (event) =>
+      event.category === "override" &&
+      event.generation === input.generation &&
+      typeof event.at === "number" &&
+      event.at <= now,
   );
+  const overridesToday = overridesSoFar.filter((event) => isToday(event.at, now));
+  // D-716: 7 am is not a review. An override nobody reviewed stays on the list, and one from an
+  // earlier day that was reviewed today stays for the rest of today, ticked.
+  const overridesToSettle = overridesSoFar.filter((event) => {
+    const review = standingReview(event, input.auditReviews);
+    return review === undefined || isToday(event.at, now) || isToday(review.at, now);
+  });
   const stoppedToday = input.rejections.filter((rejection) => isToday(rejection.at, now));
 
   const events: ReviewEvent[] = [];
@@ -156,7 +181,7 @@ export function todaysReview(input: TodaysReviewInput): TodaysReview {
   events.sort((a, b) => (b.at ?? Number.NEGATIVE_INFINITY) - (a.at ?? Number.NEGATIVE_INFINITY));
 
   const todos: ReviewTodo[] = [];
-  for (const event of [...overridesToday].sort((a, b) => (b.at ?? 0) - (a.at ?? 0))) {
+  for (const event of [...overridesToSettle].sort((a, b) => (b.at ?? 0) - (a.at ?? 0))) {
     if (undoneOverride(event, undoKeys)) continue;
     todos.push({
       kind: "override",
@@ -166,13 +191,10 @@ export function todaysReview(input: TodaysReviewInput): TodaysReview {
     });
   }
   for (const [unitId, members] of byUnit) {
-    const byReason = new Map<string | undefined, number>();
-    for (const entry of members) byReason.set(entry.decline.reason, (byReason.get(entry.decline.reason) ?? 0) + 1);
-    for (const [reason, count] of byReason) {
-      // An ED's copy carries no reason (D-80), so "the same reason" is only claimed when one is recorded.
-      if (reason !== undefined && count >= REPEAT_DECLINE_THRESHOLD) {
-        todos.push({ kind: "repeat-declines", id: `todo-declines-${unitId}-${reason}`, unitId, reason, count });
-      }
+    const reasons = declineReasonCounts(members);
+    // An ED's copy carries no reason (D-80), so only a recorded reason can reach the threshold.
+    if (reasons.some(({ reason, count }) => reason !== undefined && count >= REPEAT_DECLINE_THRESHOLD)) {
+      todos.push({ kind: "repeat-declines", id: `todo-declines-${unitId}`, unitId, count: members.length, reasons });
     }
   }
   if (input.problems.length > 0) {
@@ -196,4 +218,9 @@ export function todaysReview(input: TodaysReviewInput): TodaysReview {
  */
 export function overridesToReview(todos: readonly ReviewTodo[]): number {
   return todos.filter((todo) => todo.kind === "override" && !todo.done).length;
+}
+
+/** D-716: the "Overrides reviewed" tick needs an override someone reviewed, and none left waiting. */
+export function overridesAllReviewed(todos: readonly ReviewTodo[]): boolean {
+  return overridesToReview(todos) === 0 && todos.some((todo) => todo.kind === "override" && todo.done);
 }

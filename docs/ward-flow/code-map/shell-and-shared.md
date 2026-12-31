@@ -102,7 +102,7 @@ A `WARD_NAV` item or rail entry with a `flag` is hidden while that flag is off.
   Flag `bed-meeting-tv`. Linked from the rail (Today), Tools and Capacity's "Open on TV". "Lock as TV"
   (`bed-meeting/tv-lock.tsx`, guard `bed-meeting/tv-lock-guard.tsx` mounted in the layout) keeps a browser on TV views until unlocked with the account's password (not a numeric PIN).
 - `demo-reset/ward-demo-reset.tsx`: Quiet day, Winter surge and ED crisis in the Tools Demo panel (`tools/ward-demo-panel.tsx`), each one
-  `SET_SCENARIO`. `ward-demo-network.ts` generates synthetic scenario records. Live builds use only the site and ward geography from `ward-demo-topology.ts`. Flag `demo-reset`.
+  `SET_SCENARIO`. `ward-demo-network.ts` generates synthetic scenario records, and `ward-demo-desk-pressure-seed.ts` gives the two surge days ward requests and transport jobs. Live builds use only the site and ward geography from `ward-demo-topology.ts`. Flag `demo-reset`.
 
 ## Statistics and Tools update — 7 October 2026
 
@@ -613,13 +613,6 @@ modules, plus five logic-only `.ts` files and one CSS-only stub).
   `WardActivityContent`, `WardAppearance`; re-exports `WardPrimaryAction` from `ward-nav.ts` rather
   than defining a second, incompatible version of it (D-16 closed that two-types-one-name trap by
   deletion, not translation). 3 importers.
-- **`shell/ward-sound-store.ts`** (137 lines) — offline Web Audio synthetic two-tone chime for
-  urgent buzz alerts, with `localStorage`-backed audio/visual-pulse preferences. Key exports:
-  `playSyntheticUrgentChime`, `triggerUrgentBuzzAlert`, `getAudioBuzzPreference`/
-  `setAudioBuzzPreference`, `getVisualPulsePreference`/`setVisualPulsePreference`. 2 importers
-  outside this scope's own directory: `settings/settings-screen.tsx` (the preference toggles) and
-  `ward/ward-notification-center.tsx` (the actual alert trigger) — both outside this part's file
-  list, so not detailed further here.
 
 ---
 

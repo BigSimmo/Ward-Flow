@@ -62,7 +62,7 @@ function renderScreen() {
  * Locked / Open ready chips went with the old top, and their split lives on as the bed map's
  * highlights, which a service does narrow.
  */
-function expectWholeNetworkHero() {
+function expectWholeNetworkHero(service?: string) {
   const figures = screen.getByRole("group", { name: "Network beds" });
   // FE-65 (26 Dec 2026): the whole network's people accepted with no bed pulled, beside Ready.
   const notPulled = acceptedWithNoBedNamed(seeded.units, seeded.movements, seeded.referrals);
@@ -70,7 +70,7 @@ function expectWholeNetworkHero() {
   expect(within(figures).getByTestId("capacity-hero-ready")).toHaveTextContent(
     // D-179 item 8: the beds still being made ready are said beside Ready.
     new RegExp(
-      `^${netTotals.ready}\\s*/ ${netTotals.beds}\\s*Ready${netTotals.pendingPreparation ? `, ${netTotals.pendingPreparation} being made ready` : ""}, ${notPulled} accepted, bed not pulled$`,
+      `^${netTotals.ready}\\s*/ ${netTotals.beds}\\s*Ready${netTotals.pendingPreparation ? `, ${netTotals.pendingPreparation} being made ready` : ""}, ${notPulled} accepted, bed not pulled${service ? ` network-wide, ${scopedReady} in ${service}` : ""}$`,
       "u",
     ),
   );
@@ -155,7 +155,8 @@ describe("with South Metro chosen, only the bed map is scoped", () => {
   it("keeps the hero headline and its ready chips at the whole network, never South Metro's own", () => {
     setServiceScope(SCOPED_SERVICE);
     renderScreen();
-    expectWholeNetworkHero();
+    // D-672: the whole-network figure says so, with South Metro's own ready beds beside it.
+    expectWholeNetworkHero(SCOPED_SERVICE);
   });
 
   it("labels the hero Modelled network, never South Metro, because its figures are whole-network (shell-1)", () => {

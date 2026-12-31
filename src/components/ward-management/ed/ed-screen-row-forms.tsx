@@ -412,7 +412,7 @@ export function renderEdRowForms(row: EdBoardRowModel, ctx: EdScreenContext): Re
             <legend className={styles.declineLegend}>
               {legalFormExpiryIsExtension
                 ? `Extension written on the form for ${patientInfo.displayName}`
-                : `End time written on the form for ${patientInfo.displayName}`}
+                : `End time on form for ${patientInfo.displayName}`}
             </legend>
             {legalFormExpiryIsExtension ? <p className={styles.cardMeta}>New end time written on the form</p> : null}
             {/* FE-67 (sitting, 26 Dec 2026): both boxes name the end, never when the form was written. */}

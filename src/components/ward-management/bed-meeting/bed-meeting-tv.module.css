@@ -738,6 +738,11 @@
   white-space: nowrap;
 }
 
+/* FE-60: "Short 4 to spare 2" may take a second line. */
+.table td.numRange {
+  white-space: normal;
+}
+
 /* A shortfall reads as a warning, as it does on Capacity; the word "Short" carries it too. */
 .table tr[data-short] td[data-gap] {
   color: var(--wf-warning-ink);

@@ -27,7 +27,7 @@ describe("import map layers", () => {
     expect(layerOf(`${WM}/referrals/referral-board.tsx`)).toBe("screen:referrals");
     expect(layerOf("src/app/mockups/ward-flow-digest/route.ts")).toBe("mockup");
     expect(layerOf("src/app/bedchart/page.tsx")).toBe("route");
-    expect(layerOf("src/components/ward-redesign/ed-board.tsx")).toBe("component");
+    expect(layerOf("src/components/another-kit/ed-board.tsx")).toBe("component");
   });
 
   it('treats a type query such as import("./x").T as a type, not an import', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DELAYED_DISCHARGE_REASONS, DISCHARGE_BARRIERS } from "@/components/ward-management/ward-admissions";
+import { stayStatus } from "@/components/ward-management/ward/ward-bed-dossier-bits";
 import { BED_RELEASE_BLOCKERS } from "@/components/ward-management/ward-change-reasons";
 import {
   WHY_NOT_LEAVING,
@@ -11,6 +12,7 @@ import {
   whyNotLeavingChoice,
   whyNotLeavingChoicesFor,
   whyNotLeavingDelayReason,
+  whyNotLeavingShown,
   whyNotLeavingWrites,
 } from "@/components/ward-management/ward-why-not-leaving";
 
@@ -104,5 +106,26 @@ describe("one why-not-leaving list (A2 / CP 23a, Josh 5 Dec 2026)", () => {
     expect(whyNotLeavingChoicesFor({ barrier: false, blocker: true }).map((choice) => choice.word)).not.toContain(
       "NDIS",
     );
+  });
+});
+
+describe("the clinically ready record's reason on the bed panel, read only (FE-40, D-763)", () => {
+  type Bed = NonNullable<Parameters<typeof stayStatus>[0]>;
+  const past = { admissionId: "ADM-SYN-1", status: "occupied", pastDate: true } as unknown as Bed;
+
+  it("adds the recorded reason to the answer once, and leaves the picker's own answer alone", () => {
+    const stored = { blockReason: null, dischargeBarrier: null };
+    expect(whyNotLeavingShown(stored, "NDIS")).toEqual(["NDIS"]);
+    expect(whyNotLeavingAnswer(stored)).toEqual([]);
+    expect(whyNotLeavingShown({ blockReason: "Awaiting accommodation" }, "Accommodation / Housing")).toEqual([
+      "Accommodation / Housing",
+    ]);
+    expect(whyNotLeavingShown(stored, null)).toEqual([]);
+  });
+
+  it("never says nothing is recorded while a reason is", () => {
+    expect(stayStatus(past, "NDIS")?.text).toBe("Clinically ready, waiting on NDIS.");
+    expect(stayStatus({ ...past, dischargeBarrier: "Several" } as Bed)?.text).toBe("Long-stay reason: Several.");
+    expect(stayStatus(past)?.text).toBe("Nothing is recorded as holding them up.");
   });
 });

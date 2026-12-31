@@ -1,17 +1,17 @@
 /** @vitest-environment node */
 import { describe, expect, it } from "vitest";
 
-import {
-  teamReferralsToAnswer,
-  TEAM_REFERRAL_IDS,
-} from "@/components/ward-management/community/team-2026/team-referral-count";
+import { communityTeamById } from "@/components/ward-management/community/community-derivations";
+import { referralsWaitingOnTeam } from "@/components/ward-management/community/community-screen-helpers";
+import { teamReferralsToAnswer } from "@/components/ward-management/community/team-referral-count";
 import { referralsAwaitingDecision } from "@/components/ward-management/figures/decision-counts";
 import { wardDeskAnswerCount } from "@/components/ward-management/referrals/home-ward-offers";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { networkNamedHolds, totalReadyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
-import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
 import { wardNavCounts } from "@/components/ward-management/ward-nav-counts";
+import { communityScopedReferrals } from "@/components/ward-management/ward-referral-visibility";
 import { referralQueueOrder } from "@/components/ward-management/ward-referrals";
 import { unitInScope, type WardAccessScope } from "@/components/ward-management/ward-role-access";
 import { NOW_ANCHOR, wardSites } from "@/components/ward-management/ward-sites";
@@ -77,12 +77,36 @@ describe("rail counts read their page's figure on every desk (R-STRUCT-24)", () 
   });
 
   it("Referrals on a community team desk: the team page's own figure, not the shared queue", () => {
+    // D-686: live referrals, never a sample list. One is sent to Midland long enough ago to be overdue.
     const scope: WardAccessScope = { kind: "team", teamName: "Midland" };
-    expect(teamReferralsToAnswer({})).toBe(TEAM_REFERRAL_IDS.length);
-    expect(wardNavCounts({ ...input, scope, teamReferrals: teamReferralsToAnswer({}) }).referrals!.value).toBe(3);
-    expect(
-      wardNavCounts({ ...input, scope, teamReferrals: teamReferralsToAnswer({ r1: true }) }).referrals!.value,
-    ).toBe(2);
+    const midland = communityTeamById("midland")!;
+    const asked = wardFlowReducer(state, {
+      type: "RECEIVE_REFERRAL",
+      role: "coordinator",
+      now: NOW_ANCHOR - 5 * 24 * 60,
+      ageBand: "Adult",
+      source: "community",
+      originSiteCode: "BTY",
+      urgency: 1,
+      destinations: [{ kind: "community_team", teamName: "Midland" }],
+      homeRegion: "Perth Metropolitan",
+      suburb: { kind: "named", name: "Bentley" },
+      transportNeeded: false,
+      history: "Synthetic referral.",
+    });
+    expect(asked.rejections).toEqual(state.rejections);
+    for (const [world, expected] of [
+      [state, 0],
+      [asked, 1],
+    ] as const) {
+      const onPage = referralsWaitingOnTeam(communityScopedReferrals(world.referrals), midland).length;
+      const count = teamReferralsToAnswer(world.referrals, "Midland");
+      expect(count).toBe(expected);
+      expect(onPage).toBe(count);
+      expect(
+        wardNavCounts({ ...input, referrals: world.referrals, scope, teamReferrals: count }).referrals!.value,
+      ).toBe(count);
+    }
     // Another desk never reads the team figure, even when one is passed.
     expect(wardNavCounts({ ...input, teamReferrals: 99 }).referrals!.value).toBe(
       referralsAwaitingDecision(state.referrals).length,

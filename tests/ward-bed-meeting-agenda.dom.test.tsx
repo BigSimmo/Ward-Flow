@@ -61,6 +61,25 @@ vi.mock("@/components/ward-management/shell/ward-access-store", async (importOri
 });
 
 describe("bed meeting agenda", () => {
+  it("shows the running order as the lists below, in page order, with no timer (FR-19, D-712)", () => {
+    const { container } = render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <BedMeetingAgendaScreen />
+      </WardFlowProvider>,
+    );
+    const order = screen.getByRole("navigation", { name: "Running order" });
+    const targets = within(order)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href")!.slice(1));
+    const cards = [...container.querySelectorAll('[id^="agenda-"]')].map((card) => card.id);
+    expect(targets.length).toBeGreaterThan(3);
+    expect(targets).toEqual(cards);
+    expect(order).not.toHaveTextContent(/min|timer/iu);
+    // One list chosen: nothing is left to order.
+    fireEvent.click(screen.getByText("pulled beds"));
+    expect(screen.queryByRole("navigation", { name: "Running order" })).toBeNull();
+  });
+
   it("runs a meeting service by service and ends on a summary (six features build)", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>

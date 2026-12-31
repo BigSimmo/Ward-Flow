@@ -15,7 +15,7 @@
 // ⚠️ WHY THIS IMPORTS `destinationText` RATHER THAN MIRRORING IT. A test that re-implements the
 // rule it is checking guards nothing: revert the component and every assertion stays green, because
 // the assertions are exercising the copy of the logic in the test file. The function is exported
-// and driven directly, following `tests/ward-stage-reached-at.test.ts`, where mutation proved a
+// and driven directly: mutation proved elsewhere that a
 // mirror caught only a source-text pin.
 //
 // ⚠️ AND WHY IT ASSERTS OVER THE FIXTURE RATHER THAN OVER A STRING. Pinning the sentence would go
@@ -23,6 +23,7 @@
 // property is about what the words claim: no cell may carry a ward's name unless that ward has
 // accepted.
 
+import { wardsOwingAnswer } from "@/components/ward-management/ward-waitlist";
 import { describe, expect, it } from "vitest";
 
 import { destinationText, toHandoverRow } from "../src/components/ward-management/handover/handover-model";
@@ -96,10 +97,8 @@ describe("the handover page's Destination column", () => {
   it("says how many wards were asked, so the middle state is legible rather than merely honest", () => {
     for (const movement of askedButUnaccepted) {
       const cell = destinationCell(movement, units);
-      const stillAsked = movement.referredUnitIds.filter(
-        // R2-7-05: a ward that put the person on its wait list has answered, so it is not still asked.
-        (id) => !movement.declines.some((decline) => decline.unitId === id) && !waitlistStands(movement, id),
-      ).length;
+      // D-677: a ward that answered with its wait list is no longer reviewing.
+      const stillAsked = wardsOwingAnswer(movement).length;
       if (stillAsked > 1) {
         expect(
           cell,

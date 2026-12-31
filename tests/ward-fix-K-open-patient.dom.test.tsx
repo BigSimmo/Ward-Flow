@@ -77,7 +77,8 @@ describe.each([
     // REG-232: the presentation as recorded, and the stage under its own name.
     const notes = screen.getByText("Presenting:").closest("section")!;
     expect(notes).toHaveTextContent(/Presenting: Not recorded/u);
-    expect(notes).toHaveTextContent(/Stage: \S/u);
+    // REG-24: the shared move sentence, not a "Stage:" line of its own.
+    expect(notes).toHaveTextContent(/Next step: \S/u);
     expect(notes).not.toHaveTextContent("Plan:");
   });
 });

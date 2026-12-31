@@ -40,6 +40,7 @@ import { typedTimeLine } from "../ward-legal-time-as-typed";
 import type { Admission } from "../ward-admissions";
 import { isOwnStay } from "./patient-now-adapter";
 import type { Movement } from "../ward-model";
+import { NO_TEAM_CONTACT } from "../reference/ward-reference-teams";
 import { callRows, type CallRow, type CallTarget } from "./patient-call-list";
 import type { PatientNowRecord } from "./patient-now-records";
 import {
@@ -260,6 +261,8 @@ type ContactItem = {
   /** A held number. `null`: the directory holds no line. Undefined: no line is expected. */
   number?: string | null;
   hours?: string;
+  /** What to say when `number` is null, where "No line held" is not the wording (D-759). */
+  missing?: string;
   tag?: { tone?: WfTone; text: string };
 };
 
@@ -285,7 +288,7 @@ function ContactGroup({ label, items }: { label: string; items: ContactItem[] })
                     {item.number}
                   </b>
                 ) : (
-                  <span className={styles.quiet}>No line held</span>
+                  <span className={styles.quiet}>{item.missing ?? "No line held"}</span>
                 )}
                 {item.hours ? <span className={styles.quiet}>{item.hours}</span> : null}
               </span>
@@ -385,7 +388,7 @@ export function PatientCommunityTab({
   // ── Who to contact. One clock for every directory row's hours.
   const now = flow?.now;
   const lookup = (target: CallTarget): CallRow | undefined =>
-    now === undefined ? undefined : callRows([target], now)[0];
+    now === undefined ? undefined : callRows([target], now, flow?.dayZero)[0];
   const sameTeam = (name: string) => engagement !== undefined && name.toLowerCase() === engagement.team.toLowerCase();
   const teams = [...record.community.teams];
   if (engagement && !teams.some((team) => sameTeam(team.name))) {
@@ -413,6 +416,7 @@ export function PatientCommunityTab({
         role: linked ? "Team duty line" : team.note || "Community team",
         number: call ? call.number : tone === "closed" ? undefined : null,
         hours: call?.hours,
+        missing: NO_TEAM_CONTACT,
         tag: linked || !team.state ? undefined : { tone, text: team.state },
       };
     }),
@@ -587,7 +591,7 @@ export function PatientCommunityTab({
                   <p className={styles.quiet}>
                     Recorded {dateTime(order.recordedAt, flow?.dayZero)} · {order.recordedBy} ·{" "}
                     {order.dueAt !== undefined && flow?.now !== undefined
-                      ? `${typedTimeLine(order.dueAt, flow.now, flow.dayZero)} as typed`
+                      ? typedTimeLine(order.dueAt, flow.now, flow.dayZero)
                       : "No end time recorded"}
                   </p>
                 </>

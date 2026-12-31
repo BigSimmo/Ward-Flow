@@ -21,7 +21,6 @@ import { onceOnlyExtensionWarning } from "@/components/ward-management/legal-for
 import { attentionItems } from "@/components/ward-management/movements/movement-workspace-derivations";
 import { PatientGlance } from "@/components/ward-management/patients/patient-glance";
 import { handoverPackModel, type HandoverPackInput } from "@/components/ward-management/patients/patient-handover-pack";
-import { RecordPreview } from "@/components/ward-management/search/record-preview";
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import {
@@ -99,7 +98,7 @@ describe("Q8: a hospital is not set up for involuntary admissions (demo)", () =>
     // D-189 items 6 and 8(a) replaced the hub pill (removed) and the drawer's Yes or No; D-209 item 9
     // shows the register reading there.
     ["capacity/capacity-ward-drawer.tsx", '["Involuntary admissions", authorisationValue(row.unit)]'],
-    ["movements/movement-workspace-cockpit.tsx", "is not set up for involuntary admissions (demo), which"],
+    ["ward-held-legal-check.ts", "is not set up for involuntary admissions and this patient's legal status is now"],
   ])("%s states the shared wording and no longer says not authorised", (path, wording) => {
     const text = source(path).replace(/\s+/g, " ");
     expect(text).toContain(wording);
@@ -127,44 +126,5 @@ describe("Q9: sentences describe app behaviour, not a legal rule", () => {
     for (const text of [CRITERIA_VOLUNTARY_ONLY, CRITERIA_CTO_EXCLUDED]) {
       expect(text).not.toMatch(/revoke|waits for/);
     }
-  });
-});
-
-describe("Q13: the record preview shows recorded gender beside sex", () => {
-  const seed = seedWardFlowState();
-  type Patient = (typeof seed.patients)[number];
-  const movement = seed.movements.find((candidate) => candidate.patientId !== undefined)!;
-  const basePatient = seed.patients.find((candidate) => candidate.id === movement.patientId)!;
-
-  function renderPreview(kind: "person" | "movement", gender: Patient["gender"]) {
-    const patient = { ...basePatient, sex: "Male", gender } as Patient;
-    render(
-      createElement(RecordPreview, {
-        selection: kind === "person" ? { kind, patient } : { kind, movement },
-        referrals: [],
-        movements: [movement],
-        patients: [patient],
-        units: allUnits(),
-        now: NOW_ANCHOR,
-        onClose: () => {},
-      }),
-    );
-    return screen.getByTestId("ward-patient-search-preview");
-  }
-
-  for (const kind of ["person", "movement"] as const) {
-    it(`${kind} branch: recorded gender sits beside sex`, () => {
-      expect(renderPreview(kind, "Female")).toHaveTextContent(/Male · Gender: Female/);
-    });
-
-    it(`${kind} branch: no recorded gender reads Not recorded`, () => {
-      expect(renderPreview(kind, undefined)).toHaveTextContent(/Male · Gender: Not recorded/);
-    });
-  }
-
-  it("referral branch subtitle carries gender beside sex", () => {
-    expect(source("search/record-preview.tsx")).toContain(
-      '${linkedPatient.sex ?? "Sex unrecorded"} · Gender: ${linkedPatient.gender ?? "Not recorded"} · DOB',
-    );
   });
 });

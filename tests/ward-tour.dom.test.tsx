@@ -425,7 +425,7 @@ describe("welcome cards before the first-run tour", () => {
     expect(dialog.dataset.card).toBe("prototype");
     swipe(dialog, 120);
     expect(dialog.dataset.card).toBe("what");
-    // A phone has no side menu, so the last card says where Help is there.
+    // The ? is in the header on a phone too, so the last card reads the same.
     swipe(dialog, -120);
     swipe(dialog, -120);
     expect(dialog.textContent).toMatch(/Help is the \? button at the top of every screen/u);

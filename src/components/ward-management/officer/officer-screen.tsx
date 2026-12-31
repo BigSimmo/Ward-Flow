@@ -1,9 +1,12 @@
 "use client";
 
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
+import { crewStepFloor } from "@/components/ward-management/ward-entered-late";
+import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
 import { plural } from "../ward-plural";
 import { confirmLeavingShell } from "../shell/ward-leave-guard";
 
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell/ward-character-shortcuts";
 import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
@@ -47,12 +50,13 @@ import {
   useIsPhone,
 } from "@/components/wf";
 import { agoMinutes } from "@/components/ward-management/ward-ago-text";
-import { transportLeg } from "@/components/ward-management/ward-derivations";
+import { transportLegWord } from "@/components/ward-management/ward-derivations";
 import { transportDelay } from "@/components/ward-management/transport-delay";
 import { OfficerStageCell } from "./officer-stage-cell";
 import {
   UMRN_NOT_SHOWN,
   movementUmrn,
+  noticeTextForDesk,
   resolveSubjectPatient,
 } from "@/components/ward-management/ward-patient-resolver";
 import { formatDateOfBirth } from "@/components/ward-management/ward-patients";
@@ -87,6 +91,7 @@ import titles from "@/components/ward-management/page-top-title.module.css";
 import styles from "./officer.module.css";
 import { OfficerFormCheckDialog } from "./officer-form-check-dialog";
 import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
+import type { WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
 import type { TransportExceptionInput } from "@/components/ward-management/ward-flow-events";
 import { collectionGaps, legalNowText } from "@/components/ward-management/ward-transport-checks";
 import { SYNTHETIC_COPY_LINE } from "@/components/ward-management/ward-clipboard";
@@ -115,9 +120,10 @@ import {
 } from "./officer-screen-helpers";
 import { renderArrivalsCard } from "./officer-arrivals-card";
 import { NEXT_ACTION_ORDER_TIP, useOfficerDelayedFilter } from "./officer-order-note";
-import { DIVERTED_END_LINE, type OfficerDetailTab, type OfficerJobDetailContext } from "./officer-job-detail";
+import { diversionDestinationWords, newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
+import { divertedEndLine, type OfficerDetailTab, type OfficerJobDetailContext } from "./officer-job-detail";
 import { OfficerJobPanel, formsMissingNote } from "./officer-job-panel";
-import { OfficerDeliveredRow, deliveredEmptyWords } from "./officer-history-row";
+import { ARRIVED_TODAY_NOTE, OfficerDeliveredRow, deliveredEmptyWords } from "./officer-history-row";
 import {
   NeedsTransportCard,
   OfficerBookingPanel,
@@ -129,10 +135,26 @@ import {
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
 import { useWardShellPublic } from "@/components/ward-management/shell/ward-shell-public-context";
-import { replaceSearchParams, useLocationSearch } from "@/components/ward-management/ward-url-state";
+import {
+  replaceSearchParams,
+  useAddressFilter,
+  useAddressPick,
+  useAddressTab,
+  useLocationSearch,
+} from "@/components/ward-management/ward-url-state";
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
 import { usePrinting } from "@/components/ward-management/use-printing";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
+const OFFICER_MARKS: readonly HighlightPill[] = [
+  "requested",
+  "waiting",
+  "accepted",
+  "en_route",
+  "collected",
+  "late",
+  "forms",
+];
+
 export {
   acceptedBlockedReason,
   enRouteBlockedReason,
@@ -239,7 +261,12 @@ export function OfficerScreen() {
   const collectCheck = collectCheckId ? movements.find((movement) => movement.id === collectCheckId) : undefined;
   const unitFor = (movement: Movement): Unit | undefined =>
     movement.acceptedUnitId ? units.find((unit) => unit.id === movement.acceptedUnitId) : undefined;
+  // FE-02: a diverted job goes to its new destination, or says nobody has recorded one.
   const destinationLabelFor = (movement: Movement) =>
+    movement.transport?.diversion
+      ? diversionDestinationWords(movement.transport.diversion)
+      : wardDestinationFor(movement);
+  const wardDestinationFor = (movement: Movement) =>
     movement.acceptedUnitId
       ? wardLabel(movement.acceptedUnitId, unitFor(movement)?.name)
       : "No accepted destination recorded";
@@ -256,15 +283,19 @@ export function OfficerScreen() {
   // Highlights (Josh, 9 Oct 2026, page A): a pill, chip, provider or search lights rows up. Nothing
   // here hides a job, so the officer never loses a job behind a filter they forgot was on.
   const [searchQuery, setSearchQuery] = useState("");
-  const [pill, setPill] = useState<HighlightPill | null>(null);
+  const [pill, setPill] = useAddressPick<HighlightPill>("mark", OFFICER_MARKS);
   // Audit two #72: the "need transport" figure lights the Needs transport card, as the others light job rows.
   const [needsHighlight, setNeedsHighlight] = useState(false);
   const [providerHighlight, setProviderHighlight] = useState<string | null>(null);
   const [escortHighlight, setEscortHighlight] = useState(false);
   const [involuntaryHighlight, setInvoluntaryHighlight] = useState(false);
-  const [sortKey, setSortKey] = useState<SortKey>("next");
-  const [jobsTab, setJobsTab] = useState<JobsTab>("jobs");
-  const [historyTab, setHistoryTab] = useState<HistoryTab>("delivered");
+  const [sortKey, setSortKey] = useAddressFilter<SortKey>("order", ["next", "wait", "eta"], "next");
+  const [jobsTab, setJobsTab] = useAddressTab<JobsTab>("pane", ["jobs", "history"], "jobs");
+  const [historyTab, setHistoryTab] = useAddressTab<HistoryTab>(
+    "sub",
+    ["delivered", "refused", "cancelled"],
+    "delivered",
+  );
   const late = (movement: Movement) => pastWardEta(movement, now);
   // Audit round 2, S-14: "To accept" holds only jobs the officer can accept now. A job whose bed is
   // not yet at handover is waiting on the sending team, not on the officer.
@@ -277,8 +308,9 @@ export function OfficerScreen() {
     if (which === "requested") return readyToAccept(movement);
     if (which === "waiting") return leg === "Requested" && !readyToAccept(movement);
     if (which === "accepted") return leg === "Accepted";
-    if (which === "en_route") return leg === "En route";
-    if (which === "collected") return leg === "Collected";
+    if (which === "en_route") return leg === "On the way to collect";
+    if (which === "collected") return leg === "Collected" && !movement.transport?.diversion;
+    if (which === "diverted") return leg === "Collected" && movement.transport?.diversion !== undefined;
     if (which === "late") return late(movement);
     return packNeedsForms(movement);
   };
@@ -294,7 +326,7 @@ export function OfficerScreen() {
       officerPatientName(movement),
       subject.patient ? subject.displayName : "",
       umrnFor(movement),
-      originEd ? `${originEd.name} ${originEd.siteCode}` : "",
+      sourceWardName(movement, admissions, units) ?? (originEd ? `${originEd.name} ${originEd.siteCode}` : ""),
       unitFor(movement)?.name ?? "",
       transport?.provider ?? "",
       transport?.cadNumber ?? "",
@@ -332,13 +364,13 @@ export function OfficerScreen() {
   // Feature 25: the one filter that hides jobs; its chip, phone row and note come with it.
   const delayed = useOfficerDelayedFilter(jobs, now, isPhone);
   const sortedJobs = [...delayed.jobs].sort((a, b) => {
-    if (sortKey === "wait") return stageSince(a) - stageSince(b);
+    if (sortKey === "wait") return stageSince(a) - stageSince(b) || byRecordOrder(a, b);
     if (sortKey === "eta") {
       return (
         (expectedArrival(a)?.at ?? Number.POSITIVE_INFINITY) - (expectedArrival(b)?.at ?? Number.POSITIVE_INFINITY)
       );
     }
-    return priority(a) - priority(b) || stageSince(a) - stageSince(b);
+    return priority(a) - priority(b) || stageSince(a) - stageSince(b) || byRecordOrder(a, b);
   });
 
   // The panel opens only when a patient is chosen (Josh, 9 Oct 2026); until then the table is full width.
@@ -353,6 +385,13 @@ export function OfficerScreen() {
   };
   const selectedJob = selectedId === undefined ? undefined : jobs.find((job) => job.id === selectedId);
   useLogJourneyOpening(selectedJob?.id, jobs);
+  // R2-50-01: after a recorded outage, the time a step done on paper happened. A new leg clears it.
+  const enteredLate = useEnteredLateField(
+    "ward-officer-happened-at",
+    `${selectedId}:${selectedJob?.transport ? officerLeg(selectedJob.transport) : ""}`,
+    crewStepFloor(selectedJob),
+    { afterOutageOnly: true },
+  );
   // ROLE BRANCH (officer): the officer's own desk (as-officer-home, Josh 31 Oct 2026). A long list opens on
   // its first rows, then "Show all"; a highlight, search or chosen job past the cut shows every row.
   const access = useEffectiveWardAccess();
@@ -382,12 +421,15 @@ export function OfficerScreen() {
       : tableJobs.slice(0, OFFICER_JOB_ROWS);
 
   const [formModalJob, setFormModalJob] = useState<Movement | null>(null);
-  const { showToast, reportOutcome } = useTransportCommandFeedback((movementId) =>
+  const { showToast, offerUndo, reportOutcome } = useTransportCommandFeedback((movementId) =>
     raise("UNDO_TRANSPORT_STEP", { movementId }),
   );
   const [verifiedChecks, setVerifiedChecks] = useState<Record<string, boolean[]>>({});
-  const diversion = useOfficerDiversionSave(selectedJob, raise, (movement) =>
-    showToast(`Diversion recorded for ${officerPatientName(movement)}.`),
+  // FE-02: a diversion and a changed destination each come back from the message's Undo.
+  const savedWithUndo = (message: string, movement: Movement, outcome: WardCommandOutcome) =>
+    offerUndo(movement.id, message, outcome);
+  const diversion = useOfficerDiversionSave(selectedJob, raise, (movement, outcome) =>
+    savedWithUndo(`Diversion recorded for ${officerPatientName(movement)}.`, movement, outcome),
   );
   const toggleCheck = (movementId: string, index: number) => {
     setVerifiedChecks((prev) => {
@@ -470,7 +512,9 @@ export function OfficerScreen() {
         cadNumber: "",
         at: notice.raisedAt,
         note: "",
-        sentence: notice.sentence as string | undefined,
+        // PJ-20 (D-766): the notice names its patient when this desk can see the job, looked up here.
+        sentence: noticeTextForDesk(notice, (subject) => resolveSubjectPatient(subject, umrnLookup)) as
+          string | undefined,
       })),
   ];
 
@@ -479,13 +523,17 @@ export function OfficerScreen() {
   // Hero counts. Each label names exactly the population its count holds.
   const legCount = (leg: OfficerLeg) => jobs.filter((job) => job.transport && officerLeg(job.transport) === leg).length;
   const inCustody = jobs.filter(
-    (job) => job.transport?.collectedAt !== undefined && job.transport?.arrivedAt === undefined,
+    (job) =>
+      job.transport?.collectedAt !== undefined &&
+      job.transport.arrivedAt === undefined &&
+      job.transport.diversion === undefined,
   ).length;
+  const divertedCount = jobs.filter((job) => matchesPill(job, "diverted")).length;
   const awaitingDeparture = jobs.filter(readyToAccept).length;
   // 179: a requested job whose bed is not yet at handover is in the Jobs count, so the stage strip names it.
   const waitingOnSender = legCount("Requested") - awaitingDeparture;
   const crewToSend = legCount("Accepted");
-  const crewEnRoute = legCount("En route");
+  const crewEnRoute = legCount("On the way to collect");
   const pastEta = jobs.filter(late).length;
   const formsOutstanding = jobs.filter(packNeedsForms).length;
 
@@ -517,21 +565,26 @@ export function OfficerScreen() {
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [formModalJob, selectedId]);
+  }, [formModalJob, selectedId, setJobsTab]);
 
+  // R2-50-01: the open job's step may carry the real time it happened on paper in a recorded outage.
+  const lateFor = (movement: Movement) =>
+    movement.id === selectedJob?.id && enteredLate.happenedAt !== undefined
+      ? { happenedAt: enteredLate.happenedAt }
+      : {};
   const runAccepted = (movement: Movement) =>
     reportOutcome(
       movement.id,
-      () => raise("TRANSPORT_ACCEPTED", { movementId: movement.id }),
+      () => raise("TRANSPORT_ACCEPTED", { movementId: movement.id, ...lateFor(movement) }),
       `Transport accepted for ${officerPatientName(movement)}.`,
       "Transport acceptance",
     );
   const runEnRoute = (movement: Movement) =>
     reportOutcome(
       movement.id,
-      () => raise("TRANSPORT_EN_ROUTE", { movementId: movement.id }),
-      `Transport en route for ${officerPatientName(movement)}.`,
-      "En route",
+      () => raise("TRANSPORT_EN_ROUTE", { movementId: movement.id, ...lateFor(movement) }),
+      `Transport on the way to collect ${officerPatientName(movement)}.`,
+      "On the way to collect",
     );
   // Collected with no Form 4A or no fit to travel records a coded reason after confirmation.
   const runCollected = (movement: Movement) => {
@@ -549,6 +602,7 @@ export function OfficerScreen() {
           movementId: movement.id,
           ...(exception ? { exception } : {}),
           ...(identityCheckedIds.has(identityCheckKey(movement)) ? { identityChecked: true as const } : {}),
+          ...lateFor(movement),
         }),
       `Patient collected for ${officerPatientName(movement)}. In transit.`,
       "Collection",
@@ -558,14 +612,20 @@ export function OfficerScreen() {
   const runDelivered = async (movement: Movement) => {
     return reportOutcome(
       movement.id,
-      () => raise("PATIENT_ARRIVED", { movementId: movement.id }),
+      () => raise("PATIENT_ARRIVED", { movementId: movement.id, ...lateFor(movement) }),
       `Arrival at ward recorded for ${officerPatientName(movement)}. The receiving ward confirms the arrival.`,
       "Arrived at ward",
     );
   };
 
   /** The one action a job is waiting on, why it cannot be taken yet, and how to take it. */
-  const nextStep = (movement: Movement) => withCrewLimit(officerStep(movement), booking.crewLimit);
+  const nextStep = (movement: Movement) => {
+    const step = withCrewLimit(officerStep(movement), booking.crewLimit);
+    // A typed late time that cannot be read, or is outside the outage, never records as "now".
+    return step && !step.blocked && movement.id === selectedJob?.id && enteredLate.block
+      ? { ...step, blocked: enteredLate.block }
+      : step;
+  };
   const officerStep = (movement: Movement) => {
     const transport = movement.transport;
     const leg = transport ? officerLeg(transport) : undefined;
@@ -575,9 +635,9 @@ export function OfficerScreen() {
       return { leg, verb: "Accept", blocked: acceptedBlockedReason(movement, who), run: runAccepted };
     }
     if (leg === "Accepted") {
-      return { leg, verb: "Mark en route", blocked: enRouteBlockedReason(movement, who), run: runEnRoute };
+      return { leg, verb: "On the way to collect", blocked: enRouteBlockedReason(movement, who), run: runEnRoute };
     }
-    if (leg === "En route") {
+    if (leg === "On the way to collect") {
       return {
         leg,
         verb: "Record collected",
@@ -606,7 +666,8 @@ export function OfficerScreen() {
       movement.stage !== "handover_ready" &&
       !revokedHoldingBedReason(movement, "accepted for transport")
     ) {
-      const sender = edShortName(edById(movement.originEdId)) || "the sending team";
+      const sender =
+        sourceWardName(movement, admissions, units) ?? (edShortName(edById(movement.originEdId)) || "the sending team");
       return `Waiting for ${sender} to mark ready to move.`;
     }
     return step.blocked;
@@ -626,7 +687,7 @@ export function OfficerScreen() {
     if (movement.transport?.diversion) {
       return (
         <p className={styles.nextNote} data-testid={`${testId}-diverted-${movement.id}`}>
-          {DIVERTED_END_LINE}
+          {divertedEndLine(movement, now, dayZero)}
         </p>
       );
     }
@@ -666,16 +727,21 @@ export function OfficerScreen() {
   const copyHandover = () => {
     const lines = sortedJobs.map((movement) => {
       const transport = movement.transport!;
+      const job = `${transport.provider}, ${escortText(transport).toLowerCase()}`;
+      const forms = packRequired(movement) ? `forms ${packCount(movement)} of ${PACK_SLOTS.length}` : "no forms needed";
+      const diverted = transport.diversion;
+      if (diverted)
+        return `${officerPatientName(movement)}: ${originShortFor(movement)}, Diverted, ${diverted.newDestination === undefined ? "destination not recorded" : `new destination ${diverted.newDestination}`} (was going to ${wardDestinationFor(movement)}), where they are: ${diverted.place}, ${job}, ${forms}`;
       const expected = expectedArrival(movement);
       const eta = expected
-        ? `${expected.booked ? "est." : "ward ETA"} ${formatSheetMoment(expected.at, dayZero)}${late(movement) ? ", late" : ""}`
+        ? `${expected.booked ? "booking estimate" : "ward ETA"} ${formatSheetMoment(expected.at, dayZero)}${late(movement) ? ", late" : ""}`
         : "no ETA";
-      return `${officerPatientName(movement)}: ${originShortFor(movement)} to ${destinationLabelFor(movement)}, ${transportLeg(transport)}, ${transport.provider}${transport.escortRequired ? ", escort" : ""}, ${eta}, ${packRequired(movement) ? `forms ${packCount(movement)} of ${PACK_SLOTS.length}` : "no forms needed"}`;
+      return `${officerPatientName(movement)}: ${originShortFor(movement)} to ${destinationLabelFor(movement)}, ${transportLegWord(transport)}, ${job}, ${eta}, ${forms}`;
     });
     // Audit 1 (CS-12, Josh 20 Oct): the synthetic line first in every copy.
     const text = [
       SYNTHETIC_COPY_LINE,
-      `Transport handover ${formatSheetMoment(now, dayZero)}. ${jobs.length} open, ${inCustody} on board, ${crewEnRoute} en route, ${pastEta} past ward ETA.`,
+      `Transport handover ${formatSheetMoment(now, dayZero)}. ${jobs.length} open, ${inCustody} on board, ${divertedCount > 0 ? `${divertedCount} diverted, ` : ""}${crewEnRoute} on the way to collect, ${pastEta} past ETA.`,
       ...lines,
     ].join("\n");
     copyTextToClipboard(text).then(
@@ -747,6 +813,8 @@ export function OfficerScreen() {
 
   // The job panel's render helpers (`officer-job-detail.tsx`) read this screen's state through this context.
   const detailContext: OfficerJobDetailContext = {
+    lateField: enteredLate.field,
+    lateBlock: enteredLate.block,
     blockedNote,
     destinationLabelFor,
     detailTab,
@@ -770,6 +838,8 @@ export function OfficerScreen() {
     toggleIdentityChecked,
     unitFor,
     zone,
+    destinationSaved: (movement, outcome) =>
+      savedWithUndo(`New destination saved for ${officerPatientName(movement)}.`, movement, outcome),
     openFormChecks: openFormModal,
   };
 
@@ -801,10 +871,11 @@ export function OfficerScreen() {
   const officerAwaiting = useOfficerAwaitingBooking();
   const awaitingOnly = officerDesk && needing.length === 0;
   const needCount = awaitingOnly ? (officerAwaiting ?? booking.waitingCount) : needing.length;
-  // REG-285: signed in, the server sends this desk its own jobs only and never the count of beds with
-  // no transport, so a 0 recounted here is not an all-clear. It is left out rather than said wrongly.
+  // REG-285: signed in, this desk is sent its own jobs only, so a 0 recounted here is not an all-clear.
+  // The server sends the count itself; if it did not, the figure is left out rather than said wrongly.
+  const { officerAwaitingBooking: countSent } = useWardFlowSelect("officerAwaitingBooking");
   const signedIn = useContext(SharedSessionContext) !== null || process.env.NEXT_PUBLIC_WARD_SHARED_ENABLED === "true";
-  const needUnknown = signedIn && awaitingOnly && needCount === 0;
+  const needUnknown = signedIn && awaitingOnly && countSent === undefined && needCount === 0;
   const escortCount = jobs.filter((job) => job.transport?.escortRequired).length;
   const involuntaryCount = jobs.filter(jobIsInvoluntary).length;
   // Audit two #108: the provider highlights join Escort and Involuntary in the tab row.
@@ -869,7 +940,7 @@ export function OfficerScreen() {
             {
               id: "late",
               value: pastEta,
-              label: "past ward ETA",
+              label: "past ETA",
               // DA-159: a late job has one colour on this desk, red, as on Alerts.
               tone: pastEta > 0 ? "danger" : undefined,
               onClick: pastEta > 0 ? () => togglePill("late") : undefined,
@@ -946,8 +1017,9 @@ export function OfficerScreen() {
                   ...(waitingOnSender > 0 ? ([["waiting", "Waiting on sender", waitingOnSender]] as const) : []),
                   ["requested", "To accept", awaitingDeparture],
                   ["accepted", "Crew to send", crewToSend],
-                  ["en_route", "En route", crewEnRoute],
+                  ["en_route", "On the way to collect", crewEnRoute],
                   ["collected", "Collected", inCustody],
+                  ...(divertedCount > 0 ? ([["diverted", "Diverted", divertedCount]] as const) : []),
                 ] as const
               ).map(([which, label, value]) => ({
                 id: which,
@@ -1064,8 +1136,11 @@ export function OfficerScreen() {
             <div className={styles.nextCardHead}>
               <span className={styles.eyebrow}>Next job</span>
               <span className={styles.nextCardStage}>
-                <StatusGlyph tone={LEG_TONE[officerLeg(topJob.transport) ?? "Requested"]} size={9} />
-                {transportLeg(topJob.transport)}
+                <StatusGlyph
+                  tone={topJob.transport.diversion ? "warning" : LEG_TONE[officerLeg(topJob.transport) ?? "Requested"]}
+                  size={9}
+                />
+                {transportLegWord(topJob.transport)}
               </span>
             </div>
             <strong className={styles.nextCardName}>{officerListPatientName(topJob)}</strong>
@@ -1092,12 +1167,13 @@ export function OfficerScreen() {
               return expected ? (
                 <span className={cx(styles.nextCardLine, late(topJob) ? styles.lateText : undefined)}>
                   {late(topJob) ? <StatusGlyph tone="danger" size={9} /> : null}
+                  {/* D-221 item 1: a booking estimate is named as one, late or not. */}
                   {late(topJob)
                     ? expected.booked
                       ? "Past booking estimate "
                       : "Past ward ETA "
                     : expected.booked
-                      ? "Est. "
+                      ? "Booking estimate "
                       : "Ward ETA "}
                   {formatInstantWithDay(expected.at, now)}
                 </span>
@@ -1108,7 +1184,9 @@ export function OfficerScreen() {
                 {packOutstanding(topJob) ? <StatusGlyph tone="warning" size={9} /> : null}
                 Forms {packCount(topJob)} of {PACK_SLOTS.length}
               </span>
-            ) : null}
+            ) : (
+              <span className={styles.nextCardLine}>Forms: not needed</span>
+            )}
             <div className={styles.nextCardActions}>
               <Button variant="sec" size="lg" onClick={() => openJob(topJob.id)}>
                 Open
@@ -1235,11 +1313,13 @@ export function OfficerScreen() {
                           const lit = anyHighlight && isHighlighted(movement);
                           const leg = officerLeg(transport);
                           const step = nextStep(movement);
-                          const stepStatusText = leg
-                            ? step?.blocked
-                              ? `blocked before ${nextActionVerb(leg).toLowerCase()}`
-                              : `next ${nextActionVerb(leg).toLowerCase()}`
-                            : undefined;
+                          const stepStatusText = transport.diversion
+                            ? newDestinationLine(transport.diversion)
+                            : leg
+                              ? step?.blocked
+                                ? `blocked before ${nextActionVerb(leg).toLowerCase()}`
+                                : `next ${nextActionVerb(leg).toLowerCase()}`
+                              : undefined;
                           const since = stageStartedAt(movement);
                           const expected = expectedArrival(movement);
                           const isLate = late(movement);
@@ -1305,12 +1385,10 @@ export function OfficerScreen() {
                                 )}
                                 <span className={styles.jobMeta}>
                                   {transport.provider.replace(/ service$/, "")}
-                                  {transport.escortRequired ? ` · ${escortText(transport).toLowerCase()}` : ""}
+                                  {` · ${escortText(transport).toLowerCase()}`}
                                   {transport.transportLegalStatus === "voluntary" ? " · voluntary" : ""}
                                 </span>
-                                {transport.escortRequired ? (
-                                  <span className={styles.jobEscort}>{escortBadge(transport)}</span>
-                                ) : null}
+                                <span className={styles.jobEscort}>{escortBadge(transport)}</span>
                               </td>
                               <td>
                                 {leg && stepStatusText ? (
@@ -1331,7 +1409,7 @@ export function OfficerScreen() {
                                     {panelOpen && !isPhone && packRequired(movement) ? formsMissingNote(forms) : null}
                                   </OfficerStageCell>
                                 ) : (
-                                  transportLeg(transport)
+                                  transportLegWord(transport)
                                 )}
                               </td>
                               <td className={formsVary && !panelOpen ? undefined : styles.etaOff}>
@@ -1355,7 +1433,7 @@ export function OfficerScreen() {
                                 // an ETA is due: a crew en route (second visual review, 13 Dec 2026).
                                 // MR-17 (26 Dec 2026): so does a person already on the road, at every size, since a
                                 // job with no ETA can never read late.
-                                leg === "En route" || leg === "Collected" ? (
+                                leg === "On the way to collect" || leg === "Collected" ? (
                                   <span className={styles.etaNote}>No ETA</span>
                                 ) : isPhone ? null : (
                                   <span className={styles.etaNote}>
@@ -1391,13 +1469,19 @@ export function OfficerScreen() {
                     value={historyTab}
                     onChange={setHistoryTab}
                     items={[
-                      { id: "delivered", label: "Arrived today", count: deliveredToday.length },
+                      // FE-73: this desk is never sent an arrived job (D-59), so its count would always be 0.
+                      {
+                        id: "delivered",
+                        label: "Arrived today",
+                        count: officerDesk ? undefined : deliveredToday.length,
+                      },
                       { id: "refused", label: "Refused", count: officerRefusals.length },
                       { id: "cancelled", label: "Cancelled", count: cancelledTransports.length },
                     ]}
                   />
                 </div>
                 <TabPanel idPrefix="ward-officer-history" id="delivered" hidden={historyTab !== "delivered"}>
+                  {deliveredToday.length > 0 ? <p className={styles.muted}>{ARRIVED_TODAY_NOTE}</p> : null}
                   {deliveredToday.length > 0 ? (
                     <ul className={styles.plainList} data-testid="ward-officer-delivered">
                       {deliveredToday.map((movement) => (

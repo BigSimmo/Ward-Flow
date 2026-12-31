@@ -74,6 +74,24 @@ describe("Later today: the ED forecast row's group (check B6)", () => {
     expect(order(screen.getByTestId("home-planned-group-later"))).toEqual(["Evening", "forecast", "Night"]);
   });
 
+  it("puts a pull about to run out first, marked, with the forecast still in time order below (REG-14)", () => {
+    forecastAt.minutesLeft = 20;
+    const pull = {
+      ...row("Pull", NOW_ANCHOR + 45),
+      kind: "target" as const,
+      what: "Pull time limit ends soon",
+      endingSoon: true as const,
+    };
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <PlannedList now={NOW_ANCHOR} title="Later today" rows={[row("Shift", NOW_ANCHOR + 10), pull]} />
+      </WardFlowProvider>,
+    );
+    const group = screen.getByTestId("home-planned-group-shift");
+    expect(order(group)).toEqual(["Pull", "Shift", "forecast"]);
+    expect(within(group).getAllByRole("listitem")[0]).toHaveTextContent("Pull time limit ends soon");
+  });
+
   it("keeps a forecast inside the shift under Rest of your shift, in time order", () => {
     show(20);
     expect(order(screen.getByTestId("home-planned-group-shift"))).toEqual(["Shift", "forecast"]);

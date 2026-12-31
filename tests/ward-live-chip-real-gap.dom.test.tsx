@@ -35,9 +35,9 @@ describe("Live chip Stale needs a real gap (P167)", () => {
     setVisibility("hidden");
     act(() => vi.advanceTimersByTime(20_000));
     setVisibility("visible");
-    expect(screen.getByRole("status")).toHaveTextContent(/^Demo$/);
+    expect(screen.getByRole("status")).toHaveTextContent(/^Synthetic data only, not approved for clinical use$/);
     act(() => vi.advanceTimersByTime(5000));
-    expect(screen.getByRole("status")).toHaveTextContent(/^Demo$/);
+    expect(screen.getByRole("status")).toHaveTextContent(/^Synthetic data only, not approved for clinical use$/);
     // Still no good refresh once shown for longer than the limit: that is a real gap.
     act(() => vi.advanceTimersByTime(2000));
     expect(screen.getByRole("status")).toHaveTextContent(/^Not updating since 10:26 am$/);
@@ -46,7 +46,7 @@ describe("Live chip Stale needs a real gap (P167)", () => {
   it("does not read Stale for one failed refresh while the last good one is recent", () => {
     act(() => publishLiveRefresh({ unavailable: true, receivedAt: Date.now(), staleAfterMs: 6000 }));
     render(<LiveChip state="live" />);
-    expect(screen.getByRole("status")).toHaveTextContent(/^Demo$/);
+    expect(screen.getByRole("status")).toHaveTextContent(/^Synthetic data only, not approved for clinical use$/);
     act(() => vi.advanceTimersByTime(7000));
     expect(screen.getByRole("status")).toHaveTextContent(/^Not updating since 10:26 am$/);
   });

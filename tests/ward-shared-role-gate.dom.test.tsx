@@ -53,8 +53,15 @@ describe("shared workspace role gate (role access plan, later pass)", () => {
     fireEvent.change(screen.getByLabelText("Place"), {
       target: { value: JSON.stringify({ kind: "ward", unitIds: [unit.id] }) },
     });
+    // D-768: who to ring at any hour, by role and never a phone number, on the form and while waiting.
+    const ring = "Need access now? Ring the statewide bed coordinator, at any hour.";
+    expect(screen.getByTestId("ward-access-night-contact")).toHaveTextContent(ring);
     fireEvent.click(screen.getByRole("button", { name: "Ask for access" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(`Nurse in charge, ${unit.name}`));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "An access admin or the statewide bed coordinator will answer",
+    );
+    expect(screen.getByTestId("ward-access-night-contact")).toHaveTextContent(ring);
     expect(requestAccess).toHaveBeenCalledWith("ward", { kind: "ward", unitIds: [unit.id] });
   });
 

@@ -108,6 +108,8 @@ describe("the alerts screen scopes buildActionInbox to open movements only", () 
    * synthetic seed, so two fewer red rows: 25 and 25. The K9 rule itself is unchanged.
    * Clinical sitting 26 Dec 2026, Q15, Q16 and Q18: accepted people and waits with no ward found are no
    * longer act now, and a person counts once, so the figures are 12 and 12.
+   * 31 Dec 2026: "No eligible bed" and "Multiple destinations declined" are red again (D-549 keeps
+   * D-333) and "No reply" is amber again (D-548 set no colour), so the figures are 11 and 11.
    */
   it("counts and shows the alert while the movement is still open", () => {
     renderScreen();
@@ -118,8 +120,8 @@ describe("the alerts screen scopes buildActionInbox to open movements only", () 
 
     expect(
       actNowFigure(),
-      "WF-014's breach plus the fixture's other act-now people must read 12 while it is still open",
-    ).toBe(12);
+      "WF-014's breach plus the fixture's other act-now people must read 11 while it is still open",
+    ).toBe(11);
   });
 
   it("drops the journey's alert once it closes, leaving only the admitted stay's own row (D-210 ruling 2)", () => {
@@ -141,6 +143,6 @@ describe("the alerts screen scopes buildActionInbox to open movements only", () 
     expect(
       actNowFigure(),
       "the Act now figure changed on arrival: the closed journey's row must give way to the stay's one row, not sit beside it",
-    ).toBe(12);
+    ).toBe(11);
   });
 });

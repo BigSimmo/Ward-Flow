@@ -34,6 +34,7 @@ import { WeeklyReportScreen } from "../src/components/ward-management/reports/we
 import { ExecutiveStatisticsProvider } from "../src/components/ward-management/statistics/executive-statistics-context";
 import { projectExecutiveReportingFoundation } from "../src/components/ward-management/statistics/executive-statistics-projector";
 import type { ExecutiveReportingFoundation } from "../src/components/ward-management/statistics/executive-statistics-contract";
+import { setStatisticsSamples } from "../src/components/ward-management/statistics/statistics-samples";
 import { seedWardFlowState } from "../src/components/ward-management/ward-flow-reducer";
 import { wardPlaceLookup } from "../src/components/ward-management/ward-access-places";
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
@@ -95,6 +96,16 @@ describe("Weekly executive aggregate adoption", () => {
     report(structuredClone(base), { clock: 200 });
     expect(screen.getByTestId("ward-weekly-unavailable")).toBeInTheDocument();
     expect(guard.operational).not.toHaveBeenCalled();
+  });
+
+  it("says example journeys are left out while example history is on (R2-40-07)", () => {
+    setStatisticsSamples(true);
+    report();
+    expect(screen.getByText("example journeys not included")).toBeInTheDocument();
+    cleanup();
+    setStatisticsSamples(false);
+    report();
+    expect(screen.queryByText("example journeys not included")).toBeNull();
   });
 
   it("keeps all nine periods, the counted-to boundary and safe ED detail replacement", () => {
@@ -215,16 +226,13 @@ describe("Weekly executive aggregate adoption", () => {
     expect(screen.queryByRole("meter", { name: "Recorded occupied bed time" })).not.toBeInTheDocument();
   });
 
-  it("draws both declines and overrides so a printed report carries both", () => {
+  it("draws declines or overrides, whichever the switch picks", () => {
     installMatchMediaStub(false);
     report(structuredClone(base));
-    const declines = screen.getByTestId("ward-weekly-declines");
-    const overrides = screen.getByTestId("ward-weekly-overrides");
-    // on screen the switch shows one; the other is kept for print only.
-    expect(declines.parentElement?.className ?? "").not.toMatch(/printOnly/u);
-    expect(overrides.parentElement?.className).toMatch(/printOnly/u);
+    expect(screen.getByTestId("ward-weekly-declines")).toBeInTheDocument();
+    expect(screen.queryByTestId("ward-weekly-overrides")).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: /^Overrides/u }));
-    expect(declines.parentElement?.className).toMatch(/printOnly/u);
-    expect(overrides.parentElement?.className ?? "").not.toMatch(/printOnly/u);
+    expect(screen.getByTestId("ward-weekly-overrides")).toBeInTheDocument();
+    expect(screen.queryByTestId("ward-weekly-declines")).toBeNull();
   });
 });

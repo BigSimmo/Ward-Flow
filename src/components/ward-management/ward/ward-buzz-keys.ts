@@ -1,5 +1,11 @@
 import type { WARD_BUZZ_MESSAGES } from "../ward-flow-events";
 import type { CapacityFigure, CapacityRefreshRequest } from "../ward-model";
+import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "../ward-flow-roles";
+
+/** The desk that asked, by role ("Site bed manager"). An old record with no role was the coordinator's. */
+export function askedByLabel(byRole: string | undefined): string {
+  return WARD_FLOW_ROLE_LABELS[(byRole || "coordinator") as WardFlowRole] ?? byRole;
+}
 
 /** A coordinator buzz as the ward chrome reads it. */
 export interface BuzzKeySource {

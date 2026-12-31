@@ -93,7 +93,9 @@ export function fieldsNearlyMatch(query: string, fields: Fields, ignoreWords: re
     return fieldWords.some((candidate) => {
       if (candidate.length < 4) return false;
       // A typed word may be the start of a longer field word ("graylnd" for "graylands").
-      const stem = candidate.length > word.length ? candidate.slice(0, word.length) : candidate;
+      // A four letter word must be a whole one: "freo" is a nickname, not a slip for the start of
+      // "fremantle" (D-499 item 6).
+      const stem = candidate.length > word.length && word.length > 4 ? candidate.slice(0, word.length) : candidate;
       return editDistance(word, stem, slips) <= slips;
     });
   });

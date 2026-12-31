@@ -28,16 +28,14 @@ import {
   SlidersHorizontal,
   UserPlus,
   Users,
-  X,
 } from "lucide-react";
 
 import { type ListPrintChoice } from "@/components/ward-management/ward-list-print-menu";
 import { DownloadRefusedError } from "@/components/ward-management/ward-download";
 import { LegalMismatchChip } from "@/components/ward-management/legal-mismatch-badge";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { printPage, usePrinting } from "@/components/ward-management/use-printing";
 import {
-  Avatar,
   Button,
   DrawerFootRow,
   FactGrid,
@@ -63,7 +61,7 @@ import {
   type WfTone,
 } from "@/components/wf";
 import { dayOf, formatInstantWithDay, MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
-import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
+import { FormEndMark, NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import type { AccessEntry } from "./access-record";
 import {
   CENSUS_GROUPS,
@@ -113,17 +111,6 @@ export function CensusGlyphMark({ glyph, size = 10 }: { glyph: CensusGlyph; size
 function ageSex(row: CensusRow): string {
   const sex = row.sex ? (row.sex === "Female" ? "F" : row.sex === "Male" ? "M" : row.sex) : "Sex not recorded";
   return `${row.age === null ? "Age not recorded" : `${row.age}y`} · ${sex}`;
-}
-
-function initials(name: string): string {
-  // shell-8: rows read "Family, Given", so the given name's initial leads.
-  const [family, given] = name.includes(",") ? name.split(",", 2) : [undefined, name];
-  return `${given} ${family ?? ""}`
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => word[0])
-    .slice(0, 2)
-    .join("");
 }
 
 /** Wraps the typed text where it appears in a name or UMRN, so a reader sees why the row matched. */
@@ -496,6 +483,7 @@ export function CensusTable(props: CensusTableProps) {
               sections={groups.filter((entry) => entry.rows.length > 0 || !(searching || props.narrowed))}
               renderRow={(row) => (
                 <CensusTableRow
+                  searching={searching}
                   key={row.key}
                   row={row}
                   needle={effectiveNeedle}
@@ -558,6 +546,7 @@ export function CensusTable(props: CensusTableProps) {
                           .slice(0, cap)
                           .map((row) => (
                             <CensusTableRow
+                              searching={searching}
                               key={row.key}
                               row={row}
                               needle={effectiveNeedle}
@@ -609,6 +598,7 @@ export function CensusTable(props: CensusTableProps) {
 const CensusTableRow = memo(function CensusTableRow({
   row,
   needle,
+  searching,
   selected,
   lifted,
   flash,
@@ -617,6 +607,7 @@ const CensusTableRow = memo(function CensusTableRow({
 }: {
   row: CensusRow;
   needle: string;
+  searching: boolean;
   selected: boolean;
   lifted: boolean;
   flash: boolean;
@@ -676,6 +667,8 @@ const CensusTableRow = memo(function CensusTableRow({
               <Marked text={row.umrn} needle={needle} />
             </UmrnOrGap>{" "}
             · {ageSex(row)}
+            {searching ? ` · ${dobText(row.dob)}` : null}
+            {searching && row.goesBy ? ` · Goes by ${row.goesBy}` : null}
           </span>
         </span>
       </td>
@@ -714,7 +707,8 @@ const CensusTableRow = memo(function CensusTableRow({
                   </>
                 ) : row.legal !== "Not recorded" && row.legalSub ? (
                   ` · ${row.legalSub[0]!.toLowerCase()}${row.legalSub.slice(1)}`
-                ) : null}
+                ) : null}{" "}
+                <FormEndMark end={row.formEnd} />
               </span>
             ) : (
               <span>{nextWho}</span>
@@ -729,6 +723,7 @@ const CensusTableRow = memo(function CensusTableRow({
           <span className={styles.two}>
             <b>{row.legal}</b>
             <span>{row.formEndMissing ? <NoEndTimeRecorded /> : row.legalSub}</span>
+            <FormEndMark end={row.formEnd} />
           </span>
           {row.legalMismatch ? <LegalMismatchChip id={row.key} /> : null}
         </td>
@@ -758,15 +753,6 @@ function when(at: Instant, now: Instant): string {
   const days = Math.ceil((startOfToday - at) / MINUTES_PER_DAY);
   return days === 1 ? "Yday" : `${days}d`;
 }
-
-export type CensusDetailProps = {
-  row: CensusRow;
-  now: Instant;
-  onClose?: () => void;
-  onNavigate?: () => void;
-  onCopy: (row: CensusRow) => void;
-  copyNote: string | null;
-};
 
 // H-0345: a blocked sessionStorage throws; the bed-link focus marker is only a convenience, so a
 // failed read or write is skipped rather than sending Search detail to the error boundary.
@@ -924,6 +910,11 @@ function CensusDetailFacts({
             <dt>{term}</dt>
             <dd>{value}</dd>
             {sub ? <dd className={styles.factSub}>{sub}</dd> : null}
+            {term === "Legal" && row.formEnd ? (
+              <dd>
+                <FormEndMark end={row.formEnd} />
+              </dd>
+            ) : null}
           </div>
         ))}
       </dl>
@@ -943,59 +934,6 @@ function CensusDetailFacts({
         </div>
       ) : null}
     </>
-  );
-}
-
-/** The selected person. Every fact is the record's own; a missing one says so. */
-export function CensusDetail({ row, now, onClose, onNavigate, onCopy, copyNote }: CensusDetailProps) {
-  useCensusBedLinkReturn(row.key);
-  const quiet = row.group === "off";
-  return (
-    <div className={styles.detail}>
-      <div className={styles.detailHead}>
-        <Avatar
-          name={row.name}
-          initials={initials(row.name)}
-          size="lg"
-          decorative
-          className={cx(quiet && styles.avatarQuiet)}
-        />
-        <div className={styles.two}>
-          <h2 className={styles.detailName}>{row.name}</h2>
-          <span>
-            <UmrnOrGap umrn={row.umrn} className={styles.mono} /> · {ageSex(row)}
-          </span>
-        </div>
-        {row.tier !== null ? <TierPill tier={row.tier} /> : null}
-        {onClose ? (
-          <Button variant="ghost" size="sm" icon={X} iconOnly aria-label="Back to this shift" onClick={onClose} />
-        ) : null}
-      </div>
-      <CensusDetailFacts row={row} now={now} />
-      <div className={styles.actions}>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={Copy}
-          iconOnly
-          aria-label="Copy to notes"
-          title="Copy to notes"
-          onClick={() => onCopy(row)}
-        />
-        {copyNote ? (
-          <span className={styles.copyNote} role="status" aria-live="polite">
-            {copyNote}
-          </span>
-        ) : null}
-        <span className={styles.spacer} />
-        <CensusRecordLink row={row} onNavigate={onNavigate} size="sm" />
-        {row.patientRecordId ? (
-          <Link className={buttonClass({ variant: "pri", size: "sm" })} href={patientHref(row.patientRecordId)}>
-            Patient page
-          </Link>
-        ) : null}
-      </div>
-    </div>
   );
 }
 
@@ -1172,7 +1110,10 @@ export function CensusEmpty({
   addHref,
   onAdd,
   nothingHeld = false,
+  bedsListed = false,
 }: {
+  /** D-682: the typed bed is listed above, so "no patient matches" would contradict it. */
+  bedsListed?: boolean;
   query: string;
   onReset: () => void;
   /**
@@ -1190,9 +1131,11 @@ export function CensusEmpty({
       <span>
         {nothingHeld
           ? "No patients yet."
-          : query
-            ? `No patient matches “${query}”`
-            : "No patient matches the current search"}
+          : bedsListed
+            ? "Matching beds are listed above."
+            : query
+              ? `No patient matches “${query}”`
+              : "No patient matches the current search"}
       </span>
       <span className={styles.emptyActions}>
         {nothingHeld ? null : (
@@ -1201,7 +1144,8 @@ export function CensusEmpty({
           </Button>
         )}
         {addHref ? (
-          <Link className={buttonClass({ variant: "pri", size: "sm" })} href={addHref} onClick={onAdd}>
+          // D-682: second to Clear search, so a mistyped name does not lead to a duplicate record.
+          <Link className={buttonClass({ variant: "sec", size: "sm" })} href={addHref} onClick={onAdd}>
             <Icon icon={UserPlus} size={14} />
             Add patient
           </Link>
@@ -1235,6 +1179,8 @@ export type PhoneCensusProps = {
   /** Absent while a search is on: History does not follow the search, so it shows no count (shell-16). */
   historyCount: number | undefined;
   empty: ReactNode;
+  /** Who is not in the bed a search named (`CensusBedNote`). */
+  notice?: ReactNode;
   /** Scrolls the list to a group's band. */
   onJump: (group: CensusGroup) => void;
 };
@@ -1333,6 +1279,7 @@ export function PhoneCensus(props: PhoneCensusProps) {
           </Button>
         </div>
       ) : null}
+      {props.tab === "history" ? null : props.notice}
       {props.tab === "history" ? (
         props.history
       ) : rows.length === 0 ? (
@@ -1393,6 +1340,10 @@ export function PhoneCensus(props: PhoneCensusProps) {
                               </UmrnOrGap>{" "}
                               {/* Date of birth tells near-spelling names apart while a search runs. */}
                               {searching ? <span>· {dobText(row.dob)} </span> : null}
+                              {/* Discreet names hides it: a goes-by name is a name. */}
+                              {searching && row.goesBy && nameFor(row.name, row.umrn) === row.name ? (
+                                <span>· Goes by {row.goesBy} </span>
+                              ) : null}
                               {/* Redesign: the step line below already says "In transit"; say it once. */}
                               {row.next.startsWith(row.where) ? null : <>· {row.where}</>}
                             </span>
@@ -1400,7 +1351,8 @@ export function PhoneCensus(props: PhoneCensusProps) {
                             <span className={cx(styles.phoneMeta, styles.phoneMetaWrap)}>
                               {row.next}
                               {row.formCode ? ` · Form ${row.formCode}` : ""}{" "}
-                              {row.formEndMissing ? <NoEndTimeRecorded /> : null}{" "}
+                              {row.formEndMissing ? <NoEndTimeRecorded /> : null}
+                              <FormEndMark end={row.formEnd} />{" "}
                               {row.legalMismatch ? <LegalMismatchChip id={row.key} /> : null}
                             </span>
                           </span>
@@ -1508,7 +1460,15 @@ export function PhoneCensus(props: PhoneCensusProps) {
                   value: <span className={styles.mono}>{open.timeText || "Not recorded"}</span>,
                 },
                 { id: "to", label: "Heading to", value: open.to },
-                { id: "legal", label: "Legal", value: open.legal },
+                {
+                  id: "legal",
+                  label: "Legal",
+                  value: (
+                    <>
+                      {open.legal} <FormEndMark end={open.formEnd} />
+                    </>
+                  ),
+                },
               ]}
             />
             <dl className={styles.phoneSheetList}>

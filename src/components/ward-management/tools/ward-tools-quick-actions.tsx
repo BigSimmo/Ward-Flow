@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -121,7 +122,7 @@ export function WardUpdatesRequest() {
               <span className={styles.wardName}>{unit.name}</span>
               <span className={styles.when}>
                 {Number.isFinite(unit.allocatable.confirmedAt)
-                  ? `Last ${formatInstantWithDay(unit.allocatable.confirmedAt, now)}`
+                  ? `Last ${formatInstantWithDay(unit.allocatable.confirmedAt, now)}${confirmedByText(unit)}`
                   : "Never confirmed"}
               </span>
             </label>

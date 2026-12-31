@@ -825,8 +825,9 @@ describe("S2-7: RELEASE_AND_REOPEN_SEARCH from accepted_awaiting_bed (owner ruli
     });
     expect(after.rejections).toHaveLength(0);
     const reopened = after.movements.find((m) => m.id === steppedBack.id)!;
-    expect(reopened.unwinds.at(-1)?.kind).toBe("pull_released");
+    // Q39 (D-678): the ward's yes is undone with the bed, and the ward is told.
+    expect(reopened.unwinds.slice(-2).map((entry) => entry.kind)).toEqual(["pull_released", "acceptance_withdrawn"]);
     expect(after.admissions.some((a) => a.id === steppedBack.admissionId)).toBe(false);
-    expect(after.notices.slice(before).map((n) => n.kind)).toEqual(["bed_pull_released"]);
+    expect(after.notices.slice(before).map((n) => n.kind)).toEqual(["bed_pull_released", "acceptance_withdrawn_ward"]);
   });
 });

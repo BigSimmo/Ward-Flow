@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { WardDischargesMatrix } from "@/components/ward-management/ward/ward-discharges-matrix";
+import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import {
   leavingTodayLine,
   morningDischargeCounts,
@@ -70,17 +71,19 @@ describe("All discharges rows", () => {
       confirmedBy: "ward",
     } as LeaveBed;
     render(
-      <WardDischargesMatrix
-        unit={unit}
-        releasesCountedToday={[due, held]}
-        unitLeaveBeds={[leave]}
-        blockedReleases={[held]}
-        now={NOW_ANCHOR}
-        confirmBedRelease={vi.fn()}
-        clearBedReleaseBlock={vi.fn()}
-        endLeaveBed={vi.fn()}
-        personOf={(id) => ({ label: `Sample ${id} (Bed 4)`, umrn: `UM-${id}` })}
-      />,
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <WardDischargesMatrix
+          unit={unit}
+          releasesCountedToday={[due, held]}
+          unitLeaveBeds={[leave]}
+          blockedReleases={[held]}
+          now={NOW_ANCHOR}
+          confirmBedRelease={vi.fn()}
+          clearBedReleaseBlock={vi.fn()}
+          endLeaveBed={vi.fn()}
+          personOf={(id) => ({ label: `Sample ${id} (Bed 4)`, umrn: `UM-${id}` })}
+        />
+      </WardFlowProvider>,
     );
     expect(screen.getAllByTestId("ward-discharge-row-person").map((row) => row.textContent)).toEqual([
       "Sample stay-due (Bed 4)UM-stay-due",

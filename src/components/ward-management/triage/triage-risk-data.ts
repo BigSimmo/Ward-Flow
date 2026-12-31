@@ -5,6 +5,7 @@
  * from the synthetic world, never from here. Nothing here is validated clinical decision support,
  * and there is no low, medium or high rating and no computed score.
  */
+import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
 import type { Tier } from "./triage-record";
 
 // The closed lists a signed triage records are kept with the record (`triage-record.ts`), so the
@@ -124,7 +125,7 @@ export const FLAG_INFO: Readonly<Record<string, string>> = {
   "other.now.nonadn": "Missed or stopped medicines or a depot recently.",
   "other.now.self": "Not eating, drinking, washing or managing basic needs.",
   "other.now.sexex": "Others may take advantage: sexual, financial or other.",
-  "other.now.recdis": "Left hospital in the last 28 days, a high-risk period.",
+  "other.now.recdis": `Left hospital in the last ${CLINICAL_VALUES.recentDischargeRisk.value} days, a high-risk period.`,
   "other.now.sexsafe": "Risk of sexual harm to or from others, in care or at home.",
 };
 

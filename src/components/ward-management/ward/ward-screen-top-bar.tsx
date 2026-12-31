@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { type WardHeroTopInput, wardHeroTopParts } from "./ward-hero-top-parts";
-import { Check, Ellipsis, Zap } from "lucide-react";
+import { Check, CheckCheck, Ellipsis, Zap } from "lucide-react";
 import { plural } from "@/components/ward-management/ward-plural";
 import { bedMeetingTvHref } from "@/components/ward-management/ward-nav";
 import { formatInstant, formatInstantWithDay } from "@/components/ward-management/ward-clock";
@@ -69,6 +69,8 @@ type WardScreenTopBarProps = {
   now: number;
   confirmTriggerRef: RefObject<HTMLButtonElement | null>;
   openCapacityModal: () => void;
+  /** FR-12: confirm the ward's bed numbers as they stand, in one tap. Absent while they are fresh. */
+  confirmNoChange?: () => void;
   /** "Day shift 7:00 am to 3:00 pm": the hero's title, the hours in the quieter weight. */
   heroTitle: string;
   wardHeroTop: WardHeroTopInput;
@@ -123,6 +125,7 @@ export function WardScreenTopBar({
   now,
   confirmTriggerRef,
   openCapacityModal,
+  confirmNoChange,
   heroTitle,
   wardHeroTop,
   decisionsDue,
@@ -287,6 +290,17 @@ export function WardScreenTopBar({
                     onClick: openCapacityModal,
                     testId: "ward-confirm-numbers",
                   },
+                  ...(confirmNoChange
+                    ? [
+                        {
+                          id: "no-change",
+                          label: "No change",
+                          icon: <CheckCheck strokeWidth={1.75} aria-hidden="true" />,
+                          onClick: confirmNoChange,
+                          testId: "ward-confirm-no-change",
+                        },
+                      ]
+                    : []),
                   {
                     id: "updates",
                     // Audit two #89: the since-you-last-looked review says what it is; it opens the one

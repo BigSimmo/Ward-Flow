@@ -17,7 +17,11 @@ import { edById } from "@/components/ward-management/ward-sites";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { CountBreakdown } from "@/components/ward-management/count-breakdown";
 import type { BreakdownRow } from "@/components/ward-management/count-breakdown-model";
-import { acceptedNotPulledRows, waitingTransitFacts } from "@/components/ward-management/count-breakdown-rows";
+import {
+  acceptedNotPulledRows,
+  noMovementYetFacts,
+  waitingTransitFacts,
+} from "@/components/ward-management/count-breakdown-rows";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { useSinceLastLookReview } from "@/components/ward-management/since-last-look-pill";
@@ -69,6 +73,9 @@ type Props = {
     rows: () => readonly BreakdownRow[];
     waiting: number;
     inTransit: number;
+    /** FE-14, MR-04: in the department with no movement yet, listed above the board rows. */
+    noRequest?: number;
+    asked?: number;
   };
   /** Audit two #115: the act button opens the longest-waiting person over the access target. */
   onOpenNext?: () => void;
@@ -224,6 +231,7 @@ export function EdOverview({
                               inTransit: onBoardBreakdown.inTransit,
                               acceptedNotPulled: acceptedHere,
                             }),
+                            ...noMovementYetFacts(onBoardBreakdown.noRequest ?? 0, onBoardBreakdown.asked ?? 0),
                           ]}
                           className={press.className}
                           id={press.id}

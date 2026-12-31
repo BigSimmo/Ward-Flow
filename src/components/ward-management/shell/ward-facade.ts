@@ -145,6 +145,7 @@ export type ShellFigureInput = {
   readonly patients?: TaskSource["patients"];
   readonly supportNotifications?: TaskSource["supportNotifications"];
   readonly broadcastAlerts?: TaskSource["broadcastAlerts"];
+  readonly homeServiceReturns?: TaskSource["homeServiceReturns"];
 };
 
 /**
@@ -229,6 +230,7 @@ export function shellFigures(input: ShellFigureInput): Record<ShellFigureId, She
             // every call and evicted the other callers' answers (production audit PERF-02).
             leaveBeds: input.leaveBeds,
             broadcastAlerts: input.broadcastAlerts,
+            homeServiceReturns: input.homeServiceReturns,
           },
           input.now,
         ),

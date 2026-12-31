@@ -7,7 +7,7 @@ _Updated 2026-11-08 - written for the shadow pilot from the desk guide and sourc
 ## What you use BedChart for
 
 You look after mental health patients waiting in your own emergency department. The board
-stays longest wait first. Your menu: **My ED board, Referrals, New referral, Find a bed**.
+stays longest wait first. Your menu: **My ED board, Referrals, Find a bed, Find**.
 
 ## Signing in
 
@@ -26,7 +26,8 @@ New here? Open **Help** and choose **Take the tour**.
    **Mark ready to move**.
 3. **Legal paperwork.** Use **Change legal status** and **Mark Form 1A received**. Type any
    expiry time from the paper form. The app never works it out.
-4. **Transport.** Once a bed is pulled, press **Transport booked** or **No transport needed**.
+4. **Transport.** Once a bed is pulled, choose **Record transport booking** or
+   **Record no transport needed**.
 5. **Fix a mistake.** Use **Withdraw referral**, **Record urgency change** or **Correct
    receipt**.
 

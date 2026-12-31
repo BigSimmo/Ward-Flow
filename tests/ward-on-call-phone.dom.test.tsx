@@ -279,7 +279,9 @@ describe("PhoneDirectory, the inset grouped list", () => {
     // A site row reads its hospital's title, not the role it already sits under.
     const epic = hospitals.find((item) => item.kind === "epic")!;
     expect(within(rows[0]!).getByText(epic.groupTitle)).toBeInTheDocument();
-    expect(within(rows[0]!).getByText(/^· (NMHS|EMHS|SMHS|CAHS|WACHS|Private)$/u)).toBeInTheDocument();
+    expect(
+      within(rows[0]!).getByText(/^· (North Metro|East Metro|South Metro|Child and Adolescent|Country|Private)$/u),
+    ).toBeInTheDocument();
   });
 
   it("keeps the opened group per tab and grouping, so switching view opens that view's first group", () => {

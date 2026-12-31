@@ -146,7 +146,6 @@ describe("all three call sites were converted, including the one that cannot be 
   it("walked every statistics screen", () => {
     // Floor the population: a scan over an empty list reports "clean".
     expect(screens.length).toBeGreaterThanOrEqual(5);
-    expect(screens).toContain("statistics-overview-screen.tsx");
     expect(screens).toContain("statistics-screen.tsx");
     expect(screens).toContain("statistics-ed-screen.tsx");
   });

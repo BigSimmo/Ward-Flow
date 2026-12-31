@@ -10,6 +10,7 @@ import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { SYNTHETIC_COPY_LINE } from "@/components/ward-management/ward-clipboard";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
+import { startsAcceptedJourney } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { acceptedAddressing } from "@/components/ward-management/ward-referrals";
 import { edById, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -48,6 +49,7 @@ function acceptedSeedMovement(): Movement {
   if (!movement) throw new Error("the seed has no accepted open movement");
   return {
     ...movement,
+    stage: "pulled",
     blocker: TYPED[2],
     heldBedNumber: 4,
     transport: undefined,
@@ -75,14 +77,19 @@ describe("acceptance notes", () => {
     const ward = state.units.find(
       (unit) => unit.id === (accepted.acceptedUnitId ?? (accepted.destination as { unitId?: string }).unitId),
     );
-    const text = referralAcceptanceNotesText(referral, { patientName: "Synthetic, Person", units: state.units, now })!;
+    const text = referralAcceptanceNotesText(referral, {
+      patientName: "Synthetic, Person",
+      units: state.units,
+      movements: [],
+      now,
+    })!;
     expect(text.split("\n")).toEqual([
       SYNTHETIC_COPY_LINE,
       "BedChart acceptance: Synthetic, Person.",
       `Referral ${referral.id} accepted by ${ward!.name}, ${formatInstantWithDay(accepted.decidedAt!, now)}.`,
       accepted.heldBedNumber === undefined
         ? "Bed: no numbered bed pulled yet."
-        : `Bed: bed ${accepted.heldBedNumber} pulled.`,
+        : `Bed: bed ${accepted.heldBedNumber} ${startsAcceptedJourney(referral) ? "held, not yet pulled" : "pulled"}.`,
       `Urgency: Tier ${referral.urgency}.`,
     ]);
     expectNoTypedText(text);
@@ -91,9 +98,54 @@ describe("acceptance notes", () => {
   it("has nothing to copy for a referral no ward accepted", () => {
     const state = seedWardFlowState();
     const queued = state.referrals.find((referral) => acceptedAddressing(referral) === undefined)!;
-    expect(referralAcceptanceNotesText(queued, { patientName: "Synthetic, Person", units: state.units, now })).toBe(
+    expect(referralAcceptanceNotesText(queued, { patientName: "X", units: state.units, movements: [], now })).toBe(
       undefined,
     );
+  });
+});
+
+describe("REG-22: a bed is only called pulled once the pull is done", () => {
+  const state = seedWardFlowState();
+  const bed = (text: string | undefined) => text!.split("\n").find((line) => line.startsWith("Bed:"));
+  it("says a bed named at acceptance is held, until the journey pulls it", () => {
+    const seeded = acceptedSeedReferral();
+    const referral = {
+      ...seeded,
+      source: "community",
+      destinations: seeded.destinations.map((arm) => (arm.state === "accepted" ? { ...arm, heldBedNumber: 7 } : arm)),
+    } as Referral;
+    const accepted = acceptedAddressing(referral)!;
+    const journey = {
+      ...acceptedSeedMovement(),
+      referralId: referral.id,
+      acceptedUnitId: accepted.acceptedUnitId ?? (accepted.destination as { unitId?: string }).unitId,
+      admissionId: undefined,
+    };
+    const notes = (source: Referral["source"], movements: Movement[]) =>
+      bed(
+        referralAcceptanceNotesText({ ...referral, source }, { patientName: "X", units: state.units, movements, now }),
+      );
+    expect(notes("community", [])).toBe("Bed: bed 7 held, not yet pulled.");
+    expect(notes("community", [{ ...journey, stage: "accepted_awaiting_bed" }])).toBe(
+      "Bed: bed 7 held, not yet pulled.",
+    );
+    expect(notes("community", [{ ...journey, stage: "pulled" }])).toBe("Bed: bed 7 pulled.");
+    // Naming the bed is the pull for a referral that starts no journey (D-181 item 12).
+    expect(notes("gp", [])).toBe("Bed: bed 7 pulled.");
+  });
+
+  it("says the same in the transfer notes", () => {
+    const notes = (patch: Partial<Movement>) =>
+      bed(
+        movementTransferNotesText(
+          { ...acceptedSeedMovement(), admissionId: undefined, ...patch },
+          { patientName: "X", units: state.units, admissions: state.admissions, now },
+        ),
+      );
+    expect(notes({ stage: "accepted_awaiting_bed" })).toBe("Bed: bed 4 held, not yet pulled.");
+    expect(notes({ stage: "pulled" })).toBe("Bed: bed 4 pulled.");
+    // Stepped back from pulled: the admission and its pulled bed stay.
+    expect(notes({ stage: "accepted_awaiting_bed", admissionId: "ADM-1" })).toBe("Bed: bed 4 pulled.");
   });
 });
 

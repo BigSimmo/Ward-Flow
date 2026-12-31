@@ -11,11 +11,11 @@ Every patient moving to a bed, by stage, from referral to arrival.
 3. Your queue. How many are waiting on you. Open next opens the first one.
 4. Transport, Find a bed, Corridors. Transport opens the transport jobs, Find a bed the bed finder, and Corridors the routes in use now.
 5. Stages. How many are at each stage, from Referred to on the way, with the longest wait and how many are in each waiting time. Choose a count to see who.
-6. All and Resolved today. All shows the open movements and today's resolved ones. Resolved today shows only those closed since midnight.
+6. All and Resolved today. All shows the open movements and today's resolved ones. Resolved today shows only those closed since 7:00 am.
 7. The timeline. What is coming up for each receiving ward. Graph, beside the tabs, shows it above the list; Table hides it.
 8. Shape of the day. Movements raised and resolved by hour today, and how the resolved ones ended.
 9. Find a movement. Type a name, UMRN or ED. Sort beside it sets how the list is sorted.
-10. Open a movement. Movements are listed by stage. A transport leg's next step, such as Mark en route, is on its row. Open one to see its bed, transport and legal form in one place.
+10. Open a movement. Movements are listed by stage. A transport leg's next step, such as On the way to collect, is on its row. Open one to see its bed, transport and legal form in one place.
 11. Share. Print list for a meeting, or Export list as a spreadsheet.
 
 ## On a phone

@@ -3,6 +3,8 @@
 // The patient record dialog opened from a list name, a Needs you item or the person sheet's "Where
 // their time went". Split out of `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
 // A12-04 (Josh, 13 Nov 2026): the sheet's "Open patient" now opens the patient page instead.
+import { MovementStatusSentence } from "@/components/ward-management/movement-status-sentence";
+import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
 import { formWrittenWords } from "@/components/ward-management/ward-legal-end-time";
 import { Inbox } from "lucide-react";
 import { useId } from "react";
@@ -51,6 +53,7 @@ export function EdPatientDialog({ ctx, selectedPatient }: { ctx: EdScreenContext
     raise,
   } = ctx;
   const baseId = useId();
+  const sender = useSenderPresentation();
   // REG-136: the ward request's own time, read the same way everywhere, before saying it is missing.
   const referredAt = wardAskedAt(
     selectedPatient,
@@ -267,9 +270,12 @@ export function EdPatientDialog({ ctx, selectedPatient }: { ctx: EdScreenContext
             <p className={styles.pxP}>
               <b>Presenting:</b> {selectedPatient.edPresentations?.join(", ") || "Not recorded"}
             </p>
-            <p className={styles.pxP}>
-              <b>Stage:</b> {edStageLabel(selectedPatient.stage)}
-            </p>
+            <MovementStatusSentence
+              movement={selectedPatient}
+              now={now}
+              summary={sender.movementFor(selectedPatient)}
+              className={styles.pxP}
+            />
           </section>
           <section className={styles.pxBlock}>
             <h3>The movement the record holds</h3>

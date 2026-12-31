@@ -142,52 +142,6 @@ describe("WardBar primary action — the five kinds, archived D-16", () => {
       );
     },
   );
-
-  it.each([
-    ["record-decision", "Record a decision"],
-    ["contact-team", "Contact a team"],
-    ["export-figures", "Export the figures"],
-  ] as const)(
-    'renders "%s" as a working button that announces itself as not wired, never as a link',
-    async (kind, label) => {
-      const user = userEvent.setup();
-      renderBar({ kind, label } as WardPrimaryAction);
-
-      const control = screen.getByTestId("ward-bar-primary-action");
-      expect(control.tagName).toBe("BUTTON");
-      expect(control).toHaveTextContent(label);
-      // Not disabled, not greyed out — archived D-16 is explicit this is the opposite of archived D-13's rejected
-      // disabled-control shape: the control WORKS and answers on the first press.
-      expect(control).not.toBeDisabled();
-
-      await user.click(control);
-      expect(screen.getByTestId("ward-live-region").textContent ?? "").toBe(`${label} is not wired in this prototype.`);
-    },
-  );
-
-  /*
-   * 🔴 THE ASSERTION THE BRIEF NAMES AS THE ONE A REVIEWER WOULD NOT THINK TO ASK FOR: no `href`
-   * attribute exists ANYWHERE in the bar's primary-action area for the three destinationless
-   * kinds. This is what the trap in the brief would have failed — mapping the union onto
-   * `{ id, label, href }` and inventing a destination for these three kinds still renders
-   * something with the right visible LABEL, so every text-based assertion above would keep
-   * passing even with an invented href underneath it. Only an assertion about the attribute
-   * itself catches that.
-   */
-  it.each([
-    ["record-decision", "Record a decision"],
-    ["contact-team", "Contact a team"],
-    ["export-figures", "Export the figures"],
-  ] as const)('asserts the ABSENCE of any href in the primary-action area for "%s"', (kind, label) => {
-    renderBar({ kind, label } as WardPrimaryAction);
-    const control = screen.getByTestId("ward-bar-primary-action");
-    expect(control.tagName).not.toBe("A");
-    expect(control.hasAttribute("href")).toBe(false);
-    // Defence in depth: no anchor is nested inside it either, and no other element anywhere in the
-    // document carries the primary-action testid with an href (a second, hidden rendering path).
-    expect(control.querySelectorAll("[href]")).toHaveLength(0);
-    expect(document.querySelectorAll('[data-testid="ward-bar-primary-action"][href]')).toHaveLength(0);
-  });
 });
 
 describe("WardBarMount — the layout-level route resolution, archived D-16", () => {

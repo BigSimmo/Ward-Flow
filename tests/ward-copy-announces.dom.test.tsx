@@ -21,7 +21,6 @@ import {
   AgendaReferralsCopy,
   agendaReferralsText,
 } from "@/components/ward-management/bed-meeting/agenda-referrals-copy";
-import { IsbarSheet } from "@/components/ward-management/referrals/referral-board-sheets";
 import { ReferralSummarySheet } from "@/components/ward-management/referrals/referral-summary-sheet";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -47,21 +46,6 @@ function clipboard(works: boolean) {
 }
 
 const sheets: [string, () => ReactNode, string][] = [
-  [
-    "ISBAR summary",
-    () => (
-      <IsbarSheet
-        open
-        onClose={() => undefined}
-        referral={referral}
-        name="SMITH, Alex"
-        umrn="UM100001"
-        demographics="34 F"
-        now={NOW_ANCHOR}
-      />
-    ),
-    "Copy for handover",
-  ],
   [
     "Referral summary",
     () => (
@@ -102,35 +86,6 @@ afterEach(() => {
 });
 
 describe("copy buttons announce their result", () => {
-  it.each([false, true])("never labels changed summary contents as copied (deferred=%s)", async (deferred) => {
-    let finish!: () => void;
-    const writeText = vi.fn(() =>
-      deferred
-        ? new Promise<void>((resolve) => {
-            finish = resolve;
-          })
-        : Promise.resolve(),
-    );
-    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    const sheet = (now: number) => (
-      <IsbarSheet
-        open
-        onClose={() => undefined}
-        referral={referral}
-        name="Synthetic"
-        umrn="UM999999"
-        demographics="Synthetic"
-        now={now}
-      />
-    );
-    const view = render(sheet(NOW_ANCHOR));
-    fireEvent.click(screen.getByRole("button", { name: "Copy for handover" }));
-    if (!deferred) await waitFor(() => expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument());
-    view.rerender(sheet(NOW_ANCHOR + 60));
-    if (deferred) await act(async () => finish());
-    expect(screen.getByRole("button", { name: "Copy for handover" })).toBeInTheDocument();
-  });
-
   it.each(sheets)("%s: a copy says Copied, on the button and aloud", async (_name, sheet, label) => {
     clipboard(true);
     render(<>{sheet()}</>);

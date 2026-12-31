@@ -56,7 +56,8 @@ it("lists every clinical value with its synthetic or signed status", () => {
 });
 it("offers no board refresh cadence, since nothing reads one (D-72)", () => {
   settings();
-  expect(screen.getByTestId("setting-buzz-alert-row")).toBeInTheDocument();
+  expect(screen.getByTestId("setting-device-alerts-row")).toBeInTheDocument();
+  expect(screen.queryByTestId("setting-buzz-alert-row")).toBeNull();
   expect(screen.queryByTestId("setting-wallboard-refresh-row")).toBeNull();
   expect(screen.queryByText("Not wired in this prototype.")).toBeNull();
   expect(localStorage.getItem("ward_flow_wallboard_refresh")).toBeNull();

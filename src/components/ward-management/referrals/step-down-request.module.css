@@ -74,3 +74,8 @@
   font-family: var(--wf-mono);
   font-variant-numeric: tabular-nums;
 }
+
+.travel {
+  display: block;
+  color: var(--wf-ink-3);
+}

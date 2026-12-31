@@ -6,6 +6,7 @@
  * one tap away on the list head, and graphs under it (simplification mock-up, 26 Nov 2026).
  * Figures come from `delays-board-model.ts`; the one write is Escalate, which the screen dispatches.
  */
+import { waitPlaceWords } from "@/components/ward-management/ward-movement-origin";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { CoordinatorFootMenu } from "./delays-board-foot";
 import { edById } from "@/components/ward-management/ward-sites";
@@ -44,7 +45,7 @@ import { bandIncludes, SHORT_LIST_PEOPLE, WAIT_BANDS, windowText, type WaitBandI
 import { ShowMoreRow, InfoTip, StatusGlyph, buttonClass, Units } from "@/components/wf";
 import { usePrinting } from "@/components/ward-management/use-printing";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
-import { askWardsHref } from "@/components/ward-management/movements/movement-next-step";
+import { askWardsHref, movementNextStep } from "@/components/ward-management/movements/movement-next-step";
 import { useKeepPlaceOnResize } from "./use-keep-place-on-resize";
 import { ListShareMenu } from "@/components/ward-management/ward-list-share-menu";
 import { rowReason, transitNoteBeside, useSideScroll } from "./delays-board-stores";
@@ -103,7 +104,7 @@ import { LEFT_ED_WAIT, notWaitingParts, waitingSplit } from "@/components/ward-m
 import { WAITING_VIEWS } from "./waiting-href";
 import { ownUnits } from "@/components/ward-management/ward-own-units";
 import { inWaitingView } from "./waiting-views";
-import { waitingReferralCount, waitingSameNames } from "./waiting-page-counts";
+import { waitingAnswerWords, waitingReferralCount, waitingSameNames } from "./waiting-page-counts";
 import styles from "./delays-board.module.css";
 import { PersonPanel, Registers, WaitingCandidates, WaitingDrawerLead } from "./delays-board-panels";
 import { MovementDrawer } from "@/components/ward-management/movements/movement-drawer";
@@ -442,10 +443,7 @@ export function DelaysBoard({
     () => waitingReferralCount(effectiveAccess, wardDesk, allReferrals, allMovements, scope, units),
     [allReferrals, allMovements, scope, units, wardDesk, effectiveAccess],
   );
-  const answerWords =
-    effectiveAccess.role === "bed_manager"
-      ? "waiting for your wards to answer"
-      : `awaiting ${wardDesk ? "your ward's" : "a"} decision`;
+  const answerWords = waitingAnswerWords(effectiveAccess.role, wardDesk);
   const referralsLine = (
     <p className={`${styles.footNote} ${waitingKeys.referralsLine}`} data-testid="delays-referrals-line">
       {/* Role view (nurse in charge): the referrals counted are this ward's own to answer. */}
@@ -454,7 +452,7 @@ export function DelaysBoard({
         : `${queuedReferrals} ${queuedReferrals === 1 ? "referral" : "referrals"} ${answerWords}${wardDesk || effectiveAccess.role === "bed_manager" ? "" : ", not yet on this list"}.`}{" "}
       {acceptedWaiting > 0 ? `${acceptedNotPulledNote(acceptedWaiting)} ` : null}
       <Link href="/bedchart/referrals" className={styles.lnk}>
-        {wardDesk ? "Open Referrals to answer" : "Open Referrals"}
+        Open Referrals
       </Link>
     </p>
   );
@@ -478,7 +476,8 @@ export function DelaysBoard({
     // so it never wraps in bold beside the time column.
     // Audit four item 14: a row with no ward asked gets the Movements row's Ask wards, which opens
     // the placement peek over Waiting (one drawer, not a second stacked on the person's).
-    const asksHere = asksWards && !movement.acceptedUnitId && movement.referredUnitIds.length === 0;
+    const asksAgain = movement.referredUnitIds.length > 0 && movementNextStep(movement)?.kind === "refer";
+    const asksHere = asksWards && !movement.acceptedUnitId && (movement.referredUnitIds.length === 0 || asksAgain);
     const askOutlined = asksHere && !askMarked;
     if (askOutlined) askMarked = true;
     const transit = transitNoteBeside(row, now);
@@ -488,9 +487,9 @@ export function DelaysBoard({
         href={askWardsHref(movement.id)}
         className={buttonClass({ variant: askOutlined ? "sec" : "ghost", size: "sm" })}
         data-testid={`delays-ask-wards-${movement.id}`}
-        aria-label={`Ask wards for ${patient.formalName}`}
+        aria-label={`${asksAgain ? "Ask more wards" : "Ask wards"} for ${patient.formalName}`}
       >
-        Ask wards
+        {asksAgain ? "Ask more wards" : "Ask wards"}
       </PatientPeekLink>
     ) : null;
     // WORDS-30: a row with no Ask wards button says why in a few words.
@@ -595,7 +594,7 @@ export function DelaysBoard({
                   status line under the name (the cell below), so the figure keeps its column. */}
               {row.arrivalNotRecorded || left ? null : (
                 <span className={styles.lg} data-inline={row.sinceReferral === undefined ? undefined : "true"}>
-                  {" in ED"}
+                  {` ${waitPlaceWords(movement)}`}
                 </span>
               )}
             </span>

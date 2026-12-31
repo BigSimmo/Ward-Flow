@@ -8,6 +8,7 @@ import { useRoleGate, useRouteRole } from "../ward-role-gate";
 import { useDeskActingWard } from "../ward-desk-acting-ward";
 import type { Movement } from "../ward-model";
 import { countryExtensionEligible } from "../ward-legal-forms";
+import { releasePullReasonsFor } from "../ward-bed-hold";
 import { RELEASE_PULL_REASONS, changeReasonLabels, type ReleasePullReason } from "../ward-change-reasons";
 import { CONTINUATION_FORM_CODES, isLegalClockFormCode } from "../ward-legal-clock";
 import { perthDateTimeLocal } from "../ward-clock";
@@ -21,6 +22,7 @@ import { refusedAfter3E, type After3EReason } from "@/components/ward-management
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
 import { After3EReasonField } from "@/components/ward-management/after-3e-reason-field";
 import styles from "./movement-workspace-cockpit.module.css";
+import { CheckTheDate } from "@/components/ward-management/ward-check-the-date";
 
 export function MovementWorkflowActions({ movement }: { movement: Movement }) {
   const { units, rejections, dayZero, patients, referrals, movements } = useWardFlowSelect(
@@ -220,7 +222,7 @@ export function MovementWorkflowActions({ movement }: { movement: Movement }) {
               required
             >
               <option value="">Choose reason</option>
-              {RELEASE_PULL_REASONS.map((r) => (
+              {releasePullReasonsFor(movement, now).map((r) => (
                 <option key={r} value={r}>
                   {changeReasonLabels[r]}
                 </option>
@@ -295,6 +297,8 @@ export function MovementWorkflowActions({ movement }: { movement: Movement }) {
             Expiry written on paper
             <DateTimeField label="End time" value={expiry} onValueChange={setExpiry} />
           </label>
+          {/* REG-6: a typed end already past asks for a check; saving confirms it. */}
+          <CheckTheDate typedEnd={expiry ? due : undefined} now={now} dayZero={dayZero} />
           {continuationGate.never ? null : (
             <button
               type="button"

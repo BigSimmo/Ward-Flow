@@ -26,6 +26,7 @@ vi.mock("@/components/ward-management/ward-shared-access", async (original) => {
 
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { CommunityScreen } from "@/components/ward-management/community/community-screen";
+import { ToastProvider } from "@/components/wf";
 import { ReferralMatchView } from "@/components/ward-management/referrals/referral-match";
 import { SeclusionScreen } from "@/components/ward-management/restrictive-practice/seclusion-screen";
 import { WardObservationControl } from "@/components/ward-management/ward/ward-observation-control";
@@ -499,6 +500,45 @@ describe("SV-3 Ask more wards (referral decision pane)", () => {
     expect(screen.getByTestId("ward-referral-ask-list")).toBeInTheDocument();
     expect(within(screen.getByTestId("ward-referral-ask-list")).getAllByRole("checkbox")[0]).toBeChecked();
     expectSaid("ward-referral-ask-failure", mode);
+  });
+
+  it("the ask's toast offers Undo, which takes the asked ward back (REG-114, BL-33)", async () => {
+    function Live() {
+      const { referrals, units, now, dispatch, rejections } = useWardFlow();
+      const referral = referrals.find((candidate) => candidate.id === RAISED_ID);
+      if (!referral) return null;
+      return (
+        <>
+          <output data-testid="asked-count">{referral.destinations.length}</output>
+          <ReferralMatchView
+            referral={referral}
+            units={units}
+            now={now}
+            dispatch={dispatch}
+            rejections={rejections}
+            phone={null}
+          />
+        </>
+      );
+    }
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <ToastProvider>
+          <FirstOpenUnit />
+          <Live />
+        </ToastProvider>
+      </WardFlowProvider>,
+    );
+    const start = Number(screen.getByTestId("asked-count").textContent);
+    const card = screen.getByTestId("ward-referral-ask-more-wards");
+    fireEvent.click(within(card).getByRole("button", { name: "Ask more wards" }));
+    fireEvent.click(within(within(card).getByRole("group", { name: "Fits, bed ready" })).getAllByRole("checkbox")[0]!);
+    await press(screen.getByRole("button", { name: "Ask 1 ward" }));
+    expect(screen.getByTestId("asked-count")).toHaveTextContent(String(start + 1));
+    expect(screen.getByText(/^Asked 1 ward for /u)).toBeInTheDocument();
+    await press(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByTestId("asked-count")).toHaveTextContent(String(start));
+    expect(screen.getByText(/^Undone: Asked 1 ward/u)).toBeInTheDocument();
   });
 
   it("an ask answered after Cancel and a fresh opening leaves the new ticks alone (PR #695 review)", async () => {

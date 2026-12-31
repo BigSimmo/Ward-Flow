@@ -104,7 +104,7 @@ describe("seeded planned admissions", () => {
     const shifted = shiftInstants(seedWardFlowState(), 100);
     const before = seedWardFlowState().plannedAdmissions[0]!;
     const after = shifted.plannedAdmissions[0]!;
-    expect(after.expectedArrivalAt).toBe(before.expectedArrivalAt + 100);
+    expect(after.expectedArrivalAt).toBe(before.expectedArrivalAt! + 100);
     expect(after.bookedAt).toBe(before.bookedAt + 100);
   });
 });
@@ -788,13 +788,13 @@ describe("review follow-up: changing an overdue booking", () => {
       expectedStayDays: overdue.expectedStayDays,
       legalStatus: overdue.legalStatus,
     };
-    const kept = apply(seed, { ...base, expectedStayDays: overdue.expectedStayDays + 2 });
+    const kept = apply(seed, { ...base, expectedStayDays: overdue.expectedStayDays! + 2 });
     expect(kept.rejections).toEqual([]);
     expect(kept.plannedAdmissions.find((planned) => planned.id === overdue.id)).toMatchObject({
       expectedArrivalAt: overdue.expectedArrivalAt,
-      expectedStayDays: overdue.expectedStayDays + 2,
+      expectedStayDays: overdue.expectedStayDays! + 2,
     });
-    const moved = apply(seed, { ...base, expectedArrivalAt: overdue.expectedArrivalAt - 30 });
+    const moved = apply(seed, { ...base, expectedArrivalAt: overdue.expectedArrivalAt! - 30 });
     expect(lastRejection(moved)).toMatch(/must not be in the past/);
   });
 });

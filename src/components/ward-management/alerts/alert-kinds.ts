@@ -79,6 +79,8 @@ export const KIND_PREFIXES: [AlertKind, string][] = [
   // that reach Alerts and Home as the bell counts them. Their remainder is a referral or a leave bed.
   ["reminder", INBOX_CATEGORIES.silent_ward_reminder.idPrefix],
   ["reminder", INBOX_CATEGORIES.leave_bed_reminder.idPrefix],
+  // R2-3-8: a home service review day that has ended. Its remainder is a stay.
+  ["reminder", INBOX_CATEGORIES.home_return_review.idPrefix],
   // Clinical sitting 26 Dec 2026, Q19: the stuck rows. Each remainder is a movement id.
   ["unasked", INBOX_CATEGORIES.no_ward_asked.idPrefix],
   ["nocrew", INBOX_CATEGORIES.no_crew_accepted.idPrefix],

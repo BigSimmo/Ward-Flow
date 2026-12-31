@@ -60,6 +60,7 @@ describe("guided checklists (Josh, 2 Nov 2026, approved word for word)", () => {
           "Use the printed Downtime pack: beds by ward, the ED queue, pending moves and legal forms.",
           "Work from paper and the phone until the coordinator says BedChart is back.",
           "Then record what happened in the meantime.",
+          "On a ward, use the Catch up after the outage card on My ward.", // D-694
         ],
       ],
     ]);

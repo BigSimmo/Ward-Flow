@@ -8,7 +8,9 @@ import { accountPreferencesInput } from "./account-preferences.mjs";
 import { COMMAND_LIMIT, PUSH_SUBSCRIBE_LIMIT, READ_LIMIT, createWindowLimiter } from "./request-limits.mjs";
 import { reportFailure } from "./error-report.mjs";
 import { isRecordSizeConstraintError } from "./records.mjs";
+import { createReferralPresence } from "./referral-presence.mjs";
 import { createWorkspaceDelta } from "./workspace-delta.mjs";
+import { isWardTv } from "./workspace-shared.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Each shared path and the closed route name it is logged under. */
@@ -35,6 +37,7 @@ const ROUTES = new Map([
   ["/v1/workspace/break-glass", "break_glass"],
   ["/v1/workspace/record-access", "record_access"],
   ["/v1/workspace/export", "record_export"],
+  ["/v1/workspace/referral-open", "referral_open"],
   ["/v1/workspace/sign-out", "sign_out"],
 ]);
 /** The screens that open a patient's record, as the record access log names them. */
@@ -43,6 +46,8 @@ const VIEW_SURFACES = new Set(["patient", "movement", "referral"]);
 const EXPORT_KINDS = new Set(["print", "copy", "download"]);
 /** A synthetic person or movement id, as the workspace names them. */
 const RECORD_ID = /^(?:PT|WF)-[A-Za-z0-9-]{1,96}$/;
+/** A synthetic referral or movement id, as an open referral names itself (FR-14). */
+const REFERRAL_ID = /^(?:RF|WF)-[A-Za-z0-9-]{1,96}$/;
 /**
  * The powerful steps (feature 9): giving, approving or ending a role, giving cover, answering a
  * request for access and opening a record outside your care. Each needs a recent sign-in.
@@ -195,6 +200,7 @@ export function createSharedHandler({
   report = reportFailure,
 }) {
   const workspaceDelta = createWorkspaceDelta();
+  const presence = createReferralPresence({ now });
   /**
    * S6: the last time each sign-in did something a person does, held in this process (one replica,
    * as the request limits are). A background board poll or the TV screen's poll is not activity,
@@ -338,12 +344,12 @@ export function createSharedHandler({
     const started = session.startedAt;
     if (Number.isFinite(limitMinutes) && typeof started === "number" && Number.isFinite(started))
       sessionAccessUntil = started + limitMinutes * 60_000;
-    if (
+    const overLimit =
       Number.isFinite(limitMinutes) &&
       !(typeof started === "number" && Number.isFinite(started) && started >= Date.now() - limitMinutes * 60_000) &&
-      path !== "/v1/workspace/push-unsubscribe"
-    )
-      return reply(
+      path !== "/v1/workspace/push-unsubscribe";
+    const limitReached = () =>
+      reply(
         401,
         {
           code: "session-limit",
@@ -353,6 +359,13 @@ export function createSharedHandler({
         },
         "session_limit",
       );
+    // D-772: a ward TV stays on past the limit and is not timed as idle, for its one read (and to
+    // sign out). Whose sign-in this is comes from the role lookup, so for these two paths, and only
+    // where TVs are switched on, both checks wait for it. Anyone else then gets the same refusal.
+    const tvRead = store.tvSignIn === true && path === "/v1/workspace" && request.method === "GET";
+    const tvSignOut = store.tvSignIn === true && path === "/v1/workspace/sign-out";
+    if (overLimit && !((tvRead || tvSignOut) && typeof started === "number" && Number.isFinite(started)))
+      return limitReached();
     // A signed-out sign-in is refused at once, not when its token expires (readiness review item
     // 8). Turning this device's phone alerts off still goes through, as for the session limit.
     if (store.sessionSignedOut && path !== "/v1/workspace/push-unsubscribe") {
@@ -373,17 +386,24 @@ export function createSharedHandler({
     // says real input (pointer, key, scroll, touch) happened since its last request, so a person
     // reading or typing for a long time is not signed out under their unsaved work.
     const idleMinutes = store.idleMinutes;
+    /** Read only: whether this sign-in has already gone unused too long. */
+    const idleOver = () => {
+      const last = typeof session.sessionId === "string" ? lastActivity.get(session.sessionId) : undefined;
+      return Number.isFinite(idleMinutes) && last !== undefined && now() - last > idleMinutes * 60_000 + IDLE_GRACE_MS;
+    };
     const idleCheck = () => {
       if (!Number.isFinite(idleMinutes) || typeof session.sessionId !== "string") return null;
       const at = now();
       if (path === "/v1/workspace/push-unsubscribe" || path === "/v1/workspace/sign-out") return null;
+      // FR-14: an open referral repeats itself on a timer, so that is never use either.
       const poll =
-        request.method === "GET" &&
-        path === "/v1/workspace" &&
-        new URL(request.url).searchParams.has("since") &&
-        request.headers.get("x-ward-active") !== "1";
+        path === "/v1/workspace/referral-open" ||
+        (request.method === "GET" &&
+          path === "/v1/workspace" &&
+          new URL(request.url).searchParams.has("since") &&
+          request.headers.get("x-ward-active") !== "1");
       const last = lastActivity.get(session.sessionId);
-      if (last !== undefined && at - last > idleMinutes * 60_000 + IDLE_GRACE_MS)
+      if (idleOver())
         return reply(
           401,
           { code: "signed-out", error: "Signed out after a period of no use. Sign in again to carry on." },
@@ -400,7 +420,7 @@ export function createSharedHandler({
       return null;
     };
     const tvHeader = request.headers.get(SCREEN) === "tv";
-    if (!tvHeader) {
+    if (!tvHeader && !tvRead) {
       const idle = idleCheck();
       if (idle) return idle;
     }
@@ -460,11 +480,18 @@ export function createSharedHandler({
         bootstrap: bootstrapCoordinators(config).includes(actorId),
         workingAs,
         // Fresh audit X-2: the push opt-out skips the sign-in checks above, so it must not count
-        // as working the role, or a signed-out phone could keep an unused role on for good.
-        ...(path === "/v1/workspace/push-unsubscribe" ? { touch: false } : {}),
+        // as working the role, or a signed-out phone could keep an unused role on for good. A read
+        // whose limit or idle check waits for this lookup (D-772) counts only for a ward TV.
+        ...(path === "/v1/workspace/push-unsubscribe"
+          ? { touch: false }
+          : overLimit || (tvRead && !tvHeader && idleOver())
+            ? { touch: "tv" }
+            : {}),
       });
+      const tv = view.status === "ok" && isWardTv(view.access);
+      if (overLimit && !tv) return limitReached();
       // A TV screen header exempts the idle check only for a role that may use the TV board.
-      if (tvHeader && !(view.status === "ok" && TV_BOARD_ROLES.has(view.access.role))) {
+      if ((tvHeader || tvRead) && !tv && !(tvHeader && view.status === "ok" && TV_BOARD_ROLES.has(view.access.role))) {
         const idle = idleCheck();
         if (idle) return idle;
       }
@@ -498,7 +525,8 @@ export function createSharedHandler({
       // Asking for access is for a signed-in account with no role (feature 7), so it is answered
       // before the role checks below. An account that already holds a role is given another by an
       // access admin, never by a request it files itself.
-      if (path === "/v1/workspace/access/request" && store.requestAccess) {
+      if (path === "/v1/workspace/access/request" && store.requestAccess && !tv) {
+        if (view.tvHeld) return reply(403, { error: "A ward TV does not ask for a role." }, "role_denied");
         if (request.method === "GET") {
           const result = await store.ownRequest(actorId);
           return reply(result.status, result.body);
@@ -523,11 +551,19 @@ export function createSharedHandler({
           {
             code: "choose-role",
             error: "This account holds more than one role. Say which one to work as.",
-            choices: view.choices,
+            // Card 26: how much is waiting at each. The list still opens if the count cannot be read.
+            choices: store.deskWaiting ? await store.deskWaiting(view.choices).catch(() => view.choices) : view.choices,
           },
           "auth_denied",
         );
-      if (view.status !== "ok")
+      if (view.status !== "ok") {
+        // D-688: someone who held a role and lost it is told so. A bootstrap coordinator past its end
+        // date has no stored role, so the settings list answers for it. Never said to a new account.
+        const ended =
+          !view.needsService &&
+          !view.tvHeld && // D-772: a TV's role has not ended while TVs are switched off
+          !workingAs &&
+          (config.coordinatorIds?.includes(actorId) || (await store.roleEnded?.(actorId)) === true);
         return reply(
           403,
           {
@@ -537,14 +573,23 @@ export function createSharedHandler({
             // same way, under its own code so the screen can say to have it given again (RA-02).
             ...(store.requestAccess || view.needsService
               ? {
-                  code: view.needsService ? "role-needs-service" : "no-role",
-                  canRequest: !store.requestAccess ? false : store.takesRequests ? await store.takesRequests() : true,
+                  code: view.needsService ? "role-needs-service" : ended ? "no-role-ended" : "no-role",
+                  canRequest:
+                    !store.requestAccess || view.tvHeld
+                      ? false
+                      : store.takesRequests
+                        ? await store.takesRequests()
+                        : true,
                 }
               : {}),
           },
           "auth_denied",
         );
+      }
       note.role = view.access.role;
+      // D-772: a ward TV reads its own board and nothing else, whatever is added below.
+      if (tv && !(path === "/v1/workspace" && request.method === "GET"))
+        return reply(403, { error: "A ward TV only shows its ward's board." }, "role_denied");
       // A recent sign-in for the powerful steps. The window comes from the clinical values module
       // through the store; a store that names none asks every time.
       if (STEP_UP_PATHS.has(path) && request.method === "POST") {
@@ -576,6 +621,8 @@ export function createSharedHandler({
           serverTime: Date.now(),
           role: view.access.role,
           access: view.access,
+          // Card 26: this person's own cover, so the screen can say when each starts and ends.
+          ...(view.covers?.length ? { covers: view.covers } : {}),
           workingAs: view.membershipId ?? "bootstrap",
           actorId,
           workspaceId: config.workspaceId,
@@ -584,7 +631,7 @@ export function createSharedHandler({
           // No session limit configured means no sign-in deadline (a set limit with no start time was
           // already refused above), so only a role or grant expiry can bound access here.
           accessUntil: Math.min(
-            typeof started === "number" && Number.isFinite(started) && Number.isFinite(limitMinutes)
+            !tv && typeof started === "number" && Number.isFinite(started) && Number.isFinite(limitMinutes)
               ? started + limitMinutes * 60_000
               : Infinity,
             view.accessUntil ?? Infinity,
@@ -603,7 +650,7 @@ export function createSharedHandler({
         // unchanged poll sends none, so it is not logged, except on the TV board: a desk that moves
         // to the TV keeps showing the records it already holds, so the TV logs its own polls too
         // (the store logs at most once a window). A failed log write fails the read.
-        const tvScreen = request.headers.get(SCREEN) === "tv" && TV_BOARD_ROLES.has(view.access.role);
+        const tvScreen = tv || (request.headers.get(SCREEN) === "tv" && TV_BOARD_ROLES.has(view.access.role));
         // Item 38 (30 Nov 2026 rulings): the row names the board revision this desk was sent.
         const logListRead = async (revision) => {
           // REG-322: an access admin is sent no patients, so nothing says it was sent the list.
@@ -758,8 +805,25 @@ export function createSharedHandler({
         if (typeof body?.patientId !== "string" || !RECORD_ID.test(body.patientId) || !VIEW_SURFACES.has(body?.surface))
           return reply(400, { error: "A patient and a screen are required" });
         if (!store.logView) return reply(200, { logged: false });
-        const result = await store.logView(view, body.patientId, body.surface);
+        // REG-35: a coordinator's reason, from the fixed list only; anything else is refused.
+        if (body.reason !== undefined && !(typeof body.reason === "string" && store.viewReason?.(body.reason)))
+          return reply(400, { error: "Choose a reason from the list" });
+        const result = await store.logView(view, body.patientId, body.surface, body.reason ?? null);
         return reply(result.status, result.body);
+      }
+      // FR-14: this desk has a referral open. Answers with the roles of the other desks that do.
+      if (path === "/v1/workspace/referral-open") {
+        if (request.method !== "POST") return reply(405, { error: "Method not allowed" });
+        const { body, refusal } = await json();
+        if (refusal) return refusal;
+        const id = body?.id;
+        if (typeof id !== "string" || !REFERRAL_ID.test(id)) return reply(400, { error: "A referral is required" });
+        if (!store.referralInView) return reply(200, { alsoOpen: [] });
+        const desk = { ...view, actorId };
+        const check = presence.needsCheck(id, desk);
+        if (check && !(await store.referralInView(view, id)))
+          return reply(404, { error: "That referral is not one this desk can open" });
+        return reply(200, { alsoOpen: presence.seen(id, desk, check) });
       }
       // Item 39 (30 Nov 2026 rulings, privacy P5): a print, copy or download leaves the app, so the
       // browser says so here and the server keeps a row naming the desk and the board revision. The
@@ -813,6 +877,8 @@ export function createSharedHandler({
             role: body.role,
             scope: body.scope,
             expiresAt,
+            // REG-286: only an account the server already knows.
+            knownOnly: true,
           });
         } else if (path === "/v1/workspace/access/cover") {
           if (
@@ -923,7 +989,9 @@ export function createSharedHandler({
         if (!endpoint) return reply(400, { error: "A push endpoint is required" });
         // Ownership is the server's record for this signed-in account, never the browser's own
         // subscription: another coordinator may have turned alerts on with this device earlier.
-        return reply(200, { owned: await store.pushStatus(actorId, endpoint, view.membershipId ?? null) });
+        const owned = await store.pushStatus(actorId, endpoint, view.membershipId ?? null);
+        const desk = store.pushDesk ? await store.pushDesk(actorId, endpoint) : null;
+        return reply(200, { owned, ...(desk ? { desk } : {}) });
       }
       if (path !== "/v1/workspace/commands" || request.method !== "POST")
         return reply(405, { error: "Method not allowed" });

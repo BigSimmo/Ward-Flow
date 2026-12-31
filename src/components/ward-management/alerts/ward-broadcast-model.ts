@@ -72,7 +72,6 @@ export const BED_CALL_MAX_BEDS = 4;
 export const READY_IN_CHOICES: readonly number[] = [30, 60, 120, 240];
 // Timing defaults live in the named-defaults module, labelled as Josh's defaults.
 export {
-  DEFAULT_BROADCAST_DURATION_MINUTES,
   DEFAULT_BROADCAST_EXTENSION_MINUTES,
   PULL_NOW_ANSWER_MINUTES,
 } from "@/components/ward-management/ward-operational-defaults";

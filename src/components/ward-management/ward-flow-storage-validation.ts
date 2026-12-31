@@ -35,6 +35,7 @@ import {
   PLANNED_ADMISSION_STATES,
   isStayBlockRecords,
 } from "./ward-admissions";
+import { WARD_WITHHELD_ID } from "./ward-withheld";
 import { referralIntakeError, type ReferralIntakeDetails } from "./referrals/referral-submission";
 import { alternativesConsideredError } from "./referrals/referral-alternatives"; // Feature 26
 import { REFERRAL_INFORMATION_NEED_IDS } from "./referrals/referral-information-needs";
@@ -51,8 +52,6 @@ import {
   ABSENCE_STEPS,
   REFERRAL_DECLINE_REASONS,
   SUPPORT_SERVICE_TYPES,
-  TRANSPORT_LEGAL_STATUSES,
-  TRANSPORT_PROVIDERS,
   PULL_FORM_FIELDS,
 } from "./ward-model";
 import { isWardChoiceReasons, type WardChoiceReasons } from "./ward-choice-checks";
@@ -60,6 +59,11 @@ import { BROADCAST_ANSWER_LABELS } from "./alerts/ward-broadcast-model";
 import { validateConfiguration } from "./ward-configuration";
 import { WARD_CLOSURE_REASONS, type WardClosureReason } from "./ward-closure";
 import { unitBedFields } from "./ward-flow-storage-bed-fields";
+import {
+  confirmationCorrectionFields,
+  departureCorrectionFields,
+  identityCorrectionFields,
+} from "./ward-flow-storage-correction-fields";
 import { storedTriageRecords } from "./triage/triage-record-schema";
 import {
   ACCEPTANCE_CONDITION_AGREED_WITH,
@@ -84,18 +88,12 @@ import {
 import { TYPED_TEXT_NOT_KEPT } from "./ward-flow-demo-storage-constants";
 import { REFERRED_BY_KINDS } from "./ward-model-referral-parts";
 import { CLINICAL_FOLLOW_UP_RESULTS, FOLLOW_UP_UMRN } from "./ward-clinical-follow-up";
-import { REPATRIATION_MODES } from "./ward-flow-events";
-import { HOME_SERVICE_ANSWERS, RETURN_PREREQUISITES } from "./out-of-area/home-service-return";
 import { isDirectoryEntryId } from "./on-call/on-call-checks";
 import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "./ward-flow-roles";
 import { PULL_HOLD_EXTENSION_MINUTES } from "./ward-operational-defaults";
 import { legalFormExpiryCorrection } from "./ward-flow-storage-legal-form-rules";
 import { STORED_PATIENT_CARE_PLAN_FIELDS } from "./ward-patient-care-plans-storage";
-import {
-  SUPPORT_NOTIFICATION_OCCASIONS,
-  SUPPORT_NOTIFICATION_OUTCOMES,
-  SUPPORT_NOTIFICATION_PARTIES,
-} from "./ward-support-notifications";
+import { homeServiceReturn, repatriation, role, supportNotification } from "./ward-flow-storage-return-rules";
 import { isSnoozeReason } from "./ward-inbox-snooze";
 import { scenarioWardNetwork, WARD_SCENARIOS } from "./ward-scenarios";
 import { communityTeamById } from "./community/community-derivations";
@@ -104,7 +102,7 @@ import { PLACE_WISHES } from "./ward-place-wish-choices";
 import { syntheticGovernanceAuditEvents } from "./ward-governance-seed";
 import { isBreakGlassReviewId } from "./ward-break-glass-review-id";
 import { UNDO_STEP_ACTIONS } from "./ward-undo";
-import { BED_RELEASE_BLOCKERS } from "./ward-change-reasons";
+import { BED_RELEASE_BLOCKERS, OVERRIDE_REASONS } from "./ward-change-reasons";
 import { dischargeLogisticsFields } from "./discharges/discharge-dependency-validation";
 import { numberedBedKind } from "./ward-bed-designation";
 import { isObservation, type Observation } from "./ward-observation";
@@ -182,10 +180,22 @@ const NESTED_KEY_RULES = new Map<string, z.ZodMiniType>([
   ["overrides", history({ by: text, reason: text, unitIds: strings })],
   ["declines", history({ unitId: text, reason: z.optional(text) })],
   ["withdrawnReferrals", history({ unitId: text, reason: text })],
-  ["referralAnswerHistory", history({ unitId: text, answer: z.enum(["waitlisted", "declined", "withdrawn"]) })],
+  [
+    "referralAnswerHistory",
+    history({ unitId: text, answer: z.enum(["waitlisted", "no_bed", "declined", "withdrawn"]) }),
+  ],
   ["unwinds", history({ kind: text, by: text, reason: text })],
   // D-191: a pull's entry may name the pull form facts its desk changed, from the fixed list only.
-  ["stageChanges", history({ to: text, by: text, changedOnPull: z.optional(z.array(z.enum(PULL_FORM_FIELDS))) })],
+  // FE-24: it may also hold the hold-up note the pull cleared.
+  [
+    "stageChanges",
+    history({
+      to: text,
+      by: text,
+      changedOnPull: z.optional(z.array(z.enum(PULL_FORM_FIELDS))),
+      clearedHoldUp: z.optional(text),
+    }),
+  ],
   // `by` is a role key: an arbitrary string such as "__proto__" would reach the role label lookup.
   [
     "escalations",
@@ -215,6 +225,8 @@ const NESTED_KEY_RULES = new Map<string, z.ZodMiniType>([
   ...["crewArrivedAt", "crewHandedOverAt", "crewReleasedAt"].map((key) => [key, maybeAt] as const), // Never null.
   ["escalationCalls", storedEscalationCalls], // Escalation calls (D-133): fixed lists, a time and a desk.
   ["closure", closureRule],
+  // R2-7-17: both arrival times and the ward's choice.
+  ["arrivalTimeCheck", z.strictObject({ crewArrivedAt: finite, at: finite, used: z.enum(["crew", "now"]), by: text })],
   ...[
     "legalClock",
     "transport",
@@ -337,6 +349,7 @@ const patient = z.catchall(
     ),
     ...STORED_PATIENT_CARE_PLAN_FIELDS,
     placeWishes: z.optional(storedPlaceWishes),
+    ...identityCorrectionFields,
   }),
   // Every other patient field stays plain text.
   text,
@@ -568,13 +581,14 @@ const unit = z
   );
 
 const turnaroundPriority = z.strictObject({ unitId: id, flaggedAt: finite, source: z.enum(["cld", "departure"]) });
+const meetingActionKind = z.enum(
+  BED_MEETING_ACTION_KINDS.map((entry) => entry.id) as [BedMeetingActionKind, ...BedMeetingActionKind[]],
+);
 // Smart features idea 5: a bed meeting action is chosen from fixed lists, never typed text.
 // A ward owner always names its ward, and a done action records both when and by whom.
 const meetingAction = z
   .strictObject({
-    kind: z.enum(
-      BED_MEETING_ACTION_KINDS.map((entry) => entry.id) as [BedMeetingActionKind, ...BedMeetingActionKind[]],
-    ),
+    kind: meetingActionKind,
     owner: z.enum(BED_MEETING_ACTION_OWNERS),
     ownerUnitId: z.optional(text),
     dueAt: finite,
@@ -600,6 +614,8 @@ const movement = z
     originEdId: z.optional(text),
     // D-76: a journey from an accepted community referral starts at the referring team instead.
     originCommunity: z.optional(z.strictObject({ teamName: z.optional(text), siteCode: text })),
+    // PJ-25: a journey that leaves a ward stay names its sending ward instead of an ED.
+    originUnitId: z.optional(text),
     turnaroundPriority: z.optional(turnaroundPriority),
     cohort: z.enum(COHORTS),
     security: z.enum(["Open", "Secure"]),
@@ -629,12 +645,26 @@ const movement = z
     unwinds: records,
     stageChanges: records,
     referredUnitIds: strings,
-    transport: z.optional(z.looseObject({ id: text, provider: text, escortRequired: bool })),
+    transport: z.optional(
+      z.looseObject({
+        id: text,
+        provider: text,
+        escortRequired: bool,
+        // FE-02 (26 Dec 2026): the new destination, absent in older saves.
+        diversion: z.optional(
+          z.looseObject({
+            newDestination: z.optional(text),
+            destinationChanges: z.optional(z.array(z.looseObject({ at: finite }))),
+          }),
+        ),
+      }),
+    ),
     patientId: link,
     referralId: link,
     admissionId: link,
     sourceAdmissionId: link,
     referralSourceAdmissionId: z.optional(id),
+    sendingWardLeftAt: z.optional(finite),
     acceptedUnitId: link,
     pullExpiresAt: z.optional(finite),
     // Feature 11: each Extend hold on the current pull, only as EXTEND_PULL writes it (role, listed amount).
@@ -648,6 +678,7 @@ const movement = z
       ),
     ),
     extendedHoldAt: z.optional(finite),
+    wardRangAt: z.optional(finite),
     closure: z.optional(closureRule),
     // D-74: the community purpose that closed this record is one of the two listed values, or absent.
     communityPurpose: z.optional(z.custom(isCommunityReferralPurpose)),
@@ -667,11 +698,11 @@ const movement = z
   // CARE-3: a stay's form Movement ("WF-STAY-<stay id>", `ward-stay-form-movement.ts`) holds a form
   // for a person already on the ward, so it names no origin rather than an invented one.
   .check(
-    z.refine((movement) =>
-      movement.originEdId === undefined && movement.originCommunity === undefined
-        ? movement.id.startsWith("WF-STAY-") && movement.admissionId !== undefined
-        : (movement.originEdId === undefined) !== (movement.originCommunity === undefined),
-    ),
+    z.refine((movement) => {
+      const origins = [movement.originEdId, movement.originCommunity, movement.originUnitId];
+      const named = origins.filter((origin) => origin !== undefined).length;
+      return named === 0 ? movement.id.startsWith("WF-STAY-") && movement.admissionId !== undefined : named === 1;
+    }),
   )
   .check(
     z.refine((movement) => {
@@ -734,6 +765,7 @@ const endedLeave = z.strictObject({
   earlierReturns,
   absentWithoutLeave: z.optional(absence),
   endedAt: finite,
+  stayEnded: z.optional(z.literal(true)),
   endEntered: z.optional(z.strictObject({ at: finite, lateReason: lateEntryFields.lateReason })),
 });
 
@@ -769,6 +801,7 @@ const admission = z
     blockReason: z.nullable(z.enum(BED_RELEASE_BLOCKERS)),
     stayBlockRecords: z.optional(z.custom(isStayBlockRecords)), // absent in older saves.
     endedLeaves: z.optional(z.array(endedLeave).check(z.refine(distinctIds))), // P-296; absent in older saves.
+    ...departureCorrectionFields,
     ...dischargeFollowThroughFields, // Features 6, 37, 13 and 14 (9 Nov 2026), item 18; absent in older saves.
     outOfAreaReason: z.optional(z.custom(isOutOfAreaReasonRecord)), // R2-39-03; absent in older saves.
     leavingDestination: z.nullable(z.custom(isLeavingDestination)),
@@ -780,6 +813,10 @@ const admission = z
     // D-333 item 2: a listed owner and a day's instant, or absent in older saves.
     delayedDischargeOwner: z.optional(z.nullable(z.custom(isDelayOwner))),
     delayedDischargeChaseBy: z.optional(nullableFinite),
+    // FE-68 (D-707): delays ended by clearing their hold-up; absent in older saves.
+    endedDischargeDelays: z.optional(
+      z.array(z.strictObject({ since: finite, endedAt: finite, reason: z.custom(isDelayedDischargeReason) })),
+    ),
     // FD-10: the ward's own block, a listed block with a finite time, or absent in older saves.
     wardDiagnosis: z.optional(
       z.looseObject({
@@ -887,6 +924,7 @@ const referral = z.looseObject({
       destination: referralDestination,
       state: z.enum(REFERRAL_ADDRESSING_STATES),
       acceptedUnitId: link,
+      wardRang: z.optional(z.literal(true)),
       openedAt: z.optional(finite),
       informationNeeds: z.optional(z.array(informationNeed)),
       commitments: z.optional(z.array(referralCommitmentEntry)),
@@ -895,6 +933,18 @@ const referral = z.looseObject({
   patientId: link,
   originUnitId: link,
   ownerHistory: z.optional(z.array(referralOwnerEntry)),
+  acceptOverrides: z.optional(
+    z.array(
+      z.looseObject({
+        at: finite,
+        by: text,
+        reason: z.enum(OVERRIDE_REASONS),
+        unitId: text,
+        gate: text,
+        undoneAt: z.optional(finite),
+      }),
+    ),
+  ),
   contactLog: z.optional(z.array(referralContactEntry)),
   alternativesConsidered: z.optional(z.unknown().check(z.refine((list) => alternativesConsideredError(list) === null))),
 });
@@ -908,6 +958,7 @@ const bedRelease = z.looseObject({
   confirmedAt: finite,
   confirmedBy: text,
   blockerRecordedAt: z.optional(finite),
+  ...confirmationCorrectionFields,
   preparing: bool,
   // #398: each service is notified at most once.
   supportNoticesSent: z.optional(
@@ -1036,8 +1087,10 @@ const plannedAdmission = z
     sex: z.enum(RECORDED_SEXES),
     // Gender (9 Oct 2026) is optional: a v7 save made before bookings kept it has none.
     gender: z.optional(z.enum(REFERRAL_GENDERS)),
-    expectedStayDays: z.custom(isPlannedAdmissionStayDays),
-    expectedArrivalAt: finite,
+    // D-701: null is "not known yet"; the flag marks a known day with no clock time.
+    expectedStayDays: z.nullable(z.custom(isPlannedAdmissionStayDays)),
+    expectedArrivalAt: nullableFinite,
+    arrivalTimeNotKnown: z.optional(z.literal(true)),
     bookedAt: finite,
     bookedBy: text,
     changedAt: nullableFinite,
@@ -1056,6 +1109,7 @@ const plannedAdmission = z
     z.refine(
       (row) =>
         (row.patientId === null) !== (row.initials === null) &&
+        !(row.arrivalTimeNotKnown && row.expectedArrivalAt === null) &&
         (row.state === "arrived" || row.admissionId === null) &&
         (row.state === "cancelled") === (row.cancelReason !== null),
     ),
@@ -1127,68 +1181,6 @@ const undoRecord = z.discriminatedUnion("kind", [
 
 const notice = z.looseObject({ id, raisedAt: finite, to: record, about: record, kind: text, sentence: text });
 
-// D-18/D-72: closed record shapes mirror shared validation, with typed values replaced.
-const notKept = z.literal(TYPED_TEXT_NOT_KEPT);
-const role = z.enum(Object.keys(WARD_FLOW_ROLE_LABELS) as [string, ...string[]]);
-const repatriationFields = {
-  admissionId: id,
-  at: finite,
-  // W13 (Josh's card 3, 5 Nov 2026): a plan may be recorded with no provider or depart time.
-  estimatedAt: z.optional(finite),
-  by: role,
-  homeHospital: text,
-  // R2-3-14: a blank CAD number is "CAD to follow" (W13), so it is kept as it is.
-  cadNumber: z.union([notKept, z.literal("")]),
-  receivingWardAgreed: bool,
-  mode: z.enum(REPATRIATION_MODES),
-  provider: z.optional(z.enum(TRANSPORT_PROVIDERS)),
-  transportLegalStatus: z.enum(TRANSPORT_LEGAL_STATUSES),
-  agreedAt: z.optional(finite),
-  agreedBy: z.optional(role),
-  form4CReceived: z.optional(bool),
-  escortRequired: z.optional(bool),
-};
-const agreementPair = (row: { agreedAt?: number; agreedBy?: string }) =>
-  (row.agreedAt === undefined) === (row.agreedBy === undefined);
-const priorRepatriation = z.strictObject(repatriationFields).check(z.refine(agreementPair));
-const repatriation = z
-  .strictObject({
-    ...repatriationFields,
-    earlier: z.optional(z.array(priorRepatriation)),
-  })
-  .check(
-    z.refine(agreementPair),
-    z.refine((row) =>
-      (row.earlier ?? []).every((prior) => prior.admissionId === row.admissionId && prior.at <= row.at),
-    ),
-  );
-// Package E: one closed-list home-service return record per existing stay.
-const homeServiceReturn = z.strictObject({
-  admissionId: id,
-  // Membership is checked against the saved scenario below, as a repatriation's is.
-  homeHospital: text,
-  requestedAt: finite,
-  requestedBy: role,
-  answer: z.optional(z.enum(HOME_SERVICE_ANSWERS)),
-  answeredAt: z.optional(finite),
-  answeredBy: z.optional(role),
-  prerequisites: z.array(z.enum(RETURN_PREREQUISITES)),
-  nextReviewAt: z.optional(finite),
-});
-const supportNotification = z.strictObject({
-  id,
-  occasion: z.enum(SUPPORT_NOTIFICATION_OCCASIONS),
-  subjectId: id,
-  party: z.enum(SUPPORT_NOTIFICATION_PARTIES),
-  outcome: z.enum(SUPPORT_NOTIFICATION_OUTCOMES),
-  // Told carries who and when; not applicable carries the reason (`typedRecordsResolve`).
-  who: z.optional(notKept),
-  contactedAt: z.optional(finite),
-  reason: z.optional(notKept),
-  at: finite,
-  by: role,
-});
-
 /**
  * Each kept repatriation and notification names a real record, a told record carries who and when
  * (no later than the record) and no reason, and a not applicable one carries only the reason.
@@ -1256,6 +1248,7 @@ const storedState = z.looseObject({
   // Shared mode nameless notices (4 Nov 2026): a key, a site and a time. No stay id, no name.
   returnEarlyNotices: z.optional(z.array(z.strictObject({ key: id, homeHospital: id, at: finite }))),
   diversionReturns: z.optional(z.array(z.strictObject({ referralId: id, returnedAt: finite }))), // D-152, no person
+  officerAwaitingBooking: z.optional(counter), // REG-285, a count only
   handoverSignOffs: z.array(stamped),
   // Triage and risk (7 Nov 2026): signed triages, absent in older saves. Codes only, no typed text.
   triages: z.optional(storedTriageRecords),
@@ -1276,6 +1269,14 @@ const storedState = z.looseObject({
         shiftAt: finite,
         unsignedUnitIds: strings,
         unansweredBedCallIds: strings,
+        // FE-69: absent on a sign-off recorded before the open checks were kept.
+        openItems: z.optional(
+          z.strictObject({
+            unconfirmedBedUnitIds: strings,
+            unreviewedBlockers: z.array(z.strictObject({ admissionId: id, unitId: id })),
+            meetingActions: z.array(z.strictObject({ kind: meetingActionKind, ownerUnitId: z.optional(id) })),
+          }),
+        ),
       }),
     ),
   ),
@@ -1451,13 +1452,25 @@ function consistent(state: StoredState, value: RecordValue): boolean {
       !reference(movement.sourceAdmissionId, admissionIds) ||
       !reference(movement.referralSourceAdmissionId, admissionIds) ||
       !reference(movement.acceptedUnitId, unitIds) ||
+      !reference(movement.originUnitId, unitIds) ||
+      // The sending ward and the sending stay are one fact.
+      (movement.originUnitId !== undefined &&
+        movement.sourceAdmissionId != null &&
+        admissionById.get(movement.sourceAdmissionId)?.unitId !== movement.originUnitId) ||
       !movement.referredUnitIds.every((unitId) => unitIds.has(unitId))
     )
       return false;
   }
   for (const admission of state.admissions) {
     const ward = stateUnitById.get(admission.unitId);
-    if (!ward || (admission.bedNumber !== undefined && admission.bedNumber > ward.beds)) return false;
+    // REG-174: a community desk's copy of a catchment stay names no ward, bed or journey.
+    const withheld =
+      admission.unitId === WARD_WITHHELD_ID &&
+      admission.bedNumber === undefined &&
+      admission.referralId === null &&
+      admission.movementId === null;
+    if ((!ward && !withheld) || (admission.bedNumber !== undefined && ward && admission.bedNumber > ward.beds))
+      return false;
     if (
       !reference(admission.patientId, patientIds) ||
       !reference(admission.referralId, referralIds) ||

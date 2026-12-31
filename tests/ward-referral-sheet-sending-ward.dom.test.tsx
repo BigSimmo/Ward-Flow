@@ -364,13 +364,23 @@ describe("the New referral sheet on a ward page", () => {
     await sendAndExpectFromSendingWard();
   }, 60_000);
 
-  it("off a ward page, a desk covering two wards is asked to send from the ward's page", () => {
+  it("off a ward page, a desk covering two wards is asked for a ward's page when the person is on neither", () => {
     act(() => {
       setWardFeatureFlagOnDevice("role-access", true);
       setWardAccess({ role: "ward", scope: { kind: "ward", unitIds: [SENDING, otherWard.id] } });
     });
     route.pathname = "/bedchart/referrals/new";
-    startReferral(ON_WARD_UMRN);
+    startReferral(OFF_WARD_UMRN);
     expectNoSendingWard();
   });
+
+  it("a desk covering two wards sends from the ward the person is on, not its first (R2-24-12)", async () => {
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", true);
+      setWardAccess({ role: "ward", scope: { kind: "ward", unitIds: [otherWard.id, SENDING] } });
+    });
+    route.pathname = "/bedchart/referrals/new";
+    await walkToConfirm();
+    await sendAndExpectFromSendingWard();
+  }, 60_000);
 });

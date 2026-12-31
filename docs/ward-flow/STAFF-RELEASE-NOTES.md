@@ -39,7 +39,7 @@ was checked against source on 10 November). Check the live release before
 assuming a change is available on the hosted board.
 
 - The coordinator menu includes **Home**, **Waiting** and **All EDs**.
-- Coordinators can use **Record departure** for a confirmed discharge on **Discharges**.
+- Coordinators can use **Record discharge** for a confirmed discharge on **Discharges**.
 - Help includes searchable instructions and printable desk guides. Its task instructions distinguish
   the desks that can perform each job; global rule changes belong to the statewide coordinator.
 - **Help → Report a problem** (added to this page on 10 November) copies a short note for the pilot

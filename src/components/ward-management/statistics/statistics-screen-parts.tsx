@@ -3,7 +3,6 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
 
 import { Icon, durMinutes } from "@/components/wf";
-import { siteByCode } from "../ward-sites";
 import styles from "./statistics-v6.module.css";
 
 /** Minutes as a duration, or "none" when nothing is waiting. */
@@ -55,18 +54,4 @@ export function SortTh<K extends string>({
       </button>
     </th>
   );
-}
-
-/**
- * One ward in the unit finder. A ward whose site code resolves to nothing is still listed, and says
- * so: the finder is the way into a ward's statistics page, so a ward dropped from it would be
- * unreachable and unreported, which is worse than a ward whose hospital cannot be named.
- */
-export function wardFinderEntry(ward: { id: string; name: string; site: string; ready: number }) {
-  return {
-    id: ward.id,
-    name: ward.name,
-    code: ward.site,
-    meta: siteByCode(ward.site) ? `${ward.ready} ready` : `${ward.ready} ready · site code matches no site`,
-  };
 }

@@ -3,17 +3,15 @@
 import { readFileSync } from "node:fs";
 import { useState } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { Bell, Bed, Home, Phone, Search, UserRound } from "lucide-react";
+import { Phone } from "lucide-react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   FilterChip,
   PHONE_HERO_FIGURE_LIMIT,
-  PHONE_TAB_LIMIT,
   PhoneHero,
   PhoneListRow,
   PhoneSheet,
-  PhoneTabBar,
   ScrollRow,
   StatusGlyph,
 } from "@/components/wf";
@@ -189,41 +187,6 @@ describe("PhoneSheet", () => {
     key("Escape");
     expect(onCloseUpper).toHaveBeenCalledTimes(1);
     expect(onCloseLower).not.toHaveBeenCalled();
-  });
-});
-
-describe("PhoneTabBar", () => {
-  const items = [
-    { id: "home", label: "Home", href: "/", icon: Home },
-    { id: "alerts", label: "Alerts", href: "/alerts", icon: Bell, count: 3, countLabel: "3 open" },
-    { id: "search", label: "Patients", href: "/search", icon: Search },
-    { id: "beds", label: "Beds", href: "/beds", icon: Bed },
-    { id: "call", label: "On-call", href: "/on-call", icon: Phone },
-    { id: "me", label: "Me", href: "/me", icon: UserRound },
-  ];
-
-  it("is a named navigation of real links, at most five, with the current page marked", () => {
-    render(<PhoneTabBar items={items} current="alerts" label="Phone" />);
-    const nav = screen.getByRole("navigation", { name: "Phone" });
-    const links = within(nav).getAllByRole("link");
-    expect(PHONE_TAB_LIMIT).toBe(5);
-    expect(links).toHaveLength(5);
-    expect(within(nav).queryByRole("link", { name: /Me/ })).toBeNull();
-
-    const current = within(nav).getByRole("link", { name: "Alerts 3 open" });
-    expect(current).toHaveAttribute("href", "/alerts");
-    expect(current).toHaveAttribute("aria-current", "page");
-    for (const link of links.filter((link) => link !== current)) {
-      expect(link).not.toHaveAttribute("aria-current");
-    }
-    // Icons are decoration; the label names each link.
-    expect(within(nav).getByRole("link", { name: "Home" }).querySelector("svg")).toHaveAttribute("aria-hidden", "true");
-  });
-
-  it("marks nothing current when the page is not one of its destinations", () => {
-    render(<PhoneTabBar items={items.slice(0, 3)} current="settings" />);
-    const nav = screen.getByRole("navigation", { name: "Main" });
-    for (const link of within(nav).getAllByRole("link")) expect(link).not.toHaveAttribute("aria-current");
   });
 });
 

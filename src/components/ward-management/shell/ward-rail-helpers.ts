@@ -1,8 +1,5 @@
 /**
- * Pure helpers shared by the side rail's three copies: the live rail (ward-rail.tsx), the next
- * shell's rail (shell-next/next-rail-body.tsx) and the redesign preview's rail
- * (ward-redesign/shell/preview-rail-body.tsx). They were copied identically into each; one home
- * keeps the shift figures and the desk line from drifting apart.
+ * Pure helpers for the side rail (shell-next/next-rail-body.tsx): the shift figures and the desk line.
  */
 import { communityTeamById } from "@/components/ward-management/community/community-derivations";
 import { currentDeskId } from "@/components/ward-management/settings/workstation-desks";

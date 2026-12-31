@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -7,9 +7,7 @@ import { NextRailBody as WardRail } from "@/components/ward-management/shell-nex
 // CB-1 (Josh, 6 Nov 2026): three cases stay on the retired rail until Josh decides, because the live
 // rail has no equivalent. Its person opens the account menu, not "Go to a desk" (DK1, 3 Nov 2026),
 // and its menu follows the desk's access role, not the persona-sync event.
-import { WardRail as RetiredWardRail } from "@/components/ward-management/shell/ward-rail";
 import { dispatchPersonaSyncForRole } from "@/components/ward-management/settings/persona-sync";
-import { popSheet, pushSheet } from "@/components/wf/sheet-focus";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
@@ -56,19 +54,6 @@ describe("rail persona follows the desk", () => {
   });
 });
 
-describe("rail menu follows the chosen desk (Q201)", () => {
-  it("links My ward to the ward chosen in Go to a desk, not the all-wards index", () => {
-    render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <RetiredWardRail />
-      </WardFlowProvider>,
-    );
-    act(() => dispatchPersonaSyncForRole("ward", "test-ward", "/bedchart/ward/test-ward"));
-    const myWard = screen.getByRole("link", { name: /My ward/u });
-    expect(myWard).toHaveAttribute("href", "/bedchart/ward/test-ward");
-  });
-});
-
 describe("rail popover and sheets share one Escape", () => {
   // The rail's own Appearance button is gone (Josh, 26 Dec 2026): its choices sit in the account
   // menu, so Escape is pinned there.
@@ -90,53 +75,9 @@ describe("rail popover and sheets share one Escape", () => {
     expect(trigger()).toHaveAttribute("aria-expanded", "false");
     expect(trigger()).toHaveFocus();
   });
-
-  it("leaves the retired rail's popover open while a sheet is open, and closes it on the next press", () => {
-    render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <RetiredWardRail />
-      </WardFlowProvider>,
-    );
-    const appearance = screen.getByTestId("ward-rail-appearance-toggle");
-    fireEvent.click(appearance);
-    expect(appearance).toHaveAttribute("aria-expanded", "true");
-
-    const sheetNode = document.createElement("div");
-    document.body.appendChild(sheetNode);
-    pushSheet("test-rail-sheet", sheetNode);
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(appearance).toHaveAttribute("aria-expanded", "true");
-
-    popSheet("test-rail-sheet");
-    sheetNode.remove();
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(appearance).toHaveAttribute("aria-expanded", "false");
-    expect(appearance).toHaveFocus();
-  });
 });
 
 describe("one switcher from the rail (B6) and no persona listbox (DA-05 pattern)", () => {
-  // B6: "Go to a desk" is the one switcher. The person on the rail opens it directly, and the old
-  // Switch persona list (an ARIA listbox holding buttons, an aria-required-children error) is gone.
-  it("opens Go to a desk from the keyboard and returns focus to the person when it closes", async () => {
-    const user = userEvent.setup();
-    render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <RetiredWardRail />
-      </WardFlowProvider>,
-    );
-    expect(trigger()).toHaveAttribute("aria-haspopup", "dialog");
-    expect(trigger().getAttribute("aria-label")).toMatch(/Go to a desk\.$/u);
-    trigger().focus();
-    await user.keyboard("{Enter}");
-    expect(await screen.findByRole("dialog", { name: "Go to a desk" }, { timeout: 15_000 })).toBeInTheDocument();
-    expect(trigger()).toHaveAttribute("aria-expanded", "true");
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Go to a desk" })).not.toBeInTheDocument());
-    expect(trigger()).toHaveAttribute("aria-expanded", "false");
-    expect(trigger()).toHaveFocus();
-  });
-
   it("has no listbox, no persona options and no second switcher in the rail", async () => {
     const user = userEvent.setup();
     render(
@@ -153,17 +94,6 @@ describe("one switcher from the rail (B6) and no persona listbox (DA-05 pattern)
     trigger().focus();
     await user.tab();
     expect(trigger()).not.toHaveFocus();
-  });
-
-  it("opens the switcher on a press even when the press does not focus the button (Safari, macOS Firefox)", async () => {
-    render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <RetiredWardRail />
-      </WardFlowProvider>,
-    );
-    // WebKit does not focus a pressed <button>; the click alone must open the drawer.
-    fireEvent.click(trigger());
-    expect(await screen.findByRole("dialog", { name: "Go to a desk" }, { timeout: 15_000 })).toBeInTheDocument();
   });
 });
 

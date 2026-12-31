@@ -22,7 +22,7 @@ import { join } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-const LEFT_OUT = /mockups|ward-redesign/;
+const LEFT_OUT = /mockups/;
 const KIT = /^src\/components\/(?:wf|primitive-recipes)\//;
 
 function files(dir: string): string[] {
@@ -87,7 +87,7 @@ const OFFLINE_EXCEPTIONS: Readonly<Record<string, string>> = {
  * Plain <button disabled> outside the kit, 10 Nov 2026, across 40 files. Exact: lower it when one moves
  * onto the kit's Button (which carries its reason); never raise it.
  */
-const RAW_DISABLED = 67;
+const RAW_DISABLED = 63;
 
 /**
  * Raw role="alert" outside the kit, 10 Nov 2026, across 80 files. Exact: lower it when one moves onto

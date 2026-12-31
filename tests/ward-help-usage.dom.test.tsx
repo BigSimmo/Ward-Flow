@@ -26,10 +26,10 @@ afterEach(() => {
 describe("help usage counts", () => {
   it("keeps known answer ids with whole positive counts and drops anything else", () => {
     expect([
-      ...parseHelpUsed("pull-bed:3,Wren Tobias:2,theme:x,tv:0,tv:-1,book-transport:2.5,buzz:1", HOW_TO_IDS),
+      ...parseHelpUsed("pull-bed:3,Wren Tobias:2,theme:x,tv:0,tv:-1,book-transport:2.5,rules:1", HOW_TO_IDS),
     ]).toEqual([
       ["pull-bed", 3],
-      ["buzz", 1],
+      ["rules", 1],
     ]);
   });
 

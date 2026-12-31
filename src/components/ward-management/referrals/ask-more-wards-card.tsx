@@ -15,6 +15,7 @@ import { siteByCode } from "@/components/ward-management/ward-sites";
 import styles from "./referral-ask-more-wards.module.css";
 
 import { FindAWard } from "./find-a-ward";
+import { homeCatchment } from "./referral-home-catchment";
 import { askedWardsDeclinedLine } from "@/components/ward-management/referral-asked-words";
 import { referralAllWardsDeclined } from "./referral-board-model";
 
@@ -23,6 +24,7 @@ function answerOf(addressing: ReferralAddressing): string {
   if (addressing.state === "accepted") return "Accepted";
   if (addressing.state === "declined") return "Declined";
   // P4: an arm is cancelled only when another ward accepted, so say that rather than the bare word.
+  if (addressing.closedByEd !== undefined) return "Closed";
   if (addressing.state === "cancelled") return "Accepted elsewhere";
   return addressing.waitlistedAt !== undefined ? "On waiting list" : "Waiting";
 }
@@ -112,6 +114,7 @@ function AskMoreWardsList({ ask }: { ask: AskMoreWards }) {
         rows={[...ask.fits, ...ask.review]}
         chosen={ask.chosen}
         onToggle={ask.toggle}
+        home={homeCatchment(ask.referral.homeRegion, ask.referral)}
         canTick={() => ask.chosen.length < ask.slots}
         testIdPrefix="ward-referral-ask-ward"
         reasonsTaken={false}

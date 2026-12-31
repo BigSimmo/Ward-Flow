@@ -59,7 +59,6 @@ describe("Show me player", () => {
   it.each([
     ["theme", "display"],
     ["density", "display"],
-    ["buzz", "alerts"],
   ])("opens %s in its section on a phone, as on a computer (D-257)", (id, tab) => {
     phone.on = true;
     const { unmount } = render(<WardShowMe id={id} onClose={() => {}} onBack={() => {}} />);

@@ -23,6 +23,8 @@ export type PatientCollectedEvent = {
    * a type error.
    */
   identityChecked?: true;
+  /** R2-50-01: when they were really collected, typed after a recorded outage. `now` stays the entry time. */
+  happenedAt?: Instant;
 };
 
 export type PatientArrivedEvent = {

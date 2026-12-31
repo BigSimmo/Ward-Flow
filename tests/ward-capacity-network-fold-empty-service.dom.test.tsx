@@ -27,7 +27,7 @@ vi.mock("@/components/ward-management/ward-flow-provider", async (importOriginal
     useWardFlowSelect: () => mockContext,
     useOptionalWardFlowSelect: () => mockContext,
     useDueSoonThresholds: () => dueSoonThresholdsOf(mockContext?.configuration),
-    useWardNetwork: () => activeWardNetwork(),
+    useWardNetwork: () => networkMissingOneService,
     useWardFlowClock: () => mockContext.now,
     useWardClock: () => mockContext.now,
   };
@@ -36,7 +36,7 @@ vi.mock("@/components/ward-management/ward-flow-provider", async (importOriginal
 import { CapacityScreen } from "@/components/ward-management/capacity/capacity-screen";
 import { wardServiceOrder } from "@/components/ward-management/ward-derivations";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
-import { activeWardNetwork, NOW_ANCHOR, siteByCode } from "@/components/ward-management/ward-sites";
+import { activeWardNetwork, NOW_ANCHOR, siteByCode, wardNetworkOf } from "@/components/ward-management/ward-sites";
 import { bedMapCards, bedMapGroup, bedMapGroupToggle, bedMapRegion } from "./helpers/capacity-ward-table";
 
 import { dueSoonThresholdsOf } from "@/components/ward-management/ward-clock";
@@ -61,6 +61,11 @@ const DROPPED_SERVICE = "Private";
  */
 const seeded = seedWardFlowState();
 const unitsMissingOneService = seeded.units.filter((unit) => siteByCode(unit.siteCode)?.service !== DROPPED_SERVICE);
+// The network itself has no ward in the service. A ward it lists that is missing from the records is
+// another state, "did not load" (BL-23, `ward-part-loaded-wards.dom.test.tsx`).
+const networkMissingOneService = wardNetworkOf(
+  activeWardNetwork().sites.map((site) => (site.service === DROPPED_SERVICE ? { ...site, units: [] } : site)),
+);
 
 const mockContext = {
   ...seeded,

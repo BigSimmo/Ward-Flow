@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Link2 } from "lucide-react";
 
 import type { QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
-import type { LinkedQueueItem } from "@/components/ward-management/ward-alert-linked-groups";
+import { leadAlert, type LinkedQueueItem } from "@/components/ward-management/ward-alert-linked-groups";
 import styles from "./ward-alert-linked-group.module.css";
 
 /**
@@ -30,11 +30,7 @@ export function LinkedAlertItem({
   renderEntry: (entry: QueueEntry) => ReactNode;
   onOpen: (entry: QueueEntry) => void;
 }) {
-  // The worse state leads: a red alert, then an act-now one, else the first recorded. No score.
-  const lead =
-    item.entries.find((entry) => entry.item.tone === "danger") ??
-    item.entries.find((entry) => entry.group === "act") ??
-    item.entries[0]!;
+  const lead = leadAlert(item.entries);
   const others = item.entries.filter((entry) => entry !== lead);
   const elsewhere = [...new Set(item.sections.filter((section) => section !== item.sections[0]))]
     .map((section) => sectionLabels[section])

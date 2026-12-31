@@ -33,6 +33,10 @@ Build the engine and start the backend with the private runtime environment. For
 
 Run `npm run ensure`, verify `/api/local-project-id` and use that actual frontend origin in the backend and provider allowlists. After separately authorised provider setup, verify authenticated readiness, sign-in, shared save/reload, restart persistence, stale revisions and retries. Offline proof does not establish these live results. No live migration, provider mutation, new paid service or deployment is performed by this source rebuild.
 
+## Ward details in an existing workspace
+
+Ward names, bed numbers and wards added in a new release do not reach a saved workspace by themselves. [Updating ward details](README.md#updating-ward-details-in-a-saved-workspace) gives the dry run and apply steps. Running it on live data needs Josh's separate yes each time, and a checked backup first (D-690).
+
 ## Switching and recovery
 
 Finish or abandon pending work, sign out and stop owned processes before switching presets. A previously accepted transaction can still commit. Preserve private configurations separately, select matching database/auth/browser settings, rebuild public browser configuration and restart. Switching selectors transfers no records. To change provider, follow [DATABASE.md](../../docs/ward-flow/DATABASE.md). Generic PostgreSQL setup (`WARD_DATABASE_PROVIDER=postgres`) has its own [administrator and recovery flow](SETUP-POSTGRES.md).

@@ -181,7 +181,7 @@ describe("weeklyOperationsReport", () => {
       state: "departed",
     });
     const report = weeklyOperationsReport(inputOf(f, { admissions: [far, near] }), week);
-    expect(report.outOfArea).toMatchObject({ bedDays: 7, people: 1 });
+    expect(report.outOfArea).toMatchObject({ bedDays: 7, people: 1, notRecorded: f.nearRegion ? 0 : 1 });
     // R2-39-03: a stay with no reason saved keeps its days under Not recorded.
     expect(report.outOfArea.byReason.filter((row) => row.stays > 0)).toEqual([
       { reason: "Not recorded", bedDays: 7, stays: 1 },
@@ -190,6 +190,18 @@ describe("weeklyOperationsReport", () => {
     expect(report.occupancy.occupiedBedDays).toBe(7 + 3.5);
     expect(report.occupancy.averagePercent).toBe(Math.round(((7 + 3.5) / (f.unit.beds * 7)) * 100));
     expect(report.occupancy.now).toEqual(occupiedBeds([f.unit], [far, near], [], []));
+  });
+
+  it("says out of area is not recorded, never 0, when nobody's travel time is recorded (R2-40-04)", () => {
+    const f = fixture();
+    const unknown = f.admission("AD-UNKNOWN", { homeRegion: null, arrivedAt: week.start - DAY });
+    const far = f.admission("AD-FAR", { homeRegion: f.farRegion!, arrivedAt: week.start - 10 * DAY });
+    const none = weeklyOperationsReport(inputOf(f, { admissions: [unknown] }), week);
+    expect(none.outOfArea).toMatchObject({ bedDays: null, people: 0, notRecorded: 1 });
+    expect(headlineFigures(none, week).outOfAreaDays).toBe("not recorded");
+    const some = weeklyOperationsReport(inputOf(f, { admissions: [unknown, far] }), week);
+    expect(some.outOfArea).toMatchObject({ bedDays: 7, people: 1, notRecorded: 1 });
+    expect(weeklyOperationsReport(inputOf(f, { admissions: [] }), week).outOfArea.bedDays).toBe(0);
   });
 
   it("counts a transferred person once in out-of-area and delayed-discharge people totals", () => {

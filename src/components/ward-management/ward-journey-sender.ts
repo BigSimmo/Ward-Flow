@@ -19,9 +19,11 @@ export function routeSentKind(routeRole: string, source: Referral["source"]): bo
  */
 export function journeySentByKind(
   referrals: readonly Pick<Referral, "id" | "source">[],
-  movement: Pick<Movement, "referralId" | "sourceAdmissionId">,
+  movement: Pick<Movement, "referralId" | "sourceAdmissionId" | "originUnitId">,
   role: string,
 ): boolean {
+  // R2-3-16: a journey that starts at a ward was never an ED's to act on as its sender.
+  if (role === "ed") return movement.originUnitId === undefined;
   if (role !== "ward" && role !== "community") return true;
   // A journey leaving a stay was sent by its ward, whoever referred the stay (a repatriation).
   if (movement.sourceAdmissionId !== undefined) return role === "ward";

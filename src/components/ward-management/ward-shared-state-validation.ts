@@ -6,6 +6,7 @@ import type { WardFlowState } from "./ward-flow-reducer";
 import { upgradeLegacyDeclineReasons } from "./ward-decline-legacy";
 import { diversionReturnsResolve } from "./community/diversion-return-review";
 import { upgradeLegacyObservationRows } from "./ward-observation-legacy";
+import { withSendingWards } from "./ward-flow-stored-state-migration";
 import { withDerivedStayBeds } from "./ward-bed-numbers";
 import { workedExamplesShown } from "@/components/ward-management/ward-rulings-demo";
 import {
@@ -162,6 +163,8 @@ export function isValidSharedWardFlowState(value: unknown): value is WardFlowSta
   // reads each current stay's kind and number once, in place, as the seed derives them. Only once
   // the shape is known good, and it adds nothing the schema does not already accept.
   if (valid) state.admissions = withDerivedStayBeds(state).admissions;
+  // PJ-25: a return home saved before journeys could start at a ward names its sending ward.
+  if (valid) state.movements = withSendingWards(state).movements;
   return valid;
 }
 

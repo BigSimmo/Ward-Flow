@@ -74,6 +74,8 @@ transition or record effects and evidence; event names alone are insufficient. R
 are an explicit local command. Provider state, backup/restore and physical-device acceptance remain
 separate checks. The guide below is retained historical evidence rather than current instructions.
 
+Source digests re-reviewed for the merge of `origin/main` (PR #1867 and later) into the held clinical update (PR #1868), 31 December 2026. Each citation's old digest was matched to the file version it named (either side of the merge or the base `5459055`), then its line was mapped through a line diff to the merged file. 949 of 1185 citations were stale: 928 only moved or needed a new digest, and 21 sat on lines that had changed and were re-pointed by hand. One of those, the cockpit's "this ward did not book the job" line under `CANCEL_TRANSPORT`, was removed because the screen now hides the control instead. The notice list is thirty-one kinds after the merge, and the `RECORD_DIVERSION` note now covers changing a recorded destination. This re-points citations and combines both sides' notes; the descriptions were not each re-read against the merged code, and it is not a running-app check or clinical sign-off. Refusal line numbers in `actions.json` carry no digest and were not re-pointed.
+
 Source digests re-reviewed for the first set of audit fixes (PR #1863, D-496, 26 December 2026). Baseline was `origin/main` at `973f50eb0`; the old digest of each of the 359 stale citations was first checked equal to the baseline file, then every cited line was mapped through a line diff. No citation sat on a changed line, so only line numbers and digests moved. The behaviour changes were read in the diff and the notes for END_LEAVE_BED, RAISE_REFERRAL, CONFIRM_CAPACITY and HOLD_REFERRAL_BED corrected.
 
 Source digests re-reviewed for the ward page load change (23 December 2026). Baseline was `origin/main` at `bc4abbdeb`; the old digest of each stale citation was first checked equal to the baseline file. `ward/ward-screen.tsx` changed two import lines only, one for one: `WardBedMoveReasonForm` now comes from `ward-on-demand.tsx`, which loads it when the browser is idle. No dispatch, payload, role, guard or cited line changed.
@@ -534,3 +536,13 @@ Source digests re-reviewed for the leftover audit fixes (PR #1792, 5 December 20
 Source digests re-reviewed after Day/Overnight leave was merged into PR #1792 (D-366, 5 December 2026). Citations were re-anchored by a line diff against the reviewed revision. One reviewed behaviour gained a field: `ward-flow-record-stay-events.ts` `RECORD_LEAVE_BED` now keeps an optional `span` ("day" or "overnight") on the leave record when the event carries one; no role, guard or dispatch type changed. `board/ward-board.tsx` and `patients/patient-now-screen.tsx` only pass the span through or shift cited lines.
 
 Source digests re-reviewed after the weekly report reminder module moved from `alerts/` to the ward-management root (PR #1792, 6 December 2026, layer rule: no new screen-to-screen import). `alerts/alerts-screen.tsx` changed one import path only; no reviewed behaviour changed.
+
+## Source review — 26 Dec 2026 (cards 17, 18, 19 and 25)
+
+Citations were re-anchored by a line diff against the reviewed revision, so each still points at the same code, and the digests were re-recorded. Reviewed behaviour changed as follows:
+
+- New commands `CORRECT_PATIENT_IDENTITY`, `CORRECT_DEPARTURE` and `RECORD_OUTAGE_ENTRIES` have models in `event-dispositions.json`.
+- `ward-flow-transport-events.ts`: `TRANSPORT_ACCEPTED`, `TRANSPORT_EN_ROUTE` and `PATIENT_COLLECTED` take an optional `happenedAt`, accepted only inside a recorded outage and in step order. Without it they behave as before.
+- `ward-outage-catch-up.ts`: a ward is caught up only once it has confirmed its beds and answered all four paper checks. The beds' own tags still clear on the confirm alone.
+- `ward-access-state.ts`: `outageEntries` goes to the desks that see the ward. No existing field rule changed.
+- Screens that save over a colleague's entry show it first and the button reads Replace. The commands they send are unchanged.

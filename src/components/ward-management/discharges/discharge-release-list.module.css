@@ -86,6 +86,11 @@
   padding: 0;
 }
 
+.showing {
+  display: block;
+  padding: var(--wf-s-2) var(--wf-s-4) 0;
+}
+
 /* Something a row's button focuses inside the panel: no box of its own until it has the focus. */
 .focusTarget {
   outline: none;

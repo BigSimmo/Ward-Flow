@@ -7,7 +7,7 @@ You look after mental health patients waiting in your own emergency department.
 ## What you see first
 
 **My ED board**: your department's patients, longest wait first, and where each referral stands.
-Your main menu: **My ED board, My referrals, Find a bed, Find**.
+Your main menu: **My ED board, Referrals, Find a bed, Find**.
 
 On a phone, the bar at the bottom has **My ED, Referrals, Create, Alerts, Find a bed**. **Create**
 holds **New referral**.

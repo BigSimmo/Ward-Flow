@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmedByText } from "@/components/ward-management/ward-capacity-confirmer";
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { Ambulance, Users, BedSingle } from "lucide-react";
 import { Fragment, useState } from "react";
@@ -19,7 +20,7 @@ import styles from "./ward-referral-drawer.module.css";
 import { communityTeamOptions } from "./referral-destination-options";
 import { communityTeamsMatching } from "./community-short-form";
 import { DocumentationPanel, documentationProblems } from "./referral-flow-panels";
-import { DateTimeField, EmptyState, StatusGlyph } from "@/components/wf";
+import { Badge, DateTimeField, EmptyState, StatusGlyph } from "@/components/wf";
 import {
   CLEARANCE_CHECKS,
   CLEARANCE_CHECK_LABELS,
@@ -42,6 +43,8 @@ import { mixSexOf, referralEligibility, type ReadyBedsLookup } from "@/component
 import { useSharedReadyLookup } from "@/components/ward-management/use-shared-ready";
 import { isConfirmationFresh } from "@/components/ward-management/capacity/capacity-gap-words";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { NOT_RECORDED_LABEL, TRAVEL_BAND_LABELS, travelBand } from "@/components/ward-management/ward-distance";
+import { type HomeCatchment, wardIsLocal } from "@/components/ward-management/ward-local";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { wardReferralDestinations } from "./ward-referral-drawer-model";
 import { LOCKED_WARD_LABEL, readsLocked } from "@/components/ward-management/ward-choice-checks";
@@ -113,7 +116,7 @@ export function wardRefusalWords(
 /** CS-10: when the ward last confirmed its count, by the Capacity screen's freshness rule. */
 function confirmedWords(unit: Unit, now: Instant): string {
   const at = formatInstantWithDay(unit.allocatable.confirmedAt, now);
-  return isConfirmationFresh(unit, now) ? `confirmed ${at}` : `not confirmed since ${at}`;
+  return isConfirmationFresh(unit, now) ? `confirmed ${at}${confirmedByText(unit)}` : `not confirmed since ${at}`;
 }
 
 /** Step 3, Clearance or Documents: the ward clearance checklist and the documentation panel. */
@@ -206,6 +209,8 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
     catchmentTeam,
     catchmentService,
     catchmentConfirmed,
+    catchmentNotKnown,
+    homeRegion,
     activeSection,
     arrivalEta,
     setArrivalEta,
@@ -258,6 +263,16 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
         ...(matchingTeams.indexOf(selectedRecipient) >= COMMUNITY_TEAMS_SHOWN ? [selectedRecipient] : []),
       ]
     : matchingTeams;
+  // REG-131: the same travel words as the Decide sheet, said once when no listed ward has one.
+  const home: HomeCatchment = {
+    ...(homeRegion ? { region: homeRegion } : {}),
+    ...(catchmentConfirmed && catchmentService && !catchmentNotKnown ? { service: catchmentService } : {}),
+  };
+  const bandWords = (siteCode: string) => {
+    const band = travelBand(home.region, siteCode);
+    return band && TRAVEL_BAND_LABELS[band];
+  };
+  const noTravel = !realTimeMatch.sortedUnits.some((unit) => bandWords(unit.siteCode));
   return (
     <div
       id={`${sectionId}-placement`}
@@ -303,6 +318,7 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                 {effectiveCohort || currentPatient.cohort} ·{" "}
                 {security ? `${securityWord(security).toLowerCase()} · ` : "bed security not chosen · "}
                 {realTimeMatch.sortedUnits.length} {realTimeMatch.sortedUnits.length === 1 ? "ward" : "wards"}
+                {realTimeMatch.lockedUnitIds.size > 0 ? `, ${realTimeMatch.lockedUnitIds.size} locked` : ""}
               </span>
             </div>
             {/*
@@ -319,6 +335,11 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
             {destinationError ? <InlineError>{destinationError}</InlineError> : null}
           </div>
           <div className={styles.wardTable}>
+            {realTimeMatch.sortedUnits.length ? (
+              <p className={styles.bodyMeta} data-testid="ward-referral-ward-order">
+                Wards are in fixed network order, not ranked.{noTravel ? ` ${NOT_RECORDED_LABEL}.` : ""}
+              </p>
+            ) : null}
             {/* Gate r10 (2 upgrade 2): no column head over an empty list. */}
             {realTimeMatch.sortedUnits.length ? (
               <div className={styles.wardTableHead} aria-hidden="true">
@@ -338,6 +359,7 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                     : undefined;
                 const inCatchment =
                   catchmentConfirmed && catchmentService ? unit.healthService === catchmentService : null;
+                const local = wardIsLocal(unit.siteCode, home);
                 const waiting =
                   referrals.filter((referral) =>
                     referral.destinations.some(
@@ -376,25 +398,38 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                       <span className={styles.wardIdentity}>
                         <span className={styles.wardTitle}>
                           <strong>{unit.name}</strong> <span className={styles.wardHospital}>{unit.hospital}</span>
+                          {local ? (
+                            <span>
+                              {" "}
+                              <Badge size="sm">Local</Badge>
+                            </span>
+                          ) : null}
                         </span>
                         <span className={styles.wardMeta}>
+                          {/* Q27d (clinical sitting 26 Dec 2026): the same "Locked" label as every list of wards. */}
+                          {realTimeMatch.lockedUnitIds.has(unit.unitId) ||
+                          (model && readsLocked({ security, legalStatus }, model)) ? (
+                            <span className={styles.fit} data-fit="none">
+                              <StatusGlyph tone="warning" size={9} />
+                              {LOCKED_WARD_LABEL}
+                            </span>
+                          ) : null}
                           {/* Audit 1 (CS-06, Josh 20 Oct): green only when the engine's own check passes;
                                         a refusal is said in words, and the ward stays listed. */}
                           <span className={styles.fit} data-fit={unit.readyBeds > 0 && !refusal ? "bed" : "none"}>
                             <StatusGlyph tone={unit.readyBeds > 0 && !refusal ? "success" : "warning"} size={9} />
                             {refusal ?? (unit.readyBeds > 0 ? "Bed ready" : "No bed now")}
                           </span>
-                          {/* Q27d (clinical sitting 26 Dec 2026): the same "Locked" label as every list of wards. */}
-                          {model && readsLocked({ security, legalStatus }, model) ? ` · ${LOCKED_WARD_LABEL}` : null}
                           {/* CS-10: the count's age, by the Capacity screen's freshness rule. */}
                           {model ? ` · ${confirmedWords(model, now)}` : null}
                           {/* DA-059: a phone gives these a line of their own, in full. */}
                           <span className={styles.wardMetaPlace}>
                             {unit.healthService ? <span>{unit.healthService}</span> : null}
+                            {noTravel ? null : <span>{bandWords(unit.siteCode) ?? NOT_RECORDED_LABEL}</span>}
                             {/* Audit round 2 (A2-7): once the catchment is confirmed this never
                                         says "not confirmed". With no service area given there is no
                                         match to show, so the part is left out. */}
-                            {inCatchment !== null ? (
+                            {local ? null : inCatchment !== null ? (
                               <span>{inCatchment ? "In catchment" : "Outside catchment"}</span>
                             ) : catchmentConfirmed ? null : (
                               <span>Catchment not confirmed</span>

@@ -46,6 +46,8 @@ export type RealTimeField = {
   field: React.ReactNode;
   /** The typed time, or undefined while blank or not readable. */
   at: Instant | undefined;
+  /** The typed time to send as `happenedAt`, when one is typed and it can stand. */
+  happenedAt: Instant | undefined;
   /** `happenedAt` and `lateReason` for the event: empty while blank, which records it as now. */
   entry: LateEntry;
   /** Why it cannot be saved with what is typed, or undefined. */
@@ -68,6 +70,7 @@ export function useRealTimeField({
   help = "Leave blank if it happened just now.",
   lastDayOnly = false,
   notBefore,
+  afterOutageOnly = false,
 }: {
   testId: string;
   /** A change (a dialog opening or closing) puts the boxes back, so a time never carries to the next person. */
@@ -82,6 +85,8 @@ export function useRealTimeField({
   lastDayOnly?: boolean;
   /** The step this one follows, which the typed time cannot be before. */
   notBefore?: EnteredLateFloor;
+  /** R2-50-01: a crew step asks only after a recorded outage; otherwise it is recorded as it happens. */
+  afterOutageOnly?: boolean;
 }): RealTimeField {
   const now = useWardFlowClock(0);
   const world = useOptionalWardFlowSelect("dayZero", "outageWindows");
@@ -97,6 +102,8 @@ export function useRealTimeField({
     setLastKey(resetKey);
     setTyped(start());
   }
+  if (afterOutageOnly && enteredLateOutage(outageWindows, now) === null)
+    return { field: null, at: undefined, happenedAt: undefined, entry: {}, block: undefined };
   const reading = readRealTime(typed, now, (date, time) => (dayZero ? onPerthDate(date, time, dayZero) : undefined), {
     outage: lastDayOnly ? enteredLateOutage(outageWindows, now) : null,
     notBefore,
@@ -167,7 +174,8 @@ export function useRealTimeField({
       ) : null}
     </div>
   );
-  return { field, at, entry: lateEntryOf(block, at, late ? reason : undefined), block };
+  const entry = lateEntryOf(block, at, late ? reason : undefined);
+  return { field, at, happenedAt: entry.happenedAt, entry, block };
 }
 
 function lateEntryOf(
@@ -203,6 +211,11 @@ export function LateEntryBoxes({
 }
 
 /** The time box for the discharge, check-in and transfer dialogs, where blank means it happened now. */
-export function useEnteredLateField(testId: string, resetKey?: unknown, notBefore?: EnteredLateFloor): RealTimeField {
-  return useRealTimeField({ testId, resetKey, notBefore, lastDayOnly: true });
+export function useEnteredLateField(
+  testId: string,
+  resetKey?: unknown,
+  notBefore?: EnteredLateFloor,
+  { afterOutageOnly = false }: { afterOutageOnly?: boolean } = {},
+): RealTimeField {
+  return useRealTimeField({ testId, resetKey, notBefore, lastDayOnly: true, afterOutageOnly });
 }

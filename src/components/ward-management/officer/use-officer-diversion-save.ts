@@ -8,14 +8,15 @@ import { useWardFormSave } from "../use-ward-form-save";
 import type { DiversionReason, TransportWhereabouts } from "../ward-change-reasons";
 import type { WardRaise } from "../ward-flow-raise";
 import type { Movement } from "../ward-model";
+import type { WardCommandOutcome } from "../ward-shared-client";
 
-type Draft = { open: boolean; reason?: DiversionReason; place?: TransportWhereabouts };
+type Draft = { open: boolean; reason?: DiversionReason; place?: TransportWhereabouts; destination?: string };
 
 /** Diversion answers and completion belong to this booking and this workspace opening. */
 export function useOfficerDiversionSave(
   movement: Movement | undefined,
   raise: WardRaise,
-  onRecorded: (movement: Movement) => void,
+  onRecorded: (movement: Movement, outcome: WardCommandOutcome) => void,
 ) {
   const lifetime = useWardShellPublic()?.accessLifetime;
   const scope = JSON.stringify([lifetime, movement?.id, movement?.transport?.id]);
@@ -24,7 +25,9 @@ export function useOfficerDiversionSave(
   const save = useWardFormSave(`diversion:${scope}`);
   useHoldOpenForm(draft.open);
   useDirtyStateGuard({
-    isDirty: save.pending || (draft.open && (draft.reason !== undefined || draft.place !== undefined)),
+    isDirty:
+      save.pending ||
+      (draft.open && (draft.reason !== undefined || draft.place !== undefined || draft.destination !== undefined)),
     value: JSON.stringify([scope, draft]),
     confirmMessage: "The diversion has unsaved answers. Leave without recording them?",
   });
@@ -43,11 +46,13 @@ export function useOfficerDiversionSave(
     diversionOpen: draft.open,
     diversionReason: draft.reason,
     diversionPlace: draft.place,
+    diversionDestination: draft.destination,
     diversionPending: save.pending,
     diversionError: save.error,
     setDiversionOpen: (next: SetStateAction<boolean>) => set("open", next),
     setDiversionReason: (next: SetStateAction<DiversionReason | undefined>) => set("reason", next),
     setDiversionPlace: (next: SetStateAction<TransportWhereabouts | undefined>) => set("place", next),
+    setDiversionDestination: (next: SetStateAction<string | undefined>) => set("destination", next),
     toggleDiversion: () => {
       save.forget();
       set("open", !draft.open);
@@ -67,10 +72,11 @@ export function useOfficerDiversionSave(
             movementId: subject.id,
             reason: draft.reason!,
             place: draft.place!,
+            ...(draft.destination === undefined ? {} : { destination: draft.destination }),
           }),
-        () => {
+        (outcome) => {
           cancelDiversion();
-          onRecorded(subject);
+          onRecorded(subject, outcome);
         },
       );
     },

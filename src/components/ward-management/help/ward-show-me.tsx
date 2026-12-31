@@ -71,7 +71,7 @@ export function WardShowMe({ id, onClose, onBack }: { id: string; onClose: () =>
   // Open the screen the job is done on, once, when Show me starts somewhere else. Already on that
   // screen, a different Settings tab is opened through the hash, which Settings listens for.
   const destination = permitted ? howToHref(howTo?.go, role, deskHome ?? home) : undefined;
-  // D-257: Theme, Row density and Buzz sound sit in the Display and Alerts sheets on a phone too, so
+  // D-257: Theme and Row density sit in the Display sheet on a phone too, so
   // their section hash opens the sheet that holds the control.
   const href = destination;
   const went = useRef(false);

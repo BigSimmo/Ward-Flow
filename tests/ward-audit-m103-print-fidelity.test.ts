@@ -125,8 +125,6 @@ type Property = "print time" | "second identifier" | "rows kept whole";
 const FALSE_LEADS: Readonly<Record<string, readonly Property[]>> = {
   // The shift brief names nobody, so needs no second identifier.
   "Ward daily sheet": ["second identifier"],
-  // "Draft 10:42 AWST" is on the letter.
-  "Referral letter": ["print time"],
   // "As of Tue 10 Nov 2026, 10:42 AWST" is on the list.
   "Discharge board": ["print time"],
   // "Generated Tue 10 Nov 2026, 10:42 AWST" is on the page.

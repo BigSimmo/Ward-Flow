@@ -61,6 +61,7 @@ export async function createBackend(config, dependencies = {}) {
         engine,
         push: await createPush(config),
         demoEvents: config.sharedDemoEvents === true,
+        tvSignIn: config.tvSignIn === true,
         bootstrapCoordinatorIds: (atMs) => bootstrapCoordinators(config, atMs),
         // Audit L5a: config.mjs sets 11 on a deployed backend; a custom config may leave it out.
         ...(config.minimumMigration === undefined ? {} : { minimumMigration: config.minimumMigration }),

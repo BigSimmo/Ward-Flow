@@ -5,6 +5,7 @@ import { generateKeyPairSync } from "node:crypto";
 import {
   ALERTS_PATH,
   OFFICER_PATH,
+  REFERRALS_PATH,
   createPushSender,
   errorFields,
   freshAlerts,
@@ -152,7 +153,9 @@ test("an officer's jobs and a team's updates get their own words, with no record
   assert.equal(jobs.url, OFFICER_PATH);
   const updates = pushPayload([{ id: "admitted:AD-01", site: null, kind: "community" }]);
   assert.equal(updates.title, "BedChart: 1 update for your team");
-  assert.equal(updates.url, ALERTS_PATH);
+  // Q72 (D-685): it opens Referrals, which lists the change, and says so.
+  assert.equal(updates.url, REFERRALS_PATH);
+  assert.match(updates.body, /Open Referrals to review\./);
   for (const payload of [jobs, updates])
     for (const value of ["WF-005", "WF-006", "AD-01", "job:", "admitted:"])
       assert.equal(JSON.stringify(payload).includes(value), false, `payload must not contain ${value}`);

@@ -60,13 +60,13 @@ describe("WardScreen & WardIndex audit remediation", () => {
     const answer = () => within(drawer).getByTestId("ward-drawer-hold-up-today");
     expect(answer()).toHaveTextContent("None recorded");
 
-    // A2 / CP 23a: one "Why are they not leaving?" list; a bed hold-up word saves as the hold-up.
-    fireEvent.click(getBedStep("Record why not leaving", drawer));
-    chooseChip("Why are they not leaving?", "Awaiting transport", drawer);
+    // A2 / CP 23a: one "Held-up reason" list; a bed hold-up word saves as the hold-up.
+    fireEvent.click(getBedStep("Record held-up reason", drawer));
+    chooseChip("Held-up reason", "Awaiting transport", drawer);
 
     expect(answer()).toHaveTextContent("Awaiting transport");
 
-    fireEvent.click(getBedStep("Change why not leaving", drawer));
+    fireEvent.click(getBedStep("Change held-up reason", drawer));
     fireEvent.click(within(drawer).getByRole("button", { name: "Clear the reason" }));
     expect(answer()).toHaveTextContent("None recorded");
   });

@@ -139,15 +139,13 @@ const BANNED: readonly Banned[] = [
     // ward-shared-client.ts compares the backend's own "No Ward Flow role" message; it is never shown.
     skip: /^src\/app\/mockups\/|^src\/lib\/local-project-guard\.ts$|^src\/components\/ward-management\/ward-shared-client\.ts$/,
   },
-  // The ED board mock-up copies under ward-redesign/ stay as drawn (D-91), so this rule skips them.
-  { id: "No one", pattern: /\bNo one\b/, instead: "Nobody", skip: /^src\/components\/ward-redesign\// },
+  { id: "No one", pattern: /\bNo one\b/, instead: "Nobody" },
   // D-192 (Josh, 13 Nov 2026): the ED wait step's label. Only the label: the steps themselves are
-  // unchanged. The approved mock-up copies under ward-redesign/ stay as drawn (D-91).
+  // unchanged.
   {
     id: "Suggested next step",
     pattern: /\bSuggested next step\b/,
     instead: "Next escalation step",
-    skip: /^src\/components\/ward-redesign\//,
   },
   // Australian spelling.
   {
@@ -159,21 +157,9 @@ const BANNED: readonly Banned[] = [
 
 /** Exact counts of banned phrases left in files other work owns (24 Oct and 5 Nov 2026). Lower only. */
 const KNOWN_LEFTOVERS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
-  // Mock-up viewer copies (D-91): approved drawings, kept as drawn; never edited or moved from here.
-  "src/app/mockups/ward-flow-redesign/_preview/build-notes.ts": {
-    "Tasks, for Alerts": 1,
-    "demo night": 1,
-    "Past pull limit": 1,
-  },
-  "src/app/mockups/ward-flow-redesign/_preview/screens.ts": { "Stays and discharges": 1 },
-  "src/app/mockups/ward-flow-redesign/_preview/screen-components.tsx": { "Record hold-up": 1 },
   // r10 build (approved 2026-11-28): the board and ward-home tile say "Due out today".
   "src/components/ward-management/board/ward-board-model.ts": { "due out": 1 },
   "src/components/ward-management/ward/ward-home-tab.tsx": { "due out": 1 },
-  "src/components/ward-redesign/pop-alerts/alerts-drawer.tsx": { "mock numbers": 2 },
-  "src/components/ward-redesign/pop-menu/menu-sheets.tsx": { "Open, close or hold": 1 },
-  "src/components/ward-redesign/pop-shortcuts/shortcuts-sheet.tsx": { "Tasks, for Alerts": 1 },
-  "src/components/ward-redesign/pop-tour/tour-steps.ts": { "Raise a referral": 2, "due out": 2 },
   // "FSH Adult Secure bed 03": Secure inside a ward name, which §6 keeps.
   "src/components/ward-management/community/community-screen-drawer.tsx": { "secure bed": 1 },
   // A demo broadcast's own range ("90–120 minutes late"); restating it in hours trips the invented-figure guard.

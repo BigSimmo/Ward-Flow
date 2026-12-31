@@ -33,7 +33,7 @@ describe("typeAheadHelp: as you type", () => {
     ["how to bo", "How to book transport", "job"],
     ["where is cap", "Where is Capacity?", "screen"],
     ["show me around dis", "Show me around Discharges", "walk"],
-    ["log a cal", "Log a call", "job"],
+    ["record a cal", "Record a call", "job"],
     ["what is cl", "What is CLD?", "word"],
     ["awol mean", "What does AWOL mean?", "word"],
   ])("%s -> %s", (query, text, kind) => {
@@ -171,7 +171,7 @@ describe("typeAheadHelp: this device's usage", () => {
     const used = typeAheadHelp("how do i ", "coordinator", GLOSSARY, new Map([["log-call", 4]]));
     expect(plain.suggestions[0]?.howToId).not.toBe("log-call");
     expect(used.suggestions[0]?.howToId).toBe("log-call");
-    expect(used.completion).toBe("How do I log a call?");
+    expect(used.completion).toBe("How do I record a call?");
   });
 
   it("never lets usage beat a better match", () => {

@@ -157,66 +157,6 @@ function EdPopover({
   );
 }
 
-export function EdReviewStatus({
-  patientName,
-  value,
-  options,
-  className,
-  tone,
-  onChange,
-}: {
-  patientName: string;
-  value: string;
-  options: readonly string[];
-  className: string;
-  tone: string;
-  onChange: (value: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const anchor = useRef<HTMLButtonElement>(null);
-  return (
-    <>
-      <button
-        ref={anchor}
-        type="button"
-        className={className}
-        data-tone={tone}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={`Review status ${value} for ${patientName}. Change status.`}
-        onClick={() => setOpen((current) => !current)}
-      >
-        {value}
-        <ChevronDown className={styles.reviewCaret} aria-hidden="true" />
-      </button>
-      <EdPopover
-        open={open}
-        onClose={() => setOpen(false)}
-        anchor={anchor}
-        label={`Review potential status for ${patientName}`}
-        listbox
-      >
-        {options.map((option) => (
-          <button
-            type="button"
-            key={option}
-            className={styles.planOption}
-            role="option"
-            aria-selected={option === value}
-            onClick={() => {
-              onChange(option);
-              setOpen(false);
-              anchor.current?.focus();
-            }}
-          >
-            {option}
-          </button>
-        ))}
-      </EdPopover>
-    </>
-  );
-}
-
 const PLAN_OPTIONS = [
   "Psychiatry review",
   "Social work review",

@@ -397,3 +397,6 @@ export const REFERENCE_TEAM_NAMES: readonly string[] = [...TEAMS.keys()];
 /** Render this beside any detail above. It is the whole caveat, in one sentence. */
 export const REFERENCE_TEAM_CAVEAT =
   "Invented phone number and mailbox for the demo, not the service's real ones. Not call-tested, and not confirmed by the service.";
+
+/** D-759: what every screen says where a team's contact would show and no person has approved one. */
+export const NO_TEAM_CONTACT = "No contact is held for this team";

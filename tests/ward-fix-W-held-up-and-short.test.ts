@@ -18,10 +18,7 @@ import {
   MINUTES_PER_DAY,
   dueSoonThresholdsOf,
 } from "@/components/ward-management/ward-clock";
-import {
-  BED_RELEASE_BLOCKED_FIGURE_LABEL,
-  BED_RELEASES_HELD_UP_ANY_DATE_LABEL,
-} from "@/components/ward-management/ward-derivations";
+import { BED_RELEASE_BLOCKED_FIGURE_LABEL } from "@/components/ward-management/ward-derivations";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import {
   HELD_UP_ANY_DATE_LABEL,
@@ -131,7 +128,6 @@ describe("D-191 item 5: one held-up definition, due by tomorrow", () => {
     expect(groupDischarges([...seed.bedReleases], NOW, { heldUpAnyDate: true }).blocked).toHaveLength(anyDate);
     expect(GROUP_TITLES.blocked).toBe(HELD_UP_ANY_DATE_LABEL);
     expect(HELD_UP_ANY_DATE_LABEL).toMatch(/any date$/u);
-    expect(BED_RELEASES_HELD_UP_ANY_DATE_LABEL).toMatch(/any date$/u);
     expect(HELD_UP_BY_TOMORROW_LABEL).toMatch(/by tomorrow$/u);
     expect(BED_RELEASE_BLOCKED_FIGURE_LABEL).toMatch(/due by tomorrow$/u);
   });

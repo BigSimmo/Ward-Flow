@@ -1111,7 +1111,7 @@
   inline-size: 30px;
   block-size: 30px;
   margin-inline-end: -4px;
-  border-radius: 9px;
+  border-radius: var(--wf-r-sm);
   background: var(--wf-accent-tint);
   color: var(--wf-accent-ink);
 }
@@ -1184,7 +1184,7 @@
   display: none;
 }
 
-/* A phone has no sidebar and no keyboard shortcuts. Theme, Row density and Buzz sound now live in
+/* A phone has no sidebar and no keyboard shortcuts. Theme and Row density now live in
  * their sheets (Settings overhaul, Josh 16 Nov 2026), not in a block on the page. */
 .phoneSheetBody :is([data-setting="sidebar"], [data-setting="shortcuts"]) {
   display: none;

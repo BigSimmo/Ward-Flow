@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { wardsUnknownText } from "@/components/ward-management/ward-not-loaded";
 import {
   admissionIdOfInboxId,
   alertActionFor,
@@ -20,7 +21,8 @@ import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
 import { openReferralSheet } from "@/components/ward-management/shell/ward-drawer-bus";
 import { raiseReferralHref } from "@/components/ward-management/shell/ward-facade";
-import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
+import { SIGNED_IN_DATA_WORDS, WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
+import { useWardSharedSave } from "@/components/ward-management/shell/ward-shared-save-context";
 import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { isBedCountStale } from "@/components/ward-management/ward-clinical-values";
@@ -53,7 +55,7 @@ import {
   partitionSnoozed,
 } from "@/components/ward-management/ward-inbox-snooze";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
-import { wardNavCounts } from "@/components/ward-management/ward-nav-counts";
+import { serviceReadyBeds, wardNavCounts } from "@/components/ward-management/ward-nav-counts";
 import { wardOccupancy } from "@/components/ward-management/ward-occupancy";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { unitInScope } from "@/components/ward-management/ward-role-access";
@@ -212,6 +214,7 @@ export function CoordinatorScreen() {
     units,
     bedReleases,
     leaveBeds,
+    homeServiceReturns,
     admissions,
     rejections,
     referrals,
@@ -232,6 +235,7 @@ export function CoordinatorScreen() {
     "units",
     "bedReleases",
     "leaveBeds",
+    "homeServiceReturns",
     "admissions",
     "rejections",
     "referrals",
@@ -299,6 +303,7 @@ export function CoordinatorScreen() {
   // up, one column on tablet portrait with Placement as a side sheet, phone direction A.
   const layout = useHomeLayout();
   const isPhone = layout === "phone";
+  const signedIn = useWardSharedSave() !== null;
   const isTabletPortrait = layout === "tablet-portrait";
   // Where Placement is a sheet over the page, the chosen alert travels inside it.
   const sheetPlacement = isPhone || isTabletPortrait;
@@ -424,6 +429,7 @@ export function CoordinatorScreen() {
           plannedAdmissions,
           broadcastAlerts,
           leaveBeds,
+          homeServiceReturns,
           stuckHandoverMinutes: configuration.transportBookedTargetMinutes,
         },
         now,
@@ -454,6 +460,7 @@ export function CoordinatorScreen() {
     plannedAdmissions,
     broadcastAlerts,
     leaveBeds,
+    homeServiceReturns,
     now,
   ]);
 
@@ -572,7 +579,7 @@ export function CoordinatorScreen() {
   // OD-3: the coordinator's unrestricted reads. Not scoped to open or to the ED filter: an override
   // or a decline that was made does not stop having been made.
 
-  const plannedRows = usePlannedRows(now);
+  const plannedRows = usePlannedRows(now, service);
 
   // Hero counts: every one is read from an existing derivation, never typed.
   const counts = useMemo(
@@ -601,9 +608,15 @@ export function CoordinatorScreen() {
   );
   // The bed figures (beds ready, occupancy) stay network-wide on purpose (a placement may use any
   // ward), so with a service chosen they say so beside the figure.
-  const networkWord = service === null ? "" : " · network-wide";
+  // D-672: a service desk's too, with that service's own ready beds beside.
+  const figureService = service ?? (deskScope.kind === "service" ? deskScope.service : null);
+  const networkWord = figureService === null ? "" : " · network-wide";
+  const ownReady =
+    figureService === null ? "" : `, ${serviceReadyBeds(counts.capacity, figureService)} in ${figureService}`;
   const bedsReady = counts.capacity?.value ?? 0;
   const bedsUnknown = counts.capacity?.unknown === true;
+  // BL-23 (D-715): the ready figure leaves out a ward that did not load, and says so.
+  const wardsLeftOut = wardsUnknownText(counts.capacity?.wardsUnknown ?? 0);
   // The highlight chips count the queue they highlight (after the ED and service filters), P002/P003.
   const chips = homeChipFigures(queue, now, undefined);
 
@@ -1033,7 +1046,7 @@ export function CoordinatorScreen() {
                       : {
                           id: "beds",
                           value: bedsReady,
-                          label: `Ready${networkWord}`,
+                          label: `Ready${networkWord}${ownReady}${wardsLeftOut ? `, ${wardsLeftOut}` : ""}`,
                           testId: "home-figure-beds",
                           renderPress: (press) => (
                             <CountBreakdown
@@ -1064,11 +1077,11 @@ export function CoordinatorScreen() {
                               Math.round(statewideOccupancy) >= BED_ALERT_THRESHOLD_PERCENT ? (
                                 <span className={heroStyles.figGlyphLabel}>
                                   <StatusGlyph tone="warning" size={9} />
-                                  In use
+                                  In use{networkWord}
                                   <SrOnly>, at or over the {BED_ALERT_THRESHOLD_PERCENT}% bed alert line</SrOnly>
                                 </span>
                               ) : (
-                                "In use"
+                                `In use${networkWord}`
                               ),
                             href: "/bedchart/capacity",
                             testId: "home-figure-occupancy",
@@ -1205,7 +1218,7 @@ export function CoordinatorScreen() {
               {shownView === "needs" ? null : <HomeSinceBanner now={now} statewide={statewide} />}
               <HomePinnedCard now={now} phone={isPhone} />
               {shownView === "planned" ? (
-                <PlannedList now={now} rows={plannedRows} title="Later today" tabbed statewide={statewide} />
+                <PlannedList now={now} rows={plannedRows} service={service} title="Later today" tabbed />
               ) : (
                 <MyListCard
                   act={actEntries}
@@ -1214,6 +1227,7 @@ export function CoordinatorScreen() {
                   snoozedCount={snoozedCount}
                   formsSoon={formTimesFirst(waitingEntries.filter((entry) => isFormEndingRow(entry.item.id)))}
                   alsoOnRecord={[waitingEntries, runningEntries]}
+                  heldBeds={waitingEntries.filter((entry) => alertKindOf(entry.item.id) === "heldbed")}
                   toPull={toPull}
                   pull={pull}
                   since={<HomeSinceBanner now={now} inline statewide={statewide} />}
@@ -1243,7 +1257,7 @@ export function CoordinatorScreen() {
                   at-rest prompt repeated the top of My list, so the column now starts with beds. */}
               {/* Later today steps aside while Placement is open, so Placement keeps the whole column. */}
               {!isPhone && layout !== "tablet-portrait" && !hasPanelSubject && !chosenAlert ? (
-                <PlannedList now={now} rows={plannedRows} title="Later today" statewide={statewide} />
+                <PlannedList now={now} rows={plannedRows} service={service} title="Later today" />
               ) : null}
             </div>
           </div>
@@ -1259,7 +1273,8 @@ export function CoordinatorScreen() {
           className={cards.footer}
           note={
             <>
-              Demo coordinator view · Not approved for clinical use · CAHS wards not modelled
+              {signedIn ? SIGNED_IN_DATA_WORDS : "Demo coordinator view · Not approved for clinical use"} · CAHS wards
+              not modelled
               {/* Only when the app has refused something: "0 refused" said nothing. */}
               {rejections.length > 0 ? (
                 <span

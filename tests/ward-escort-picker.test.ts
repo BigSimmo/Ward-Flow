@@ -14,7 +14,15 @@ describe("escort words (item 14)", () => {
     expect(escortBadge({ escortRequired: true })).toBe("Escort");
     expect(escortText({ escortRequired: false })).toBe("No escort");
     expect(escortValue({ escortRequired: false })).toBe("Not required");
-    expect(escortText(undefined)).toBe("No escort");
+    expect(escortBadge({ escortRequired: false })).toBe("No escort");
+  });
+  it("says No escort only when the booking answered none (R2-23-9)", () => {
+    for (const unanswered of [undefined, {}]) {
+      expect(escortText(unanswered)).toBe("Escort not recorded");
+      expect(escortValue(unanswered)).toBe("Not recorded");
+      expect(escortBadge(unanswered)).toBe("Escort not recorded");
+    }
+    expect(handoverEscortWords({})).toBe("Escort not recorded");
   });
 });
 

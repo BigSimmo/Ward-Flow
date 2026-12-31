@@ -1,5 +1,5 @@
 import { timedFetch } from "./ward-slow-connection";
-import { readAccessDirectory } from "./ward-access-directory";
+import { readAccessDirectory, type SharedAccessDirectory } from "./ward-access-directory";
 import { takeRecentUserInput } from "./recent-user-input";
 import { recoverCommandReceipts } from "./ward-command-recovery-run";
 import {
@@ -21,6 +21,7 @@ import {
   legacyUrgencyOutcome,
   notModifiedUpdate,
   onDeviceClock,
+  refusalText,
   sentence,
   serverClockLead,
   trackWorkspaceReads,
@@ -33,11 +34,12 @@ import type { WardCommandMetadata } from "./ward-command-metadata";
 import { WardAuthError } from "./ward-supabase-auth";
 import type { WardFlowEvent } from "./ward-flow-events";
 import type { WardFlowState } from "./ward-flow-reducer";
+import type { OnBehalfReasonId } from "./ward-on-behalf-reason";
 import type { RecordViewSurface } from "./shell/ward-shared-session-context";
 import { appendSharedCommandLog } from "./ward-event-log";
 import { bindReferralDraftAccessContext, clearReferralDraftSession } from "./referrals/referral-draft-lifecycle";
 import type { BoundWardPartialView, WardPartialView } from "./ward-partial-view-contract";
-import { boardNotRefreshed, isServerOwnReply, saveProblem } from "./ward-save-failure";
+import { boardNotRefreshed, isServerOwnReply, reportSaveRefused, saveProblem } from "./ward-save-failure";
 import { anchorSharedBoard, anchoredBoardNow } from "./ward-shared-clock";
 import {
   archivePartial,
@@ -52,18 +54,11 @@ import { reuseUnchangedPayload } from "./ward-shared-client-reuse";
 import type { WardExportKind } from "./ward-export-log";
 import type { SharedRecordAccess, SharedRecordView } from "./ward-shared-record-access-types";
 import { RecordDetailHold } from "./ward-shared-record-detail";
-import {
-  bindWorkspaceReply,
-  refusesRecordPath,
-  roleChoices,
-  sentBindingFor,
-  verifyResponseBinding,
-  viewLifetimeChanged,
-  type SentBinding,
-} from "./ward-shared-role-binding";
-export type { ExecutiveAggregateSnapshot, SharedWorkspaceSnapshot } from "./ward-shared-executive-snapshot";
+import * as roles from "./ward-shared-role-binding";
+export type { ExecutiveAggregateSnapshot } from "./ward-shared-executive-snapshot";
 import * as conflict from "./ward-conflict-scope";
 import * as push from "./ward-shared-push-api";
+import { referralOpen } from "./ward-referral-open";
 export type { SharedBreakGlassOpening, SharedCoverGiven, SharedRecordView } from "./ward-shared-record-access-types";
 import type { SharedAccessRequest, SharedMembership } from "./ward-shared-access-types";
 import { readOwnRequestStatus } from "./ward-shared-own-request";
@@ -87,6 +82,7 @@ import {
   loadSharedStateCheck,
   mergeSharedPartialView,
 } from "./ward-shared-state-check";
+import { unsavedOnPage, type UnsavedChanges } from "./ward-unsaved-changes";
 import { SharedPacing } from "./ward-shared-pacing";
 import type { SharedSnapshot, SharedView, SharedChangeResult, WardCommandOutcome } from "./ward-shared-client-types";
 import { SharedIntentKeys } from "./shared-intent-keys";
@@ -188,6 +184,14 @@ export class SharedWorkspaceClient {
   }
   private completions = new Map<string, (outcome: WardCommandOutcome) => void>();
   private confirmations = new Map<string, (outcome: WardCommandOutcome) => void>();
+  /** A save whose answer was lost, so a later refusal of its resend cannot prove it was not saved. */
+  private uncertainId: string | null = null;
+  /** D-769: what ending the session now would lose. `refused`: the save in flight was just refused. */
+  unsavedNow(refused = false): UnsavedChanges {
+    const id = this.pending?.commandId;
+    const unsure = !!id && (this.uncertainId === id || (!refused && this.sentCommandId === id));
+    return unsavedOnPage(id, unsure, this.queue, this.options.recoveryStorage);
+  }
   private roleLifetime = new AbortController();
   private settle(
     commandId: string,
@@ -207,6 +211,8 @@ export class SharedWorkspaceClient {
       ...(partly ? { partly } : {}),
     };
     if (status !== "failed" && !this.disposed) this.clearRecovery(commandId);
+    // FR-24: closing the tab before reading a refusal would lose the work without a word.
+    if (status === "refused" && !this.disposed) reportSaveRefused();
     this.completions.get(commandId)?.(outcome);
     this.completions.delete(commandId);
     if (status !== "failed") {
@@ -303,7 +309,7 @@ export class SharedWorkspaceClient {
   /**
    * D-237 (Together-X1b-2): records this tab's own saves changed, with the revision each landed at,
    * for a command sent with no popup. When another desk saved in between, `headRevision` cannot move
-   * on, so without this the next step on the same record (Accepted, then En route) was refused as
+   * on, so without this the next step on the same record (Accepted, then On the way to collect) was refused as
    * "Another desk changed this movement first" for this tab's own change.
    */
   private readonly ownSeen = new Map<string, number>();
@@ -544,7 +550,7 @@ export class SharedWorkspaceClient {
       this.archiveEpoch++;
     }
     if (update.snapshot) update = { ...update, executiveSnapshot: null };
-    const changedLifetime = viewLifetimeChanged(this.view, update);
+    const changedLifetime = roles.viewLifetimeChanged(this.view, update);
     this.syncUnloadWarning();
     this.view = {
       ...this.view,
@@ -664,7 +670,7 @@ export class SharedWorkspaceClient {
     body: PendingCommand | Record<string, unknown> | undefined,
     retried: boolean,
   ) {
-    if (refusesRecordPath(this.view, path))
+    if (roles.refusesRecordPath(this.view, path))
       throw new Error("Record operations are unavailable for aggregate reporting.");
     const roleSignal = this.roleLifetime.signal;
     const generation = this.viewGeneration;
@@ -702,12 +708,13 @@ export class SharedWorkspaceClient {
         error instanceof WardAuthError &&
         error.kind === "session"
       ) {
+        const unsaved = this.unsavedNow();
         this.clearRecovery();
         this.settleForSessionEnd(body, error.message, false);
         this.cancelAll("The session ended. Sign in and review the board before trying again.");
         this.roleLifetime.abort();
         this.roleLifetime = new AbortController();
-        this.publish({ snapshot: null, eventLog: [], status: "not-authorised", error: error.message });
+        this.publish({ snapshot: null, eventLog: [], status: "not-authorised", error: error.message, unsaved });
       }
       throw error;
     }
@@ -715,7 +722,7 @@ export class SharedWorkspaceClient {
     if (this.disposed || roleSignal.aborted) throw new Error("Connection closed");
     const stored = this.workingAs();
     const workingAs = stored && (stored === "bootstrap" || UUID.test(stored)) ? stored : null;
-    let sentBinding: SentBinding | undefined;
+    let sentBinding: roles.SentBinding | undefined;
     const send = async (as: string | null) => {
       // A token wait may outlive the ready board. Check at the actual access-write boundary too.
       if (
@@ -736,7 +743,7 @@ export class SharedWorkspaceClient {
       }
       if (body && this.options.authenticatedActorId)
         sentBinding =
-          sentBindingFor(this.view, authenticatedActor, this.roleEpoch, this.grantGeneration) ?? sentBinding;
+          roles.sentBindingFor(this.view, authenticatedActor, this.roleEpoch, this.grantGeneration) ?? sentBinding;
       const response = await timedFetch(this.options.fetch ?? fetch)(`${this.options.baseUrl}${path}`, {
         method: body ? "POST" : "GET",
         cache: "no-store",
@@ -772,13 +779,14 @@ export class SharedWorkspaceClient {
     };
     // Audit 8 (#1571): an ended session or role forgets the downtime pack, as the access deadline does.
     const denied = (error: string) => {
+      const unsaved = this.unsavedNow(!!body && body === this.pending);
       this.clearRecovery();
       forgetDowntimePack();
       this.settleForSessionEnd(body, error, true);
       this.cancelAll(saveProblem("sessionEnded"), saveProblem("sessionEndedWhileSaving"));
       this.roleLifetime.abort();
       this.roleLifetime = new AbortController();
-      this.publish({ snapshot: null, eventLog: [], status: "not-authorised", error });
+      this.publish({ snapshot: null, eventLog: [], status: "not-authorised", error, unsaved });
       return new Error("Access denied");
     };
     const settleForRoleGate = () => {
@@ -801,8 +809,7 @@ export class SharedWorkspaceClient {
     if (answer.noRole && workingAs) {
       // The working role has ended or been removed. Forget it, even when the external setter cannot
       // persist that; never re-send a write under a remaining role the server would pick by default.
-      this.workingAsOverride = null;
-      this.options.workingAs?.set(null);
+      this.workAs(null);
       if (body) {
         // Commands queued or awaiting retry were made under the ended role, so they go too. The desk
         // is cleared, so nothing more can be queued, and read again in full before any change.
@@ -852,14 +859,19 @@ export class SharedWorkspaceClient {
     }
     // The server holds more than one role for this account and needs to be told which.
     if (response.status === 409 && value?.code === "choose-role") {
-      const choices = roleChoices(value.choices);
+      const choices = roles.roleChoices(value.choices);
+      const held = retried || this.workingAs() ? null : roles.heldDesk(this.view, choices);
+      if (held) {
+        this.workAs(held);
+        throw FRESH_TOKEN;
+      }
       throw gate({ status: "choose-role", choices });
     }
     if (value === null) throw new Error("Workspace unavailable");
     if (path === "/v1/workspace/commands" && body && response.ok)
       checkCommandReceipt(value, this.rawPayload, isValidSharedState);
     if (this.options.authenticatedActorId && (workspaceRead || value.snapshot || path === "/v1/workspace/commands")) {
-      const rebound = await verifyResponseBinding(
+      const rebound = await roles.verifyResponseBinding(
         {
           ...this.bindingHost(),
           current,
@@ -982,7 +994,7 @@ export class SharedWorkspaceClient {
         [this.headRevision, this.needsRefresh] = [0, true];
         return this.publish({ snapshot: null, workspaceId, status: "loading", error: null });
       }
-      const bound = await bindWorkspaceReply(
+      const bound = await roles.bindWorkspaceReply(
         {
           ...this.bindingHost(),
           stale: () =>
@@ -1051,6 +1063,7 @@ export class SharedWorkspaceClient {
         workingAs: typeof value.workingAs === "string" ? value.workingAs : null,
         actorId: typeof value.actorId === "string" ? value.actorId : null,
         canSwitch: !!this.workingAs(),
+        covers: roles.sharedCovers(value.covers, this.view.covers),
         choices: undefined,
         canRequest: undefined,
         accessUntil: Number.isFinite(value.accessUntil) ? value.accessUntil : undefined,
@@ -1337,18 +1350,7 @@ export class SharedWorkspaceClient {
             error:
               response.status === 409
                 ? (scoped && clash) || saveProblem("changedMeanwhile")
-                : value?.code === "scope" && typeof value.error === "string"
-                  ? `${value.error} Nothing was changed.`
-                  : value?.code === "role-ended" && typeof value.error === "string"
-                    ? value.error
-                    : command.event.role === "demo" && value.snapshot?.demoControls === false
-                      ? saveProblem("demoControlsOff")
-                      : response.status === 422 && typeof value?.error === "string" && value.error.trim()
-                        ? // Audit F-08: the workflow's own reason, as the local board shows it.
-                          `${sentence(value.error)} Nothing was changed.`
-                        : response.status === 413 && value?.code === "workspace-full"
-                          ? saveProblem("boardFull")
-                          : saveProblem("refused"),
+                : refusalText(response.status, value, command.event.role === "demo"),
           });
           this.settle(command.commandId, "refused", this.view.error ?? "The action was not applied.");
           refusal = this.view.error;
@@ -1372,6 +1374,7 @@ export class SharedWorkspaceClient {
       }
     } catch {
       if (generation === this.viewGeneration) {
+        if (this.pending && this.sentCommandId === this.pending.commandId) this.uncertainId = this.sentCommandId;
         if (this.pending) this.settle(this.pending.commandId, "failed", saveProblem("connectionLost"));
         // A server that answered waits on Retry, so a fault is not resent on every poll.
         if (this.saveAnswered || (!this.pending && !this.queue.length)) {
@@ -1403,17 +1406,18 @@ export class SharedWorkspaceClient {
   }
   /** Phone push (feature 4): the calls live in `ward-shared-push-api.ts`. */
   private readonly ask: push.SharedAsk = (path, body) => this.request(path, body);
+  referralOpen = (id: string) => referralOpen(this.ask, id);
   pushKey = () => push.pushKey(this.ask);
   pushSubscribe = (subscription: push.PushSubscriptionShape) => push.pushSubscribe(this.ask, subscription);
   pushStatus = (endpoint: string) => push.pushStatus(this.ask, endpoint);
   pushUnsubscribe = (endpoint: string) => push.pushUnsubscribe(this.ask, endpoint);
   pushDesks = () => push.pushDesks(this.ask);
   /** D-80: log an opening best-effort; true only once its H-0731 detail was adopted. */
-  async logRecordView(patientId: string, surface: RecordViewSurface): Promise<boolean> {
+  async logRecordView(patientId: string, surface: RecordViewSurface, reason?: OnBehalfReasonId): Promise<boolean> {
     if (this.view.executiveSnapshot || !this.view.snapshot) return false;
     const asked = this.recordDetail.view; // H-0731: a logged opening also sends that record's detail.
     try {
-      const { response, value } = await this.request("/v1/workspace/record-access", { patientId, surface });
+      const { response, value } = await this.request("/v1/workspace/record-access", { patientId, surface, reason });
       const held = this.view.snapshot;
       if (!held || !this.rawPayload || !this.recordDetail.take(response.ok ? value : null, asked)) return false;
       const payload = this.withArchive(this.rawPayload, held.accessContext);
@@ -1503,20 +1507,20 @@ export class SharedWorkspaceClient {
   /** Work as one of this account's roles (`choose-role`), then read the board again. */
   chooseRole = (workingAs: string) => {
     if (workingAs !== "bootstrap" && !UUID.test(workingAs)) return;
-    this.retireWorkingView();
-    this.workingAsOverride = workingAs;
-    this.options.workingAs?.set(workingAs);
-    this.publish({ snapshot: null, eventLog: [], status: "loading", choices: undefined, error: null });
-    void this.refresh();
+    this.openAs(workingAs);
   };
   /** Forget the role worked as, so the server lists this account's roles again. */
-  switchRole = () => {
+  switchRole = () => this.openAs(null);
+  private openAs(id: string | null) {
     this.retireWorkingView();
-    this.workingAsOverride = null;
-    this.options.workingAs?.set(null);
-    this.publish({ snapshot: null, eventLog: [], status: "loading", error: null });
+    this.workAs(id);
+    this.publish({ snapshot: null, eventLog: [], status: "loading", choices: undefined, error: null });
     void this.refresh();
-  };
+  }
+  private workAs(id: string | null) {
+    this.workingAsOverride = id;
+    this.options.workingAs?.set(id);
+  }
   private accessChangeAllowed(requestingRole = false): boolean {
     if (
       this.disposed ||
@@ -1541,7 +1545,7 @@ export class SharedWorkspaceClient {
     return typeof value?.error === "string" ? value.error : "The change was not made.";
   }
   /** Roles and open requests inside this access admin's own place. */
-  async listAccess(): Promise<{ memberships: SharedMembership[]; requests: SharedAccessRequest[] }> {
+  async listAccess(): Promise<SharedAccessDirectory> {
     const lifetime = this.roleLifetime;
     return readAccessDirectory(
       (path) => this.request(path),

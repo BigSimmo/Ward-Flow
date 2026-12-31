@@ -185,7 +185,7 @@ describe("a voluntary patient's absence is never called absent without leave (D-
     );
     const late = { ...state.leaveBeds[1]!, absentWithoutLeave: undefined };
     expect(notBackFromLeaveLine([state.leaveBeds[0]!, late], unit.id, NOW, voluntaryIds)).toMatch(
-      /^2 people: 1 due back .+ as typed by the ward, 1 marked absent since .+\. No return recorded\.$/u,
+      /^2 people: 1 due back .+, 1 marked absent since .+\. No return recorded\.$/u,
     );
   });
 

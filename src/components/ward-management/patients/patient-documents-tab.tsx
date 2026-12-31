@@ -258,6 +258,7 @@ export function PatientDocumentsTab({
           dateText: earlier.writtenAt !== undefined ? at(earlier.writtenAt) : undefined,
           sortAt: earlier.writtenAt !== undefined ? msOf(earlier.writtenAt) : Number.NaN,
           by: roleName(earlier.by),
+          replaced: true,
           status: "Superseded",
           typedEndAt: earlier.dueAt,
         }),
@@ -659,7 +660,9 @@ export function PatientDocumentsTab({
                           {r.pending ? (
                             <span className={styles.quiet}>—</span>
                           ) : (
-                            (r.by ?? <span className={styles.quiet}>Not recorded</span>)
+                            ((r.by && r.replaced ? `Replaced by ${r.by}` : r.by) ?? (
+                              <span className={styles.quiet}>Not recorded</span>
+                            ))
                           )}
                         </td>
                         <td className={styles.statusTd}>{statusCell(r)}</td>

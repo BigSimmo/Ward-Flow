@@ -1,6 +1,7 @@
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import {
+  siteOpenItems,
   siteShiftRefusal,
   siteSignOffFor,
   siteUnansweredBedCalls,
@@ -44,6 +45,7 @@ export function reduceSiteHandoverSignOff(
       .filter((ward) => ward.signedAt === null)
       .map((ward) => ward.unitId),
     unansweredBedCallIds: siteUnansweredBedCalls(state, event.siteCode, event.now).map((call) => call.alertId),
+    openItems: siteOpenItems(state, event.siteCode, event.now),
   };
   return { ...state, siteHandoverSignOffs: [...existing, record] };
 }

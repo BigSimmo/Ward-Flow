@@ -8,6 +8,7 @@ import type { DelayGroup } from "@/components/ward-management/delays/delays-deri
 import { EdScreen } from "@/components/ward-management/ed/ed-screen";
 import { LegalFormsScreen } from "@/components/ward-management/legal-forms/legal-forms-screen";
 import { nextStep } from "@/components/ward-management/legal-forms/legal-forms-next-step";
+import { PatientTransitOperations } from "@/components/ward-management/patients/patient-transit-operations";
 import { PatientSearchPage } from "@/components/ward-management/search/patient-search";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -130,6 +131,17 @@ describe("Legal forms", () => {
     fireEvent.click(within(row(target.id)).getAllByRole("button")[0]!);
     fireEvent.click(screen.getByTestId("ward-legal-add-end-time"));
     expect(screen.getByTestId("ward-legal-extend")).toBeInTheDocument();
+  });
+});
+
+describe("The patient transit panel (REG-3)", () => {
+  it("shows amber for a current form with none typed, and none once it is ended", () => {
+    const Panel = ({ movement }: { movement: Movement }) => <PatientTransitOperations movement={movement} />;
+    renderIn(<Panel movement={missing[0]!} />);
+    expect(amber(document.body)).toHaveLength(1);
+    cleanup();
+    renderIn(<Panel movement={{ ...missing[0]!, legalForm: { ...missing[0]!.legalForm!, endedBy: "revoked" } }} />);
+    expect(amber(document.body)).toHaveLength(0);
   });
 });
 

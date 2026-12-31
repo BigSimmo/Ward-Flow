@@ -7,6 +7,8 @@ import {
   type AcceptFact,
 } from "@/components/ward-management/accept-facts";
 import { AcceptFactsList } from "@/components/ward-management/accept-facts-list";
+import { withRecordedGuardian } from "@/components/ward-management/referral-risk-flags";
+import { clearanceOutstandingWords } from "@/components/ward-management/referrals/referral-clearance-checks";
 import { referralSafetyFacts } from "@/components/ward-management/patients/patient-referral-safety";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import {
@@ -45,22 +47,31 @@ export function MovementAcceptFacts({
   const referral = entry ? { ...entry, raisedAt: entry.referralRaisedAt } : undefined;
   const linked = referral ? [referral] : [];
   const safety = referralSafetyFacts(movement, referral);
-  const flags = safety.kind === "shown" ? safety.riskFlags : undefined;
+  const patient = flow?.resolvePatientIdentity?.(movement).patient;
+  // Q28f: a guardian on the patient record shows beside the referral's own ticks.
+  const flags = withRecordedGuardian(safety.kind === "shown" ? safety.riskFlags : undefined, patient);
   // A referral sent with no intake at all recorded no risk answer, which is not "none ticked".
   const noAnswer = entry !== undefined && entry.intake === undefined && flags?.length === 0;
   const recorded = recordedMovementMedicalClearance(movement, linked);
   const pending = clearancePendingAtReferral(movement, recorded, linked);
+  // R2-13-09: what the referral recorded as still owed sits beside the answer.
+  const clearance = [
+    clearanceWords(pending ? undefined : recorded, entry?.intake?.medicalClearance),
+    clearanceOutstandingWords(entry?.intake?.clearanceChecklist),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <AcceptFactsList
       boxed={boxed}
       testId={testId}
       facts={acceptFacts({
-        dateOfBirth: flow?.resolvePatientIdentity?.(movement).patient?.dateOfBirth,
+        dateOfBirth: patient?.dateOfBirth,
         legal: movementLegalWords(movement, formBeside),
         ...(flags && !noAnswer ? { risk: { flags, noKnownRisks: entry?.intake?.noKnownRisks } } : {}),
         ...(safety.kind === "not_shared" ? { riskWithheld: "Not shared with this desk" } : {}),
         observation: movement.observation,
-        clearance: clearanceWords(pending ? undefined : recorded, entry?.intake?.medicalClearance),
+        clearance: clearance || undefined,
       }).filter((fact) => !omit.includes(fact.key))}
     />
   );

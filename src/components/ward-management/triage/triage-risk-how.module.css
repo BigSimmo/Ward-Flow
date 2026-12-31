@@ -64,7 +64,7 @@
   place-items: center;
   width: 2rem;
   height: 2rem;
-  border-radius: 9px;
+  border-radius: var(--wf-r-sm);
   background: var(--wf-accent-tint);
   color: var(--wf-accent-ink);
   font-family: var(--wf-mono);
@@ -124,7 +124,7 @@
   padding: 1px 6px;
   border: 1px solid var(--wf-line-2);
   border-bottom-width: 2px;
-  border-radius: 5px;
+  border-radius: var(--wf-r-xs);
   font-family: var(--wf-mono);
   font-size: var(--wf-fs-12);
   font-weight: 600;

@@ -22,7 +22,7 @@ import { OfficerScreen } from "@/components/ward-management/officer/officer-scre
 import { PatientNowScreen } from "@/components/ward-management/patients/patient-now-screen";
 import { recordExtrasFor } from "@/components/ward-management/patients/patient-record-extras";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
-import { EdBoardRedesign } from "@/components/ward-redesign/ed-board/ed-board-redesign";
+import { EdScreen } from "@/components/ward-management/ed/ed-screen";
 import { useWardFlow, WardFlowOverride, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement } from "@/components/ward-management/ward-model";
@@ -294,7 +294,7 @@ describe("the redesigned ED board asks for the fit to travel reason at Ready to 
     const id = "WF-011";
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <EdBoardRedesign edId="arm-ed" />
+        <EdScreen edId="arm-ed" />
         <BookOnly id={id} />
         <Probe id={id} />
       </WardFlowProvider>,
@@ -322,7 +322,7 @@ describe("the redesigned ED board asks for the fit to travel reason at Ready to 
     const id = "WF-011";
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <EdBoardRedesign edId="arm-ed" />
+        <EdScreen edId="arm-ed" />
         <BookOnly id={id} />
         <Probe id={id} />
       </WardFlowProvider>,

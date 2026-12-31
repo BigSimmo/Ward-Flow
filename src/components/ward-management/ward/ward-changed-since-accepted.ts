@@ -1,7 +1,8 @@
 /**
  * WHAT CHANGED SINCE THE WARD SAID YES (clinical sitting 26 Dec 2026, Q5 and Q6). Only legal status,
  * risk, observation level, clearance and urgency are marked. The ward's yes stands; this only says
- * what was recorded afterwards and when. A change the ward itself entered is not news to it.
+ * what was recorded afterwards and when. PJ-18: a "ward" entry on a journey is the SENDING ward's
+ * (D-80: only the sending desk changes status or urgency), so it is news to the ward that accepted.
  *
  * Risk is ticked on the referral and has no change history, so it cannot be named here on its own: a
  * referral put right after sending shows the "Corrected" mark instead (R2-37-7).
@@ -33,7 +34,7 @@ export function changedSinceAccepted(
     "legal",
     "Legal status changed",
     (movement.statusChanges ?? [])
-      .filter((change) => change.from !== change.to && change.by !== "ward")
+      .filter((change) => change.from !== change.to)
       .map((change) => change.recordedAt ?? change.at),
   );
   note(
@@ -47,9 +48,7 @@ export function changedSinceAccepted(
   note(
     "urgency",
     "Urgency changed",
-    (movement.urgencyChanges ?? [])
-      .filter((change) => change.from !== change.to && change.by !== "ward")
-      .map((change) => change.at),
+    (movement.urgencyChanges ?? []).filter((change) => change.from !== change.to).map((change) => change.at),
   );
   return changes;
 }

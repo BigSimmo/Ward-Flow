@@ -96,7 +96,7 @@ describe("Record booking (A4-7, A4-6, A4-2, A4-5)", () => {
       "Every required answer given",
     );
     expect(within(form).getByTestId("ward-patient-book-transport-left-warnings")).toHaveTextContent(
-      "Not recorded: estimated time. You can still save.",
+      "Not recorded: estimated arrival. You can still save.",
     );
     expect(screen.getByTestId("booked-job")).toHaveTextContent("none");
 

@@ -139,7 +139,7 @@ describe("H-0117 community decline keeps its reason until accepted", () => {
       })),
     );
     const calls = renderTeam(mode);
-    fireEvent.click(screen.getByRole("radio", { name: /^Waiting/u }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Asked us/u }));
     fireEvent.click(within(screen.getByTestId("ward-community-phone-list-waiting")).getAllByRole("button")[0]!);
     const sheet = screen.getByTestId("ward-community-phone-referral");
     fireEvent.click(within(sheet).getByRole("button", { name: "Decline" }));

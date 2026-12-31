@@ -53,6 +53,15 @@ afterEach(() => {
 });
 
 describe("ED board redesign", () => {
+  it("lists people asked for a ward bed with no movement on the wide board too (MR-04)", () => {
+    renderEd("rph-ed");
+    expect(screen.getByRole("table", { name: /^Emergency department handover/u })).toBeInTheDocument();
+    // Accepted people have rows of their own (DA-064); anyone still unanswered is listed above them.
+    const unanswered = screen.queryByTestId("ed-sent-for-bed");
+    const listed = unanswered ? within(unanswered).getAllByRole("listitem") : [];
+    expect([...listed, ...screen.queryAllByTestId(/^ward-ed-accepted-/u)].length).toBeGreaterThan(0);
+  });
+
   it("keeps the access card and the department strip for the coordinator", () => {
     renderEd();
     expect(screen.getByTestId("ed-access-risk-card-stand-in")).toBeInTheDocument();

@@ -10,12 +10,9 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { HospitalCapacityMatrix } from "@/components/ward-management/statistics/hospital-capacity-matrix";
 import { StatisticsScreen } from "@/components/ward-management/statistics/statistics-screen";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
-import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-
-const units = allUnits();
+import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 describe("Statistics Summary v10 hero and pressure chip", () => {
   const renderSummary = () =>
@@ -62,44 +59,5 @@ describe("Statistics Summary v10 hero and pressure chip", () => {
       else expect(row).toHaveAttribute("data-dim", "true");
     }
     expect(pressure.querySelector("#wardFilterCount")).toHaveTextContent(/highlighted, all rows stay$/u);
-  });
-});
-
-/**
- * v10 filter rule on Statistics: a status or service choice highlights the matching wards and dims
- * the rest by colour (`data-dim`). No row is hidden and nothing uses opacity.
- */
-describe("Statistics Beds by ward highlights and dims", () => {
-  const bodyRows = () =>
-    within(screen.getByTestId("ward-statistics-overview-capacity-matrix")).getAllByRole("row").slice(1);
-
-  it("keeps every row when a status is chosen and dims the ones that do not match", () => {
-    render(<HospitalCapacityMatrix units={units} bedReleases={[]} />);
-    const before = bodyRows().length;
-    expect(before).toBe(units.length);
-    fireEvent.click(screen.getByRole("radio", { name: /^None ready/ }));
-    const rows = bodyRows();
-    expect(rows).toHaveLength(before);
-    for (const row of rows) {
-      const matches = within(row).queryByText("None ready") !== null;
-      if (matches) expect(row).not.toHaveAttribute("data-dim");
-      else expect(row).toHaveAttribute("data-dim", "true");
-    }
-    expect(screen.getByTestId("ward-statistics-capacity-matrix-count")).toHaveTextContent(
-      /highlighted, all rows stay$/u,
-    );
-  });
-
-  it("highlights one service's wards without narrowing the table", () => {
-    const service = "South Metro";
-    render(<HospitalCapacityMatrix units={units} bedReleases={[]} service={service} />);
-    const rows = bodyRows();
-    expect(rows).toHaveLength(units.length);
-    const lit = rows.filter((row) => !row.hasAttribute("data-dim"));
-    expect(lit.length).toBeGreaterThan(0);
-    expect(lit.length).toBeLessThan(rows.length);
-    expect(screen.getByTestId("ward-statistics-capacity-matrix-count")).toHaveTextContent(
-      `${lit.length} of ${rows.length} synthetic rows highlighted in ${service}, all rows stay`,
-    );
   });
 });

@@ -1,6 +1,7 @@
 import { recordedMovementMedicalClearance } from "@/components/ward-management/ward-medical-clearance";
 import { type Movement, type Referral } from "@/components/ward-management/ward-model";
 
+import { allClinicalValuesSigned } from "@/components/ward-management/ward-clinical-values";
 import type { IsbarRecorded } from "./referral-board-sheets";
 
 // Moved out of referral-board.tsx (page tops, 9 Nov 2026) to keep the board under its line cap.
@@ -52,3 +53,20 @@ export function isbarRecorded(
     clearance: linked ? recordedMovementMedicalClearance(linked, referrals) : referral.medicalClearance,
   };
 }
+
+/** Item 79: at or under this many rows the highlight chip row stays hidden (a pressed chip always shows). */
+export const SHORT_LIST_ROWS = 8;
+
+/** The tier due times' status, read from the clinical values file so it changes when they are signed. */
+export const DUE_TIMES_NOTE = allClinicalValuesSigned([
+  "tierOneOverdue",
+  "tierTwoOverdue",
+  "tierThreeOverdue",
+  "anyTierOverdue",
+])
+  ? "Due times are prototype defaults, signed for the prototype."
+  : "Due times are prototype defaults, pending clinical sign-off.";
+
+export const REFERRAL_VIEWS = ["queue", "history"] as const;
+export type InspectorTab = "place" | "patient" | "timeline";
+export type BoardSheet = "summary" | "keys" | null;

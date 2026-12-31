@@ -270,10 +270,9 @@ export function EdBedSearchTvView({
   accessTargetMinutes: number;
   footer: ReactNode;
 }) {
-  const late = (row: EdClinicalRow): ClinicalFact => ({
-    text: row.band === "over" ? `Over ${Math.round(accessTargetMinutes / 60)} hours` : row.next.text,
-    tone: row.band === "over" ? "danger" : row.next.tone,
-  });
+  // D-547: a long wait is named in words and never coloured.
+  const late = (row: EdClinicalRow): ClinicalFact =>
+    row.band === "over" ? { text: `Over ${Math.round(accessTargetMinutes / 60)} hours` } : row.next;
   const step = (id: EdClinicalRow["step"]) => rows.filter((row) => row.step === id);
   const lanes: Lane[] = [
     {
@@ -312,7 +311,6 @@ export function EdBedSearchTvView({
           {
             label: `over ${Math.round(accessTargetMinutes / 60)} hours`,
             value: rows.filter((row) => row.band === "over").length,
-            tone: "danger",
           },
         ]}
       />

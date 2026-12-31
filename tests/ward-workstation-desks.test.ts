@@ -164,3 +164,13 @@ describe("one desk for a service the owner ruled is one (Q202)", () => {
     expect(desks.teams.find((desk) => desk.name === "Mead Centre (Armadale)")?.teamPages).toBe(4);
   });
 });
+
+describe("community teams by name (REG-213, D-761)", () => {
+  it("lists teams in name order and keeps near-identical spellings as separate desks", () => {
+    const names = desks.teams.map((desk) => desk.name);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "en-AU")));
+    expect(new Set(names).size).toBe(names.length);
+    expect(names).toEqual(expect.arrayContaining(["Mead Centre (Armadale)", "Mead Centre (Kelmscott)"]));
+    expect(names).toEqual(expect.arrayContaining(["Albany", "Lower Great Southern"]));
+  });
+});

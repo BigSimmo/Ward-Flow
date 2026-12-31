@@ -23,15 +23,9 @@ import { SAVE_HELP_TERMS } from "../help-content/ward-help-glossary";
 import { ROLE_REFERENCE } from "./ward-help-roles";
 import type { WardTourRole } from "./ward-help-store";
 
-export type HelpSearchGroup = "Guides" | "This screen" | "Glossary" | "Shortcuts" | "Settings";
+type HelpSearchGroup = "Guides" | "This screen" | "Glossary" | "Shortcuts" | "Settings";
 
-export const HELP_SEARCH_GROUPS: readonly HelpSearchGroup[] = [
-  "Guides",
-  "This screen",
-  "Glossary",
-  "Shortcuts",
-  "Settings",
-];
+const HELP_SEARCH_GROUPS: readonly HelpSearchGroup[] = ["Guides", "This screen", "Glossary", "Shortcuts", "Settings"];
 
 export type HelpSearchResult = {
   readonly key: string;

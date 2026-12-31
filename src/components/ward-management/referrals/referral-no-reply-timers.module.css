@@ -19,7 +19,6 @@
   background: color-mix(in srgb, var(--wf-ink-3) 12%, transparent);
   color: var(--wf-ink-2);
   font-size: var(--wf-fs-12);
-  white-space: nowrap;
 }
 .list {
   display: grid;

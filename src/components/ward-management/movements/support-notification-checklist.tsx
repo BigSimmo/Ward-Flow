@@ -222,7 +222,7 @@ export function SupportNotificationChecklist({
       <div className={styles.head}>
         <BellRing aria-hidden="true" className={styles.icon} />
         <h4 id={headingId} className={styles.title}>
-          Carer, PSP and MHAS
+          Carer, personal support person and advocacy service
         </h4>
         <span className={styles.meta}>
           {SUPPORT_NOTIFICATION_OCCASION_LABELS[subject.occasion]} · Advisory · {done} of 3

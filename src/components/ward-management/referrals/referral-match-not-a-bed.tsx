@@ -224,7 +224,6 @@ export function renderNotABedPanel({
   handleEdAccept,
   handleCommunityDecline,
   handleCommunityAccept,
-  hideCommunityDecision = false,
 }: {
   s: ReferralMatchState;
   referral: Referral;
@@ -236,9 +235,6 @@ export function renderNotABedPanel({
   handleEdAccept: () => void;
   handleCommunityDecline: () => void;
   handleCommunityAccept: () => void;
-  /** Josh, 31 Oct 2026 (answer 33): the community desk does not answer the community arm here,
-      because the answer would be recorded as the coordinator's. */
-  hideCommunityDecision?: boolean;
 }) {
   const {
     edDeclineReason,
@@ -380,7 +376,7 @@ export function renderNotABedPanel({
           </div>
         ) : null}
 
-        {communityAddressing && communityAddressing.state === "queued" && !hideCommunityDecision ? (
+        {communityAddressing && communityAddressing.state === "queued" ? (
           <div className={styles.declineControls} data-testid="ward-referral-match-decline-controls-community_team">
             <label className={styles.fieldLegend} htmlFor="ward-referral-match-decline-reason-community_team">
               Decline reason (community team)
@@ -433,7 +429,7 @@ export function renderNotABedPanel({
           </div>
         ) : null}
 
-        {communityAddressing && communityAddressing.state === "queued" && !hideCommunityDecision ? (
+        {communityAddressing && communityAddressing.state === "queued" ? (
           <div className={styles.matchRowTop} data-testid="ward-referral-match-accept-controls-community_team">
             {/*
              * RB5 (item 16, 2026-09-17) — "a community team may accept, for follow-up only". Same
@@ -459,7 +455,7 @@ export function renderNotABedPanel({
       {/* Live audit, 8 Nov 2026: the note explains the Decline and Accept buttons, so it goes with them
             once the decision is recorded instead of staying under a panel with no buttons. */}
       {(edAddressing && edAddressing.state === "queued") ||
-      (communityAddressing && communityAddressing.state === "queued" && !hideCommunityDecision) ? (
+      (communityAddressing && communityAddressing.state === "queued") ? (
         <p className={styles.v10AskNote}>Decline needs a reason first. Accept records the decision only.</p>
       ) : null}
       {wholeWithdrawControl}

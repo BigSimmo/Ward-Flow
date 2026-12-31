@@ -111,14 +111,6 @@ export const STATISTICS_SERVICE_CHOOSER_ID = "choose-a-health-service";
 
 export const STATISTICS_SERVICE_CHOOSER_HREF = `${STATISTICS_SERVICES_HREF}#${STATISTICS_BROWSE_ID}`;
 
-/**
- * The id of the community-team chooser on the statistics hub, and the link to it — the fifth
- * section's own pair, for the same reason as the two above: a link to the chooser must use this
- * constant, never a bare `STATISTICS_HOME_HREF`, or a reader following the hub entry lands at the
- * top of the statistics home page rather than at the list of teams.
- */
-export const STATISTICS_COMMUNITY_CHOOSER_ID = "choose-a-community-team";
-
 export const STATISTICS_COMMUNITY_CHOOSER_HREF = `${STATISTICS_TEAMS_HREF}#${STATISTICS_BROWSE_ID}`;
 
 type StatisticsSectionId = "overview" | "compare" | "units" | "service" | "community";

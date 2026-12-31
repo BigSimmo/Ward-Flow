@@ -10,7 +10,7 @@
  * Nothing typed here is stored: the role and place are picked from lists.
  */
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, MapPin, RefreshCw, Shield, UserRound } from "lucide-react";
+import { ChevronDown, MapPin, Phone, RefreshCw, Shield, UserRound } from "lucide-react";
 
 import { ACCESS_ROLE_LABELS, WARD_ACCESS_ROLES, type WardAccess, type WardAccessRole } from "./ward-role-access";
 import type { SharedAccessRequest, SharedChangeResult, SharedRoleChoice } from "./ward-shared-client";
@@ -64,20 +64,29 @@ export function WardRolePicker({
   onSignOut: () => void;
 }) {
   const named = choices
-    .map((choice) => ({ id: choice.workingAs, access: parseStoredAccess(JSON.stringify(choice), { shared: true }) }))
-    .filter((choice): choice is { id: string; access: WardAccess } => choice.access !== null);
+    .map((choice) => ({
+      id: choice.workingAs,
+      waiting: choice.waiting,
+      access: parseStoredAccess(JSON.stringify({ role: choice.role, scope: choice.scope }), { shared: true }),
+    }))
+    .filter((choice): choice is typeof choice & { access: WardAccess } => choice.access !== null);
   return (
     <main id="main-content" className={styles.notice} aria-label="Choose a role" data-testid="ward-role-picker">
       <h1>Which role are you working as?</h1>
       <p>You can switch later.</p>
       {named.length === 0 ? (
-        <p role="alert">None of this account&apos;s roles can be opened here. Ask your access admin.</p>
+        <p role="alert">
+          None of this account&apos;s roles can be opened here. Ask your access admin or the statewide bed coordinator.
+        </p>
       ) : (
         <ul className={styles.choices}>
           {named.map((choice) => (
             <li key={choice.id}>
               <button type="button" onClick={() => onChoose(choice.id)}>
                 {sharedDeskLabel(choice.access)}
+                {choice.waiting === undefined
+                  ? null
+                  : ` · ${choice.waiting === 0 ? "nothing urgent waiting" : `${choice.waiting} urgent waiting`}`}
               </button>
             </li>
           ))}
@@ -116,6 +125,8 @@ const ASKABLE: readonly WardAccessRole[] = WARD_ACCESS_ROLES.filter(
 
 /** The server's reason for a role it will not open: an officer role naming no health service. */
 export const ROLE_NEEDS_SERVICE = "role-needs-service";
+/** D-688: the server's reason for an account that held a role and no longer does. */
+const ROLE_ENDED = "no-role-ended";
 
 export function WardAskForAccess({
   canRequest,
@@ -127,7 +138,7 @@ export function WardAskForAccess({
 }: {
   canRequest: boolean;
   api: RequestApi | null;
-  /** The server's refusal code. `role-needs-service` says what to ask the access admin for. */
+  /** The server's refusal code: `role-needs-service` says what to ask for, `no-role-ended` that a role was lost. */
   reason?: string | null;
   onRetry: () => void;
   accountEmail?: string | null;
@@ -240,16 +251,24 @@ export function WardAskForAccess({
               <>
                 <h1>Your role needs a health service</h1>
                 <p>
-                  Your transport officer role names no health service. Ask your access admin to give it again with one.
+                  Your transport officer role names no health service. Ask your access admin or the statewide bed
+                  coordinator to give it again with one.
                 </p>
               </>
             ) : (
               <>
-                <h1>No BedChart role yet</h1>
+                {reason === ROLE_ENDED ? (
+                  <>
+                    <h1>Your BedChart role has ended.</h1>
+                    <p>Unsaved work was not kept.</p>
+                  </>
+                ) : (
+                  <h1>No BedChart role yet</h1>
+                )}
                 {/* Third visual review (13 Dec 2026): who gives roles is said once, here, and the form
                     below has no heading of its own, so "Ask for access" names only the button. */}
                 <p>
-                  An access admin gives roles.
+                  An access admin or the statewide bed coordinator gives roles.
                   {live && !asked ? " Bed coordinator and Access admin are given, not asked for." : null}
                 </p>
               </>
@@ -267,7 +286,7 @@ export function WardAskForAccess({
               tone="info"
               icon="clock"
               title={`You have asked for ${asked.access ? sharedDeskLabel(asked.access) : "a role"}.`}
-              body=" An access admin will answer it. This page checks for the answer every 30 seconds."
+              body=" An access admin or the statewide bed coordinator will answer it. This page checks for the answer every 30 seconds."
             />
           ) : live ? (
             <>
@@ -275,7 +294,7 @@ export function WardAskForAccess({
                 <p className={gate.direct} role="status" data-testid="ward-access-approved-not-opened">
                   <span>
                     Your request for {answerPlace} was approved, but BedChart did not open. Choose Check again, or ask
-                    your access admin.
+                    your access admin or the statewide bed coordinator.
                   </span>
                 </p>
               ) : null}
@@ -284,10 +303,11 @@ export function WardAskForAccess({
                   tone="warning"
                   icon="warning"
                   title={`Your request for ${answerPlace} was declined.`}
-                  body=" You can ask again below, or ask your access admin directly."
+                  body=" You can ask again below, or ask your access admin or the statewide bed coordinator."
                 />
               ) : null}
               <form
+                data-leave-free=""
                 className={`${door.form} ${gate.ask}`}
                 aria-busy={busy || undefined}
                 onSubmit={(event) => {
@@ -365,6 +385,13 @@ export function WardAskForAccess({
             <p className={gate.direct}>
               <UserRound aria-hidden="true" />
               <span>Ask your access admin directly.</span>
+            </p>
+          )}
+          {/* D-768: who to ring out of hours. The role only, never a phone number. */}
+          {answer?.decision === "approved" && !answer.stuck ? null : (
+            <p className={door.hint} data-testid="ward-access-night-contact">
+              <Phone aria-hidden="true" />
+              <span>Need access now? Ring the statewide bed coordinator, at any hour.</span>
             </p>
           )}
           <button

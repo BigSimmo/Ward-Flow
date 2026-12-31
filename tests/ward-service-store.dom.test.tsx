@@ -42,7 +42,6 @@ vi.mock("next/navigation", () => ({
 import { NextBar as WardBar } from "@/components/ward-management/shell-next/next-bar";
 // CB-1 (Josh, 6 Nov 2026): two Service panel cases stay on the retired bar until Josh decides. The
 // live panel has no "Close Service" button and its options read "N waiting", not "N waiting in ED".
-import { WardBar as RetiredWardBar } from "@/components/ward-management/shell/ward-bar";
 import { WardLiveRegion, resetWardLiveRegionForTests } from "@/components/ward-management/shell/ward-live-region";
 import {
   SERVICE_SCOPE_STORAGE_KEY,
@@ -57,7 +56,11 @@ import { HEALTH_SERVICES } from "@/components/ward-management/ward-model";
 import { resolveWardPrimaryAction } from "@/components/ward-management/ward-nav";
 import { waitingInEds } from "@/components/ward-management/ward-shared-figures";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
+import {
+  acceptedReferralsAwaitingPull,
+  acceptedWaitingInEd,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
+import { movementBelongsToService, referralBelongsToService } from "@/components/ward-management/ward-service-scope";
 
 function ServiceScopeProbe() {
   const service = useServiceScope();
@@ -178,54 +181,35 @@ describe("WardBar's Service selector, wired to the store", () => {
     expect(panel.queryByRole("button", { name: "Close Service" })).toBeNull();
   });
 
-  // Owner request (9 Oct 2026): the painted footer note and the "scopes the lists" hint are gone.
-  // The sentence stays for screen readers only, so what the choice narrows is still announced.
-  it("shows the Service heading, with the scope note for screen readers only", async () => {
-    const user = userEvent.setup();
-    renderBar("/bedchart", RetiredWardBar);
-    await user.click(screen.getByTestId("ward-bar-service-trigger"));
-    const panel = screen.getByTestId("ward-bar-service-panel");
-    expect(within(panel).getByText("Service")).toBeInTheDocument();
-    expect(within(panel).queryByText("scopes the lists")).not.toBeInTheDocument();
-    // Pop-ups build (Service picker, round 2): the quiet line under the title, on desktop too.
-    expect(within(panel).getByText("Narrows Capacity, Waiting and Movements")).toBeInTheDocument();
-    expect(within(panel).getByRole("button", { name: "Close Service" })).toBeInTheDocument();
-    expect(
-      within(panel).getByText(
-        "One service, or all of them. Capacity, Waiting and Movements narrow their lists to it. " +
-          "The bed shortlist, whole-network figures, the rail counts and the drawers do not. " +
-          "Each count is the people waiting in that service's emergency departments; a narrowed list " +
-          "also shows people referred to its wards.",
-      ),
-    ).toHaveClass("sr-only");
-  });
-
-  // L1 (site review, 12 Oct 2026): the picker counts people waiting in each service's EDs
-  // (`waitingInEds`), the same figure Home and Network print, so the services add up to All services.
-  it("shows each service option's waiting count exactly as waitingInEds computes it over the real seed", async () => {
+  // N-25 (26 Dec 2026): the picker shows the number Waiting shows once that service is chosen, so a
+  // person in another service's ED asked for by its ward counts there too.
+  it("shows each service option's waiting count exactly as Waiting counts it over the real seed", async () => {
     const { movements, referrals, units } = seedWardFlowState();
     const waiting = waitingInEds(movements, NOW_ANCHOR, acceptedReferralsAwaitingPull(referrals, units, movements));
     const user = userEvent.setup();
-    renderBar("/bedchart", RetiredWardBar);
+    renderBar();
     await user.click(screen.getByTestId("ward-bar-service-trigger"));
     const panel = screen.getByTestId("ward-bar-service-panel");
     const options = within(panel).getAllByRole("button");
 
-    let sum = 0;
+    let wider = 0;
     for (const service of HEALTH_SERVICES) {
-      const expectedCount = waiting.byService.get(service) ?? 0;
-      sum += expectedCount;
+      const scoped = movements.filter((movement) => movementBelongsToService(movement, service, units));
+      const expectedCount =
+        waitingInEds(scoped, NOW_ANCHOR).total +
+        acceptedWaitingInEd(referrals, units, movements, (referral) =>
+          referralBelongsToService(referral, service, units),
+        );
+      if (expectedCount > (waiting.byService.get(service) ?? 0)) wider += 1;
       const option = options.find((button) => (button.textContent ?? "").startsWith(service));
       expect(option, `no option button found starting with "${service}"`).toBeDefined();
-      // Pop-ups build (Service picker, round 2): "N waiting in ED", a zero greyed rather than reworded.
-      expect(option!.textContent ?? "").toContain(`${expectedCount} waiting in ED`);
-      const count = option!.querySelector("[data-none]");
-      expect(count === null, `${service}'s count is greyed only when it is zero`).toBe(expectedCount > 0);
+      // Pop-ups build (Service picker, round 2): "N waiting", a zero said in words.
+      expect(option!.textContent ?? "").toContain(expectedCount === 0 ? "none waiting" : `${expectedCount} waiting`);
     }
-    expect(sum, "the services add up to All services").toBe(waiting.total);
+    expect(wider, "a service with people waiting elsewhere for its wards").toBeGreaterThan(0);
     const all = options.find((button) => (button.textContent ?? "").startsWith("Statewide"));
     // Statewide carries its total on every screen size.
-    expect(all!.textContent ?? "").toContain(`${waiting.total} waiting in ED`);
+    expect(all!.textContent ?? "").toContain(`${waiting.total} waiting`);
   });
 
   // Anti-vacuity: the count test above would pass just as well if every option showed "none waiting"
@@ -316,25 +300,6 @@ describe("the outside-click-close race no longer reopens a popover on its own se
 
     await user.click(trigger);
     expect(screen.queryByTestId("ward-bar-service-panel")).not.toBeInTheDocument();
-  });
-
-  // New referral opens the slide-out without a popover (UX audit, 21 Oct 2026), so the race is
-  // checked on a not-wired primary action, the one primary kind that still opens a popover.
-  it("closes the primary-action popover on a second click of its own trigger", async () => {
-    const user = userEvent.setup();
-    render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
-        <WardLiveRegion />
-        <WardBar primaryAction={{ kind: "record-decision", label: "Record a decision" }} />
-      </WardFlowProvider>,
-    );
-    const trigger = screen.getByTestId("ward-bar-primary-action");
-
-    await user.click(trigger);
-    expect(screen.getByTestId("ward-bar-primary-panel")).toBeInTheDocument();
-
-    await user.click(trigger);
-    expect(screen.queryByTestId("ward-bar-primary-panel")).not.toBeInTheDocument();
   });
 });
 

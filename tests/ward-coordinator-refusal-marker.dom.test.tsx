@@ -1,8 +1,7 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { CoordinatorScreen } from "@/components/ward-management/coordinator/coordinator-screen";
-import { TodaysReviewScreen } from "@/components/ward-management/review/todays-review-screen";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -108,34 +107,6 @@ describe("the persistent refusal marker", () => {
       body.contains(screen.getByTestId("home-lists")),
       "the Home lists are not inside the scrollable body — this test's premise is wrong",
     ).toBe(true);
-  });
-
-  it("never disagrees with Today's review's stopped-by-the-app rows — same provider, same array", () => {
-    // Home notes 4, issue 4 (Josh, 9 Nov 2026): Today's review replaced the Registers' Refused tab.
-    render(
-      <WardFlowProvider initialNow={NOW}>
-        <RefusalHarness>
-          <CoordinatorScreen />
-          <TodaysReviewScreen />
-        </RefusalHarness>
-      </WardFlowProvider>,
-    );
-    fireEvent.click(screen.getByTestId("raise-refusals"));
-
-    const marker = screen.getByTestId("ward-coordinator-refusal-marker");
-    expect(marker).toHaveTextContent("2 refused");
-
-    // Cross-checked against rows actually mounted in Today's review — hand-counted from the DOM,
-    // never by reading `rejections.length` a second time, so a bug in the count itself (not merely
-    // a display bug) would still be caught here.
-    const review = screen.getByTestId("review-everything-today");
-    const stoppedRows = review.querySelectorAll('[data-kind="stopped"]');
-    expect(stoppedRows).toHaveLength(2);
-
-    // And the filter's own count, the third place this same number is shown.
-    // V3-54 (13 Dec 2026 audit): the list's filter is a chip row (pressed buttons), not tabs.
-    const stoppedTab = within(review).getByRole("button", { name: /Stopped by the app/ });
-    expect(stoppedTab).toHaveTextContent("2");
   });
 
   it("carries the word 'refused', never a bare number or colour alone", () => {

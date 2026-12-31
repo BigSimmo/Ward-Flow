@@ -150,6 +150,8 @@ const FIELD_CLASS: Record<string, "identity" | "operational" | "clinical"> = {
   culturalSupportRequested: "operational",
   // Clinical sitting 26 Dec 2026 (D-558): where the person would like to be treated, from a fixed list.
   placeWishes: "operational",
+  // R2-14-6 (26 Dec 2026): the earlier UMRN, name or date of birth a correction replaced.
+  identityCorrections: "identity",
 };
 
 describe("the governance data and audit disclosures", () => {

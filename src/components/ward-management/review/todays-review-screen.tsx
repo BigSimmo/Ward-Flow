@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, ClipboardCheck, Clock } from "lucide-react";
+import { useAddressFilter } from "@/components/ward-management/ward-url-state";
+import { Check, ClipboardCheck } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useMemo, useState } from "react";
 
@@ -16,16 +17,12 @@ import {
   EmptyState,
   FilterChip,
   GroupHead,
-  Hero,
-  HeroFigures,
-  HeroTop,
   ShowMoreRow,
   StatusGlyph,
   foldHidden,
   foldLimit,
   type WfTone,
 } from "@/components/wf";
-import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { activeTaskItems } from "@/components/ward-management/ward-act-now-items";
 import type { AuditEvent, AuditReview } from "@/components/ward-management/ward-audit";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
@@ -40,8 +37,11 @@ import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { actor, subjectLabel } from "@/components/ward-management/governance-shared";
 
 import {
+  overridesAllReviewed,
+  declineReasonCounts,
   overridesToReview,
   todaysReview,
+  type DeclineReasonCount,
   type ReviewEvent,
   type ReviewFilter,
   type ReviewTodo,
@@ -75,6 +75,11 @@ const ALERTS_HREF = "/bedchart/alerts";
 const unitName = (units: readonly Unit[], id: string) => units.find((unit) => unit.id === id)?.name ?? "A ward";
 const declineReasonText = (reason: string | undefined) =>
   reason ? (DECLINE_REASON_LABELS[reason as keyof typeof DECLINE_REASON_LABELS] ?? reason) : DECLINE_REASON_NOT_SHARED;
+/** "no free bed 2, reason not shared 1", or the one reason alone when every decline gave it. */
+const declineReasonsText = (reasons: readonly DeclineReasonCount[]): string =>
+  reasons
+    .map(({ reason, count }) => `${declineReasonText(reason).toLowerCase()}${reasons.length > 1 ? ` ${count}` : ""}`)
+    .join(", ");
 const overrideReason = (event: AuditEvent) =>
   event.category === "override" && event.details.reason
     ? `Reason given: ${event.details.reason}`
@@ -98,6 +103,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
     supportNotifications,
     plannedAdmissions,
     leaveBeds,
+    homeServiceReturns,
     rejections,
     worldGeneration,
     readAuditReviews,
@@ -114,6 +120,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
     "supportNotifications",
     "plannedAdmissions",
     "leaveBeds",
+    "homeServiceReturns",
     "rejections",
     "worldGeneration",
     "readAuditReviews",
@@ -125,7 +132,11 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
   const umrnText = useUmrnText();
   const gate = useRoleGate();
   const raise = useWardRaise("coordinator");
-  const [filter, setFilter] = useState<ReviewFilter>("all");
+  const [filter, setFilter] = useAddressFilter(
+    "show",
+    FILTERS.map((item) => item.id),
+    "all",
+  );
   const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(new Set());
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
 
@@ -148,6 +159,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
           supportNotifications,
           plannedAdmissions,
           leaveBeds,
+          homeServiceReturns,
           stuckHandoverMinutes: configuration.transportBookedTargetMinutes,
         },
         now,
@@ -163,6 +175,7 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
       supportNotifications,
       plannedAdmissions,
       leaveBeds,
+      homeServiceReturns,
       now,
     ],
   );
@@ -269,10 +282,10 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
           </span>
           <span className={styles.todoText}>
             <span className={styles.todoTitle}>
-              {ward} declined {todo.count} times for the same reason
+              {ward}: {todo.count} {todo.count === 1 ? "decline" : "declines"} today
             </span>
             <span className={styles.todoDetail}>
-              All {todo.count} for {declineReasonText(todo.reason).toLowerCase()}. Worth raising with the ward.
+              {todo.reasons.length === 1 ? "Reason" : "Reasons"}: {declineReasonsText(todo.reasons)}.
             </span>
           </span>
           <Link
@@ -316,15 +329,12 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
       case "decline": {
         const ward = unitName(units, event.unitId);
         const first = event.members[0]!;
+        // R2-29-03: the reasons are always on the count's own line, never only behind Show.
+        const reasons = declineReasonsText(declineReasonCounts(event.members));
         if (event.members.length === 1) {
-          text = `${ward} declined ${patientOf({ movementId: first.movement.id }).formalName}`;
-          sub = `Reason: ${declineReasonText(first.decline.reason)}.`;
+          text = `${ward} declined ${patientOf({ movementId: first.movement.id }).formalName}: ${reasons}`;
         } else {
-          const reasons = new Set(event.members.map((entry) => entry.decline.reason));
-          const only = reasons.size === 1 ? [...reasons][0] : undefined;
-          text = `${ward} declined ${event.members.length} referrals today${
-            only ? `, all for ${declineReasonText(only).toLowerCase()}` : ""
-          }`;
+          text = `${ward} declined ${event.members.length} referrals today: ${reasons}`;
           members = event.members.map((entry, index) => ({
             id: `${event.id}-${index}`,
             time: formatInstantWithDay(entry.decline.at, now),
@@ -402,6 +412,17 @@ function useTodaysReviewModel({ inHandover = false }: { inHandover?: boolean } =
   }
 
   return { review, left, filter, setFilter, shown, now, shiftLabel, todoRow, eventRow };
+}
+
+/** Overrides still to review, or a tick once they were actually reviewed; nothing when there were none (D-716). */
+function OverridesBadge({ todos }: { todos: readonly ReviewTodo[] }) {
+  const left = overridesToReview(todos);
+  if (left === 0 && !overridesAllReviewed(todos)) return null;
+  return (
+    <Badge tone={left > 0 ? "warning" : "success"} size="sm">
+      {left > 0 ? `${left} to review` : "Overrides reviewed"}
+    </Badge>
+  );
 }
 
 type TodaysReviewModel = ReturnType<typeof useTodaysReviewModel>;
@@ -483,7 +504,7 @@ export function BeforeHandoverReview({ className }: { className?: string }) {
   // Folded to one line until asked for; the badge keeps the count in view.
   const [open, setOpen] = useShowAll();
   const [expanded, setExpanded] = useShowAll();
-  const { review, left, todoRow } = model;
+  const { review, todoRow } = model;
   const total = review.todos.length;
   const limit = expanded ? total : foldLimit(total, BEFORE_HANDOVER_LIMIT);
   const hidden = foldHidden(total, BEFORE_HANDOVER_LIMIT);
@@ -498,11 +519,7 @@ export function BeforeHandoverReview({ className }: { className?: string }) {
         title="To review before handover"
         icon={ClipboardCheck}
         iconPlain
-        aside={
-          <Badge tone={left > 0 ? "warning" : "success"} size="sm">
-            {left > 0 ? `${left} to review` : "Overrides reviewed"}
-          </Badge>
-        }
+        aside={<OverridesBadge todos={review.todos} />}
         action={
           total > 0 ? (
             <Button
@@ -543,68 +560,5 @@ export function BeforeHandoverReview({ className }: { className?: string }) {
         </CardFoot>
       </div>
     </Card>
-  );
-}
-
-/** Today's review page: kept for any desk that cannot open Governance (none today, Flag 3). */
-export function TodaysReviewScreen() {
-  const model = useTodaysReviewModel();
-  const { review, left, todoRow } = model;
-  return (
-    <main id="main-content" className={styles.main} data-testid="ward-todays-review">
-      <Hero level={1} eyebrow="Activity" title="Today's review" titleMeta="Statewide">
-        <HeroTop
-          quickBar={false}
-          figures={
-            <HeroFigures
-              label="Review figures"
-              items={[
-                { id: "to-review", value: left, label: "Overrides to review", tone: left > 0 ? "warning" : undefined },
-                { id: "declines", value: review.declineCount, label: "Declines" },
-                { id: "overrides", value: review.counts.override, label: "Overrides" },
-                { id: "problems", value: review.counts.problem, label: "Open problems" },
-              ]}
-            />
-          }
-        />
-      </Hero>
-
-      <div className={styles.grid}>
-        <Card aria-labelledby="review-handover-title" data-testid="review-before-handover">
-          <CardHead
-            title={<span id="review-handover-title">Before you hand over</span>}
-            icon={ClipboardCheck}
-            iconPlain
-            aside={
-              <Badge tone={left > 0 ? "warning" : "success"} size="sm">
-                {left > 0 ? `${left} to review` : "Overrides reviewed"}
-              </Badge>
-            }
-          />
-          {review.todos.length === 0 ? (
-            <EmptyState icon={Check} title="All clear" meta="Nothing to settle before handover." />
-          ) : (
-            <ul className={styles.todos}>{review.todos.map(todoRow)}</ul>
-          )}
-        </Card>
-
-        <Card aria-labelledby="review-today-title" data-testid="review-everything-today">
-          <CardHead
-            title={<span id="review-today-title">Everything today</span>}
-            icon={Clock}
-            iconPlain
-            meta="Newest first"
-          />
-          <EverythingTodayList model={model} />
-        </Card>
-      </div>
-
-      <p className={styles.footNote}>
-        <StatusGlyph tone="info" size={9} /> Marking an override reviewed is kept with the governance record, with the
-        coordinator role and time. Full history is in <Link href="/bedchart/governance">Governance</Link>.
-      </p>
-
-      <WardPrototypeFooter testId="ward-todays-review-footer" />
-    </main>
   );
 }

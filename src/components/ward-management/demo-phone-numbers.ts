@@ -25,7 +25,6 @@ export const DEMO_NUMBER_BLOCKS = {
     files: ["reference/ward-reference-teams.ts", "community/community-team-contact-mapping.ts"],
   },
   settingsProfile: { first: 200, last: 299, files: ["settings/settings-profile.ts"] },
-  midlandDemo: { first: 500, last: 599, files: ["community/team-2026/midland-demo.ts"] },
   referralDossiers: { first: 600, last: 899, files: ["ward-referral-dossier-seed.ts"] },
   patientsSeed: { first: 900, last: 999, files: ["ward-patients-seed.ts"] },
   onCallDirectory: { first: 1000, last: 1999, files: ["on-call/on-call-directory.ts"] },

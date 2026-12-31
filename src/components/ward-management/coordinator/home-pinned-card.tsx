@@ -6,7 +6,7 @@ import { useMemo } from "react";
 
 import alertStyles from "@/components/ward-management/alerts/alerts.module.css";
 import { GroupHead } from "@/components/ward-management/alerts/alerts-queue";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { patientHref, unitHref } from "@/components/ward-management/shell/ward-facade";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";

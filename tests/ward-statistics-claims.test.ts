@@ -44,7 +44,7 @@ import {
 // 77 -> 76 on 28 November 2026: the team-screen-carries-the-other-teams-switcher claim went with the
 // switcher (`CommunityOtherTeams`, cut by r10 and deleted with Josh's approval); the community index's
 // sentence about it is now written in the past tense.
-const EXPECTED_MODEL_CLAIMS = 76;
+const EXPECTED_MODEL_CLAIMS = 64;
 /*
  * 12 -> 11 on 2026-09-05. The admitted gap that left was
  * `statistics-ward-screen/computed/ward-statistics-has-no-consumer-in-the-app`, and it left because
@@ -53,9 +53,9 @@ const EXPECTED_MODEL_CLAIMS = 76;
  * more, it is simply wrong. Its own guard in `ward-statistics-sections.test.ts` fired on the
  * commit that ended it and is inverted in the same change.
  */
-const EXPECTED_UNEVIDENCED_CLAIMS = 11;
+const EXPECTED_UNEVIDENCED_CLAIMS = 10;
 // 8 -> 7 on 25 October 2026 (USC-07): `statistics-section-frame.tsx` was deleted as dead code.
-const EXPECTED_REGISTERED_SURFACES = 8;
+const EXPECTED_REGISTERED_SURFACES = 7;
 
 // Q004 removed these implementation explanations from the page, not their historical evidence.
 // This exact set is the only locator exemption; arbitrary retirement metadata cannot bypass it.
@@ -78,14 +78,6 @@ const PRESENTATION_RETIRED_PAGE_CLAIM_IDS = new Set([
   "statistics-screen/declines-by-reason/one-label-map-serves-every-decline",
   "statistics-screen/pull-to-arrival/the-arrival-instant",
   "statistics-screen/referral-to-bed/referrals-carry-a-raised-instant",
-  "statistics-overview-screen/precedent/addressing-has-one-unit-field",
-  "statistics-overview-screen/precedent/movement-declines-name-a-unit",
-  "statistics-overview-screen/precedent/a-movement-is-inside-an-emergency-department",
-  "statistics-compare-screen/attributability/admissions-always-carry-a-unit",
-  "statistics-compare-screen/declines/ward-destination-records-bed-criteria",
-  "statistics-compare-screen/declines/addressing-has-one-unit-field",
-  "statistics-compare-screen/declines/accepted-unit-id-is-written-on-acceptance",
-  "statistics-compare-screen/double-count/referred-unit-ids-is-a-list",
   "statistics-ward-screen/blocked/the-derivation-takes-admissions-only",
   "statistics-ward-screen/blocked/the-nearest-equivalent-measures-from-referral-raised-at",
   "statistics-ed-screen/attributable/department-record-holds-three-fields",
@@ -100,8 +92,6 @@ const PRESENTATION_RETIRED_PAGE_CLAIM_IDS = new Set([
 ]);
 const RETIRED_PAGE_CLAIM_IDS = new Set([
   ...PRESENTATION_RETIRED_PAGE_CLAIM_IDS,
-  // Compare's own chooser went with D-91 (Josh, 31 Oct 2026); the one finder is on the hub page.
-  "statistics-compare-screen/chooser/a-site-code-may-resolve-to-nothing",
   // The Community index dropped its source-document sentence (26 Nov 2026 simplification).
   "community-index/enumeration/the-vocabulary-comes-from-one-source-document",
   "statistics-screen/bed-readiness/confirming-the-discharge-overwrites-it",
@@ -118,9 +108,6 @@ const RETIRED_PAGE_CLAIM_IDS = new Set([
   "statistics-screen/declines/referral-declines-use-the-same-reason-list",
   "statistics-screen/refused-so-far/a-decline-removes-the-ward-and-leaves-the-stage",
   "statistics-screen/refused-so-far/that-stage-can-be-referred-from-again",
-  "statistics-compare-screen/double-count/the-parallel-referral-cap-exists",
-  "statistics-compare-screen/chooser/one-dynamic-route-serves-every-ward",
-  "statistics-compare-screen/chooser/another-serves-every-department",
 ]);
 
 /**
@@ -389,7 +376,7 @@ describe("the model-claims register", () => {
     ).toBe(EXPECTED_MODEL_CLAIMS);
     const retired = MODEL_CLAIMS.filter((claim) => claim.retiredPageProse !== undefined);
     expect(retired.map((claim) => claim.id).sort()).toEqual([...RETIRED_PAGE_CLAIM_IDS].sort());
-    expect(retired).toHaveLength(54);
+    expect(retired).toHaveLength(42);
     expect(MODEL_CLAIMS.filter((claim) => claim.retiredPageProse === undefined)).toHaveLength(22);
     for (const claim of retired) {
       expect(claim.retiredPageProse?.date).toBe(
@@ -397,12 +384,7 @@ describe("the model-claims register", () => {
           ? "2026-10-07"
           : claim.id === "community-index/enumeration/the-vocabulary-comes-from-one-source-document"
             ? "2026-11-26"
-            : claim.id === "statistics-compare-screen/chooser/a-site-code-may-resolve-to-nothing"
-              ? "2026-10-31"
-              : claim.id === "statistics-compare-screen/chooser/one-dynamic-route-serves-every-ward" ||
-                  claim.id === "statistics-compare-screen/chooser/another-serves-every-department"
-                ? "2026-10-02"
-                : "2026-09-13",
+            : "2026-09-13",
       );
       expect(claim.retiredPageProse?.reason.trim()).not.toBe("");
       expect(

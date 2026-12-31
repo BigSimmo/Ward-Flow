@@ -21,7 +21,6 @@ import {
   isRecordSizeConstraintError,
   jsonbTextByteLength,
   staleReason,
-  markerKind,
   planSave,
   recordToken,
   splitWorld,
@@ -40,12 +39,15 @@ import { accountPreferencesStore } from "./account-preferences.mjs";
 import { staleReply } from "./conflict-desk.mjs";
 import { deskAuditPage } from "./desk-audit.mjs";
 import { ownCommandReceipt } from "./own-command-receipt.mjs";
-import { canonical, createReadValidator } from "./workspace-shared.mjs";
+import { canonical, createReadValidator, isSenderDesk, isWardTv, jsonbOrdered } from "./workspace-shared.mjs";
 import { createPushDelivery, pushStore } from "./workspace-push.mjs";
 import { createReviewAuthority } from "./workspace-review-authority.mjs";
 import { accessStore, createViewer } from "./workspace-access.mjs";
 import { createArchiveReader } from "./workspace-archive.mjs";
-import { createCommandAuthority } from "./workspace-command-authority.mjs";
+import { createCommandAuthority, REQUEST_ENDED } from "./workspace-command-authority.mjs";
+import { NOT_APPLIED_FINGERPRINT, NOT_APPLIED_RESULT, RECORD_COLUMNS, hasMarkers } from "./workspace-stored-shapes.mjs";
+export { NOT_APPLIED_FINGERPRINT };
+import { wardDetailsStore } from "./workspace-ward-details.mjs";
 import { recordViewsStore } from "./workspace-record-views.mjs";
 import { storedAuditChanges, warmBoardAfterSave } from "./workspace-save-aftercare.mjs";
 
@@ -78,42 +80,6 @@ export const ARCHIVE_EVERY_REVISIONS = 20;
 export const ARCHIVE_READ_LIMIT = 5000;
 /** The archive reply's record hashes are 48 bits, summed modulo this so the sum stays exact. */
 export const ARCHIVE_SUM_MODULUS = 2 ** 48;
-const RECORD_COLUMNS = "collection, record_id, kind, ordinal, revision, body";
-/**
- * A copy of `value` with object keys in PostgreSQL's jsonb order (shorter keys first, then by
- * bytes), so a record kept from a save reads back exactly as the database would send it.
- */
-function jsonbOrdered(value) {
-  if (Array.isArray(value)) return value.map(jsonbOrdered);
-  if (!value || typeof value !== "object") return value;
-  const keys = Object.keys(value).map((key) => ({ key, bytes: Buffer.from(key, "utf8") }));
-  keys.sort((a, b) => a.bytes.length - b.bytes.length || Buffer.compare(a.bytes, b.bytes));
-  return Object.fromEntries(keys.map(({ key }) => [key, jsonbOrdered(value[key])]));
-}
-/** Whether a stored workspace row stands in for rows of `ward_flow.workspace_records`. */
-const hasMarkers = (payload) =>
-  !!payload?.state &&
-  typeof payload.state === "object" &&
-  Object.values(payload.state).some((value) => markerKind(value));
-
-/**
- * The UTF-8 byte size of a world as the database's jsonb text measures it, once per save (audits
- * PS-12, M162): the 8 MiB limit is the old `octet_length(payload::text)` CHECK on the whole world.
- */
-const worldBytes = jsonbTextByteLength;
-
-/**
- * H2: the receipt a reload's recovery check records for a save that never reached the server.
- * Not a hash, so no command can ever match it; a late arrival gets `NOT_APPLIED_RESULT` back.
- */
-export const NOT_APPLIED_FINGERPRINT = "not-applied-after-receipt-check";
-const NOT_APPLIED_RESULT = {
-  outcome: "denied",
-  commandRevision: 0,
-  code: "not-applied",
-  error:
-    "This save was checked after the page reloaded and had not arrived, so it was not applied. Review the board before entering it again.",
-};
 /**
  * X1b-5: the audit row's actor for a write no person made (the five-minute late-notice sweep). The
  * nil UUID is never an account: account ids are random (v4), and config refuses it as a workspace.
@@ -157,6 +123,7 @@ export function createWorkspaceStore(
     slowCommandMs = 500,
     retryAfterMs = 60_000,
     demoEvents = false,
+    tvSignIn = false, // D-772, config.mjs `WARD_TV_SIGN_IN`
     warmAfterSave = true,
     // M113: the bootstrap coordinators at a time (auth.mjs `bootstrapCoordinators`), so a
     // bootstrap account's archive and audit reads are re-checked under the lock as a membership
@@ -437,9 +404,7 @@ export function createWorkspaceStore(
     if (view?.access?.role === "executive") return executiveSnapshot(connection, row, at, view, stamp);
     const context = accessContext(at, view);
     const revision = Number(row.revision);
-    const senderView =
-      typeof context.accessContext === "string" &&
-      (view?.access?.role === "ward" || view?.access?.role === "bed_manager");
+    const senderView = typeof context.accessContext === "string" && isSenderDesk(view?.access);
     const parts = scopedParts(row, at, view, senderView, stamp, replyTicket);
     return {
       dataMode: row.data_mode,
@@ -469,8 +434,8 @@ export function createWorkspaceStore(
       payload: parts.payload,
       now: engine.worldNow(row.payload, at),
       // From migration 14: how many records this world generation has archived, so a desk reads the
-      // archive again for History only when the number changes.
-      ...(Number.isSafeInteger(row.archived) ? { archived: row.archived } : {}),
+      // archive again for History only when the number changes. A ward TV has no History.
+      ...(Number.isSafeInteger(row.archived) && !isWardTv(view?.access) ? { archived: row.archived } : {}),
     };
   };
   /** The cutoff before which a role not used since switches off (synthetic, clinical values). */
@@ -750,7 +715,7 @@ export function createWorkspaceStore(
       return;
     }
     // Audit PS-12: the caller passes the size it already measured for the archive decision.
-    const bytes = measured ?? worldBytes(world);
+    const bytes = measured ?? jsonbTextByteLength(world);
     if (bytes > WARN_WORLD_BYTES && at.getTime() - sizeWarnedAt >= SIZE_WARNING_EVERY_MS) {
       sizeWarnedAt = at.getTime();
       log({ event: "ward_backend_workspace_size_warning", bytes, limit: MAX_WORLD_BYTES });
@@ -1102,7 +1067,8 @@ export function createWorkspaceStore(
     readLimit: ARCHIVE_READ_LIMIT,
     sumModulus: ARCHIVE_SUM_MODULUS,
   });
-  const { viewer, resolveViewer } = createViewer({
+  /** What the sign-in check and the access methods both work from. */
+  const accessBasics = {
     pool,
     workspaceId,
     engine,
@@ -1111,14 +1077,16 @@ export function createWorkspaceStore(
     forgetVersionOnMissing,
     unusedBefore,
     MAX_TERM,
-  });
+    tvSignIn,
+  };
+  const { viewer, resolveViewer } = createViewer(accessBasics);
   const { recordsInPlace, prepareReviewAuthority, reviewIdsFor, breakGlassReviewRefusal } = createReviewAuthority({
     pool,
     workspaceId,
     engine,
     readWorld,
   });
-  const { commandScopeRefusal, removedRecordConflict } = createCommandAuthority({
+  const { commandScopeRefusal, removedRecordConflict, endedOwnRequest } = createCommandAuthority({
     workspaceId,
     engine,
     version: () => known.version,
@@ -1155,12 +1123,7 @@ export function createWorkspaceStore(
     }
   }
   const accessStoreArgs = {
-    pool,
-    workspaceId,
-    engine,
-    clock,
-    schemaVersion,
-    forgetVersionOnMissing,
+    ...accessBasics,
     transaction,
     lock,
     audit,
@@ -1168,8 +1131,7 @@ export function createWorkspaceStore(
     readWorld,
     snapshot,
     prepareReviewAuthority,
-    unusedBefore,
-    MAX_TERM,
+    bootstrapIds: (/** @type {Date} */ at) => bootstrapCoordinatorIds?.(at.getTime()) ?? [],
   };
   const accessMethods = accessStore({ ...accessStoreArgs, queueCoverPush: push ? queueCoverGrowth : null, deliver });
   const { auditPage, ...recordViewMethods } = recordViewsStore({
@@ -1184,7 +1146,20 @@ export function createWorkspaceStore(
     recordsInPlace,
   });
   const store = {
+    ...wardDetailsStore({
+      pool,
+      workspaceId,
+      engine,
+      clock,
+      schemaVersion,
+      transaction,
+      lock,
+      readWorld,
+      saveWorld,
+      audit,
+    }),
     pushEnabled: !!push,
+    tvSignIn,
     async ready() {
       const { rows } = await pool.query("SELECT max(version) AS version FROM ward_flow.migrations");
       const version = rows[0]?.version;
@@ -1209,7 +1184,7 @@ export function createWorkspaceStore(
         dayZeroDriftMinutes: typeof dayZero === "string" ? engine.dayZeroDriftMinutes(dayZero) : null,
       };
     },
-    ...pushStore({ pool, workspaceId, push, schemaVersion, transaction, lock, deskListening }),
+    ...pushStore({ ...accessStoreArgs, push, deskListening }),
     /**
      * The timer trigger calls this. Time alone can turn a row red (a wait passing its target), so
      * it re-evaluates; then it sends whatever is due, including retries and deliveries an earlier
@@ -1624,8 +1599,8 @@ export function createWorkspaceStore(
           } else {
             outcome = "denied";
             status = 422;
-            reason = scopeRefusal;
-            code = "scope";
+            code = endedOwnRequest(row, view, event, at) ? "request-ended" : "scope";
+            reason = code === "scope" ? scopeRefusal : REQUEST_ENDED;
           }
         } else if (demoRefused) {
           // Refused like any other denial, so the attempt is audited and a retry replays it.
@@ -1701,7 +1676,7 @@ export function createWorkspaceStore(
             // a workspace near its limit is never stuck waiting for a round revision it cannot reach.
             // Josh, 26 Oct 2026 (audit PS-02): past that size the window is shorter (config.mjs).
             // The size is measured once here and handed to saveWorld (audit PS-12).
-            let bytes = row.core ? worldBytes(row.payload) : undefined;
+            let bytes = row.core ? jsonbTextByteLength(row.payload) : undefined;
             const pressed = bytes !== undefined && bytes > sizeLimits.pressureBytes;
             if (
               row.core &&
@@ -1725,7 +1700,7 @@ export function createWorkspaceStore(
               archivedRows = archiving.inserted;
               if (archiving.world !== row.payload) {
                 row.payload = archiving.world;
-                bytes = worldBytes(row.payload);
+                bytes = jsonbTextByteLength(row.payload);
               }
             }
             commandTiming.lap("archive");
@@ -1752,6 +1727,11 @@ export function createWorkspaceStore(
         // The command's audit row and its receipt go in one statement (one round trip under the
         // workspace lock): a data-modifying WITH always runs with its statement, so both are
         // written or neither is, and a failed receipt still rolls back the whole save.
+        // R2-15-04: a refusal keeps its patient, action and reason for the coordinator's Governance.
+        if (outcome !== "accepted") {
+          const refusal = engine.refusedSave?.(row.payload, event, reason, outcome, view?.access ?? null, at);
+          if (refusal) changes = { ...changes, refusal };
+        }
         const audited = auditInsert(
           view,
           actorId,

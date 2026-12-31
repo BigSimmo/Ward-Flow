@@ -61,10 +61,11 @@ export function EscalationCallSheet({
   const step = edWaitStep(minutesInDepartment);
   const network = useWardNetwork();
   const checks = useOptionalWardFlowSelect("directoryChecks")?.directoryChecks;
+  const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const entries = useMemo(() => buildOnCallDirectory(network.sites), [network.sites]);
   const siteCode = edById(movement.originEdId)?.siteCode;
   const service = siteByCode(siteCode)?.service;
-  const who = step ? escalationContact(step.step, { siteCode, service }, entries, checks, now) : undefined;
+  const who = step ? escalationContact(step.step, { siteCode, service }, entries, checks, now, dayZero) : undefined;
   const [said, setSaid] = useState("");
   const copy = async (number: string) => {
     try {
@@ -98,7 +99,7 @@ export function EscalationCallSheet({
                 </span>
                 {who.hours ? (
                   <span className={contact.contactSub}>
-                    <StatusGlyph tone={who.hours.startsWith("Opens") ? "neutral" : "success"} size={9} />
+                    <StatusGlyph tone={who.answering ? "success" : "neutral"} size={9} />
                     <span className={contact.mono}>{who.hours}</span>
                   </span>
                 ) : null}

@@ -1,3 +1,4 @@
+import { saveProblem } from "./ward-save-failure";
 import type { WardFlowEvent } from "./ward-flow-events";
 import type { SharedSnapshot, SharedView } from "./ward-shared-client-types";
 import type { OwnCommandReceipt } from "./ward-own-command-receipt";
@@ -59,6 +60,22 @@ export function untilAborted<T>(promise: Promise<T>, signal: AbortSignal | undef
 export function sentence(reason: string): string {
   const trimmed = reason.trim();
   return `${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}`.replace(/[.!?…]?$/u, (end) => end || ".");
+}
+
+/** What the desk reads when the server refuses its change for any reason but a conflict (409). */
+export function refusalText(
+  status: number,
+  value: { code?: unknown; error?: unknown; snapshot?: { demoControls?: boolean } | null } | null | undefined,
+  demo: boolean,
+): string {
+  const reason = typeof value?.error === "string" ? value.error : undefined;
+  if (value?.code === "scope" && reason !== undefined) return `${reason} Nothing was changed.`;
+  // D-757: "request-ended" already says that nothing was saved.
+  if ((value?.code === "role-ended" || value?.code === "request-ended") && reason !== undefined) return reason;
+  if (demo && value?.snapshot?.demoControls === false) return saveProblem("demoControlsOff");
+  // Audit F-08: the workflow's own reason, as the local board shows it.
+  if (status === 422 && reason?.trim()) return `${sentence(reason)} Nothing was changed.`;
+  return saveProblem(status === 413 && value?.code === "workspace-full" ? "boardFull" : "refused");
 }
 /**
  * Audit F-01: a referral's chart files never leave this device in shared mode. The shared board

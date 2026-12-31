@@ -133,7 +133,7 @@ export function recentStayEvents({
   // P-296: a leave that has ended stays on the stay, so its steps and the return stay readable.
   for (const leave of admission?.endedLeaves ?? []) {
     addLeave(leave, `${leave.id}-`);
-    add(`${leave.id}-back`, leave.endedAt, "Back on the ward");
+    add(`${leave.id}-back`, leave.endedAt, leave.stayEnded ? "Stay ended while away" : "Back on the ward");
   }
   if (movement) {
     movement.statusChanges.forEach((change, index) =>

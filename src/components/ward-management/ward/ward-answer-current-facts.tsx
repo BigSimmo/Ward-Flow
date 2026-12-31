@@ -71,7 +71,8 @@ export function WardAnswerCurrentFacts({
 
       {isPhone ? (
         <ShowMoreRow expanded={showAll} controls="ward-answer-facts" onClick={onToggle}>
-          {showAll ? "Show fewer" : `Show all ${movement.gender === movement.sex ? 6 : 7}`}
+          {/* No figure: beside "8/8 Gates pass" the two read as one count (FE-57). */}
+          {showAll ? "Show fewer" : "Show all details"}
         </ShowMoreRow>
       ) : null}
     </>

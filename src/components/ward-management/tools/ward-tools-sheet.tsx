@@ -47,6 +47,7 @@ import {
 import { useUnconfirmedWards, WardUpdatesRequest } from "./ward-tools-quick-actions";
 
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { NO_TEAM_CONTACT } from "@/components/ward-management/reference/ward-reference-teams";
 import { contactForTeam } from "@/components/ward-management/community/community-team-contact-mapping";
 import { DOWNTIME_PACK_HREF, PATIENT_CHRONOLOGY_HREF } from "@/components/ward-management/reports/report-routes";
 import { handoverHref } from "@/components/ward-management/shell/ward-facade";
@@ -65,6 +66,7 @@ import {
   WardDemoPanel,
   useDemoConfirmHold,
 } from "@/components/ward-management/tools/ward-demo-panel";
+import { useDemoToolShown } from "@/components/ward-management/ward-flow-raise";
 import { useWardNavCounts } from "@/components/ward-management/use-ward-nav-counts";
 import { WARD_REFERRAL_INTAKE_HREF } from "@/components/ward-management/ward-nav";
 import { useExecutiveStatisticsControl } from "@/components/ward-management/statistics/executive-statistics-context";
@@ -112,14 +114,12 @@ export type ToolsSheetToolId =
 
 type EntryKey =
   | ToolsSheetToolId
-  | "new-referral"
   | "legal-forms"
   | "out-of-area"
   | "handover"
   | "downtime"
   | "chronology"
   | "find-patient"
-  | "bed-meeting"
   | "tv-board";
 
 type GroupId = "do" | "look" | "share";
@@ -162,7 +162,7 @@ export type WardToolsSheetProps = {
  */
 const ROLE_ORDER: Record<WardAccessRole, Record<GroupId, readonly EntryKey[]>> = {
   coordinator: {
-    do: ["call-log", "quick-actions", "new-referral", "update-bed", "remind", "log-delay", "feed"],
+    do: ["call-log", "quick-actions", "update-bed", "remind", "log-delay", "feed"],
     look: [
       "bed-finder",
       "find-patient",
@@ -174,12 +174,12 @@ const ROLE_ORDER: Record<WardAccessRole, Record<GroupId, readonly EntryKey[]>> =
       "legal-forms",
       "out-of-area",
     ],
-    share: ["messages", "bed-meeting", "tv-board", "handover", "downtime", "chronology"],
+    share: ["messages", "tv-board", "handover", "downtime", "chronology"],
   },
   bed_manager: {
     do: ["update-bed", "remind", "log-delay", "feed"],
     look: ["bed-finder", "find-patient", "leave-due", "figures", "contacts", "form-times", "catchment", "legal-forms"],
-    share: ["messages", "bed-meeting", "tv-board", "handover", "downtime"],
+    share: ["messages", "tv-board", "handover", "downtime"],
   },
   ward: {
     do: ["update-bed", "remind", "log-delay", "feed"],
@@ -187,12 +187,12 @@ const ROLE_ORDER: Record<WardAccessRole, Record<GroupId, readonly EntryKey[]>> =
     share: ["handover", "messages", "tv-board", "downtime"],
   },
   ed: {
-    do: ["new-referral", "remind", "log-delay"],
+    do: ["remind", "log-delay"],
     look: ["bed-finder", "find-patient", "form-times", "contacts", "catchment", "legal-forms"],
     share: ["handover", "tv-board", "downtime"],
   },
   community: {
-    do: ["new-referral", "remind", "log-delay"],
+    do: ["remind", "log-delay"],
     look: ["catchment", "contacts", "form-times", "legal-forms", "bed-finder"],
     share: ["downtime"],
   },
@@ -201,7 +201,7 @@ const ROLE_ORDER: Record<WardAccessRole, Record<GroupId, readonly EntryKey[]>> =
   executive: {
     do: [],
     look: ["figures", "bed-finder", "contacts", "catchment", "form-times"],
-    share: ["messages", "bed-meeting", "downtime"],
+    share: ["messages", "downtime"],
   },
   admin: { do: [], look: ["contacts", "catchment"], share: [] },
 };
@@ -228,6 +228,10 @@ const GROUPS: readonly { id: GroupId; title: string }[] = [
 // Q309: the last four tools opened, in this browser only (a convenience, never a record).
 const RECENT_KEY = "ward-flow:tools-recent";
 const recentListeners = new Set<() => void>();
+/** Tools that only look something up or take effect at once, so closing one never asks about saving. */
+const NOTHING_TO_SAVE = new Set<string>(["bed-finder", "figures", "catchment", "demo"]);
+const leaveFree = (id: string) => (NOTHING_TO_SAVE.has(id) ? "" : undefined);
+
 const NO_RECENT: readonly ToolsSheetToolId[] = [];
 let recentCache: readonly ToolsSheetToolId[] | null = null;
 function readRecent(): readonly ToolsSheetToolId[] {
@@ -441,13 +445,16 @@ function ToolsSheetView({
   const recent = useRecent();
   const unconfirmed = counts.unconfirmed ?? 0;
 
-  const [open, setOpen] = useState<ToolsSheetToolId | null>(null);
+  const [asked, setOpen] = useState<ToolsSheetToolId | null>(null);
+  // REG-172 (D-770): where the server switched demo controls off, nothing here opens or lists Demo.
+  const demoShown = useDemoToolShown();
+  const open = asked === "demo" && !demoShown ? null : asked;
   // Review E-14 (F-142): the demo panel's pending confirm lives here, above the two-pane switch, so
   // a window crossing 1280 wide (which redraws the panel elsewhere) keeps it. Closing Tools drops it.
   const demoConfirm = useDemoConfirmHold();
   // A pending confirm always keeps its panel on screen below two panes, so it can never sit unseen
   // while Escape closes Tools. Adjusted during render, not in an effect.
-  if (!twoPane && open === null && demoConfirm[0] !== null) setOpen("demo");
+  if (demoShown && !twoPane && open === null && demoConfirm[0] !== null) setOpen("demo");
   const [query, setQuery] = useState("");
   const [noSearch, setNoSearch] = useState(false);
   const [expanded, setExpanded] = useState<ReadonlySet<GroupId>>(new Set());
@@ -576,9 +583,6 @@ function ToolsSheetView({
             body: <WardUpdatesRequest />,
           }
         : null,
-    // R3 navigation tidy (5 Dec 2026): New referral is the phone's + and the bar's New, so Tools no
-    // longer offers it a third time.
-    "new-referral": null,
     "update-bed":
       updateBedHref === `${root}/wards`
         ? {
@@ -660,8 +664,8 @@ function ToolsSheetView({
             key: "leave-due",
             icon: CalendarCheck,
             name: "Due back",
-            detail: "Leave ending today",
-            count: { n: counts.leave ?? 0, label: "due back today" },
+            detail: "Leave due or overdue",
+            count: { n: counts.leave ?? 0, label: "due or overdue" },
             body: <ToolLeaveDue onNavigate={onNavigate} />,
           },
     catchment: {
@@ -677,9 +681,11 @@ function ToolsSheetView({
             return (
               <span className={styles.clinicLine}>
                 <Phone aria-hidden="true" strokeWidth={1.75} />
-                {clinic?.publishedPhone
-                  ? `Clinic ${clinic.publishedPhone}, invented demo number`
-                  : "Clinic number not recorded"}
+                {clinic === null
+                  ? NO_TEAM_CONTACT
+                  : clinic.publishedPhone
+                    ? `Clinic ${clinic.publishedPhone}, invented demo number`
+                    : "Clinic number not recorded"}
               </span>
             );
           }}
@@ -769,8 +775,6 @@ function ToolsSheetView({
       detail: "By name, UMRN or place",
       href: `${root}/search`,
     },
-    // Item 82: one way in to the bed meeting. Capacity's buttons (D-436 item 6) and the Menu hold it.
-    "bed-meeting": null,
     "tv-board": {
       key: "tv-board",
       icon: Tv,
@@ -878,7 +882,7 @@ function ToolsSheetView({
         {
           key: "leave",
           title: "Due back from leave",
-          detail: "Today, by ward",
+          detail: "Today or overdue, by ward",
           n: counts.leave ?? 0,
           tone: "info" as const,
           tool: "leave-due" as const,
@@ -969,7 +973,7 @@ function ToolsSheetView({
           </span>
         </span>
       </header>
-      <div className={styles.pageBody} id={`ward-tools-${pageEntry.key}`}>
+      <div className={styles.pageBody} id={`ward-tools-${pageEntry.key}`} data-leave-free={leaveFree(pageEntry.key)}>
         {pageEntry.body}
       </div>
     </section>
@@ -978,7 +982,7 @@ function ToolsSheetView({
   // One door to Go to a desk (A27, 26 Nov 2026): the person button and the phone Menu hold it, so the
   // Demo row no longer repeats it. V5-30 (D-436): Demo leads on desktop but closes the phone list.
   const demoBlock =
-    !words && (isPhone || !executive) ? (
+    demoShown && !words && (isPhone || !executive) ? (
       <section className={styles.group} aria-label="Demo">
         <h3 className={styles.groupHeading}>Demo</h3>
         <div className={styles.card}>
@@ -1058,7 +1062,7 @@ function ToolsSheetView({
           {!words && role === "coordinator" && recentIds.length > 0 ? (
             <section className={styles.quick} aria-label={quickTitle}>
               <h3 className={styles.groupHeading}>{quickTitle}</h3>
-              <div className={styles.chips}>
+              <div className={styles.chips} data-leave-free="">
                 {quickIds.map((id) => {
                   const entry = usable(id);
                   if (!entry) return null;
@@ -1218,7 +1222,9 @@ function ToolsSheetView({
                     );
                   })()}
                 </header>
-                <div className={styles.paneBody}>{paneEntry.body}</div>
+                <div className={styles.paneBody} data-leave-free={leaveFree(paneEntry.key)}>
+                  {paneEntry.body}
+                </div>
               </>
             ) : (
               <p className={styles.quiet}>Choose a tool.</p>

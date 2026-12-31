@@ -9,6 +9,7 @@
  */
 import { OUT_OF_AREA_REASONS } from "@/components/ward-management/ward-clinical-reasons";
 import { stayIsOutOfArea } from "@/components/ward-management/out-of-area/out-of-area-reason";
+import { dischargeStillOpen } from "@/components/ward-management/ward-discharge-still-open";
 import { PULL_HOLD_EXTENSION_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { upcomingWeekendWindow } from "@/components/ward-management/discharges/discharge-weekend-review";
 import { perthMidnight } from "@/components/ward-management/ward-clock";
@@ -35,6 +36,7 @@ import {
 } from "@/components/ward-management/ward-change-reasons";
 import {
   DELAYED_DISCHARGE_REASONS,
+  DELAY_OWNERS,
   DISCHARGE_BARRIERS,
   FOLLOW_UP_STATES,
   LEAVING_DESTINATIONS,
@@ -68,6 +70,7 @@ import {
   type Movement,
 } from "@/components/ward-management/ward-model";
 import { bookingCanBeAmended } from "@/components/ward-management/transport-booking-amend-model";
+import { isLostOnTheWay } from "@/components/ward-management/ward-still-listed";
 import { TRANSPORT_PAPERWORK, uploadedTransportOrder } from "@/components/ward-management/ward-transport-paperwork";
 import { referralState } from "@/components/ward-management/ward-referrals";
 import { eligibility } from "@/components/ward-management/ward-eligibility";
@@ -676,11 +679,16 @@ const BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = [
       place: pick(random, TRANSPORT_WHEREABOUTS),
     })),
   ],
+  // Only a journey listed as lost can be found, and stopping it closes it, so most draws aim at one.
   [
     1,
-    movementEvent("RECORD_FOUND_AFTER_TRANSPORT", undefined, (_state, random) => ({
-      place: pick(random, FOUND_PLACES),
-    })),
+    (state, random) => {
+      const lost = state.movements.filter(isLostOnTheWay);
+      const movement = chance(random, 0.7) ? pick(random, lost) : undefined;
+      const place = pick(random, FOUND_PLACES);
+      if (movement) return { type: "RECORD_FOUND_AFTER_TRANSPORT", movementId: movement.id, place };
+      return movementEvent("RECORD_FOUND_AFTER_TRANSPORT", undefined, () => ({ place }))(state, random);
+    },
   ],
   [1, movementEvent("RELEASE_DIVERTED_BED", ["moving", "pulled"])],
   [
@@ -1451,6 +1459,20 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
               since: chance(random, 0.1) ? currentNow + 1440 : (stay?.arrivedAt ?? 0),
               reason: pick(random, DELAYED_DISCHARGE_REASONS),
             },
+      };
+    },
+  ],
+  [
+    1,
+    (state, random) => {
+      const stay = stayFor(state, random, occupied);
+      return {
+        type: "SET_HOLD_UP_CHASE",
+        admissionId: id(stay),
+        actingUnitId: stay?.unitId ?? MISSING_ID,
+        owner: chance(random, 0.2) ? null : pick(random, DELAY_OWNERS),
+        // Now and then a day already gone, which is refused.
+        chaseBy: chance(random, 0.3) ? null : currentNow + (chance(random, 0.1) ? -2880 : 1440),
       };
     },
   ],
@@ -2731,6 +2753,13 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
   ],
   [0, (state, random) => ({ type: "RECORD_DOWNTIME_PACK_PRINTED", unitIds: [id(pick(random, state.units))] })],
   [0, () => ({ type: "RECORD_OUTAGE_WINDOW", from: currentNow - 120, to: currentNow - 10 })],
+  [
+    0,
+    (state, random) => {
+      const unitId = id(pick(random, state.units));
+      return { type: "RECORD_OUTAGE_ENTRIES", unitId, actingUnitId: unitId, item: "moves", answer: "none" };
+    },
+  ],
   // Care plans and safety flags (Josh, 9 Nov 2026): facts on the person, synthetic values only.
   // Weight 0 and last in the list: only the coverage sweep sends them, so the weighted draws of
   // every other builder stay as they were.
@@ -2854,6 +2883,18 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
       };
     },
   ],
+  // R2-3-6: clear the first move to another ward nobody has settled, or a missing stay (refused).
+  [
+    0,
+    (state) => {
+      const stay = state.admissions.find((candidate) => dischargeStillOpen(candidate, state) === "transfer_arrival");
+      return {
+        type: "CLOSE_TRANSFER_ARRIVAL_CHECK",
+        admissionId: stay?.id ?? MISSING_ID,
+        actingUnitId: stay?.unitId ?? MISSING_ID,
+      };
+    },
+  ],
   // Nightly coverage fix (18 Nov 2026): the staff builder above sends a request OR a close, by a coin
   // toss, so a window whose one sweep visit drew the other side never sent this one (nightly runs of
   // 10, 15 and 17 Nov). Weight 0 and last, so only the sweep sends them and weighted draws stay as
@@ -2972,6 +3013,35 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
       };
     },
   ],
+  // R2-14-6 and R2-14-7: a corrected identity, and a departure recorded in error.
+  [
+    0,
+    (state, random) => {
+      const person = pick(random, state.patients);
+      return {
+        type: "CORRECT_PATIENT_IDENTITY",
+        patientId: person?.id ?? MISSING_ID,
+        umrn: person?.umrn ?? "",
+        givenName: person?.givenName ?? "",
+        familyName: `Corrected${int(random, 1, 9_999)}`,
+        dateOfBirth: person?.dateOfBirth ?? "",
+      };
+    },
+  ],
+  [
+    0,
+    (state, random) => {
+      const left = pick(
+        random,
+        state.admissions.filter((candidate) => candidate.state === "departed"),
+      );
+      return {
+        type: "CORRECT_DEPARTURE",
+        admissionId: left?.id ?? MISSING_ID,
+        actingUnitId: left?.unitId ?? MISSING_ID,
+      };
+    },
+  ],
   // FLOW-17: the follow-up draw needs a blank UMRN, which some windows never create.
   // The sweep must still send the event, even when there is no eligible patient.
   [
@@ -3024,6 +3094,20 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
         movementId: id(movement),
         ...(movement?.acceptedUnitId ? { actingUnitId: movement.acceptedUnitId } : {}),
         at: pick(random, expectedBedTimeChoices(currentNow)),
+      };
+    },
+  ],
+  // REG-114 and BL-33: take back an ask to more wards. Weight 0 and last, the same convention; aimed
+  // at the newest ask still holding its undo record, else at any referral (refused).
+  [
+    0,
+    (state, random) => {
+      const record = [...(state.undoRecords ?? [])]
+        .reverse()
+        .find((entry) => entry.kind === "step" && entry.undoType === "UNDO_ASK_MORE_WARDS");
+      return {
+        type: "UNDO_ASK_MORE_WARDS",
+        referralId: record?.kind === "step" ? record.subjectId : id(referralFor(state, random)),
       };
     },
   ],

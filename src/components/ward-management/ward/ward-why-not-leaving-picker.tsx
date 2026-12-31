@@ -66,7 +66,8 @@ export function WhyNotLeavingPicker({
   const value = answer.length === 1 && items.some((item) => item.id === answer[0]) ? answer[0] : "";
   // R2-6-2: Clear shows only when this desk can clear something that is stored (D-223).
   const canClear = Object.keys(whyNotLeavingWrites(null, stored, can)).length > 0;
-  const ready = admission?.clinicallyReadySince != null;
+  // FE-06: a desk that only records hold-ups is never asked for a delay reason.
+  const ready = admission?.clinicallyReadySince != null && can.barrier;
   const delayItems = items.filter((item) => (DELAYED_DISCHARGE_REASONS as readonly string[]).includes(item.id));
   const delayValue = admission?.delayedDischargeReason ?? "";
   const shown = open && (can.barrier || can.blocker);
@@ -112,8 +113,7 @@ export function WhyNotLeavingPicker({
     refocusIfLost(() => document.querySelector<HTMLElement>('[data-testid="ward-drawer-hold-up-today"]'));
     // PJ-10, REG-52: everything one pick changes goes as one save, with one Undo. A desk that records
     // only hold-ups cannot change the ready record, so nothing is sent for it.
-    const readyReason =
-      can.barrier && ready && reason && reason !== admission?.delayedDischargeReason ? reason : undefined;
+    const readyReason = ready && reason && reason !== admission?.delayedDischargeReason ? reason : undefined;
     const reasonChanges = writes.barrier !== undefined || readyReason !== undefined;
     const barrier = (next.dischargeBarrier ?? null) as DischargeBarrier | null;
     // A hold-up save closes the list once it is accepted, and says why when it is not.
@@ -196,9 +196,9 @@ export function WhyNotLeavingPicker({
         </div>
       ) : (
         <>
-          <span className={styles.choiceLabel}>Why are they not leaving?</span>
+          <span className={styles.choiceLabel}>Held-up reason</span>
           <ChoiceChips
-            label="Why are they not leaving?"
+            label="Held-up reason"
             items={items}
             value={value}
             onChange={apply}

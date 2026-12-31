@@ -50,6 +50,20 @@ describe("Legal forms redesign, coordinator desk", () => {
     expect(screen.getByRole("button", { name: "Record a form" })).toBeInTheDocument();
   });
 
+  it("opens the sheet holding Tell people when an alert's link names it (REG-186)", () => {
+    window.location.hash = "#tell-people";
+    try {
+      renderScreen();
+      const sheet = screen.getByTestId("ward-legal-tasks-sheet");
+      expect(within(sheet).getByRole("heading", { name: "Tell people" })).toBeInTheDocument();
+    } finally {
+      window.location.hash = "";
+    }
+    cleanup();
+    renderScreen();
+    expect(screen.queryByRole("heading", { name: "Tell people" })).toBeNull();
+  });
+
   it("opens Add the time as its own pop-up with a DD/MM/YYYY date and a typed 24-hour time", () => {
     renderScreen();
     fireEvent.click(screen.getAllByRole("button", { name: /^Add the time for / })[0]!);

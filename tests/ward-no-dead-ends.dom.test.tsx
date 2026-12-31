@@ -80,10 +80,9 @@ import { OnCallScreen } from "@/components/ward-management/on-call/on-call-scree
 import { EdScreen } from "@/components/ward-management/ed/ed-screen";
 import { WardModeWorkspace } from "@/components/ward-management/ward-management-modes";
 import { HandoverPage } from "@/components/ward-management/handover/handover-page";
-import { HubScreen } from "@/components/ward-management/hub/hub-screen";
+import { FindScreen } from "@/components/ward-management/hub/find-screen";
 import { LegalFormsScreen } from "@/components/ward-management/legal-forms/legal-forms-screen";
 import { MovementsScreen } from "@/components/ward-management/movements/movements-screen";
-import { WardPatientWorkspace } from "@/components/ward-management/ward-management-console";
 import { OutOfAreaBoard } from "@/components/ward-management/out-of-area/out-of-area-board";
 import { PatientNowScreen } from "@/components/ward-management/patients/patient-now-screen";
 import { AddPatientForm } from "@/components/ward-management/patients/add-patient";
@@ -100,7 +99,6 @@ import { PrivacyTrackerScreen } from "@/components/ward-management/privacy/priva
 import { WeeklyReportScreen } from "@/components/ward-management/reports/weekly-report-screen";
 import { StatisticsScreen } from "@/components/ward-management/statistics/statistics-screen";
 import { StatisticsEdScreen } from "@/components/ward-management/statistics/statistics-ed-screen";
-import { StatisticsOverviewScreen } from "@/components/ward-management/statistics/statistics-overview-screen";
 import { StatisticsServiceScreen } from "@/components/ward-management/statistics/statistics-service-screen";
 import { StatisticsCommunityScreen } from "@/components/ward-management/statistics/statistics-community-screen";
 import { StatisticsWardScreen } from "@/components/ward-management/statistics/statistics-ward-screen";
@@ -149,14 +147,14 @@ const ROUTE_RENDERERS: ReadonlyMap<string, { concrete: string; render: () => Rea
   ["/bedchart/ed/[edId]", { concrete: `/bedchart/ed/${ed.id}`, render: () => <EdScreen edId={ed.id} /> }],
   ["/bedchart/governance", { concrete: "/bedchart/governance", render: () => <WardModeWorkspace mode="governance" /> }],
   ["/bedchart/handover", { concrete: "/bedchart/handover", render: () => <HandoverPage /> }],
-  ["/bedchart/hub", { concrete: "/bedchart/hub", render: () => <HubScreen /> }],
+  ["/bedchart/hub", { concrete: "/bedchart/hub", render: () => <FindScreen tab="people" /> }],
   ["/bedchart/legal-forms", { concrete: "/bedchart/legal-forms", render: () => <LegalFormsScreen /> }],
   ["/bedchart/movements", { concrete: "/bedchart/movements", render: () => <MovementsScreen /> }],
   [
     "/bedchart/movements/[movementId]",
     {
       concrete: `/bedchart/movements/${movement.id}`,
-      render: () => <WardPatientWorkspace movementId={movement.id} />,
+      render: () => <PatientNowScreen movementId={movement.id} />,
     },
   ],
   ["/bedchart/out-of-area", { concrete: "/bedchart/out-of-area", render: () => <OutOfAreaBoard /> }],
@@ -198,10 +196,6 @@ const ROUTE_RENDERERS: ReadonlyMap<string, { concrete: string; render: () => Rea
   [
     "/bedchart/statistics/ed/[edId]",
     { concrete: `/bedchart/statistics/ed/${ed.id}`, render: () => <StatisticsEdScreen edId={ed.id} /> },
-  ],
-  [
-    "/bedchart/statistics/overview",
-    { concrete: "/bedchart/statistics/overview", render: () => <StatisticsOverviewScreen /> },
   ],
   [
     "/bedchart/statistics/service/[serviceId]",

@@ -47,7 +47,7 @@ describe("the transport officer's job cards render a leg stepper", () => {
     expect(stepper).toHaveAttribute("role", "img");
     // The bar is never the only carrier of the stage (§6.11) — the same sentence must also be
     // readable as ordinary page text, not only inside an aria-label a sighted reader never sees.
-    expect(stepper).toHaveAttribute("aria-label", "Transport stage: Accepted, next en route");
+    expect(stepper).toHaveAttribute("aria-label", "Transport stage: Accepted, next on the way to collect");
 
     const card = stepper.closest('[data-testid="ward-officer-job-WF-005"]');
     expect(card, "the stepper must live inside the job's own row").not.toBeNull();
@@ -56,7 +56,7 @@ describe("the transport officer's job cards render a leg stepper", () => {
     // button label that also renders inside the same card.
     const stageLine = stepper.nextElementSibling;
     expect(stageLine?.tagName).toBe("P");
-    expect(stageLine?.textContent).toBe("Accepted, next en route");
+    expect(stageLine?.textContent).toBe("Accepted, next on the way to collect");
   });
 
   it("marks WF-005's own stage as done/now/todo in the same order transportLeg reports it", () => {

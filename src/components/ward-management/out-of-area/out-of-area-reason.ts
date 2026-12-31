@@ -6,6 +6,9 @@ import type { WardFlowEvent } from "@/components/ward-management/ward-flow-event
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import type { Unit } from "@/components/ward-management/ward-model";
+import { outOfAreaReasonOf } from "@/components/ward-management/ward-out-of-area-reason-read";
+
+export { outOfAreaReasonOf };
 
 /**
  * R2-39-03 (Josh, 26 Dec 2026): why a stay is out of area, one of four reasons and never typed.
@@ -30,11 +33,6 @@ export function isOutOfAreaReasonRecord(value: unknown): value is OutOfAreaReaso
     Number.isFinite(record.at) &&
     typeof record.by === "string"
   );
-}
-
-/** The reason as it reads now: a stay nobody has answered for is "Not recorded". */
-export function outOfAreaReasonOf(admission: Pick<Admission, "outOfAreaReason">): OutOfAreaReason {
-  return admission.outOfAreaReason?.reason ?? "Not recorded";
 }
 
 /** The ledger's own rule for one stay: its ward is far from the person's recorded home region. */

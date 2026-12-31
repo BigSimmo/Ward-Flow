@@ -1,8 +1,10 @@
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { lockedBedsFree } from "@/components/ward-management/ward-bed-designation";
 import {
   eligibility,
+  readyBedsFor,
   type EligibilitySubject,
   type EligibilityVerdict,
   type ReadyBedsLookup,
@@ -16,6 +18,8 @@ import {
 } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { boundedBedAvailability } from "@/components/ward-management/ward-ready-beds";
+import { readyBedKinds } from "@/components/ward-management/ward-shared-ready";
+import { byNetworkOrder } from "@/components/ward-management/ward-sites";
 import { stayLegalStatus, type StayLegalSource } from "@/components/ward-management/ward-stay-legal";
 
 /**
@@ -85,7 +89,7 @@ export type StepDownBoardRow = {
    * covering it). They are never offered as a swap; the board routes them to Placement.
    */
   placementReview: Movement[];
-  /** Whether `fromUnit` has a bed actually free now (the bounded Ready figure is above 0). */
+  /** Whether `fromUnit` has a bed Ready now, a promised bed never counted (N-02, D-496). */
   fromUnitHasFreeBed: boolean;
 };
 
@@ -107,10 +111,15 @@ export function deriveStepDownSwapCandidates(input: {
   movements: readonly Movement[];
   transferMovementId?: string;
   now: Instant;
+  /** N-02: the shared Ready, which leaves out a bed named for someone or still being made ready. */
+  ready?: ReadyBedsLookup;
+  /** N-02: locked beds free on `fromUnit`, less any named for someone. */
+  lockedFree?: number;
 }): { candidates: StepDownSwapCandidate[]; placementReview: Movement[] } {
   const { fromUnit } = input;
-  // "Actually free" is the bounded Ready figure: allocatable AND physically empty, never closed.
-  const freeNow = boundedBedAvailability(fromUnit).available;
+  // "Actually free" is Ready (D-496): allocatable and empty, never closed, and promised to nobody.
+  const freeNow = readyBedsFor(fromUnit, input.ready);
+  const lockedFree = input.lockedFree ?? lockedBedsFree(fromUnit);
   if (freeNow <= 0) return { candidates: [], placementReview: [] };
   const matches = input.movements
     .filter(
@@ -121,11 +130,11 @@ export function deriveStepDownSwapCandidates(input: {
         movement.acceptedUnitId !== fromUnit.id &&
         REFERRABLE_MOVEMENT_STAGES.includes(movement.stage) &&
         // A Secure movement is offered only if a locked bed is actually free on this ward.
-        (movement.security !== "Secure" || Math.min(lockedBedsFree(fromUnit), freeNow) > 0),
+        (movement.security !== "Secure" || Math.min(lockedFree, freeNow) > 0),
     )
     .map((incomingMovement) => ({
       incomingMovement,
-      verdict: eligibility(incomingMovement, fromUnit, input.now),
+      verdict: eligibility(incomingMovement, fromUnit, input.now, input.ready),
     }))
     .filter((candidate) => candidate.verdict.eligible)
     // Audit 1, Josh 20 Oct (CS-04, NB-7): longest wait first, then the id. Secure or high-acuity
@@ -133,7 +142,7 @@ export function deriveStepDownSwapCandidates(input: {
     .sort(
       (a, b) =>
         a.incomingMovement.openedAt - b.incomingMovement.openedAt ||
-        (a.incomingMovement.id < b.incomingMovement.id ? -1 : a.incomingMovement.id > b.incomingMovement.id ? 1 : 0),
+        byRecordOrder(a.incomingMovement, b.incomingMovement),
     );
   return {
     candidates: matches.filter((candidate) => !needsGenderPlacementReview(candidate.incomingMovement, fromUnit.id)),
@@ -151,7 +160,7 @@ export function deriveStepDownBoard(input: {
   /** Only for the stay's recorded legal status (`stayLegalStatus`), never anything else. */
   referrals?: StayLegalSource["referrals"];
   now: Instant;
-  /** P-510: the shared Ready each listed ward prints. It never changes which wards are listed. */
+  /** P-510: the shared Ready. It never changes which wards are listed, only the figures and what waits on `fromUnit`. */
   ready?: ReadyBedsLookup;
 }): StepDownBoardRow[] {
   const rows: StepDownBoardRow[] = [];
@@ -173,14 +182,15 @@ export function deriveStepDownBoard(input: {
       }))
       .filter((ward) => ward.verdict.eligible && ward.readyBeds > 0)
       .map((ward) => ({ ...ward, readyBeds: input.ready?.(ward.unit) ?? ward.readyBeds }))
-      // Audit 1, Josh 20 Oct: a fixed order by name, not most Ready beds first.
-      .sort((a, b) => a.unit.name.localeCompare(b.unit.name));
+      // Audit 1, Josh 20 Oct: a fixed order, not most Ready beds first. REG-131: the network's order.
+      .sort((a, b) => byNetworkOrder(a.unit, b.unit));
     const transferMovement = input.movements.find(
       (movement) =>
         movement.sourceAdmissionId === admission.id &&
         !movement.closure &&
         REFERRABLE_MOVEMENT_STAGES.includes(movement.stage),
     );
+    const fromUnitReady = readyBedsFor(fromUnit, input.ready);
     const swap =
       wards.length > 0
         ? deriveStepDownSwapCandidates({
@@ -188,6 +198,15 @@ export function deriveStepDownBoard(input: {
             movements: input.movements,
             transferMovementId: transferMovement?.id,
             now: input.now,
+            ready: input.ready,
+            lockedFree: input.ready
+              ? readyBedKinds(
+                  fromUnit,
+                  input.admissions,
+                  [...input.movements, ...(input.referrals ?? [])],
+                  fromUnitReady,
+                ).locked
+              : undefined,
           })
         : { candidates: [], placementReview: [] };
     rows.push({
@@ -197,7 +216,7 @@ export function deriveStepDownBoard(input: {
       transferMovement,
       swapCandidates: swap.candidates,
       placementReview: swap.placementReview,
-      fromUnitHasFreeBed: boundedBedAvailability(fromUnit).available > 0,
+      fromUnitHasFreeBed: fromUnitReady > 0,
     });
   }
   return rows;

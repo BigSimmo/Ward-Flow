@@ -164,10 +164,6 @@ const SEES_EVERYTHING: ReadonlyArray<{ file: string; reason: string }> = [
     reason: "a different role; the ruling names the ward only and this file does not extend it",
   },
   { file: "officer/officer-screen.tsx", reason: "the transport officer's screen — a different role again" },
-  {
-    file: "ward-management-console.tsx",
-    reason: "the coordinator console, including the patient movement workspace",
-  },
   { file: "ward-management-modes.tsx", reason: "the console's mode shell" },
 ].map((entry) => ({ ...entry, file: resolve(WARD_DIR, entry.file) }));
 
@@ -546,7 +542,7 @@ describe("FD-23 at the screen boundary", () => {
     // 17, not 18: ward-management-network.tsx was deleted with the Network screen on 19 Oct 2026.
     // 15, not 17: coordinator/flow-diagram.tsx and coordinator/pressure-strip.tsx were deleted on
     // 20 Oct 2026 (Josh's yes); no route had drawn either since the v6 Home and the Network retirement.
-    expect(SEES_EVERYTHING.length, "the allowed-surface list changed size — re-read section 3 above").toBe(14);
+    expect(SEES_EVERYTHING.length, "the allowed-surface list changed size — re-read section 3 above").toBe(13);
     for (const { file, reason } of SEES_EVERYTHING) {
       expect(existsSync(file), `${shortPath(file)} is allow-listed but does not exist`).toBe(true);
       expect(reason.length, `${shortPath(file)} is allow-listed with no reason beside it`).toBeGreaterThan(10);

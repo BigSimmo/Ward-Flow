@@ -224,14 +224,28 @@ describe("record opening across operational roles", () => {
   for (const fixture of fixtures)
     for (const surface of ["patient", "movement"] as const) {
       if (fixture.access.role === "ward" && surface === "movement") continue;
-      it(`${fixture.label} opens a permitted ${surface} and requests its person's logged detail`, () => {
+      it(`${fixture.label} opens a permitted ${surface} and requests its person's logged detail`, async () => {
         activate(fixture.access);
         nav.pathname = surface === "movement" ? movementHref(fixture.movement.id) : patientHref(fixture.patientId);
         const logRecordView = vi.fn();
-        render(tree(connection(fixture.access, logRecordView)));
+        const shared = connection(fixture.access, logRecordView);
+        const { rerender } = render(tree(shared));
+        // REG-35: a coordinator says why first, however the record was reached. No other desk is asked.
+        const asked = fixture.access.role === "coordinator";
+        if (asked) {
+          expect(screen.queryByText("Role record content")).toBeNull();
+          expect(logRecordView).not.toHaveBeenCalled();
+          fireEvent.click(await screen.findByRole("radio", { name: "The ward asked for help" }));
+          fireEvent.click(screen.getByRole("button", { name: "Open record" }));
+        }
         expect(screen.getByText("Role record content")).toBeInTheDocument();
         expect(logRecordView).toHaveBeenCalledTimes(1);
-        expect(logRecordView).toHaveBeenLastCalledWith(fixture.patientId, surface);
+        expect(logRecordView).toHaveBeenLastCalledWith(fixture.patientId, surface, ...(asked ? ["ward-asked"] : []));
+        if (!asked) return;
+        // Once for a record: the same person's other page opens without asking again.
+        nav.pathname = surface === "movement" ? patientHref(fixture.patientId) : movementHref(fixture.movement.id);
+        rerender(tree({ ...shared }));
+        expect(screen.getByText("Role record content")).toBeInTheDocument();
       });
     }
   for (const access of [

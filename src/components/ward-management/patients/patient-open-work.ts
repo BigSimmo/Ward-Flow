@@ -1,3 +1,4 @@
+import { byPlannedArrival, PLANNED_ADMISSION_CANCEL_REASON_LABELS } from "../ward-admissions";
 import type { Admission, PlannedAdmission } from "../ward-admissions";
 import type { Instant } from "../ward-clock";
 import type { Referral } from "../ward-model";
@@ -85,7 +86,35 @@ export function bookedPlannedAdmissionFor(
   if (patientId === undefined || !plannedAdmissions) return undefined;
   return plannedAdmissions
     .filter((booking) => isOwnStay(booking, patientId) && booking.state === "booked" && booking.cancelledAt === null)
-    .sort((a, b) => a.expectedArrivalAt - b.expectedArrivalAt)[0];
+    .sort(byPlannedArrival)[0];
+}
+
+/** R2-37-3: this person's planned admissions that needed or were given a listed reason, as dated lines. */
+export function plannedAdmissionReasons(
+  patientId: string | undefined,
+  plannedAdmissions: readonly PlannedAdmission[] | undefined,
+): { at: number; text: string }[] {
+  if (patientId === undefined || !plannedAdmissions) return [];
+  return plannedAdmissions
+    .filter((booking) => isOwnStay(booking, patientId))
+    .flatMap((booking) => [
+      ...(booking.authorisationOverride
+        ? [
+            {
+              at: booking.authorisationOverride.at,
+              text: `Planned admission booked on a ward not set up for involuntary admissions. ${booking.authorisationOverride.reason}`,
+            },
+          ]
+        : []),
+      ...(booking.cancelledAt !== null && booking.cancelReason !== null
+        ? [
+            {
+              at: booking.cancelledAt,
+              text: `Planned admission cancelled. ${PLANNED_ADMISSION_CANCEL_REASON_LABELS[booking.cancelReason]}`,
+            },
+          ]
+        : []),
+    ]);
 }
 
 /** What a referral awaiting an answer was sent to, in the Patients list's words. */
@@ -148,14 +177,4 @@ export function openWorkKind(
   if (bedAgreedOrWaitlisted || (open && !open.communityOnly)) return "bed";
   if (planned) return "planned";
   return open ? "community" : undefined;
-}
-
-/** The booked planned admission as the status card shows it. */
-export function plannedAdmissionStatus(
-  planned: PlannedAdmission | undefined,
-  units: readonly { id: string; name: string }[],
-) {
-  if (!planned) return undefined;
-  const unitName = units.find((unit) => unit.id === planned.unitId)?.name ?? "a ward not recorded";
-  return { unitName, expectedArrivalAt: planned.expectedArrivalAt };
 }

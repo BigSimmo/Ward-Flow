@@ -2,7 +2,10 @@ import { isOpen } from "../ward-derivations";
 import type { HomeRegion, Movement, Referral } from "../ward-model";
 import type { Patient } from "../ward-patients";
 import { resolveSubjectPatient } from "../ward-patient-resolver";
-import { edById } from "../ward-sites";
+import { edById, siteByCode } from "../ward-sites";
+import type { Admission } from "../ward-admissions";
+import type { Instant } from "../ward-clock";
+import { carryNote } from "./referral-carry-over";
 import type { ProfileLookup } from "../settings/settings-profile";
 import { EMPTY_DOCUMENTATION, type DocumentationDraft } from "./referral-flow-panels";
 import type { ReferralContact } from "./referral-submission";
@@ -71,20 +74,82 @@ export function openEdJourneyFor(
   return undefined;
 }
 
+/** What the region and hospital readers look through. */
+export type RegionRecordState = RecordState & { admissions: readonly Admission[]; dayZero: Date };
+
+export type RecordedRegion = {
+  region?: HomeRegion;
+  /** Where it came from, for the "Check it" note. Absent for the journey the form was opened on. */
+  note?: string;
+  /** The person's records name different regions, so the form leaves it blank and asks. */
+  disagree?: true;
+};
+
 /**
- * WS-11 (H-0976): the home region the record already holds for this person, from the journey the
- * form was opened on, else their newest journey that recorded one. Undefined when none did.
+ * WS-11 (H-0976), widened by PJ-24 (Josh, 26 Dec 2026): the home region any retained record holds
+ * for this person: a journey, a stay or a referral. When the records disagree nothing is filled.
+ * The note names the newest of the records that agree.
  */
 export function recordedHomeRegion(
   patientId: string | undefined,
   liveMovement: Pick<Movement, "homeRegion"> | undefined,
-  state: RecordState,
-): HomeRegion | undefined {
-  if (liveMovement?.homeRegion) return liveMovement.homeRegion;
-  if (!patientId) return undefined;
-  return state.movements
-    .filter((movement) => movement.homeRegion && resolveSubjectPatient(movement, state).patient?.id === patientId)
-    .sort((a, b) => b.openedAt - a.openedAt)[0]?.homeRegion;
+  state: RegionRecordState,
+): RecordedRegion {
+  const live = liveMovement?.homeRegion;
+  const found: { region: HomeRegion; at: Instant; note: string }[] = [];
+  const isTheirs = (record: Movement | Referral | Admission) =>
+    resolveSubjectPatient(record, state).patient?.id === patientId;
+  if (patientId) {
+    for (const movement of state.movements)
+      if (movement.homeRegion && isTheirs(movement))
+        found.push({ region: movement.homeRegion, at: movement.openedAt, note: "From an earlier journey" });
+    for (const stay of state.admissions)
+      if (stay.homeRegion && isTheirs(stay)) {
+        const current = stay.state === "occupied";
+        found.push({
+          region: stay.homeRegion,
+          at: current ? Infinity : (stay.arrivedAt ?? stay.pulledAt ?? -Infinity),
+          note: current ? carryNote("stay", undefined, state.dayZero) : "From an earlier stay",
+        });
+      }
+    for (const referral of state.referrals)
+      if (referral.homeRegion && isTheirs(referral))
+        found.push({
+          region: referral.homeRegion,
+          at: referral.raisedAt,
+          note: carryNote("referral", referral.raisedAt, state.dayZero),
+        });
+  }
+  const regions = new Set([...(live ? [live] : []), ...found.map((record) => record.region)]);
+  if (regions.size > 1) return { disagree: true };
+  if (live) return { region: live };
+  const newest = found.reduce<(typeof found)[number] | undefined>(
+    (latest, record) => (latest && latest.at >= record.at ? latest : record),
+    undefined,
+  );
+  return newest ? { region: newest.region, note: newest.note } : {};
+}
+
+/**
+ * PJ-24: the hospital a community team last referred this person from, for "Referring service
+ * location". Only that same team's own referrals count, and only when they all name one hospital.
+ */
+export function recordedReferringSite(
+  patientId: string | undefined,
+  sendingTeam: string,
+  state: RecordState & { dayZero: Date },
+): { site: string; note: string } | undefined {
+  if (!patientId || !sendingTeam.trim()) return undefined;
+  const theirs = state.referrals.filter(
+    (referral) =>
+      referral.source === "community" &&
+      referral.sendingTeamName === sendingTeam &&
+      siteByCode(referral.originSiteCode) !== undefined &&
+      resolveSubjectPatient(referral, state).patient?.id === patientId,
+  );
+  const site = theirs[0]?.originSiteCode;
+  if (!site || theirs.some((referral) => referral.originSiteCode !== site)) return undefined;
+  return { site, note: carryNote("referral", Math.max(...theirs.map((r) => r.raisedAt)), state.dayZero) };
 }
 
 /**

@@ -2,23 +2,37 @@
 
 import { usePathname } from "next/navigation";
 
-import { WARD_SHELL_ROLE, wardChromeRole, type WardChromeRole } from "@/components/ward-management/ward-chrome-role";
+import {
+  WARD_SHELL_ROLE,
+  wardChromeRole,
+  type NoticePlaces,
+  type WardChromeRole,
+} from "@/components/ward-management/ward-chrome-role";
+import { communityTeamSlug } from "@/components/ward-management/community/community-derivations";
 import { useAccessShellRole, useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useShellPersonaRole } from "@/components/ward-management/settings/persona-sync";
 import type { WardAccessScope } from "@/components/ward-management/ward-role-access";
 import type { WardNavCounts } from "@/components/ward-management/ward-nav-counts";
 import { useDeskNavCounts } from "@/components/ward-management/use-desk-nav-counts";
-import { wardPlaceIdFor } from "@/components/ward-management/ward-place";
+import { communityTeamIdFor, wardPlaceIdFor } from "@/components/ward-management/ward-place";
 
 /**
- * PJ-17: a ward or ED desk's own place, so its notices still match on a page that names no place
- * (Alerts, Handover, Tasks). A ward desk covering another ward follows the page while it is on one of
- * its own wards. Every other desk keeps the place the page names.
+ * PJ-17: a ward, ED or community team desk's own place, so its notices still match on a page that
+ * names no place (Alerts, Handover, Tasks). A ward desk covering another ward follows the page while it
+ * is on one of its own wards. Every other desk keeps the place the page names.
  */
 function deskPlaceId(scope: WardAccessScope, pagePlaceId: string | undefined): string | undefined {
   if (scope.kind === "ward")
     return pagePlaceId !== undefined && scope.unitIds.includes(pagePlaceId) ? pagePlaceId : scope.unitIds[0];
+  if (scope.kind === "team") return communityTeamSlug(scope.teamName);
   return scope.kind === "ed" ? scope.edId : pagePlaceId;
+}
+
+/** Whose notices to show: a ward desk's every ward, unless the page is one of them; else the one place. */
+function noticePlacesOf(scope: WardAccessScope, pagePlaceId: string | undefined): NoticePlaces {
+  if (scope.kind === "ward" && !(pagePlaceId !== undefined && scope.unitIds.includes(pagePlaceId)))
+    return scope.unitIds;
+  return deskPlaceId(scope, pagePlaceId);
 }
 
 /**
@@ -57,6 +71,8 @@ export function useWardNavCounts(): {
   shellRole: WardChromeRole;
   counts: WardNavCounts;
   placeId: string | undefined;
+  /** The place or places whose notices this desk reads; `placeId` stays the one place it acts from. */
+  noticePlaces: NoticePlaces;
 } {
   const pathname = usePathname() ?? "";
   const routeRole = wardChromeRole(pathname);
@@ -66,10 +82,12 @@ export function useWardNavCounts(): {
   // as the person card and the "Working as" note already do. Role access, when on, still decides.
   const personaRole = useShellPersonaRole();
   const access = useEffectiveWardAccess();
+  const pagePlaceId = wardPlaceIdFor(pathname) ?? communityTeamIdFor(pathname);
   return {
     role: deskRole === WARD_SHELL_ROLE ? routeRole : deskRole,
     shellRole: personaRole,
     counts: useDeskNavCounts(),
-    placeId: deskPlaceId(access.scope, wardPlaceIdFor(pathname)),
+    placeId: deskPlaceId(access.scope, pagePlaceId),
+    noticePlaces: noticePlacesOf(access.scope, pagePlaceId),
   };
 }

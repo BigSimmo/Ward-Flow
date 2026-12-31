@@ -170,7 +170,7 @@ test(
         if (expected === "refused") assert.ok([409, 422].includes(result.status), `${event.type} ${result.status}`);
         else assert.equal(result.status, expected, `${event.type}: ${result.body.error ?? ""}`);
         revision = result.body.commandRevision;
-        sent.push({ actor, commandId, event, status: result.status });
+        sent.push({ actor, commandId, event, status: result.status, error: result.body.error });
         // A lost reply: the retry replays the first answer and writes no second audit row.
         if (sent.length === 2) {
           const retry = await store.command(actor, commandId, expectedRevision, event);
@@ -206,7 +206,20 @@ test(
       const rebuilt = facts(engine.seedWorld(AT).state);
       for (const row of attempts)
         if (row.outcome === "accepted") replayFacts(rebuilt, row.changes.facts);
-        else assert.deepEqual(row.changes, {}, "a refused attempt changes nothing");
+        else {
+          // R2-29-01, R2-15-04: a refusal keeps one line for Governance (who, what, the app's own
+          // reason) and nothing else: no board fact, no domain audit and no completion.
+          assert.deepEqual(Object.keys(row.changes), ["refusal"], "a refused attempt changes nothing");
+          const { refusal } = row.changes;
+          const entry = sent[attempts.indexOf(row)];
+          assert.equal(refusal.action, row.action);
+          assert.equal(refusal.outcome, row.outcome);
+          assert.deepEqual([refusal.subject.kind, refusal.subject.admissionId], ["admission", entry.event.admissionId]);
+          assert.deepEqual(refusal.details, {
+            kind: "history-line",
+            line: { facts: [{ t: "refused", words: entry.error }] },
+          });
+        }
       // The saved board itself, as the tables hold it (a desk's read leaves some details out).
       const { rows: workspace } = await pool.query("SELECT revision, payload FROM ward_flow.workspaces WHERE id=$1", [
         workspaceId,

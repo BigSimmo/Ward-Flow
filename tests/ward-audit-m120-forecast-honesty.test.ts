@@ -9,11 +9,18 @@ import {
   type ForecastHistoryEntry,
 } from "../src/components/ward-management/forecast/forecast-history";
 
+// One bed type carries the whole figure here, so each type-by-type miss is the total miss over 4.
 const entry = (day: number, nowGap: number, low: number, likely: number, high: number): ForecastHistoryEntry => ({
   day,
   at: day * 1440 + 480,
   nowGap,
   tomorrow: { low, likely, high },
+  kinds: {
+    locked_adult: { now: nowGap, likely },
+    open_adult: { now: 0, likely: 0 },
+    older_adult: { now: 0, likely: 0 },
+    youth: { now: 0, likely: 0 },
+  },
 });
 
 describe("M120 forecast track record arithmetic (fixed synthetic history)", () => {
@@ -41,11 +48,17 @@ describe("M120 forecast track record arithmetic (fixed synthetic history)", () =
   });
   it("signs each miss as actual minus likely and averages their sizes to one decimal", () => {
     expect(record.days.map((day) => day.miss)).toEqual([1, 4, 2, -3]);
-    // (1 + 4 + 2 + 3) / 4 = 2.5
-    expect(record.averageMiss).toBe(2.5);
+    // R2-42-01: each of four bed types is scored, so (1 + 4 + 2 + 3) / 4 days / 4 types = 0.625.
+    expect(record.averageMiss).toBe(0.6);
   });
   it("is empty, with no average, until two consecutive days exist", () => {
-    expect(forecastTrackRecord([entry(1, 3, 2, 4, 6)])).toEqual({ days: [], inRange: 0, averageMiss: null });
+    expect(forecastTrackRecord([entry(1, 3, 2, 4, 6)])).toEqual({
+      days: [],
+      inRange: 0,
+      scoredDays: 0,
+      averageMiss: null,
+      lean: { kind: "too-few-days", high: 0, low: 0 },
+    });
     expect(forecastTrackRecord([entry(1, 3, 2, 4, 6), entry(3, 3, 2, 4, 6)]).averageMiss).toBeNull();
   });
 });

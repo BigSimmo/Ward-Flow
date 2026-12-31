@@ -408,7 +408,7 @@ export function CommunityScreenWaitingTab({ view }: { view: CommunityScreenView 
                               data-testid={`ward-community-accept-${referral.id}`}
                               onClick={() => handleConfirmAccept(referral.id)}
                             >
-                              Accept referral
+                              Accept
                             </button>
                             <button
                               type="button"

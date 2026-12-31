@@ -61,7 +61,7 @@ function useLeaveDue(): { wards: DueWard[]; absent: number; notBack: number } {
   }, [leaveBeds, units, admissions, movements, patients, now, access]);
 }
 
-/** Leave beds due back today, for the Tools row count. */
+/** Leave beds due back today or overdue, for the Tools row count. */
 export function useLeaveDueCount(): number {
   return useLeaveDue().wards.reduce((sum, ward) => sum + ward.rows.length, 0);
 }

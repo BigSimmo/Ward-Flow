@@ -323,7 +323,20 @@ describe("Fix 5: RECORD_REFERRER_WITHDRAWAL cascades to every linked open moveme
       role: "community",
       now: NOW,
       ageBand: "Adult",
-      destinations: [{ kind: "emergency_department", edId: ATTENDED_ED, purpose: "psychiatric_review" }],
+      destinations: [
+        { kind: "emergency_department", edId: ATTENDED_ED, purpose: "psychiatric_review" },
+        // R2-15-07: the ED's own line closes when it asks for a bed, so a ward line is still waiting
+        // for this withdrawal to act on.
+        {
+          kind: "psychiatric_ward",
+          unitId: "scgh-adult-open",
+          sex: "Female",
+          gender: "Female",
+          secureBedNeeded: false,
+          involuntaryBedNeeded: false,
+          highAcuityNursingNeeded: false,
+        },
+      ],
       homeRegion: "Perth Metropolitan",
       suburb: { kind: "named", name: "Armadale" },
       source: "community",

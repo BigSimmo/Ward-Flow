@@ -101,7 +101,10 @@ describe("sign-out clears Ward Flow browser data (overall review 2.8)", () => {
       for (const match of text.matchAll(keyConstant)) literals.add(match[1]!);
     }
     expect(literals.size).toBeGreaterThan(10);
-    const uncovered = [...literals].filter((key) => !isWardFlowStorageKey(key) && !otherApps.has(key));
+    // D-772: "this tab is setting up a ward TV" holds no account, ward or name, and must outlive the
+    // clearing a sign-in does; it goes with the tab.
+    const kept = "bedchart:tv-setup-v1";
+    const uncovered = [...literals].filter((key) => !isWardFlowStorageKey(key) && !otherApps.has(key) && key !== kept);
     expect(uncovered).toEqual([]);
   });
 

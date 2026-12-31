@@ -2,7 +2,11 @@
 //
 // The planned admissions calendar's derivations (stream D, 9 October 2026). Pure functions: the
 // fourteen-day count per day per health service, and the agenda of bookings still waiting.
-import { PLANNED_ADMISSION_WINDOW_DAYS, type PlannedAdmission } from "@/components/ward-management/ward-admissions";
+import {
+  byPlannedArrival,
+  PLANNED_ADMISSION_WINDOW_DAYS,
+  type PlannedAdmission,
+} from "@/components/ward-management/ward-admissions";
 import { dayOf, type Instant } from "@/components/ward-management/ward-clock";
 import { HEALTH_SERVICES, type HealthService, type Unit } from "@/components/ward-management/ward-model";
 import { unitHealthService } from "@/components/ward-management/ward-service-scope";
@@ -19,7 +23,8 @@ export type PlannedAdmissionDay = {
 
 /**
  * Booked planned admissions per day for the next `windowDays` days, today first, counted per
- * health service. Overdue bookings from an earlier day are not in any row; the agenda lists them.
+ * health service. Overdue bookings from an earlier day, and bookings with no day yet (D-701), are not
+ * in any row; the agenda lists them.
  */
 export function plannedAdmissionDays(
   planned: readonly PlannedAdmission[],
@@ -32,7 +37,9 @@ export function plannedAdmissionDays(
   const booked = planned.filter((booking) => booking.state === "booked");
   return Array.from({ length: windowDays }, (_, dayOffset) => {
     const day = today + dayOffset;
-    const onDay = booked.filter((booking) => dayOf(booking.expectedArrivalAt) === day);
+    const onDay = booked.filter(
+      (booking) => booking.expectedArrivalAt !== null && dayOf(booking.expectedArrivalAt) === day,
+    );
     const counts = new Map<HealthService, number>();
     for (const booking of onDay) {
       const unit = unitLookup.get(booking.unitId);
@@ -51,9 +58,7 @@ export function plannedAdmissionDays(
   });
 }
 
-/** Bookings still waiting for their person, soonest (and overdue) first. */
+/** Bookings still waiting for their person, soonest (and overdue) first, no day yet last. */
 export function plannedAdmissionAgenda(planned: readonly PlannedAdmission[]): PlannedAdmission[] {
-  return planned
-    .filter((booking) => booking.state === "booked")
-    .sort((a, b) => a.expectedArrivalAt - b.expectedArrivalAt || a.id.localeCompare(b.id));
+  return planned.filter((booking) => booking.state === "booked").sort(byPlannedArrival);
 }

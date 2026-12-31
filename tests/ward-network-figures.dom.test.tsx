@@ -30,7 +30,7 @@ function OccupancyProbe() {
 }
 
 describe("visible statistics across every main mode", () => {
-  it.each(["hub", "overview", "compare", "service", "ward", "ed", "community"] as const)(
+  it.each(["hub", "service", "ward", "ed", "community"] as const)(
     "keeps %s panels visible without explanatory disclosures",
     (mode) => assertStatisticsPresentation(mode),
   );

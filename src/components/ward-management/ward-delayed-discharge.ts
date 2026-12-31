@@ -2,6 +2,7 @@
 // `DELAYED_DISCHARGE_REASONS` in `ward-admissions.ts`): a stay recorded "clinically ready since" a
 // day, with the one reason it has not ended. Pure derivations, plus the two discharge-reason event
 // shapes (moved out of `ward-flow-events.ts` to keep it under its line cap).
+import { hasHoldUp, withoutSpentChase } from "./ward-hold-up";
 import {
   DELAY_OWNER_LABELS,
   DELAYED_DISCHARGE_REASON_SHORT,
@@ -38,6 +39,19 @@ export type DischargeReasonEvent =
       admissionId: string;
       /** D-333 item 2: `owner` and `chaseBy` (a Perth midnight, today or later) are optional. */
       ready: { since: Instant; reason: DelayedDischargeReason; owner?: DelayOwner; chaseBy?: Instant } | null;
+    }
+  | {
+      /**
+       * FR-18 (D-708): who chases the stay's recorded hold-up (a role from `DELAY_OWNERS`, never a
+       * name) and the day to chase it by. Both optional; null clears that one.
+       */
+      type: "SET_HOLD_UP_CHASE";
+      role: WardFlowRole;
+      now: Instant;
+      actingUnitId: string;
+      admissionId: string;
+      owner: DelayOwner | null;
+      chaseBy: Instant | null;
     };
 
 /** One stay's current record: since when, why not gone, and whole days delayed so far. */
@@ -63,20 +77,70 @@ export function clinicallyReadyOf(
   const since = admission.clinicallyReadySince;
   const reason = admission.delayedDischargeReason;
   if (typeof since !== "number" || !Number.isFinite(since) || !reason) return null;
-  const line: ClinicallyReadyLine = { since, reason, days: Math.max(0, daysBetween(since, now)) };
-  if (admission.delayedDischargeOwner) line.owner = admission.delayedDischargeOwner;
+  return { since, reason, days: Math.max(0, daysBetween(since, now)), ...recordedChase(admission, now) };
+}
+
+/** Who chases a hold-up and by which day, each only when recorded. */
+export type HoldUpChase = Pick<ClinicallyReadyLine, "owner" | "chaseBy" | "chaseOverdue">;
+
+function recordedChase(
+  admission: Pick<Admission, "delayedDischargeOwner" | "delayedDischargeChaseBy">,
+  now: Instant,
+): HoldUpChase {
   const chaseBy = admission.delayedDischargeChaseBy;
-  if (typeof chaseBy === "number" && Number.isFinite(chaseBy)) {
-    line.chaseBy = chaseBy;
-    line.chaseOverdue = dayOf(now) > dayOf(chaseBy);
-  }
-  return line;
+  return {
+    ...(admission.delayedDischargeOwner ? { owner: admission.delayedDischargeOwner } : {}),
+    ...(typeof chaseBy === "number" && Number.isFinite(chaseBy)
+      ? { chaseBy, chaseOverdue: dayOf(now) > dayOf(chaseBy) }
+      : {}),
+  };
+}
+
+/** FR-18 (D-708): who chases the hold-up of somebody still on the ward, or null when none is recorded. */
+export function holdUpChaseOf(admission: Admission | undefined, now: Instant): HoldUpChase | null {
+  if (!admission || admission.state !== "occupied" || !hasHoldUp(admission)) return null;
+  const chase = recordedChase(admission, now);
+  return chase.owner === undefined && chase.chaseBy === undefined ? null : chase;
+}
+
+/**
+ * FE-68 (D-707): the stay with its clinically ready delay ended now. The reason goes, its owner and
+ * chase-by day go with it unless a long-stay reason still stands, and the days already lost stay on record under the reason they were lost to.
+ */
+export function withDelayEnded(admission: Admission, now: Instant): Admission {
+  const ready = clinicallyReadyOf(admission, now);
+  if (!ready) return admission;
+  return withoutSpentChase({
+    ...admission,
+    clinicallyReadySince: null,
+    delayedDischargeReason: null,
+    endedDischargeDelays: [
+      ...(admission.endedDischargeDelays ?? []),
+      { since: ready.since, endedAt: now, reason: ready.reason },
+    ],
+  });
+}
+
+type Span = readonly [from: Instant, to: Instant];
+
+/** The parts of `span` that no earlier span covers, so a day is never counted under two reasons. */
+function uncovered(span: Span, covered: readonly Span[]): Span[] {
+  return covered.reduce<Span[]>(
+    (parts, [from, to]) =>
+      parts
+        .flatMap(([start, end]): Span[] => [
+          [start, Math.min(end, from)],
+          [Math.max(start, to), end],
+        ])
+        .filter(([start, end]) => end > start),
+    [span],
+  );
 }
 
 /** "Social work · chase by 6 Dec", "Chase by 6 Dec has passed", or null when neither is recorded. */
-export function delayChaseText(line: ClinicallyReadyLine, dayZero: Date | null): string | null {
+export function delayChaseText(line: HoldUpChase, dayZero: Date | null): string | null {
   const owner = line.owner ? DELAY_OWNER_LABELS[line.owner] : null;
-  if (line.chaseBy === undefined || dayZero === null) return owner;
+  if (line.chaseBy === undefined || !dayZero) return owner;
   const day = perthDateLabel(line.chaseBy, dayZero, { day: "numeric", month: "short" });
   const chase = line.chaseOverdue ? `chase by ${day} has passed` : `chase by ${day}`;
   return owner ? `${owner} · ${chase}` : chase.charAt(0).toUpperCase() + chase.slice(1);
@@ -124,7 +188,9 @@ function table(
  *
  * A stay's delay runs from its ready-since day (or its arrival, if later) to when it left, or to
  * `to` while it is still on the ward. The whole delay is counted under the reason recorded now:
- * earlier reasons are not kept. A stay with no ready-since date, or one cleared, counts nothing.
+ * a reason changed since is not kept. A delay ended by clearing its hold-up (FE-68, D-707) counts
+ * under its own reason up to the moment it was cleared, and nothing after. A stay with no
+ * ready-since date, or one taken off as not clinically ready, counts nothing.
  * `to` should not be later than now, so time not yet lived is never counted.
  */
 export function delayedBedDaysByReason(
@@ -142,14 +208,34 @@ export function delayedBedDaysByReason(
     const unitMinutes = minutes.get(admission.unitId);
     const unitStays = stays.get(admission.unitId);
     const ready = clinicallyReadyOf(admission, period.to);
-    if (!unitMinutes || !unitStays || !ready || admission.arrivedAt === null) continue;
-    const start = Math.max(ready.since, admission.arrivedAt);
-    const end =
-      admission.state === "departed" ? (admission.leftAt ?? start) : admission.state === "occupied" ? period.to : start;
-    const overlap = Math.max(0, Math.min(end, period.to) - Math.max(start, period.from));
-    if (overlap <= 0) continue;
-    unitMinutes.set(ready.reason, (unitMinutes.get(ready.reason) ?? 0) + overlap);
-    unitStays.set(ready.reason, (unitStays.get(ready.reason) ?? 0) + 1);
+    const arrivedAt = admission.arrivedAt;
+    if (!unitMinutes || !unitStays || arrivedAt === null) continue;
+    const delays = (admission.endedDischargeDelays ?? []).map(({ since, endedAt, reason }) => ({
+      reason,
+      span: [Math.max(since, arrivedAt), endedAt] as Span,
+    }));
+    if (ready) {
+      const start = Math.max(ready.since, arrivedAt);
+      const end =
+        admission.state === "departed"
+          ? (admission.leftAt ?? start)
+          : admission.state === "occupied"
+            ? period.to
+            : start;
+      delays.push({ reason: ready.reason, span: [start, end] });
+    }
+    const counted = new Set<DelayedDischargeReason>();
+    delays.forEach(({ reason, span }, index) => {
+      const earlier = delays.slice(0, index).map((delay) => delay.span);
+      const overlap = uncovered(span, earlier).reduce(
+        (sum, [from, to]) => sum + Math.max(0, Math.min(to, period.to) - Math.max(from, period.from)),
+        0,
+      );
+      if (overlap <= 0) return;
+      unitMinutes.set(reason, (unitMinutes.get(reason) ?? 0) + overlap);
+      if (!counted.has(reason)) unitStays.set(reason, (unitStays.get(reason) ?? 0) + 1);
+      counted.add(reason);
+    });
   }
   const networkMinutes = new Map<DelayedDischargeReason, number>();
   const networkStays = new Map<DelayedDischargeReason, number>();

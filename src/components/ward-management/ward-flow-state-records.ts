@@ -2,6 +2,7 @@ import type { Instant } from "./ward-clock";
 import type { BedReleaseBlocker } from "./ward-change-reasons";
 import type { WardFlowRole } from "./ward-flow-events";
 import type { WardFlowState } from "./ward-flow-reducer";
+import { withoutSpentChase } from "./ward-hold-up";
 import { DISCHARGE_ROLE_LABELS, type Admission } from "./ward-admissions";
 import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "./ward-model";
 
@@ -107,14 +108,15 @@ export function withStayBlocker(
       stayBlockRecords: [...(stay.stayBlockRecords ?? []), { ...recorded, blocker }],
     });
   }
-  return replaceAdmission(state, stay.id, {
+  const held: Admission = {
     ...stay,
     blockReason: blocker,
     // the hold-up joins the stay's own log with its time and role.
     ...(recorded && blocker !== null
       ? { stayBlockRecords: [...(stay.stayBlockRecords ?? []), { ...recorded, blocker }] }
       : {}),
-  });
+  };
+  return replaceAdmission(state, stay.id, withoutSpentChase(held));
 }
 
 export function findLeaveBed(state: WardFlowState, leaveBedId: string): LeaveBed | undefined {

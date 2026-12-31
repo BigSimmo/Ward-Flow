@@ -21,7 +21,7 @@ type ActNowRecords = {
 export function useHandoverActNow(records: ActNowRecords, now: Instant) {
   const { movements, units, configuration, inboxSnoozes, admissions, patients, referrals } = records;
   const { supportNotifications, plannedAdmissions, leaveBeds, broadcastAlerts, dayZero } = records;
-  const { morningRollupConfirmations } = records;
+  const { morningRollupConfirmations, homeServiceReturns } = records;
   // The nurse in charge's own rows are for the wards this desk runs, as on Alerts.
   const ownWardIds = ownWardIdsOf(useEffectiveWardAccess());
   const openAlerts = useMemo(
@@ -42,6 +42,7 @@ export function useHandoverActNow(records: ActNowRecords, now: Instant) {
           stuckHandoverMinutes: configuration.transportBookedTargetMinutes,
           dayZero,
           morningRollupConfirmations,
+          homeServiceReturns,
           ownWardIds,
         },
         now,
@@ -60,6 +61,7 @@ export function useHandoverActNow(records: ActNowRecords, now: Instant) {
       broadcastAlerts,
       dayZero,
       morningRollupConfirmations,
+      homeServiceReturns,
       ownWardIds,
       now,
     ],

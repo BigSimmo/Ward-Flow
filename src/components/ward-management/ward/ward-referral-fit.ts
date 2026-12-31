@@ -104,7 +104,8 @@ export function escortNeedLine(movement: Pick<Movement, "transport"> | undefined
 
 function escortNeedWords(transport: Movement["transport"]): string {
   if (transport === undefined) return "Not recorded";
-  return transport.escortRequired ? escortValue(transport) : "No";
+  if (transport.escortRequired) return escortValue(transport);
+  return transport.escortRequired === false ? "No" : "Not recorded";
 }
 
 export type FitToCheckRow = {

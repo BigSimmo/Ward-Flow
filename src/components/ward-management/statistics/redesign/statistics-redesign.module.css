@@ -182,7 +182,7 @@
   letter-spacing: -0.01em;
 }
 .fig.slimFig > span {
-  font-size: 0.78125rem; /* 12.5px */
+  font-size: var(--wf-fs-13);
 }
 .muted .fig b,
 .muted h3 {
@@ -220,7 +220,7 @@
   place-items: center;
   width: 18px;
   height: 18px;
-  border-radius: 5px;
+  border-radius: var(--wf-r-xs);
   border: 1px solid var(--wf-line-2);
   font-size: var(--wf-fs-11);
   font-weight: 600;

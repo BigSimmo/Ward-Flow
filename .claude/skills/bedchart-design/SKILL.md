@@ -27,7 +27,7 @@ BedChart (this repository) is a psychiatric bed-flow prototype on synthetic data
 - Kit parts only (buttons, badges, choices, tabs, empty state, sheets). No one-off pills or chips.
 - One filled button per panel; at most one on-hero button plus one quick-link chip row.
 - Icons: Lucide at 1.75 stroke; status marks from `StatusGlyph`, never typed symbols or emoji.
-- Phone controls 40px with a 48px tap cover; desktop tabs 30px.
+- Phone controls 40px with a 48px tap cover; Accept, Pull and Decline stay a full 48px (D-94); desktop tabs 30px.
 - One signature part per page, inside the variation-zone limits.
 - No clinical choice pre-selected. Referring to a full ward must always work.
 - Words: plain Australian English, sentence case, one to three word labels; on-screen times am/pm, printed legal times 24-hour (D-219, D-254).

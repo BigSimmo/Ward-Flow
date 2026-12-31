@@ -11,8 +11,7 @@ vi.mock("next/link", () => ({
 }));
 
 import { DischargeBoard } from "@/components/ward-management/discharges/discharge-board";
-import { bedsReadySummary, type MeetingRow } from "@/components/ward-management/referrals/referral-board-parts";
-import { BedMeetingSheet, IsbarSheet } from "@/components/ward-management/referrals/referral-board-sheets";
+import { ReferralSummarySheet } from "@/components/ward-management/referrals/referral-summary-sheet";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
@@ -78,43 +77,25 @@ describe("copied text from Ward Flow screens opens with the synthetic line and c
     const state = seedWardFlowState();
     const resolverState = { patients: state.patients, referrals: state.referrals, movements: state.movements };
     const queued = referralQueueOrder(state.referrals);
-    const rows: MeetingRow[] = queued.map((referral) => {
+    const rows = queued.map((referral) => {
       const person = resolveSubjectPatient(referral, resolverState);
       return { referral, name: person.displayName, umrn: person.umrn };
-    });
-
-    it("Bed meeting list: Copy list", async () => {
-      expect(rows.length).toBeGreaterThan(0);
-      // Anti-vacuity: the seeded rows really carry record numbers for the copy to leave out.
-      expect(rows.some((row) => UMRN.test(row.umrn))).toBe(true);
-      render(
-        <BedMeetingSheet
-          open
-          onClose={() => undefined}
-          rows={rows}
-          now={NOW}
-          summary={bedsReadySummary(state.units, state.admissions, state.bedReleases, NOW)}
-        />,
-      );
-      expect(screen.getByTestId("ward-referral-meeting-table")).toHaveTextContent(UMRN);
-      fireEvent.click(screen.getByRole("button", { name: "Copy list" }));
-      const text = await copied();
-      expectSafeCopy(text);
-      expect(text.split("\n")[1]).toMatch(/^1\. T\d /);
     });
 
     it("ISBAR summary: Copy for handover leaves out the UMRN the sheet still shows", async () => {
       const referral = queued[0]!;
       render(
-        <IsbarSheet
-          open
-          onClose={() => undefined}
-          referral={referral}
-          name={rows[0]!.name}
-          umrn="UM100001"
-          demographics="34 F"
-          now={NOW}
-        />,
+        <WardFlowProvider initialNow={NOW}>
+          <ReferralSummarySheet
+            open
+            onClose={() => undefined}
+            referral={referral}
+            name={rows[0]!.name}
+            umrn="UM100001"
+            demographics="34 F"
+            now={NOW}
+          />
+        </WardFlowProvider>,
       );
       expect(screen.getByRole("dialog")).toHaveTextContent("UM100001");
       fireEvent.click(screen.getByRole("button", { name: "Copy for handover" }));

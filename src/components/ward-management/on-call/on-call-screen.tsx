@@ -1,5 +1,6 @@
 "use client";
 
+import { useAddressFilter, useAddressPick } from "@/components/ward-management/ward-url-state";
 import { areCharacterShortcutsEnabled } from "@/components/ward-management/shell/ward-character-shortcuts";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { Fragment, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -58,13 +59,16 @@ import {
   SERVICE_META,
   availability,
   buildOnCallDirectory,
+  coverDaysAt,
   entryMatchesQuery,
   hhmm,
   hhmm24,
+  hoursText,
   isAnswering,
   keyLineLabel,
+  notConfirmedText,
   numberAt,
-  windowText,
+  type CoverDays,
   groupRows,
   type DirectoryEntry,
   type DirectoryService,
@@ -95,10 +99,17 @@ import { useActionToast } from "@/components/ward-management/use-action-toast";
 import { useShowAll } from "@/components/ward-management/use-printing";
 
 export type Highlight = "now" | "due";
+const HIGHLIGHT_IDS: readonly Highlight[] = ["now", "due"];
+const GROUPS = ["place", "role"] as const;
+const DIRECTORY_TABS: readonly DirectoryTab[] = ["hospitals", "community", "statewide", "mine"];
 
 /** Highlights mark rows and never hide one: a contact you cannot see is a contact you cannot ring. */
-const HIGHLIGHTS: { id: Highlight; label: string; test: (entry: DirectoryEntry, minute: number) => boolean }[] = [
-  { id: "now", label: "Answering", test: (entry, minute) => isAnswering(entry, minute) },
+const HIGHLIGHTS: {
+  id: Highlight;
+  label: string;
+  test: (entry: DirectoryEntry, minute: number, days?: CoverDays) => boolean;
+}[] = [
+  { id: "now", label: "Answering", test: (entry, minute, days) => isAnswering(entry, minute, days) },
   { id: "due", label: "Check due", test: (entry) => entry.checkedDaysAgo > CHECK_DUE_DAYS },
 ];
 
@@ -199,10 +210,10 @@ export function OnCallScreen() {
 
   // WF-45: an officer's three transport lines all sit in Statewide, so an officer starts there, not
   // on an empty Hospitals tab. Derived until a tab is picked, so a late-arriving role still applies.
-  const [pickedTab, setTab] = useState<DirectoryTab | null>(null);
+  const [pickedTab, setTab] = useAddressPick("pane", DIRECTORY_TABS);
   const tab: DirectoryTab = pickedTab ?? (access.role === "officer" ? "statewide" : "hospitals");
-  const [groupBy, setGroupBy] = useState<"place" | "role">("place");
-  const [highlight, setHighlight] = useState<Highlight | null>(null);
+  const [groupBy, setGroupBy] = useAddressFilter("group", GROUPS, "place");
+  const [highlight, setHighlight] = useAddressPick<Highlight>("mark", HIGHLIGHT_IDS);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState("nmhs-bfc");
   // R-HOME-24: a press that selects a card below the fold brings it into view.
@@ -232,6 +243,9 @@ export function OnCallScreen() {
 
   const minute = coverAt === "now" ? boardMinute : Number(coverAt);
   const atLater = coverAt !== "now";
+  // D-762: the day shown. An earlier clock time under Cover at is tomorrow's, as the heading says.
+  const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  const days = coverDaysAt((dayOf(boardNow) + (atLater && minute < boardMinute ? 1 : 0)) * MINUTES_PER_DAY, dayZero);
 
   const favouritesChanged = useRef(false);
   useEffect(() => {
@@ -324,6 +338,7 @@ export function OnCallScreen() {
 
   const actions: ContactActions = {
     minute,
+    days,
     entries,
     favourites,
     onPick: pick,
@@ -331,19 +346,19 @@ export function OnCallScreen() {
     onCopy: (text, label) => void copy(text, label),
   };
 
-  const answering = entries.filter((entry) => isAnswering(entry, minute));
+  const answering = entries.filter((entry) => isAnswering(entry, minute, days));
   const checkDue = entries.filter((entry) => entry.checkedDaysAgo > CHECK_DUE_DAYS);
   const keyLines = KEY_LINE_IDS.map((id) => entries.find((entry) => entry.id === id)).filter(
     (entry): entry is DirectoryEntry => entry !== undefined,
   );
   function copyWhoIsOn() {
-    const on = entries.filter((entry) => entry.rostered && isAnswering(entry, minute));
+    const on = entries.filter((entry) => entry.rostered && isAnswering(entry, minute, days));
     // Each row names the line answering, so an office line in hours is never passed off as on call.
     const lines = on.map((entry) => {
-      const now = availability(entry, minute);
+      const now = availability(entry, minute, days);
       const until = now.kind === "on" && !now.allDay ? `, until ${hhmm24(now.until)}` : "";
       const line = now.kind === "on" && now.line ? `${now.line.label} ` : "";
-      return `${entry.name}, ${entry.place}: ${line}${numberAt(entry, minute) ?? "email only"}${until}`;
+      return `${entry.name}, ${entry.place}: ${line}${numberAt(entry, minute, days) ?? "email only"}${until}`;
     });
     void copy(
       [`Who answers at ${hhmm24(minute)} (synthetic records)`, ...lines].join("\n"),
@@ -357,7 +372,7 @@ export function OnCallScreen() {
   const dimming = Boolean(query.trim()) || (isPhone && highlight !== null);
   const isHighlighted = (entry: DirectoryEntry) =>
     matchesQuery(entry, query) ||
-    (isPhone && highlight !== null && HIGHLIGHTS.find((item) => item.id === highlight)!.test(entry, minute));
+    (isPhone && highlight !== null && HIGHLIGHTS.find((item) => item.id === highlight)!.test(entry, minute, days));
   const showTest = highlight ? HIGHLIGHTS.find((item) => item.id === highlight)!.test : null;
 
   const selected = entries.find((entry) => entry.id === selectedId) ?? entries[0]!;
@@ -388,12 +403,13 @@ export function OnCallScreen() {
   // and on a desktop one slim row of bed flow key lines.
   const stateDesk = entries.find((entry) => entry.id === "sw-bfc");
   const untilText = (entry: DirectoryEntry) => {
-    const now = availability(entry, minute);
+    const now = availability(entry, minute, days);
     if (now.kind === "on") return now.allDay ? "24 hours" : `until ${hhmm(now.until)}`;
     if (now.kind === "off") return `opens ${hhmm(now.opens)}`;
+    if (now.kind === "unconfirmed") return notConfirmedText(now.day).toLowerCase();
     return undefined;
   };
-  const stateDeskNumber = stateDesk ? numberAt(stateDesk, minute) : undefined;
+  const stateDeskNumber = stateDesk ? numberAt(stateDesk, minute, days) : undefined;
   const stateDeskUntil = stateDesk ? untilText(stateDesk) : undefined;
   const act = stateDesk ? (
     <HeroAct
@@ -494,7 +510,7 @@ export function OnCallScreen() {
   const ownService = ownLineService(access);
   const defaultLines =
     ownService && access.scope.kind === "team" && (!scope || scope === ownService)
-      ? ownLineIds(access.scope.teamName, SERVICE_META[ownService].short.toLowerCase(), entries, minute)
+      ? ownLineIds(access.scope.teamName, SERVICE_META[ownService].short.toLowerCase(), entries, minute, days)
       : scopeKey
         ? [`${scopeKey}-bfc`, `${scopeKey}-scon`, `${scopeKey}-exec`, "sw-mherl"]
         : KEY_LINE_IDS.filter((id) => id !== "sw-bfc");
@@ -538,7 +554,7 @@ export function OnCallScreen() {
           </>
         }
         cells={bandShown.map((entry) => {
-          const number = numberAt(entry, minute);
+          const number = numberAt(entry, minute, days);
           const until = untilText(entry);
           return {
             id: entry.id,
@@ -571,10 +587,10 @@ export function OnCallScreen() {
       : access.role === "bed_manager" && siteCode
         ? // #1471 review: a saved service other than the site's leaves only statewide lines.
           scope && scope !== siteService
-          ? `${SERVICE_META[scope].short} selected: statewide only`
-          : `${siteCode}${siteService ? ` + ${SERVICE_META[siteService].short}` : ""} + statewide`
+          ? `${SERVICE_META[scope].name} selected: statewide only`
+          : `${siteCode}${siteService ? ` + ${SERVICE_META[siteService].name}` : ""} + statewide`
         : scope
-          ? `${SERVICE_META[scope].short} + statewide`
+          ? `${SERVICE_META[scope].name} + statewide`
           : undefined;
 
   const tabItems = [
@@ -679,7 +695,7 @@ export function OnCallScreen() {
       key={item.id}
       pressed={highlight === item.id}
       onPressedChange={() => toggleHighlight(item.id)}
-      count={tabRows.filter((entry) => item.test(entry, minute)).length}
+      count={tabRows.filter((entry) => item.test(entry, minute, days)).length}
       className={styles.chip}
     >
       <StatusGlyph tone={item.id === "now" ? "success" : "warning"} size={9} />
@@ -702,7 +718,7 @@ export function OnCallScreen() {
   ));
 
   // OC2 mock-up: one service index in the toolbar replaces the jump pills repeated on every service row.
-  const shownRows = showTest ? tabRows.filter((entry) => showTest(entry, minute)) : tabRows;
+  const shownRows = showTest ? tabRows.filter((entry) => showTest(entry, minute, days)) : tabRows;
   const indexServices = groupRows(entries, shownRows, tab, tab === "hospitals" ? groupBy : "place", ownService)
     .map((block) => block.service)
     .filter(
@@ -761,6 +777,7 @@ export function OnCallScreen() {
         ...keyLines,
         ...entries.filter((entry) => favourites.includes(entry.id) && !KEY_LINE_IDS.includes(entry.id as never)),
       ]}
+      days={days}
       onCopy={actions.onCopy}
       notice={sheetNotice}
     />
@@ -1019,7 +1036,9 @@ function MatchesPanel({
                   <span>{placeOf(entry)}</span>
                 </span>
                 <span className={styles.matchEnd}>
-                  <span className={styles.number}>{numberAt(entry, actions.minute) ?? entry.email ?? ""}</span>
+                  <span className={styles.number}>
+                    {numberAt(entry, actions.minute, actions.days) ?? entry.email ?? ""}
+                  </span>
                   <UntilCell entry={entry} actions={actions} compact />
                 </span>
               </button>
@@ -1120,7 +1139,8 @@ function DirectoryTable({
                       <ServiceAnswering
                         answering={block.groups.reduce(
                           (total, group) =>
-                            total + group.rows.filter((entry) => isAnswering(entry, actions.minute)).length,
+                            total +
+                            group.rows.filter((entry) => isAnswering(entry, actions.minute, actions.days)).length,
                           0,
                         )}
                         total={block.groups.reduce((total, group) => total + group.rows.length, 0)}
@@ -1131,9 +1151,9 @@ function DirectoryTable({
               ) : null}
               {block.groups.map((group) => {
                 const isCollapsed = isShut(group);
-                const on = group.rows.filter((entry) => isAnswering(entry, actions.minute)).length;
+                const on = group.rows.filter((entry) => isAnswering(entry, actions.minute, actions.days)).length;
                 // C-6: a closed row still says something at a glance: who answers first, in quiet meta text.
-                const firstOn = group.rows.find((entry) => isAnswering(entry, actions.minute));
+                const firstOn = group.rows.find((entry) => isAnswering(entry, actions.minute, actions.days));
                 return (
                   <Fragment key={group.key}>
                     {tab !== "mine" ? (
@@ -1233,16 +1253,17 @@ function DirectoryRow({
   const name = byRole && !isWardRow(entry) && entry.siteCode ? entry.groupTitle : entry.name;
   const sub = byRole
     ? isWardRow(entry)
-      ? entry.groupTitle
+      ? `${SERVICE_META[entry.service].name} · ${entry.groupTitle}`
       : entry.siteCode
-        ? SERVICE_META[entry.service].short
-        : entry.place
+        ? SERVICE_META[entry.service].name
+        : // REG-49: the service is said in full, never as NMHS or WACHS alone.
+          [...new Set([SERVICE_META[entry.service].name, entry.place])].join(" · ")
     : isWardRow(entry)
       ? entry.place
       : entry.section === "statewide"
         ? entry.place
         : entry.purpose;
-  const number = numberAt(entry, actions.minute);
+  const number = numberAt(entry, actions.minute, actions.days);
   return (
     <tr
       data-testid={`ward-on-call-row-${entry.id}`}
@@ -1263,7 +1284,6 @@ function DirectoryRow({
         <button type="button" className={styles.roleButton} onClick={() => actions.onPick(entry.id)}>
           <span className={styles.roleCell}>
             <b>
-              {byRole ? <ServiceTag service={entry.service} /> : null}
               <span className={styles.truncate}>{name}</span>
             </b>
             <span>{sub}</span>
@@ -1315,12 +1335,14 @@ function DowntimeCard({
   open,
   onClose,
   entries,
+  days,
   onCopy,
   notice,
 }: {
   open: boolean;
   onClose: () => void;
   entries: DirectoryEntry[];
+  days: CoverDays;
   onCopy: (text: string, label: string) => void;
   notice: ReactNode;
 }) {
@@ -1336,7 +1358,7 @@ function DowntimeCard({
         `${entry.name} (${entry.siteCode ?? SERVICE_META[entry.service].short}): ` +
         (entry.lines.length
           ? entry.lines
-              .map((item) => `${item.label} ${item.number ?? "not recorded"}, ${windowText(item.window, hhmm24)}`)
+              .map((item) => `${item.label} ${item.number ?? "not recorded"}, ${hoursText(item.window, days, hhmm24)}`)
               .join("; ")
           : `email ${entry.email ?? "not recorded"}`),
     )
@@ -1386,7 +1408,7 @@ function DowntimeCard({
                 )}
               </td>
               <td className={styles.number}>{item.number ?? "Not recorded"}</td>
-              <td className={styles.mono}>{windowText(item.window, hhmm24)}</td>
+              <td className={styles.mono}>{hoursText(item.window, days, hhmm24)}</td>
             </tr>
           ))}
         </tbody>

@@ -4,16 +4,20 @@ import { arrivalBedWords } from "@/components/ward-management/arrival-bed-words"
 import {
   ArrivalIdentityDialog,
   type ArrivalIdentityPerson,
+  type ArrivalTimes,
 } from "@/components/ward-management/arrival-identity-dialog";
 import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { arrivalGaps } from "@/components/ward-management/ward-arrival-gaps";
-import type { LateEntry } from "@/components/ward-management/ward-entered-late";
+import { crewArrivalTime } from "@/components/ward-management/ward-crew-arrival-time";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import type { Movement } from "@/components/ward-management/ward-model";
 
-/** What a check-in may carry beside the arrival: the coded reason for an open check, and a late time. */
-export type ArrivalExtra = Pick<Extract<WardFlowEvent, { type: "PATIENT_ARRIVED" }>, "exception"> & LateEntry;
+/**
+ * What a check-in may carry beside the arrival: the coded reason for an open check, a late time, or
+ * which arrival time the ward confirmed (R2-7-17).
+ */
+export type ArrivalExtra = Pick<Extract<WardFlowEvent, { type: "PATIENT_ARRIVED" }>, "exception"> & ArrivalTimes;
 
 /** The two check-in dialogs on the patient's page: the identity check, or the reason a check is open. */
 export function PatientArrivalDialogs({
@@ -48,6 +52,7 @@ export function PatientArrivalDialogs({
         bed={arrivalBedWords(movement, admissions)}
         onClose={onClose}
         enteredLate={movement}
+        crewArrivedAt={crewArrivalTime(movement)}
         onConfirm={onRecord}
         testId="ward-patient-arrival-identity"
       />

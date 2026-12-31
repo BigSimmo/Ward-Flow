@@ -45,3 +45,5 @@ Upstream references: [Context7 README](https://github.com/upstash/context7/blob/
 [MCP package](https://github.com/upstash/context7/blob/master/packages/mcp/README.md), and
 [Cursor client guide](https://github.com/upstash/context7/blob/master/docs/clients/cursor.mdx).
 These URLs are documentation references, not proof of a current installation or hosted state.
+
+<!-- verified: 2026-12-27 -->

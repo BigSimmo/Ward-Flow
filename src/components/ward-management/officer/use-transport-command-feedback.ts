@@ -8,7 +8,7 @@ import { stepUndoFor } from "@/components/ward-management/ward-undo";
 import { noteJourneyUndoToast, noteUndoToastEnds } from "@/components/ward-management/ward-undo-journey-toasts";
 import { undoWindowEnds, undoWindowUntil, untilToastTitle } from "@/components/ward-management/ward-undo-until";
 import { useOptionalToast, type ToastInput } from "@/components/wf";
-import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
+import type { WardCommandDispatch, WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
 
 const CHANGED_FIRST = /\bchanged this\b|\bchanged first\b|\bchanged this record\b/iu;
 export const UNDO_MOVED_ON_LINE =
@@ -48,6 +48,35 @@ export function useTransportCommandFeedback(undoCommand: (movementId: string) =>
     [toast],
   );
 
+  /** Says what was recorded, with Undo for its whole window. */
+  const offerUndo = useCallback(
+    (movementId: string, success: string, outcome: WardCommandOutcome) => {
+      const at = latest.current.now;
+      // The first sentence is the title; the kit adds "Undo until" and the time after it.
+      const [title, ...rest] = success.split(/(?<=\.)\s+/u);
+      const id = showToast(success, false, {
+        title: untilToastTitle(title),
+        body: rest.join(" ") || undefined,
+        undo: {
+          until: undoWindowUntil(at),
+          durationMs: UNDO_WINDOW_TOAST_MS,
+          onUndo: () => {
+            if (outcome.isCurrent?.() === false || outcome.canUndo?.() === false) return false;
+            latest.current.undoStep?.(movementId);
+            return undefined;
+          },
+        },
+      });
+      noteUndoToastEnds(id, undoWindowEnds(at));
+      noteJourneyUndoToast(
+        id,
+        { type: "UNDO_TRANSPORT_STEP", movementId },
+        stepUndoFor(outcome.undoRecords, "UNDO_TRANSPORT_STEP", movementId),
+      );
+    },
+    [showToast],
+  );
+
   // A shared command can finish after several renders. Its own outcome is authoritative.
   const reportOutcome = useCallback(
     async (
@@ -55,7 +84,7 @@ export function useTransportCommandFeedback(undoCommand: (movementId: string) =>
       record: () => ReturnType<WardCommandDispatch>,
       success: string,
       action: string,
-      offerUndo = true,
+      withUndo = true,
     ): Promise<boolean> => {
       if (pendingSteps.current.has(movementId)) return false;
       pendingSteps.current.add(movementId);
@@ -64,32 +93,11 @@ export function useTransportCommandFeedback(undoCommand: (movementId: string) =>
       try {
         const outcome = await record();
         if (outcome?.status === "accepted" && outcome.isCurrent?.() !== false) {
-          if (!offerUndo) {
+          if (!withUndo) {
             showToast(success);
             return true;
           }
-          const at = latest.current.now;
-          // The first sentence is the title; the kit adds "Undo until" and the time after it.
-          const [title, ...rest] = success.split(/(?<=\.)\s+/u);
-          const id = showToast(success, false, {
-            title: untilToastTitle(title),
-            body: rest.join(" ") || undefined,
-            undo: {
-              until: undoWindowUntil(at),
-              durationMs: UNDO_WINDOW_TOAST_MS,
-              onUndo: () => {
-                if (outcome.isCurrent?.() === false || outcome.canUndo?.() === false) return false;
-                latest.current.undoStep?.(movementId);
-                return undefined;
-              },
-            },
-          });
-          noteUndoToastEnds(id, undoWindowEnds(at));
-          noteJourneyUndoToast(
-            id,
-            { type: "UNDO_TRANSPORT_STEP", movementId },
-            stepUndoFor(outcome.undoRecords, "UNDO_TRANSPORT_STEP", movementId),
-          );
+          offerUndo(movementId, success, outcome);
           return true;
         }
         showToast(outcome?.message ? officerRefusalText(outcome.message, action) : notConfirmed, true);
@@ -100,7 +108,7 @@ export function useTransportCommandFeedback(undoCommand: (movementId: string) =>
       }
       return false;
     },
-    [showToast],
+    [offerUndo, showToast],
   );
   useEffect(() => {
     latest.current = {
@@ -109,5 +117,5 @@ export function useTransportCommandFeedback(undoCommand: (movementId: string) =>
         void reportOutcome(movementId, () => undoCommand(movementId), "Undone: Back as it was", "Undo", false),
     };
   });
-  return { showToast, reportOutcome };
+  return { showToast, offerUndo, reportOutcome };
 }

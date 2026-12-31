@@ -40,6 +40,12 @@ export type WardAccessScope =
   | { readonly kind: "service"; readonly service: HealthService }
   | { readonly kind: "site"; readonly siteCode: string }
   | { readonly kind: "ward"; readonly unitIds: readonly string[] }
+  /**
+   * A ward's wall TV (D-772): one ward's TV board, read only. It is its own kind, never a "ward"
+   * scope, so every rule that asks for a ward desk refuses it, and an older build that does not know
+   * the kind gives the account no role at all.
+   */
+  | { readonly kind: "tv"; readonly unitId: string }
   | { readonly kind: "ed"; readonly edId: string }
   | { readonly kind: "team"; readonly teamName: string }
   /**
@@ -58,7 +64,7 @@ export const STATEWIDE_COORDINATOR: WardAccess = { role: "coordinator", scope: {
 export const ROLE_SCOPE_KINDS: Record<WardAccessRole, readonly WardAccessScope["kind"][]> = {
   coordinator: ["statewide", "service"],
   bed_manager: ["site"],
-  ward: ["ward"],
+  ward: ["ward", "tv"],
   ed: ["ed"],
   community: ["team"],
   officer: ["jobs"],
@@ -68,7 +74,20 @@ export const ROLE_SCOPE_KINDS: Record<WardAccessRole, readonly WardAccessScope["
 
 export function accessIsValid(access: WardAccess): boolean {
   if (!ROLE_SCOPE_KINDS[access.role].includes(access.scope.kind)) return false;
+  if (access.scope.kind === "tv") return access.scope.unitId.length > 0;
   return access.scope.kind !== "ward" || access.scope.unitIds.length > 0;
+}
+
+/** A ward's wall TV account (D-772): its own ward's TV board, read only, and nothing else. */
+export function isTvAccess(
+  access: WardAccess | null | undefined,
+): access is { readonly role: "ward"; readonly scope: Extract<WardAccessScope, { kind: "tv" }> } {
+  return access?.role === "ward" && access.scope.kind === "tv";
+}
+
+/** The one address a ward TV opens. */
+export function tvHrefFor(unitId: string): string {
+  return `/bedchart/bed-meeting?ward=${encodeURIComponent(unitId)}`;
 }
 
 /** The whole network, no narrowing at all. Only a statewide coordinator. */
@@ -347,6 +366,7 @@ const BASE = "/bedchart";
 /** The address of a role's home, with its own place filled in where the home is a place page. */
 export function homeHrefFor(access: WardAccess, slugForTeam: (teamName: string) => string): string {
   const scope = access.scope;
+  if (scope.kind === "tv") return tvHrefFor(scope.unitId);
   switch (homeScreenFor(access.role)) {
     case "home":
       return BASE;
@@ -587,6 +607,9 @@ export function screenDecision(
 ): ScreenDecision {
   if (address === undefined)
     return accessIsWholeNetwork(access) ? { open: true, grant: "all" } : { open: false, why: "role" };
+  // D-772: a ward TV opens the TV board alone. Its ward comes from the account, never the address.
+  if (isTvAccess(access))
+    return address.screen === "bed-meeting" ? { open: true, grant: "own" } : { open: false, why: "role" };
   const grant = ROLE_SCREENS[access.role][address.screen];
   if (grant === undefined) return { open: false, why: "role" };
   const scope = access.scope;

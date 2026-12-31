@@ -142,4 +142,34 @@ describe("Referrals as the nurse in charge", () => {
     expect(within(hero()).queryByText(/^Referrals · /)).not.toBeInTheDocument();
     expect(document.querySelector("[data-kbd-hint]")).toBeNull();
   });
+
+  it("PJ-21: lists a request the ward sent under You asked, and never counts it as its own to answer", () => {
+    const other = SEED.units.find((unit) => unit.id !== WARD.id)!;
+    const sent: Referral = {
+      ...TO_WARD,
+      id: "RF-PJ21",
+      source: "psychiatric_ward",
+      originUnitId: WARD.id,
+      destinations: TO_WARD.destinations.map((arm) =>
+        arm.destination.kind === "psychiatric_ward"
+          ? { ...arm, destination: { ...arm.destination, unitId: other.id } }
+          : arm,
+      ),
+    };
+    renderBoardAs("ward", [sent, TO_WARD]);
+    expect(within(hero()).getByText(`1 for ${WARD.name} to answer`)).toBeInTheDocument();
+    const asked = screen.getByTestId("ward-referral-board-asked");
+    expect(within(asked).getByRole("heading", { name: /You asked 1/ })).toBeInTheDocument();
+    expect(within(asked).getByTestId(`ward-referral-board-row-${sent.id}`)).toBeInTheDocument();
+    expect(within(asked).queryByText("Decide")).not.toBeInTheDocument();
+    const toAnswer = screen.getByTestId("ward-referral-board-queued");
+    expect(within(toAnswer).getByRole("heading", { name: /To answer 1/ })).toBeInTheDocument();
+    expect(within(toAnswer).queryByTestId(`ward-referral-board-row-${sent.id}`)).not.toBeInTheDocument();
+    cleanup();
+
+    renderBoardAs("ward", [sent]);
+    expect(within(hero()).getByText(`Nothing for ${WARD.name} to answer`)).toBeInTheDocument();
+    expect(within(hero()).queryByText("Decision overdue")).not.toBeInTheDocument();
+    expect(screen.getByTestId("ward-referral-board-asked")).toBeInTheDocument();
+  });
 });

@@ -11,6 +11,7 @@ import { isBedCountStale } from "@/components/ward-management/ward-clinical-valu
 export function handoverSignOffChecks({
   rows,
   watching = 0,
+  watchedActNow = 0,
   wards,
   now,
   cutoff,
@@ -25,6 +26,8 @@ export function handoverSignOffChecks({
   rows: readonly HandoverRow[];
   /** Q7 (26 Dec 2026): how many people the sheet lists under Needs watching. */
   watching?: number;
+  /** MR-07: people in red under Needs watching who have no Act now row. */
+  watchedActNow?: number;
   wards: readonly HandoverWard[];
   now: Instant;
   cutoff: Instant;
@@ -59,7 +62,7 @@ export function handoverSignOffChecks({
       // A4-27 (audit round 2): an act-now row whose bed pull or form time has passed is not settled,
       // whoever owns it, so the tick stays open until that time is dealt with.
       done: actOwned && actPassed === 0,
-      text: `${actRows.length} act now${urgentRows.length > 0 ? ` and ${urgentRows.length} flagged urgent` : ""}, ${actPassed > 0 ? `${actPassed} past ${actPassed === 1 ? "its" : "their"} time` : actOwnedRows.length === 0 ? "nothing to act on now" : actOwned ? "each has an owner" : "some have no owner"}`,
+      text: `${actRows.length + watchedActNow} act now${urgentRows.length > 0 ? ` and ${urgentRows.length} flagged urgent` : ""}, ${actPassed > 0 ? `${actPassed} past ${actPassed === 1 ? "its" : "their"} time` : !actOwned ? "some have no owner" : watchedActNow > 0 ? `${watchedActNow} under Needs watching` : actOwnedRows.length === 0 ? "nothing to act on now" : "each has an owner"}`,
     },
     ...(watching > 0
       ? [{ id: "watch", done: true, text: `${watching} ${watching === 1 ? "needs" : "need"} watching, listed first` }]

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
+import { Suspense, useId, useRef, type ReactNode, type RefObject } from "react";
 import { X } from "lucide-react";
 import { OverlayPortal } from "./overlay-root";
 import { Button } from "./button";
@@ -9,7 +9,7 @@ import styles from "./dialog.module.css";
 import { useModalFocus } from "./use-modal-focus";
 import { useScrollBodyFocus } from "./use-scroll-body-focus";
 import { useSwallowRepeatClickAfterClose } from "./swallow-click";
-import { useCloseOnBack } from "./sheet-history";
+import { useCloseAskingFirst } from "./sheet-leave";
 import { SHEET_ENTER_SAVE_ATTRIBUTE, useTypedInput } from "./sheet-fields";
 
 export type DialogAction = {
@@ -98,25 +98,20 @@ export function Dialog({
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
   // The scrim closes the dialog only when the press starts on it, so a drag that begins inside the
   // panel and ends on the scrim does not dismiss.
   const scrimPressRef = useRef(false);
 
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
   // Item 164: Back closes the dialog first (D-425). Its own X, Escape and scrim close through
   // `closeByUser`, which also steps Back over the dialog's history entry, as a sheet's do.
-  const closeByUser = useCloseOnBack(open && closeOnBack, onClose);
-  const close = closeOnBack ? closeByUser : () => onCloseRef.current();
+  const closeByUser = useCloseAskingFirst(open, closeOnBack, onClose, panelRef);
+  const close = closeByUser;
   const hasTypedInput = useTypedInput(panelRef, open);
 
   // Stack, inert background, opening focus, Tab wrap, top-layer Escape and focus return.
   const { rootRef: setScrimRef } = useModalFocus({
     open,
-    onClose: closeOnBack ? closeByUser : onClose,
+    onClose: closeByUser,
     panelRef,
     initialFocusRef,
     fallbackFocusRef: closeRef,

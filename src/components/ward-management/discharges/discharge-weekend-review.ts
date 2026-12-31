@@ -75,7 +75,10 @@ export function weekendReviewLeads(now: Instant, dayZero: Date): boolean {
 }
 
 /** The fields a review row reads, so the guarded discharge record and a bare admission both fit. */
-export type WeekendReviewStay = Pick<Admission, "unitId" | "expectedDischargeAt" | "weekendDischargeReviews"> & {
+export type WeekendReviewStay = Pick<
+  Admission,
+  "unitId" | "expectedDischargeAt" | "blockReason" | "weekendDischargeReviews"
+> & {
   readonly admissionId: string;
   readonly admissionState: Admission["state"];
 };
@@ -85,6 +88,8 @@ export type WeekendReviewRow<T extends WeekendReviewStay = WeekendReviewStay> = 
   readonly expectedAt: Instant;
   /** Outstanding arrangements on the stay's open bed release; `null` when no release is recorded. */
   readonly outstanding: number | null;
+  /** A hold-up is recorded on the stay or its open bed release (N-32). */
+  readonly heldUp: boolean;
   /** This weekend's tick, or `null` when nobody has reviewed it yet. */
   readonly reviewed: WeekendDischargeReview | null;
 };
@@ -129,6 +134,7 @@ export function weekendReviewRows<T extends WeekendReviewStay>(
           stay,
           expectedAt,
           outstanding: release ? outstandingDependencies(release).length : null,
+          heldUp: Boolean(stay.blockReason ?? release?.blocker),
           reviewed: reviewFor(stay.weekendDischargeReviews, window),
         },
       ];

@@ -11,10 +11,7 @@
 // Q99 (Josh, 1 Nov 2026): the bar's Activity button opens Home's Activity panel. Its tabs carry the
 // counts now: Recent activity counts the feed's events alone and Notices counts unread notices.
 //
-// ⚠️ **`@/components/ward-management/ward-bar` (no `shell/` segment) is a DIFFERENT component with
-// the same exported name** — a generic stacked bar primitive, unrelated to this one.
-// `tests/ward-bar.dom.test.tsx` tests that one. The component under test here is
-// `@/components/ward-management/shell/ward-bar`'s `WardBar`, the chrome bar mounted once per route.
+// The component under test is the live header (`shell-next/next-bar.tsx`), mounted once per route.
 //
 // ⚠️ **`useWardFlow` IS MOCKED, FOLLOWING `tests/ward-ed-answered-cap.dom.test.tsx`'s OWN
 // PRECEDENT.** A notice is only ever produced today by the reducer, from one of a handful of

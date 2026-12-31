@@ -79,6 +79,23 @@ describe("Live chip, one clock (M8)", () => {
     }
   });
 
+  it("says Synthetic, not Demo, on the signed-in site (REG-172, D-770)", () => {
+    const sentence = "Synthetic data only, not approved for clinical use";
+    try {
+      act(() => publishLiveRefresh({ unavailable: false, receivedAt: Date.now() }));
+      const { container, rerender } = render(<LiveChip state="live" onHero />);
+      expect(pill(container)).toHaveTextContent(/^Synthetic$/);
+      expect(screen.getByRole("status")).toHaveTextContent(sentence);
+      expect(container.querySelector("[data-wf-live]")).toHaveAttribute("title", sentence);
+      rerender(<LiveChip state="live" onTogglePause={() => undefined} />);
+      expect(screen.getByRole("button")).toHaveAccessibleName(`Synthetic, ${sentence}, pause updates`);
+      rerender(<LiveChip state="paused" onTogglePause={() => undefined} />);
+      expect(screen.getByRole("status")).toHaveTextContent(/^Paused$/);
+    } finally {
+      act(() => publishLiveRefresh(undefined));
+    }
+  });
+
   it("keeps the phone's freshness line", () => {
     const restore = asPhone();
     try {

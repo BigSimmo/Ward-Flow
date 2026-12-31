@@ -3,10 +3,10 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
-import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-identity-dialog";
+import { ArrivalIdentityDialog, type ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { originPlaceLabel } from "@/components/ward-management/ward-movement-origin";
-import type { LateEntry } from "@/components/ward-management/ward-entered-late";
+import { crewArrivalTime } from "@/components/ward-management/ward-crew-arrival-time";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { patientIdentityLine } from "@/components/ward-management/ward-patient-resolver";
@@ -33,7 +33,7 @@ export function WardArrivalCheck({
   movement: Movement;
   unit: { readonly name: string; readonly speciallingCapacity: number };
   beds: readonly BedItem[];
-  onConfirm: (late: LateEntry, bedNumber?: number) => void;
+  onConfirm: (late: ArrivalTimes, bedNumber?: number) => void;
   onClose: () => void;
 }) {
   const { resolvePatientIdentity } = useWardFlowSelect("resolvePatientIdentity");
@@ -74,6 +74,7 @@ export function WardArrivalCheck({
       bed={bed}
       onClose={onClose}
       enteredLate={movement}
+      crewArrivedAt={crewArrivalTime(movement)}
       onConfirm={(late) => onConfirm(late, chosen)}
     />
   );

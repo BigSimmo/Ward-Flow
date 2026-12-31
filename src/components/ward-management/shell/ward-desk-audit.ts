@@ -11,6 +11,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "r
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { STALE_OUTCOME_LABEL, refusedActionText } from "@/components/ward-management/ward-refusal-words";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { ACTED_BY } from "@/components/ward-management/ward-activity-acted-by";
 import type {
   SharedActivityAuditEvent,
   SharedActivityAuditPage,
@@ -70,6 +71,7 @@ export function auditActivity(
     const refused = event.outcome !== "accepted";
     tones[id] = refused ? "danger" : "info";
     const action = refusedActionText(event.action);
+    const actedBy = event.byRole && Object.hasOwn(ACTED_BY, event.byRole) ? ACTED_BY[event.byRole] : undefined;
     return {
       id,
       time: formatInstantWithDay(at, now),
@@ -79,7 +81,9 @@ export function auditActivity(
           ? `${action}: ${STALE_OUTCOME_LABEL}.`
           : refused
             ? `${action} was refused.`
-            : `${action}.`,
+            : actedBy
+              ? `${action}, by ${actedBy}.`
+              : `${action}.`,
       category: refused ? "other" : (ACTION_CATEGORY[event.action] ?? "other"),
       ...(event.ownCommandId ? { ownCommandId: event.ownCommandId } : {}),
     };

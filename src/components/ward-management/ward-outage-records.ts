@@ -59,7 +59,7 @@ export function wardOwnConfirmationAt(unit: CatchUpUnit): Instant | null {
 }
 
 /** True when the ward confirmed its beds at or after the outage ended. A confirm before the end does not count. */
-export function wardCaughtUp(unit: CatchUpUnit, outage: OutageWindowRecord | null): boolean {
+export function bedsConfirmedSinceOutage(unit: CatchUpUnit, outage: OutageWindowRecord | null): boolean {
   if (outage === null) return true;
   const at = wardOwnConfirmationAt(unit);
   return at !== null && at >= outage.to;

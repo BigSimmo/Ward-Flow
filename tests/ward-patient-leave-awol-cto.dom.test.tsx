@@ -108,6 +108,15 @@ describe("leave, absent without leave and CTO modes (D-38)", () => {
     expect(screen.getByRole("img", { name: "2 of 6 steps done" })).toBeInTheDocument();
     expect(within(screen.getByTestId("ward-patient-step-searched")).queryByRole("button")).not.toBeInTheDocument();
     expect(within(screen.getByTestId("ward-patient-who-to-call")).getByText("Police")).toBeVisible();
+    // MR-10: the copy for an absent person keeps the legal, observation and risk lines.
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: /Copy missing person summary/i })[0]!);
+    });
+    expect(writeText.mock.calls[0]?.[0]).toMatch(
+      /BedChart missing person summary[\s\S]*Legal: [\s\S]*Observation: [\s\S]*Risks: /,
+    );
 
     fireEvent.click(
       within(screen.getByTestId("ward-patient-last-seen")).getByRole("button", { name: "Record return" }),

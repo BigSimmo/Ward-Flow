@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 
 import { durMinutes } from "@/components/wf";
 import { communityTeamById, communityTeamSlug } from "@/components/ward-management/community/community-derivations";
@@ -15,6 +15,7 @@ import { wardNavCounts } from "@/components/ward-management/ward-nav-counts";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useExecutiveStatistics, useExecutiveStatisticsControl } from "../statistics/executive-statistics-context";
+import { SharedSessionContext } from "../shell/ward-shared-session-context";
 import { useWardShellPublic } from "../shell/ward-shell-public-context";
 import { useServiceScope } from "../shell/ward-service-store";
 import { scenarioWardNetwork } from "../ward-scenarios";
@@ -38,6 +39,7 @@ export function useTourFacts(role: TourRole): {
   deskHome: string | undefined;
 } {
   const pathname = usePathname() ?? "";
+  const signedIn = useContext(SharedSessionContext) !== null || undefined;
   const access = useEffectiveWardAccess();
   const deskId = usePersonaDeskId();
   const flow = useOptionalWardFlowSelect(
@@ -70,6 +72,7 @@ export function useTourFacts(role: TourRole): {
         value?.kind === "exact" ? value.value : undefined;
       return {
         facts: {
+          signedIn,
           place: shell?.placeLabel,
           readyBeds: report?.capacity.ready,
           openMovements: exact(report?.network.people.stillOpen),
@@ -78,7 +81,7 @@ export function useTourFacts(role: TourRole): {
         ...homes,
       };
     }
-    if (!flow) return { facts: {}, ...homes };
+    if (!flow) return { facts: { signedIn }, ...homes };
     const { movements, units, bedReleases, admissions, leaveBeds, configuration, now, referrals, scenario } = flow;
     const network = scenarioWardNetwork(scenario);
     const counts = wardNavCounts({
@@ -98,6 +101,7 @@ export function useTourFacts(role: TourRole): {
     const facts: {
       -readonly [K in keyof TourFacts]: TourFacts[K];
     } = {
+      signedIn,
       readyBeds: counts.capacity?.value,
       openMovements: counts.movements?.value,
       referralsWaiting: counts.referrals?.value,
@@ -180,5 +184,5 @@ export function useTourFacts(role: TourRole): {
     if (role === "officer") facts.activeJobs = movements.filter(isOfficerJob).length;
 
     return { facts, ...homes };
-  }, [role, access, pathname, deskId, flow, report, reporting.executive, shell, service]);
+  }, [role, access, pathname, deskId, flow, report, reporting.executive, shell, service, signedIn]);
 }

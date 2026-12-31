@@ -105,7 +105,11 @@ function syncLeaveFlush() {
   leaveFlushListening = needed;
   unregisterHeld?.();
   unregisterHeld = needed
-    ? registerHeldActions({ waiting: () => currentHeld().length > 0, send: sendHeldBeforeLeaving })
+    ? registerHeldActions({
+        waiting: () => currentHeld().length > 0,
+        count: () => currentHeld().reduce((total, [, batch]) => total + batch.rows.length, 0),
+        send: sendHeldBeforeLeaving,
+      })
     : null;
   for (const type of ["beforeunload", "pagehide"] as const) {
     if (needed) window.addEventListener(type, flushHeldOnLeave);

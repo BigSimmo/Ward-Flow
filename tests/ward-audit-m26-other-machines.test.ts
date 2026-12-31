@@ -508,7 +508,7 @@ function transportState(state: WardFlowState, id: string): string[] {
   const names = {
     Requested: "booked",
     Accepted: "accepted",
-    "En route": "enroute",
+    "On the way to collect": "enroute",
     Collected: "collected",
     Arrived: "arrived",
     Cancelled: "cancelled",

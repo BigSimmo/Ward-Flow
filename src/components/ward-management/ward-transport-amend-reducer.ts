@@ -36,9 +36,7 @@ export function reduceTransportAmend(
   if (event.role === "ward") {
     const referral = movement.referralId ? findReferral(state, movement.referralId) : undefined;
     const sendingWard =
-      movementSourceAdmission(state, movement)?.unitId ??
-      referral?.originUnitId ??
-      (movement as { originUnitId?: string }).originUnitId;
+      movementSourceAdmission(state, movement)?.unitId ?? referral?.originUnitId ?? movement.originUnitId;
     if (!event.actingUnitId || event.actingUnitId !== sendingWard) {
       return reject(
         state,

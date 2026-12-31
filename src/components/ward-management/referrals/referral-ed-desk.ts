@@ -5,14 +5,14 @@
 import { useMemo } from "react";
 
 import type { Instant } from "@/components/ward-management/ward-clock";
-import type { Movement } from "@/components/ward-management/ward-model";
+import type { Movement, Referral } from "@/components/ward-management/ward-model";
+import { wardAskedAt } from "@/components/ward-management/movement-referral-time";
 import { openRaisedFromEd } from "./referral-ed-raised";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { edById, edShortName } from "@/components/ward-management/ward-sites";
 import { durMinutes } from "@/components/wf";
 
 import raisedStyles from "./referral-ed-raised-section.module.css";
-import { queueWaitStartedAt } from "@/components/ward-management/ward-priority";
 
 /** The queue takes the full width when no decision pane is shown (ED desk, nothing asked of it). */
 export const edSingleColumn = raisedStyles.single;
@@ -27,18 +27,28 @@ export type EdDeskHero = {
   asked: number;
 };
 
+/** When a ward was asked for this person, or undefined when no time is recorded (REG-136). */
+export function edRaisedReferredAt(movement: Movement, referrals: readonly Referral[]): Instant | undefined {
+  return wardAskedAt(
+    movement,
+    referrals.find((referral) => referral.id === movement.referralId),
+  );
+}
+
 /**
  * `edDesk` is true only on an ED desk. Its scoped copy holds only its own department's journeys,
  * so `raised` is what this ED asked for and is still open.
  */
-export function useEdDeskReferrals(movements: readonly Movement[], now: Instant) {
+export function useEdDeskReferrals(movements: readonly Movement[], referrals: readonly Referral[], now: Instant) {
   const access = useEffectiveWardAccess();
   const edDesk = access.role === "ed";
   const edId = edDesk && access.scope.kind === "ed" ? access.scope.edId : undefined;
   const departmentName = (edId === undefined ? undefined : edShortName(edById(edId))) || "this ED";
   const raised = useMemo(() => (edDesk ? openRaisedFromEd(movements, edId) : []), [edDesk, movements, edId]);
-  const oldest = raised[0];
-  const oldestWait = oldest === undefined ? undefined : durMinutes(Math.max(now - queueWaitStartedAt(oldest), 0));
+  // REG-136 (D-210 item 4): only from a recorded referral time, as the ED patient dialog reads it, never
+  // from when the person came to ED.
+  const referredAt = raised.map((movement) => edRaisedReferredAt(movement, referrals)).filter((at) => at !== undefined);
+  const oldestWait = referredAt.length === 0 ? undefined : durMinutes(Math.max(now - Math.min(...referredAt), 0));
   const eyebrow = `Referrals · ${departmentName}`;
   // D-285: the title carries the department, as the eyebrow used to.
   // The menu counts what this ED raised plus what is asked of it, so the title says both when they
@@ -48,7 +58,7 @@ export function useEdDeskReferrals(movements: readonly Movement[], now: Instant)
       raised.length > 0
         ? `${raised.length} raised from ${departmentName}`
         : `Nothing raised from ${departmentName} is open`;
-    return raised.length > 0 && asked > 0 ? `${raisedWords} · ${raised.length + asked} open in all` : raisedWords;
+    return raised.length > 0 && asked > 0 ? `${raisedWords} · ${asked} to review` : raisedWords;
   };
   const phoneHero = (asked: number): EdDeskHero | undefined =>
     edDesk

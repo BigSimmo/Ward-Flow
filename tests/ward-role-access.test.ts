@@ -1,4 +1,5 @@
 import { readdirSync, statSync } from "node:fs";
+import { WARD_WITHHELD_ID } from "@/components/ward-management/ward-withheld";
 import { join, relative } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { applyCommand, scopeWorld, seedWorld, validWorld } from "../backend/ward-flow/engine";
@@ -59,6 +60,31 @@ const state = seedWardFlowState();
 const places = wardPlaceLookup(state.units);
 const unitId = state.units[0].id;
 const wardDesk: WardAccess = { role: "ward", scope: { kind: "ward", unitIds: [unitId] } };
+
+describe("a ward TV account (D-772)", () => {
+  const tv = { role: "ward", scope: { kind: "tv", unitId } } as const satisfies WardAccess;
+
+  it("opens the bed meeting's TV view for its own ward and no other screen", () => {
+    for (const id of WARD_SCREEN_IDS)
+      expect(screenDecision(tv, { screen: id, unitId } as Parameters<typeof screenDecision>[1], places).open, id).toBe(
+        id === "bed-meeting",
+      );
+    expect(homeHrefFor(tv, String)).toBe(`${BASE}/bed-meeting?ward=${unitId}`);
+  });
+
+  it("is exactly one ward, held by the ward role only", () => {
+    expect(accessIsValid(tv)).toBe(true);
+    expect(accessIsValid({ role: "ward", scope: { kind: "tv", unitId: "" } })).toBe(false);
+    for (const role of WARD_ACCESS_ROLES.filter((each) => each !== "ward"))
+      expect(accessIsValid({ role, scope: tv.scope }), role).toBe(false);
+  });
+
+  it("reads back from storage whole, and a scope nobody knows is refused", () => {
+    expect(parseStoredAccess(JSON.stringify(tv))).toEqual(tv);
+    for (const scope of [{ kind: "tv" }, { kind: "tv", unitId: 7 }, { kind: "tv-2", unitId }])
+      expect(parseStoredAccess(JSON.stringify({ role: "ward", scope })), JSON.stringify(scope)).toBeNull();
+  });
+});
 
 describe("the access table", () => {
   it("gives the coordinator every screen, whole", () => {
@@ -1096,7 +1122,7 @@ describe("the scoped workspace", () => {
     }
   });
 
-  it("gives a community team its catchment clients' stays as ward and dates only", () => {
+  it("gives a community team its catchment clients' stays as dates only (REG-174)", () => {
     const admission = state.admissions.find((item) => item.patientId !== null)!;
     const patient = state.patients.find((item) => item.id === admission.patientId)!;
     const team = "Synthetic catchment team";
@@ -1113,12 +1139,46 @@ describe("the scoped workspace", () => {
       { now: NOW_ANCHOR, places },
     );
     const seen = scoped.admissions.find((item) => item.id === admission.id)!;
-    expect(seen.unitId).toBe(admission.unitId);
+    expect(seen.unitId).toBe(WARD_WITHHELD_ID);
+    expect(seen.arrivedAt).toBe(admission.arrivedAt);
+    expect(seen.expectedDischargeAt).toBe(admission.expectedDischargeAt);
+    const person = scoped.patients.find((item) => item.id === patient.id)!;
+    expect(person.umrn).toBe(patient.umrn);
+    expect(person.legalStatus).toBeUndefined();
+    expect(person.carePlans).toBeUndefined();
     expect(seen.tentativeDiagnosis).toBeNull();
     expect(seen.careJourney).toBeUndefined();
     expect(seen.followUp).toBeNull();
     expect(seen.referralId).toBeNull();
     expect(seen.movementId).toBeNull();
+  });
+
+  it("sends an ED every live referral for a person in it, whoever sent it, until they leave (MR-04)", () => {
+    const ed = allEmergencyDepartments().find((item) => item.id === "rph-ed")!;
+    const other = allEmergencyDepartments().find((item) => item.siteCode !== ed.siteCode)!;
+    const base = state.referrals.find((item) =>
+      item.destinations.some((line) => line.destination.kind === "psychiatric_ward"),
+    )!;
+    const line = base.destinations.find((item) => item.destination.kind === "psychiatric_ward")!;
+    const long = NOW_ANCHOR - 5 * 24 * 60;
+    const accepted = {
+      ...base,
+      id: "RF-MR04",
+      source: "ambulance" as const,
+      originSiteCode: ed.siteCode,
+      raisedAt: long,
+      destinations: [{ ...line, state: "accepted" as const, decidedAt: long + 60, withdrawnAt: undefined }],
+    };
+    const seenBy = (edId: string, extra: Partial<typeof state> = {}) =>
+      scopeWorkspace(
+        { ...state, referrals: [accepted], ...extra },
+        { role: "ed", scope: { kind: "ed", edId } },
+        { now: NOW_ANCHOR, places },
+      ).referrals.some((item) => item.id === accepted.id);
+    expect(seenBy(ed.id)).toBe(true);
+    expect(seenBy(other.id)).toBe(false);
+    const stay = { ...state.admissions.find((item) => item.arrivedAt !== null)!, id: "AD-MR04", referralId: "RF-MR04" };
+    expect(seenBy(ed.id, { admissions: [stay] })).toBe(false);
   });
 
   it("matches a community desk to its catchment team however the team is spelt", () => {

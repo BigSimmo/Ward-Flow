@@ -129,10 +129,9 @@ UNMAPPED rather than disappearing.
 - `/transport`
 - `/triage/new`
 
-### ⚠️ UNREACHABLE — a screen component nothing imports — 2
+### ⚠️ UNREACHABLE — a screen component nothing imports — 1
 
-- `src/components/ward-management/statistics/statistics-compare-screen.tsx`
-- `src/components/ward-management/statistics/statistics-overview-screen.tsx`
+- `src/components/ward-management/restrictive-practice/seclusion-screen.tsx`
 
 ⚠️ **An UNREACHABLE entry is not always a defect** — a component may be mounted by a route file
 this check cannot follow. **It is always worth opening.** `ed-home.tsx` was found exactly this way:

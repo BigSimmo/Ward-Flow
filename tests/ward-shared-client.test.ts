@@ -1010,6 +1010,34 @@ describe("shared workspace connection", () => {
     expect(view?.status).toBe("ready");
     client.dispose();
   });
+  it("says a request was withdrawn or closed, in the server's own words (R2-11-4, D-757)", async () => {
+    let view: SharedView | undefined;
+    const client = new SharedWorkspaceClient({
+      baseUrl: "https://example.test",
+      token: async () => "test",
+      changed: (next) => {
+        view = next;
+      },
+      fetch: async (_url, options) =>
+        options?.body
+          ? Response.json(
+              {
+                outcome: "denied",
+                code: "request-ended",
+                error: "This request was withdrawn or closed. Nothing was saved.",
+                snapshot: snapshot(1),
+              },
+              { status: 422 },
+            )
+          : Response.json({ snapshot: snapshot(1) }),
+    });
+    await client.refresh();
+    client.dispatch(event);
+    await vi.waitFor(() => expect(view?.eventLog).toHaveLength(1));
+    expect(view?.error).toBe("This request was withdrawn or closed. Nothing was saved.");
+    expect(view?.status).toBe("ready");
+    client.dispose();
+  });
   it("shows the workflow's own reason when the engine refuses a command (audit F-08)", async () => {
     let view: SharedView | undefined;
     const client = new SharedWorkspaceClient({

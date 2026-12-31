@@ -44,6 +44,15 @@ export type LinkedSections<E> = {
   shownEarlier: number[];
 };
 
+/** The alert that leads a linked item: a red one, then an act-now one, else the first recorded. No score. */
+export function leadAlert<E extends { item: { tone: string }; group: string }>(entries: readonly E[]): E {
+  return (
+    entries.find((entry) => entry.item.tone === "danger") ??
+    entries.find((entry) => entry.group === "act") ??
+    entries[0]!
+  );
+}
+
 /**
  * Groups alerts naming the same record across `sections` (each already in its recorded order).
  * A record with a single alert stays a plain row. Pure: called on every render, so a group forms,

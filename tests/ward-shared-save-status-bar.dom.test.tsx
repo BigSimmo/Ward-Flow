@@ -4,9 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { clk } from "@/components/wf/format";
 import { publishLiveRefresh } from "@/components/wf/live";
-import { WardAccountActions } from "@/components/ward-management/shell/ward-account-actions";
 import { WardSharedSaveContext } from "@/components/ward-management/shell/ward-shared-save-context";
-import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { WardSharedSaveStatus } from "@/components/ward-management/ward-shared-save-status";
 import type { WardSharedConnection } from "@/components/ward-management/ward-shared-access";
 
@@ -47,25 +45,6 @@ it("shows the reload warning when a save is unconfirmed", () => {
   );
   expect(warning.className).toMatch(/warning/u);
   expect(screen.getByRole("button", { name: "Sign out" })).toBeVisible();
-});
-
-it("puts Sign out and Switch role beside the rail's links on the shared board only", () => {
-  const signOut = vi.fn();
-  const switchRole = vi.fn();
-  const { unmount } = render(
-    <SharedSessionContext.Provider
-      value={{ signOut, logRecordView: () => {}, accountEmail: "synthetic.nurse@example.test", switchRole }}
-    >
-      <WardAccountActions className="link" />
-    </SharedSessionContext.Provider>,
-  );
-  screen.getByRole("button", { name: "Sign out synthetic.nurse@example.test" }).click();
-  expect(signOut).toHaveBeenCalledWith();
-  screen.getByRole("button", { name: "Switch role" }).click();
-  expect(switchRole).toHaveBeenCalled();
-  unmount();
-  render(<WardAccountActions className="link" />);
-  expect(screen.queryByRole("button")).toBeNull();
 });
 
 // Tier 1 item 4 (Josh, 4 Nov 2026): a late refresh shows on every screen, not only beside a Live chip.

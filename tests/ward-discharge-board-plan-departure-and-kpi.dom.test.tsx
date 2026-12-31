@@ -97,7 +97,7 @@ describe("the discharge board's KPI captions no longer assert what the count doe
     // its accessible name still says what it counts.
     expect(within(screen.getByTestId("ward-discharge-kpi-blocked")).getByText("Held up")).toBeInTheDocument();
     expect(screen.getByTestId("ward-discharge-kpi-blocked")).toHaveAccessibleName(
-      /^Held up \d+ \(Releases held up, any date\)$/,
+      /^Held up \d+ \(Held up · any date\)$/,
     );
     // "Confirmed today"/"Discharged today"/"Expected on round" are gone — none of the three
     // buckets is scoped to a calendar day or an invented "round" workflow.

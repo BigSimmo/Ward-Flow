@@ -4,8 +4,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { MovementStatusSentence, movementStatusSentence } from "@/components/ward-management/movement-status-sentence";
-import { nextStepLine } from "@/components/ward-management/patients/patient-next-line";
+import {
+  MovementStatusSentence,
+  movementStatusSentence,
+  nextStepWords,
+} from "@/components/ward-management/movement-status-sentence";
 import { movementNextStep } from "@/components/ward-management/movements/movement-next-step";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement } from "@/components/ward-management/ward-model";
@@ -14,11 +17,14 @@ import { DIVERTED_STATUS_LABEL, movementStatusLabel } from "@/components/ward-ma
 const open = seedWardFlowState().movements.filter((movement) => !movement.closure && movement.stage !== "arrived");
 
 describe("the shared move sentence", () => {
-  it("leads with the shared stage words and ends with the patient page's own next step", () => {
+  it("leads with the shared stage words and ends with the move's own next step", () => {
     expect(open.length).toBeGreaterThan(0);
     for (const movement of open) {
-      const page = nextStepLine([], movement.id, movementNextStep(movement), undefined);
-      expect(movementStatusSentence(movement)).toBe(`${movementStatusLabel(movement)} · ${page}`);
+      const step = movementNextStep(movement);
+      const expected = step
+        ? `${movementStatusLabel(movement)} · ${nextStepWords(step)}`
+        : movementStatusLabel(movement);
+      expect(movementStatusSentence(movement)).toBe(expected);
     }
   });
 

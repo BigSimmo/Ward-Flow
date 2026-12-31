@@ -2,23 +2,14 @@
 import { useCharacterShortcutsPreference } from "@/components/ward-management/shell/ward-character-shortcuts";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import {
-  ChevronDown,
-  ClipboardCopy,
-  SlidersHorizontal,
-  Keyboard,
-  MonitorPlay,
-  Printer,
-  FileText,
-  Share2,
-} from "lucide-react";
+import { ChevronDown, ClipboardCopy, Keyboard, MonitorPlay, Printer, FileText, Share2 } from "lucide-react";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { isOpen, isStoppedTransportAwaitingRelease } from "@/components/ward-management/ward-derivations";
 import { handoverRowSub } from "./handover-form-end";
-import { GROUPING_LABEL, GROUP_TONE, groupingName, SORT_LABEL } from "./handover-page-labels";
+import { GROUP_TONE, groupingName } from "./handover-page-labels";
 import { stayEscalationHandler } from "./handover-stay-escalation";
 import { useHandoverCopy } from "./use-handover-copy";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
@@ -36,7 +27,6 @@ import {
 import {
   Button,
   Card,
-  Checkbox,
   Dialog,
   Drawer,
   FilterChip,
@@ -70,7 +60,6 @@ import {
 import {
   DENSITY_COLUMNS,
   DENSITY_LABEL,
-  HANDOVER_COLUMNS,
   columnsFor,
   patientCellWithLegal,
   rowTone,
@@ -123,6 +112,7 @@ import {
 } from "./handover-sheet-parts";
 import * as desk from "./handover-desk";
 import { HandoverBeds } from "./handover-beds";
+import { HandoverArrange } from "./handover-arrange";
 import { LongStaySummary } from "./long-stay-summary";
 // Closing-the-loop package A (24 Oct 2026): open promises and callbacks carried over.
 import { HandoverOpenPromises, promisesHeroAct, promisesPhoneAct, usePromises } from "./handover-open-promises";
@@ -148,6 +138,7 @@ import { BeforeHandoverReview } from "@/components/ward-management/review/todays
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import styles from "./handover-refined.module.css";
 
+import { GROUPING_LABEL, SORT_LABEL, useHandoverScope, useHandoverView } from "./handover-view-state";
 import { NETWORK_SCOPE_VALUE, handoverScopeValue, parseHandoverScope } from "./handover-scope";
 import { HandoverChoiceMenu, HandoverHistory, HandoverScopeControl } from "./handover-page-parts";
 import {
@@ -178,8 +169,6 @@ export {
 export { type HandoverScope, handoverScopeValue, parseHandoverScope } from "./handover-scope";
 
 /* ================================================================== the page */
-
-type HandoverTab = "pts" | "beds" | "hist";
 
 const GROUP_FIRST = 5; // V2-24 (13 Dec 2026 audit): every group shows 5 rows, then "Show N more".
 
@@ -217,6 +206,7 @@ export function HandoverPage() {
     plannedAdmissions,
     broadcastAlerts,
     morningRollupConfirmations,
+    homeServiceReturns,
   } = useWardFlowSelect(
     "movements",
     "units",
@@ -236,6 +226,7 @@ export function HandoverPage() {
     "plannedAdmissions",
     "broadcastAlerts",
     "morningRollupConfirmations",
+    "homeServiceReturns",
   );
   const now = useWardFlowClock();
   const router = useRouter();
@@ -256,23 +247,24 @@ export function HandoverPage() {
   /* iPad portrait (820px, device audit 11 Oct 2026): list rows and the rail as a slide-over. */
   const portrait = isTabletPortrait && !isPhoneWidth;
 
-  /* scope, read once from the URL */
+  /* scope, read from the URL */
   const searchParams = useSearchParams();
   const headerService = useServiceScope();
-  // A link's scope, read once. A link naming a ward, ED or team that does not exist falls back to
+  // A link's scope. A link naming a ward, ED or team that does not exist falls back to
   // the whole network: a quiet empty sheet is the dangerous direction on a handover.
-  const [linkedScope] = useState<string | null>(() => {
-    const requested = searchParams?.get("scope")?.trim();
+  // The chosen scope is kept there too, so Back and a reload keep it (card 30, 26 Dec 2026).
+  const requestedScope = searchParams?.get("scope")?.trim();
+  const linkedScope = useMemo<string | null>(() => {
+    const requested = requestedScope;
     if (requested === undefined || requested.length === 0) return null;
     const parsed = parseHandoverScope(requested);
     return handoverScopeLabel(parsed, units) === undefined ? NETWORK_SCOPE_VALUE : handoverScopeValue(parsed);
-  });
+  }, [requestedScope, units]);
   // Audit two (#64): with no link and no choice from the menu, the header's service is the scope and
   // follows it when it changes or arrives after hydration (Codex review, PR #1742).
-  const [chosenScope, setScopeValue] = useState<string | null>(null);
+  const [heldScope, setScopeValue] = useHandoverScope(linkedScope);
   const scopeValue =
-    chosenScope ??
-    linkedScope ??
+    heldScope ??
     (headerService === null ? NETWORK_SCOPE_VALUE : handoverScopeValue({ kind: "service", id: headerService }));
   const scope = useMemo(() => parseHandoverScope(scopeValue), [scopeValue]);
   const scopeLabel = handoverScopeLabel(scope, units, allRecordsLabel) ?? allRecordsLabel;
@@ -287,19 +279,15 @@ export function HandoverPage() {
   const cutoff = heldHandoverCutoff(shiftAt, now);
   const newSince = heldHandoverNewSince(shiftAt, now);
 
-  /* view state */
-  const [tab, setTab] = useState<HandoverTab>("pts");
+  /* view state: tab, grouping, order and highlights live in the address (card 30) */
+  const { tab, setTab, grouping, setGrouping, sort, setSort, pill, setPill, chips, setChips } = useHandoverView();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [phoneBedsAsk, setPhoneBedsAsk] = useState(0);
   const { carerDue, promisesOpen, setPromisesOpen } = usePromises(referrals, now); // Note 12, REG-107
   // Feature 15: the Shift digest; `?digest=1` (the rail's "Read digest" near handover) opens it.
   const [digestOpen, setDigestOpen] = useHandoverDigestOpen(searchParams?.get("digest") === "1");
-  const [grouping, setGrouping] = useState<HandoverGrouping>("meet");
-  const [sort, setSort] = useState<HandoverSort>("wait");
   const [density, setDensity] = useState<HandoverDensity>("std");
   const [customColumns, setCustomColumns] = useState<HandoverColumnId[] | null>(null);
-  const [pill, setPill] = useState<HandoverPill | null>(null);
-  const [chips, setChips] = useState<ReadonlySet<HandoverChip>>(() => new Set());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
@@ -328,7 +316,15 @@ export function HandoverPage() {
   const { actNowItems, actNowMovementIds, noEligibleMovementIds } = useHandoverActNow(
     {
       ...{ movements, units, configuration, inboxSnoozes, admissions, patients, referrals },
-      ...{ supportNotifications, plannedAdmissions, leaveBeds, broadcastAlerts, dayZero, morningRollupConfirmations },
+      ...{
+        supportNotifications,
+        plannedAdmissions,
+        leaveBeds,
+        broadcastAlerts,
+        dayZero,
+        morningRollupConfirmations,
+        homeServiceReturns,
+      },
     },
     now,
   );
@@ -346,6 +342,7 @@ export function HandoverPage() {
               referrals,
               admissions,
               sender?.kind === "sender" ? sender : partialHost.senderRequired ? null : undefined,
+              now,
             ),
             actNow: actNowMovementIds.has(movement.id),
             noEligibleWard: noEligibleMovementIds.has(movement.id),
@@ -362,6 +359,7 @@ export function HandoverPage() {
       partialHost.senderRequired,
       actNowMovementIds,
       noEligibleMovementIds,
+      now,
     ],
   );
   const rows = useMemo(
@@ -428,7 +426,7 @@ export function HandoverPage() {
     },
     [pill, chips, now, cutoff, newSince, access.role],
   );
-  const groups = useMemo(() => groupRows(rows, grouping, sort, now, cutoff), [rows, grouping, sort, now, cutoff]);
+  const groups = useMemo(() => groupRows(rows, grouping, sort, ctx), [rows, grouping, sort, ctx]);
   const visibleOrder = useMemo(
     () => groups.filter((group) => !collapsed.has(group.id)).flatMap((group) => group.rows),
     [groups, collapsed],
@@ -687,6 +685,7 @@ export function HandoverPage() {
   const signChecks = handoverSignOffChecks({
     rows,
     watching: watching.length,
+    watchedActNow: openActNow.length - rows.filter((row) => groupOf(row, now, cutoff) === "act").length,
     wards,
     now,
     cutoff,
@@ -835,7 +834,7 @@ export function HandoverPage() {
     });
   const clearHighlight = () => {
     setPill(null);
-    setChips(new Set());
+    setChips(() => new Set());
   };
 
   /* shared controls */
@@ -888,65 +887,17 @@ export function HandoverPage() {
 
   const activeHighlights = deskChips.filter((chip) => chips.has(chip.id)).length + (pill !== null ? 1 : 0);
   const viewControl = (
-    <Popover
-      label="Arrange the sheet"
-      align="end"
-      trigger={(props) => (
-        <Button
-          {...props}
-          variant="ghost"
-          size="sm"
-          icon={SlidersHorizontal}
-          count={activeHighlights > 0 ? activeHighlights : undefined}
-          className={activeHighlights > 0 ? styles.barOn : undefined}
-          data-testid="ward-handover-arrange"
-        >
-          Arrange
-        </Button>
-      )}
-    >
-      {() => (
-        <div className={styles.viewPanel}>
-          {/* Audit three #59: Highlight and the grouping join Arrange, one control for the one list. */}
-          <span className={styles.viewHead}>Highlight rows</span>
-          <div className={styles.hlChips}>{chipControls}</div>
-          {/* Audit two (#63): Group, Sort and Detail are the sheet's three arrangements, one labelled row each. */}
-          <div className={styles.viewRow}>
-            <span className={styles.viewLabel}>Group</span>
-            {groupingMenu()}
-          </div>
-          <div className={styles.viewRow}>
-            <span className={styles.viewLabel}>Sort</span>
-            {sortMenu()}
-          </div>
-          <div className={styles.viewRow}>
-            <span className={styles.viewLabel}>Detail</span>
-            {densityControl}
-          </div>
-          <span className={styles.viewHead}>Columns</span>
-          <div className={styles.viewCols}>
-            {HANDOVER_COLUMNS.filter((column) => !column.locked).map((column) => (
-              <Checkbox
-                key={column.id}
-                label={column.header}
-                checked={columnIds.includes(column.id)}
-                onChange={() => {
-                  const next = columnIds.includes(column.id)
-                    ? columnIds.filter((id) => id !== column.id)
-                    : [...columnIds, column.id];
-                  setCustomColumns(HANDOVER_COLUMNS.map((c) => c.id).filter((id) => next.includes(id)));
-                }}
-              />
-            ))}
-          </div>
-          {customColumns !== null ? (
-            <Button variant="ghost" size="sm" onClick={() => setCustomColumns(null)}>
-              Back to {DENSITY_LABEL[density]}
-            </Button>
-          ) : null}
-        </div>
-      )}
-    </Popover>
+    <HandoverArrange
+      activeHighlights={activeHighlights}
+      chipControls={chipControls}
+      groupingMenu={groupingMenu}
+      sortMenu={sortMenu}
+      densityControl={densityControl}
+      density={density}
+      columnIds={columnIds}
+      customColumns={customColumns}
+      setCustomColumns={setCustomColumns}
+    />
   );
 
   // Item 2c: the longest wait leaves out anyone with no ED arrival recorded (an aggregate).
@@ -992,7 +943,14 @@ export function HandoverPage() {
   );
   // Batch 3: the review block is the coordinator's, the one desk that opened Today's review.
   const showReview = canOpenHref("/bedchart/review");
-  const siteSignOff = <HandoverSiteSignOffSlot phone={isPhoneWidth} scope={scope} onScope={setScopeValue} />;
+  const siteSignOff = (
+    <HandoverSiteSignOffSlot
+      phone={isPhoneWidth}
+      scope={scope}
+      // Back to everyone: a scope the page was opened with must not take the place of the ward just left.
+      onScope={(value) => setScopeValue(value ?? (linkedScope === null ? null : NETWORK_SCOPE_VALUE))}
+    />
+  );
   if (isPhoneWidth) {
     return (
       <main id="main-content" data-testid="ward-handover-page" data-ward-design="v6">
@@ -1460,6 +1418,7 @@ export function HandoverPage() {
       <HandoverPrintSheet
         groups={groups}
         watching={watching}
+        personIdOf={(row) => row.patientId}
         columns={columns}
         ctx={ctx}
         wards={wards}

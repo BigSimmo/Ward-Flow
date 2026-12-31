@@ -71,6 +71,13 @@ describe("Site bed manager's site sign-off on Handover", () => {
     ]);
   });
 
+  it("says where notes for the next shift are kept, and offers no note box (D-717)", async () => {
+    renderAtDesk(rphManager);
+    const panel = await screen.findByTestId("ward-handover-site-sign-off");
+    expect(panel).toHaveTextContent("Keep notes for the next shift outside BedChart.");
+    expect(within(panel).queryByRole("textbox")).toBeNull();
+  });
+
   it("signs off the site with wards unsigned, names them, and Undo takes it back", async () => {
     renderAtDesk(rphManager);
     const button = await screen.findByTestId("ward-handover-site-sign-off-button");
@@ -90,6 +97,8 @@ describe("Site bed manager's site sign-off on Handover", () => {
     expect(status).toHaveTextContent(
       `as site bed manager. ${namesInProse(rph.map((u) => u.name))} were not signed yet.`,
     );
+    // FE-69: what was left open is read back from the record, a hold-up by its ward and never by name.
+    expect(status).toHaveTextContent(/Discharge hold-ups not reviewed: \d+ on /u);
     expect(status).toHaveTextContent("Recorded in History.");
     const wards = within(screen.getByTestId("ward-handover-site-wards")).getAllByRole("listitem");
     for (const row of wards) expect(row).toHaveTextContent("Not signed yet · outstanding");

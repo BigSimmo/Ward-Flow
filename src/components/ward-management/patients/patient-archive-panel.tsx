@@ -56,7 +56,7 @@ export function PatientArchivePanel({ patientId, displayName }: { patientId: Pat
   const blocked = patientArchiveProblem(state as Parameters<typeof patientArchiveProblem>[0], patientId, now);
   if (blocked !== undefined)
     return (
-      <Card data-testid="ward-patient-archive">
+      <Card data-leave-form="" data-testid="ward-patient-archive">
         <CardHead title="Record added in error" />
         <CardBody>
           <p data-testid="ward-patient-archive-why-not">Archive is not available. {blocked}</p>

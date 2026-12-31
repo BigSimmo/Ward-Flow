@@ -152,13 +152,7 @@
  */
 
 import { OTHER_SURFACE_CLAIMS } from "./statistics-claims-other-surfaces";
-import {
-  COMPARE_SCREEN,
-  ED_SCREEN,
-  type ModelClaim,
-  STATISTICS_SCREEN,
-  WARD_STATS_SCREEN,
-} from "./statistics-claims-shared";
+import { ED_SCREEN, type ModelClaim, STATISTICS_SCREEN, WARD_STATS_SCREEN } from "./statistics-claims-shared";
 import { STATISTICS_SCREEN_CLAIMS } from "./statistics-claims-statistics-screen";
 
 export type { ModelClaim } from "./statistics-claims-shared";
@@ -167,7 +161,6 @@ export type { ModelClaim } from "./statistics-claims-shared";
 export const REGISTERED_SURFACES: readonly string[] = [
   "src/components/ward-management/statistics/statistics-screen.tsx",
   "src/components/ward-management/statistics/statistics-referrals-today-card.tsx",
-  "src/components/ward-management/statistics/statistics-compare-screen.tsx",
   "src/components/ward-management/statistics/statistics-ward-screen.tsx",
   "src/components/ward-management/statistics/statistics-ed-screen.tsx",
   "src/components/ward-management/statistics/statistics-disclaimers.tsx",
@@ -271,14 +264,6 @@ export const UNEVIDENCED_CLAIMS: readonly UnevidencedClaim[] = [
     reason:
       "An inference about what the data can support, not a fact about a field. There is no line to cite because " +
       "the point is that no line links them.",
-  },
-  {
-    id: "statistics-compare-screen/chooser/the-list-keeps-the-recorded-order",
-    renderedIn: COMPARE_SCREEN,
-    claim: "The unit list is in the order the prototype records units in, and is not sorted or ranked.",
-    reason:
-      "An absence: the claim is that the screen calls no sort. Guarded instead by the DOM tests in " +
-      "tests/ward-statistics-sections.dom.test.tsx, which assert the rendered order against the input order.",
   },
   {
     id: "statistics-ward-screen/blocked/no-instant-marks-entry-to-waitlisted",

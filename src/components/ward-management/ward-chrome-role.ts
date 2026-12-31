@@ -76,13 +76,18 @@ export function wardRouteUnitId(pathname: string): string | undefined {
  */
 export const WARD_SHELL_ROLE: WardChromeRole = "coordinator";
 
+/** The place, or every place, whose notices a desk is shown (PJ-17: a ward desk may cover several wards). */
+export type NoticePlaces = string | readonly string[] | undefined;
+
 export function noticeIsForWardChrome(
   notice: Notice,
   role: WardChromeRole,
-  placeId: string | undefined,
+  places: NoticePlaces,
   now: Instant,
 ): boolean {
-  return notice.raisedAt <= now && notice.to.role === role && notice.to.placeId === placeId;
+  if (notice.raisedAt > now || notice.to.role !== role) return false;
+  const { placeId } = notice.to;
+  return typeof places === "object" ? placeId !== undefined && places.includes(placeId) : placeId === places;
 }
 
 /**

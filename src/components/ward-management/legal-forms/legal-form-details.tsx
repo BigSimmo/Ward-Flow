@@ -157,7 +157,7 @@ export function LegalFormDetailsSection({
   };
 
   return (
-    <div className={p.section} data-testid="ward-legal-form-details">
+    <div className={p.section} data-leave-form="" data-testid="ward-legal-form-details">
       <div className={p.sectionHead}>
         <h3 className={p.eyebrow}>From the paper</h3>
         <Button

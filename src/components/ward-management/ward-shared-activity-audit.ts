@@ -6,6 +6,8 @@ export type SharedActivityAuditEvent = {
   outcome: string;
   committed_at: string;
   ownCommandId?: string;
+  /** D-706: the role of another desk that acted on this ward. Absent for the desk's own place. */
+  byRole?: string;
 };
 export type SharedActivityAuditPage = {
   events: SharedActivityAuditEvent[];

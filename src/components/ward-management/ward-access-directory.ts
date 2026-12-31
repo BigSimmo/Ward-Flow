@@ -1,11 +1,21 @@
 import type { SharedAccessRequest, SharedMembership } from "./ward-shared-access-types";
 
+/** REG-286: an account the workspace knows, with the last role it held. An id only, never a name. */
+type SharedKnownAccount = { actorId: string; role: string; scope: unknown };
+export type SharedAccessDirectory = {
+  memberships: SharedMembership[];
+  requests: SharedAccessRequest[];
+  /** Absent from a server that predates the role picker. */
+  accounts?: SharedKnownAccount[];
+};
+
 type DirectoryPage = {
   response: Response;
   value: {
     error?: unknown;
     memberships?: SharedMembership[];
     requests?: SharedAccessRequest[];
+    accounts?: SharedKnownAccount[];
     complete?: boolean;
     nextCursor?: unknown;
   };
@@ -15,9 +25,10 @@ type DirectoryPage = {
 export async function readAccessDirectory(
   read: (path: string) => Promise<DirectoryPage>,
   isCurrent: () => boolean,
-): Promise<{ memberships: SharedMembership[]; requests: SharedAccessRequest[] }> {
+): Promise<SharedAccessDirectory> {
   const memberships: SharedMembership[] = [];
   let requests: SharedAccessRequest[] = [];
+  let accounts: SharedKnownAccount[] | undefined;
   let cursor: string | null = null;
   const seen = new Set<string>();
   // Bound a whole browser refresh as well as each server page. Never present a truncated list
@@ -30,8 +41,11 @@ export async function readAccessDirectory(
     if (!response.ok) throw new Error(typeof value?.error === "string" ? value.error : "Roles could not be read");
     if (!Array.isArray(value.memberships)) throw new Error("Roles could not be read");
     memberships.push(...value.memberships);
-    if (page === 0) requests = Array.isArray(value.requests) ? value.requests : [];
-    if (value.complete !== false) return { memberships, requests };
+    if (page === 0) {
+      requests = Array.isArray(value.requests) ? value.requests : [];
+      accounts = Array.isArray(value.accounts) ? value.accounts : undefined;
+    }
+    if (value.complete !== false) return { memberships, requests, ...(accounts ? { accounts } : {}) };
     if (typeof value.nextCursor !== "string" || !value.nextCursor || seen.has(value.nextCursor))
       throw new Error("Roles could not be read completely. Reload the list.");
     seen.add(value.nextCursor);

@@ -170,7 +170,11 @@ describe("M13/M37/M114: Tasks drawer Acknowledge visible with saves refused afte
   afterEach(() => vi.useRealTimers());
 
   const seed = seedWardFlowState();
-  const items = buildActionInbox(seed.movements.filter(isOpen), NOW_ANCHOR, seed.units);
+  // These two rows are red on screen (D-333). They are made amber here only so there are three
+  // alerts to acknowledge together, which is what these tests need.
+  const items = buildActionInbox(seed.movements.filter(isOpen), NOW_ANCHOR, seed.units).map((item) =>
+    /^(?:declines|no-eligible-bed)-/u.test(item.id) ? { ...item, tone: "warning" as const } : item,
+  );
 
   it("puts the rows back when the saves are not recorded (the screen reverts)", () => {
     // The engine refuses every acknowledgement: nothing reaches `acknowledgements`.

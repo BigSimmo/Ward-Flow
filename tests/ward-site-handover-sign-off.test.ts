@@ -8,12 +8,14 @@ import {
   inSignOffWindow,
   outstandingWardSignOffs,
   siteBlockersNotReviewedToday,
+  siteOpenItems,
   siteSignOffChecks,
   siteSignOffFor,
   siteWardSignOffs,
   stillUnansweredBedCalls,
   type SiteHandoverSignOffRecord,
 } from "@/components/ward-management/site-sign-off/site-handover-sign-off";
+import { storedStateRestoreProblem } from "@/components/ward-management/ward-flow-storage-validation";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { commandScopeRefusal, scopeWardFlowState } from "@/components/ward-management/ward-access-state";
 import { EVENT_ROLE } from "@/components/ward-management/ward-flow-event-roles";
@@ -79,6 +81,7 @@ describe("Q61: the site bed manager signs off its own site, never a ward", () =>
         shiftAt: SHIFT_AT,
         unsignedUnitIds: [rphB!.id],
         unansweredBedCallIds: [],
+        openItems: siteOpenItems(wardSigned, "RPH", NOW),
       },
     ]);
     expect(signed.handoverSignOffs).toEqual(wardSigned.handoverSignOffs);
@@ -254,6 +257,39 @@ describe("Q63: open checks inform, and an unanswered bed call is named and stays
     expect(answered.rejections).toEqual([]);
     expect(stillUnansweredBedCalls(record, answered, NOW + 3)).toEqual([]);
     expect(answered.siteHandoverSignOffs![0]!.unansweredBedCallIds).toEqual(["BCAST-90"]);
+  });
+
+  it("keeps the open bed numbers, hold-ups and meeting actions in the record (FE-69)", () => {
+    const state: WardFlowState = {
+      ...seed,
+      units: seed.units.map((unit) =>
+        unit.id === rphA!.id ? { ...unit, allocatable: { ...unit.allocatable, confirmedAt: NOW - 7 * 24 * 60 } } : unit,
+      ),
+      movements: seed.movements.map((movement, index) =>
+        index === 0
+          ? {
+              ...movement,
+              meetingActions: [
+                { kind: "chase_ward", owner: "ward", ownerUnitId: rphB!.id, dueAt: NOW + 30, recordedAt: NOW - 30 },
+              ],
+            }
+          : movement,
+      ),
+    };
+    const signed = signSite(state);
+    const record = signed.siteHandoverSignOffs![0]!;
+    expect(record.openItems?.unconfirmedBedUnitIds).toContain(rphA!.id);
+    expect(record.openItems?.unreviewedBlockers.map((row) => row.admissionId)).toContain("AD-RPHS-01");
+    // The action's kind and ward only: a journey's id is not kept.
+    expect(record.openItems?.meetingActions).toEqual([{ kind: "chase_ward", ownerUnitId: rphB!.id }]);
+    const counts = Object.fromEntries(siteSignOffChecks(state, "RPH", NOW).map((check) => [check.id, check.open]));
+    expect(record.openItems?.unconfirmedBedUnitIds).toHaveLength(counts.bed_numbers!);
+    expect(record.openItems?.unreviewedBlockers).toHaveLength(counts.discharge_blockers!);
+    // Both this record and an older one without the field still load.
+    const older = { ...record };
+    delete older.openItems;
+    for (const siteHandoverSignOffs of [[record], [older]])
+      expect(storedStateRestoreProblem({ ...signed, siteHandoverSignOffs })).toBeUndefined();
   });
 
   it("counts the four checks for the site only", () => {

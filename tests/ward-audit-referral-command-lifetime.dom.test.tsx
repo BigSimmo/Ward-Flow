@@ -214,7 +214,7 @@ it("an old registration cannot consume a newer pending registration after Back t
   await act(async () =>
     h.completion.resolve({ commandId: "synthetic-old-registration", status: "accepted", isCurrent: () => true }),
   );
-  expect(h.host().pendingNewPatient.current?.umrn).toBe("um999992");
+  expect(h.host().pendingNewPatient.current?.added).toBe("um999992");
   expect(h.host().activePatientKey).not.toBe("patient:PT-991");
   await act(async () =>
     newer.resolve({ commandId: "synthetic-new-registration", status: "accepted", isCurrent: () => true }),

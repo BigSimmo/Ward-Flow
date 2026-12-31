@@ -91,6 +91,9 @@ describe("wardStatistics — null versus zero", () => {
       missed: 0,
       moved: 0,
       consideredCount: 0,
+      movedLate: 0,
+      movedBefore: 0,
+      moveTimeUnknown: 0,
     });
   });
 });
@@ -349,6 +352,9 @@ describe("wardStatistics — discharge dates met versus moved", () => {
       missed: 0,
       moved: 0,
       consideredCount: 1,
+      movedLate: 0,
+      movedBefore: 0,
+      moveTimeUnknown: 0,
     });
   });
 
@@ -389,6 +395,41 @@ describe("wardStatistics — discharge dates met versus moved", () => {
     expect(statistics.dischargeDateOutcomes.consideredCount).toBe(0);
   });
 
+  describe("R2-42-03: a date moved on or after its own day is not kept", () => {
+    const day = (n: number, hour = 9) => n * MINUTES_PER_DAY + hour * 60;
+    /** Left on day 5 by a current date of day 5, after one move from day 3 made at `movedAt`. */
+    const movedOnce = (movedAt: number | null) =>
+      anAdmission({
+        state: "departed",
+        expectedDischargeAt: day(5, 17),
+        leftAt: day(5, 10),
+        leavingDestination: "discharged-to-the-community",
+        dischargeDateMoves: 1,
+        ...(movedAt === null
+          ? {}
+          : {
+              dischargeDateTrail: {
+                firstExpectedAt: day(3, 17),
+                revisions: [{ at: movedAt, previousExpectedAt: day(3, 17), expectedAt: day(5, 17) }],
+              },
+            }),
+      });
+    const outcomes = (admission: ReturnType<typeof anAdmission>) =>
+      wardStatistics(UNIT, [admission], day(6)).dischargeDateOutcomes;
+
+    it("keeps a date moved the day before, and not one moved on the day, even before its time, or later", () => {
+      expect(outcomes(movedOnce(day(2, 23)))).toMatchObject({ met: 1, missed: 0, movedLate: 0, movedBefore: 1 });
+      for (const movedAt of [day(3, 8), day(4)])
+        expect(outcomes(movedOnce(movedAt))).toMatchObject({ met: 0, missed: 1, movedLate: 1, movedBefore: 0 });
+    });
+
+    it("judges neither way when an older record does not say when the date moved", () => {
+      expect(outcomes(movedOnce(null))).toMatchObject({ met: 0, missed: 0, consideredCount: 0, moveTimeUnknown: 1 });
+      // Leaving after the current date is a miss whenever the date moved.
+      expect(outcomes({ ...movedOnce(null), leftAt: day(7) })).toMatchObject({ missed: 1, moveTimeUnknown: 0 });
+    });
+  });
+
   it("does not count an admission with no expected discharge date at all", () => {
     const noPlanSet = anAdmission({ expectedDischargeAt: null, dischargeDateMoves: 0 });
     const statistics = wardStatistics(UNIT, [noPlanSet], DAY_ZERO + MINUTES_PER_DAY);
@@ -397,6 +438,9 @@ describe("wardStatistics — discharge dates met versus moved", () => {
       missed: 0,
       moved: 0,
       consideredCount: 0,
+      movedLate: 0,
+      movedBefore: 0,
+      moveTimeUnknown: 0,
     });
   });
 });

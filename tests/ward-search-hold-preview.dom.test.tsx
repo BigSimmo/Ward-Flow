@@ -13,10 +13,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/bedchart/search",
 }));
 import { PatientSearchPage } from "@/components/ward-management/search/patient-search";
-import { RecordPreview } from "@/components/ward-management/search/record-preview";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
-import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
-import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { GENERAL_OBSERVATION } from "../src/components/ward-management/ward-observation";
 
@@ -153,102 +150,5 @@ describe("record preview shares current bed hold truth", () => {
     fireEvent.click(screen.getByTestId("ward-patient-search-case-WF-318"));
     expect(screen.getByTestId("ward-patient-search-case-WF-318")).toHaveTextContent("Bed pulled");
     expect(screen.getByTestId("ward-patient-search-details")).toHaveTextContent("Bed pulled");
-  });
-
-  it("the person preview reads the linked actual referral journey without inventing a held bed", () => {
-    let state = seedWardFlowState();
-    const send = (event: WardFlowEvent) => {
-      state = wardFlowReducer(state, event);
-      expect(state.rejections).toHaveLength(0);
-    };
-    send({
-      type: "ADD_PATIENT",
-      role: "coordinator",
-      now: NOW_ANCHOR,
-      umrn: "SYN-PERSON-PREVIEW",
-      givenName: "Synthetic",
-      familyName: "Preview",
-      dateOfBirth: "1980-01-01",
-    });
-    const patient = state.patients.at(-1)!;
-    send({
-      type: "RECEIVE_REFERRAL",
-      role: "community",
-      now: NOW_ANCHOR,
-      patientId: patient.id,
-      ageBand: "Adult",
-      homeRegion: "Perth Metropolitan",
-      suburb: { kind: "named", name: "Perth" },
-      source: "community",
-      urgency: 2,
-      originSiteCode: "JHC",
-      transportNeeded: false,
-      history: "",
-      destinations: [{ kind: "emergency_department", edId: "jhc-ed", purpose: "psychiatric_review" }],
-    });
-    const referralId = state.referrals.at(-1)!.id;
-    send({
-      type: "RAISE_REFERRAL",
-      role: "ed",
-      now: NOW_ANCHOR,
-      edId: "jhc-ed",
-      patientId: patient.id,
-      referralId,
-      draft: {
-        cohort: "Adult",
-        security: "Open",
-        sex: "Female",
-        gender: "Female",
-        observation: GENERAL_OBSERVATION,
-        highAcuity: false,
-        legalStatus: "Voluntary",
-        urgency: 2,
-        legalFormCode: null,
-      },
-    });
-    const movementId = state.movements.at(-1)!.id;
-    send({ type: "REFER_TO_UNITS", role: "coordinator", now: NOW_ANCHOR, movementId, unitIds: ["scgh-adult-open"] });
-    send({
-      type: "ACCEPT_IN_PRINCIPLE",
-      role: "ward",
-      now: NOW_ANCHOR,
-      movementId,
-      unitId: "scgh-adult-open",
-      actingUnitId: "scgh-adult-open",
-    });
-    const { rerender } = render(
-      <RecordPreview
-        selection={{ kind: "person", patient }}
-        patients={state.patients}
-        movements={state.movements}
-        referrals={state.referrals}
-        units={state.units}
-        admissions={state.admissions}
-        now={NOW_ANCHOR}
-        onClose={() => {}}
-      />,
-    );
-    expect(screen.getByTestId("ward-patient-search-preview")).toHaveTextContent("Accepted, awaiting bed");
-    expect(screen.getByTestId("ward-patient-search-preview")).not.toHaveTextContent("Bed pulled");
-    send({
-      type: "PULL_PATIENT",
-      role: "ward",
-      now: NOW_ANCHOR,
-      movementId,
-      unitId: "scgh-adult-open",
-      actingUnitId: "scgh-adult-open",
-    });
-    rerender(
-      <RecordPreview
-        selection={{ kind: "person", patient }}
-        patients={state.patients}
-        movements={state.movements}
-        referrals={state.referrals}
-        units={state.units}
-        admissions={state.admissions}
-        now={NOW_ANCHOR}
-        onClose={() => {}}
-      />,
-    );
   });
 });

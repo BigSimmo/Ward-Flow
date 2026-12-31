@@ -94,7 +94,6 @@ export function useReturnToPlace<T>(
   });
   useEffect(() => {
     latest.current.view = view;
-    latest.current.world = world;
     latest.current.find = findRow;
     latest.current.capture = captureView;
   });
@@ -102,6 +101,11 @@ export function useReturnToPlace<T>(
   const returned = useRef<Place | null | undefined>(undefined);
   useEffect(() => {
     const state = latest.current;
+    if (state.world !== world) {
+      openedRows.delete(route);
+      returned.current = null;
+      state.world = world;
+    }
     mounted.add(route);
     // The desk this list opened under. A desk change while it is open must not hand on its place.
     state.access ??= readWardAccessSnapshot();
@@ -139,5 +143,5 @@ export function useReturnToPlace<T>(
         world: state.world,
       });
     };
-  }, [route]);
+  }, [route, world]);
 }

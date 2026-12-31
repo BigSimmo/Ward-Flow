@@ -113,9 +113,8 @@ function joinAnd(parts: readonly string[]): string {
  * one introduces Help and says the tour can be replayed from it.
  */
 function learnStep(role: TourRole, alone: boolean): MoreStep {
-  const where = "Help, the ? button,";
   const body = [
-    alone ? `${where} explains the screen you are on.` : "",
+    alone ? "Help explains the screen you are on." : "",
     `How to lists your jobs, many with a Show me, and Show me around this screen walks you round a screen that has one.`,
     checklistWords(role),
     PRACTISES.has(role) ? "Practise a placement follows a bed request to arrival, on synthetic data." : "",
@@ -574,9 +573,8 @@ const FURTHER: Readonly<Record<TourRole, readonly Further[]>> = {
       screen: "referrals",
       desk: { menu: "/referrals" },
       dock: "/referrals",
-      title: "Referrals to answer",
-      body: (where) =>
-        `Referrals to answer, ${where}, lists the referrals sent to your ward. Accept, or decline with a reason.`,
+      title: "Referrals",
+      body: (where) => `Referrals, ${where}, lists the referrals sent to your ward. Accept, or decline with a reason.`,
     },
     handover("shift"),
     {

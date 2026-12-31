@@ -1,4 +1,9 @@
-import { perthCalendarDay } from "@/components/ward-management/ward-clock";
+import {
+  MINUTES_PER_DAY,
+  calendarDateOf,
+  perthCalendarDay,
+  perthIsoDay,
+} from "@/components/ward-management/ward-clock";
 
 /**
  * Western Australian public holidays, as Perth `YYYY-MM-DD` dates, with the additional weekday a
@@ -56,4 +61,17 @@ export const WA_PUBLIC_HOLIDAYS_LAST_YEAR = Number(WA_PUBLIC_HOLIDAYS.at(-1)!.da
  */
 export function holidaysListedFor(date: Date): boolean {
   return perthCalendarDay(date).year <= WA_PUBLIC_HOLIDAYS_LAST_YEAR;
+}
+
+const HOLIDAY_DATES: ReadonlySet<string> = new Set(WA_PUBLIC_HOLIDAYS.map((entry) => entry.date));
+
+/** Why a day is not an ordinary working day. A holiday that falls on a weekend reads as the holiday. */
+export type OffDay = "weekend" | "holiday";
+
+/** Whether a whole demo day (`dayOf` numbering) is a weekend or a WA public holiday, in Perth. */
+export function offDayOf(day: number, dayZero: Date): OffDay | null {
+  const date = calendarDateOf(day * MINUTES_PER_DAY + MINUTES_PER_DAY / 2, dayZero);
+  if (HOLIDAY_DATES.has(perthIsoDay(date))) return "holiday";
+  const { weekday } = perthCalendarDay(date);
+  return weekday === 0 || weekday === 6 ? "weekend" : null;
 }

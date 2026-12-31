@@ -9,9 +9,6 @@ import { edById, edShortName } from "@/components/ward-management/ward-sites";
 import { stageCopy } from "@/components/ward-management/ward-stage-copy";
 import { downloadCsv } from "@/components/ward-management/ward-csv";
 
-/** Where and when the file was taken, as `downloadCsv` writes it above the rows. */
-export type ListExportProvenance = NonNullable<Parameters<typeof downloadCsv>[2]>;
-
 export type MovementsExportContext = {
   readonly umrnOf: (movement: Movement) => string;
   readonly edName: (movement: Movement) => string;

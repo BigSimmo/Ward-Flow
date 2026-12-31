@@ -16,12 +16,20 @@ import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flo
 import { occupancyText } from "@/components/ward-management/statistics/statistics-occupancy";
 import type { BedMapWard } from "./bed-map";
 import type { WardExtra } from "./capacity-bed-map-cards";
+import { WardCountAge } from "./ward-count-age";
+import ageStyles from "./ward-count-age.module.css";
 import styles from "./capacity-page.module.css";
 
 export function CapacityWardTable({
   wards,
   extras,
+  now,
+  onAskWard,
+  askedToConfirm,
 }: {
+  now: number;
+  onAskWard?: (unitId: string) => void;
+  askedToConfirm?: (unit: BedMapWard["unit"]) => number | undefined;
   wards: readonly BedMapWard[];
   extras: ReadonlyMap<string, WardExtra>;
 }) {
@@ -86,6 +94,9 @@ export function CapacityWardTable({
                       {ward.beingMadeReady} being made ready
                     </span>
                   ) : null}
+                  <span className={ageStyles.line}>
+                    <WardCountAge unit={ward.unit} now={now} onAsk={onAskWard} askedAt={askedToConfirm?.(ward.unit)} />
+                  </span>
                 </td>
                 <td className={tableClasses.num}>{inUse}</td>
                 <td className={tableClasses.num}>{extras.get(ward.unit.id)?.dischargesToday ?? 0}</td>

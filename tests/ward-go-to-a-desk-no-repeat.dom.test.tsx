@@ -69,6 +69,13 @@ describe("Go to a desk names the current desk once", () => {
   });
 });
 
+describe("the community teams group (D-761)", () => {
+  it("says what each of its two counts is", () => {
+    renderSheet("/bedchart");
+    expect(document.body.textContent).toMatch(/\d+ team pages · \d+ desks to choose/u);
+  });
+});
+
 describe("a service coordinator desk resets the person (PR #489 review)", () => {
   function PersonaProbe() {
     return <output data-testid="persona">{useShellPersonaRole()}</output>;

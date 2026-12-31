@@ -128,6 +128,17 @@ export function whyNotLeavingAnswer(stored: WhyNotLeavingStored): string[] {
   return [...new Set(words)];
 }
 
+/**
+ * FE-40 (D-763, Josh, 26 Dec 2026): the answer as the bed panel shows it, READ ONLY: the picker's
+ * answer, plus the reason on the clinically ready record when it says something else. The picker, what
+ * it writes and `readyLinkedReason` still read the two stored fields alone.
+ */
+export function whyNotLeavingShown(stored: WhyNotLeavingStored, readyDelayReason?: string | null): string[] {
+  const words = whyNotLeavingAnswer(stored);
+  const delay = readyDelayReason ? whyNotLeavingWord(readyDelayReason) : null;
+  return delay === null || words.includes(delay) ? words : [...words, delay];
+}
+
 /** The delay reason the clinically ready record takes from the answer, when the word is on that list. */
 export function whyNotLeavingDelayReason(stored: WhyNotLeavingStored): DelayedDischargeReason | null {
   for (const word of whyNotLeavingAnswer(stored)) {

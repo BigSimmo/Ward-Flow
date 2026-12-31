@@ -1,5 +1,6 @@
 // The departure arithmetic shared by RECORD_LEAVING and RECORD_PATIENT_DISCHARGE, moved out of
 // `ward-flow-reducer.ts` unchanged (line cap, 10 Nov 2026), which re-exports it.
+import { endedLeaveOf } from "./ward-model-leave";
 import type { Admission, LeavingDestination } from "./ward-admissions";
 import type { Instant } from "./ward-clock";
 import { adjustSexMix, mixSexOf } from "./ward-eligibility";
@@ -99,6 +100,13 @@ export function departAdmission(
     ...(alreadyLeftReason ? { alreadyLeftReason } : {}),
     ...(receivingUnitId ? { receivingUnitId } : {}),
   };
+  // Q28k: a leave or absence still open ends with the stay and is kept on it, so it can still be counted.
+  const openLeave = state.leaveBeds.filter((bed) => bed.admissionId === admission.id);
+  if (openLeave.length > 0)
+    departed.endedLeaves = [
+      ...(admission.endedLeaves ?? []),
+      ...openLeave.map((bed) => ({ ...endedLeaveOf(bed, now), stayEnded: true as const })),
+    ];
   const departedState = replaceAdmission(replaceUnit(state, unit.id, updatedUnit), admission.id, departed);
   // Owner ruling: a leave bed belongs to one stay, so leaving ends it in the same write. No bed
   // figure moves here.

@@ -30,7 +30,12 @@ import type { WardFlowState } from "@/components/ward-management/ward-flow-reduc
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import { deskRuleRefusal, placeRuleRefusal } from "@/components/ward-management/ward-permit-place-rules";
 import { rolesOnlyReason, type WardFlowEventType } from "@/components/ward-management/ward-role-permissions";
-import { accessIsWholeNetwork, unitInScope, type PlaceLookup } from "@/components/ward-management/ward-role-access";
+import {
+  accessIsWholeNetwork,
+  isTvAccess,
+  unitInScope,
+  type PlaceLookup,
+} from "@/components/ward-management/ward-role-access";
 import { SITE_FEATURE_SWITCH_ROLE } from "@/components/ward-management/ward-site-feature-switches";
 
 /** The server's role refusal, word for word (`commandRefusal`). */
@@ -108,6 +113,8 @@ export function permit(desk: Desk, change: Change, records?: PermitRecords): Per
   if (!Object.hasOwn(EVENT_ROLE, type)) return never(UNKNOWN_CHANGE);
   const roles = EVENT_ROLE[type] as readonly WardFlowRole[];
   const access = desk.access;
+  // D-772: a ward TV is read only. No change is ever its to make, whatever its role allows a person.
+  if (isTvAccess(access)) return never(NOT_YOUR_ROLE);
   const wholeNetwork = accessIsWholeNetwork(access);
 
   // 1a. What the server refuses before the role, in its order (`commandRefusal`).

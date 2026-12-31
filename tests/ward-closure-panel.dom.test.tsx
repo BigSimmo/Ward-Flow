@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import * as accessStore from "@/components/ward-management/shell/ward-access-store";
 import { WardClosurePanel } from "@/components/ward-management/capacity/ward-closure-panel";
 import type { WardRecordActor } from "@/components/ward-management/ward-discharge-records";
 import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
@@ -17,6 +18,10 @@ vi.mock("next/link", () => ({
       {children}
     </a>
   ),
+}));
+
+vi.mock("@/components/ward-management/shell/ward-access-store", async (importOriginal) => ({
+  ...(await importOriginal<typeof accessStore>()),
 }));
 
 const UNIT = seedWardFlowState().units[0]!;
@@ -102,5 +107,34 @@ describe("ward closure panel", () => {
     expect(closeButton).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(closeButton);
     expect(screen.getByRole("heading", { name: `Close ${UNIT.name} to admissions` })).toBeInTheDocument();
+  });
+
+  // FE-08 / R2-28-01: D-80 item 3 gives this desk the action, at its own site and under its own role.
+  it("lets a site bed manager close and reopen a ward at its own site only", () => {
+    const asSite = (siteCode: string) =>
+      vi.spyOn(accessStore, "useEffectiveWardAccess").mockReturnValue({
+        role: "bed_manager",
+        scope: { kind: "site", siteCode },
+      } as ReturnType<typeof accessStore.useEffectiveWardAccess>);
+    try {
+      asSite("another-site");
+      const elsewhere = renderPanel({ role: "bed_manager" });
+      fireEvent.click(within(screen.getByTestId("ward-closure-reason")).getByRole("button", { name: "Staffing" }));
+      expect(screen.getByTestId("ward-closure-close")).toHaveAttribute("aria-disabled", "true");
+      elsewhere.unmount();
+      sessionStorage.clear();
+
+      asSite(UNIT.siteCode);
+      renderPanel({ role: "bed_manager" });
+      fireEvent.click(within(screen.getByTestId("ward-closure-reason")).getByRole("button", { name: "Staffing" }));
+      fireEvent.click(screen.getByTestId("ward-closure-close"));
+      fireEvent.click(screen.getByRole("button", { name: `Close ${UNIT.name}` }));
+      expect(screen.getByText(/by Site bed manager$/)).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId("ward-closure-reopen"));
+      fireEvent.click(screen.getByRole("button", { name: `Reopen ${UNIT.name}` }));
+      expect(screen.getByRole("heading", { name: `Close ${UNIT.name} to admissions` })).toBeInTheDocument();
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });

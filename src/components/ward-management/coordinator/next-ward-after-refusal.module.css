@@ -40,3 +40,9 @@
   font-size: var(--wf-fs-13);
   color: var(--wf-ink-1);
 }
+
+.intake {
+  display: block;
+  font-size: var(--wf-fs-12);
+  color: var(--wf-ink-2);
+}

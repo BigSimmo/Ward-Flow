@@ -45,7 +45,9 @@ import type {
   RecordOrderSightedEvent,
   RecordTransportCadEvent,
 } from "./ward-transport-collection-events";
+import type { CloseTransferArrivalCheckEvent } from "./ward-discharge-still-open";
 import type { MarkTransportCollectedEvent } from "./ward-left-ward";
+import type { CorrectDepartureEvent, CorrectPatientIdentityEvent } from "./ward-corrections";
 import type { RecordPatientUmrnEvent } from "./ward-patient-umrn-events";
 import type { ReferralInformationNeed } from "@/components/ward-management/referrals/referral-information-needs";
 import type {
@@ -64,12 +66,7 @@ import type {
   SupportNotificationOutcome,
   SupportNotificationParty,
 } from "@/components/ward-management/ward-support-notifications";
-import type {
-  BroadcastAnswer,
-  BroadcastCategory,
-  BroadcastSeverity,
-  BroadcastTargetScope,
-} from "@/components/ward-management/alerts/ward-broadcast-model";
+import type { BroadcastAnswer } from "@/components/ward-management/alerts/ward-broadcast-model";
 import type {
   BedPreparationNote,
   BedReleaseBlocker,
@@ -141,6 +138,7 @@ import type { ReviewReadyWardFlowEvent } from "./ward-flow-review-ready-events";
 import type { RestrictivePracticeWardFlowEvent } from "@/components/ward-management/restrictive-practice/ward-restrictive-practice";
 // Closing the loop, package D (24 Oct 2026).
 import type { LoopCheckWardFlowEvent } from "@/components/ward-management/loop-checks/ward-loop-checks";
+import type { BroadcastAlertEvent } from "./ward-flow-broadcast-events";
 import type { ArrivalCheckEvent, ReleaseNoticeEvent } from "./ward-flow-release-notice-events";
 import type { RecordWardDiagnosisEvent } from "@/components/ward-management/ward-flow-diagnosis-events";
 import type { MarkStayEscalatedEvent } from "@/components/ward-management/ward-flow-stay-escalation-events";
@@ -490,6 +488,8 @@ export type WardFlowEvent =
    */
   | {
       type: "ACCEPT_IN_PRINCIPLE";
+      /** FE-66: the ward rang with this answer. Kept only from a coordinator answering for a ward. */
+      wardRang?: true;
       role: WardFlowRole;
       now: Instant;
       movementId: string;
@@ -556,6 +556,8 @@ export type WardFlowEvent =
       role: WardFlowRole;
       now: Instant;
       movementId: string;
+      /** R2-3-16: the sending ward's unit, when a ward readies its own patient. */
+      actingUnitId?: string;
       /**
        * ⚠️ **NOTHING WRITES THIS AND NOTHING READS IT.** Who collects the patient is chosen on the
        * booking control (`ed/ed-screen.tsx`) and stored by `BOOK_TRANSPORT`, the only event that
@@ -571,14 +573,19 @@ export type WardFlowEvent =
       /** D-187 item 10: ready to move with fit to travel not recorded, and why. Never required. */
       exception?: TransportExceptionInput;
     }
-  | { type: "TRANSPORT_ACCEPTED"; role: WardFlowRole; now: Instant; movementId: string }
-  | { type: "TRANSPORT_EN_ROUTE"; role: WardFlowRole; now: Instant; movementId: string }
+  // R2-50-01 (completes D-339 item 3): `happenedAt`, when the crew really accepted or set off, typed
+  // after a recorded outage. `now` stays the entry time.
+  | { type: "TRANSPORT_ACCEPTED"; role: WardFlowRole; now: Instant; movementId: string; happenedAt?: Instant }
+  | { type: "TRANSPORT_EN_ROUTE"; role: WardFlowRole; now: Instant; movementId: string; happenedAt?: Instant }
   | PatientCollectedEvent
   | RecordTransportCadEvent
   | AmendTransportBookingEvent
   | RecordOrderSightedEvent
   | RecordPatientUmrnEvent
-  | PatientArrivedEvent
+  | CorrectPatientIdentityEvent
+  // R2-7-17: `arrivalTime` is which time the ward confirmed when shown the crew's recorded arrival beside
+  // the check-in time. Absent when the ward was not asked, and the arrival is then `now`.
+  | (PatientArrivedEvent & { arrivalTime?: "crew" | "now" })
   | {
       /**
        * Physical receipt of a form this prototype owns a clock for: 1A, 3A, 3C, 3D, 6A, 6B, 6C,
@@ -1311,6 +1318,16 @@ export type WardFlowEvent =
       reason: DiversionReason;
       /** From `TRANSPORT_WHEREABOUTS`, membership-checked by the reducer. Never free text. */
       place: TransportWhereabouts;
+      /**
+       * FE-02 (Josh, 26 Dec 2026): the new destination, from `diversionDestinationOptions`,
+       * membership-checked by the reducer. Never free text. Absent when not known yet.
+       */
+      destination?: string;
+      /**
+       * Set only to add, change or clear the destination of a journey already diverted. The reason
+       * and place are then the recorded ones, so an answer from an out-of-date screen is refused.
+       */
+      changeDestination?: true;
     }
   | {
       /**
@@ -1465,6 +1482,11 @@ export type WardFlowEvent =
       actingUnitId: string;
       /** Optional reason the discharge delay blocker was cleared, from `DISCHARGE_DELAY_CLEAR_REASONS`. */
       reason?: DischargeDelayClearReason;
+      /**
+       * FE-68 (D-707): "Clear" on Decisions and Discharges also ends the stay's clinically ready
+       * delay. Left out by the bed record's picker, which saves that reason itself in the same answer.
+       */
+      endsDelay?: true;
     }
   | {
       type: "SET_BED_PREPARATION";
@@ -1624,7 +1646,7 @@ export type WardFlowEvent =
       type: "REQUEST_CAPACITY_REFRESH";
       role: WardFlowRole;
       now: Instant;
-      /** The unit a coordinator is asking to restate its numbers. */
+      /** The unit a coordinator, or its own site's bed manager (D-709), is asking to restate its numbers. */
       unitId: string;
     }
   | {
@@ -1684,6 +1706,11 @@ export type WardFlowEvent =
        * Ward Referrals; third instance of that shape in one night.
        */
       triagedAt?: Instant;
+      /**
+       * FE-14: when somebody already in this ED reached it, as that ED's desk typed it. Only on an ED's
+       * own review of its own patient, and never later than `now`. Everyone else is marked arrived.
+       */
+      inDepartmentAt?: Instant;
       /** Where the referral arrived from — one of `REFERRAL_SOURCES`. */
       source: ReferralSource;
       /**
@@ -1764,6 +1791,9 @@ export type WardFlowEvent =
       unitId: string;
       actingUnitId: string;
       bedNumber: number;
+      /** PJ-02: answers a refused transfer pull, as `PULL_PATIENT`'s own two fields do. */
+      overrideReason?: OverrideReason;
+      numConsulted?: true;
     }
   | {
       /**
@@ -1781,6 +1811,8 @@ export type WardFlowEvent =
     }
   | {
       type: "ACCEPT_REFERRAL";
+      /** FE-66: the ward rang with this answer. Kept only from a coordinator answering for a ward. */
+      wardRang?: true;
       role: WardFlowRole;
       now: Instant;
       /** The referral being decided. */
@@ -1853,6 +1885,8 @@ export type WardFlowEvent =
     }
   | {
       type: "DECLINE_REFERRAL";
+      /** FE-66: the ward rang with this answer. Kept only from a coordinator answering for a ward. */
+      wardRang?: true;
       /** Keep a targeted ward request live when explicitly waitlisting for a bed. */
       waitlist?: boolean;
       /** Required to answer one of several explicitly addressed wards. */
@@ -2006,6 +2040,8 @@ export type WardFlowEvent =
       bedReadyNow?: true; // Q5 (D-330): "Bed ready now" ticked; the bed skips "Being made ready".
     }
   | MarkTransportCollectedEvent
+  | CloseTransferArrivalCheckEvent
+  | CorrectDepartureEvent
   | {
       /**
        * A WARD SENDS ONE OF ITS OWN OCCUPANTS OUT TO AN EMERGENCY DEPARTMENT, AND KEEPS THE BED.
@@ -2628,76 +2664,8 @@ export type WardFlowEvent =
        */
       followUp?: ClinicalFollowUp;
     }
-  | {
-      /** Dispatch a statewide network broadcast directive across inpatient units and ED desks. */
-      type: "DISPATCH_BROADCAST_ALERT";
-      role: WardFlowRole;
-      now: Instant;
-      title: string;
-      message: string;
-      severity: BroadcastSeverity;
-      category: BroadcastCategory;
-      targetScope: BroadcastTargetScope;
-      targetScopeLabel: string;
-      durationMinutes: number;
-      dispatchedByName: string;
-      /** Item 22 (30 Nov 2026 rulings): one line on why a Critical send is Critical. Kept on Critical only. */
-      criticalReason?: string;
-      /** Absent means a directive. `bed_call` asks wards a set question (10 Oct 2026). */
-      kind?: "directive" | "bed_call";
-      /**
-       * Alerts redesign (Josh, 1 Nov 2026): the desks chosen by group or one by one, ward unit ids and
-       * ED ids. Absent means every desk `targetScope` covers. A bed call keeps only the wards.
-       */
-      targetUnitIds?: string[];
-    }
-  | {
-      /** Acknowledge receipt of an active statewide broadcast alert for a specific ward/unit. */
-      type: "ACKNOWLEDGE_BROADCAST_ALERT";
-      role: WardFlowRole;
-      now: Instant;
-      alertId: string;
-      unitId: string;
-    }
-  | {
-      /** Stand down an active broadcast directive once network pressure resolves. */
-      type: "STAND_DOWN_BROADCAST_ALERT";
-      role: WardFlowRole;
-      now: Instant;
-      alertId: string;
-      stoodDownByRole?: WardFlowRole;
-    }
-  | {
-      /**
-       * Top 25 item 25: keep an active broadcast alert live for longer. The added time is the
-       * fixed `DEFAULT_BROADCAST_EXTENSION_MINUTES`, never a typed value. Ids only.
-       */
-      type: "EXTEND_BROADCAST_ALERT";
-      role: WardFlowRole;
-      now: Instant;
-      alertId: string;
-    }
-  | {
-      /**
-       * Alerts redesign (Q149, 1 Nov 2026): ask more desks on a live directive or bed call. Each id
-       * must be a real desk the alert has not asked yet; a bed call asks wards only. Ids only.
-       */
-      type: "ADD_BROADCAST_ALERT_UNITS";
-      role: WardFlowRole;
-      now: Instant;
-      alertId: string;
-      unitIds: string[];
-    }
-  | {
-      /**
-       * Global alerts, 10 Oct 2026: the coordinator asks the accepting ward (or the wards still
-       * considering the referral) to pull one patient now. Ids only, no typed text.
-       */
-      type: "RAISE_PULL_NOW";
-      role: WardFlowRole;
-      now: Instant;
-      movementId: string;
-    }
+  // The broadcast send, read, stand-down, extend and Pull now events, declared beside the union for its cap.
+  | BroadcastAlertEvent
   | {
       /**
        * A ward or ED desk answers a bed call or a Pull now from a fixed list. Every field is an id,
@@ -2732,8 +2700,11 @@ export type WardFlowEvent =
       gender?: ReferralGender;
       reason: PlannedAdmissionReason;
       unitId: string;
-      expectedArrivalAt: Instant;
-      expectedStayDays: number;
+      /** D-701: `null` when the day is not known yet; the start of the day with `arrivalTimeNotKnown`. */
+      expectedArrivalAt: Instant | null;
+      arrivalTimeNotKnown?: true;
+      /** D-701: `null` when the stay is not known yet. */
+      expectedStayDays: number | null;
       legalStatus: LegalStatus;
       /** The age group booked for: from the record for a linked patient, recorded for initials. */
       ageBand: Cohort;
@@ -2765,8 +2736,11 @@ export type WardFlowEvent =
       gender?: ReferralGender;
       reason: PlannedAdmissionReason;
       unitId: string;
-      expectedArrivalAt: Instant;
-      expectedStayDays: number;
+      /** D-701: `null` when the day is not known yet; the start of the day with `arrivalTimeNotKnown`. */
+      expectedArrivalAt: Instant | null;
+      arrivalTimeNotKnown?: true;
+      /** D-701: `null` when the stay is not known yet. */
+      expectedStayDays: number | null;
       legalStatus: LegalStatus;
       /** As on `BOOK_PLANNED_ADMISSION`: required when a linked booking's arrival moves to another day. */
       calendarDate?: string;
@@ -2921,6 +2895,18 @@ export type WardFlowEvent =
       /** The record number of the step this Undo is for; a newer step on the same subject refuses it. */
       recordSeq?: number;
       movementId: string;
+    }
+  | {
+      /**
+       * Takes back the newest `ASK_MORE_WARDS` on this referral: exactly the wards it asked. Refused
+       * once the referral has changed, such as a ward opening it (`MARK_REFERRAL_OPENED`) or answering.
+       */
+      type: "UNDO_ASK_MORE_WARDS";
+      role: WardFlowRole;
+      now: Instant;
+      /** The record number of the step this Undo is for; a newer step on the same subject refuses it. */
+      recordSeq?: number;
+      referralId: string;
     }
   | {
       /** Takes back the newest `ACCEPT_IN_PRINCIPLE` on this movement, its held bed with it. */

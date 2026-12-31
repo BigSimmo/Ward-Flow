@@ -209,6 +209,39 @@ describe("the Access tab", () => {
     expect(screen.getAllByTestId("ward-access-role-row")).toHaveLength(rows);
   });
 
+  it("changes the end, longer or shorter, and never keeps the longer role beside a shorter one (REG-50)", async () => {
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", true);
+      setWardAccess({ role: "admin", scope: { kind: "statewide" } });
+    });
+    settings();
+    const form = screen.getByTestId("ward-access-grant");
+    const submit = () => screen.getByTestId("ward-access-grant-submit");
+    const ends = () => within(form).getByRole("combobox", { name: "Ends" });
+    const give = (days: string) => {
+      choose(form);
+      fireEvent.change(ends(), { target: { value: days } });
+      expect(submit()).not.toHaveAttribute("aria-disabled");
+      fireEvent.click(submit());
+    };
+    const rows = () => screen.getAllByTestId("ward-access-role-row").map((row) => row.textContent ?? "");
+    const before = rows().length;
+    give("180");
+    await act(async () => confirmStepUp());
+    expect(rows()).toHaveLength(before + 1);
+    expect(rows().filter((row) => row.includes("ends in 180 days"))).toHaveLength(1);
+
+    await act(async () => give("90"));
+    expect(screen.getByTestId("ward-access-result")).toHaveTextContent(/^End changed: .*now ends in 90 days\.$/u);
+    expect(rows()).toHaveLength(before + 1);
+    expect(rows().filter((row) => row.includes("ends in 180 days"))).toHaveLength(0);
+
+    choose(form);
+    fireEvent.change(ends(), { target: { value: "90" } });
+    expect(submit()).toHaveAttribute("aria-disabled", "true");
+    expect(form).toHaveTextContent("Already holds this role. It ends in 90 days.");
+  });
+
   it("offers Give back after a role is removed (REG-266)", async () => {
     act(() => {
       setWardFeatureFlagOnDevice("role-access", true);
@@ -348,6 +381,10 @@ describe("the Access tab", () => {
     });
     settings();
     fireEvent.click(screen.getByTestId("ward-settings-jump-you"));
+    // D-768: who ends someone's access at any hour, by role only.
+    expect(screen.getByTestId("ward-access-end-contact")).toHaveTextContent(
+      "To end someone's access at any hour, ring the statewide bed coordinator.",
+    );
     // Nothing is chosen for the nurse in charge: the place, the colleague and the length start empty.
     expect(screen.getByTestId("ward-access-cover-submit")).toHaveAttribute("aria-disabled", "true");
     choose(screen.getByTestId("ward-access-cover"));
@@ -433,7 +470,7 @@ describe("the Access tab", () => {
     act(() => fireEvent.click(screen.getByTestId("test-advance-clock")));
     expect(screen.getByTestId("ward-access-role-row")).not.toHaveTextContent("used 5 minutes ago");
     const grant = screen.getByTestId("ward-access-grant");
-    fireEvent.change(within(grant).getByLabelText("Account id"), {
+    fireEvent.change(within(grant).getByLabelText("Person"), {
       target: { value: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d" },
     });
     chooseGrant();
@@ -459,7 +496,14 @@ describe("the Access tab", () => {
       setWardAccess({ role: "admin", scope: { kind: "statewide" } });
     });
     const api: SharedAccessApi = {
-      listAccess: vi.fn(async () => ({ memberships: [], requests: [] })),
+      // The person's role has ended, so only the known accounts name them (REG-286).
+      listAccess: vi.fn(async () => ({
+        memberships: [],
+        requests: [],
+        accounts: [
+          { actorId: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", role: "ward", scope: { kind: "ward", unitIds: ["x"] } },
+        ],
+      })),
       listCovers: vi.fn(async () => []),
       listRecordViews: vi.fn(async () => []),
       grantAccess: vi.fn(async () => "step-up" as const),
@@ -472,7 +516,8 @@ describe("the Access tab", () => {
     const reauthenticate = vi.fn(() => new Promise<void>((resolve) => (signedIn = resolve)));
     sharedSettings(api, reauthenticate);
     const grant = await screen.findByTestId("ward-access-grant");
-    fireEvent.change(within(grant).getByLabelText("Account id"), {
+    await within(grant).findByRole("option", { name: /^Account 1a2b3c4d/ });
+    fireEvent.change(within(grant).getByLabelText("Person"), {
       target: { value: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d" },
     });
     chooseGrant();

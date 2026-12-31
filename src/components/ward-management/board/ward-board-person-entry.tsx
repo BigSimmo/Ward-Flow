@@ -104,9 +104,9 @@ export function PersonEntry({
             {clinicallyReadyText(occupant.clinicallyReady, clock?.dayZero ?? null)}
           </p>
         )}
-        {occupant.clinicallyReady !== null && delayChaseText(occupant.clinicallyReady, clock?.dayZero ?? null) && (
+        {occupant.holdUpChase && (
           <p className={styles.personLine} data-testid={`${idPrefix}-${occupant.key}-chase`}>
-            {delayChaseText(occupant.clinicallyReady, clock?.dayZero ?? null)}
+            {delayChaseText(occupant.holdUpChase, clock?.dayZero ?? null)}
           </p>
         )}
         {occupant.awayAtEdHours !== null && (
@@ -196,9 +196,9 @@ export function PersonEntry({
             {clinicallyReadyText(occupant.clinicallyReady, clock?.dayZero ?? null)}
           </p>
         )}
-        {occupant.clinicallyReady !== null && delayChaseText(occupant.clinicallyReady, clock?.dayZero ?? null) && (
+        {occupant.holdUpChase && (
           <p className={styles.personLine} data-testid={`${idPrefix}-${occupant.key}-chase`}>
-            {delayChaseText(occupant.clinicallyReady, clock?.dayZero ?? null)}
+            {delayChaseText(occupant.holdUpChase, clock?.dayZero ?? null)}
           </p>
         )}
         {occupant.expectedDays !== null && (

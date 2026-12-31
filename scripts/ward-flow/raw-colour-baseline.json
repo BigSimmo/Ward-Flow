@@ -7,8 +7,6 @@
     "src/components/ward-management/patients/patient-now.module.css": 2,
     "src/components/ward-management/referrals/referrals.module.css": 2,
     "src/components/ward-management/ward-tokens.module.css": 1,
-    "src/components/ward-redesign/parts/phone-rows.module.css": 2,
-    "src/components/ward-redesign/pop-help/help.module.css": 2,
     "src/components/wf/hero.module.css": 9,
     "src/components/wf/phone-rows.module.css": 2
   }

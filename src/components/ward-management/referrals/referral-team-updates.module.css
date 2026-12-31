@@ -1,0 +1,49 @@
+/* Q72 (D-685): a community team's updates, above its Referrals queue. */
+.card {
+  margin-block-end: var(--wf-s-4);
+  overflow: hidden;
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--wf-s-3);
+  align-items: baseline;
+  align-content: center;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--wf-s-2) var(--wf-s-4);
+  border: 0;
+  border-top: 1px solid var(--wf-line);
+  background: transparent;
+  color: var(--wf-ink-1);
+  font: inherit;
+  font-size: var(--wf-fs-13);
+  text-align: start;
+}
+button.row {
+  cursor: pointer;
+}
+button.row:hover {
+  background: var(--wf-hover);
+}
+button.row:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: -2px;
+}
+.what {
+  grid-column: 1 / -1;
+  color: var(--wf-ink-2);
+}
+.quiet,
+.time {
+  font-size: var(--wf-fs-12);
+  color: var(--wf-ink-3);
+}
+.time {
+  white-space: nowrap;
+}

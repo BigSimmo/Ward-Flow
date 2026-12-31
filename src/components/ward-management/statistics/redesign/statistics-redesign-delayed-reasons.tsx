@@ -5,6 +5,7 @@
  * stay's "clinically ready since" day, under the one reason the ward recorded for it. Every figure
  * comes from `delayedBedDaysByReason`; nothing here calculates.
  */
+import { WARDS_DIFFER_NOTE } from "@/components/ward-management/statistics/ward-case-mix-note";
 import { DELAYED_DISCHARGE_REASON_SHORT } from "@/components/ward-management/ward-admissions";
 import { SMALL_NUMBER_NOT_SHOWN } from "@/components/ward-management/ward-access-scope";
 import type { DelayedBedDaysByReason } from "@/components/ward-management/ward-delayed-discharge";
@@ -46,6 +47,7 @@ export function DelayedReasonsCard({
           ]}
         >
           Not the Delayed discharge figure above, which counts from the expected date.
+          {wards.length > 0 ? ` ${WARDS_DIFFER_NOTE}.` : null}
         </Foot>
       }
     >

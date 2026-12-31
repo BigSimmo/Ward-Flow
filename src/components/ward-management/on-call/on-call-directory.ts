@@ -1,5 +1,6 @@
 import { fieldsMatchEveryWord } from "@/components/ward-management/search/search-text";
-import { formatInstant } from "@/components/ward-management/ward-clock";
+import { dayOf, formatInstant, type Instant } from "@/components/ward-management/ward-clock";
+import { offDayOf, type OffDay } from "@/components/ward-management/wa-public-holidays";
 import { type HealthService, type Site } from "@/components/ward-management/ward-model";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import { wardSites } from "@/components/ward-management/ward-sites";
@@ -614,7 +615,8 @@ export function buildOnCallDirectory(sites: readonly Site[] = wardSites): Direct
         place: site.name,
       };
       const lower = code.toLowerCase();
-      const hasEd = Boolean(site.emergencyDepartment);
+      // D-760: no EPIC or ED liaison line is held for a country ED, so none is made up.
+      const hasEd = Boolean(site.emergencyDepartment) && service !== "WACHS";
       const hasUnits = site.units.length > 0;
       add({
         ...base,
@@ -759,9 +761,38 @@ function inWindow(window: ContactWindow | null, minute: number): boolean {
   return start < end ? m >= start && m < end : m >= start || m < end;
 }
 
+/**
+ * D-762: the day being asked about and the day after, since a window can run past midnight. The
+ * directory's hours were written for a working day, so left out means two working days.
+ */
+export type CoverDays = { readonly today: OffDay | null; readonly tomorrow: OffDay | null };
+const WORKING_DAYS: CoverDays = { today: null, tomorrow: null };
+
+/** The cover days for a board instant. Without a day 0 (no provider) both read as working days. */
+export function coverDaysAt(now: Instant, dayZero: Date | undefined): CoverDays {
+  if (!dayZero) return WORKING_DAYS;
+  const day = dayOf(now);
+  return { today: offDayOf(day, dayZero), tomorrow: offDayOf(day + 1, dayZero) };
+}
+
+/** "Weekend hours not confirmed" or "Holiday hours not confirmed" (D-762). */
+export const notConfirmedText = (day: OffDay) => `${day === "holiday" ? "Holiday" : "Weekend"} hours not confirmed`;
+
+/**
+ * Hours inside one day ("8:00 am to 5:00 pm") are office-type: nothing says they hold on a weekend or
+ * public holiday. A 24-hour line and a line that runs overnight (the on-call shift) are every night's.
+ */
+const isDaytime = (window: ContactWindow | null) => window !== null && window[0] < window[1];
+
+/** Whether a window is known to be open at `minute`, counted on from today (over 24:00 is tomorrow). */
+function isOpenAt(window: ContactWindow | null, minute: number, days: CoverDays): boolean {
+  if (!inWindow(window, minute)) return false;
+  return !isDaytime(window) || (minute < CLOCK_DAY ? days.today : days.tomorrow) === null;
+}
+
 /** The line answering at a minute: the first whose window holds it. */
-export function lineAt(entry: DirectoryEntry, minute: number): ContactLine | null {
-  return entry.lines.find((item) => inWindow(item.window, minute)) ?? null;
+export function lineAt(entry: DirectoryEntry, minute: number, days: CoverDays = WORKING_DAYS): ContactLine | null {
+  return entry.lines.find((item) => isOpenAt(item.window, minute, days)) ?? null;
 }
 
 export type Availability =
@@ -775,34 +806,39 @@ export type Availability =
       until: number;
       left: number;
       then: ContactLine | null;
+      /** Nothing is known to follow because the next hours fall on this kind of day (D-762). */
+      thenNotConfirmed?: OffDay;
       soon: boolean;
     }
+  /** D-762: neither open nor closed. `day` is why the hours are not confirmed. Never answering. */
+  | { kind: "unconfirmed"; day: OffDay; email: boolean; next: ContactLine | null }
   | { kind: "off"; email: boolean; opens: number; wait: number; next: ContactLine | null };
 
 /**
  * #839: one screen asks the same entry and minute many times (counts, chips, cells, escalation),
  * so each answer is kept with its entry. Entries are never changed once built.
  */
-const AVAILABILITY = new WeakMap<DirectoryEntry, Map<number, Availability>>();
+const AVAILABILITY = new WeakMap<DirectoryEntry, Map<string, Availability>>();
 
 /** Who answers at `minute`, until when, and what follows. Minutes step through one day at most. */
-export function availability(entry: DirectoryEntry, minute: number): Availability {
+export function availability(entry: DirectoryEntry, minute: number, days: CoverDays = WORKING_DAYS): Availability {
   let byMinute = AVAILABILITY.get(entry);
   if (!byMinute) AVAILABILITY.set(entry, (byMinute = new Map()));
-  let answer = byMinute.get(minute);
+  const key = `${minute}|${days.today}|${days.tomorrow}`;
+  let answer = byMinute.get(key);
   if (answer === undefined) {
     if (byMinute.size >= 8) byMinute.clear();
-    byMinute.set(minute, (answer = computeAvailability(entry, minute)));
+    byMinute.set(key, (answer = computeAvailability(entry, minute, days)));
   }
   return answer;
 }
 
-function computeAvailability(entry: DirectoryEntry, minute: number): Availability {
+function computeAvailability(entry: DirectoryEntry, minute: number, days: CoverDays): Availability {
   if (entry.lines.length === 0) {
     if (!entry.email) return { kind: "none" };
     const window = entry.emailWindow;
     if (!window) return { kind: "on", allDay: true, line: null, email: true };
-    if (inWindow(window, minute)) {
+    if (isOpenAt(window, minute, days)) {
       const left = mod(window[1] - minute) || CLOCK_DAY;
       return {
         kind: "on",
@@ -815,6 +851,8 @@ function computeAvailability(entry: DirectoryEntry, minute: number): Availabilit
         soon: left <= 60,
       };
     }
+    const day = days.today ?? (minute >= window[0] ? days.tomorrow : null);
+    if (day) return { kind: "unconfirmed", day, email: true, next: null };
     return {
       kind: "off",
       email: true,
@@ -823,7 +861,7 @@ function computeAvailability(entry: DirectoryEntry, minute: number): Availabilit
       next: null,
     };
   }
-  const current = lineAt(entry, minute);
+  const current = lineAt(entry, minute, days);
   // The answering line can only change where some line's window starts or ends, so only those
   // minutes are checked, nearest first.
   const steps = [
@@ -834,8 +872,10 @@ function computeAvailability(entry: DirectoryEntry, minute: number): Availabilit
     ),
   ].sort((a, b) => a - b);
   if (current) {
-    const step = steps.find((candidate) => lineAt(entry, minute + candidate) !== current);
+    const step = steps.find((candidate) => lineAt(entry, minute + candidate, days) !== current);
     if (step === undefined) return { kind: "on", allDay: true, line: current, email: false };
+    const then = lineAt(entry, minute + step, days);
+    const thenDay = minute + step < CLOCK_DAY ? days.today : days.tomorrow;
     return {
       kind: "on",
       allDay: false,
@@ -843,12 +883,18 @@ function computeAvailability(entry: DirectoryEntry, minute: number): Availabilit
       email: false,
       until: mod(minute + step),
       left: step,
-      then: lineAt(entry, minute + step),
+      then,
+      ...(then === null && thenDay ? { thenNotConfirmed: thenDay } : {}),
       soon: step <= 60,
     };
   }
-  const step = steps.find((candidate) => lineAt(entry, minute + candidate)) ?? CLOCK_DAY;
-  return { kind: "off", email: false, opens: mod(minute + step), wait: step, next: lineAt(entry, minute + step) };
+  const opening = steps.find((candidate) => lineAt(entry, minute + candidate, days));
+  // On a weekend or holiday nothing here says the line is closed, and on the evening before one the
+  // next opening is not known, so neither is claimed (D-762).
+  const day = days.today ?? (opening === undefined ? days.tomorrow : null);
+  if (day) return { kind: "unconfirmed", day, email: false, next: entry.lines[0] ?? null };
+  const step = opening ?? CLOCK_DAY;
+  return { kind: "off", email: false, opens: mod(minute + step), wait: step, next: lineAt(entry, minute + step, days) };
 }
 
 let defaultDirectory: DirectoryEntry[] | undefined;
@@ -859,18 +905,30 @@ export function directoryEntryById(id: string): DirectoryEntry | undefined {
 }
 
 /** The number to show now: the answering line, else the next to open, else the first. */
-export function numberAt(entry: DirectoryEntry, minute: number): string | null {
-  const now = availability(entry, minute);
+export function numberAt(entry: DirectoryEntry, minute: number, days?: CoverDays): string | null {
+  const now = availability(entry, minute, days);
   if (now.kind === "on" && now.line) return now.line.number;
   if (now.kind === "off" && now.next) return now.next.number;
   return entry.lines[0]?.number ?? null;
 }
 
-export const isAnswering = (entry: DirectoryEntry, minute: number) => availability(entry, minute).kind === "on";
+export const isAnswering = (entry: DirectoryEntry, minute: number, days?: CoverDays) =>
+  availability(entry, minute, days).kind === "on";
 
 /** "8:00 am to 8:00 pm" on screen; pass `hhmm24` for the printed card and copied text. */
 export const windowText = (window: ContactWindow | null, clock: (minute: number) => string = hhmm) =>
   window === null ? "24 hours" : `${clock(window[0])} to ${clock(window[1])}`;
+
+/** Whether a window's hours are known to hold on the day shown (D-762). */
+export const hoursConfirmed = (window: ContactWindow | null, days: CoverDays | undefined) =>
+  !days?.today || !isDaytime(window);
+
+/** `windowText`, but office-type hours on a weekend or public holiday say they are not confirmed (D-762). */
+export const hoursText = (
+  window: ContactWindow | null,
+  days: CoverDays | undefined,
+  clock?: (minute: number) => string,
+) => (days?.today && !hoursConfirmed(window, days) ? notConfirmedText(days.today) : windowText(window, clock));
 
 /* ---------------- escalation ---------------- */
 

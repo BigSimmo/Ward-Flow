@@ -10,6 +10,7 @@ import { useWardRaise } from "../ward-flow-raise";
 import { useWardFormSave } from "../use-ward-form-save";
 import type { Referral, Unit } from "../ward-model";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";
+import { byNetworkOrder } from "../ward-sites";
 import {
   REFERRAL_COMMITMENT_STEPS,
   REFERRAL_COMMITMENT_TIME_CHOICES,
@@ -124,8 +125,8 @@ function wardChoices(referral: Referral, units: readonly Unit[]): Unit[] {
   const anyWard = open.some(
     (arm) => arm.destination.kind === "psychiatric_ward" && arm.destination.unitId === undefined,
   );
-  // Name order only: the list never ranks or proposes a ward (D-71).
-  return units.filter((unit) => anyWard || named.has(unit.id)).sort((a, b) => a.name.localeCompare(b.name));
+  // The network's fixed order (REG-131): the list never ranks or proposes a ward (D-71).
+  return units.filter((unit) => anyWard || named.has(unit.id)).sort(byNetworkOrder);
 }
 
 /** The coordinator's panel on the referral board. Shows nothing outside a provider. */

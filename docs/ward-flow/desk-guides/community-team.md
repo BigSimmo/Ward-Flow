@@ -21,10 +21,10 @@ holds **New referral**, and **Activity** is under **Menu**.
 
 ## Jobs you do most
 
-1. **Send a referral.** Use **New referral** or **Raise referral**. For a referral to a community
+1. **Send a referral.** Use **New referral**. For a referral to a community
    team, choose the purpose (**Community follow-up** or **Assess for admission**) and the first
    contact time, then **Review and send**.
-2. **Check what you sent.** The **Sent** tab shows your referrals and whether a ward accepted.
+2. **Check what you sent.** Under **Referrals**, **Sent by team** (**Sent** on a phone) shows your referrals and whether a ward accepted.
 3. **Answer a referral to your team.** Open it, then **Accept** or **Decline referral**.
 4. **Record contact.** Use **Record contact** after you reach the person.
 5. **Follow a move.** An accepted referral can be moved, transported and arrived. Follow it on

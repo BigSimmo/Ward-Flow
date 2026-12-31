@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { Button, Dialog, DisabledReason, StatusGlyph } from "@/components/wf";
 
+import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { useWardFeatureFlag } from "../shell/ward-feature-flag-store";
 import { formatInstantWithDay, type Instant } from "../ward-clock";
 import type { WardRecordActor } from "../ward-discharge-records";
@@ -106,21 +107,28 @@ function WardClosureControls({
     setOvertakenBy(null);
     shared?.retry();
   };
-  const mayAct = actor.role === "coordinator" || (actor.role === "ward" && actor.actingUnitId === unit.id);
-  const refusal = mayAct ? undefined : "Only this ward or the coordinator can close or reopen it.";
+  // FE-08 (D-80 item 3): the site bed manager closes wards at its own site, under its own role. The
+  // server's scope check refuses any other site.
+  const access = useEffectiveWardAccess();
+  const ownSite =
+    actor.role === "bed_manager" && access.scope.kind === "site" && access.scope.siteCode === unit.siteCode;
+  const mayAct = actor.role === "coordinator" || ownSite || (actor.role === "ward" && actor.actingUnitId === unit.id);
+  const refusal = mayAct
+    ? undefined
+    : "Only this ward, its site bed manager or the coordinator can close or reopen it.";
   const actingUnitId = actor.role === "ward" ? actor.actingUnitId : undefined;
-  const role = actor.role === "ward" ? "ward" : "coordinator";
+  const role = actor.role === "ward" || actor.role === "bed_manager" ? actor.role : "coordinator";
   // NB-01: the outcome is said on the toast, recorded or refused, not left to the panel changing.
   const { dispatch, rejections } = useWardFlowSelect("dispatch", "rejections");
   // The live clock stamps the step; `now` may be a paused page clock, kept for display only.
   const at = useWardFlowClock();
   const { run } = useUndoableStep({ dispatch, rejections, now: at, routeRole: role });
-  // B2a P086: the chosen (never typed) reason and time are kept in the session draft store.
+  // B2a P086, D-691: the chosen (never typed) reason and time are kept in the session draft store.
   const world = useWardFlowSelect("scenario", "worldGeneration");
   const [storageKey] = useState(() =>
     sessionDraftKey(`${world.scenario}/${world.worldGeneration}`, "ward-closure", unit.id),
   );
-  const { clearDraft } = useDirtyStateGuard({
+  const { clearDraft, draftRestored } = useDirtyStateGuard({
     storageKey,
     isDirty: !unit.isClosed && (reason !== "" || reopenAfter !== ""),
     value: JSON.stringify({ reason, reopenAfter }),
@@ -200,6 +208,11 @@ function WardClosureControls({
       >
         {/* Audit 1 (WP-10, Josh 20 Oct): the panel names its ward, so a close is never for the wrong one. */}
         <h3 className={styles.heading}>Close {unit.name} to admissions</h3>
+        {draftRestored && hasChoices ? (
+          <p role="status" className={styles.line} data-testid="ward-closure-draft-restored">
+            Draft restored
+          </p>
+        ) : null}
         {/* Kit choices, not browser drop-downs: both lists are short. A pressed reason pressed again is put back. */}
         <ClosureChoice
           label="Reason"

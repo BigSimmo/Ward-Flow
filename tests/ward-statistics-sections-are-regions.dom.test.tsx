@@ -12,9 +12,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { StatisticsCompareScreen } from "@/components/ward-management/statistics/statistics-compare-screen";
 import { StatisticsEdScreen } from "@/components/ward-management/statistics/statistics-ed-screen";
-import { StatisticsOverviewScreen } from "@/components/ward-management/statistics/statistics-overview-screen";
 import { StatisticsScreen } from "@/components/ward-management/statistics/statistics-screen";
 import { StatisticsWardScreen } from "@/components/ward-management/statistics/statistics-ward-screen";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -111,24 +109,6 @@ const SCREENS: { name: string; render: () => HTMLElement }[] = [
       render(
         <WardFlowProvider initialNow={NOW_ANCHOR}>
           <StatisticsScreen />
-        </WardFlowProvider>,
-      ).container,
-  },
-  {
-    name: "across all services",
-    render: () =>
-      render(
-        <WardFlowProvider initialNow={NOW_ANCHOR}>
-          <StatisticsOverviewScreen />
-        </WardFlowProvider>,
-      ).container,
-  },
-  {
-    name: "comparisons",
-    render: () =>
-      render(
-        <WardFlowProvider initialNow={NOW_ANCHOR}>
-          <StatisticsCompareScreen />
         </WardFlowProvider>,
       ).container,
   },

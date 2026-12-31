@@ -109,13 +109,12 @@ export function sinceLastLookCount(changes: ChangesSinceLastLook | undefined): n
 export function useSinceLastLook(
   passedWorld: LastLookWorld,
   now: Instant,
-  options?: { scopeKey?: string; windowMinutes?: number; explicit?: boolean },
+  options?: { scopeKey?: string; explicit?: boolean },
 ) {
   const scopeKey = options?.scopeKey;
   const preview = useWardAccessSnapshot().previewOf !== null;
   // Home's Activity panel (Josh, 30 Oct 2026): review is explicit, so leaving the screen saves nothing.
   const explicit = options?.explicit ?? false;
-  const windowMinutes = options?.windowMinutes ?? 15;
   // Closing-the-loop (package E): "discharge date moved" reads the stays from the store when the
   // caller's world does not carry them.
   const storeAdmissions = useOptionalWardFlowSelect("admissions")?.admissions;
@@ -191,10 +190,8 @@ export function useSinceLastLook(
   // 14 Nov 2026): the same review test and window as the Activity panel (`changesForStoredLook`).
   const changes = useMemo(
     () =>
-      scopeKey
-        ? scopedChangesSinceLastLook(previous, current, windowMinutes)
-        : changesForStoredLook(previous, current, world, now),
-    [previous, current, world, now, scopeKey, windowMinutes],
+      scopeKey ? scopedChangesSinceLastLook(previous, current) : changesForStoredLook(previous, current, world, now),
+    [previous, current, world, now, scopeKey],
   );
   const markSeen = useCallback(() => {
     if (!preview) writeSnapshot(latest.current, storageKey);

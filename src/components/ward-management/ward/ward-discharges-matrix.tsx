@@ -1,5 +1,6 @@
 "use client";
 
+import { HoldUpChaseText } from "@/components/ward-management/ward-hold-up-chase-text";
 import React, { useState, useTransition } from "react";
 import Link from "next/link";
 import styles from "./ward-discharges-matrix.module.css";
@@ -17,6 +18,7 @@ import type { BedItem } from "./ward-bed-tone";
 import type { DecisionReport } from "./ward-decisions-cockpit";
 import { undoableToast } from "./ward-undo-toast";
 import { morningDischargeCounts, notDueTodayWords } from "../ward-morning-discharges";
+import { DischargeBackToExpected } from "../discharges/discharge-back-to-expected";
 import { SuburbTeamPanel } from "./suburb-team-panel";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { onRowTap } from "@/components/ward-management/row-tap-guard";
@@ -185,6 +187,7 @@ export function WardDischargesMatrix({
                     <span>
                       Held up by: <strong>{release.blocker ?? "None recorded"}</strong>
                     </span>
+                    {release.blocker ? <HoldUpChaseText admissionId={release.admissionId} /> : null}
                   </div>
                 </div>
 
@@ -201,6 +204,7 @@ export function WardDischargesMatrix({
                   ) : (
                     <span className={styles.chkChip}>{bedReleaseStateLabels[release.state]}</span>
                   )}
+                  <DischargeBackToExpected release={release} />
                 </div>
               </div>
             ))
@@ -285,6 +289,7 @@ export function WardDischargesMatrix({
                     <span>
                       <strong>Held up by:</strong> {release.blocker}
                     </span>
+                    <HoldUpChaseText admissionId={release.admissionId} />
                     {release.blockedBy ? <span>recorded by {release.blockedBy}</span> : null}
                   </div>
                 </div>

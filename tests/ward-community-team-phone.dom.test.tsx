@@ -97,7 +97,7 @@ describe("Community team on a phone", () => {
       within(lists)
         .getAllByRole("radio")
         .map((radio) => radio.textContent?.replace(/\d+$/u, "").trim()),
-    ).toEqual(["Sent", "Waiting", "In bed", "Back", "Caseload"]);
+    ).toEqual(["Sent", "Asked us", "In bed", "Back", "Caseload"]);
     expect(screen.queryByTestId("wf-phone-hero-figure-back")).not.toBeInTheDocument();
   });
 
@@ -117,6 +117,8 @@ describe("Community team on a phone", () => {
     renderTeam();
     fireEvent.click(screen.getByTestId("ward-community-phone-chip-reach"));
     expect(screen.getByTestId("ward-community-contact")).toBeInTheDocument();
+    // Albany has no approved contact, so the panel says so and shows no number (D-759).
+    expect(screen.getByTestId("ward-community-contact")).toHaveTextContent("No contact is held for this team");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     fireEvent.click(screen.getByTestId("ward-community-phone-chip-duty"));
     expect(screen.getByTestId("ward-community-roster")).toBeInTheDocument();
@@ -138,8 +140,8 @@ describe("Community team on a phone", () => {
     renderTeam();
     expect(screen.getByRole("button", { name: "Refer from team" })).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("fixture-receive-for-team"));
-    // The page opened on the first list with someone in it; the new referral waits on Waiting.
-    fireEvent.click(screen.getByRole("radio", { name: /^Waiting/u }));
+    // The page opened on the first list with someone in it; the new referral waits under Asked us.
+    fireEvent.click(screen.getByRole("radio", { name: /^Asked us/u }));
 
     const list = screen.getByTestId("ward-community-phone-list-waiting");
     const row = within(list).getAllByRole("button")[0]!;

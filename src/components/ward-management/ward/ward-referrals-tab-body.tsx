@@ -4,6 +4,7 @@
 // trim) so they load as their own chunk when the tab is first chosen, like the ward's other tab
 // bodies (PERF-05). Moved unchanged: the tab panel itself stays on the first load.
 
+import { useState } from "react";
 import { Inbox } from "lucide-react";
 import { EmptyState, useOptionalToast, WindowWord } from "@/components/wf";
 import { useUndoableStep } from "../use-undoable-step";
@@ -15,8 +16,9 @@ import { wardSafeRejectionReason } from "./ward-rejection-text";
 import { useAcceptThenPull } from "./use-accept-pull-offer";
 import styles from "./ward-screen-referrals-tab.module.css";
 import { WardAnswerInReferrals, WardReferralInbox } from "./ward-screen-lazy";
+import { WardRequestLeftNotice } from "./ward-request-left-notice";
 import { WardRecentAnswersFold, wardRecentAnswers } from "./ward-recent-answers";
-import { WardWaitList, wardWaitList } from "./ward-wait-list";
+import { WardWaitList, wardWaitListEntries } from "./ward-wait-list";
 
 export type WardReferralsTabBodyProps = {
   unit: Unit;
@@ -43,7 +45,7 @@ export function WardReferralsTabBody({
   );
   // FE-16: the answer panel goes once the last request is answered, so the tab raises its message and Undo.
   const toastRegion = useOptionalToast();
-  const acceptStep = useUndoableStep({
+  const step = useUndoableStep({
     dispatch,
     rejections,
     now: useWardFlowClock(),
@@ -51,7 +53,18 @@ export function WardReferralsTabBody({
     sayRefusal: wardSafeRejectionReason,
   }).run;
   // Q4 (D-330): held here, not in the answer card, because the card goes with its request once accepted.
-  const acceptAndPull = useAcceptThenPull(movements, onPull, onAccept);
+  const pullToo = useAcceptThenPull(movements, onPull, onAccept);
+  // R2-11-7: an Accept box still open when its panel goes was answered by someone else. This desk's
+  // own accept closes the box first, so it never reads as a colleague's.
+  const [acceptOpen, setAcceptOpen] = useState(false);
+  const acceptStep: typeof step = (...args) => {
+    setAcceptOpen(false);
+    return step(...args);
+  };
+  const acceptAndPull: typeof pullToo = (...args) => {
+    setAcceptOpen(false);
+    return pullToo(...args);
+  };
   const entries = wardReferralInbox?.(unit.id) ?? [];
   // Audit three #24 (28 Nov 2026): with nothing waiting, on the wait list or answered for an ED, the
   // tab says so once: one empty state with the ready mark, then "Show N answered" if any.
@@ -59,7 +72,7 @@ export function WardReferralsTabBody({
     waiting === 0 &&
     bedRequests === 0 &&
     !namedMovementId &&
-    wardWaitList(movements, unit.id).length === 0 &&
+    wardWaitListEntries(movements, entries, unit.id).length === 0 &&
     wardRecentAnswers(movements, unit.id).length === 0;
   return (
     // Wave 4 (D-191, notes 3 and 6, review FS-12): the mock-up's two parts. The referrals to answer,
@@ -85,8 +98,11 @@ export function WardReferralsTabBody({
             movementId={namedMovementId}
             onAcceptAndPull={acceptAndPull}
             acceptStep={toastRegion ? acceptStep : undefined}
+            onAcceptOpenChange={setAcceptOpen}
           />
         </div>
+      ) : acceptOpen ? (
+        <WardRequestLeftNotice onClose={() => setAcceptOpen(false)} />
       ) : null}
       <div className={styles.layout} data-quiet={quiet || undefined}>
         <div className={styles.wrap}>

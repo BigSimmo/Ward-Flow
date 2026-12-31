@@ -25,7 +25,7 @@ import { SettingsScreen } from "@/components/ward-management/settings/settings-s
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { defaultWardConfiguration } from "@/components/ward-management/ward-configuration";
 import { ToastProvider } from "@/components/wf";
-import { applyAppearance } from "@/components/ward-management/shell/ward-bar";
+import { applyAppearance } from "@/components/ward-management/shell/ward-appearance-store";
 import { clearReferralDraftSession } from "@/components/ward-management/referrals/referral-draft-lifecycle";
 import {
   useReferralDraftAutosave,

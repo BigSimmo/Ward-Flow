@@ -53,7 +53,7 @@ function walk(state: WardFlowState, events: Array<Record<string, unknown>>): War
   return current;
 }
 
-describe("DECLINE refuses to waitlist a movement at more wards than the cap", () => {
+describe("DECLINE gives no wait list place beyond the cap", () => {
   // WF-001 is waitlisted at two wards (a "no bed" decline waitlists rather than declines), then
   // referred to a third. The cap is three, so the third waitlist is ordinarily allowed; lowering
   // the cap to two — which a coordinator may do — is what makes the third one over the cap.
@@ -91,9 +91,8 @@ describe("DECLINE refuses to waitlist a movement at more wards than the cap", ()
     actingUnitId: "arm-adult-open",
     reason: "no_bed",
   } as never;
-  const message = `movement ${movementUmrn("WF-001", seedWardFlowState())} is already waitlisted at 2 wards; release one before waitlisting another`;
 
-  it("refuses a third waitlist once the cap is two", () => {
+  it("saves a third no bed answer once the cap is two, with no third wait list place (R2-7-14)", () => {
     const capped = walk(waitlistedTwiceAndReferredThird(), [
       {
         type: "SET_CONFIGURATION",
@@ -102,7 +101,11 @@ describe("DECLINE refuses to waitlist a movement at more wards than the cap", ()
         payload: { edAccessTargetMinutes: 1440, parallelReferralCap: 2, pullHoldMinutes: 240 },
       },
     ]);
-    expect(added(capped, wardFlowReducer(capped, thirdWaitlist))).toEqual([message]);
+    const after = wardFlowReducer(capped, thirdWaitlist);
+    expect(added(capped, after)).toEqual([]);
+    const movement = after.movements.find((candidate) => candidate.id === "WF-001")!;
+    expect(movement.waitlistedUnitIds).toEqual(["rph-adult-secure", "scgh-adult-open"]);
+    expect(movement.referralAnswerHistory?.at(-1)).toMatchObject({ unitId: "arm-adult-open", answer: "no_bed" });
   });
 
   it("CONTROL: the same third waitlist is accepted under the default cap of three", () => {

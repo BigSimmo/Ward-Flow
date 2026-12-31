@@ -12,6 +12,7 @@ import { ArrowRight } from "lucide-react";
 import { currentCareContact, currentCareContactCompleted } from "../ward-care-journey";
 import { Field, Select, StatusGlyph } from "@/components/wf";
 import { CommunityFollowUp } from "./community-follow-up";
+import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { CommunityFollowUpReply } from "./community-follow-up-reply";
 import styles from "./community.module.css";
 import { unitName, expectedBackLabel, departureLabel, otherDepartureDestinations } from "./community-screen-helpers";
@@ -40,6 +41,7 @@ export function CommunityScreenBackTab({ view }: { view: CommunityScreenView }) 
     cannotResolve,
     activeTab,
     setToastMessage,
+    umrnLookup,
   } = view;
   return (
     <div
@@ -241,17 +243,24 @@ export function CommunityScreenBackTab({ view }: { view: CommunityScreenView }) 
               </p>
             ) : (
               <ul className={styles.cardList} data-testid="ward-community-expected-list">
-                {lists.expectedBack.map((admission) => (
-                  <li
-                    key={admission.id}
-                    className={styles.card}
-                    data-testid={`ward-community-expected-${admission.id}`}
-                  >
-                    <p className={styles.cardUnit}>{unitName(admission.unitId, units)}</p>
-                    <p className={styles.cardDetail}>{expectedBackLabel(admission, now)}</p>
-                    <CommunityFollowUpReply admission={admission} teamId={team.id} onMessage={setToastMessage} />
-                  </li>
-                ))}
+                {lists.expectedBack.map((admission) => {
+                  // D-497 item 2: the person and their date, never the ward they are on.
+                  const person = resolveSubjectPatient(admission, umrnLookup);
+                  return (
+                    <li
+                      key={admission.id}
+                      className={styles.card}
+                      data-testid={`ward-community-expected-${admission.id}`}
+                    >
+                      <p className={styles.cardUnit}>{person.formalName}</p>
+                      <p className={styles.personMeta}>
+                        <span className={styles.personUmrn}>{person.umrn}</span>
+                      </p>
+                      <p className={styles.cardDetail}>{expectedBackLabel(admission, now)}</p>
+                      <CommunityFollowUpReply admission={admission} teamId={team.id} onMessage={setToastMessage} />
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>

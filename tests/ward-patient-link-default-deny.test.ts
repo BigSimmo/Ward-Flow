@@ -196,21 +196,13 @@ const ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
     reason:
       "Q004 expressly approved session audit plumbing: unique resolved patient references only in coordinator-guarded detached audit records; no identity prose or search queries.",
   },
-  {
-    file: "search/record-preview.tsx",
-    reason:
-      "Pre-existing search-console preview pane: reuses the identical read patient-typeahead.tsx " +
-      "already ships, at the identical granularity — one person's own referral and the movement it " +
-      "led to, never a referral history. Its own header comment discusses FD-23 directly and states " +
-      "the scoping. Not opened by this task; recorded as it already shipped.",
-  },
   // RQ9 (Josh, 3 Nov 2026): a Referral button on every patient panel opens the full referral.
   {
     file: "referrals/referral-sheet-latest.ts",
     reason:
       "RQ9: the patient panel's Referral button finds that one person's own latest referral in the " +
       "desk's already-scoped referrals. One referral, never a list or a history across several, the " +
-      "same granularity as record-preview.tsx.",
+      "same granularity as patient-typeahead.tsx.",
   },
   {
     file: "shell/ward-facade.ts",
@@ -507,6 +499,21 @@ const ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
       "referral's patientId with the archived id and drops that link so no referral points at a record " +
       "that has left the lists. Ids only; it writes state, renders nothing and discloses no other stay.",
   },
+  // PJ-02 (D-732): Josh allowed the ward to ward transfer step to match a patient's own stay
+  // (decision card, 26 Dec 2026, 14:40 UTC). Two files make up that step.
+  {
+    file: "ward-transfer-journey.ts",
+    reason:
+      "PJ-02: engine plumbing, not a screen. A ward's own referral is matched to that same ward's own " +
+      "occupied stay, and that stay's patient link is copied onto the transfer journey, as PULL_PATIENT " +
+      "does. It also refuses a second open journey for the person, without saying where the first one is.",
+  },
+  {
+    file: "ward-accepted-awaiting-pull.ts",
+    reason:
+      "PJ-02: only asks whether a ward's referral names a patient at all (yes or no), so an accepted " +
+      "transfer stays listed until its bed is pulled. It compares and discloses no person, ward or stay.",
+  },
 ].map((entry) => ({ ...entry, file: resolve(WARD_DIR, entry.file) }));
 
 const shortPath = (file: string) => relative(process.cwd(), file).replace(/\\/g, "/");
@@ -553,7 +560,9 @@ describe("D-14 default-deny: the patient link is read only where explicitly perm
     // withdrawn referrals from an archived record (PR #1626).
     // 61 → 62 on 2026-11-11: D-133, the home team heads-up (open episodes only, ED name and time only).
     // 62 → 61 on 2026-12-06: search/patient-typeahead.tsx deleted as unused (D-395); a removal only narrows reads.
-    expect(ALLOWLIST.length, "the allowlist changed size — re-read this file's own header").toBe(63);
+    // 63 → 65 on 2026-12-26: Josh allowed the ward to ward transfer step (PJ-02, D-732), two files.
+    // 65 → 64 on 2026-12-26: SA-20 removed one listed file with the code no screen could reach (D-606).
+    expect(ALLOWLIST.length, "the allowlist changed size — re-read this file's own header").toBe(64);
     for (const { file, reason } of ALLOWLIST) {
       expect(existsSync(file), `${shortPath(file)} is allow-listed but does not exist`).toBe(true);
       expect(reason.length, `${shortPath(file)} is allow-listed with no real reason beside it`).toBeGreaterThan(30);
@@ -665,28 +674,23 @@ describe("D-14 default-deny: the patient link is read only where explicitly perm
     );
     // AND a stripper that deleted everything would make every check below vacuous — proved on a
     // REAL allowlisted file, which is known to contain both real code and a real read.
-    const recordPreview = ALLOWLIST.find((entry) => entry.file.endsWith("record-preview.tsx"))!.file;
-    const strippedRecordPreview = withoutComments(readFileSync(recordPreview, "utf8"));
-    expect(strippedRecordPreview.length, "the comment stripper removed the whole file").toBeGreaterThan(2000);
+    const reader = ALLOWLIST.find((entry) => entry.file.endsWith("referral-board.tsx"))!.file;
+    const strippedReader = withoutComments(readFileSync(reader, "utf8"));
+    expect(strippedReader.length, "the comment stripper removed the whole file").toBeGreaterThan(2000);
     // POSITIVE CONTROL ON REAL PRODUCTION CODE, not just a synthetic string: proves this specific
     // allowlisted file really does contain a read the detector can see, so its absence from the
     // offenders list below is the allowlist working, not the detector missing it.
     expect(
-      PATIENT_LINK_READ.test(strippedRecordPreview),
-      "record-preview.tsx no longer reads .patientId — the allowlist entry may be stale",
+      PATIENT_LINK_READ.test(strippedReader),
+      "referral-board.tsx no longer reads .patientId — the allowlist entry may be stale",
     ).toBe(true);
   });
 
   // D-122 item 7: patient search reads patient links through the resolver's `recordLinksPatient`
   // helper, where this guard can see them. The helper itself reads `.patientId` inside an
   // allowlisted file, so a new caller would otherwise slip past the text scan above. Each caller
-  // is named here; a new one needs the same owner permission as a new allowlist entry.
-  const RECORD_LINKS_PATIENT_CALLERS: ReadonlyArray<{ file: string; reason: string }> = [
-    {
-      file: "search/patient-search-model.ts",
-      reason: "D-122 item 7: patient search finds one person's own open movement and queued referral.",
-    },
-  ];
+  // is named here (none since card 9, 26 Dec 2026, removed the hidden filters); a new one needs the same owner permission as a new allowlist entry.
+  const RECORD_LINKS_PATIENT_CALLERS: ReadonlyArray<{ file: string; reason: string }> = [];
 
   it("refuses any recordLinksPatient caller not named with its permission", () => {
     const resolver = resolve(WARD_DIR, "ward-patient-resolver.ts");

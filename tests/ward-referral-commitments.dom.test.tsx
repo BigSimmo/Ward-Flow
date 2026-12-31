@@ -1,6 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -19,7 +19,7 @@ vi.mock("next/link", () => ({
 import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
 import { CallSheet } from "@/components/ward-management/coordinator/call-sheet";
 import { HandoverPage } from "@/components/ward-management/handover/handover-page";
-import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 function inProvider(children: ReactNode) {
@@ -50,9 +50,10 @@ describe("Coordinated call sheet (closing-the-loop package A)", () => {
     expect(sheet.textContent).not.toMatch(/suggested|recommended|best|priority score/i);
   });
 
-  it("records one call outcome against every referral linked to the ward", async () => {
+  it("records one call outcome against the referral ticked", async () => {
     const user = userEvent.setup();
     inProvider(<CallSheet />);
+    await user.click(screen.getByTestId("ward-call-sheet-about-bty-youth-RF-001"));
     await user.selectOptions(screen.getByTestId("ward-call-sheet-outcome-bty-youth"), "no_answer");
     await user.selectOptions(screen.getByTestId("ward-call-sheet-callback-bty-youth"), "60");
     await user.click(screen.getByTestId("ward-call-sheet-record-bty-youth"));
@@ -78,5 +79,38 @@ describe("Handover carries open promises over (closing-the-loop package A)", () 
     expect(rf001).toHaveTextContent("Overdue");
     expect(within(rf001).getByRole("link")).toHaveAttribute("href", referralBoardHref("RF-001"));
     expect(within(panel).getByTestId("ward-handover-promise-RF-005")).toHaveTextContent("ring back");
+  });
+
+  it("lists an overdue carer call back without a press, and Hide list still closes it (REG-107, D-718)", async () => {
+    let flow!: ReturnType<typeof useWardFlow>;
+    function Probe() {
+      const value = useWardFlow();
+      useEffect(() => {
+        flow = value;
+      }, [value]);
+      return null;
+    }
+    inProvider(
+      <>
+        <HandoverPage />
+        <Probe />
+      </>,
+    );
+    expect(screen.queryByText("Carer wants a call back")).not.toBeInTheDocument();
+    const stay = flow.admissions.find((admission) => admission.state === "occupied")!;
+    act(() => {
+      void flow.dispatch({
+        type: "RECORD_CARER_CALLBACK",
+        role: "coordinator",
+        now: NOW_ANCHOR - 60,
+        admissionId: stay.id,
+        bestAfter: NOW_ANCHOR - 30,
+      });
+    });
+    const panel = screen.getByTestId("ward-handover-open-promises");
+    expect(within(panel).getByText("Carer wants a call back")).toBeInTheDocument();
+    // Hide list still closes it.
+    await userEvent.setup().click(screen.getByTestId("ward-handover-promises-toggle"));
+    expect(screen.queryByTestId("ward-handover-open-promises")).not.toBeInTheDocument();
   });
 });

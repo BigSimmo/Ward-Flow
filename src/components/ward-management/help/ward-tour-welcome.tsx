@@ -22,7 +22,7 @@ type WelcomeCard = { readonly id: string; readonly icon: LucideIcon; readonly ti
 
 /**
  * The three welcome cards, in order: what Ward Flow is, that it holds made-up data only, and how
- * Help works and where it is on this screen. The last card offers the tour and says how long it takes.
+ * Help works and where it is. The last card offers the tour and says how long it takes.
  */
 export function welcomeCards(minutes: string): readonly WelcomeCard[] {
   return [

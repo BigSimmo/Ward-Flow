@@ -26,6 +26,7 @@ import {
   referralContactTargetLabel,
   referralOwnerLabel,
 } from "./referral-owner-and-calls-model";
+import { byNetworkOrder } from "../ward-sites";
 import styles from "./referral-owner-and-calls.module.css";
 
 /**
@@ -85,8 +86,8 @@ function OwnerAndCalls({
   const callSave = useWardFormSave(`referral-call:${referral.id}`);
   const callSaving = callSave.pending;
   const callFailure = callSave.error;
-  // Wards and teams in name order only: the list never ranks or suggests a ward (D-71).
-  const wards = useMemo(() => [...units].sort((a, b) => a.name.localeCompare(b.name)), [units]);
+  // Wards in the network's fixed order (REG-131), teams by name: the list never ranks or suggests a ward (D-71).
+  const wards = useMemo(() => [...units].sort(byNetworkOrder), [units]);
   const teams = useMemo(() => [...COMMUNITY_TEAM_PAGES].sort((a, b) => a.name.localeCompare(b.name)), []);
 
   const owner = currentReferralOwner(referral);

@@ -603,14 +603,14 @@ describe("the corrected comment claims on the statistics surface", () => {
    */
   it("includes comment text, deliberately — and this pins it so a future strip cannot pass silently", () => {
     // Re-pointed from the deleted `statistics-section-frame.tsx` (production audit USC-07, 25 Oct
-    // 2026) to the overview screen, whose deletion record lives only in a comment.
-    const overview = statisticsSource("statistics-overview-screen.tsx");
+    // 2026), then from the deleted overview screen (SA-20), to the ED page, whose header note lives only in a comment.
+    const edScreen = statisticsSource("statistics-ed-screen.tsx");
 
     /*
      * Floored on the POPULATION — the file being long enough to hold its own record — rather than
      * on any count of matches.
      */
-    expect(overview.length, "the overview collapsed to almost nothing; re-derive before reading below").toBeGreaterThan(
+    expect(edScreen.length, "the ED page collapsed to almost nothing; re-derive before reading below").toBeGreaterThan(
       2000,
     );
 
@@ -621,11 +621,11 @@ describe("the corrected comment claims on the statistics surface", () => {
      * record it was written for, with nothing failing.
      */
     expect(
-      overview,
+      edScreen,
       "this helper no longer sees comment text. That may be right — but every assertion in this file " +
         "is about the source RECORD, so they have all just stopped covering what they were written " +
         "for, and none of them will fail. Read the note above this test before proceeding.",
-    ).toContain("A SENTENCE WAS DELETED FROM THIS PARAGRAPH");
+    ).toContain("A WARD AND AN EMERGENCY DEPARTMENT ARE NOT ONE LIST WITH A FLAG");
   });
 
   /** Every CSS module under `src/components/ward-management/`, walked rather than listed. */
@@ -690,31 +690,6 @@ describe("the corrected comment claims on the statistics surface", () => {
     // And the argument the paragraph exists to make is still there, on the pair that really is
     // per-module. A negative alone would be satisfied by deleting it.
     expect(disclaimers).toContain("declares `.governanceBanner` and `.prototypeBadge` on its own root");
-  });
-
-  /**
-   * ⚠️ **THE DELETED REACHABILITY SENTENCE, FORBIDDEN IN SOURCE AS WELL AS ON SCREEN.** The rendered
-   * half is pinned in `tests/ward-statistics-sections.dom.test.tsx`. This half exists because the
-   * screen file also carries the record of WHY the sentence went, and a record that quoted it back
-   * word for word would put the retired wording into the tree in a form no scan can tell from a
-   * relapse. So the wording is forbidden outright and the note describes it instead.
-   */
-  it("carries the retired reachability sentence nowhere in the overview screen's source", () => {
-    // Through the helper, not a second raw read: this assertion is a `.not.toContain` and would
-    // otherwise keep the fail-open behaviour the helper above exists to remove.
-    const overview = statisticsSource("statistics-overview-screen.tsx");
-
-    for (const retired of [
-      "no way in from the statistics home page",
-      "the index that will link here",
-      "is separate work",
-    ]) {
-      expect(overview, `the retired reachability sentence has returned to source: "${retired}"`).not.toContain(retired);
-    }
-
-    // The record of the deletion is still there, so a later reader is not left guessing why the
-    // paragraph reads as it does — a negative alone is satisfied by deleting the explanation too.
-    expect(overview).toContain("A SENTENCE WAS DELETED FROM THIS PARAGRAPH");
   });
 
   /**

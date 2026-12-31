@@ -14,6 +14,9 @@ import { movementHref } from "@/components/ward-management/shell/ward-facade";
 import styles from "./officer.module.css";
 import own from "./officer-history-row.module.css";
 
+/** N-19: the day "Arrived today" counts, in the words the other 7 am figures use. */
+export const ARRIVED_TODAY_NOTE = "Arrived since 7:00 am.";
+
 export function OfficerDeliveredRow(props: {
   movementId: string;
   time: string;
@@ -60,5 +63,5 @@ export function OfficerDeliveredRow(props: {
 export function deliveredEmptyWords(officerDesk: boolean): { title: string; meta?: string } {
   return officerDesk
     ? { title: "Arrived jobs leave this desk.", meta: "A job drops off your list once it arrives at the ward." }
-    : { title: "Nothing delivered yet today." };
+    : { title: "Nothing delivered since 7:00 am." };
 }

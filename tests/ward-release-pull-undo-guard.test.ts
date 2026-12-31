@@ -66,6 +66,34 @@ describe("RELEASE_PULL from an Undo releases only the pull it was offered for (C
     expect(movementOf(state).stage).toBe("accepted_awaiting_bed");
   });
 
+  it("FE-24: the pull clears a typed hold-up note, keeps its words, and Undo puts it back", () => {
+    const before = wardFlowReducer(acceptedAwaitingBed(), {
+      type: "RECORD_MOVEMENT_BLOCKER",
+      role: "ward",
+      now: NOW,
+      movementId: MOVEMENT_ID,
+      blocker: "Bed being made ready",
+    });
+    const expectedPull = { unitId: UNIT_ID, stageIndex: movementOf(before).stageChanges.length };
+    const pulled = pull(before);
+    expect(movementOf(pulled).blocker).toBe("None — cleared");
+    expect(movementOf(pulled).stageChanges.at(-1)).toMatchObject({
+      to: "pulled",
+      clearedHoldUp: "Bed being made ready",
+    });
+
+    const undone = movementOf(undoPull(pulled, expectedPull));
+    expect(undone.blocker).toBe("Bed being made ready");
+    // An ordinary release is a new situation, so it says the bed is awaited, as before.
+    expect(movementOf(undoPull(pulled)).blocker).toBe("Awaiting a bed at the accepting ward");
+  });
+
+  it("FE-24: the engine's own waiting sentence is cleared with nothing kept in its name", () => {
+    const pulled = movementOf(pull(acceptedAwaitingBed()));
+    expect(pulled.blocker).toBe("None — cleared");
+    expect(pulled.stageChanges.at(-1)).not.toHaveProperty("clearedHoldUp");
+  });
+
   it("refuses, and keeps the newer pull, once that pull was released and another made", () => {
     const before = acceptedAwaitingBed();
     const expectedPull = { unitId: UNIT_ID, stageIndex: movementOf(before).stageChanges.length };

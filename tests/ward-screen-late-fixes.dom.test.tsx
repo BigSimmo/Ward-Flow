@@ -7,7 +7,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { WardAccessScope } from "@/components/ward-management/shell/ward-access";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
+import { ACCEPT_SECOND_TAP_GUARD_MS } from "@/components/ward-management/referrals/referral-tap-guard";
 import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
+import type { Movement } from "@/components/ward-management/ward-model";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR, unitById } from "@/components/ward-management/ward-sites";
 import { awaitingWardAnswer } from "@/components/ward-management/ward-waitlist";
@@ -95,6 +97,66 @@ describe("an open Accept box when a colleague accepts first (R2-11-7)", () => {
   });
 });
 
+describe("the Referrals tab's Accept box when a colleague answers the last request (R2-11-7)", () => {
+  const unit = unitById("rph-adult-secure")!;
+  const isWaiting = (movement: Movement) =>
+    movement.stage === "destination_review" && awaitingWardAnswer(movement, unit.id);
+  function TabWithColleague() {
+    const { movements, dispatch } = useWardFlow();
+    const waiting = movements.filter(isWaiting);
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() =>
+            waiting.forEach((movement) =>
+              dispatch({
+                type: "ACCEPT_IN_PRINCIPLE",
+                role: "ward",
+                now: NOW_ANCHOR,
+                movementId: movement.id,
+                unitId: unit.id,
+                actingUnitId: unit.id,
+              }),
+            )
+          }
+        >
+          Colleague accepts all
+        </button>
+        <WardReferralsTabBody
+          unit={unit}
+          waiting={0}
+          bedRequests={waiting.length}
+          onAccept={() => {}}
+          onPull={() => {}}
+        />
+      </>
+    );
+  }
+
+  // Lets the second-tap guard each press starts run out before the next test's press.
+  afterEach(() => new Promise<void>((resolve) => setTimeout(resolve, ACCEPT_SECOND_TAP_GUARD_MS)));
+
+  it("says the request was answered when the panel goes with it", async () => {
+    mount(<TabWithColleague />);
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Accept/u }))[0]!);
+    await screen.findByTestId("ward-accept-dialog");
+    fireEvent.click(screen.getByText("Colleague accepts all"));
+    await waitFor(() => expect(screen.queryByTestId("ward-referrals-bed-requests")).toBeNull());
+    expect(await screen.findByText(LEFT)).toBeInTheDocument();
+    expect(screen.queryByTestId("ward-accept-dialog")).toBeNull();
+  });
+
+  it("says nothing when the box was cancelled first", async () => {
+    mount(<TabWithColleague />);
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Accept/u }))[0]!);
+    fireEvent.click(within(await screen.findByTestId("ward-accept-dialog")).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByText("Colleague accepts all"));
+    await waitFor(() => expect(screen.queryByTestId("ward-referrals-bed-requests")).toBeNull());
+    expect(screen.queryByText(LEFT)).toBeNull();
+  });
+});
+
 describe("the Referrals tab's last accept (FE-16, REG-27)", () => {
   it("keeps its message and Undo once the answer panel has gone", async () => {
     const unit = unitById("rph-adult-secure")!;
@@ -120,6 +182,7 @@ describe("the Referrals tab's last accept (FE-16, REG-27)", () => {
     fireEvent.click(within(await screen.findByTestId("ward-accept-dialog")).getByRole("button", { name: "Accept" }));
     await waitFor(() => expect(screen.queryByTestId("ward-referrals-bed-requests")).toBeNull());
     expect(await screen.findByRole("button", { name: /^Undo/u })).toBeInTheDocument();
+    expect(screen.queryByText(LEFT)).toBeNull();
   });
 });
 

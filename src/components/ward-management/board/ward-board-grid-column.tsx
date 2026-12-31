@@ -7,10 +7,12 @@
 // count beneath it. Split out of ward-board.tsx to keep that file under the line cap; WardBoard
 // still owns every value and passes it in.
 import { wardClosedLine } from "@/components/ward-management/ward-closure";
+import { useRovingTileGrid } from "@/components/ward-management/ward/use-roving-tile-grid";
 import { holdLiveRowPress } from "../ward-live-row-press";
 import { NOT_BACK_FROM_LEAVE } from "@/components/ward-management/ward-model-leave";
 import { ArrowDownUp } from "lucide-react";
 import { STAY_BANDS } from "@/components/ward-management/ward-admissions";
+import { DATE_MOVED, eddMovedBadge } from "@/components/ward-management/ward/ward-bed-tone";
 import { BED_STATE_LABELS } from "@/components/ward-management/ward-bed-states";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
@@ -134,6 +136,8 @@ export function WardBoardGridColumn({
     if (!tileMatchesFilter(tile, bedFilter)) continue;
     if (!capped || drawnKeys.size < PHONE_TILE_CAP || tile.key === selectedKey) drawnKeys.add(tile.key);
   }
+  // F16: the grid is one Tab stop; the arrow keys move between the beds drawn.
+  const bedGrid = useRovingTileGrid([...drawnKeys]);
   const foldedCount = filteredTiles.length - drawnKeys.size;
   const bedsClass = `${styles.beds} ${redesign.beds}`;
   const countText = (filter: BoardFilter) => (filterCounts[filter] === 0 ? "none" : filterCounts[filter]);
@@ -316,12 +320,15 @@ export function WardBoardGridColumn({
 
                 ⚠️ **The board's other lists are a different matter and were left alone** — the
                 destinations and people lists ARE ordered and say so in visible prose. */}
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable area: tabIndex lets keyboard users scroll it */}
-      <ul className={bedsClass} data-testid="ward-board-beds" aria-label="Beds on this ward" tabIndex={0}>
+      <ul className={bedsClass} data-testid="ward-board-beds" aria-label="Beds on this ward" {...bedGrid.listProps}>
         {orderedTiles.map((tile) => {
           const index = tileIndexMap.get(tile) ?? tiles.indexOf(tile);
           const selected = tile.key === selectedKey;
           const tileOccupant = occupantByKey.get(tile.key);
+          // R2-3-18 (D-703): the bed card's own "Date moved" mark, short on the tile and spoken in full.
+          const dateMoved = tileOccupant
+            ? eddMovedBadge(tileOccupant.dischargeDateMoves, tileOccupant.dischargeDriftDays)
+            : null;
           const bed = gridBeds?.get(tile.key);
           return (
             <li
@@ -335,6 +342,7 @@ export function WardBoardGridColumn({
                 type="button"
                 id={tileDomId(tile.key)}
                 className={tileClassName(tile, selected)}
+                {...(drawnKeys.has(tile.key) ? bedGrid.tileProps(tile.key) : {})}
                 data-act={bed?.glyph === "danger" ? "true" : undefined}
                 aria-pressed={selected}
                 aria-controls={selected ? "ward-board-detail" : undefined}
@@ -409,6 +417,16 @@ export function WardBoardGridColumn({
                     {!bed && tile.pastDate && (
                       <span className={styles.pastMark} data-testid={`ward-board-bed-${index + 1}-past`}>
                         <StatusGlyph tone="warning" size={10} className={styles.statusGlyph} /> <span>Past date</span>
+                      </span>
+                    )}
+                    {dateMoved && (
+                      <span
+                        className={styles.awayMark}
+                        title={dateMoved}
+                        data-testid={`ward-board-bed-${index + 1}-date-moved`}
+                      >
+                        {DATE_MOVED}
+                        <span className="sr-only">{dateMoved.slice(DATE_MOVED.length)}</span>
                       </span>
                     )}
                     {/* Words, never a fill or a colour — the same rule the past-date badge

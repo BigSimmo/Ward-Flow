@@ -242,6 +242,7 @@ describe("Network views consume only the released executive report", () => {
             hospital: ward.siteCode,
             service: ward.service,
             beds: ward.beds.total,
+            inUse: ward.beds.inUse,
             ready: ward.beds.ready,
             percent: ward.beds.total ? Math.round((ward.beds.inUse / ward.beds.total) * 100) : 0,
           }))}

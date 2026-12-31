@@ -5,7 +5,7 @@ import { resolveSubjectPatient } from "@/components/ward-management/ward-patient
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
 import { sameNameIds } from "@/components/ward-management/ward-same-name";
 import { stillListedRows } from "@/components/ward-management/ward-still-listed";
-import { referralDeskCount } from "@/components/ward-management/referrals/home-ward-offers";
+import { askedByDeskWards, referralDeskCount } from "@/components/ward-management/referrals/home-ward-offers";
 import type { BoardRow } from "./delays-board-model";
 import { queuedReferralCount } from "./waiting-views";
 
@@ -37,8 +37,21 @@ export function waitingReferralCount(
   units: Unit[],
 ): number {
   const ownPlace = wardDesk || access.role === "bed_manager";
-  const queued = queuedReferralCount(referrals, service, units, ownPlace);
+  // PJ-21: on a ward desk, a request the ward sent is not its own to decide, as Referrals counts it.
+  const deskScope = access.scope;
+  const toDecide =
+    deskScope.kind === "ward"
+      ? referrals.filter((referral) => !askedByDeskWards(referral, deskScope.unitIds))
+      : referrals;
+  const queued = queuedReferralCount(toDecide, service, units, ownPlace);
   if (!ownPlace) return queued;
   const deskUnitIds = access.scope.kind === "ward" ? access.scope.unitIds : undefined;
   return referralDeskCount(wardDesk ? { kind: "ward", deskUnitIds } : { kind: "site" }, queued, movements, referrals);
+}
+
+/** Whose answer the counted referrals wait for. */
+export function waitingAnswerWords(role: WardAccess["role"], wardDesk: boolean): string {
+  return role === "bed_manager"
+    ? "waiting for your wards to answer"
+    : `awaiting ${wardDesk ? "your ward's" : "a"} decision`;
 }

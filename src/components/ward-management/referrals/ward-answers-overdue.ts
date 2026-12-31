@@ -10,6 +10,7 @@ import {
   type NoReplyRules,
 } from "@/components/ward-management/referrals/referral-no-reply";
 import type { Instant } from "@/components/ward-management/ward-clock";
+import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 
 export type WardAnswersOverdue = {
@@ -47,7 +48,7 @@ export function wardAnswersOverdue(
     count: late.length,
     tier1: late
       .filter((entry) => entry.subject.urgency === 1)
-      .sort((a, b) => b.waited - a.waited)
+      .sort((a, b) => b.waited - a.waited || byRecordOrder(a.subject, b.subject))
       .map((entry) => entry.subject),
   };
 }

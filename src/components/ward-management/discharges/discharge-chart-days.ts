@@ -42,6 +42,7 @@ export function dischargeChartDays({
   units,
   openReleases,
   openScopedRecords,
+  isHeldUp,
 }: {
   now: Instant;
   dayZero: Date;
@@ -49,6 +50,8 @@ export function dischargeChartDays({
   units: readonly Unit[];
   openReleases: readonly BedRelease[];
   openScopedRecords: readonly DischargeRecord[];
+  /** PJ-11 (D-764): the page's own held-up rule, so the red part matches the list. */
+  isHeldUp: (release: BedRelease) => boolean;
 }): DischargeDay[] {
   const today = workingDayOf(now);
   const chartDays: DischargeDay[] = [
@@ -90,7 +93,7 @@ export function dischargeChartDays({
       if (closedUnitIds.has(release.unitId)) continue;
       const day = dayOfChart(release.expectedAt);
       if (!day) continue;
-      if (release.blocker !== null) day.blocked += 1;
+      if (isHeldUp(release)) day.blocked += 1;
       else day.expected += 1;
     }
   } else {

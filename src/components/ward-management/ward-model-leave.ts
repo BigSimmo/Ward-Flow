@@ -135,6 +135,8 @@ export type EndedLeave = Pick<
   | "absentWithoutLeave"
 > & {
   endedAt: Instant;
+  /** Q28k: the stay itself ended (discharge or transfer) while they were away, so nobody came back to the ward. */
+  stayEnded?: true;
   /** Q12 (26 Dec 2026): when the return was entered, and why late, when `endedAt` was typed later. */
   endEntered?: { at: Instant; lateReason?: LateEntryReason };
 };

@@ -82,62 +82,6 @@ function useDailyCheck() {
   return { items, checked: dailyCheckRecord(inboxCompletions, now), now, referrals };
 }
 
-/**
- * Waiting redesign, round 4 (Josh, 31 Oct 2026): on a laptop the daily check moves into the dark
- * header as one tile with its own icon, so the page opens on the work instead of a notice strip.
- * The rule stays: the list is opened before it can be marked checked.
- */
-export function DailyCheckHeroTile({
-  open,
-  onToggle,
-  listId,
-}: {
-  open: boolean;
-  onToggle: () => void;
-  listId: string;
-}) {
-  const access = useEffectiveWardAccess();
-  const { items, checked, now } = useDailyCheck();
-  if (access.role !== "coordinator") return null;
-  const state = items.length === 0 ? "clear" : checked ? "done" : "todo";
-  return (
-    <div className={polish.strip} data-testid="ward-missed-check">
-      {state === "todo" ? (
-        <ListChecks size={14} aria-hidden="true" className={polish.stripIcon} data-tone="warning" />
-      ) : (
-        <CheckCheck size={14} aria-hidden="true" className={polish.stripIcon} data-tone="success" />
-      )}
-      <span className={polish.stripLabel} title="Bed requests missed or sent twice">
-        {checkTitle(items)}
-      </span>
-      <span className={polish.stripValue}>
-        {state === "clear" ? (
-          "nobody missed"
-        ) : state === "done" ? (
-          `all checked by ${checked?.by} at ${checked ? formatInstantWithDay(checked.at, now) : ""}`
-        ) : (
-          <>
-            <b className={polish.heroNum}>{items.length}</b>
-            {` to check`}
-          </>
-        )}
-      </span>
-      {items.length > 0 ? (
-        <button
-          type="button"
-          className={polish.stripAct}
-          aria-expanded={open}
-          aria-controls={listId}
-          onClick={onToggle}
-        >
-          {open ? "Hide list" : "Show list"}
-          {open ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
 /** Note 8, issue 4: the fix each reason asks for, as the row's button names it. */
 const KIND_ACTION: Record<keyof typeof MISSED_REQUEST_LABELS, string> = {
   no_ward_asked: "Ask wards",

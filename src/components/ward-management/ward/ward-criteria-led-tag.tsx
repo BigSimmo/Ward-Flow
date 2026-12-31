@@ -1,6 +1,7 @@
 import type { CriteriaLedChip } from "@/components/ward-management/ward-discharge-criteria";
 import { StatusGlyph, cx } from "@/components/wf";
 
+import { DATE_MOVED } from "./ward-bed-tone";
 import styles from "./ward-criteria-led-tag.module.css";
 
 /**
@@ -29,6 +30,18 @@ export function CriteriaLedTag({
     <span className={cx(styles.tag, className)} aria-hidden="true" title={title} data-testid="ward-criteria-led-tag">
       <StatusGlyph tone={chip.tone} size={8} />
       <span className={styles.text}>{bare ? chip.short.split(" ")[0] : short ? chip.short : chip.label}</span>
+    </span>
+  );
+}
+
+/**
+ * R2-3-18 (D-703): the bed's "Date moved" mark (`eddMovedBadge`), short on a tile with its count in the
+ * title. Hidden from screen readers: the tile's own name reads the whole badge.
+ */
+export function DateMovedTag({ badge, className }: { badge: string; className?: string }) {
+  return (
+    <span className={cx(styles.tag, className)} aria-hidden="true" title={badge} data-testid="ward-date-moved-tag">
+      <span className={styles.text}>{DATE_MOVED}</span>
     </span>
   );
 }

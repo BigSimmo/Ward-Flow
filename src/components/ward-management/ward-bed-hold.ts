@@ -8,6 +8,7 @@ import {
 } from "@/components/ward-management/ward-clock";
 import { DUE_SOON_URGENT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import type { Movement } from "@/components/ward-management/ward-model";
+import { RELEASE_PULL_REASONS, type ReleasePullReason } from "@/components/ward-management/ward-change-reasons";
 
 /**
  * ONE BED-HOLD RULE for every page that shows a pulled bed (audit A4-4, A4-1, A1-3, A1-4, A4-3;
@@ -133,6 +134,31 @@ export function pullHoldStatusLine(
 export function bedHoldLapsed(pullExpiresAt: Instant | undefined, now: Instant): boolean {
   return isTimePassed(pullExpiresAt, now);
 }
+
+/**
+ * REG-254 (D-700): the reasons to offer for releasing this pull. "Pull time ran out" is one only once
+ * this pull's recorded limit has passed, so a pull with time left, or with no limit recorded, never
+ * offers it. The engine refuses it by the same rule (`releasePullReasonTooEarly`).
+ */
+export function releasePullReasonsFor(
+  movement: Pick<Movement, "pullExpiresAt"> | undefined,
+  now: Instant,
+): readonly ReleasePullReason[] {
+  return RELEASE_PULL_REASONS.filter((reason) => !releasePullReasonTooEarly(reason, movement, now));
+}
+
+/** True when "Pull time ran out" is given for a pull whose limit has not passed. */
+export function releasePullReasonTooEarly(
+  reason: ReleasePullReason,
+  movement: Pick<Movement, "pullExpiresAt"> | undefined,
+  now: Instant,
+): boolean {
+  return reason === "pull_time_ran_out" && !bedHoldLapsed(movement?.pullExpiresAt, now);
+}
+
+/** The engine's refusal of that reason. */
+export const PULL_TIME_NOT_RUN_OUT_REASON =
+  "This pull's time limit has not passed, so choose another reason for the release";
 
 /** Compact reservation status used alongside the destination and transport details. */
 export function pullHoldSummary(pullExpiresAt: Instant | undefined, now: Instant): string {

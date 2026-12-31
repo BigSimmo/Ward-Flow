@@ -255,7 +255,7 @@ describe("19 Engine, Derivation, and Backend Defect Remediations", () => {
       };
       const reminder = answerSilenceReminder(linkedMov, [edOnlyReferral], NOW);
       expect(reminder).toBeDefined();
-      expect(reminder).toContain("Ward silent 2 hours");
+      expect(reminder).toContain("No reply from the ward yet after 2 hours");
 
       // Case 2: Psychiatric ward addressing answered/waitlisted on referral -> should NOT show silent reminder
       const waitlistedReferral: Referral = {
@@ -324,7 +324,7 @@ describe("19 Engine, Derivation, and Backend Defect Remediations", () => {
       };
       const reminder3 = answerSilenceReminder(linkedMixedMov, [mixedReferral], NOW);
       expect(reminder3).toBeDefined();
-      expect(reminder3).toContain("Ward silent 2 hours");
+      expect(reminder3).toContain("No reply from the ward yet after 2 hours");
 
       // Case 4: Older queued ward destination without arm-level referredAt -> falls back to movement.referredAt
       const olderReferral: Referral = {
@@ -353,7 +353,7 @@ describe("19 Engine, Derivation, and Backend Defect Remediations", () => {
       };
       const reminder4 = answerSilenceReminder(linkedOlderMov, [olderReferral], NOW);
       expect(reminder4).toBeDefined();
-      expect(reminder4).toContain("Ward silent 2 hours");
+      expect(reminder4).toContain("No reply from the ward yet after 2 hours");
     });
   });
 

@@ -8,12 +8,9 @@ import {
   WARD_MODEL_MOVEMENT_PARTS,
   WARD_ADMISSIONS,
   WARD_BED_EVENTS,
-  WARD_REFERRAL_ANSWER_EVENTS,
   WARD_STATISTICS,
   WARD_SITES,
   WARD_TEAMS,
-  OVERVIEW_SCREEN,
-  COMPARE_SCREEN,
   WARD_STATS_SCREEN,
   ED_SCREEN,
   DERIVATIONS,
@@ -23,238 +20,20 @@ import {
   COMMUNITY_SCREEN,
   WARD_FACADE,
   DESTINATION_OPTIONS,
-  REFERRAL_ADDRESSING_BODY,
-  WARD_DESTINATION_ARM,
-  WARD_DESTINATION_ARM_GAINS_A_UNIT_ID,
   SITE_BY_CODE_LOOKUP,
   SITE_BY_CODE_GAINS_A_FALLBACK,
-  REFERRAL_ADDRESSING_GAINS_A_SECOND_UNIT_ID,
-  ACCEPTANCE_STOPS_RECORDING_THE_UNIT,
-  DECLINE_LOSES_ITS_UNIT,
   MOVEMENT_STOPS_CARRYING_A_DECLINE_LIST,
   MOVEMENT_ORIGIN_ED_BECOMES_REQUIRED,
-  REFERRED_UNIT_IDS_BECOMES_ONE_ID,
-  THE_PARALLEL_REFERRAL_CAP_IS_REMOVED,
   REFERRAL_ID_STOPS_BEING_NULLABLE,
   RAISED_AT_STOPS_BEING_REQUIRED,
   PREPARING_STOPS_BEING_A_BOOLEAN,
   EMERGENCY_DEPARTMENT_BODY,
-  DECLINE_BODY,
   COMMUNITY_TEAM_PAGE_DERIVATION,
   COMMUNITY_TEAM_VOCABULARY_DERIVATION,
   COMMUNITY_TEAM_BODY,
 } from "./statistics-claims-shared";
 
 export const OTHER_SURFACE_CLAIMS: readonly ModelClaim[] = [
-  // ── statistics-overview-screen.tsx ────────────────────────────────────────────────────────────
-
-  {
-    retiredPageProse: {
-      date: "2026-10-07",
-      reason: "Owner requested removal of explanatory statistics panels; the model evidence remains checked.",
-    },
-
-    id: "statistics-overview-screen/precedent/addressing-has-one-unit-field",
-    renderedIn: OVERVIEW_SCREEN,
-    // Locator moved 2026-09-06 with the field-name removal. The claim is unchanged and the page
-    // still makes it — in words rather than identifiers. Evidence and falsifier below still name
-    // `acceptedUnitId` exactly, which is what keeps this checkable.
-    rendered: "Named ward referrals preserve their recipient before acceptance",
-    claim: "The answer records acceptedUnitId; a named ward request may also record its target before acceptance.",
-    sourceFile: WARD_MODEL,
-    evidence: REFERRAL_ADDRESSING_BODY,
-    falsifiedBy: REFERRAL_ADDRESSING_GAINS_A_SECOND_UNIT_ID,
-  },
-  {
-    retiredPageProse: {
-      date: "2026-10-07",
-      reason: "Owner requested removal of explanatory statistics panels; the model evidence remains checked.",
-    },
-
-    id: "statistics-overview-screen/precedent/movement-declines-name-a-unit",
-    renderedIn: OVERVIEW_SCREEN,
-    rendered: "movement declines name a ward for somebody already inside a department.",
-    claim: "A movement decline records a unit id, an instant and a reason.",
-    sourceFile: WARD_MODEL,
-    evidence: DECLINE_BODY,
-    falsifiedBy: DECLINE_LOSES_ITS_UNIT,
-  },
-  {
-    retiredPageProse: {
-      date: "2026-10-07",
-      reason: "Owner requested removal of explanatory statistics panels; the model evidence remains checked.",
-    },
-
-    id: "statistics-overview-screen/precedent/a-movement-is-inside-an-emergency-department",
-    renderedIn: OVERVIEW_SCREEN,
-    rendered: "already inside a department",
-    claim:
-      "A movement names the emergency department it started from, except a journey from an accepted community referral (D-76), which names the referring community team instead.",
-    sourceFile: WARD_MODEL_MOVEMENT_PARTS,
-    evidence: "originEdId?: string;",
-    falsifiedBy: MOVEMENT_ORIGIN_ED_BECOMES_REQUIRED,
-  },
-
-  // ── statistics-compare-screen.tsx ─────────────────────────────────────────────────────────────
-  {
-    retiredPageProse: {
-      date: "2026-10-07",
-      reason: "Owner requested removal of explanatory statistics panels; the model evidence remains checked.",
-    },
-
-    id: "statistics-compare-screen/attributability/admissions-always-carry-a-unit",
-    renderedIn: COMPARE_SCREEN,
-    rendered: 'data-testid="ward-statistics-compare-attributability-rule"',
-    claim: "`Admission.unitId` is a required string, so anything derived from admissions attributes to a ward.",
-    sourceFile: WARD_ADMISSIONS,
-    evidence: "begins a new one, which is what keeps each ward's own occupancy honest. */ unitId: string;",
-    falsifiedBy: {
-      change:
-        "`Admission.unitId` stops being required, so a figure derived from admissions can no longer always be " +
-        "attributed to a ward.",
-      find: "begins a new one, which is what keeps each ward's own occupancy honest. */ unitId: string;",
-      replaceWith: "begins a new one, which is what keeps each ward's own occupancy honest. */ unitId: string | null;",
-    },
-  },
-  {
-    retiredPageProse: {
-      date: "2026-10-07",
-      reason: "Owner requested removal of explanatory statistics panels; the model evidence remains checked.",
-    },
-
-    id: "statistics-compare-screen/declines/ward-destination-records-bed-criteria",
-    renderedIn: COMPARE_SCREEN,
-    rendered: 'data-testid="ward-statistics-compare-declines-example"',
-    claim:
-      "The ward destination arm records the bed's criteria — sex, secure, able to hold somebody " +
-      "involuntarily, high-acuity nursing — and may identify its selected ward recipient.",
-    sourceFile: WARD_MODEL,
-    evidence: WARD_DESTINATION_ARM,
-    falsifiedBy: WARD_DESTINATION_ARM_GAINS_A_UNIT_ID,
-  },
-  {
-    retiredPageProse: {
-      date: "2026-10-07",
-      reason: "Owner requested removal of explanatory statistics panels; the model evidence remains checked.",
-    },
-
-    id: "statistics-compare-screen/declines/addressing-has-one-unit-field",
-    renderedIn: COMPARE_SCREEN,
-    rendered: "Named ward referrals preserve their recipient before acceptance.",
-    claim: "The answer records acceptedUnitId; a named ward request may also record its target before acceptance.",
-    sourceFile: WARD_MODEL,
-    evidence: REFERRAL_ADDRESSING_BODY,
-    falsifiedBy: REFERRAL_ADDRESSING_GAINS_A_SECOND_UNIT_ID,
-  },
-  {
-    retiredPageProse: {
-      date: "2026-10-07",
-      reason: "Owner requested removal of explanatory statistics panels; the model evidence remains checked.",
-    },
-
-    id: "statistics-compare-screen/declines/accepted-unit-id-is-written-on-acceptance",
-    renderedIn: COMPARE_SCREEN,
-    // Locator moved 2026-09-06 with the field-name removal. Both this claim and the one above are
-    // now carried by the SAME sentence on the page, which is why they share a locator: the reword
-    // merged two clauses that had been separate. The claims stay distinct here, with distinct
-    // evidence and distinct falsifiers, so they still fail independently.
-    rendered: "Named ward referrals preserve their recipient before acceptance.",
-    claim: "The reducer sets an addressing's `acceptedUnitId` on the acceptance path and nowhere else.",
-    sourceFile: WARD_REFERRAL_ANSWER_EVENTS,
-    evidence: 'accepted = { ...addressing, state: "accepted", acceptedUnitId: unit.id,',
-    falsifiedBy: ACCEPTANCE_STOPS_RECORDING_THE_UNIT,
-  },
-  {
-    retiredPageProse: {
-      date: "2026-10-07",
-      reason: "Owner requested removal of explanatory statistics panels; the model evidence remains checked.",
-    },
-
-    id: "statistics-compare-screen/double-count/referred-unit-ids-is-a-list",
-    renderedIn: COMPARE_SCREEN,
-    rendered: 'data-testid="ward-statistics-compare-double-count-example"',
-    claim: "`Movement.referredUnitIds` is a list of unit ids, not a single id.",
-    sourceFile: WARD_MODEL,
-    evidence: "referredUnitIds: string[];",
-    falsifiedBy: REFERRED_UNIT_IDS_BECOMES_ONE_ID,
-  },
-  {
-    id: "statistics-compare-screen/double-count/the-parallel-referral-cap-exists",
-    retiredPageProse: {
-      date: "2026-09-13",
-      reason:
-        "Q004 owner-requested removal of implementation commentary. The page still explains parallel referrals but no longer claims a fixed cap.",
-    },
-    renderedIn: COMPARE_SCREEN,
-    // Historical locator from 2026-09-06; the retirement above records its later removal.
-    // Model evidence and falsifier remain active even though the page no longer names the cap.
-    rendered: "at several wards at once, up to a fixed cap",
-    claim: "A cap on how many wards one referral can be live at exists and is named `PARALLEL_REFERRAL_CAP`.",
-    sourceFile: WARD_MODEL,
-    evidence: "export const PARALLEL_REFERRAL_CAP = 3;",
-    falsifiedBy: THE_PARALLEL_REFERRAL_CAP_IS_REMOVED,
-  },
-  {
-    id: "statistics-compare-screen/chooser/one-dynamic-route-serves-every-ward",
-    retiredPageProse: {
-      date: "2026-10-02",
-      reason: "User authorised routing prose removal from the comparison page.",
-    },
-    renderedIn: COMPARE_SCREEN,
-    rendered: "Ward and department detail use one route per unit",
-    claim: "Per-ward detail is one dynamic route, built by a single href helper.",
-    /* REPOINTED 2026-09-10: `wardStatisticsHref` moved to the shell facade whole, and the claim is
-     * unchanged because what it asserts is unchanged - still one dynamic route, still one helper,
-     * still built from the unit id. Read before repointing, as this file's own failure message
-     * demands: the helper in its new home is byte-identical apart from its doc comment. */
-    sourceFile: WARD_FACADE,
-    evidence: "return `/bedchart/statistics/ward/${encodeURIComponent(unitId)}`;",
-    falsifiedBy: {
-      change:
-        "Per-ward detail stops being one dynamic route built from the unit id and becomes a per-ward lookup table. " +
-        "(The 'a SINGLE href helper' half is an absence — a second helper added beside this one would leave this " +
-        "line untouched.)",
-      find: "return `/bedchart/statistics/ward/${encodeURIComponent(unitId)}`;",
-      replaceWith: "return WARD_STATISTICS_HREFS[unitId];",
-    },
-  },
-  {
-    id: "statistics-compare-screen/chooser/another-serves-every-department",
-    retiredPageProse: {
-      date: "2026-10-02",
-      reason: "User authorised routing prose removal from the comparison page.",
-    },
-    renderedIn: COMPARE_SCREEN,
-    rendered: "Ward and department detail use one route per unit",
-    claim: "Per-department detail is a second dynamic route, built by its own href helper.",
-    /* REPOINTED 2026-09-10 with its ward sibling above, and for the same reason. */
-    sourceFile: WARD_FACADE,
-    evidence: "return `/bedchart/statistics/ed/${encodeURIComponent(edId)}`;",
-    falsifiedBy: {
-      change:
-        "Per-department detail stops being one dynamic route built from the department id and becomes a " +
-        "per-department lookup table. (Same absence caveat as the ward helper above.)",
-      find: "return `/bedchart/statistics/ed/${encodeURIComponent(edId)}`;",
-      replaceWith: "return ED_STATISTICS_HREFS[edId];",
-    },
-  },
-  {
-    id: "statistics-compare-screen/chooser/a-site-code-may-resolve-to-nothing",
-    retiredPageProse: {
-      date: "2026-10-31",
-      reason:
-        "Compare's own unit chooser was removed (D-91; Josh, 31 Oct 2026, 'Yes to all'); Open a unit links to the one finder on the statistics home page.",
-    },
-    renderedIn: COMPARE_SCREEN,
-    rendered: 'data-testid="ward-statistics-compare-ward-list"',
-    claim: "Site lookup returns nothing rather than a fallback site when a code matches none.",
-    /** Re-pointed 2026-09-01 from the signature to the signature AND the body: `?? siteDirectory[0]` is
-     *  still assignable to the declared `SiteIdentity | undefined`, so the signature alone could not fail. */
-    sourceFile: WARD_SITES,
-    evidence: SITE_BY_CODE_LOOKUP,
-    falsifiedBy: SITE_BY_CODE_GAINS_A_FALLBACK,
-  },
-
   /*
    * ⚠️ SIX `statistics-ward-screen` CLAIMS WERE REMOVED ON 2026-09-05, AND THE REASON IS THE
    * REGISTER'S OWN INSTRUCTION RATHER THAN A JUDGEMENT: "if the paragraph was removed, remove the

@@ -24,8 +24,8 @@ function byPlannedTime(a: MovementHorizonEvent, b: MovementHorizonEvent): number
 }
 
 /**
- * v10 phone: Arrivals ahead as a list — each receiving ward, who is due in and when, soonest first
- * — read from the same lanes the timeline draws. Only a recorded planned move time is shown as a
+ * v10 phone: Arrivals ahead as a list — each receiving ward, who is due in and when, planned
+ * times first, then no time recorded — read from the same lanes the timeline draws. Only a recorded planned move time is shown as a
  * time: an accepted move with no plan, or one already on the road, sits at the timeline's start
  * because nothing places it, so it reads "time not recorded" and is never ranked as soonest.
  */

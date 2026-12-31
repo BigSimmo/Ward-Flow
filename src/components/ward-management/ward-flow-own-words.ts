@@ -23,7 +23,8 @@ const OWN_FIELD_NAMES: ReadonlySet<string> = new Set(
     "criticalReason targetScope targetScopeLabel dispatchedAt expiresAt dispatchedByRole dispatchedByName " +
     "acknowledgedUnits supportNotifications occasion party who contactedAt createdList overrideFactRecorded targets " +
     "secondSignOff referralDecisionOpenedAt extendedHoldAt gate allocatedBed revision careJourney contacts plan " +
-    "documents dischargeBarrier stepDownCandidate reassessmentHistory reassessmentNote noticeIds patientSpecific"
+    "documents dischargeBarrier stepDownCandidate reassessmentHistory reassessmentNote noticeIds patientSpecific " +
+    "wardRangAt facts t identityCorrections"
   ).split(" "),
 );
 

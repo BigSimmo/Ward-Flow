@@ -1,5 +1,6 @@
 "use client";
 
+import { withRecordedGuardian } from "@/components/ward-management/referral-risk-flags";
 import { useId, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Button, ChipGroup, FilterChip, ShowMoreRow } from "@/components/wf";
@@ -198,7 +199,10 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
                 dateOfBirth: patient.patient?.dateOfBirth,
                 legal: referralLegalWords(entry.intake?.legalStatus),
                 risk: entry.intake
-                  ? { flags: entry.intake.riskFlags, noKnownRisks: entry.intake.noKnownRisks }
+                  ? {
+                      flags: withRecordedGuardian(entry.intake.riskFlags, patient.patient) ?? [],
+                      noKnownRisks: entry.intake.noKnownRisks,
+                    }
                   : undefined,
                 clearance: clearanceWords(entry.medicalClearance, entry.intake?.medicalClearance),
               })}
@@ -274,7 +278,7 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
                 );
               }}
             >
-              Accept referral
+              Accept
             </Button>
             {promised ? (
               <p
@@ -373,7 +377,11 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
   };
   return (
     // `embedded`: the ward page's Referrals tab (WH7) already gives the card and its heading.
-    <section className={embedded ? styles.inboxList : styles.refCard} aria-label="Ward referral inbox">
+    <section
+      className={embedded ? styles.inboxList : styles.refCard}
+      aria-label="Ward referral inbox"
+      data-leave-form=""
+    >
       {embedded ? null : <h2 className={styles.refCardTitle}>Referral inbox · {waiting.length} waiting</h2>}
       {waiting.map(renderEntry)}
       {/* Simplification 26 Nov 2026 (perfection): the kit's one Show more row, not a hand-made chip. */}

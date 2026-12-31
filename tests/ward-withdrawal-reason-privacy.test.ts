@@ -147,7 +147,7 @@ describe("the leak detector itself, proved before it is trusted against real rea
 
   it("stays silent on the real WITHDRAWAL_REASONS labels — the control, or the detector flags everything", () => {
     const { all } = forbiddenPlaceNames();
-    expect(all.length, "forbidden-name set size drifted from the registers it is built from").toBe(68);
+    expect(all.length, "forbidden-name set size drifted from the registers it is built from").toBe(72);
 
     for (const reason of WITHDRAWAL_REASONS) {
       for (const name of all) {
@@ -183,11 +183,12 @@ describe("a withdrawal reason cannot name the ward that won", () => {
     // 23 -> 22 units, 19 -> 18 sites and 71 -> 68 forbidden names on 2026-09-26: Kununurra has no
     // mental health ward (owner-approved ward facts), so its ward, site name and site code left the
     // network. A place the app no longer holds cannot be leaked by it, so the set shrinks with it.
+    // 10 -> 14 departments and 68 -> 72 names on 2026-12-26: four country EDs joined the list (D-760).
     expect(units.length, "unit register size drifted").toBe(22);
     expect(siteNames.length, "site register size drifted").toBe(18);
     expect(siteCodes.length, "site-code register size drifted").toBe(18);
-    expect(edNames.length, "emergency-department register size drifted").toBe(10);
-    expect(all.length, "forbidden-name set size drifted from the registers it is built from").toBe(68);
+    expect(edNames.length, "emergency-department register size drifted").toBe(14);
+    expect(all.length, "forbidden-name set size drifted from the registers it is built from").toBe(72);
 
     for (const reason of WITHDRAWAL_REASONS) {
       for (const place of all) {
@@ -374,7 +375,7 @@ describe("a withdrawal reason cannot name the ward that won", () => {
     // Ward Board found it on screen at fsh-adult-secure from a seeded string, not a dispatched one.
     // Fixing only the reducer would have left the demonstration leaking.
     const { all } = forbiddenPlaceNames();
-    expect(all.length, "forbidden-name set size drifted from the registers it is built from").toBe(68);
+    expect(all.length, "forbidden-name set size drifted from the registers it is built from").toBe(72);
 
     const withdrawals = seedWardFlowState().movements.flatMap((movement) =>
       movement.withdrawnReferrals.map((entry) => ({ movementId: movement.id, entry })),

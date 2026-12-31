@@ -30,14 +30,6 @@ import type {
 import type { ReferralDossier } from "@/components/ward-management/ward-referral-dossier-seed";
 import type { RecordExtras } from "@/components/ward-management/patients/patient-record-extras";
 import type { GeneralPractitioner, StaffMember } from "@/components/ward-management/ward-staff-names-seed";
-import type {
-  DemoClient as MidlandDemoClient,
-  DemoReferral as MidlandDemoReferral,
-  DemoStaff as MidlandDemoStaff,
-  FollowUpResult as MidlandFollowUpResult,
-  MidlandSamplePerson,
-  ReferralExtra as MidlandReferralExtra,
-} from "@/components/ward-management/community/team-2026/midland-demo";
 
 // Typed from record types and erased `import type` declarations (never `ward-movements` or
 // `ward-admissions-seed`, per `tests/ward-flow-single-source.test.ts`).
@@ -339,71 +331,3 @@ export const DESK_PERSONA_STAFF: Partial<Record<"coordinator" | "ed" | "ward" | 
   {};
 export const SIGNED_IN_COORDINATOR_NAME: string = "";
 export const ALL_STAFF: readonly StaffMember[] = [];
-
-/** [H5] Midland community team demo: empty lists and zeroed figures for live shared builds. */
-export const STAFF: readonly MidlandDemoStaff[] = [];
-export const STAFF_BY_ID: Record<string, MidlandDemoStaff> = {};
-export const staffName = (id: string | null | undefined): string => {
-  void id;
-  return "";
-};
-export const TODAY: Record<string, readonly ["success" | "info" | "neutral", string]> = {};
-export const CLIENTS: readonly MidlandDemoClient[] = [];
-export const INPATIENTS: MidlandDemoClient[] = [];
-export const IN_BED: Record<string, { beds: number; contact: string; none?: boolean; d?: string; passed?: boolean }> =
-  {};
-export const DISCHARGED: readonly {
-  n: string;
-  u: string;
-  from: string;
-  left: string;
-  cm: string;
-  label: string;
-  tone: string;
-}[] = [];
-export const REFERRALS: readonly MidlandDemoReferral[] = [];
-export const SENT: readonly { n: string; u: string; to: string; state: string; when: string }[] = [];
-export const ANSWERED: readonly { n: string; u: string; ask: string; by: string; ans: string; when: string }[] = [];
-export const EXTRA: Record<string, MidlandReferralExtra> = {};
-/** Item 120: no seeded follow-up results in a live build; only recorded contacts show. */
-export const FOLLOW_UP_SEED: Readonly<Record<string, { result: MidlandFollowUpResult; visit: string }>> = {};
-export const DEMO_FIGURES = {
-  caseload: 0,
-  managed: 0,
-  psychiatristOnly: 0,
-  unallocated: 0,
-  inHospital: 0,
-  longestInBed: "",
-  referrals: 0,
-  oldestReferral: "",
-  pastTime: 0,
-  dueThisWeek: 0,
-  followUps: 0,
-  onCto: 0,
-  ctoReviewsDue: 0,
-  notSeen4Weeks: 0,
-  answeredThisMonth: 0,
-  working: 0,
-  clinicians: 0,
-  actNow: 0,
-} as const;
-/** D-440 (SEC-1): the Midland screens' sample people, blank in a live build. */
-export const MIDLAND_SAMPLE_PEOPLE: Readonly<Record<MidlandSamplePerson, string>> = {
-  calderbrook: "",
-  rendlesham: "",
-  yarrowdale: "",
-  brackwater: "",
-  pembury: "",
-  marrowby: "",
-  castleburn: "",
-  foxglenn: "",
-  driftwood: "",
-  thornbury: "",
-  sallowfield: "",
-  greymantle: "",
-  elmsworth: "",
-  jessop: "",
-  dunmore: "",
-  emberfall: "",
-};
-export const MIDLAND_DEMO_TEAM = /(?!)/;

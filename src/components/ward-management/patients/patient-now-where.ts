@@ -26,8 +26,10 @@ export function patientWhereWords(input: {
   originName: string | undefined;
   /** What to say with no journey and no stay (`whereNotActiveWords`). */
   notActive: string | undefined;
+  /** MR-05: the typed return or check-by time has passed. */
+  lateBack?: boolean;
 }): string | undefined {
-  const { mode, isPhone, movement, acceptingUnit, stayUnit, originName, notActive } = input;
+  const { mode, isPhone, movement, acceptingUnit, stayUnit, originName, notActive, lateBack } = input;
   const receiving = acceptingUnit?.name ?? "the receiving ward";
   const ward = stayUnit?.name ?? "the ward";
   if (mode === "find" || mode === "held") {
@@ -47,7 +49,7 @@ export function patientWhereWords(input: {
       return `${examinationOutcomeShort("revoked")} · ${originName}`;
     return `Ready to go to ${receiving}`;
   }
-  if (mode === "leave") return `On leave from ${ward}`;
+  if (mode === "leave") return lateBack ? `Not back from leave to ${ward}` : `On leave from ${ward}`;
   if (mode === "awol") return `Missing from ${ward}`;
   if (mode === "ed") return `At ED from ${ward}`;
   if (mode === "ward") return stayUnit?.name ?? acceptingUnit?.name;

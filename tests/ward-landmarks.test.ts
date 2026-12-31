@@ -1,6 +1,4 @@
 import { StatisticsScreen } from "../src/components/ward-management/statistics/statistics-screen";
-import { StatisticsOverviewScreen } from "../src/components/ward-management/statistics/statistics-overview-screen";
-import { StatisticsCompareScreen } from "../src/components/ward-management/statistics/statistics-compare-screen";
 import { StatisticsWardScreen } from "../src/components/ward-management/statistics/statistics-ward-screen";
 import { StatisticsEdScreen } from "../src/components/ward-management/statistics/statistics-ed-screen";
 import { StatisticsServiceScreen } from "../src/components/ward-management/statistics/statistics-service-screen";
@@ -30,8 +28,8 @@ import { COMMUNITY_TEAM_PAGES } from "../src/components/ward-management/communit
  * against every file in RENDERABLE_ROUTES below (coordinator-screen.tsx's `window.matchMedia`,
  * handover-page.tsx's `window.print`, ward-role-switcher.tsx's and ward-demo-controls.tsx's
  * `document.addEventListener`, all effect/handler-only). `next/navigation`'s `useRouter` is
- * different: `ContextualBackLink` (used by `WardPatientWorkspace`) calls it synchronously during
- * render, so it needs the same module mock tests/ward-patient-page.dom.test.tsx already uses.
+ * different: `ContextualBackLink` (used by `MovementWorkspaceCockpit`) calls it synchronously during
+ * render, so it needs the same module mock the other screen suites use.
  * `useSearchParams` is the same story for `AddPatientForm`: this is the
  * `node` project, with no `window` at all, so the mock returns an always-empty `URLSearchParams`
  * rather than the `new URLSearchParams(window.location.search)` the jsdom suites use — there is
@@ -81,7 +79,7 @@ import { BedMeetingAgendaScreen } from "@/components/ward-management/bed-meeting
 import { BedMeetingTvScreen } from "@/components/ward-management/bed-meeting/bed-meeting-tv";
 import { HandoverPage } from "@/components/ward-management/handover/handover-page";
 import { PatientSearchPage } from "@/components/ward-management/search/patient-search";
-import { HubScreen } from "@/components/ward-management/hub/hub-screen";
+import { FindScreen } from "@/components/ward-management/hub/find-screen";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { PatientNowScreen } from "@/components/ward-management/patients/patient-now-screen";
 import { DelaysScreen } from "@/components/ward-management/delays/delays-screen";
@@ -95,13 +93,11 @@ import { AddPatientForm } from "@/components/ward-management/patients/add-patien
 import { TriageScreen, TriageStartScreen } from "@/components/ward-management/triage/triage-risk-form";
 import { WardBoard } from "@/components/ward-management/board/ward-board";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
-import { WardPatientWorkspace } from "@/components/ward-management/ward-management-console";
 import { LegalFormsScreen } from "@/components/ward-management/legal-forms/legal-forms-screen";
 import { AlertsScreen } from "@/components/ward-management/alerts/alerts-screen";
 import { SettingsScreen } from "@/components/ward-management/settings/settings-screen";
 import { DowntimePackScreen } from "@/components/ward-management/reports/downtime-pack-screen";
 import { PatientChronologyScreen } from "@/components/ward-management/reports/patient-chronology-screen";
-import { TodaysReviewScreen } from "@/components/ward-management/review/todays-review-screen";
 import { AboutDemoScreen } from "@/components/ward-management/about/about-demo-screen";
 import { PrivacyTrackerScreen } from "@/components/ward-management/privacy/privacy-tracker-screen";
 import { WeeklyReportScreen } from "@/components/ward-management/reports/weekly-report-screen";
@@ -198,6 +194,10 @@ const REDIRECT_ONLY_ROUTES = new Set<string>([
   `${ROUTE_PREFIX}/help`,
   // C-03 (5 Dec 2026, D-375): Night view is gone; `night/page.tsx` redirects to Home.
   `${ROUTE_PREFIX}/night`,
+  // Each forwards to the page that took it over (D-77, D-375, audit four).
+  `${ROUTE_PREFIX}/statistics/overview`,
+  `${ROUTE_PREFIX}/statistics/compare`,
+  `${ROUTE_PREFIX}/review`,
 ]);
 
 type RouteRender = { route: string; render: () => ReactNode };
@@ -207,7 +207,7 @@ type RouteRender = { route: string; render: () => ReactNode };
  * src/app/bedchart/ actually mounts (checked against every page.tsx file directly), with
  * real fixture ids standing in for the two dynamic segments: `peel-ed` and `rph-adult-secure`, the
  * same instances tests/ward-nav.test.ts and the sibling `*.dom.test.tsx` suites already use, and
- * `WF-001` for the patient workspace's movement id (tests/ward-patient-page.dom.test.tsx uses the
+ * `WF-001` for the patient workspace's movement id (the
  * same fixture movement as `patientId`). This mapping is checked against the filesystem scan in
  * the coverage test below — a route with no entry here, or an entry with no matching route, fails
  * that test rather than silently under- or over-counting.
@@ -225,8 +225,6 @@ type RouteRender = { route: string; render: () => ReactNode };
  */
 const RENDERABLE_ROUTES: RouteRender[] = [
   { route: `${ROUTE_PREFIX}/statistics`, render: () => createElement(StatisticsScreen) },
-  { route: `${ROUTE_PREFIX}/statistics/overview`, render: () => createElement(StatisticsOverviewScreen) },
-  { route: `${ROUTE_PREFIX}/statistics/compare`, render: () => createElement(StatisticsCompareScreen) },
   {
     route: `${ROUTE_PREFIX}/statistics/ward/[unitId]`,
     render: () => createElement(StatisticsWardScreen, { unitId: "rph-adult-secure" }),
@@ -289,7 +287,7 @@ const RENDERABLE_ROUTES: RouteRender[] = [
   },
   {
     route: `${ROUTE_PREFIX}/movements/[movementId]`,
-    render: () => createElement(WardPatientWorkspace, { movementId: "WF-001" }),
+    render: () => createElement(PatientNowScreen, { movementId: "WF-001" }),
   },
   {
     route: `${ROUTE_PREFIX}/people/[patientId]`,
@@ -309,7 +307,7 @@ const RENDERABLE_ROUTES: RouteRender[] = [
   { route: `${ROUTE_PREFIX}/wards`, render: () => createElement(WardIndex) },
   { route: `${ROUTE_PREFIX}/hub/catchments`, render: () => createElement(CommunityIndex, { inPlaces: true }) },
   { route: `${ROUTE_PREFIX}/waiting`, render: () => createElement(DelaysScreen) },
-  { route: `${ROUTE_PREFIX}/hub`, render: () => createElement(HubScreen) },
+  { route: `${ROUTE_PREFIX}/hub`, render: () => createElement(FindScreen, { tab: "people" }) },
   { route: `${ROUTE_PREFIX}/legal-forms`, render: () => createElement(LegalFormsScreen) },
   { route: `${ROUTE_PREFIX}/alerts`, render: () => createElement(AlertsScreen) },
   { route: `${ROUTE_PREFIX}/settings`, render: () => createElement(SettingsScreen) },
@@ -322,7 +320,6 @@ const RENDERABLE_ROUTES: RouteRender[] = [
   { route: `${ROUTE_PREFIX}/statistics/teams`, render: () => createElement(StatisticsTeamsIndexScreen) },
   { route: `${ROUTE_PREFIX}/reports/downtime`, render: () => createElement(DowntimePackScreen) },
   { route: `${ROUTE_PREFIX}/reports/chronology`, render: () => createElement(PatientChronologyScreen) },
-  { route: `${ROUTE_PREFIX}/review`, render: () => createElement(TodaysReviewScreen) },
   { route: `${ROUTE_PREFIX}/about`, render: () => createElement(AboutDemoScreen) },
   // D-260 (16 Nov 2026): Privacy and data.
   { route: `${ROUTE_PREFIX}/privacy`, render: () => createElement(PrivacyTrackerScreen) },

@@ -219,6 +219,47 @@ describe("inter-ward step-down swap pairing (Top 25 item 16, D-30)", () => {
     for (const candidate of withLocked.candidates) expect(candidate.incomingMovement.security).toBe("Secure");
   });
 
+  // N-02 (D-496 item 3, "Ready right now"): a bed promised to someone is not a ready bed here either.
+  it("offers no incoming leg on a ward whose only beds are promised", () => {
+    const { state, row } = rowWithWard();
+    const fromUnit = withBeds(row.fromUnit, 1);
+    const input = {
+      admissions: [{ ...row.admission, stepDownCandidate: true }],
+      units: state.units.map((unit) => (unit.id === fromUnit.id ? fromUnit : unit)),
+      movements: state.movements,
+      now: NOW_ANCHOR,
+    };
+    const readyOf = (own: number) => (unit: Unit) =>
+      unit.id === fromUnit.id ? own : boundedBedAvailability(unit).available;
+    const free = deriveStepDownBoard({ ...input, ready: readyOf(1) })[0]!;
+    expect(free.fromUnitHasFreeBed).toBe(true);
+    const promised = deriveStepDownBoard({ ...input, ready: readyOf(0) })[0]!;
+    expect(promised).toMatchObject({ fromUnitHasFreeBed: false, swapCandidates: [], placementReview: [] });
+    expect(promised.wards.map((ward) => ward.unit.id)).toEqual(free.wards.map((ward) => ward.unit.id));
+  });
+
+  it("does not offer a Secure incoming movement a locked bed promised to someone", () => {
+    const { state } = board(() => true);
+    const locked = withBeds(
+      state.units.find((unit) => unit.lockedBeds > 0 && !unit.isClosed)!,
+      3,
+      1,
+    );
+    const secure = state.movements
+      .filter((movement) => !movement.closure && movement.sourceAdmissionId === undefined)
+      .map((movement): Movement => ({ ...movement, security: "Secure" }));
+    const swap = (lockedFree: number) =>
+      deriveStepDownSwapCandidates({
+        fromUnit: locked,
+        movements: secure,
+        now: NOW_ANCHOR,
+        ready: () => 2,
+        lockedFree,
+      });
+    expect(swap(1).candidates.length + swap(1).placementReview.length).toBeGreaterThan(0);
+    expect(swap(0)).toEqual({ candidates: [], placementReview: [] });
+  });
+
   it("withholds swap candidates when no open receiving ward has a Ready bed now", () => {
     const state = seedWardFlowState();
     const zeroBedUnits = state.units.map((unit) => ({

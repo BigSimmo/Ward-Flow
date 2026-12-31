@@ -22,6 +22,7 @@ import {
   legalTypedEnd,
   minutesText,
   namedWait,
+  NO_TIME_LISTED_LAST,
   shownAgeFrom,
   silentWardAskedAt,
   type AlertAction,
@@ -205,7 +206,7 @@ function ageNoteFor(entry: QueueEntry, age: string | undefined, now: Instant, da
   const ended = legalTypedEnd(entry.item);
   if (ended !== undefined) return typedTimeLine(ended, now, dayZero);
   if (silentWardAskedAt(entry.item) !== undefined) return "since asked";
-  if (entry.raised === undefined) return "Time not recorded";
+  if (entry.raised === undefined) return NO_TIME_LISTED_LAST;
   const overdue = extractOverdue(entry.item.detail);
   if (!overdue) return `since ${formatInstantWithDay(entry.raised, now)}`;
   return age !== undefined && overdue.startsWith(`${age} `) ? overdue.slice(age.length + 1) : overdue;
@@ -391,6 +392,7 @@ export function AlertPhoneRowLayout({
   open,
   who,
   line,
+  note,
   action,
   age,
   owner,
@@ -401,6 +403,8 @@ export function AlertPhoneRowLayout({
   open: ReactNode;
   who: ReactNode;
   line: ReactNode;
+  /** A short line under the route, in full. */
+  note?: ReactNode;
   action: ReactNode;
   age: ReactNode;
   owner?: ReactNode;
@@ -412,6 +416,7 @@ export function AlertPhoneRowLayout({
         {open}
         <span className={styles.phoneRowLine}>{who}</span>
         <span className={styles.phoneRowLine}>{line}</span>
+        {note ? <span className={styles.phoneRowLine}>{note}</span> : null}
         {/* Q180 (Josh, 1 Nov 2026): one action on every row, on a phone too. */}
         <span className={styles.phoneRowAct}>{action}</span>
       </span>
@@ -472,6 +477,9 @@ export function AlertPhoneRow({ entry, now, handlers }: { entry: QueueEntry; now
         </span>
       }
       line={unitAlert ? (entry.item.detail ?? route) : [route, entry.item.note].filter(Boolean).join(" · ")}
+      note={
+        entry.raised === undefined && !wait && ended === undefined && !entry.snooze ? NO_TIME_LISTED_LAST : undefined
+      }
       action={<RowAction entry={entry} handlers={handlers} />}
       age={
         wait

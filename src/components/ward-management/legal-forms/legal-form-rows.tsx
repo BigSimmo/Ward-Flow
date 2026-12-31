@@ -1,5 +1,6 @@
 "use client";
 
+import { waitPlaceWords } from "@/components/ward-management/ward-movement-origin";
 import { Button, DataRow, PhoneListRow, StatusGlyph, cx, tableClasses } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { usePrintClock } from "@/components/ward-management/use-print-clock";
@@ -203,7 +204,9 @@ export function FormRow({
             {/* U25: one phrase for no end time, as the group and the hero figure say. */}
             <NoEndTimeRecorded />
             <span className={cx(styles.sub, styles.subFull, styles.mono)}>
-              {edWaitWords(movement, now, durText, (minutes) => `In ED ${durText(minutes)}`)}
+              {edWaitWords(movement, now, durText, (minutes) =>
+                movement.originUnitId ? `Waiting ${durText(minutes)}` : `In ED ${durText(minutes)}`,
+              )}
             </span>
           </>
         )}
@@ -308,7 +311,7 @@ export function PhoneFormRow({ movement, now, name, umrn, edName, wardName, dimm
               <>
                 {inEdWaitText(movement, now, durText)}
                 {recordedEdDeparture(movement) === undefined ? (
-                  <span className={styles.phoneTimeWord}> in ED</span>
+                  <span className={styles.phoneTimeWord}> {waitPlaceWords(movement)}</span>
                 ) : null}
               </>
             )}

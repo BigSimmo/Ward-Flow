@@ -61,6 +61,7 @@ export const ALERT_OWNER_RULES: Record<AlertKindKey, AlertOwnerRule> = {
   transport_diverted: "coordinator",
   pull_now_overdue: "coordinator",
   daily_check: "coordinator",
+  home_return_review: "coordinator",
   target_referral_decision: "asked_ward",
   target_pending_referral_decision: "asked_ward",
   silent_ward_reminder: "asked_ward",
@@ -292,8 +293,6 @@ export function alertPushId(item: Pick<InboxItem, "id" | "ownerDesk">): string {
  */
 const NEVER_PUSHED: ReadonlySet<AlertKindKey> = new Set([
   "no_ward_asked",
-  "no_eligible_bed",
-  "destinations_declined",
   "no_crew_accepted",
   "no_arrival_time",
   // BL-31: the discharge date prompt is only ever a prompt.

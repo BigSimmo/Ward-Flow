@@ -83,6 +83,12 @@ export function wardPlaceFor(pathname: string, units: readonly Unit[]): WardPlac
   return undefined;
 }
 
+/** The team a community page's address names (PJ-17), as its notices are addressed. */
+export function communityTeamIdFor(pathname: string): string | undefined {
+  const teamMatch = COMMUNITY_TEAM_ROUTE.exec(pathname);
+  return teamMatch ? decodeSegment(teamMatch[1]) : undefined;
+}
+
 /**
  * THE BARE ID A ROUTE NAMES, for a caller that only needs to compare it against a field already on
  * a live record — a movement's `destinationUnit(...)?.id` or its `originEdId` — rather than a
@@ -99,8 +105,8 @@ export function wardPlaceFor(pathname: string, units: readonly Unit[]): WardPlac
  * (`ward-chrome-role.ts`) treats `/board/` as ward chrome exactly like `/ward/` — the bed board is
  * the screen a ward actually works from — so a place lookup that only matched `/ward/` would go
  * quietly `undefined` on the screen most in use. This checks both segments before falling through to
- * the emergency-department route. Community-team routes are not included: nothing downstream of this
- * function currently needs a community-team id.
+ * the emergency-department route. Community-team routes are not included: a caller that
+ * needs the team reads `communityTeamIdFor`.
  */
 export function wardPlaceIdFor(pathname: string): string | undefined {
   const unitMatch = WARD_ROUTE.exec(pathname) ?? BOARD_ROUTE.exec(pathname);

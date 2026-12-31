@@ -65,16 +65,18 @@ describe("list order lines", () => {
         highlighted: false,
         ...overrides,
       });
-    expect(line({})).toBe("Blocked first, then by stage. Soonest time band first in each.");
-    expect(line({ sortMode: "due-first" })).toBe("Blocked first, then by stage. Earliest expected time first in each.");
-    expect(line({ population: "records" })).toBe("Blocked first, then by stage. Soonest expected date first in each.");
+    expect(line({})).toBe("Held up first, then by stage. Soonest time band first in each.");
+    expect(line({ sortMode: "due-first" })).toBe(
+      "Held up first, then by stage. Most overdue first in each, departed last.",
+    );
+    expect(line({ population: "records" })).toBe("Held up first, then by stage. Soonest expected date first in each.");
     expect(line({ population: "records", sortMode: "due-first" })).toBe(
-      "Soonest expected date first. Departed and undated last.",
+      "Most overdue first. Departed and undated last.",
     );
     // One status shown: there is no stage order left to state.
     expect(line({ allStatuses: false })).toBe("Soonest time band first");
     expect(line({ highlighted: true })).toBe(
-      "Highlighted people first in each group. Blocked first, then by stage. Soonest time band first in each.",
+      "Highlighted people first in each group. Held up first, then by stage. Soonest time band first in each.",
     );
     expect(line({ population: "records", highlighted: true, allStatuses: false })).toBe(
       "Highlighted people first. Soonest expected date first",
@@ -93,19 +95,17 @@ describe("list order lines", () => {
     const note = screen.getByTestId("delays-order-note");
     // Simplification mock-up (26 Nov 2026): one list, longest wait first. The By hold-up order tab went
     // (the whose-move tiles do its job), so the note names the one order and there is no switch to follow.
-    expect(note).toHaveTextContent(/^Form times first, then longest wait\.$/u);
+    expect(note).toHaveTextContent(/^Act now first, then longest wait\. Longest wait first in each\.$/u);
     expect(screen.queryByRole("tab", { name: "By hold-up" })).toBeNull();
   });
 
-  it("Discharges keeps its order without the order line (Josh, 30 Oct; approved 31 Oct 2026)", () => {
+  it("Discharges prints its order, by date from the start (card 28, 26 Dec 2026)", () => {
     inProvider(<DischargeBoard />);
-    // The order line is cut; the order itself (held up first, then by stage) stays, and the table's
-    // caption still says it for screen readers.
-    expect(screen.queryByTestId("ward-discharge-order-note")).not.toBeInTheDocument();
-    expect(screen.getByText(/^Discharges by bed, held up first\./u)).toBeInTheDocument();
-    // The Sort still offers Due first, and the Barriers view is gone (one barrier panel).
-    fireEvent.change(screen.getByTestId("ward-discharges-sort"), { target: { value: "due-first" } });
-    expect(screen.getByTestId("ward-discharges-sort")).toHaveValue("due-first");
+    const order = screen.getByTestId("ward-discharge-order");
+    expect(order).toHaveTextContent("Held up first, then by stage. Most overdue first in each, departed last.");
+    fireEvent.click(screen.getByTestId("ward-discharges-sort"));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Time band" }));
+    expect(order).toHaveTextContent("Held up first, then by stage. Soonest time band first in each.");
     expect(screen.queryByTestId("ward-discharge-view-barriers")).not.toBeInTheDocument();
   });
 

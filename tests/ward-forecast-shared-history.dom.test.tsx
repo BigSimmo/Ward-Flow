@@ -113,6 +113,11 @@ describe("shared forecast history (proposal 013)", () => {
     await waitFor(() => expect(seen.history.map((entry) => entry.day)).toEqual([today - 1, today]));
     expect(sent.filter((body) => body.snapshot)).toHaveLength(1);
     expect(sent[0]).toMatchObject({ generation: 0, snapshot: { day: today } });
+    // R2-42-01: the server keeps totals only, so the bed types are matched from this browser's own
+    // copy of the reading it sent; the colleague's reading of yesterday has none.
+    expect(sent[0]!.snapshot).not.toHaveProperty("kinds");
+    await waitFor(() => expect(seen.history[1]!.kinds?.locked_adult).toBeDefined());
+    expect(seen.history[0]!.kinds).toBeUndefined();
 
     // A reason chosen on this device goes to the desk's shared record too.
     await act(async () => seen.record?.({ day: today, reason: "capacity_changed", by: "coordinator", at: NOW_ANCHOR }));

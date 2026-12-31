@@ -186,4 +186,48 @@ describe("officer diversion control — T4b", () => {
     expect(screen.queryByTestId(`ward-officer-record-diversion-${movementId}`)).toBeNull();
     expect(screen.getByTestId(`ward-officer-diverted-${movementId}`)).toHaveTextContent(DIVERSION_REASONS[0]);
   });
+
+  it("reads Diverted with the destination on the list, the job and the copied line, and changes it (FE-02)", async () => {
+    const user = userEvent.setup();
+    const { state, movementId } = collectedState();
+    const diverted = wardFlowReducer(state, {
+      type: "RECORD_DIVERSION",
+      role: "officer",
+      now: NOW + 7,
+      movementId,
+      reason: DIVERSION_REASONS[0],
+      place: TRANSPORT_WHEREABOUTS[1],
+    });
+    const dispatch = vi.fn();
+    const copied = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    mockedUseWardFlow.mockReturnValue({
+      ...diverted,
+      dispatch,
+      dayZero: new Date(2026, 8, 18),
+    } as unknown as ReturnType<typeof useWardFlow>);
+
+    render(<OfficerScreen />);
+    expect(screen.getByTestId(`ward-officer-stepper-${movementId}`)).toHaveAccessibleName(
+      "Transport stage: Diverted, Destination not recorded",
+    );
+    await user.click(screen.getByRole("button", { name: "Copy for handover" }));
+    const line = copied.mock.calls[0]![0].split("\n").find((entry) => entry.includes("Diverted,"));
+    expect(line).toContain("Diverted, destination not recorded (was going to ");
+    expect(line).not.toContain("Collected");
+
+    await user.click(screen.getByTestId(`ward-officer-select-${movementId}`));
+    expect(screen.getByTestId(`ward-officer-diverted-${movementId}`)).toHaveTextContent("Destination not recorded.");
+    await user.click(screen.getByRole("button", { name: "Add destination" }));
+    await user.click(screen.getByTestId(`ward-officer-destination-${movementId}-field`));
+    await user.click(await screen.findByRole("option", { name: "Rockingham General Hospital" }));
+    await user.click(screen.getByRole("button", { name: "Save destination" }));
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "RECORD_DIVERSION",
+        movementId,
+        changeDestination: true,
+        destination: "Rockingham General Hospital",
+      }),
+    );
+  });
 });

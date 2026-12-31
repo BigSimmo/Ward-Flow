@@ -36,6 +36,14 @@ Every ward figure in the app is sample data until a site confirms it
 When a site answers, change `src/components/ward-management/ward-sites.ts` in its own reviewed branch, then tick
 the line in the pre-pilot checklist. No seed data changes until the site answers.
 
+The answer about involuntary patients goes in `SITE_AUTHORISATION_ANSWERS` in
+`src/components/ward-management/ward-authorisation.ts` instead. BedChart always shows the Chief Psychiatrist's
+register; where the site's answer differs, the access admin sees it in Settings, Staff access (D-689). Changing
+`authorised` in `ward-sites.ts` changes nothing on screen.
+
+A saved workspace keeps its old ward names and bed numbers until the
+[ward details update](../../../backend/ward-flow/README.md#updating-ward-details-in-a-saved-workspace) is run.
+
 ## 3. People and access
 
 - [ ] Each person asks for access with the request form in the [account process](account-process.md).

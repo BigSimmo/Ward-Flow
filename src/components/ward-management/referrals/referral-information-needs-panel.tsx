@@ -77,7 +77,7 @@ export function WardInformationNeedsPicker({
     refusal ??
     (chosen.size === 0 ? "Choose at least one item" : undefined);
   return (
-    <div className={styles.panel} data-testid={`ward-referral-needs-${entry.id}`}>
+    <div className={styles.panel} data-leave-form="" data-testid={`ward-referral-needs-${entry.id}`}>
       {waiting.length > 0 ? (
         <>
           <p className={styles.heading}>Waiting on the referrer</p>

@@ -26,6 +26,7 @@ Nothing here describes the app as it is now. For current work start at
 | [`mockup-retirement-policy.md`](mockup-retirement-policy.md), [`decisions/`](decisions/)             | The inherited mock-up retirement policy and the CCZ4HB review-coverage decision.                                                             |
 | [`search-chrome-behaviour.md`](search-chrome-behaviour.md)                                           | The inherited PsychSift search-chrome contract (moved 10 November, D-121). Some CSS and code comments still cite its rules.                  |
 | [`archive/dated-notes/owner-answers-2026-10-21.md`](archive/dated-notes/owner-answers-2026-10-21.md) | The owner answers of 21 October 2026 (moved 10 November, D-121). The owner-rulings index still reads it.                                     |
+| [`archive/dated-notes/design-qa-2026-08-19.md`](archive/dated-notes/design-qa-2026-08-19.md)         | Superseded 19 August 2026 constellation design QA handoff (moved from repo root 27 December 2026).                                           |
 | [`pc-only-2026-11-10/`](pc-only-2026-11-10/README.md)                                                | Untracked handover, audit-prompt, audit-report and test-suite notes copied from Josh's PC checkout (10 November, D-121).                     |
 
 ## How to use it
@@ -53,6 +54,14 @@ Read or restore a file:
 git show 0a469c6:docs/ward-flow/reports/remediation-2026-10-08.md
 git checkout 0a469c6 -- docs/ward-flow/reports/remediation-2026-10-08.md
 ```
+
+### Moved to `docs/history/` on 27 December 2026
+
+Josh approved 27 December 2026 (documentation audit closeout). Nothing was deleted.
+
+- `design-qa.md` → `docs/history/archive/dated-notes/design-qa-2026-08-19.md` (superseded 19 August 2026 constellation design QA handoff moved from the repository root)
+
+The tree before this move is branch commit `d6ead8a3c` (based on `main` commit `72f0abf8f`; `origin/main` is `c4d7ee073`).
 
 ### Moved to `docs/history/` on 10 November 2026
 

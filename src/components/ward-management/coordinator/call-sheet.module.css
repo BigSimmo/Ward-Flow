@@ -213,6 +213,11 @@
   }
 }
 
+.about {
+  display: grid;
+  min-width: 0;
+}
+
 .repeat,
 .times {
   min-width: 0;

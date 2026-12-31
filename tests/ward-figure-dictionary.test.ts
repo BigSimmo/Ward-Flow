@@ -2,12 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { bedKindGaps, bedKindTotals } from "@/components/ward-management/capacity/capacity-derivations";
 import { bedsForecast } from "@/components/ward-management/capacity/beds-forecast";
-import { openReferrals } from "@/components/ward-management/community/team-2026/midland-decisions";
-import { REFERRALS } from "@/components/ward-management/community/team-2026/midland-demo";
-import {
-  TEAM_REFERRAL_IDS,
-  teamReferralsToAnswer,
-} from "@/components/ward-management/community/team-2026/team-referral-count";
 import { flowStageOf } from "@/components/ward-management/coordinator/priority-queue";
 import { ALL_FIGURES } from "@/components/ward-management/figures/all-figures";
 import { needsABed, noWardYet } from "@/components/ward-management/figures/bed-demand";
@@ -198,19 +192,5 @@ describe("the alerts and decision rows (Q260, A9-04)", () => {
     expect(lateRows.map((item) => item.id).sort()).toEqual(
       late.map((movement) => `arrival-late-${movement.id}`).sort(),
     );
-  });
-});
-
-describe("the team's Referrals to answer (R-STRUCT-24)", () => {
-  it("holds the demo list's ids, in order", () => {
-    expect([...TEAM_REFERRAL_IDS]).toEqual(REFERRALS.map((referral) => referral.id));
-  });
-
-  it("counts what the team page counts", () => {
-    const none = {};
-    const one = { [TEAM_REFERRAL_IDS[1]]: { id: TEAM_REFERRAL_IDS[1], line: "Accepted", at: 0 } };
-    expect(teamReferralsToAnswer(none)).toBe(openReferrals(REFERRALS, none).length);
-    expect(teamReferralsToAnswer(one)).toBe(openReferrals(REFERRALS, one).length);
-    expect(teamReferralsToAnswer(one)).toBe(REFERRALS.length - 1);
   });
 });

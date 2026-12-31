@@ -13,12 +13,15 @@ import {
   DEVICE_ONLY_LABEL,
   REMIND_REASONS,
   addReminder,
+  referralReference,
   removeReminder,
+  useReminderPlace,
   useReminders,
   type RemindKind,
   type RemindReason,
   wardNames,
 } from "./ward-tool-remind-store";
+import { referralFacts, useTeamOpenReferrals } from "./ward-tool-remind-referrals";
 import styles from "./ward-tool-remind-me.module.css";
 
 /** Reminders the person has set, for the Tools row count. */
@@ -38,6 +41,8 @@ const KIND_ITEMS: { id: RemindKind; label: string }[] = [
   { id: "bed", label: "Bed" },
   { id: "movement", label: "Movement" },
 ];
+/** D-767: a community team desk only. */
+const REFERRAL_KIND: { id: RemindKind; label: string } = { id: "referral", label: "Referral" };
 const WARD_LIMIT = 6;
 const MOVE_LIMIT = 5;
 
@@ -61,15 +66,21 @@ export function ToolRemindMe({ onNavigate }: { onNavigate: () => void }) {
   const now = useWardFlowClock();
   const access = useEffectiveWardAccess();
   const reminders = useReminders();
+  const placeOf = useReminderPlace();
+  const teamReferrals = useTeamOpenReferrals();
 
-  const [kind, setKind] = useState<RemindKind>("ward");
+  const [pickedKind, setKind] = useState<RemindKind>("ward");
+  // A desk that stops being a team's loses the referral list with it.
+  const kind = pickedKind === "referral" && !teamReferrals ? "ward" : pickedKind;
   const [wardId, setWardId] = useState<string | null>(null);
   const [bed, setBed] = useState<number | null>(null);
   const [movementId, setMovementId] = useState<string | null>(null);
+  const [referralId, setReferralId] = useState<string | null>(null);
   const [when, setWhen] = useState<WhenId>("60");
   const [reason, setReason] = useState<RemindReason | null>(null);
   const [allWards, setAllWards] = useState(false);
   const [allMoves, setAllMoves] = useState(false);
+  const [allReferrals, setAllReferrals] = useState(false);
 
   // A ward desk's own ward comes first.
   const wards = useMemo(() => {
@@ -88,6 +99,13 @@ export function ToolRemindMe({ onNavigate }: { onNavigate: () => void }) {
   const shownMoves = allMoves ? openMoves : openMoves.slice(0, foldLimit(openMoves.length, MOVE_LIMIT));
   const hiddenMoves = foldHidden(openMoves.length, MOVE_LIMIT);
 
+  const openReferrals = teamReferrals ?? [];
+  const shownReferrals = allReferrals
+    ? openReferrals
+    : openReferrals.slice(0, foldLimit(openReferrals.length, MOVE_LIMIT));
+  const hiddenReferrals = foldHidden(openReferrals.length, MOVE_LIMIT);
+  const pickedReferral = openReferrals.find((referral) => referral.id === referralId);
+
   const target: { id: string; label: string } | null =
     kind === "ward" && ward
       ? { id: ward.id, label: unitName(ward.id) ?? ward.name }
@@ -98,13 +116,20 @@ export function ToolRemindMe({ onNavigate }: { onNavigate: () => void }) {
               id: movementId,
               label: `Movement ${movementFrom(movements.find((move) => move.id === movementId)?.originEdId).toLowerCase()}`,
             }
-          : null;
+          : kind === "referral" && pickedReferral
+            ? {
+                id: referralReference(pickedReferral.id),
+                label: `Referral ${referralReference(pickedReferral.id)}`,
+              }
+            : null;
   const missing = !target
     ? kind === "bed" && ward
       ? "Pick a bed"
       : kind === "movement"
         ? "Pick a movement"
-        : "Pick a ward"
+        : kind === "referral"
+          ? "Pick a referral"
+          : "Pick a ward"
     : !reason
       ? "Pick a reason"
       : undefined;
@@ -125,10 +150,55 @@ export function ToolRemindMe({ onNavigate }: { onNavigate: () => void }) {
     <div className={styles.tool}>
       <div className={styles.step}>
         <span className={styles.label}>What</span>
-        <Segmented items={KIND_ITEMS} value={kind} onChange={chooseKind} label="Remind me about" size="md" />
+        <Segmented
+          items={teamReferrals ? [...KIND_ITEMS, REFERRAL_KIND] : KIND_ITEMS}
+          value={kind}
+          onChange={chooseKind}
+          label="Remind me about"
+          size="md"
+        />
       </div>
 
-      {kind === "movement" ? (
+      {kind === "referral" ? (
+        <div className={styles.step}>
+          <span className={styles.label} id="remind-which-referral">
+            Which referral
+          </span>
+          {openReferrals.length === 0 ? (
+            <p className={styles.quiet}>No referrals waiting for your team.</p>
+          ) : (
+            <>
+              <ul className={styles.list} id="remind-referral-list" aria-labelledby="remind-which-referral">
+                {shownReferrals.map((referral) => {
+                  const picked = referral.id === referralId;
+                  return (
+                    <li key={referral.id}>
+                      <button
+                        type="button"
+                        className={styles.pick}
+                        aria-pressed={picked}
+                        onClick={() => setReferralId(picked ? null : referral.id)}
+                      >
+                        <span>Referral {referralReference(referral.id)}</span>
+                        <span className={styles.meta}>{referralFacts(referral, now)}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {hiddenReferrals > 0 ? (
+                <ShowMoreRow
+                  onClick={() => setAllReferrals(!allReferrals)}
+                  expanded={allReferrals}
+                  controls="remind-referral-list"
+                >
+                  {allReferrals ? "Show fewer" : `Show ${hiddenReferrals} more`}
+                </ShowMoreRow>
+              ) : null}
+            </>
+          )}
+        </div>
+      ) : kind === "movement" ? (
         <div className={styles.step}>
           <span className={styles.label} id="remind-which-move">
             Which movement
@@ -250,7 +320,7 @@ export function ToolRemindMe({ onNavigate }: { onNavigate: () => void }) {
                 <span className={styles.time}>{formatInstantWithDay(item.dueAt, now)}</span>
                 <span className={styles.what}>
                   <span>{item.targetLabel}</span>
-                  <span className={styles.meta}>{item.reason}</span>
+                  <span className={styles.meta}>{[item.reason, placeOf(item)].filter(Boolean).join(" · ")}</span>
                 </span>
                 <Button
                   variant="ghost"

@@ -521,7 +521,7 @@ const SEEDED_DOSSIERS: Record<string, ReferralDossier> = {
 /** The synthetic referral details for one seeded journey, with its documents. `undefined` for any
  *  journey that has none, which the referral view shows as "not recorded on this referral". */
 export function seededReferralDossier(movementId: string, movement?: Movement): ReferralDossier | undefined {
-  const seeded = movement ? knownSeedMovement(movementId) : undefined;
+  const seeded = movement ? knownSeedMovement(movementId, movement.patientId) : undefined;
   if (
     movement &&
     (movement.id !== movementId ||
@@ -539,7 +539,7 @@ export function seededReferralDossier(movementId: string, movement?: Movement): 
 }
 
 /** Never manufacture demonstration letters for a new or relinked user-entered record. */
-function knownSeedMovement(id: string): Movement | undefined {
+function knownSeedMovement(id: string, patientId: Movement["patientId"]): Movement | undefined {
   // A demonstration journey exists only once its scenario, and so its network, has loaded.
   const networks = loadedScenarioNetworks();
   if (id.startsWith("WF-WS-")) return networks?.waSyntheticNetwork().movements.find((entry) => entry.id === id);
@@ -552,7 +552,10 @@ function knownSeedMovement(id: string): Movement | undefined {
       "winter",
       "ed-crisis",
     ] as const satisfies readonly DemoNetworkVariant[]) {
-      const movement = networks.demoNetwork(variant).movements.find((entry) => entry.id === id);
+      // The days share journey numbers, so the person tells one day's journey from another's.
+      const movement = networks
+        .demoNetwork(variant)
+        .movements.find((entry) => entry.id === id && entry.patientId === patientId);
       if (movement) return movement;
     }
     return undefined;

@@ -4,6 +4,7 @@ import { useCallback, useRef } from "react";
 
 import { Button, Card, CardBody, CardHead, StatusGlyph } from "@/components/wf";
 
+import { ESCALATION_RECORDED_ONLY } from "@/components/ward-management/ward-change-reasons";
 import { formatInstantWithDay, type Instant } from "../ward-clock";
 import { useWardFlowClock } from "../ward-flow-provider";
 import { useRefocusAfterRowLeaves } from "../use-refocus-after-row-leaves";
@@ -59,7 +60,12 @@ export function DueActions({
   return (
     <Card data-testid="meeting-actions-due">
       <CardHead
-        title="Agreed at the bed meeting"
+        title={
+          // R2-7-08: a coordinator's Escalate was never agreed at the meeting.
+          actions.some((action) => action.kind === "escalate_ward_answer")
+            ? "Recorded actions"
+            : "Agreed at the bed meeting"
+        }
         meta={patient ? `${patient} · ${actions.length}` : `${actions.length}`}
         level={2}
       />
@@ -72,7 +78,10 @@ export function DueActions({
                   <StatusGlyph tone={action.dueAt < now ? "warning" : "info"} size={8} />{" "}
                   {bedMeetingActionLabel(action.kind)}
                 </span>
-                <span className={styles.detail}>{dueWords(action.dueAt, now)}</span>
+                <span className={styles.detail}>
+                  {action.kind === "escalate_ward_answer" ? `${ESCALATION_RECORDED_ONLY} ` : ""}
+                  {dueWords(action.dueAt, now)}
+                </span>
               </div>
               <Button
                 size="sm"

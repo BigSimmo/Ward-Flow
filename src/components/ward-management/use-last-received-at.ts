@@ -10,7 +10,7 @@ import { lastDowntimeSyncAt } from "@/components/ward-management/reports/downtim
  * under two minutes old is current, and before any reading (or on a held page) `now` stands.
  */
 export function useLastReceivedAt(now: Instant): Instant {
-  const board = useOptionalWardFlowSelect("worldGeneration");
-  const last = lastDowntimeSyncAt(board?.worldGeneration ?? null, now);
+  const worldGeneration = useOptionalWardFlowSelect("worldGeneration")?.worldGeneration;
+  const last = lastDowntimeSyncAt(worldGeneration ?? null, now);
   return last !== null && now - last > 1 ? last : now;
 }

@@ -55,6 +55,20 @@
   line-height: var(--wf-lh-12);
 }
 
+.onPaper {
+  display: none;
+}
+
+@media print {
+  .onScreen {
+    display: none;
+  }
+
+  .onPaper {
+    display: inline;
+  }
+}
+
 .toConfirm {
   margin: 0;
   padding: var(--wf-s-2) var(--wf-s-3);

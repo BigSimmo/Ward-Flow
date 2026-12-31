@@ -1,6 +1,6 @@
 // Shared design parts item 6 (Josh, 13 Nov 2026): a "not yet" reason is drawn as a lock line under
 // the button, right-aligned with it; a tooltip reason is drawn the same way on a phone or touch
-// screen, where a tooltip never shows; "never for this desk" work gets one quiet foot line.
+// screen, where a tooltip never shows.
 import "@testing-library/jest-dom/vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -8,7 +8,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { Button } from "@/components/wf/button";
-import { WhoDoesThis } from "@/components/wf/who-does-this";
 
 const css = readFileSync(path.join(process.cwd(), "src/components/wf/button.module.css"), "utf8");
 
@@ -97,17 +96,6 @@ describe("a drawn reason in a phone status row", () => {
     expect(card).toMatch(
       /\.cell\[data-ph-quiet\] \.action :is\(\[data-touch-reason\], \[data-wf-reason\]\) \{\s*grid-column: 1 \/ -1;/u,
     );
-  });
-});
-
-describe("WhoDoesThis", () => {
-  it("is one quiet sentence naming who does the work", () => {
-    render(<WhoDoesThis>Bed coordinator records clearance.</WhoDoesThis>);
-    const line = screen.getByText("Bed coordinator records clearance.");
-    expect(line.tagName).toBe("P");
-    expect(line).toHaveAttribute("data-wf-who-does-this");
-    const whoCss = readFileSync(path.join(process.cwd(), "src/components/wf/who-does-this.module.css"), "utf8");
-    expect(whoCss).toMatch(/color: var\(--wf-ink-3\)/u);
   });
 });
 

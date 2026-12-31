@@ -46,6 +46,7 @@ export function ReferralCoordinatorTop({
   nextOverdue,
   onNextOverdue,
   beds,
+  networkWide = false,
   onBeds,
   chips,
   highlight,
@@ -76,6 +77,8 @@ export function ReferralCoordinatorTop({
   nextOverdue: { by: string; name: string } | undefined;
   onNextOverdue: () => void;
   beds: BedsReadySummary;
+  /** D-674: a service is chosen or held, and Beds ready still counts every ward. */
+  networkWide?: boolean;
   /** Phone: the Beds ready figure opens the beds sheet. */
   onBeds: () => void;
   chips: readonly ReferralTopChip[];
@@ -160,7 +163,7 @@ export function ReferralCoordinatorTop({
                 {
                   id: "beds",
                   value: beds.total,
-                  label: "Beds ready",
+                  label: networkWide ? "Beds ready, network-wide" : "Beds ready",
                   sub: updated === undefined ? undefined : `oldest count ${bedCountAgeWords(updated)} ago`,
                   ...(isPhone ? { onClick: onBeds } : { href: "/bedchart/capacity" }),
                   linkTestId: isPhone ? "ward-referral-phone-beds" : "ward-referral-beds-ready",

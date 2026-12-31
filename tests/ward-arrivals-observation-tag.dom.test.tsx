@@ -60,6 +60,12 @@ describe("arrivals cards show only a recorded observation level (A1-5)", () => {
     );
   });
 
+  it("keeps High-acuity nursing beside a recorded level (R2-13-03)", () => {
+    const card = renderCard({ observation: observationAt("within_sight"), highAcuity: true });
+    expect(card).toHaveTextContent("Constant within sight (1:1)");
+    expect(card).toHaveTextContent("High-acuity nursing");
+  });
+
   it("opens the patient page from the name (R2-13-03, clinical sitting 26 Dec 2026)", () => {
     const patient = { id: "PT-SYNTH" } as unknown as ResolvedPatientInfo["patient"];
     renderCard({}, { displayName: "Synthetic Person", formalName: "PERSON, Synthetic", patient });

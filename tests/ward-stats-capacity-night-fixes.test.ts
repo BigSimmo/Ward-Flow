@@ -11,7 +11,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 describe("N-41: a band label never rounds its limit away", () => {
   it("says minutes under an hour and beside whole hours", () => {
-    expect([15, 60, 90, 240].map(hoursLabel)).toEqual(["15 min", "1h", "1h 30 min", "4h"]);
+    expect([15, 60, 90, 240].map(hoursLabel)).toEqual(["15 min", "1 h", "1 h 30 min", "4 h"]);
   });
 });
 

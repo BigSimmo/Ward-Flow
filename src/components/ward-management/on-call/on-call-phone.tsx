@@ -11,8 +11,10 @@ import {
   hhmm,
   isAnswering,
   keyLineLabel,
+  notConfirmedText,
   type DirectoryService,
   numberAt,
+  type CoverDays,
   type DirectoryEntry,
   type DirectoryTab,
 } from "./on-call-directory";
@@ -36,8 +38,8 @@ const FOCAL = [
   ["wachs-bfc", "WACHS"],
 ] as const;
 
-function Until({ entry, minute }: { entry: DirectoryEntry; minute: number }) {
-  const now = availability(entry, minute);
+function Until({ entry, minute, days }: { entry: DirectoryEntry; minute: number; days?: CoverDays }) {
+  const now = availability(entry, minute, days);
   if (now.kind === "on")
     return now.allDay ? (
       <span className={styles.phoneUntil}>
@@ -57,11 +59,18 @@ function Until({ entry, minute }: { entry: DirectoryEntry; minute: number }) {
         Opens <b className={styles.mono}>{hhmm(now.opens)}</b>
       </span>
     );
+  if (now.kind === "unconfirmed")
+    return (
+      <span className={cx(styles.phoneUntil, styles.untilOff)}>
+        <StatusGlyph tone="neutral" size={9} />
+        {notConfirmedText(now.day)}
+      </span>
+    );
   return null;
 }
 
 function CallButton({ entry, actions, onHero }: { entry: DirectoryEntry; actions: ContactActions; onHero?: boolean }) {
-  const number = numberAt(entry, actions.minute);
+  const number = numberAt(entry, actions.minute, actions.days);
   // Copy only, never a link that rings (D-189).
   if (number)
     return (
@@ -108,13 +117,15 @@ export function PhoneFocal({
   const entry = entries.find((item) => item.id === focalId) ?? entries.find((item) => item.id === choices[0]?.[0]);
   if (entry === undefined) return null;
   const crisis = entries.find((item) => item.id === "sw-mherl");
-  const now = availability(entry, actions.minute);
-  const number = numberAt(entry, actions.minute);
+  const now = availability(entry, actions.minute, actions.days);
+  const number = numberAt(entry, actions.minute, actions.days);
   const then =
     now.kind === "on" && !now.allDay
       ? now.then
         ? `then ${now.then.label.toLowerCase()}`
-        : "then closed"
+        : now.thenNotConfirmed
+          ? `then ${notConfirmedText(now.thenNotConfirmed).toLowerCase()}`
+          : "then closed"
       : now.kind === "off"
         ? "closed now"
         : "";
@@ -131,7 +142,7 @@ export function PhoneFocal({
         <span className={styles.focalLabel}>{keyLineLabel(entry)}</span>
         <span className={styles.focalNumber}>{number ?? "Not recorded"}</span>
         <span className={styles.focalUntil}>
-          <Until entry={entry} minute={actions.minute} />
+          <Until entry={entry} minute={actions.minute} days={actions.days} />
           <span>{then}</span>
         </span>
         <div className={styles.focalActions}>
@@ -154,15 +165,15 @@ export function PhoneFocal({
           <button type="button" className={styles.focalMiniOpen} onClick={() => onOpen(crisis.id)}>
             <b>MHERL crisis line</b>
             <span className={styles.spacer} />
-            <span className={styles.mono}>{numberAt(crisis, actions.minute) ?? "Not recorded"}</span>
+            <span className={styles.mono}>{numberAt(crisis, actions.minute, actions.days) ?? "Not recorded"}</span>
           </button>
-          {numberAt(crisis, actions.minute) ? (
+          {numberAt(crisis, actions.minute, actions.days) ? (
             // Live walk 16 Nov 2026: the crisis key line copies in one tap, as the bed flow line does.
             <button
               type="button"
               className={cx(styles.phoneCall, styles.phoneCallHero)}
               aria-label="Copy MHERL crisis line number"
-              onClick={() => actions.onCopy(numberAt(crisis, actions.minute)!, "Number copied")}
+              onClick={() => actions.onCopy(numberAt(crisis, actions.minute, actions.days)!, "Number copied")}
             >
               <Icon icon={Copy} size={20} />
             </button>
@@ -190,29 +201,28 @@ function PhoneRow({
   dimmed?: boolean;
   onOpen: (id: string) => void;
 }) {
-  const now = availability(entry, actions.minute);
-  const number = numberAt(entry, actions.minute);
-  const line = now.kind === "on" ? now.line : now.kind === "off" ? now.next : entry.lines[0];
+  const now = availability(entry, actions.minute, actions.days);
+  const number = numberAt(entry, actions.minute, actions.days);
+  const line = now.kind === "on" ? now.line : now.kind === "none" ? entry.lines[0] : now.next;
   const name = byRole && entry.siteCode && !isWardRow(entry) ? entry.groupTitle : entry.name;
   const sub = isWardRow(entry)
-    ? entry.place
+    ? byRole
+      ? `${SERVICE_META[entry.service].name} · ${entry.place}`
+      : entry.place
     : byRole
-      ? SERVICE_META[entry.service].short
+      ? SERVICE_META[entry.service].name
       : (line?.label ?? entry.purpose);
   return (
     <li
-      className={cx(styles.phoneRow, now.kind === "off" && styles.phoneRowOff)}
+      className={cx(styles.phoneRow, (now.kind === "off" || now.kind === "unconfirmed") && styles.phoneRowOff)}
       data-highlighted={highlighted || undefined}
       data-dim={dimmed ? "true" : undefined}
     >
       <button type="button" className={styles.phoneRowOpen} onClick={() => onOpen(entry.id)}>
         <span className={styles.phoneRowName}>
-          <b>
-            {byRole ? <ServiceTag service={entry.service} /> : null}
-            {name}
-          </b>
+          <b>{name}</b>
           <span className={styles.phoneRowMeta}>
-            <Until entry={entry} minute={actions.minute} />
+            <Until entry={entry} minute={actions.minute} days={actions.days} />
             {/* Redesign: the place wraps rather than ending in "…" ("St John of God Midland Public …"). */}
             <span className={cx(styles.phoneRowSub, styles.phoneRowSubWrap)}>{sub ? `· ${sub}` : null}</span>
           </span>
@@ -299,7 +309,8 @@ export function PhoneDirectory({
               <ServiceAnswering
                 short
                 answering={block.groups.reduce(
-                  (total, group) => total + group.rows.filter((entry) => isAnswering(entry, actions.minute)).length,
+                  (total, group) =>
+                    total + group.rows.filter((entry) => isAnswering(entry, actions.minute, actions.days)).length,
                   0,
                 )}
                 total={block.groups.reduce((total, group) => total + group.rows.length, 0)}
@@ -310,7 +321,7 @@ export function PhoneDirectory({
             {block.groups.map((group) => {
               const open =
                 printing || tab === "mine" || openKey === group.key || (queryActive && group.rows.some(isHighlighted));
-              const on = group.rows.filter((entry) => isAnswering(entry, actions.minute)).length;
+              const on = group.rows.filter((entry) => isAnswering(entry, actions.minute, actions.days)).length;
               return (
                 <section key={group.key} className={styles.phoneGroup}>
                   {tab !== "mine" ? (

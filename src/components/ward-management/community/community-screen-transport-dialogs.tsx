@@ -89,6 +89,7 @@ export function CommunityScreenTransportBookDialog({ view }: { view: CommunitySc
     <Dialog
       open
       onClose={requestClose}
+      data-own-leave=""
       closable={!saving}
       // A stray tap on the backdrop does not close the booking, because closing clears every answer
       // typed in (form friction audit, 27 Oct 2026). Close, Cancel and Escape ask before discard.

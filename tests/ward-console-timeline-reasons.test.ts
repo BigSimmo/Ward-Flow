@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { stageChangeReasonLabel } from "@/components/ward-management/ward-management-console";
+import { stageChangeReasonLabel } from "@/components/ward-management/movements/movement-workspace-derivations";
 import {
   CANCEL_TRANSPORT_REASONS,
   changeReasonLabels,

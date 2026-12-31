@@ -8,7 +8,10 @@ Every ward figure in `src/components/ward-management/ward-sites.ts` is made-up s
 numbers, locked beds, single-sex or mixed, authorisation for involuntary patients, one-to-one
 (specialling) and high-acuity places, and some ward names. The values below were read from the
 ward line at 00d72ca371. When a site answers, change `ward-sites.ts` in its own reviewed branch
-and tick the line here.
+and tick the line here. The one exception is authorisation for involuntary patients: put that answer
+in `SITE_AUTHORISATION_ANSWERS` in `src/components/ward-management/ward-authorisation.ts`. BedChart
+always shows the Chief Psychiatrist's register, and tells the access admin where a site's answer
+differs (D-689).
 
 > [!NOTE]
 > The default `STANDARD_WARD_SITES` network contains 22 inpatient units across 18 sites and 304 synthetic/sample

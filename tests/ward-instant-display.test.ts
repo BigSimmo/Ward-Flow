@@ -26,6 +26,10 @@ const WARD_DIR = "src/components/ward-management";
  */
 const MAY_ASSERT_TODAY = new Map([
   [
+    "receivedAt",
+    'The bed meeting sheet\'s "As at" line (N-36, 26 Dec 2026): the full weekday and date of the same instant are printed straight after the time.',
+  ],
+  [
     "shell.now",
     'The printed page\'s own "Printed by" line (26 Dec 2026): the time is when the page is printed, and the full date is printed straight after it.',
   ],
@@ -79,6 +83,10 @@ const MAY_ASSERT_TODAY = new Map([
   [
     "planned.expectedArrivalAt",
     "Capacity Planned moves (3 Nov 2026): the row's time tile prints the day (Today, Tomorrow or the date) directly under the time.",
+  ],
+  [
+    "exactAt",
+    "Capacity planned move drawer (D-701): the booked arrival when its time is known. The drawer prints the day beside the time.",
   ],
   [
     "activeRecord.expectedDischargeAt",
@@ -258,7 +266,6 @@ describe("nothing renders a bare clock face unless it is entitled to assert toda
      */
     const swept = [
       "movements/movement-workspace-derivations.ts",
-      "movements/movement-workspace-cockpit.tsx",
       // Governance no longer renders the change-audit history on this screen. The remaining
       // clock in ward-management-modes.tsx is formatInstant(now), which is today by definition.
       "coordinator/shortlist-panel.tsx",

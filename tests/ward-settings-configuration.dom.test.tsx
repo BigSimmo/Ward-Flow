@@ -23,7 +23,7 @@ import { useWardFlow, WardFlowOverride, WardFlowProvider } from "@/components/wa
 import type { WardCommandDispatch, WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
 import { ToastProvider } from "@/components/wf";
 import { ED_ACCESS_TARGET_RANGE_MINUTES } from "@/components/ward-management/ward-model";
-import { applyAppearance } from "@/components/ward-management/shell/ward-bar";
+import { applyAppearance } from "@/components/ward-management/shell/ward-appearance-store";
 
 /**
  * Task 9 of the audit-wiring plan, 2026-09-16: the settings screen edits a local draft of
@@ -408,15 +408,7 @@ describe("settings screen configuration draft", () => {
     // returning to Auto covers it.
     fireEvent.click(within(modal).getByRole("radio", { name: "Rules and this browser" }));
     const browser = within(modal).getByRole("region", { name: "This browser" });
-    for (const name of [
-      "Theme",
-      "Sidebar",
-      "Row density",
-      "Single-key shortcuts",
-      "Reduce motion",
-      "High contrast",
-      "Buzz sound",
-    ]) {
+    for (const name of ["Theme", "Sidebar", "Row density", "Single-key shortcuts", "Reduce motion", "High contrast"]) {
       expect(browser, name).toHaveTextContent(name);
     }
     expect(browser).toHaveTextContent("Theme Auto");

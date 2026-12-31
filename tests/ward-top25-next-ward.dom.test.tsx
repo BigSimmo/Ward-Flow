@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { NextWardAfterRefusal } from "@/components/ward-management/coordinator/next-ward-after-refusal";
 import { deriveNextWardsAfterRefusal } from "@/components/ward-management/ward-derivations";
-import { siteByCode } from "@/components/ward-management/ward-sites";
+import { allUnits } from "@/components/ward-management/ward-sites";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
@@ -48,15 +48,16 @@ describe("Top 25 item 3: next ward after a refusal", () => {
   });
 
   // Audit 1, Josh 20 Oct (CS-03, NB-3): every eligible unasked ward, fixed order, no cap.
-  it("lists every eligible unasked ward in health service then name order, with no cap", () => {
+  // REG-131 (D-652, 26 Dec 2026): that order is now the network's own, as every ward list.
+  it("lists every eligible unasked ward in the fixed network order, with no cap", () => {
     const { movement } = declinedMovement();
     const next = deriveNextWardsAfterRefusal(movement, seeded.units, now)!;
     expect(next.candidates.length, "the seed gave three or fewer, so the no-cap check proves nothing").toBeGreaterThan(
       3,
     );
-    const keys = next.candidates.map((c) => [siteByCode(c.unit.siteCode)?.service ?? "", c.unit.name] as const);
-    const sorted = [...keys].sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
-    expect(keys).toEqual(sorted);
+    const ids = next.candidates.map((c) => c.unit.id);
+    const network = allUnits().map((unit) => unit.id);
+    expect(ids).toEqual(network.filter((id) => ids.includes(id)));
   });
 
   it("adds a listed ward to the referral selection, never referring by itself", () => {

@@ -84,7 +84,8 @@ function referralOnlyWithdrawn(referral: Referral): boolean {
     referral.destinations.length > 0 &&
     referral.destinations.every(
       (addressing) =>
-        addressing.state === "cancelled" || (addressing.state === "queued" && addressing.withdrawnAt !== undefined),
+        (addressing.state === "cancelled" && addressing.closedByEd === undefined) ||
+        (addressing.state === "queued" && addressing.withdrawnAt !== undefined),
     )
   );
 }
@@ -130,5 +131,6 @@ const REGISTRATION_FIELDS: ReadonlySet<string> = new Set([
   "enduringGuardian",
   "addedAt",
   "registrationScope",
+  "identityCorrections",
   "aboriginalOrTorresStraitIslanderStatus",
 ]);

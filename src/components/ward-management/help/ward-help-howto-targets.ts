@@ -58,9 +58,9 @@ export const BOOKING_FORM: readonly ShowMeStep[] = [
     body: "Read it off the call with the provider. Left empty, the booking saves as CAD to follow.",
   },
   {
-    target: opened("label", "Estimated time", 2),
-    title: "Estimated time",
-    body: "The time the provider quoted, like 2:40 pm or 14:40, or press a quick time. Then answer Today or tomorrow?",
+    target: opened("label", "Estimated arrival at the ward", 2),
+    title: "Estimated arrival at the ward",
+    body: "The arrival time the provider quoted, like 2:40 pm or 14:40, or press a quick time. Then answer Today or tomorrow?",
   },
   {
     target: opened("fieldset", "Escort"),

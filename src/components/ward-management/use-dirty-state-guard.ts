@@ -4,6 +4,7 @@ import { useEffect, useCallback, useRef, useState } from "react";
 
 import { hasConfirmHost, registerSheetBackApproval, requestConfirm } from "@/components/wf";
 
+import { agreeSheetClose, sheetPressAgreed } from "@/components/wf/sheet-leave";
 import {
   clearWardFlowDraftCaches,
   draftSessionVersion,
@@ -136,11 +137,15 @@ function leaveRequest(message: string) {
   return { title: "Leave this page?", message, confirmLabel: "Leave without saving", cancelLabel: "Keep editing" };
 }
 
+/** A form that words its own question is asked about in those words, before the page's plain one. */
 function firstDirtyGuard(approved?: ReadonlySet<NavigationGuardEntry>): NavigationGuardEntry | null {
+  let first: NavigationGuardEntry | null = null;
   for (const entry of navigationGuards) {
-    if (entry.isDirty && !approved?.has(entry)) return entry;
+    if (!entry.isDirty || approved?.has(entry)) continue;
+    if (entry.message !== DEFAULT_LEAVE_MESSAGE) return entry;
+    first ??= entry;
   }
-  return null;
+  return first;
 }
 
 /**
@@ -149,6 +154,7 @@ function firstDirtyGuard(approved?: ReadonlySet<NavigationGuardEntry>): Navigati
  */
 /** Set just before a full-page load the person already approved in the styled confirm. */
 let unloadApproved = false;
+export const leaveAlreadyApproved = () => unloadApproved;
 /** Set after Leave without saving, for the one repeated Back or Forward step that follows. */
 let traversalApprovedOnce = false;
 let navigationApprovedOnce = false;
@@ -239,6 +245,8 @@ function askThenRepeatTraversal(message: string, delta: number | null, targetHre
       // A module flag, not each form's own approval: closing the dialog can re-render a form, and
       // an edit or re-render clears that form's approval before this step's popstate arrives.
       traversalApprovedOnce = true;
+      // The same step may close a sheet: the answer covers it too.
+      agreeSheetClose();
       if (delta !== null && delta !== 0) window.history.go(delta);
       else {
         unloadApproved = true;
@@ -474,11 +482,13 @@ export function useDirtyStateGuard(options: DirtyStateGuardOptions | boolean) {
 
   useEffect(() => {
     if (!isDirty || typeof document === "undefined") return;
-    const message = confirmMessage ?? DEFAULT_LEAVE_MESSAGE;
+    const ownMessage = confirmMessage ?? DEFAULT_LEAVE_MESSAGE;
 
     const handleClick = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       if (event.defaultPrevented || confirmedLinkClicks.has(event)) return;
+      // A sheet has just asked about this same link (`wf/sheet-leave.ts`).
+      if (sheetPressAgreed()) return;
 
       const target = event.target as HTMLElement | null;
       const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null;
@@ -524,6 +534,7 @@ export function useDirtyStateGuard(options: DirtyStateGuardOptions | boolean) {
         return;
       }
 
+      const message = ownMessage === DEFAULT_LEAVE_MESSAGE ? (firstDirtyGuard()?.message ?? ownMessage) : ownMessage;
       if (hasConfirmHost()) {
         // The styled confirm cannot hold the click: stop it, ask, and replay it once on Leave without saving.
         event.preventDefault();
@@ -536,6 +547,7 @@ export function useDirtyStateGuard(options: DirtyStateGuardOptions | boolean) {
             return;
           }
           replayingLinkClick = anchor;
+          agreeSheetClose();
           try {
             anchor.click();
           } finally {

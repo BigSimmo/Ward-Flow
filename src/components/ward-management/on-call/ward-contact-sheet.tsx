@@ -7,8 +7,9 @@ import { useMemo, useState, type RefObject } from "react";
 import { Button, Sheet, StatusGlyph } from "@/components/wf";
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { minuteOfDay, type Instant } from "@/components/ward-management/ward-clock";
-import { useWardNetwork } from "@/components/ward-management/ward-flow-provider";
+import { useOptionalWardFlowSelect, useWardNetwork } from "@/components/ward-management/ward-flow-provider";
 
+import { coverDaysAt } from "./on-call-directory";
 import { wardContactCard } from "./ward-contact-card";
 import styles from "../staffing/staffing.module.css";
 
@@ -31,7 +32,11 @@ export function WardContactSheet({
 }) {
   const network = useWardNetwork();
   const minute = minuteOfDay(now);
-  const card = useMemo(() => wardContactCard(unitId, minute, network.sites), [unitId, minute, network.sites]);
+  const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  const card = useMemo(
+    () => wardContactCard(unitId, minute, network.sites, undefined, coverDaysAt(now, dayZero)),
+    [unitId, minute, network.sites, now, dayZero],
+  );
   const [said, setSaid] = useState("");
   const copy = async (number: string, label: string) => {
     try {

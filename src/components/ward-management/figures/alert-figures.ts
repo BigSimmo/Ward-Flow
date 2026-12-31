@@ -11,7 +11,7 @@
  * estimate row) to Act now: Act now 6 to 7, Needs you 12 to 13, Open alerts still 16. The `late` row
  * below is the one rule those rows are raised from.
  */
-import { teamReferralsToAnswer } from "@/components/ward-management/community/team-2026/team-referral-count";
+import { teamReferralsToAnswer } from "@/components/ward-management/community/team-referral-count";
 import { needsYouCount, referralsAwaitingDecision } from "@/components/ward-management/figures/decision-counts";
 import { defineFigure } from "@/components/ward-management/figures/figure-row";
 import { alertsNowFigures } from "@/components/ward-management/ward-alerts-figures";
@@ -118,8 +118,8 @@ export const TEAM_REFERRALS_TO_ANSWER_FIGURE = defineFigure({
   scope: "team",
   status: "built",
   compute: teamReferralsToAnswer,
-  home: "`teamReferralsToAnswer` (`community/team-2026/team-referral-count.ts`)",
-  how: ["The team's referral list less the answers already recorded."],
-  basis: "R-STRUCT-24; D-220",
+  home: "`teamReferralsToAnswer` (`community/team-referral-count.ts`)",
+  how: ["Live referrals that ask this team, not yet answered or withdrawn. Overdue ones count."],
+  basis: "R-STRUCT-24; D-220; D-686",
   rail: { id: "referrals", desk: "team" },
 });

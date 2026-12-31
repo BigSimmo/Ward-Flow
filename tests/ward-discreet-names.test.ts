@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { patientNameAsGiven } from "@/components/ward-management/settings/discreet-names";
+import { patientNameAsGiven } from "@/components/ward-management/ward-discreet-names";
 import { patientResultTitle, type SearchResultItem } from "@/components/ward-management/ward-global-search";
 
 // D-83 (Josh, 26 Oct 2026; fresh audit W-9): names in full everywhere. The Discreet names on phone

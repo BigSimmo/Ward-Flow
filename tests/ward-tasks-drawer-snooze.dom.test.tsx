@@ -6,6 +6,7 @@ import { InboxSnoozeControl } from "@/components/ward-management/inbox-snooze-co
 import { WardTasksDrawer } from "@/components/ward-management/ward-tasks-drawer";
 import { buildActionInbox, isOpen, type InboxItem } from "@/components/ward-management/ward-derivations";
 import { inboxItemIsActNow, seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -255,6 +256,24 @@ describe("tasks drawer: ownership and snooze", () => {
     expect(within(snoozed).getByRole("button", { name: /^Return .* now, / })).toBeInTheDocument();
     fireEvent.click(within(snoozed).getByRole("button", { name: /, opens the patient$/ }));
     expect(onSelectMovement).toHaveBeenCalledWith(red.movementId);
+  });
+
+  it("names the person on a snoozed absence row, which is about a stay with no movement (REG-84)", () => {
+    const stay = seed.admissions.find((admission) => admission.id === "AD-LEFT-01")!;
+    const absence: InboxItem = {
+      ...red,
+      id: `${INBOX_CATEGORIES.absent_without_leave.idPrefix}${stay.id}`,
+      movementId: "",
+    };
+    const snooze = { at: NOW_ANCHOR, by: "Bed coordinator", kind: "snoozed", until: NOW_ANCHOR + 30 } as const;
+    renderDrawer({
+      items: [absence],
+      records: seed,
+      snoozes: { [absence.id]: [{ ...snooze, reason: "awaiting_call_back" }] },
+    });
+    const row = screen.getByTestId(`ward-task-snoozed-${absence.id}`);
+    expect(within(row).getByText(resolveSubjectPatient(stay, seed).formalName)).toBeInTheDocument();
+    expect(row).not.toHaveTextContent("Patient not linked");
   });
 
   it("opens a snoozed discharge notification row by its stay, never an empty movement", () => {

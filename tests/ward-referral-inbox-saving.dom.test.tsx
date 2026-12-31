@@ -81,7 +81,7 @@ describe("referral inbox answers while saving (P053)", () => {
       </WardFlowProvider>,
     );
     const inbox = within(screen.getByRole("region", { name: "Ward referral inbox" }));
-    const accept = inbox.getByRole("button", { name: "Accept referral" });
+    const accept = inbox.getByRole("button", { name: "Accept" });
     const waitlist = inbox.getByRole("button", { name: "Waiting list" });
     // WH10 (3 Nov 2026): the decline reason is a kit choice, not a browser drop-down.
     fireEvent.click(

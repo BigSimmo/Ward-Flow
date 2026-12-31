@@ -14,7 +14,7 @@ const TOOLS_TOOL_EVENT = "ward-flow-tools-open-tool";
 
 /**
  * L11-2 (approved 1 Dec 2026): Find a bed opened for one patient starts at that patient's age group
- * and recorded gender. Never legal status (D-309): the finder asks for it afresh.
+ * and recorded gender. Never legal status: the finder asks for it afresh.
  */
 export type BedFinderPreset = {
   cohort: Cohort;

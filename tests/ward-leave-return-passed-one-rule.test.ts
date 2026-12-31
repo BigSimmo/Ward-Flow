@@ -104,7 +104,7 @@ describe("the ward's own Act now lists a person on an order past their return ti
     });
     expect(liveFormAlerts).toHaveLength(1);
     expect(liveFormAlerts[0]).toMatchObject({ tone: "critical", title: "Return time has passed" });
-    expect(liveFormAlerts[0]!.text).toMatch(/as typed by the ward/u);
+    expect(liveFormAlerts[0]!.text).not.toMatch(/as typed/u);
     expect(liveFormAlerts[0]!.text).not.toMatch(COUNTDOWN);
   });
 
@@ -131,7 +131,7 @@ describe("the bed tile and card say Not back from leave", () => {
   it("words the card from the typed time, never a duration", () => {
     const status = stayStatus(withBack(true, true))!;
     expect(status).toMatchObject({ tone: "danger", word: NOT_BACK_FROM_LEAVE });
-    expect(status.text).toMatch(/Due back 18:29, as typed by the ward/u);
+    expect(status.text).toMatch(/Due back 18:29\. No return recorded/u);
     expect(status.text).not.toMatch(COUNTDOWN);
     expect(stayStatus(withBack(false, true))).toMatchObject({ word: "On leave" });
   });
@@ -192,7 +192,7 @@ describe("the shift brief names how many are not back, by the same rule", () => 
     const line = notBackFromLeaveLine(state.leaveBeds, unitId, now);
     expect(expected).toBeGreaterThan(0);
     expect(line).toMatch(new RegExp(`^${expected} (person|people), due back `, "u"));
-    expect(line).toMatch(/as typed by the ward/u);
+    expect(line).not.toMatch(/as typed/u);
     expect(line).not.toMatch(COUNTDOWN);
     const beforeAll = Math.min(...state.leaveBeds.map((bed) => bed.expectedReturn)) - 1;
     expect(notBackFromLeaveLine(state.leaveBeds, unitId, beforeAll)).toBe("none.");

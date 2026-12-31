@@ -9,8 +9,8 @@
  * (a confirm in the local demo, which has no password). Names stay on the TV as on every screen.
  *
  * The lock lives in this browser only (local storage), so a reload or a restarted TV stays locked. It
- * changes nothing on the server: the signed-in account keeps its own role. A separate read-only TV
- * account would need a hosted sign-in change, which is Josh's call.
+ * changes nothing on the server: the signed-in account keeps its own role. A ward's own
+ * read-only TV account is the other way to do this (D-772, `ward-tv-workspace.tsx`), and has no lock.
  */
 import { useContext, useEffect, useRef, useState } from "react";
 import { Lock } from "lucide-react";

@@ -5,6 +5,7 @@
 // figures that strip listed (held up, pulled, closed, on leave) are the squares' note line now.
 // The squares are drawn from the same bed list as the tiles, so a tile's mark and its square agree.
 
+import { heldUpBeside } from "@/components/ward-management/ward-releases-expected-to-free";
 import type { ReactNode } from "react";
 import {
   BedSquares,
@@ -51,6 +52,7 @@ export function WardEverySquares({
   unit,
   squares,
   leavingToday,
+  heldUpToday = 0,
   chips,
   onLeave,
   pulled,
@@ -62,6 +64,8 @@ export function WardEverySquares({
   squares: readonly BedSquareState[];
   /** Everyone expected to leave today (`wardDischargesDueToday`), on leave or held up as well (R2-23-3). */
   leavingToday: number;
+  /** N-18: due today but held up, said beside `leavingToday` and never in it. */
+  heldUpToday?: number;
   /** Held up, Closed and On leave with their counts; one with nothing in it is left out. */
   chips: readonly {
     id: PhoneBedChip;
@@ -80,6 +84,15 @@ export function WardEverySquares({
   const counts = squareCounts(squares);
   const overnight = overnightLeaveCount(onLeave);
   const shown = chips.filter((chip) => chip.count > 0 || chip.pressed);
+  const notes = bedSquaresNotes({
+    dischargesToday: leavingToday,
+    pulled,
+    prep: counts.prep,
+    extra: overnight > 0 ? [{ text: `${overnight} on leave overnight` }] : [],
+  });
+  const heldUp = heldUpBeside(heldUpToday);
+  // The leaving figure is the first note whenever there is one, so this sits beside it.
+  if (heldUp && leavingToday > 0) notes.splice(1, 0, { text: heldUp });
   return (
     <div className={styles.wrap}>
       <BedSquares
@@ -89,12 +102,7 @@ export function WardEverySquares({
         tag={bedSquaresTag(unit)}
         // Mock-up (main-*): "1 ready of 20 beds  Adult · Locked", the tag after the words.
         tagAfter
-        notes={bedSquaresNotes({
-          dischargesToday: leavingToday,
-          pulled,
-          prep: counts.prep,
-          extra: overnight > 0 ? [{ text: `${overnight} on leave overnight` }] : [],
-        })}
+        notes={notes}
         testId={testId}
       />
       {shown.length > 0 ? (

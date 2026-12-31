@@ -341,7 +341,7 @@ describe("choosing a community reason and confirming dispatches a real DECLINE_R
  * never a static literal — into `ReferralMatchView`, so a click here is a real dispatch the
  * reducer can genuinely refuse, not merely a prop this view was handed.
  */
-describe("clicking Accept referral dispatches a real ACCEPT_REFERRAL for the community destination", () => {
+describe("clicking Accept dispatches a real ACCEPT_REFERRAL for the community destination", () => {
   it("the reducer genuinely accepts it, and the referral itself reads decided once the community addressing is accepted", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>

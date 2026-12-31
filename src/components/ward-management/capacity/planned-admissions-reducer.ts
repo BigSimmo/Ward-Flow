@@ -24,6 +24,7 @@ import {
   normalisePlannedAdmissionInitials,
   plannedInitialsRefusal,
   PLANNED_ADMISSION_WINDOW_DAYS,
+  plannedArrivalDueAt,
   type Admission,
   type PlannedAdmission,
   type PlannedAdmissionAuthorisationOverride,
@@ -238,6 +239,35 @@ export function plannedAdmissionsStillNeedingABed(
   /** People already holding a numbered bed by name (`patientsHoldingANamedBed`): their bed is out of Ready. */
   namedBedHolders: Iterable<string> = [],
 ): PlannedAdmission[] {
+  return bookingsNeedingABed(planned, unitIds, waitingMovements, admissions, namedBedHolders).filter((booking) => {
+    // D-701: a day with no time counts only once the whole day is inside the window.
+    const due = plannedArrivalDueAt(booking);
+    return due !== null && due <= until;
+  });
+}
+
+/**
+ * D-701: the bookings that may arrive by `until` but cannot be placed there, because the day or the
+ * time is not known yet. They are in no figure; every forecast says how many it leaves out.
+ */
+export function plannedAdmissionsNotTimed(
+  ...[planned, unitIds, until, waitingMovements, admissions = [], namedBedHolders = []]: Parameters<
+    typeof plannedAdmissionsStillNeedingABed
+  >
+): PlannedAdmission[] {
+  return bookingsNeedingABed(planned, unitIds, waitingMovements, admissions, namedBedHolders).filter((booking) => {
+    if (booking.expectedArrivalAt === null) return true;
+    return booking.expectedArrivalAt <= until && plannedArrivalDueAt(booking)! > until;
+  });
+}
+
+function bookingsNeedingABed(
+  planned: readonly PlannedAdmission[],
+  unitIds: ReadonlySet<string>,
+  waitingMovements: readonly Movement[],
+  admissions: readonly Admission[],
+  namedBedHolders: Iterable<string>,
+): PlannedAdmission[] {
   const accountedPatientIds = new Set<string>([
     ...waitingMovements.map((movement) => movement.patientId).filter((id): id is NonNullable<typeof id> => Boolean(id)),
     ...namedBedHolders,
@@ -253,7 +283,6 @@ export function plannedAdmissionsStillNeedingABed(
     (booking) =>
       booking.state === "booked" &&
       unitIds.has(booking.unitId) &&
-      booking.expectedArrivalAt <= until &&
       (booking.patientId === null || !accountedPatientIds.has(booking.patientId)),
   );
 }
@@ -276,12 +305,13 @@ function linkedAgeBandRefusal(
   const arrivalDay = perthMidnight(
     calendar.year,
     calendar.monthIndex,
-    calendar.day + dayOf(event.expectedArrivalAt) - dayOf(event.now),
+    // D-701: with no day yet, the age group is checked as of today, and again when a day is recorded.
+    calendar.day + dayOf(event.expectedArrivalAt ?? event.now) - dayOf(event.now),
   );
   const recorded = patientCohort(dateOfBirth, arrivalDay);
   return cohortFitsAge(ageBand, dateOfBirth, arrivalDay)
     ? null
-    : `On the expected arrival date this patient's recorded date of birth gives the ${recorded} age group, not ${ageBand}.`;
+    : `${event.expectedArrivalAt === null ? "Today" : "On the expected arrival date"} this patient's recorded date of birth gives the ${recorded} age group, not ${ageBand}.`;
 }
 
 /** A "yyyy-mm-dd" Perth calendar date, independent of the browser or server's zone. */
@@ -321,17 +351,43 @@ function bookingFieldsRefusal(
 ): string | null {
   if (!isPlannedAdmissionReason(event.reason)) return `${event.type} reason must be chosen from the listed reasons`;
   if (!state.units.some((unit) => unit.id === event.unitId)) return `no unit found for id ${event.unitId}`;
-  if (finiteInstant(event.expectedArrivalAt) === null)
+  // D-701: only null means "not known yet"; a missing or broken value is still refused.
+  if (event.expectedArrivalAt !== null && finiteInstant(event.expectedArrivalAt) === null)
     return `${event.type} expectedArrivalAt must be a finite instant`;
-  if (event.expectedArrivalAt > event.now + PLANNED_ADMISSION_WINDOW_DAYS * MINUTES_PER_DAY)
+  if (event.arrivalTimeNotKnown !== undefined && event.arrivalTimeNotKnown !== true)
+    return `${event.type} arrivalTimeNotKnown must be true or left out`;
+  if (event.arrivalTimeNotKnown && event.expectedArrivalAt === null)
+    return `${event.type} needs a day before it can say the time is not known`;
+  if (
+    event.expectedArrivalAt !== null &&
+    event.expectedArrivalAt > event.now + PLANNED_ADMISSION_WINDOW_DAYS * MINUTES_PER_DAY
+  )
     return `${event.type} expected arrival must fall within the next ${PLANNED_ADMISSION_WINDOW_DAYS} days`;
-  if (!isPlannedAdmissionStayDays(event.expectedStayDays))
+  if (event.expectedStayDays !== null && !isPlannedAdmissionStayDays(event.expectedStayDays))
     return `${event.type} expectedStayDays must be a whole number of days within the form's bound`;
   if (!isPlannedAdmissionLegalStatus(event.legalStatus))
     return `${event.type} legalStatus must be chosen from the listed statuses`;
   if (event.gender !== undefined && !(REFERRAL_GENDERS as readonly string[]).includes(event.gender))
     return `${event.type} gender must be chosen from the listed genders`;
   return null;
+}
+
+type ArrivalFields = Pick<PlannedAdmission, "expectedArrivalAt" | "arrivalTimeNotKnown">;
+
+/** The arrival as it is kept: a day with no time is held as the start of that day, never as typed. */
+function recordedArrival(event: ArrivalFields): ArrivalFields {
+  if (event.expectedArrivalAt === null || !event.arrivalTimeNotKnown)
+    return { expectedArrivalAt: event.expectedArrivalAt };
+  return { expectedArrivalAt: dayOf(event.expectedArrivalAt) * MINUTES_PER_DAY, arrivalTimeNotKnown: true };
+}
+
+function sameArrival(a: ArrivalFields, b: ArrivalFields): boolean {
+  return a.expectedArrivalAt === b.expectedArrivalAt && a.arrivalTimeNotKnown === b.arrivalTimeNotKnown;
+}
+
+function arrivalIsPast(event: ArrivalFields & { now: Instant }): boolean {
+  const due = plannedArrivalDueAt(event);
+  return due !== null && due < event.now;
 }
 
 /** The record's own gender for a linked patient, never the caller's; absent when not recorded. */
@@ -355,7 +411,7 @@ export function reducePlannedAdmissionEvent(
       if (finiteInstant(event.now) === null) return reject(state, event, "BOOK_PLANNED_ADMISSION needs a finite time");
       const fields = bookingFieldsRefusal(state, event);
       if (fields) return reject(state, event, fields);
-      if (event.expectedArrivalAt < event.now)
+      if (arrivalIsPast(event))
         return reject(state, event, "BOOK_PLANNED_ADMISSION expected arrival must not be in the past");
       const scope = wardScopeRefusal(event, [event.unitId]);
       if (scope) return reject(state, event, scope);
@@ -417,7 +473,7 @@ export function reducePlannedAdmissionEvent(
             planned.gender === gender &&
             planned.initials === initials &&
             planned.unitId === event.unitId &&
-            planned.expectedArrivalAt === event.expectedArrivalAt &&
+            sameArrival(planned, recordedArrival(event)) &&
             planned.sex === event.sex &&
             planned.ageBand === event.ageBand &&
             planned.reason === event.reason &&
@@ -435,7 +491,7 @@ export function reducePlannedAdmissionEvent(
         ...(gender === undefined ? {} : { gender }),
         reason: event.reason,
         unitId: event.unitId,
-        expectedArrivalAt: event.expectedArrivalAt,
+        ...recordedArrival(event),
         expectedStayDays: event.expectedStayDays,
         legalStatus: event.legalStatus,
         ageBand: event.ageBand,
@@ -484,11 +540,15 @@ export function reducePlannedAdmissionEvent(
       if (closedRefusal) return reject(state, event, closedRefusal);
       // A new arrival time may not be in the past; an overdue booking keeps its own time while its
       // other fields are edited.
-      if (event.expectedArrivalAt !== planned.expectedArrivalAt && event.expectedArrivalAt < event.now)
+      if (!sameArrival(planned, recordedArrival(event)) && arrivalIsPast(event))
         return reject(state, event, "CHANGE_PLANNED_ADMISSION expected arrival must not be in the past");
       // Moving a linked booking's arrival to another day can cross a birthday that changes its
       // age group; the booked age group must still be the record's on the new day.
-      if (planned.patientId !== null && dayOf(event.expectedArrivalAt) !== dayOf(planned.expectedArrivalAt)) {
+      if (
+        planned.patientId !== null &&
+        event.expectedArrivalAt !== null &&
+        (planned.expectedArrivalAt === null || dayOf(event.expectedArrivalAt) !== dayOf(planned.expectedArrivalAt))
+      ) {
         const patient = state.patients.find((candidate) => candidate.id === planned.patientId);
         if (!patient) return reject(state, event, `no patient found for id ${planned.patientId}`);
         const ageBand = linkedAgeBandRefusal(event, patient.dateOfBirth, planned.ageBand);
@@ -502,12 +562,13 @@ export function reducePlannedAdmissionEvent(
         ...planned,
         reason: event.reason,
         unitId: event.unitId,
-        expectedArrivalAt: event.expectedArrivalAt,
+        ...recordedArrival(event),
         expectedStayDays: event.expectedStayDays,
         legalStatus: event.legalStatus,
         changedAt: event.now,
         changeCount: planned.changeCount + 1,
       };
+      if (!event.arrivalTimeNotKnown) delete changed.arrivalTimeNotKnown;
       if (gender === undefined) delete changed.gender;
       else changed.gender = gender;
       // Audit 24-1 CS2-19: a change that moves the booking to another ward, or gives it a legal

@@ -329,7 +329,11 @@ test("real PostgreSQL: shared commands, last-bed contention, retry, audit and re
         audit.find((row) => row.action === "PULL_PATIENT" && row.outcome === "accepted").actor_id,
         winner.actor,
       );
-      const facts = audit.find((row) => row.action === "PULL_PATIENT" && row.outcome === "accepted").changes.facts;
+      const { facts, wardUnitId } = audit.find(
+        (row) => row.action === "PULL_PATIENT" && row.outcome === "accepted",
+      ).changes;
+      // D-706: the stored row names the ward the action was for.
+      assert.equal(wardUnitId, unitId);
       assert.equal(facts.units.before.find((unit) => unit.id === unitId).allocatable.value, 1);
       assert.equal(facts.units.after.find((unit) => unit.id === unitId).allocatable.value, 0);
     });

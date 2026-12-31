@@ -130,12 +130,12 @@ describe("Transport desk redesign", () => {
         .trim();
       expect(described).not.toBe("");
       const title = next.getAttribute("title");
-      if (phone) expect(title).toContain("cannot go en route");
+      if (phone) expect(title).toContain("cannot leave to collect");
       expect(next).toHaveAttribute("aria-disabled", "true");
       fireEvent.click(next);
       const toast = screen.getByTestId("toast");
       // The pressed button says why in a toast too, in the same words as the step's own reason.
-      expect(toast).toHaveTextContent(title ?? "cannot go en route");
+      expect(toast).toHaveTextContent(title ?? "cannot leave to collect");
       expect(next).toHaveAttribute("aria-disabled", "true");
       fireEvent.click(within(toast).getByRole("button", { name: /^Dismiss/u }));
       expect(screen.queryByTestId("toast")).toBeNull();

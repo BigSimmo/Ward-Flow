@@ -42,6 +42,7 @@ export function useFirstJobHref(): string {
     "configuration",
     "inboxSnoozes",
     "leaveBeds",
+    "homeServiceReturns",
     "admissions",
     "patients",
     "referrals",

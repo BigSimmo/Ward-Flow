@@ -14,6 +14,7 @@
  * - A referral (H9) shows its facts in the drawer's grid, with Decide pinned.
  * - An alert with no journey (a booking, H10) shows its facts, with its own action pinned.
  */
+import { wardAskedAt } from "@/components/ward-management/movement-referral-time";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { BedSingle, ChevronRight, FileText } from "lucide-react";
 import { HOME_REGION_NOT_RECORDED } from "@/components/ward-management/ward-model";
@@ -31,6 +32,7 @@ import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provid
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { edById } from "@/components/ward-management/ward-sites";
+import { originName } from "@/components/ward-management/ward-movement-origin";
 import {
   buttonClass,
   DrawerFacts,
@@ -121,7 +123,7 @@ export function HomePlacementDrawer({
   const name = entry ? entry.subject.displayName : person?.patient ? person.formalName : "Not recorded";
   const umrn = entry ? entry.subject.umrn : (person?.umrn ?? "UMRN not recorded");
   const where = movement
-    ? (edById(movement.originEdId)?.name ?? entry?.subject.from)
+    ? (edById(movement.originEdId)?.name ?? (movement.originUnitId ? originName(movement) : entry?.subject.from))
     : entry
       ? entry.subject.from
       : referral
@@ -236,7 +238,16 @@ export function HomePlacementDrawer({
           }
         >
           {entry ? <ChosenAlertCard entry={entry} now={now} /> : null}
-          {movement ? <WaitStatus movement={movement} now={now} /> : null}
+          {movement ? (
+            <WaitStatus
+              movement={movement}
+              askedAt={wardAskedAt(
+                movement,
+                flow.referrals.find((entry) => entry.id === movement.referralId),
+              )}
+              now={now}
+            />
+          ) : null}
         </div>
       ) : null}
       {networkNote ? (
@@ -285,7 +296,16 @@ export function HomePlacementDrawer({
  * 14 Nov 2026): the target's tone and meter count from the referral (`tierWaitFromReferral`), as the
  * queue row does; the figure is still the time in ED, and no referral time is said, not guessed.
  */
-function WaitStatus({ movement, now }: { movement: Movement; now: Instant }) {
+function WaitStatus({
+  movement,
+  askedAt,
+  now,
+}: {
+  movement: Movement;
+  /** REG-136: when a ward was asked, read from the linked referral when the journey has no time. */
+  askedAt: Instant | undefined;
+  now: Instant;
+}) {
   // Item 2c (D-296): undefined when no ED arrival is recorded; the line says so instead.
   const waited = minutesInEd(movement, now);
   const overdue = tierOverdueAfterMinutes(movement.urgency);
@@ -295,7 +315,7 @@ function WaitStatus({ movement, now }: { movement: Movement; now: Instant }) {
   return (
     <div className={`${d.status} ${p.waitStatus}`}>
       <p className={`${d.statusLine} ${p.waitLine}`}>
-        <strong>Waiting in ED</strong>
+        <strong>{movement.originUnitId ? "Waiting for a bed" : "Waiting in ED"}</strong>
         <span className={d.spacer} />
         {tone ? <StatusGlyph tone={tone} size={9} /> : null}
         <span className={d.waitValue}>
@@ -317,20 +337,22 @@ function WaitStatus({ movement, now }: { movement: Movement; now: Instant }) {
       </span>
       <span className={`${d.ticks} ${p.waitTicks}`}>
         <span>
-          {movement.referredAt === undefined
-            ? REFERRAL_TIME_NOT_RECORDED
-            : `Referred ${formatInstantWithDay(movement.referredAt, now)}`}
+          {askedAt !== undefined
+            ? `Referred ${formatInstantWithDay(askedAt, now)}`
+            : movement.originUnitId === undefined
+              ? REFERRAL_TIME_NOT_RECORDED
+              : null}
         </span>
         <span>
           T{movement.urgency} target {splitDuration(overdue)}
         </span>
       </span>
-      <Journey movement={movement} />
+      <Journey movement={movement} now={now} />
     </div>
   );
 }
 
-function Journey({ movement }: { movement: Movement }) {
+function Journey({ movement, now }: { movement: Movement; now: Instant }) {
   const current = STEPS.findIndex((step) => step.stage === movement.stage);
   return (
     <div className={p.stage}>
@@ -354,7 +376,7 @@ function Journey({ movement }: { movement: Movement }) {
         ) : null}
       </p>
       {/* REG-24 (26 Dec 2026): the one move sentence, the same on Waiting and Transport. */}
-      <MovementStatusSentence movement={movement} className={p.stageLine} />
+      <MovementStatusSentence movement={movement} now={now} className={p.stageLine} />
     </div>
   );
 }

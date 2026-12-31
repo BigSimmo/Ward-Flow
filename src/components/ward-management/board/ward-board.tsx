@@ -1,12 +1,12 @@
 "use client";
 
 import { arrivalBedWords } from "@/components/ward-management/arrival-bed-words";
-import type { LateEntry } from "@/components/ward-management/ward-entered-late";
+import { useFormModalFocus } from "@/components/ward-management/ward-modal-focus";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import type { WardCommandDispatch, WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
 import { WardUnresolvedBody } from "@/components/ward-management/ward-unresolved-body";
 import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
-import { Checkbox, Dialog, useIsPhone, useModalFocus } from "@/components/wf";
+import { Checkbox, Dialog, useIsPhone } from "@/components/wf";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import {
@@ -50,7 +50,8 @@ import footerStyles from "@/components/ward-management/shell/ward-prototype-foot
 import styles from "./board.module.css";
 import { useActionToast, useTaggedToast } from "@/components/ward-management/use-action-toast";
 import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
-import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-identity-dialog";
+import { ArrivalIdentityDialog, type ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
+import { crewArrivalTime } from "@/components/ward-management/ward-crew-arrival-time";
 import { PAPER_FIRST_ELSEWHERE } from "@/components/ward-management/ward-already-left-choice";
 import { asksReceivingWard, useDepartureChoice } from "@/components/ward-management/ward-departure-choice";
 import { departureFloor } from "@/components/ward-management/ward-entered-late";
@@ -279,7 +280,7 @@ export function WardBoard({
   // Both dialogs follow the shared modal contract: the page behind is inert and held still, focus
   // starts on the close button, Tab wraps inside, Escape closes only the dialog (handled first, so
   // the board's own Escape for the slide-out never also fires), and focus returns to the trigger.
-  useModalFocus({
+  useFormModalFocus({
     open: blockerDialogItem !== null,
     onClose: closeBlockerDialog,
     panelRef: blockerDialogRef,
@@ -435,8 +436,8 @@ export function WardBoard({
     movementId: string,
     who: string,
     reason?: TransportExceptionReason,
-    /** D-339 item 3: the typed real time of an arrival, when one was typed. */
-    late: LateEntry = {},
+    /** D-339 item 3: the typed real time of an arrival, or (R2-7-17) which arrival time the ward confirmed. */
+    late: ArrivalTimes = {},
   ) => {
     const movement = movements.find((candidate) => candidate.id === movementId);
     dispatchAndReport(
@@ -1664,6 +1665,7 @@ export function WardBoard({
             bed={arrivalBedWords(movement, admissions)}
             onClose={() => setArriveConfirm(null)}
             enteredLate={movement}
+            crewArrivedAt={crewArrivalTime(movement)}
             onConfirm={(lateArrival) => {
               setArriveConfirm(null);
               confirmBoardArrival(movement.id, arriveConfirm.who, undefined, lateArrival);

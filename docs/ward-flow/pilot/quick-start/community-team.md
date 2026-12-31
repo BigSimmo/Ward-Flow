@@ -21,10 +21,10 @@ New here? Open **Help** and choose **Take the tour**.
 
 ## Most common tasks
 
-1. **Send a referral.** Use **New referral** or **Raise referral**. For a referral to a
+1. **Send a referral.** Use **New referral**. For a referral to a
    community team, choose **Community follow-up** or **Assess for admission** and the first contact
    time, then **Review and send**.
-2. **Check what you sent.** The **Sent** tab shows your referrals and whether a ward accepted.
+2. **Check what you sent.** Under **Referrals**, **Sent by team** (**Sent** on a phone) shows your referrals and whether a ward accepted.
 3. **Answer a referral to your team.** Open it, then **Accept** or **Decline referral**.
 4. **Record contact.** Use **Record contact** after you reach the person.
 5. **Follow a move.** Follow an accepted referral on **Movements**.

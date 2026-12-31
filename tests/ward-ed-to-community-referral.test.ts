@@ -338,7 +338,7 @@ describe("finding 3 (2026-09-17 review): REFER_TO_COMMUNITY_TEAM reuses a queued
     const notice = after.notices.find((n) => n.kind === "community_referral_received");
     expect(notice).toBeDefined();
     expect(notice?.about).toEqual({ movementId: movement.id, referralId: linkedReferral.id });
-    expect(notice?.sentence).toContain("reusing the existing queued referral");
+    expect(notice?.sentence).toContain("reusing the existing waiting referral");
     // D-39: the sentence never quotes the referral number; `about` keeps it for the link.
     expect(notice?.sentence).not.toContain(linkedReferral.id);
 

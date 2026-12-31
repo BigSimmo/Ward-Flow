@@ -117,12 +117,12 @@ describe("Statistics links follow the desk's access", () => {
       expect(within(page).queryByRole("radio", { name: segment })).toBeNull();
   });
 
-  it("still offers the coordinator Compare, Services, EDs and Teams", () => {
+  it("offers the coordinator Services, EDs and Teams, with no Compare link to the page it is on", () => {
     asDesk(DESKS.coordinator!);
     withShell(<StatisticsScreen />);
     const page = screen.getByTestId("ward-statistics-screen");
-    const shown = hrefs(page);
-    expect(shown).toContain(STATISTICS_COMPARE_HREF);
+    // Card 28 (26 Dec 2026, R2-29-01): Compare opens this same Wards list, so the list does not link it.
+    expect(hrefs(page)).not.toContain(STATISTICS_COMPARE_HREF);
     // Services, EDs and Teams are segments of the one Browse card (simplification 26 Nov 2026).
     for (const segment of [/^EDs/, /^Services/, /^Teams/])
       expect(within(page).getByRole("radio", { name: segment })).toBeInTheDocument();

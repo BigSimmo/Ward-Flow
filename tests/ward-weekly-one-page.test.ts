@@ -21,6 +21,11 @@ describe("item 48: one-page weekly print", () => {
     expect(figures.map((f) => f.last)).toEqual(["2", "10", "9", "89%", "4"]);
     for (const f of figures) expect(f.sentence.match(/\./g)).toHaveLength(1);
   });
+  it("says who is still waiting beside a week with no new long wait (REG-299)", () => {
+    const [ed] = onePageFigures({ ...base, edWaits: 0, waitingNow: "2 waiting over 24 h now" });
+    expect(ed!.value).toBe("0");
+    expect(ed!.sentence).toBe("People whose wait in ED passed 4h this week, 2 waiting over 24 h now.");
+  });
   it("says there is no earlier week and holds back unknown counts", () => {
     const figures = onePageFigures({ ...base, delayedUnknown: true, declined: "—" });
     expect(figures.every((f) => f.last === undefined)).toBe(true);
@@ -29,6 +34,19 @@ describe("item 48: one-page weekly print", () => {
     expect(figures.every((f) => f.change.words === "No earlier week")).toBe(true);
     expect(declinedTotal({ placement: 2, referral: "—" })).toBe("—");
     expect(declinedTotal({ placement: 2, referral: 3 })).toBe(5);
+  });
+  it("prints Not recorded and the people when no travel time is recorded (R2-40-04)", () => {
+    const none = onePageFigures({ ...base, outOfAreaDays: null, outOfAreaNotRecorded: "3 people" })[1]!;
+    expect([none.value, none.unit, none.sentence]).toEqual([
+      "Not recorded",
+      undefined,
+      "Travel time not recorded for 3 people.",
+    ]);
+    const some = onePageFigures({ ...base, outOfAreaNotRecorded: "3 people" })[1]!;
+    expect([some.value, some.sentence]).toEqual([
+      "12",
+      "Bed days used by people placed outside their area, 3 people not recorded.",
+    ]);
   });
   it("says each week-on-week change in words beside its arrow", () => {
     const figures = onePageFigures({
@@ -50,6 +68,20 @@ describe("item 48: one-page weekly print", () => {
       from: "from 2 days last week",
     });
     expect(weekChange("2", "1", "days")).toEqual({ direction: "up", words: "Up 1 day", from: "from 1 day last week" });
+  });
+  it("N-40: shows last week as a full week, with no change words, until this week ends", () => {
+    const last = { edWaits: 0, outOfAreaDays: 1, delayedDays: 2, occupancy: "64%", declined: 9 };
+    const running = onePageFigures({ ...base, delayedUnknown: true, unfinished: true, last });
+    expect(running.map((f) => f.change)).toEqual([
+      { direction: "none", words: "Last full week 0" },
+      { direction: "none", words: "Last full week 1 day" },
+      { direction: "none", words: "Last full week 2 days" },
+      { direction: "none", words: "Last full week 64%" },
+      { direction: "none", words: "Last full week 9" },
+    ]);
+    expect(JSON.stringify(running)).not.toMatch(/\b(up|down|no change)\b/i);
+    expect(onePageFigures({ ...base, unfinished: true })[0]!.change.words).toBe("No earlier week");
+    expect(onePageFigures({ ...base, unfinished: false, last })[0]!.change.words).toBe("Up 3");
   });
   it("says the declined split in its sentence, once", () => {
     const declined = onePageFigures({ ...base, declined: 22, declinedSplit: { placement: 7, referral: 15 } })[4]!;

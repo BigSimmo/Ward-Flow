@@ -114,7 +114,7 @@ export function StatisticsReferralsTodayCard({
                 <span data-testid="ward-statistics-refused-so-far-open-count">
                   {countInSentence(small(refused.openMovementCount))}
                 </span>{" "}
-                refused<span className="sr-only"> so far</span>
+                declined by every ward asked
               </span>
             </span>
           }

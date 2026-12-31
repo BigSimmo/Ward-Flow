@@ -104,7 +104,8 @@ export function scanWardFlowRoutes(): WardFlowRouteInfo[] {
     // WF-42: Activity/Help are client stubs that open a shell panel on the desk's home — not screens.
     const clientPanelRedirect =
       (route === "/bedchart/activity" || route === "/bedchart/help") && /<WardPanelAddress\b/u.test(body);
-    const redirectOnly = (/\bredirect\(\s*["'`]/u.test(body) && !rendersAScreen) || clientPanelRedirect;
+    const redirectOnly =
+      (/\bredirect\(\s*(?:["'`]|[A-Z_]+\s*\))/u.test(body) && !rendersAScreen) || clientPanelRedirect;
     return { route, dynamic, redirectOnly };
   });
 }

@@ -90,7 +90,7 @@ describe("the Ward Flow design language holds across every Ward Flow stylesheet"
   it("finds the stylesheets it is meant to be checking", () => {
     // ⚠️ A LENGTH CHECK ALONE PASSES ON SIXTEEN WRONG FILES. Name a file that must be in the set.
     expect(CSS).toContain(TOKEN_FILE);
-    for (const required of ["ward-panel", "ward-chip", "ward-figure", "ward-shared"]) {
+    for (const required of ["ward-panel", "ward-shared"]) {
       expect(CSS).toContain(join(ROOT, `${required}.module.css`));
     }
     expect(CSS.length).toBeGreaterThan(15);
@@ -337,9 +337,7 @@ describe("every --ward-* token a new module uses is actually declared", () => {
    * that is the membership test, and a screen adopted next week is covered without anybody
    * remembering to add it here.
    */
-  const ORIGINAL_FOUR = ["ward-panel", "ward-chip", "ward-figure", "ward-shared"].map((n) =>
-    join(ROOT, `${n}.module.css`),
-  );
+  const ORIGINALS = ["ward-panel", "ward-shared"].map((n) => join(ROOT, `${n}.module.css`));
 
   /**
    * ⚠️ THE UNION, AND THE SECOND HALF IS NOT TIDINESS — IT IS A HOLE THE FLOOR FOUND.
@@ -353,17 +351,17 @@ describe("every --ward-* token a new module uses is actually declared", () => {
   const NEW_MODULES = [
     ...new Set([
       ...CSS.filter((file) => /composes:\s*wardTokens\s+from/u.test(readFileSync(file, "utf8"))),
-      ...ORIGINAL_FOUR.filter((f) => CSS.includes(f)),
+      ...ORIGINALS.filter((f) => CSS.includes(f)),
     ]),
   ];
 
-  it("discovers the token consumers rather than trusting a hand-list, and finds all four originals", () => {
+  it("discovers the token consumers rather than trusting a hand-list, and finds the originals", () => {
     // ⚠️ TWO FLOORS, because a derived list can fail in two directions. A regex that stops
     // matching returns an empty set and every offender check below then passes vacuously; and a
     // discovery that silently drops the four the guard was written for would keep passing while
     // covering less than it used to.
     expect(NEW_MODULES.length, "no wardTokens consumers discovered — the matcher is broken").toBeGreaterThanOrEqual(7);
-    for (const m of ORIGINAL_FOUR) expect(NEW_MODULES).toContain(m);
+    for (const m of ORIGINALS) expect(NEW_MODULES).toContain(m);
   });
 
   it("uses no --ward-* token the canonical layer does not declare", () => {
@@ -440,26 +438,6 @@ describe("every --ward-* token a new module uses is actually declared", () => {
       expect(declared.has(name), `${name} is now declared — remove it from KNOWN_UNDECLARED`).toBe(false);
       expect(usedAnywhere.has(name), `${name} is no longer used — remove it from KNOWN_UNDECLARED`).toBe(true);
     }
-  });
-
-  /**
-   * ⚠️ THE COMPOSITION BETWEEN .chip AND .kindChip IS UNOBSERVABLE FROM A DOM TEST, SO IT IS
-   * ASSERTED HERE AS TEXT. `composes` is resolved by the CSS-module compiler; in jsdom the style
-   * object is a proxy that fabricates a plausible scoped name for any property, so `toHaveClass`
-   * reports success whether or not any composition happened.
-   *
-   * Concretely: split .chip and .kindChip into separate modules WITHOUT adding
-   * `from "./ward-chip.module.css"` and every DOM test still passes. Only a real build notices,
-   * and by then the chip has lost its border, padding and type scale on every screen.
-   */
-  it("keeps .kindChip composing .chip in the same module, where a bare composes can resolve", () => {
-    const chipModule = join(ROOT, "ward-chip.module.css");
-    expect(CSS, "the chip module is not in the discovered set").toContain(chipModule);
-    const css = stripComments(readFileSync(chipModule, "utf8"));
-
-    // A bare `composes: chip` only resolves when `.chip` is declared in this same file.
-    expect(css, "ward-chip.module.css must declare .chip").toMatch(/^\s*\.chip\s*\{/mu);
-    expect(css, ".kindChip must compose chip").toMatch(/\.kindChip\s*\{[^}]*composes:\s*chip\s*;/u);
   });
 });
 
@@ -552,8 +530,6 @@ describe("the ground is not merely painted — it has to be visible", () => {
     // This surface ends after the department browser; it does not cover the page ground.
     "ed/ed-overview.module.css",
     "ward-panel.module.css",
-    "ward-chip.module.css",
-    "ward-figure.module.css",
     "ward-shared.module.css",
     "ward-shell.module.css",
     "ward-tokens.module.css",
@@ -577,7 +553,6 @@ describe("the ground is not merely painted — it has to be visible", () => {
      * `ward-shell.module.css` and `ward-sidebar.module.css` above, which are this app's other two
      * chrome stylesheets and were exempted on the same reasoning.
      */
-    "ward-standing-strip.module.css",
     "ward-tasks-drawer.module.css",
     // ADDED 2026-09-25 (test fixer): its first rule is `.navBar`, a bordered, rounded section bar
     // mounted inside the statistics screens' own root — a component, not a page root.
@@ -609,7 +584,6 @@ describe("the ground is not merely painted — it has to be visible", () => {
     // NOT "does this file paint". Chrome that sits outside the page's own box is not covering the
     // ground; a screen root that paints `--ward-chrome` still is. If any of these three ever
     // acquires a `.screen`-equivalent root, it belongs back in the detector.
-    "ward-standing-strip.module.css",
     "ward-tasks-drawer.module.css",
     // ADDED 2026-09-17 (screens plan S2): the service scope bar. Its first rule is `.bar`, a strip a
     // scoped screen mounts inside its own page — a component that paints its own surface, not a

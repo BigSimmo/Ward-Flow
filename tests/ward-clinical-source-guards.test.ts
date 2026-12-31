@@ -68,8 +68,6 @@ describe("D-189 item 8(a): source guard", () => {
   const FACT_SCREENS = [
     "ward/ward-screen.tsx",
     "capacity/capacity-ward-drawer.tsx",
-    "hub/hub-screen.tsx",
-    "hub/hub-place-row.tsx",
     "tools/ward-bed-finder.tsx",
     "tools/ward-tool-find-bed.tsx",
   ];
@@ -164,22 +162,6 @@ describe("D-186 item 4: the D-69 rule keeps its name", () => {
   it("names the D-69 rule in ward-eligibility.ts", () => {
     expect(readFileSync(join(WARD_DIR, "ward-eligibility.ts"), "utf8")).toContain(
       'THE D-69 RULE, "needs an involuntary-capable bed until status is set"',
-    );
-  });
-});
-
-describe("D-187 item 19: the design-only redesign board keeps the raise guard", () => {
-  // The redesign copy (D-89, D-91) raises only from its inbox, which a test render does not reach, so
-  // its guard is read here. The live board's behaviour is checked rendered in
-  // ward-clinical-review-fixes-2.dom.test.tsx.
-  it("refuses an unfinished draft and sends an interval only for Intermittent", () => {
-    const redesign = readFileSync("src/components/ward-redesign/ed-board/ed-board-redesign.tsx", "utf8").replace(
-      /\s+/g,
-      " ",
-    );
-    expect(redesign).toContain("referralDraftBlockedReason({ ...draft, patientFound: draft.patientId !== undefined })");
-    expect(redesign).toContain(
-      'intervalMinutes: observation === "intermittent" ? draft.observationIntervalMinutes : null',
     );
   });
 });

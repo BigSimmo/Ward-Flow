@@ -39,6 +39,7 @@ function deskWord(scope: WardAccessScope, service: HealthService | null, names: 
     case "site":
       return scope.siteCode;
     case "ward":
+    case "tv":
       return names.ward ?? "Ward";
     case "ed":
       return names.ed ?? "ED";

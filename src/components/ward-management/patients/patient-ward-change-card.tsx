@@ -2,6 +2,12 @@
 
 import type { LateEntry } from "@/components/ward-management/ward-entered-late";
 import { LateEntryBoxes, onPerthDate, type LateBoxes } from "@/components/ward-management/ward-entered-late-field";
+import {
+  ColleagueEntryLine,
+  REPLACE_LABEL,
+  useColleagueEntry,
+  type RecordedEntry,
+} from "@/components/ward-management/ward-colleague-entry";
 import { useId, useState } from "react";
 import { CalendarDays, DoorOpen, Stethoscope, UserRoundX } from "lucide-react";
 import {
@@ -118,6 +124,7 @@ export function PatientWardChangeCard({
   onChangeReturn,
   onReturnedEarlier,
   leaveStop,
+  recordedDischarge = null,
 }: {
   now: Instant;
   dayZero: Date;
@@ -161,7 +168,10 @@ export function PatientWardChangeCard({
    * person has already gone on is still recorded, with a reason from the list.
    */
   leaveStop?: string;
+  /** R2-11-2: the discharge date now on the stay, shown when a colleague saved it while the form was open. */
+  recordedDischarge?: RecordedEntry | null;
 }) {
+  const colleague = useColleagueEntry(form === "discharge" ? form : null, recordedDischarge);
   const [time, setTime] = useState("");
   const [day, setDay] = useState(0);
   // R2-46-13 (questions page no. 94, 26 Dec 2026): any return date, typed after "Another date".
@@ -244,7 +254,14 @@ export function PatientWardChangeCard({
       : form === "return"
         ? "Change return time"
         : "Set discharge date";
-  const saveLabel = form === "leave" ? "Record leave" : form === "return" ? "Save return time" : "Save date";
+  const saveLabel =
+    form === "leave"
+      ? "Record leave"
+      : form === "return"
+        ? "Save return time"
+        : colleague
+          ? REPLACE_LABEL
+          : "Save date";
   // F-54 (A9-35): `null` is a change this desk can never record, so its button is left out.
   const leaveLimit = roleLimit("RECORD_LEAVE_BED");
   const edLimit = roleLimit("RECORD_AWAY_AT_EMERGENCY_DEPARTMENT");
@@ -665,6 +682,7 @@ export function PatientWardChangeCard({
           Carer or nominated person told
         </label>
       ) : null}
+      <ColleagueEntryLine entry={colleague} now={now} />
       {isPhone ? null : (
         <div className={styles.saveRow}>
           <Button className={styles.tap} type="submit" size="sm" variant="pri" disabled={pending || !canSave}>

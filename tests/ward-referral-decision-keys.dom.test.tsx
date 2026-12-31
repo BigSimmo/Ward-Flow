@@ -19,7 +19,6 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { REFERRAL_SHORTCUTS } from "@/components/ward-management/referrals/referral-board-parts";
 import { ReferralBoard } from "@/components/ward-management/referrals/referral-board";
 import { WardAccessScope } from "@/components/ward-management/shell/ward-access";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
@@ -90,13 +89,6 @@ const answered = () => screen.getByTestId("answered-count").textContent;
 const detail = () => screen.getByTestId("ward-referral-detail");
 
 describe("decision keys on the Referrals board", () => {
-  it("lists A and D in the board's shortcuts", () => {
-    const keys = REFERRAL_SHORTCUTS.map(([key]) => key);
-    expect(keys).toContain("A");
-    expect(keys).toContain("D");
-    expect(new Set(keys).size).toBe(keys.length);
-  });
-
   it("D opens the decline reasons, or moves to the reason list, and declines nothing", async () => {
     renderBoard();
     await within(detail()).findByTestId(/^ward-referral-match-decline-(open|reason-)/);

@@ -11,6 +11,9 @@ import { createBrowserStore } from "@/lib/client-store-factory";
 import { onWardDemoReset, onWardSessionEnd } from "@/components/ward-management/ward-browser-data";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import type { Referral } from "@/components/ward-management/ward-model";
+import { siteByCode } from "@/components/ward-management/ward-sites";
+import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
 
 /**
  * Root cause 5.2 (Josh approved, 13 Nov 2026, Q8): reminders and the call log are kept in this
@@ -21,14 +24,14 @@ export const DEVICE_ONLY_LABEL = "On this device only";
 
 export const REMIND_REASONS = ["Check the bed", "Call back", "Chase a form", "Review transport"] as const;
 export type RemindReason = (typeof REMIND_REASONS)[number];
-export type RemindKind = "ward" | "bed" | "movement";
+export type RemindKind = "ward" | "bed" | "movement" | "referral";
 
 export type Reminder = {
   id: string;
   kind: RemindKind;
-  /** A ward id, `<wardId>:<bed>` or a movement id. */
+  /** A ward id, `<wardId>:<bed>`, a movement id or a referral's reference. */
   targetId: string;
-  /** Built from list values only: "Ward 3B", "Bed 04, Ward 3B", "WF-311". */
+  /** Built from list values only: "Ward 3B", "Bed 04, Ward 3B", "Referral 0m6te3". */
   targetLabel: string;
   reason: RemindReason;
   /** Board clock time it is due. */
@@ -48,7 +51,7 @@ function isReminder(value: unknown): value is Reminder {
   const r = value as Record<string, unknown>;
   return (
     typeof r.id === "string" &&
-    (r.kind === "ward" || r.kind === "bed" || r.kind === "movement") &&
+    (r.kind === "ward" || r.kind === "bed" || r.kind === "movement" || r.kind === "referral") &&
     typeof r.targetId === "string" &&
     typeof r.targetLabel === "string" &&
     typeof r.dueAt === "number" &&
@@ -124,6 +127,32 @@ export function useReminders(): readonly Reminder[] {
   const stored = useStoredReminders();
   const dayZero = useDemoDayZero();
   return useMemo(() => onDemoDay(stored, dayZero), [stored, dayZero]);
+}
+
+/**
+ * A referral's reference (D-767). D-39 keeps the RF record number off screens and out of storage, so
+ * this is the code the app's own links already carry for the record.
+ */
+export const referralReference = (id: string) => encodeRecordAddress(id);
+
+/** Where a referral came from: a place, never the person. */
+export function referralOrigin(referral: Pick<Referral, "originSiteCode" | "sendingTeamName">): string {
+  const site = siteByCode(referral.originSiteCode);
+  if (site) return `From ${site.name}`;
+  return referral.sendingTeamName ? "From a community team" : "Sending place not recorded";
+}
+
+/**
+ * Where a referral reminder's referral came from, looked up as it is shown and never stored. Undefined
+ * for the other kinds, and for a referral this desk can no longer see.
+ */
+export function useReminderPlace(): (reminder: Reminder) => string | undefined {
+  const referrals = useOptionalWardFlowSelect("referrals")?.referrals;
+  return (reminder) => {
+    if (reminder.kind !== "referral") return undefined;
+    const referral = referrals?.find((item) => referralReference(item.id) === reminder.targetId);
+    return referral && referralOrigin(referral);
+  };
 }
 
 export function addReminder(input: Omit<Reminder, "id">): void {

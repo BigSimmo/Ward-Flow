@@ -178,6 +178,9 @@ export function parseStoredAccess(
           ? { kind: "ward", unitIds: s.unitIds as string[] }
           : null;
       break;
+    case "tv":
+      parsed = typeof s.unitId === "string" && s.unitId.length <= 80 ? { kind: "tv", unitId: s.unitId } : null;
+      break;
     case "ed":
       parsed = typeof s.edId === "string" && s.edId.length <= 80 ? { kind: "ed", edId: s.edId } : null;
       break;

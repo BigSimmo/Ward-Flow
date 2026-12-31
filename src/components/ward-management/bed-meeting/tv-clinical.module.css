@@ -152,10 +152,6 @@
   text-align: left;
 }
 
-.band th > svg {
-  margin-right: 0.4em;
-}
-
 .bed,
 .wait {
   font-family: var(--wf-mono);

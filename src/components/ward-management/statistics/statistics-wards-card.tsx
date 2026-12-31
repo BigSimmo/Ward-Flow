@@ -3,6 +3,7 @@
 // The summary's ward table: "Where the pressure is" across the network, or a site bed manager's own
 // wards. Its sort, highlight and Show all state come from `useWardTable`, held by the summary view.
 
+import { WARDS_DIFFER_NOTE } from "@/components/ward-management/statistics/ward-case-mix-note";
 import { useMemo, useState } from "react";
 
 import { Badge, Button, FilterChip, Segmented, ShowMoreRow, cx, rowDim, tableClasses } from "@/components/wf";
@@ -189,7 +190,9 @@ export function StatisticsWardsCard({
       aside={siteName ? viewSwitch : browse ? undefined : groupSwitch}
       data-testid="ward-statistics-pressure"
       foot={
-        <Foot link={canCompare ? <MoreLink href={STATISTICS_COMPARE_HREF}>Compare wards</MoreLink> : undefined}>
+        <Foot
+          link={canCompare && !browse ? <MoreLink href={STATISTICS_COMPARE_HREF}>Compare wards</MoreLink> : undefined}
+        >
           {!browse && filteredAndSortedWards.length > PRESSURE_ROWS ? (
             <Button size="sm" variant="ghost" onClick={() => setWardShowAll((value) => !value)}>
               {wardShowAll ? `Show top ${PRESSURE_ROWS}` : `Show all ${filteredAndSortedWards.length}`}
@@ -197,6 +200,7 @@ export function StatisticsWardsCard({
           ) : (
             "Highest occupancy first"
           )}
+          {` · ${WARDS_DIFFER_NOTE}`}
         </Foot>
       }
     >

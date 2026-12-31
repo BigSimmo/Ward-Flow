@@ -8,7 +8,7 @@ import { useWardSharedSave } from "@/components/ward-management/shell/ward-share
 import type { Unit } from "@/components/ward-management/ward-model";
 import { Card, CardHead, DisabledReason, StatusGlyph, buttonClass, cx, useIsPhone, durMinutes } from "@/components/wf";
 
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 
 import {
   boardReadyCounts,
@@ -27,6 +27,7 @@ import { isLeavingToday } from "@/components/ward-management/ward-releases-expec
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { morningDischargeCounts, notDueTodayWords } from "../ward-morning-discharges";
 import { CriteriaLedTag } from "./ward-criteria-led-tag";
+import { useRovingTileGrid } from "./use-roving-tile-grid";
 import styles from "./ward-bed-board.module.css";
 
 /** Shown in place of the pick control when a bed manager looks at the board. */
@@ -42,7 +43,7 @@ export type WaitingReferral = {
   accepted?: boolean;
   /** P-611: an ED, ambulance or community referral, pulled through the Pull the bed sheet. */
   startsJourney?: boolean;
-  /** The bed already held for an accepted person, not yet pulled. */
+  /** PJ-02 and REG-29: the bed already named or held for an accepted person, not yet pulled. */
   heldBed?: number;
   id: string;
   name: string;
@@ -51,6 +52,8 @@ export type WaitingReferral = {
   /** "F", "M" or "Not recorded". */
   sex: string;
   waitedMinutes: number;
+  /** N-09: the clock `waitedMinutes` counts from, when no referral time is recorded. */
+  waitClock?: "since the request";
   secureBedNeeded: boolean;
   /** Set when this route cannot accept it (for example a transfer the coordinator accepts). */
   blockedReason?: string;
@@ -345,6 +348,7 @@ export function WardBedBoard({
           referralId: referral.id,
           accepted: referral.accepted,
           startsJourney: referral.startsJourney,
+          heldBed: referral.heldBed,
           name: referral.name,
           umrn: referral.umrn,
           secureBedNeeded: referral.secureBedNeeded,
@@ -389,7 +393,7 @@ export function WardBedBoard({
                 <span className={styles.chipName}>{nameFor(referral.name, referral.umrn)}</span>
               </span>
               <span className={styles.chipMeta}>
-                {referral.sex} · waited {/* A long wait is bold, never coloured (clinical sitting 26 Dec 2026, Q15). */}
+                {referral.sex} · {/* A long wait is bold, never coloured (clinical sitting 26 Dec 2026, Q15). */}
                 <span
                   className={styles.mono}
                   style={
@@ -397,7 +401,9 @@ export function WardBedBoard({
                   }
                 >
                   {durMinutes(referral.waitedMinutes)}
-                </span>
+                </span>{" "}
+                {/* N-09: the clock is named. */}
+                {referral.waitClock ?? "since referral"}
               </span>
               <span className={styles.chipTags}>
                 <span className={styles.pill}>{referral.accepted ? "Accepted" : "Not decided yet"}</span>
@@ -440,6 +446,7 @@ export function WardBedBoard({
   // Escape inside the confirm closes only the question; the pick stays up (the screen's own Escape
   // puts it down, and skips an event already handled here).
   const planRef = useRef<HTMLDivElement>(null);
+  const bedGrid = useRovingTileGrid(pods.flatMap((pod) => pod.beds.map((bed) => String(bed.bedNumber))));
   const closeConfirm = () => {
     const bedNumber = confirming === null ? null : String(confirming.bedNumber);
     setConfirm(null);
@@ -509,8 +516,10 @@ export function WardBedBoard({
   );
 
   const plan = (
+    // F16: the whole plan is one Tab stop; the arrow keys move between beds, across both pods.
     <div
       ref={planRef}
+      {...bedGrid.listProps}
       className={cx(styles.plan, pods.length > 1 && styles.planTwo)}
       data-picking={picked ? "true" : undefined}
       data-testid="ward-bed-board-plan"
@@ -553,6 +562,7 @@ export function WardBedBoard({
                       key={bed.bedNumber}
                       type="button"
                       className={styles.cell}
+                      {...bedGrid.tileProps(String(bed.bedNumber))}
                       data-state={bed.heldFor ? "held" : bed.preparing ? "preparing" : String(bed.status)}
                       data-fits={fits ? "true" : undefined}
                       data-chosen={chosen ? "true" : undefined}
@@ -689,6 +699,7 @@ export function WardBedBoard({
       <div className={styles.waitStrip}>
         <span className={styles.stepLabel} id="ward-board-step-who">
           Who needs a bed
+          {waiting.length > 1 ? <span className={styles.stepHint}>Longest wait first</span> : null}
         </span>
         <ul className={styles.waitlist} aria-labelledby="ward-board-step-who" data-testid="ward-board-waitlist">
           {waitChips}

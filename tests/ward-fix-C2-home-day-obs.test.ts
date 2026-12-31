@@ -64,7 +64,7 @@ describe("2.2 Home keeps a planned step whose time has passed (Past planned time
   it("keeps the seeded planned admission PA-SEED-03, 72 minutes late, under Past planned time", () => {
     const booking = seed.plannedAdmissions.find((planned) => planned.id === "PA-SEED-03")!;
     expect(booking.state).toBe("booked");
-    expect(NOW - booking.expectedArrivalAt).toBe(72);
+    expect(NOW - booking.expectedArrivalAt!).toBe(72);
     const row = rowsAt(seed).find((entry) => entry.id === "admission:PA-SEED-03");
     expect(row).toMatchObject({ kind: "admission", past: true, later: false, at: booking.expectedArrivalAt });
     // Past rows lead the list.

@@ -83,7 +83,7 @@ describe("M19: a note in the last minutes of a shift reaches the next shift", ()
         const { cutoff } = incomingView(readAt);
         for (const grouping of GROUPINGS)
           for (const sort of SORTS) {
-            const shown = groupRows(rows, grouping, sort, readAt, cutoff).flatMap((group) => group.rows);
+            const shown = groupRows(rows, grouping, sort, { now: readAt, cutoff }).flatMap((group) => group.rows);
             expect(shown, `${grouping}/${sort}`).toHaveLength(rows.length);
             expect(shown.map((row) => row.id)).toContain(note.id);
           }
@@ -96,7 +96,7 @@ describe("M19: a note in the last minutes of a shift reaches the next shift", ()
           join(process.cwd(), "src/components/ward-management/handover/handover-page.tsx"),
           "utf8",
         );
-        expect(page).toMatch(/groupRows\(rows, grouping, sort, now, cutoff\)/);
+        expect(page).toMatch(/groupRows\(rows, grouping, sort, ctx\)/);
         expect(page).toMatch(/data-highlighted=\{isHighlighted\(row\) \? "true" : undefined\}/);
         const { rows, note } = sheet(noteAt);
         const { cutoff, newSince } = incomingView(readAt);

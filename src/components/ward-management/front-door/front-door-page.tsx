@@ -80,6 +80,7 @@ function DemoCodeDoor({ next }: { next: string }) {
     <DoorScreen label="BedChart demo" note={problem !== null} demo>
       <div className={styles.card}>
         <form
+          data-leave-free=""
           className={styles.form}
           aria-busy={busy || undefined}
           onSubmit={async (event) => {

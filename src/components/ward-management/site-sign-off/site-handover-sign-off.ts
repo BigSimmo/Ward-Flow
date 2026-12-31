@@ -38,6 +38,18 @@ export type SiteHandoverSignOffRecord = {
   unsignedUnitIds: string[];
   /** Q63: the coordinator's live bed calls a site ward had not answered when the site signed. */
   unansweredBedCallIds: string[];
+  /** FE-69: what else was still open when the site signed. Absent on a sign-off recorded before this was kept. */
+  openItems?: SiteOpenItems;
+};
+
+/** The open checks a sign-off keeps, by ward or stay id and fixed action kind. Never a movement id or typed text. */
+export type SiteOpenItems = {
+  /** Wards whose bed numbers were not confirmed. */
+  unconfirmedBedUnitIds: string[];
+  /** Stays whose discharge hold-up had not been reviewed that day. */
+  unreviewedBlockers: { admissionId: string; unitId: string }[];
+  /** Bed meeting actions due that day and not done. */
+  meetingActions: { kind: SiteMeetingAction["kind"]; ownerUnitId?: string }[];
 };
 
 /** The two events: the sign-off and its Undo (the Undo is a step undo, `ward-undo.ts`). */
@@ -256,6 +268,24 @@ export function siteSignOffChecks(
     { id: "bed_meeting_actions", open: actions.length, ids: actions },
     { id: "bed_calls", open: calls.length, ids: calls },
   ];
+}
+
+/** FE-69: the open bed numbers, hold-ups and meeting actions, from the same rules the four checks count. */
+export function siteOpenItems(
+  state: Pick<WardFlowState, "admissions" | "bedReleases" | "movements" | "units">,
+  siteCode: string,
+  now: Instant,
+): SiteOpenItems {
+  return {
+    unconfirmedBedUnitIds: siteWards(state.units, siteCode)
+      .filter((unit) => bedFigureUnconfirmed(unit, now))
+      .map((unit) => unit.id),
+    unreviewedBlockers: siteBlockersNotReviewedToday(state, siteCode, now),
+    meetingActions: siteMeetingActionsOpenToday(state, siteCode, now).map(({ kind, ownerUnitId }) => ({
+      kind,
+      ...(ownerUnitId === undefined ? {} : { ownerUnitId }),
+    })),
+  };
 }
 
 /** This site's sign-off for the handover at `shiftAt`, or null: the latest one, as Undo takes back the latest. */

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { DateField, Field, isoDateAsTyped, TimeField } from "@/components/wf";
 import { boxesFor, onPerthDate } from "../ward-entered-late-field";
+import { CheckTheDate } from "../ward-check-the-date";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { useWardRaise } from "../ward-flow-raise";
 import type { WardFlowRole } from "../ward-flow-roles";
@@ -87,6 +88,8 @@ export function CorrectEndTimeDialog({
             />
           </Field>
         </div>
+        {/* REG-6: a typed end already past asks for a check; saving confirms it. */}
+        <CheckTheDate typedEnd={at} now={now} dayZero={dayZero} />
         {at === undefined ? null : (
           <p className={styles.note} role="status">
             Will show as {typedClock(at, now, dayZero)}.

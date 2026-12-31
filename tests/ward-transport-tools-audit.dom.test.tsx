@@ -7,15 +7,12 @@ import { OfficerDeliveredRow } from "@/components/ward-management/officer/office
 import { OfficerScreen } from "@/components/ward-management/officer/officer-screen";
 import { buildOnCallDirectory, groupRows, isAnswering } from "@/components/ward-management/on-call/on-call-directory";
 import { ownLineIds, ownLineService } from "@/components/ward-management/on-call/on-call-own-lines";
-import { deskCapacityRows } from "@/components/ward-management/shell/ward-rail-parts";
-import { deriveServiceBedAlerts } from "@/components/ward-management/shell/ward-service-bed-alerts";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { TransportBookingAmend } from "@/components/ward-management/transport-booking-amend";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
-import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
 import type { WardAccess } from "@/components/ward-management/ward-role-access";
@@ -125,7 +122,7 @@ describe("a community team's desk leads with its own service (REG-49, REG-269)",
     expect(ownLineService(countryDesk)).toBe("WACHS");
     expect(ownLineService(OFFICER)).toBeUndefined();
     const lateNight = 22 * 60 + 40;
-    const night = ownLineIds(COUNTRY_TEAM.name, "wachs", entries, lateNight);
+    const night = ownLineIds(COUNTRY_TEAM.name, "wachs", entries, lateNight, { today: null, tomorrow: null });
     const answering = night.map((id) =>
       isAnswering(
         entries.find((entry) => entry.id === id)!,
@@ -143,13 +140,6 @@ describe("a community team's desk leads with its own service (REG-49, REG-269)",
     expect(groupRows(entries, rows, "hospitals", "place", "WACHS")[0]!.service).toBe("WACHS");
     expect(groupRows(entries, rows, "hospitals", "place")[0]!.service).not.toBe("WACHS");
   });
-
-  it("adds its own health service to Beds nearly full", () => {
-    const state = seedWardFlowState();
-    const alerts = deriveServiceBedAlerts(state.units, state.bedReleases);
-    const rows = deskCapacityRows(countryDesk, state.units, state.admissions, state.bedReleases, alerts);
-    expect(rows.map((row) => row.name)).toEqual(["Metro", "WACHS"]);
-  });
 });
 
 describe("Confirm ready says it was recorded and offers Undo (FE-47)", () => {
@@ -157,16 +147,18 @@ describe("Confirm ready says it was recorded and offers Undo (FE-47)", () => {
     const undo = vi.fn();
     const release = { id: "BR-1", state: "expected", expectedAt: NOW_ANCHOR + 30 } as BedRelease;
     renderWithToasts(
-      <WardDischargesMatrix
-        unit={unitById("rph-adult-secure")!}
-        releasesCountedToday={[release]}
-        unitLeaveBeds={[]}
-        blockedReleases={[]}
-        now={NOW_ANCHOR}
-        confirmBedRelease={(_id, report) => report?.(true, undo)}
-        clearBedReleaseBlock={vi.fn()}
-        endLeaveBed={vi.fn()}
-      />,
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <WardDischargesMatrix
+          unit={unitById("rph-adult-secure")!}
+          releasesCountedToday={[release]}
+          unitLeaveBeds={[]}
+          blockedReleases={[]}
+          now={NOW_ANCHOR}
+          confirmBedRelease={(_id, report) => report?.(true, undo)}
+          clearBedReleaseBlock={vi.fn()}
+          endLeaveBed={vi.fn()}
+        />
+      </WardFlowProvider>,
     );
     fireEvent.click(screen.getByTestId("ward-today-release-confirm-BR-1"));
     expect(screen.getByText(/^Discharge confirmed/u)).toBeVisible();

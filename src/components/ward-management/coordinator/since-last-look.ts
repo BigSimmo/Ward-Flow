@@ -516,19 +516,19 @@ export function scopeLastLookWorld(world: LastLookWorld, scopeKey: string): Last
   };
 }
 
+/** The latest recorded time. An absent one is skipped: a stand-in number would read as a real time. */
+function latestRecorded(times: readonly (Instant | undefined)[]): Instant {
+  return Math.max(...times.filter((at) => at !== undefined));
+}
+
 function scopedLookRecords(world: LastLookWorld, scopeKey: string): ScopedLookRecord[] {
   return [
     ...world.referrals.map((r) => {
       const times = [
         r.raisedAt,
-        r.inDepartmentAt ?? -1,
-        r.triagedAt ?? -1,
-        ...r.destinations.flatMap((a) => [
-          a.referredAt ?? -1,
-          a.decidedAt ?? -1,
-          a.withdrawnAt ?? -1,
-          a.waitlistedAt ?? -1,
-        ]),
+        r.inDepartmentAt,
+        r.triagedAt,
+        ...r.destinations.flatMap((a) => [a.referredAt, a.decidedAt, a.withdrawnAt, a.waitlistedAt]),
       ];
       return {
         kind: "referral" as const,
@@ -538,9 +538,9 @@ function scopedLookRecords(world: LastLookWorld, scopeKey: string): ScopedLookRe
             REFERRAL_ADDRESSING_STATES.indexOf(a.state),
             a.withdrawnAt === undefined ? 0 : 1,
           ]),
-          ...times,
+          ...times.map((at) => at ?? -1),
         ],
-        at: Math.max(...times),
+        at: latestRecorded(times),
       };
     }),
     ...world.movements.map((m) => {
@@ -551,15 +551,15 @@ function scopedLookRecords(world: LastLookWorld, scopeKey: string): ScopedLookRe
       const t = active ? m.transport : undefined;
       const times = [
         m.openedAt,
-        active ? (m.acceptedAt ?? -1) : -1,
-        active ? (m.leftDepartmentAt ?? -1) : -1,
-        active ? (m.closure?.at ?? -1) : -1,
-        active ? (m.referredAt ?? -1) : -1,
-        t?.acceptedAt ?? -1,
-        t?.enRouteAt ?? -1,
-        t?.collectedAt ?? -1,
-        t?.arrivedAt ?? -1,
-        t?.cancelledAt ?? -1,
+        active ? m.acceptedAt : undefined,
+        active ? m.leftDepartmentAt : undefined,
+        active ? m.closure?.at : undefined,
+        active ? m.referredAt : undefined,
+        t?.acceptedAt,
+        t?.enRouteAt,
+        t?.collectedAt,
+        t?.arrivedAt,
+        t?.cancelledAt,
         ...(active ? m.stageChanges.map((c) => c.at) : []),
         ...(m.referralAnswerHistory ?? []).map((a) => a.at),
         ...m.withdrawnReferrals.map((a) => a.at),
@@ -571,9 +571,9 @@ function scopedLookRecords(world: LastLookWorld, scopeKey: string): ScopedLookRe
           active ? MOVEMENT_STAGES.indexOf(m.stage) : -1,
           m.referredUnitIds.length,
           m.acceptedUnitId === undefined ? 0 : 1,
-          ...times,
+          ...times.map((at) => at ?? -1),
         ],
-        at: Math.max(...times),
+        at: latestRecorded(times),
       };
     }),
     ...world.bedReleases.map((r) => ({
@@ -585,11 +585,15 @@ function scopedLookRecords(world: LastLookWorld, scopeKey: string): ScopedLookRe
   ];
 }
 
-/** Old pictures need recorded timestamps; never guess when an unobserved transition occurred. */
+/**
+ * D-687: a Ward or ED desk counts from its real last look, however long ago or on whichever day.
+ * With no look to compare (the first in this tab, or another account, scenario or world) it reads
+ * recorded times from the same window as Home's first look (`shiftLookWindowStart`), so nothing is
+ * guessed about a change whose time was not recorded.
+ */
 export function scopedChangesSinceLastLook(
   previous: LastLookSnapshot | undefined,
   current: LastLookSnapshot,
-  windowMinutes: number,
 ): ChangesSinceLastLook {
   const valid =
     previous?.version === 3 &&
@@ -598,14 +602,23 @@ export function scopedChangesSinceLastLook(
     previous.worldGeneration === current.worldGeneration &&
     previous.viewer === current.viewer &&
     previous.at <= current.at;
-  const since = Math.max(valid ? previous.at : -Infinity, current.at - windowMinutes);
+  const since = valid ? previous.at : shiftLookWindowStart(undefined, current.at);
   const before = new Map((valid ? (previous.records ?? []) : []).map((r) => [`${r.kind}:${r.id}`, r]));
   const updates = (current.records ?? [])
     .filter((r) => {
       const old = before.get(`${r.kind}:${r.id}`);
       if (old && JSON.stringify(old.values) === JSON.stringify(r.values)) return false;
-      return (valid && previous.at >= since) || (r.at >= since && r.at <= current.at);
+      return valid || (r.at >= since && r.at <= current.at);
     })
     .map(({ kind, id }) => ({ kind, id }));
-  return { since, newReferralIds: [], newMovementIds: [], bedsFreed: [], newDelays: [], newEscalationIds: [], updates };
+  return {
+    since,
+    basis: valid ? "look" : "shift",
+    newReferralIds: [],
+    newMovementIds: [],
+    bedsFreed: [],
+    newDelays: [],
+    newEscalationIds: [],
+    updates,
+  };
 }

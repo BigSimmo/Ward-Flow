@@ -19,7 +19,7 @@ import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search
 import { bedMeetingActionLabel } from "@/components/ward-management/bed-meeting/bed-meeting-actions";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { useEffectiveWardAccess, useWardAccessSnapshot } from "@/components/ward-management/shell/ward-access-store";
-import { usePatientNameDisplay } from "@/components/ward-management/settings/discreet-names";
+import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { CHROME_ROLE_LABELS, type WardChromeRole } from "@/components/ward-management/ward-chrome-role";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";

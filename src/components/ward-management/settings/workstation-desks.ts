@@ -142,7 +142,7 @@ export function workstationDesks(input: {
   }
   const teams: Desk[] = communityEntries
     .filter((entry) => !sameServiceSpellings.has(entry.name))
-    .map((entry) => {
+    .map((entry): Desk => {
       const alsoKnownAs = keptAliases.get(entry.name);
       return {
         id: entry.id,
@@ -152,7 +152,9 @@ export function workstationDesks(input: {
         ...(alsoKnownAs ? { alsoKnownAs } : {}),
         teamPages: keptPages.get(entry.name) ?? 1,
       };
-    });
+    })
+    // D-761: by name, so near-identical spellings sit together and each stays its own desk.
+    .sort((a, b) => a.name.localeCompare(b.name, "en-AU"));
 
   // Hospitals in health service order, then by name; on each, the ED first and then its wards.
   const bySite = new Map<string, DeskSite>();

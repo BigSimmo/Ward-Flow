@@ -5,14 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { proxy, shouldBlockProductionMockups } from "../src/proxy";
 import { DEVELOPER_GATED_PATH_PREFIXES } from "@/lib/developer-area/headers";
 
-// The layout's own check runs before anything it renders, so its heavy children are stubbed.
-vi.mock("../src/app/mockups/ward-flow-redesign/_preview/preview-world", () => ({ PreviewWorld: () => null }));
-vi.mock("@/components/wf", () => ({
-  WfServerPhoneProvider: () => null,
-  guessPhoneFromRequest: () => false,
-  guessTabletFromRequest: () => false,
-}));
-
 /**
  * M149 (Tier 7 plan, 10 Nov 2026): mockups cannot ship as live pages. Every mockup family under
  * src/app/mockups is named here with its reason and the file that refuses it in production, and
@@ -21,10 +13,6 @@ vi.mock("@/components/wf", () => ({
  * route handler without its own check, or a mockup file anywhere else fails this test.
  */
 const MOCKUP_FAMILIES: Record<string, { reason: string; guard: string }> = {
-  "ward-flow-redesign": {
-    reason: "October 2026 redesign review pages (D-74); nothing moves into the app until Josh approves a page",
-    guard: "src/app/mockups/ward-flow-redesign/layout.tsx",
-  },
   "ward-flow-digest": {
     reason: "serves the one design reference HTML from design/third-edition-mockups",
     guard: "src/app/mockups/ward-flow-digest/route.ts",
@@ -129,10 +117,6 @@ describe("mockups cannot ship as live pages (M149)", () => {
 
   it("refuses each family in its own layout or route in production, without the proxy", async () => {
     production();
-    const { default: RedesignLayout } = await import("../src/app/mockups/ward-flow-redesign/layout");
-    await expect(RedesignLayout({ children: null })).rejects.toMatchObject({
-      digest: expect.stringMatching(/;404$/),
-    });
     const { GET: digest } = await import("../src/app/mockups/ward-flow-digest/route");
     expect((await digest()).status).toBe(404);
   });

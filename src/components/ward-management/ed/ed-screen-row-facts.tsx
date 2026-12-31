@@ -4,6 +4,7 @@
 // `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
 import { EarlierFormLines } from "@/components/ward-management/ward-earlier-form-lines";
 import { formWrittenWords, RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
+import { wardAskedAt } from "@/components/ward-management/movement-referral-time";
 import { Button, StatusGlyph } from "@/components/wf";
 import { Clock } from "lucide-react";
 import Link from "next/link";
@@ -281,7 +282,9 @@ export function renderEdRowFacts(row: EdBoardRowModel, ctx: EdScreenContext) {
           {movement.referredUnitIds
             .map((unitId) => units.find((unit) => unit.id === unitId)?.name ?? "Unit not recorded")
             .join(" · ")}
-          {movement.referredAt === undefined && <span className="sr-only"> · referral time not recorded</span>}
+          {wardAskedAt(movement, linkedReferral) === undefined && (
+            <span className="sr-only"> · referral time not recorded</span>
+          )}
         </div>
       ) : null}
       {/* F-41 (A9-32): a ward waiting on this desk shows on the row, linked to the referral. */}

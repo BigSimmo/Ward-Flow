@@ -67,19 +67,19 @@ describe("Transport stage step with Undo", () => {
     // Item 5 (30 Nov 2026 rulings): Collected waits for the identity tick, then is next.
     expect(screen.getByTestId("ward-officer-stepper-WF-005")).toHaveAttribute(
       "aria-label",
-      "Transport stage: En route, blocked before collected",
+      "Transport stage: On the way to collect, blocked before collected",
     );
     fireEvent.click(screen.getByTestId("ward-officer-identity-check-WF-005"));
     expect(screen.getByTestId("ward-officer-stepper-WF-005")).toHaveAttribute(
       "aria-label",
-      "Transport stage: En route, next collected",
+      "Transport stage: On the way to collect, next collected",
     );
 
     const undo = await screen.findByRole("button", { name: "Undo" });
     await act(async () => fireEvent.click(undo));
     expect(screen.getByTestId("ward-officer-stepper-WF-005")).toHaveAttribute(
       "aria-label",
-      "Transport stage: Accepted, next en route",
+      "Transport stage: Accepted, next on the way to collect",
     );
     expect(screen.getByText("Undone: Back as it was")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();

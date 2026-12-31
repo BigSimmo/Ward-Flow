@@ -260,7 +260,7 @@ describe("ED clinical rows", () => {
     expect(waits).toEqual([...waits].sort((a, b) => b - a));
     for (const row of rows) {
       if (row.legal?.text.includes("Ends") || row.legal?.text.includes("Ended"))
-        expect(row.legal.text).toMatch(/as typed/u);
+        expect(row.legal.text).not.toMatch(/as typed/u);
       expect(row.band).toBe(
         row.waitMinutes === null
           ? "unrecorded"
@@ -398,6 +398,8 @@ describe("TV time in ED counts from ED arrival (item 2c)", () => {
     );
     expect(board).not.toHaveTextContent(raisedText);
     expect(board.querySelector('tr[data-band="unrecorded"] th')).toHaveTextContent(ED_ARRIVAL_NOT_RECORDED);
+    // D-547: waits are never red or amber, so no group heading carries a mark.
+    expect(board.querySelector("tr[data-band] th svg")).toBeNull();
     clinical.unmount();
 
     const beds = renderWith({ ed: ed.id, board: "beds" });

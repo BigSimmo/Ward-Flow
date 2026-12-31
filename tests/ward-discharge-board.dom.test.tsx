@@ -20,10 +20,12 @@ vi.mock("next/link", () => ({
 
 import { EVENING_SHIFT_END_MINUTES } from "@/components/ward-management/ward-bed-availability";
 import { MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
+import { dischargePageGrouping, dischargePageHeldUpStays } from "./helpers/ward-discharge-page-grouping";
+import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { DischargeBoard, groupDischarges } from "@/components/ward-management/discharges/discharge-board";
 
 /** WT-17: the board counts every held up release, whatever its date. */
-const BOARD_GROUPING = { heldUpAnyDate: true };
+const BOARD_GROUPING = dischargePageGrouping();
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 // CHANGED 25 September 2026: the fixture's nine hand-written `WR-00N` bed releases (owner ruling,
@@ -357,11 +359,17 @@ describe("DischargeBoard", () => {
     expect(expectedGroups["discharged-today"].length).toBeGreaterThan(0);
     // The expectation above comes from the board's own grouping, so the grouping is checked here
     // against the rule in plain terms, independently of how `groupDischarges` is written: every
-    // blocked row carries a blocker, Confirmed and Expected rows carry none and sit at their own
+    // blocked row carries a reason (PJ-11: a blocker, or the stay's long-stay or ready-delay reason),
+    // Confirmed and Expected rows carry none and sit at their own
     // stage, the last-24-hours rows are discharged, and nothing is counted twice or lost.
-    expect(expectedGroups.blocked.every((r) => r.blocker !== null && r.state !== "discharged")).toBe(true);
-    expect(expectedGroups.confirmed.every((r) => r.blocker === null && r.state === "confirmed")).toBe(true);
-    expect(expectedGroups.expected.every((r) => r.blocker === null && r.state === "expected")).toBe(true);
+    const stays = seedWardFlowState().admissions;
+    const held = (r: (typeof seededBedReleases)[number]) => {
+      const stay = stays.find((candidate) => candidate.id === r.admissionId);
+      return Boolean(r.blocker ?? stay?.dischargeBarrier ?? stay?.delayedDischargeReason);
+    };
+    expect(expectedGroups.blocked.every((r) => held(r) && r.state !== "discharged")).toBe(true);
+    expect(expectedGroups.confirmed.every((r) => !held(r) && r.state === "confirmed")).toBe(true);
+    expect(expectedGroups.expected.every((r) => !held(r) && r.state === "expected")).toBe(true);
     expect(expectedGroups["discharged-today"].every((r) => r.state === "discharged")).toBe(true);
     expect(
       expectedGroups.blocked.length +
@@ -375,7 +383,8 @@ describe("DischargeBoard", () => {
     expect(
       within(releaseGroup("blocked")).getByRole("heading", {
         // D-191 item 5: this board's held-up group is every date, and its heading says so.
-        name: new RegExp(`^Held up · any date\\s+${expectedGroups.blocked.length}$`, "u"),
+        // N-07, PJ-11 (D-764): it also counts held-up stays with no release, for any recorded reason.
+        name: new RegExp(`^Held up · any date\\s+${dischargePageHeldUpStays().length}$`, "u"),
       }),
     ).toBeInTheDocument();
     expect(
@@ -543,7 +552,8 @@ describe("DischargeBoard", () => {
       expectedGroups.expected.length +
       expectedGroups["discharged-today"].length;
     expect(inspected).toBe(expectedTotal);
-  });
+    // It opens every release in turn, about 10 s here and up to 30 s on a busy hosted runner.
+  }, 90_000);
 
   it("counts a release expected beyond tonight without listing it in any group", () => {
     render(

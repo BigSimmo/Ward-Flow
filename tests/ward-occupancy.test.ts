@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { deriveServiceBedAlerts } from "@/components/ward-management/shell/ward-service-bed-alerts";
+import {
+  deriveServiceBedAlerts,
+  formatOccupancyPercent,
+  isBedAlert,
+  occupancyTone,
+} from "@/components/ward-management/shell/ward-service-bed-alerts";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { HealthService, Unit } from "@/components/ward-management/ward-model";
-import { wardBedsInUse, wardOccupancy } from "@/components/ward-management/ward-occupancy";
+import { formatWardOccupancy, wardBedsInUse, wardOccupancy } from "@/components/ward-management/ward-occupancy";
 import { wardSites } from "@/components/ward-management/ward-sites";
 
 /** The wards of one health service, by their site (test helper; the app has no reader for it). */
@@ -55,5 +60,28 @@ describe("ward occupancy agrees with the rail's service figures", () => {
       expect(inUse).toBeGreaterThanOrEqual(0);
       expect(inUse).toBeLessThanOrEqual(unit.beds);
     }
+  });
+});
+
+/**
+ * N-33: every screen rounds once, from beds in use over total beds. The alert line and colour bands keep
+ * the percent they always tested (one decimal place, then whole), so no ward or service changes flag.
+ */
+describe("occupancy is rounded once for display and flags as before", () => {
+  it("reads 17 of 19 beds as 89% on the ward card, the confirm box and the rail", () => {
+    const percent = (17 / 19) * 100;
+    expect(formatWardOccupancy({ inUse: 17, beds: 19, percent })).toBe("89%");
+    expect(formatOccupancyPercent(percent)).toBe("89%");
+  });
+
+  it("flags every ward size up to 100 beds exactly as the old double rounding did", () => {
+    const old = (value: number) => Math.round(Math.round(value * 10) / 10);
+    const oldTone = (value: number) => (old(value) >= 98 ? "red" : old(value) >= 90 ? "yellow" : "green");
+    for (let beds = 1; beds <= 100; beds += 1)
+      for (let inUse = 0; inUse <= beds; inUse += 1) {
+        const percent = (inUse / beds) * 100;
+        expect(isBedAlert(percent), `${inUse} of ${beds}`).toBe(old(percent) >= 95);
+        expect(occupancyTone(percent).code, `${inUse} of ${beds}`).toBe(oldTone(percent));
+      }
   });
 });

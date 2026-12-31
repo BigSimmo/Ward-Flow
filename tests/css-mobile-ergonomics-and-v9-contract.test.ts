@@ -230,6 +230,14 @@ describe("kit chip strips fade at the start once scrolled", () => {
     expect(chips).toMatch(/scroll-padding-inline: 24px;/u);
   });
 
+  it("F54: a kit chip row that slides on a phone fades at its edges, like tabs and segments", () => {
+    const choice = kitCss("choice.module.css");
+    const rows = choice.match(/\.seg,\s*\.tabs,\s*\.chips \{([^}]*)\}/u)?.[1] ?? "";
+    expect(rows).toMatch(/mask-image: linear-gradient\(/u);
+    expect(rows).toMatch(/animation-name: wfSegFadeStart, wfSegFadeEnd;/u);
+    expect(rows).toMatch(/animation-timeline: scroll\(self inline\);/u);
+  });
+
   it("adds a start fade to the hero chips and cells, with the snap stop clear of it", () => {
     const hero = kitCss("hero-top.module.css");
     expect(hero).toMatch(startFadeProperty);
@@ -642,6 +650,26 @@ describe("Referrals phone top", () => {
     expect(laneBBlock(phone, ".heroTop.heroTop")).toContain("margin-top: var(--wf-s-2)");
     expect(readLaneB("src/components/ward-management/referrals/referral-board-top.tsx")).toContain(
       "className={top.heroTop}",
+    );
+  });
+});
+
+describe("F14: short text links reach a 44px tap area on a phone without moving the layout", () => {
+  const TOUCH = String.raw`@media \(max-width: 46\.4375rem\), \(pointer: coarse\) \{`;
+  it.each([
+    ["ward-management/delays/legal-forms-legend.module.css", ".fold > summary", "-13px 0"],
+    ["ward-management/handover-own-work.module.css", ".link", "-2px 0"],
+    ["ward-management/movements/movement-flow.module.css", ".wardLink", "0 0 -20px"],
+    ["ward-management/ed/ed-needs-you.module.css", ".linksFoot a", "-8px 0 -4px"],
+    ["wf/hero-top.module.css", ".bandAsideLink", "-14px 0 0"],
+  ])("%s %s", (file, selector, inset) => {
+    const source = readFileSync(new URL(`../src/components/${file}`, import.meta.url), "utf8");
+    const name = selector.replace(".", "\\.");
+    expect(source).toMatch(
+      new RegExp(
+        `${TOUCH}\\s*${name} \\{\\s*position: relative;\\s*(?:z-index: 1;\\s*)?\\}\\s*${name}::after \\{\\s*content: "";\\s*position: absolute;\\s*inset: ${inset};`,
+        "u",
+      ),
     );
   });
 });

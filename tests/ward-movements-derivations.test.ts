@@ -135,7 +135,7 @@ describe("transportLegs", () => {
   // ⚠️ THE SIX IDS BELOW WERE THE FOUR-STATE SHAPE'S `en_route` BUCKET AND ARE ALL `"Collected"`.
   // Under the collapse to `transportLeg`'s union (Ward Lead, 2026-09-05) the old `en_route` label
   // was covering two different facts — a vehicle on its way to the patient, and a vehicle already
-  // carrying them — and every one of these six is the second. So `"En route"` is empty in this
+  // carrying them — and every one of these six is the second. So `"On the way to collect"` is empty in this
   // fixture, the same way `"Cancelled"` is. Both are nonetheless states the reducer genuinely
   // produces (`TRANSPORT_EN_ROUTE` sets `enRouteAt` and leaves `collectedAt` unset;
   // `CANCEL_TRANSPORT` needs no prior acceptance), so each is proved separately with a synthetic
@@ -290,10 +290,16 @@ describe("transportCounts", () => {
   it("tallies exactly the legs it is given, with every producible state present even at zero", () => {
     const legs = transportLegs(wardMovements, NOW, DEFAULT_DUE_SOON_THRESHOLDS);
     const counts = transportCounts(legs);
-    expect(Object.keys(counts).sort()).toEqual(["Accepted", "Arrived", "Cancelled", "Collected", "En route"]);
-    expect(counts.Accepted + counts["En route"] + counts.Collected + counts.Arrived + counts.Cancelled).toBe(
-      legs.length,
-    );
+    expect(Object.keys(counts).sort()).toEqual([
+      "Accepted",
+      "Arrived",
+      "Cancelled",
+      "Collected",
+      "On the way to collect",
+    ]);
+    expect(
+      counts.Accepted + counts["On the way to collect"] + counts.Collected + counts.Arrived + counts.Cancelled,
+    ).toBe(legs.length);
   });
 
   /**
@@ -312,7 +318,7 @@ describe("transportCounts", () => {
     const legs = transportLegs(wardMovements, NOW, DEFAULT_DUE_SOON_THRESHOLDS);
     const independent: Record<MovementLegState, number> = {
       Accepted: 0,
-      "En route": 0,
+      "On the way to collect": 0,
       Collected: 0,
       Arrived: 0,
       Cancelled: 0,
@@ -320,11 +326,11 @@ describe("transportCounts", () => {
     for (const leg of legs) independent[leg.state] += 1;
     expect(transportCounts(legs)).toEqual(independent);
     expect(independent.Cancelled).toBe(0);
-    expect(independent["En route"]).toBe(0);
+    expect(independent["On the way to collect"]).toBe(0);
   });
 
   /**
-   * The other half of the honest-zero claim above: `"En route"` is empty in this fixture but is a
+   * The other half of the honest-zero claim above: `"On the way to collect"` is empty in this fixture but is a
    * state the reducer genuinely produces — `TRANSPORT_EN_ROUTE` sets `enRouteAt` and leaves
    * `collectedAt` unset, which is the mandatory step before `PATIENT_COLLECTED`. Proved the same
    * way `"Cancelled"` already was, so neither empty bucket rests on nobody having checked.
@@ -344,8 +350,8 @@ describe("transportCounts", () => {
     };
     const legs = transportLegs([enRoute], NOW, DEFAULT_DUE_SOON_THRESHOLDS);
     expect(legs).toHaveLength(1);
-    expect(legs[0].state).toBe("En route");
-    expect(transportCounts(legs)["En route"]).toBe(1);
+    expect(legs[0].state).toBe("On the way to collect");
+    expect(transportCounts(legs)["On the way to collect"]).toBe(1);
   });
 
   it("counts a cancelled leg when one exists, rather than a bucket the module can never populate", () => {

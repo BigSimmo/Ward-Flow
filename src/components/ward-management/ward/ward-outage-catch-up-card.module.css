@@ -25,6 +25,7 @@
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--wf-s-3);
@@ -49,8 +50,11 @@
   color: var(--wf-ink-2);
 }
 
-.row > button {
-  flex: none;
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-2);
 }
 
 .foot {

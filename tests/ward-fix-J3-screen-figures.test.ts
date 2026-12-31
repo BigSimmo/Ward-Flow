@@ -7,7 +7,6 @@ import {
   networkWardRows,
   networkTotals,
 } from "@/components/ward-management/capacity/capacity-derivations";
-import { homeActNowAnswer } from "@/components/ward-management/coordinator/home-act-now-words";
 import { edAccessRisk } from "@/components/ward-management/forecast/ed-access-risk";
 import { forecastBrief } from "@/components/ward-management/forecast/forecast-brief";
 import { forecastByKind } from "@/components/ward-management/forecast/forecast-by-kind";
@@ -85,18 +84,6 @@ describe("A9-04 (a): held-up discharges say 'discharges' and their span", () => 
     expect(nav.discharges?.noun).toBe(DISCHARGES_HELD_UP_NAV_NOUN);
     expect(DISCHARGES_HELD_UP_NAV_NOUN).not.toMatch(/release|,/u);
     expect(nav.discharges?.value).toBe(sheetOf(state).discharges.heldUp);
-  });
-});
-
-describe("A9-04 (b): Home's act now names what Handover's leaves out", () => {
-  it("names the accepted referrals with no bed pulled beside the alerts", () => {
-    expect(homeActNowAnswer(4, 1)).toBe("4 need a person now: 3 alerts, 1 accepted with no bed pulled");
-    expect(homeActNowAnswer(2, 1, " in East Metro")).toBe(
-      "2 need a person now in East Metro: 1 alert, 1 accepted with no bed pulled",
-    );
-    expect(homeActNowAnswer(1, 1)).toBe("1 needs a person now: 1 accepted with no bed pulled");
-    // Nothing accepted waiting: the same words as before, so the alerts alone match Handover's.
-    expect(homeActNowAnswer(3, 0)).toBe("3 need a person now");
   });
 });
 

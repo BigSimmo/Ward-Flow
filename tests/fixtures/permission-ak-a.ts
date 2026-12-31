@@ -107,6 +107,11 @@ export const AK_A_ROWS: readonly AkARow[] = [
       },
       // RR-21 (clinical sitting 26 Dec 2026): D-392 named only the sending ED or ward and the officer.
       { phrase: "(corrected 26 Dec, RR-21) sight the order", answer: "never", cells: ["RECORD_ORDER_SIGHTED"] },
+      {
+        phrase: "(added 26 Dec, R2-50-02) saying Entered or None for a ward's paper changes is the ward's alone",
+        answer: "never",
+        cells: ["RECORD_OUTAGE_ENTRIES"],
+      },
     ],
     rest: "allow",
   },

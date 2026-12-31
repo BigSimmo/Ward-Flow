@@ -152,7 +152,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     title: "Change a patient's urgency or legal status",
     keywords: "urgency tier change legal status voluntary involuntary update reason retier",
     answer:
-      "Press Change urgency or Change legal status: in the placement panel, an ED row's actions, a ward bed or a community team's Sent tab. Choose the new tier or status, give a reason and press Record urgency change or Record legal status change. The history shows the old and new.",
+      "Press Change urgency or Change legal status: in the placement panel, an ED row's actions, a ward bed or a community team's Sent by team list (Sent on a phone). Choose the new tier or status, give a reason and press Record urgency change or Record legal status change. The history shows the old and new.",
     desks: ["coordinator", "ed", "ward", "community"],
     acts: ["CHANGE_URGENCY", "CHANGE_LEGAL_STATUS"],
     go: ["home", "ed"],
@@ -423,7 +423,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     keywords:
       "carer personal support person psp mhas advocacy notification told informed alerts check advocacy and other notifications to record",
     answer:
-      'Open the Carer, PSP and MHAS panel on the movement, a discharge or Legal forms. Press Record on a row, choose the outcome, who was told and when, then Save. Alerts lists who is left under "Advocacy and other notifications to record". It is a reminder, not a legal check.',
+      'Open the Carer, personal support person and advocacy service panel on the movement, a discharge or Legal forms. Press Record on a row, choose the outcome, who was told and when, then Save. Alerts lists who is left under "Advocacy and other notifications to record". It is a reminder, not a legal check.',
     desks: ["ward", "coordinator"],
     acts: ["RECORD_SUPPORT_NOTIFICATION"],
     go: ["movements", "legal-forms", "home"],
@@ -437,7 +437,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
       },
       {
         target: { sel: '[data-testid="ward-support-notifications"]' },
-        title: "Carer, PSP and MHAS",
+        title: "Carer, personal support person and advocacy service",
         body: "One row each. Record or Change opens the short form.",
       },
       {
@@ -829,7 +829,7 @@ export const CRAWL_JOBS_LATE: readonly HowTo[] = [
     title: "Record that a patient has left the ward",
     keywords: "discharged left gone home departure record discharge leaving",
     answer:
-      "On the bed board, choose the bed, say where they are going and press Record discharge. On Discharges, open the discharge and press Record discharge. The bed goes to Being made ready, or tick Bed ready now if it is already clean. Undo shows straight after.",
+      "On the bed board, choose the bed, say where they are going and press Record discharge. On Discharges, open the discharge and press Record discharge. The bed goes to Being made ready, or tick Bed ready now if it is clean. On a transfer, the ward that pulled their bed is told they are on the way. Undo shows straight after.",
     desks: ["ward", "coordinator"],
     acts: ["RECORD_PATIENT_DISCHARGE", "RECORD_LEAVING"],
     go: ["discharges", "wards", "home"],

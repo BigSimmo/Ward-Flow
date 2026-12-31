@@ -100,17 +100,15 @@ describe("Builder 2 - Patient Journey Accordion A11y (Roving Tabindex)", () => {
     fireEvent.keyDown(stageBtns[6], { key: "Home" });
     expect(stageBtns[0]).toHaveAttribute("tabindex", "0");
 
-    // Verify aria-expanded and aria-controls
+    // F24: a stage names its panel only while that panel is on the page.
     const firstBtn = stageBtns[0];
-    const isExpanded = firstBtn.getAttribute("aria-expanded") === "true";
-    const controlsId = firstBtn.getAttribute("aria-controls");
-    expect(controlsId).toBeTruthy();
-
-    if (isExpanded) {
-      const panel = document.getElementById(controlsId!);
-      expect(panel).toHaveAttribute("role", "region");
-      expect(panel).toHaveAttribute("aria-labelledby", firstBtn.id);
-    }
+    if (firstBtn.getAttribute("aria-expanded") === "true") fireEvent.click(firstBtn);
+    expect(firstBtn).toHaveAttribute("aria-expanded", "false");
+    expect(firstBtn).not.toHaveAttribute("aria-controls");
+    fireEvent.click(firstBtn);
+    const panel = document.getElementById(firstBtn.getAttribute("aria-controls")!);
+    expect(panel).toHaveAttribute("role", "region");
+    expect(panel).toHaveAttribute("aria-labelledby", firstBtn.id);
   });
 });
 

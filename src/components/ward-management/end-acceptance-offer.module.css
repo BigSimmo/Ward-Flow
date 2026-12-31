@@ -1,0 +1,28 @@
+/* The "Also end this ward's acceptance" tick and its reasons. Tokens only. */
+.offer {
+  display: flex;
+  flex-direction: column;
+  flex-basis: 100%;
+  gap: var(--wf-s-2);
+}
+
+.reasons {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reasons legend {
+  padding: 0;
+  font-size: var(--wf-fs-12);
+  color: var(--wf-ink-2);
+}
+
+/* The patient page's deck stacks every plain label; these stay one row, box beside words. */
+.offer.offer label[class] {
+  display: flex;
+  gap: var(--wf-s-2);
+  margin: 0;
+}

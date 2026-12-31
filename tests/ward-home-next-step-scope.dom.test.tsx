@@ -44,7 +44,10 @@ describe("Home next step follows the service scope", () => {
       expect(scoped, `the step for ${service}`).toContain(`in ${service}`);
       // The hero figures follow too: the service's movements, and the bed figure says it is network-wide.
       expect(screen.getByTestId("home-figure-ed")).toHaveTextContent(`Open ED movements in ${service}`);
-      expect(screen.getByTestId("home-figure-beds").textContent).toMatch(/Ready · network-wide$/u);
+      expect(screen.getByTestId("home-figure-beds").textContent).toMatch(
+        new RegExp(`Ready · network-wide, \\d+ in ${service}$`, "u"),
+      );
+      expect(screen.getByTestId("home-figure-occupancy").textContent).toContain("In use · network-wide");
       // Only the same kind of step can be compared by count: Act now statewide stays Act now or
       // falls back to a later step under a service, which then names its own figure.
       if (/need(s)? you/u.test(statewide) && /need(s)? you/u.test(scoped)) {

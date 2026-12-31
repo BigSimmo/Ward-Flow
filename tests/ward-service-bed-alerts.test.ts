@@ -123,7 +123,7 @@ describe("deriveServiceBedAlerts", () => {
     const metroTotal = metroRows.reduce((sum, row) => sum + row.totalBeds, 0);
     expect(metroTotal).toBe(30);
     expect(metroOccupied).toBe(29);
-    expect(summary.metroOccupancyPercent).toBe(Math.round((29 / 30) * 1000) / 10);
+    expect(summary.metroOccupancyPercent).toBe((29 / 30) * 100);
 
     const wachs = summary.services.find((row) => row.shortName === "WACHS");
     expect(wachs?.freeBeds).toBe(100);

@@ -43,7 +43,8 @@ Every role is one desk at one place. The screen names are:
 | Access admin      | Statewide, or one service | No. An access admin gives it.        |
 
 The TV board is not a role. A coordinator, site bed manager or ward opens it from **Capacity** with
-**Open on TV**.
+**Open on TV**. A ward's own TV account is off until Josh switches it on
+([how](../desk-guides/access-admin.md#a-ward-tv-account)).
 
 ## Rules the app enforces
 
@@ -72,6 +73,7 @@ pilot starts.
 5. The access admin gives the role (step 2 below).
 
 A person who already has a sign-in but no role sees **No BedChart role yet** after signing in.
+Someone whose role was removed or ran out sees **Your BedChart role has ended. Unsaved work was not kept.** instead.
 They can choose a role and place and press **Ask for access**. That request shows on the access
 admin's screen. It does not replace the request form: the access admin still checks the form and
 the competency sign-off first.

@@ -4,6 +4,7 @@
 // out of `patient-now-screen.tsx`, which renders it with the values and handlers it has derived.
 import { leaveStoppedByRestrictivePractice, type RestrictivePracticeInUse } from "../seclusion-in-use";
 import { SeclusionInUseLine } from "../seclusion-in-use-line";
+import { dischargeDateEntry } from "@/components/ward-management/ward-colleague-entry";
 import { cadNumberLine } from "@/components/ward-management/ward-cad-number";
 import { scrollWardPageToTop } from "@/components/ward-management/ward-scroll";
 import Link from "next/link";
@@ -276,6 +277,7 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
         onRecordLeave={recordLeave}
         onGoneToEd={goneToEd}
         onSaveDischarge={saveDischarge}
+        recordedDischarge={dischargeDateEntry(stay, stayLeaveBed ? [stayLeaveBed] : [], now)}
         onMarkAbsent={stay?.state === "occupied" ? markAbsent : undefined}
         // Phone: when the bar's one button opens the discharge date form, the row leaves it out.
         dischargeInBar={wardStepInBar && nextStep?.key === "set-discharge"}
@@ -466,7 +468,11 @@ export function PatientNowPanel(props: PatientNowPanelProps) {
           />
         ) : null
       }
-      calls={callRows(callTargets, now)}
+      calls={callRows(
+        callTargets.filter((target) => target.kind !== "ed" || !target.own),
+        now,
+        dayZero,
+      )}
       sheetRows={
         isLiveBedflow && liveMovement ? (
           <PatientSheetRows>

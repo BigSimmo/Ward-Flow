@@ -128,7 +128,7 @@ describe("the Capacity screen's freshness stamp reflects allocatable.source, nev
     const row = confirmedBeds(FEED_UNIT);
 
     // The defect this suite exists to catch: passing `confirmedByRole` unconditionally makes every
-    // row read "Confirmed HH:MM · NUM <ward>" even where the ward never stood behind the figure.
+    // row read "Confirmed HH:MM · Nurse in charge" even where the ward never stood behind the figure.
     expect(
       within(row).queryByText(/^Confirmed /u),
       `${FEED_UNIT.id} is feed-sourced: no ward confirmed this figure, so the stamp must not say one did`,
@@ -136,17 +136,17 @@ describe("the Capacity screen's freshness stamp reflects allocatable.source, nev
     expect(within(row).getByText(/^As at /u)).toBeInTheDocument();
   });
 
-  it("still names the ward on a ward-sourced unit's stamp, so the fix above cannot be 'drop the attribution'", () => {
+  it("still names the role on a ward-sourced unit's stamp, so the fix above cannot be 'drop the attribution'", () => {
     render(<CapacityScreen />);
     const row = confirmedBeds(WARD_UNIT);
 
     /*
-     * ⚠️ Matched against the STAMP's own text (`^Confirmed … · NUM <name>$`), not against the
+     * ⚠️ Matched against the STAMP's own text (`^Confirmed … · Nurse in charge$`), not against the
      * drawer. The drawer names the ward in its title regardless, so a drawer-scoped
      * `toHaveTextContent(name)` here would pass with the attribution deleted — measured on the old
      * table row, see the file header.
      */
-    expect(within(row).getByText(new RegExp(`^Confirmed .* · NUM ${WARD_UNIT.name}$`, "u"))).toBeInTheDocument();
+    expect(within(row).getByText(/^Confirmed .* · Nurse in charge$/u)).toBeInTheDocument();
     expect(within(row).queryByText(/^As at /u)).not.toBeInTheDocument();
   });
 });
