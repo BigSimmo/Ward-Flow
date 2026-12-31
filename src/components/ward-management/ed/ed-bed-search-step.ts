@@ -1,6 +1,7 @@
 import type { Movement, Referral } from "../ward-model";
 import { encodeRecordAddress } from "../shell/ward-record-address";
 import type { EdJourneyState } from "../ward-ed-wait-steps";
+import { referralAllWardsDeclined } from "../ward-referrals";
 import { stageCopy } from "../ward-stage-copy";
 
 /**
@@ -27,6 +28,20 @@ export function openWardReferralFor(
     if (unitIds.length > 0) return { referral, unitIds };
   }
   return undefined;
+}
+
+/** The person's every ask was declined and no other ward has been asked. */
+export const EVERY_WARD_DECLINED = "Every ward asked declined";
+
+/**
+ * R2-7-07 (clinical sitting 26 Dec 2026): whether every ward on this person's own referral declined. A
+ * referral an ED or community team sent is not on the movement, so its row must not say "No ward asked".
+ */
+export function wardReferralAllDeclined(patientId: string | undefined, referrals: readonly Referral[]): boolean {
+  return (
+    patientId !== undefined &&
+    referrals.some((referral) => referral.patientId === patientId && referralAllWardsDeclined(referral))
+  );
 }
 
 /** A2-5: the Referrals board with this referral open (`ReferralBoard` reads `?referral=`). */
@@ -114,6 +129,7 @@ export function edJourneyWords(journey: EdJourneyState): string | undefined {
     case "asked":
       return "Waiting on a ward";
     case "not_asked":
-      return undefined;
+      // R2-7-01 (clinical sitting 26 Dec 2026, Q19): the same words as the coordinator's amber row.
+      return "No ward asked yet";
   }
 }

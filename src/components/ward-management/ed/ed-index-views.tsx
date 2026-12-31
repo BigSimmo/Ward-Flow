@@ -19,19 +19,10 @@ import {
   Units,
 } from "@/components/wf";
 import type { HealthService } from "@/components/ward-management/ward-model";
-import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import { edHref } from "@/components/ward-management/shell/ward-facade";
 
-import {
-  CLOCK_TONE,
-  personDim,
-  rowClock,
-  trendSpanHours,
-  waitLine,
-  type EdRow,
-  type Highlight,
-} from "./ed-index-parts";
+import { PERSON_MARK_TONE, personDim, trendSpanHours, waitLine, type EdRow, type Highlight } from "./ed-index-parts";
 import { PeoplePips } from "./ed-index-pips";
 import { EdLaneFacts, EdLanePicked } from "./ed-index-preview-load";
 import styles from "./ed-index.module.css";
@@ -77,17 +68,15 @@ export function EdCardsView({
   isDim,
   highlight,
   onPreview,
-  accessTarget,
   now,
 }: {
   shown: EdRow[];
   isDim: (row: EdRow) => boolean;
   highlight: Highlight | null;
   onPreview: (edId: string) => void;
-  accessTarget: number;
   now: Instant;
 }) {
-  const servicePicker = <WaitingSnapshot shown={shown} onPreview={onPreview} accessTarget={accessTarget} />;
+  const servicePicker = <WaitingSnapshot shown={shown} onPreview={onPreview} />;
   return (
     <div className={styles.cardsWithRail}>
       <section className={styles.cardGrid} aria-label="Emergency department cards">
@@ -131,28 +120,10 @@ export function EdCardsView({
   );
 }
 
-function Legend({ accessTarget }: { accessTarget: number }) {
-  return (
-    <p className={styles.legend}>
-      <span>
-        <StatusGlyph tone="danger" size={9} /> Over {waitLine(accessTarget)}
-      </span>
-      <span>
-        <StatusGlyph tone="warning" size={9} /> Over {waitLine(ED_SEVERE_PRESSURE_WAIT_MINUTES)}
-      </span>
-      <span>
-        <StatusGlyph tone="neutral" size={9} /> Under {waitLine(ED_SEVERE_PRESSURE_WAIT_MINUTES)}
-      </span>
-    </p>
-  );
-}
-
 function Longest({ row }: { row: EdRow }) {
-  const clock = rowClock(row);
   if (row.summary.waiting === 0) return <span className={styles.footLabel}>Clear</span>;
   return (
     <span className={styles.longest}>
-      {clock !== "in" ? <StatusGlyph tone={CLOCK_TONE[clock]} size={9} /> : null}
       <b className={styles.num}>
         <Units>{splitDuration(row.summary.longestWaitMinutes)}</Units>
       </b>
@@ -439,7 +410,7 @@ export function EdLanes({
                           {cluster.length > 1 ? (
                             <span className={styles.markCount}>{cluster.length}</span>
                           ) : (
-                            <StatusGlyph tone={CLOCK_TONE[longest.clock]} size={9} />
+                            <StatusGlyph tone={PERSON_MARK_TONE} size={9} />
                           )}
                         </button>
                       );
@@ -460,7 +431,7 @@ export function EdLanes({
                           setSelected((value) => (value === person.movement.id ? null : person.movement.id))
                         }
                       >
-                        <StatusGlyph tone={CLOCK_TONE[person.clock]} size={9} />
+                        <StatusGlyph tone={PERSON_MARK_TONE} size={9} />
                       </button>
                     ))}
               </span>
@@ -496,7 +467,6 @@ export function EdLanes({
         </div>
       ) : null}
       <div className={styles.lanesFoot}>
-        <Legend accessTarget={accessTarget} />
         <span className={styles.meta}>Dashed line is the {waitLine(accessTarget)} access target</span>
       </div>
     </Card>
@@ -511,12 +481,10 @@ export function EdLanes({
 export function WaitingSnapshot({
   shown,
   onPreview,
-  accessTarget,
 }: {
   /** The EDs the filters keep: the bars rank only these, so they agree with the cards beside them. */
   shown: EdRow[];
   onPreview: (edId: string) => void;
-  accessTarget: number;
 }) {
   const edBars = shown
     .filter((row) => row.summary.waiting > 0)
@@ -546,7 +514,6 @@ export function WaitingSnapshot({
         onPick={(id) => onPreview(id)}
       />
       <p className={styles.serviceNote}>Dashed line is the mean of the EDs shown.</p>
-      <Legend accessTarget={accessTarget} />
     </Card>
   );
 }

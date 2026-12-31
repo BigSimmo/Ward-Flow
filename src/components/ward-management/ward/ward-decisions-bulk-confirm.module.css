@@ -33,6 +33,14 @@
   font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
 }
 
+/* Why somebody is left out of the group (Q27h, 26 Dec 2026). It wraps, so the reason is read whole. */
+.alone {
+  color: var(--wf-ink-1);
+  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 /* Sign-off result: names who was and was not signed off, so it wraps instead of the notice ellipsis. Doubled class outranks ".notice span". */
 .result.result {
   overflow: visible;

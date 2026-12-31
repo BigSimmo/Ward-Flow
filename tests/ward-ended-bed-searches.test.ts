@@ -102,6 +102,7 @@ describe("R2-39-05: bed searches that ended without a bed", () => {
       "ward-flow-referral-send-events.ts",
       "ward-flow-record-events.ts",
       "ward-flow-placement-events.ts",
+      "ward-flow-after-examination-events.ts",
       "ward-flow-transport-events.ts",
     ]
       .map((file) => readFileSync(`src/components/ward-management/${file}`, "utf8"))

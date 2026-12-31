@@ -93,7 +93,8 @@ function referral(value: unknown): boolean {
     new Set(value.informationNeeds).size !== value.informationNeeds.length
   )
     return false;
-  if (value.canWithdraw && (value.state !== "queued" || value.withdrawn)) return false;
+  // Q13 (26 Dec 2026): a referral every ward declined can still be closed by the desk that sent it.
+  if (value.canWithdraw && (value.state === "accepted" || value.withdrawn)) return false;
   if (value.withdrawn && value.state === "accepted") return false;
   return value.informationNeeds.length === 0 || (value.state === "queued" && !value.withdrawn);
 }

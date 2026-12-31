@@ -1,4 +1,4 @@
-import { pointedAtWard } from "./capacity/ward-closure";
+import { pointedAtWard } from "./ward-closure";
 import { closureTransitionItems } from "./loop-checks/ward-loop-checks";
 import { bedIsOccupied, type Admission, type PlannedAdmission } from "./ward-admissions";
 import type { Instant } from "./ward-clock";

@@ -15,6 +15,8 @@ import { LEGAL_FORM_ENDINGS, type LegalForm } from "@/components/ward-management
  */
 const now = 24 * 60;
 const thresholds = DEFAULT_DUE_SOON_THRESHOLDS;
+/** Clinical sitting 26 Dec 2026, Q10: the one sentence every screen says. */
+const PASSED = "Recorded end time passed. Check the paper form.";
 const typed = (minutesLeft: number): LegalForm => ({ code: "1A", kind: "examination", dueAt: now + minutesLeft });
 
 const cases = [
@@ -37,13 +39,13 @@ describe("one legal-expiry rule on every screen (R-LEGAL-2)", () => {
       // ED row colour and ED warning words.
       expect(formExpiryLevel(form, now, thresholds)).toBe(level);
       const warning = formExpiryWarning(form, now, thresholds);
-      if (standing === "passed") expect(warning).toMatch(/past the end time/u);
+      if (standing === "passed") expect(warning).toBe(PASSED);
       else if (standing === "urgent") expect(warning).toMatch(/^Act now/u);
       else if (standing === "soon") expect(warning).toMatch(/close/u);
       else expect(warning).toBeUndefined();
       // Movements readiness.
       const readiness = formReadinessState(form, now, thresholds);
-      if (standing === "passed") expect(readiness).toBe("Recorded. End time passed.");
+      if (standing === "passed") expect(readiness).toBe(PASSED);
       else if (standing === "urgent" || standing === "soon") expect(readiness).toBe("Recorded. End time close.");
       else if (standing === "later") expect(readiness).toBe("Recorded. End time ahead.");
       else expect(readiness).toBe("Recorded as ended.");

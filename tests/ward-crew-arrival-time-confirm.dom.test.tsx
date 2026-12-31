@@ -226,6 +226,6 @@ describe("R2-7-17: the check-in with a check still open", () => {
       }),
     );
     save();
-    expect(onConfirm).toHaveBeenCalledWith(TRANSPORT_EXCEPTION_REASONS[0], undefined, "crew");
+    expect(onConfirm).toHaveBeenCalledWith(TRANSPORT_EXCEPTION_REASONS[0], { arrivalTime: "crew" });
   });
 });

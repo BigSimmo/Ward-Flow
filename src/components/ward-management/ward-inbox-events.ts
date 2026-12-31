@@ -42,6 +42,8 @@ export type InboxWardFlowEvent =
       type: "ACKNOWLEDGE_INBOX_ITEM";
       role: WardFlowRole;
       now: Instant;
+      /** Board calendar anchor in milliseconds for open-hours reminders. */
+      dayZeroMs?: number;
       /** `InboxItem.id` (`ward-derivations.ts`) — opaque here, see the comment above. */
       inboxItemId: string;
     }
@@ -112,6 +114,7 @@ export type InboxWardFlowEvent =
       type: "TAKE_INBOX_ITEM_OWNERSHIP";
       role: WardFlowRole;
       now: Instant;
+      dayZeroMs?: number;
       inboxItemId: string;
     }
   | {
@@ -122,6 +125,7 @@ export type InboxWardFlowEvent =
       type: "RELEASE_INBOX_ITEM_OWNERSHIP";
       role: WardFlowRole;
       now: Instant;
+      dayZeroMs?: number;
       inboxItemId: string;
     }
   | {
@@ -143,5 +147,6 @@ export type InboxWardFlowEvent =
       type: "UNSNOOZE_INBOX_ITEM";
       role: WardFlowRole;
       now: Instant;
+      dayZeroMs?: number;
       inboxItemId: string;
     };

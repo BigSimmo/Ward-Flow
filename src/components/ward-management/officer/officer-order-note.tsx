@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button, FilterChip, SrOnly } from "@/components/wf";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
-import { transportDelay } from "@/components/ward-management/transport/transport-delay";
+import { transportDelay } from "@/components/ward-management/transport-delay";
 import styles from "./officer.module.css";
 
 /**

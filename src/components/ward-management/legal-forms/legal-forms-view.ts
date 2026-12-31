@@ -13,7 +13,6 @@ import type { Movement, Referral, Unit } from "@/components/ward-management/ward
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import {
-  SUPPORT_NOTIFICATION_TASK_LOOKBACK_MINUTES,
   outstandingSupportParties,
   supportNotificationChecklist,
   supportNotificationSubjects,
@@ -31,7 +30,7 @@ import {
   reminderHours,
 } from "./legal-forms-derivations";
 import { typedTimeLine } from "./legal-time-as-typed";
-
+import type { LegalClockFace } from "../ward-legal-time-as-typed";
 /**
  * Small view helpers for the Forms page. Everything here reads what a person typed or recorded on
  * the movement. Nothing computes a legal limit (D5): an expiry exists only when it was typed.
@@ -251,6 +250,8 @@ export function handoverLines(
   nameOf: (movement: Movement) => string,
   windowMinutes: number,
   dayZero?: Date,
+  /** A copied sheet keeps the 24-hour face (D-262 item 1). */
+  face: LegalClockFace = "screen",
 ): string[] {
   return movements
     .filter((movement) => {
@@ -262,8 +263,30 @@ export function handoverLines(
     .sort((a, b) => (currentLegalDueAt(a) ?? 0) - (currentLegalDueAt(b) ?? 0))
     .map((movement) => {
       const dueAt = currentLegalDueAt(movement)!;
-      return `${dueAt < now ? "Passed · " : ""}${typedTimeLine(dueAt, now, dayZero)} Form ${movement.legalForm!.code}, ${nameOf(movement)}`;
+      return `${dueAt < now ? "Passed · " : ""}${typedTimeLine(dueAt, now, dayZero, face)} Form ${movement.legalForm!.code}, ${nameOf(movement)}`;
     });
+}
+
+/**
+ * MR-10 (26 Dec 2026): the whole "Copy forms for handover" text. It is headed and dated, and says how
+ * many people on a form it leaves out, so a short list never reads as everyone.
+ */
+export function handoverFormsText(
+  lines: readonly string[],
+  peopleOnForms: number,
+  takenAt: string,
+  windowMinutes: number,
+): string {
+  const left = peopleOnForms - lines.length;
+  return [
+    `Legal forms for handover, ${takenAt} (synthetic)`,
+    ...lines,
+    ...(left > 0
+      ? [
+          `${left} more on a form not listed: the typed end is more than ${windowMinutes / 60} hours away, or no end time is recorded.`,
+        ]
+      : []),
+  ].join("\n");
 }
 
 /** Typed date and time to an Instant, counted from the provider's `dayZero`. No duration is added. */
@@ -290,7 +313,7 @@ export function instantFromDateAndTimeInputs(dateValue: string, timeValue: strin
   return dayOffsetMinutes + minuteOfDayValue;
 }
 
-/** One recent move whose carer, PSP or MHAS record is still open. */
+/** One completed move whose carer, PSP or MHAS record is still open. */
 export type TellSubject = {
   key: string;
   occasion: "admission" | "transfer" | "discharge";
@@ -307,8 +330,8 @@ export type TellSubject = {
 };
 
 /**
- * Carer, PSP and MHAS apply to completed moves of involuntary patients (PR #159): recent arrivals,
- * transfers and discharges inside the Tasks lookback, oldest first. `withOutstanding` keeps only
+ * Carer, PSP and MHAS apply to completed moves of involuntary patients (PR #159): arrivals, transfers
+ * and discharges, oldest first, with no time limit (Q29d, 26 Dec 2026). `withOutstanding` keeps only
  * the moves with a party still to record.
  */
 export function recentTellSubjects(
@@ -324,10 +347,7 @@ export function recentTellSubjects(
   withOutstanding = true,
 ): TellSubject[] {
   return supportNotificationSubjects(records)
-    .filter(
-      (subject) =>
-        subject.completedAt <= now && now - subject.completedAt <= SUPPORT_NOTIFICATION_TASK_LOOKBACK_MINUTES,
-    )
+    .filter((subject) => subject.completedAt <= now)
     .map((subject) => {
       const missing = outstandingSupportParties(
         supportNotificationChecklist(records.supportNotifications, subject.occasion, subject.subjectId),

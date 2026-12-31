@@ -14,6 +14,8 @@ import { Field, Select, StatusGlyph } from "@/components/wf";
 import { CommunityFollowUp } from "./community-follow-up";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { CommunityFollowUpReply } from "./community-follow-up-reply";
+import { CommunitySevenDayFollowUp } from "./community-seven-day-follow-up";
+import { CLINICAL_FOLLOW_UP_WORDS } from "../ward-clinical-follow-up";
 import styles from "./community.module.css";
 import { unitName, expectedBackLabel, departureLabel, otherDepartureDestinations } from "./community-screen-helpers";
 import type { CommunityScreenView } from "./community-screen";
@@ -38,6 +40,7 @@ export function CommunityScreenBackTab({ view }: { view: CommunityScreenView }) 
     handleCompleteContact,
     lists,
     filteredDepartures,
+    followUpResultOf,
     cannotResolve,
     activeTab,
     setToastMessage,
@@ -325,22 +328,37 @@ export function CommunityScreenBackTab({ view }: { view: CommunityScreenView }) 
               </p>
             ) : (
               <ul className={styles.cardList} data-testid="ward-community-discharged-list">
-                {filteredDepartures.map((admission) => (
-                  <li
-                    key={admission.id}
-                    className={styles.card}
-                    data-testid={`ward-community-discharged-${admission.id}`}
-                  >
-                    <p className={styles.cardUnit}>{unitName(admission.unitId, units)}</p>
-                    <p className={styles.cardDetail}>{departureLabel(admission, now)}</p>
-                    <p>
-                      Follow-up: {admission.followUp?.state?.replaceAll("_", " ") ?? "Not recorded"} · Contact:{" "}
-                      {currentCareContact(admission.careJourney)?.outcome?.replaceAll("_", " ") ?? "Not recorded"}
-                    </p>
-                    <CommunityFollowUpReply admission={admission} teamId={team.id} onMessage={setToastMessage} />
-                    <CommunityFollowUp admissionId={admission.id} teamId={team.id} />
-                  </li>
-                ))}
+                {filteredDepartures.map((admission) => {
+                  const person = resolveSubjectPatient(admission, umrnLookup);
+                  const result = followUpResultOf(admission);
+                  return (
+                    <li
+                      key={admission.id}
+                      className={styles.card}
+                      data-testid={`ward-community-discharged-${admission.id}`}
+                    >
+                      <p className={styles.cardUnit}>{unitName(admission.unitId, units)}</p>
+                      <p className={styles.personMeta}>
+                        {person.formalName} <span className={styles.personUmrn}>{person.umrn}</span>
+                      </p>
+                      <p className={styles.cardDetail}>{departureLabel(admission, now)}</p>
+                      <p>
+                        Follow-up: {admission.followUp?.state?.replaceAll("_", " ") ?? "Not recorded"} · Contact:{" "}
+                        {currentCareContact(admission.careJourney)?.outcome?.replaceAll("_", " ") ??
+                          (result ? CLINICAL_FOLLOW_UP_WORDS[result] : "Not recorded")}
+                      </p>
+                      <CommunitySevenDayFollowUp
+                        admissionId={admission.id}
+                        teamId={team.id}
+                        person={person}
+                        result={result}
+                        onMessage={setToastMessage}
+                      />
+                      <CommunityFollowUpReply admission={admission} teamId={team.id} onMessage={setToastMessage} />
+                      <CommunityFollowUp admissionId={admission.id} teamId={team.id} />
+                    </li>
+                  );
+                })}
               </ul>
             )}
 

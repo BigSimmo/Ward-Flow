@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const route = vi.hoisted(() => ({ path: "/bedchart/ed/rgh-ed" }));
 
@@ -18,6 +18,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { PatientNowScreen } from "@/components/ward-management/patients/patient-now-screen";
+import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -26,7 +28,16 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
  * Transport sheet, the same event the transport officer records. Synthetic seed (WF-006, WF-025).
  */
 
-afterEach(cleanup);
+/** RR-21 (clinical sitting 26 Dec 2026): the coordinator may not record a sighting, so sign in as the desk. */
+beforeEach(() => {
+  setWardFeatureFlagOnDevice("role-access", true);
+  setWardAccess({ role: "ed", scope: { kind: "ed", edId: "rgh-ed" } });
+});
+afterEach(() => {
+  cleanup();
+  setWardFeatureFlagOnDevice("role-access", null);
+  resetWardAccessStoreForTests();
+});
 
 function openSheet(movementId: string) {
   render(
@@ -77,6 +88,12 @@ describe("H-31: Sighted on the patient's Transport sheet", () => {
   it("a ward that did not send the patient, and the coordinator, are not offered Sighted", () => {
     for (const path of ["/bedchart/board/rgh-adult-secure", "/bedchart/people/WF-025"]) {
       route.path = path;
+      // The board is another ward's desk; the people page is the coordinator's.
+      setWardAccess(
+        path.includes("board")
+          ? { role: "ward", scope: { kind: "ward", unitIds: ["rgh-adult-secure"] } }
+          : { role: "coordinator", scope: { kind: "statewide" } },
+      );
       openSheet("WF-025");
       expect(screen.getByTestId("ward-patient-transport-order-state")).toBeInTheDocument();
       expect(screen.queryByTestId("ward-patient-record-sighted")).toBeNull();

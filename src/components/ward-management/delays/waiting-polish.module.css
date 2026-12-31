@@ -591,14 +591,6 @@ button.strip:disabled {
   font-weight: 600;
   white-space: nowrap;
 }
-.mxO[data-tone="warning"] {
-  background: color-mix(in srgb, var(--wf-warning) 14%, var(--wf-surface));
-  color: var(--wf-warning-ink);
-}
-.mxO[data-tone="danger"] {
-  background: color-mix(in srgb, var(--wf-danger) 13%, var(--wf-surface));
-  color: var(--wf-danger-ink);
-}
 .mxBar.mxBar {
   height: 5px;
   background: var(--wf-track);

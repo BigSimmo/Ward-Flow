@@ -3,9 +3,16 @@
 import { useEffect, useRef } from "react";
 import { TriangleAlert, RefreshCw, ClipboardCopy, Check } from "lucide-react";
 
-import { primaryControl } from "@/components/ui-primitives";
 import { cx } from "@/components/wf/cx";
 import { useCopyDiagnostics } from "@/lib/use-copy-diagnostics";
+
+/**
+ * The shared main button (`primaryControl`) at this card's size, written out: this card ships with every
+ * page, and merging the two at run time would bring the class merger with it.
+ * `tests/wf-sheet-classes-agree.dom.test.tsx` keeps it the same as the recipe.
+ */
+export const RETRY_BUTTON_CLASSES =
+  "min-h-tap rounded-lg transition active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus)] forced-colors:border disabled:cursor-not-allowed disabled:border-[color:var(--border)] disabled:bg-[color:var(--surface-subtle)]! disabled:text-[color:var(--disabled)]! disabled:shadow-none! disabled:active:translate-y-0 aria-disabled:cursor-not-allowed aria-disabled:border-[color:var(--border)] aria-disabled:bg-[color:var(--surface-subtle)]! aria-disabled:text-[color:var(--disabled)]! aria-disabled:shadow-none! aria-disabled:active:translate-y-0 bg-[color:var(--command)] text-[color:var(--command-contrast)] shadow-[var(--e1)] hover:bg-[color:var(--command-hover)] hover:shadow-[var(--shadow-hover)] flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium";
 
 export type RouteErrorBoundaryProps = {
   /** The error thrown by the segment, forwarded by Next.js. */
@@ -83,7 +90,7 @@ export function RouteErrorBoundary({
         )}
 
         <div className="mt-6 flex flex-col gap-2">
-          <button type="button" onClick={() => retry()} className={primaryControl}>
+          <button type="button" onClick={() => retry()} className={RETRY_BUTTON_CLASSES}>
             <RefreshCw aria-hidden="true" className="h-4 w-4" />
             Try again
           </button>

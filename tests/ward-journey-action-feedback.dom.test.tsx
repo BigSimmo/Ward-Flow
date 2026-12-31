@@ -402,7 +402,7 @@ describe("role restrictions and record actors", () => {
     renderCommand(<AlertsScreen />, dispatch);
     openAlertKindGroups();
     const row = [...document.querySelectorAll<HTMLElement>("li[data-alert-id]")].find((entry) =>
-      entry.textContent?.includes("ED mental health team"),
+      entry.textContent?.includes("FSH ED"),
     )!;
     fireEvent.click(within(row).getByTestId("ward-alerts-open"));
     const take = screen.getByRole("button", { name: /^Take / });

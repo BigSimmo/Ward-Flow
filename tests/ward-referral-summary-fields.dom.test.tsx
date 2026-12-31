@@ -68,7 +68,7 @@ describe("Referral summary (ISBAR) reads what the referral form wrote (#836)", (
     expect(text).not.toContain(UNIDENTIFIED_REFERRAL_PREFIX);
   });
 
-  it("says none were selected when the form recorded no risk flags", () => {
+  it("says none were ticked when the form recorded no risk flags", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <ReferralSummarySheet
@@ -83,7 +83,7 @@ describe("Referral summary (ISBAR) reads what the referral form wrote (#836)", (
         />
       </WardFlowProvider>,
     );
-    expect(screen.getByText(/Risk flags: none selected\./)).toBeInTheDocument();
+    expect(screen.getByText(/Risk flags: None ticked on the referral\./)).toBeInTheDocument();
   });
 
   it("keeps recorded requirements separate from recommendations in the copied summary", () => {

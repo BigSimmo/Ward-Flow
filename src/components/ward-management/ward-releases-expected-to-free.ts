@@ -1,4 +1,5 @@
 import { dayOf, workingDayOf, type Instant } from "@/components/ward-management/ward-clock";
+import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 
 /*
@@ -45,4 +46,62 @@ export function isFreeingToday(release: BedRelease, now: Instant): boolean {
 /** Statistics keeps calendar days (D-338 item 3): `isExpectedToFree` up to the end of today's midnight to midnight day. */
 export function isFreeingCalendarDay(release: BedRelease, now: Instant): boolean {
   return isExpectedToFree(release, now, Number.POSITIVE_INFINITY) && dayOf(release.expectedAt) === dayOf(now);
+}
+
+/**
+ * EXPECTED TO LEAVE TODAY, the one rule (Josh, 26 Dec 2026: N-18, N-03, REG-134): freeing today and
+ * not held up. A held-up person is never in the figure; `isHeldUpToday` counts them beside it.
+ */
+export function isLeavingToday(release: BedRelease, now: Instant): boolean {
+  return !release.blocker && isFreeingToday(release, now);
+}
+
+/** Due today but held up: left out of "expected to leave today" and said beside it. */
+export function isHeldUpToday(release: BedRelease, now: Instant): boolean {
+  return Boolean(release.blocker) && isFreeingToday(release, now);
+}
+
+/** "+1 held up" beside an expected to leave today figure, or undefined when nobody due today is held up. */
+export function heldUpBeside(count: number): string | undefined {
+  return count > 0 ? `+${count} held up` : undefined;
+}
+
+/**
+ * A stay's expected discharge, read one way (REG-134) by the bed meeting agenda and Capacity: the
+ * open release's time when one is recorded, else the stay's own date. `heldUpReason` is the ward's
+ * hold, else the D-101 delay reason of a clinically ready person.
+ */
+export function stayExpectedDischarge(admission: Admission, releases: readonly BedRelease[]) {
+  const release = releases.find((each) => each.admissionId === admission.id && each.state !== "discharged");
+  const expected = release?.expectedAt ?? admission.expectedDischargeAt;
+  return {
+    release,
+    expected: expected === null || expected === undefined || !Number.isFinite(expected) ? undefined : expected,
+    heldUpReason:
+      release?.blocker ??
+      admission.blockReason ??
+      (admission.clinicallyReadySince != null ? (admission.delayedDischargeReason ?? null) : null),
+  };
+}
+
+/**
+ * Stays leaving later today with only a discharge date (no open release), not held up: the ones
+ * `isLeavingToday` cannot see, counted beside it so Capacity and the agenda agree (REG-134).
+ */
+export function datedStaysLeavingToday(
+  admissions: readonly Admission[],
+  releases: readonly BedRelease[],
+  now: Instant,
+): Admission[] {
+  return admissions.filter((admission) => {
+    if (admission.state !== "occupied") return false;
+    const { release, expected, heldUpReason } = stayExpectedDischarge(admission, releases);
+    return (
+      release === undefined &&
+      !heldUpReason &&
+      expected !== undefined &&
+      expected >= now &&
+      workingDayOf(expected) === workingDayOf(now)
+    );
+  });
 }

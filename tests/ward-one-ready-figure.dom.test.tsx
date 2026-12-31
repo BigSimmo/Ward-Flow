@@ -268,8 +268,9 @@ describe.each<[string, (world: World) => World]>([
     const id = screen.getByTestId(/^ward-incoming-/).dataset.testid!.replace("ward-incoming-", "");
     fireEvent.click(screen.getByTestId(`ward-accept-${id}`));
     const sheet = screen.getByTestId(`ward-accept-sheet-${id}`);
+    // FE-27 (26 Dec 2026): the sheet names no bed, whatever the ward has, so it never says Ready.
     expect(within(sheet).getByText("Bed").nextElementSibling).toHaveTextContent(
-      what === "being made ready" ? "Being made ready" : "Not ready yet",
+      /^Accepting does not allocate a bed\.$/u,
     );
   });
 

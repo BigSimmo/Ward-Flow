@@ -668,7 +668,7 @@ describe("Mental Health Act figures cannot return to the ward model", () => {
   /*
    * The dueAt provenance sweep ("every dueAt the sweep produces, of any code, through any event,
    * traces to a value this file supplied") now lives in `helpers/ward-legal-figure-sweep.ts` and
-   * runs from `ward-legal-figure-guard-sweep-1..8.test.ts`, split by form code so the same checks
+   * runs from `ward-legal-figure-guard-sweep-1..16.test.ts`, split by form code and pass so the same checks
    * run in parallel. Nothing it checks was removed.
    */
 
@@ -977,10 +977,9 @@ describe("Mental Health Act figures cannot return to the ward model", () => {
     }
 
     // 2. The declared list, in source order. Adding a code fails here until Part 1 drives it.
-    // The intake picker, then the Record a form sheet's list (gap list item 2), then 5B.
+    // REG-139 (clinical sitting 26 Dec 2026): one shared list feeds both pickers, then 5B on its own.
     expect(authoredCodesIn(formsSource)).toEqual([
-      ...["1A", "3A", "3B", "3D", "4A", "4C", "5A", "6A"],
-      ...["1A", "3A", "3C", "3D", "3E", "5A", "6A", "6B", "6C", "6D"],
+      ...["1A", "3A", "3B", "3C", "3D", "3E", "4A", "4C", "5A", "5B", "6A", "6B", "6C", "6D"],
       "5B",
     ]);
     // Every code the Record a form sheet offers is driven through RECORD_LEGAL_FORM_WRITTEN above.

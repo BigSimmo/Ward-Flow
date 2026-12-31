@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { pickRecordField } from "./helpers/legal-record-pick";
+import { pickRecordField, recordFieldValue } from "./helpers/legal-record-pick";
 import { describe, expect, it } from "vitest";
 import {
   draftSessionVersion,
@@ -234,7 +234,7 @@ describe("the Forms screen", () => {
     expect(row, "no row carries the clockless movement's id in data-record-key").toBeTruthy();
     expect(row.getAttribute("data-tone")).toBe("warning");
     expect(within(row).getAllByText("No end time recorded").length).toBeGreaterThan(0);
-    expect(within(row).queryByText("Form end time passed")).not.toBeInTheDocument();
+    expect(within(row).queryByText(/Recorded end time passed/u)).not.toBeInTheDocument();
     // ⚠️ UPDATED WITH THE CHIP'S RENAME, OR THIS ASSERTION WOULD HAVE BECOME UNFAILABLE: a negative
     // match on text that no longer exists anywhere can never fire, and would go on reporting success
     // while checking nothing. The gap chip now reads "No deadline recorded" — which is also the
@@ -521,6 +521,9 @@ it("clears an unsaved paper-form region on Clear and when the movement changes",
   render(<RegionForm />);
   fireEvent.change(screen.getByTestId("ward-legal-forms-record-region"), { target: { value: "country" } });
   pickRecordField("Patient", openMovements[1]!.id);
+  // MR-13 (clinical sitting 26 Dec 2026): changing the patient clears the form type as well.
+  expect(recordFieldValue("Form type")).toBe("");
+  pickRecordField("Form type", "1A");
   expect(screen.getByTestId("ward-legal-forms-record-region")).toHaveValue("");
   // Clear (not the patient-change reset) must clear the region.
   fireEvent.change(screen.getByTestId("ward-legal-forms-record-region"), { target: { value: "metro" } });

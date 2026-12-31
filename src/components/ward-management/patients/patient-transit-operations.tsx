@@ -1,5 +1,9 @@
 "use client";
 
+import { PatientArrivalDialogs, type ArrivalExtra } from "./patient-arrival-dialogs";
+import { useNotClearedPull } from "@/components/ward-management/use-not-cleared-pull";
+import type { NotClearedPullReason } from "@/components/ward-management/ward-clinical-reasons";
+import { PULL_NEEDS_NOT_CLEARED_REASON } from "@/components/ward-management/ward-medical-clearance";
 import { sendingUnitId } from "@/components/ward-management/ward-journey-notice-to";
 import { crewStepFloor } from "@/components/ward-management/ward-entered-late";
 import { useEnteredLateField } from "@/components/ward-management/ward-entered-late-field";
@@ -54,8 +58,8 @@ import {
 import { cancelMoveStepBackFields } from "./cancel-move";
 import { MovementWorkspaceCockpit } from "../movements/movement-workspace-cockpit";
 import { useRoleGate, useRouteRole } from "../ward-role-gate";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import {
+  ignoreUnavailableActivation,
   ChipGroup,
   Button,
   FilterChip,
@@ -85,8 +89,7 @@ import {
 } from "@/components/ward-management/transport/transport-booking-form";
 import { useWardFormSave } from "@/components/ward-management/use-ward-form-save";
 import { patientIdentityLine, resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import { ArrivalIdentityDialog, type ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
-import { crewArrivalTime } from "@/components/ward-management/ward-crew-arrival-time";
+import { ArrivalIdentityDialog } from "@/components/ward-management/arrival-identity-dialog";
 import { originName, sourceWardName } from "@/components/ward-management/ward-movement-origin";
 import { movementHomeCatchment } from "../referrals/referral-home-catchment";
 import ph from "../referrals/referral-match-phone.module.css";
@@ -194,6 +197,7 @@ export function PatientTransitOperations({
         })()
       : {};
   const { run: runStep, offer: offerStep } = useUndoableStep({ dispatch, rejections, now, routeRole });
+  const notClearedPull = useNotClearedPull();
   const holdGate = gate("PULL_PATIENT");
   const bookGate = gate("BOOK_TRANSPORT");
   const handoverGate = gate("HANDOVER_READY");
@@ -251,10 +255,7 @@ export function PatientTransitOperations({
   const [arrivalDialog, setArrivalDialog] = useState<"exception" | "identity" | null>(null);
   // One raise for Confirm arrival: the fit to travel reason when one was asked and the optional late
   // time of an arrival done on paper during a recorded outage (D-339 item 3).
-  const recordArrival = (
-    destinationId: string,
-    extra: { exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason } } & ArrivalTimes,
-  ) => {
+  const recordArrival = (destinationId: string, extra: ArrivalExtra) => {
     setArrivalDialog(null);
     noteAttempt();
     dispatch({
@@ -451,7 +452,9 @@ export function PatientTransitOperations({
       (e) =>
         e.attempted === "ACCEPT_IN_PRINCIPLE" ||
         // D-188: a pull refused for no observation level is answered by Pull the bed's own level ask.
-        (e.attempted === "PULL_PATIENT" && e.reason !== PULL_NEEDS_OBSERVATION_LEVEL) ||
+        (e.attempted === "PULL_PATIENT" &&
+          e.reason !== PULL_NEEDS_OBSERVATION_LEVEL &&
+          e.reason !== PULL_NEEDS_NOT_CLEARED_REASON) ||
         e.attempted === "REFER_TO_UNITS",
     );
   function closeBooking() {
@@ -523,6 +526,7 @@ export function PatientTransitOperations({
                       unitId,
                       ...(routeRole === "ward" ? { actingUnitId: unitId } : {}),
                       overrideReason: reason,
+                      notClearedReason: notClearedPull.reasonFor(movement.id),
                     });
                   }
                   return dispatch({
@@ -864,7 +868,8 @@ export function PatientTransitOperations({
                 onClick={() => {
                   if (!holdGate.allowed || levelSave.pending) return;
                   // D-188: the pull itself, sent once any level asked for here has been recorded.
-                  const pullBed = () => {
+                  const pullBed = () => notClearedPull.startFor(movement, patientName, referrals, pullNow);
+                  const pullNow = (notClearedReason?: NotClearedPullReason) => {
                     setOverrideUnitId(destination.id);
                     noteAttempt();
                     // Audit 24-7 (CT-06): the pull's own stage-change entry, so Undo releases only this
@@ -878,6 +883,7 @@ export function PatientTransitOperations({
                         movementId: movement.id,
                         unitId: destination.id,
                         ...(routeRole === "ward" ? { actingUnitId: destination.id } : {}),
+                        ...(notClearedReason ? { notClearedReason } : {}),
                       },
                       {
                         success: "Bed pulled",
@@ -1222,34 +1228,16 @@ export function PatientTransitOperations({
                 >
                   Check in
                 </button>
-                <ArrivalIdentityDialog
-                  open={arrivalDialog === "identity"}
+                <PatientArrivalDialogs
+                  asking={arrivalDialog}
+                  movement={movement}
+                  admissions={admissions}
                   person={subjectPatient.patient}
                   identity={identity}
-                  wardName={destination.name}
+                  unit={destination}
                   comingFrom={sourceWardName(movement, admissions, units) ?? originName(movement)}
                   onClose={() => setArrivalDialog(null)}
-                  enteredLate={movement}
-                  crewArrivedAt={crewArrivalTime(movement)}
-                  onConfirm={(late) => recordArrival(destination.id, late)}
-                  testId="ward-patient-arrival-identity"
-                />
-                <TransportExceptionDialog
-                  open={arrivalDialog === "exception"}
-                  who={identity}
-                  action="Record check-in"
-                  gaps={arrivalGaps(movement)}
-                  onClose={() => setArrivalDialog(null)}
-                  enteredLate={movement}
-                  crewArrivedAt={crewArrivalTime(movement)}
-                  onConfirm={(reason, happenedAt, arrivalTime) => {
-                    recordArrival(destination.id, {
-                      exception: { gaps: arrivalGaps(movement), reason },
-                      ...(happenedAt === undefined ? {} : { happenedAt }),
-                      ...(arrivalTime === undefined ? {} : { arrivalTime }),
-                    });
-                  }}
-                  testId="ward-patient-arrive-check"
+                  onRecord={(extra) => recordArrival(destination.id, extra)}
                 />
                 {arrivedGate.note}
               </>
@@ -1529,6 +1517,7 @@ export function PatientTransitOperations({
         </p>
       )}
       {overridePanel}
+      {notClearedPull.dialog}
       {/* Device audit (11 Oct 2026): once a bed is pulled (stage 4 on), the ward search is settled, so the
           shortlist and eligibility reference give way to the placement and dispatch work alone. */}
       {/* B5 (site review, 12 Oct 2026): once a ward has accepted, the dispatch deck names it and the

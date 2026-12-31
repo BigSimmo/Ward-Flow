@@ -1,4 +1,4 @@
-import { lockedForOpenBedNeed } from "../ward-bed-designation";
+import { readsLocked } from "../ward-choice-checks";
 import type { Instant } from "../ward-clock";
 import {
   acceptsWaitingForBed,
@@ -34,7 +34,7 @@ export function askWardRow(
     ...(kind === "not_suitable" ? { unsuitable: true } : {}),
     ...(kind === "no_bed" && !unit.isClosed && acceptsWaitingForBed(verdict) ? { noBed: true } : {}),
     // D-228: a fully locked ward for a movement that needs an open bed reads "Locked", not "Fits".
-    ...(lockedForOpenBedNeed(movement, unit) ? { locked: true } : {}),
+    ...(readsLocked(movement, unit) ? { locked: true } : {}),
     reason: decidingReason(verdict),
     ...(verdict.gates.some((gate) => gate.gate === "prior_decline" && !gate.pass)
       ? { note: `Already declined this movement${declinedFor ? `: ${declinedFor}` : ""}` }

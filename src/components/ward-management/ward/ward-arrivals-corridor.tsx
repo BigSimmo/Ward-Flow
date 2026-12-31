@@ -1,5 +1,8 @@
 "use client";
 
+import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
+import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
+import type { LateEntry } from "@/components/ward-management/ward-entered-late";
 import { newDestinationLine } from "@/components/ward-management/ward-diversion-destination";
 import { ReleasePulledBedSheet } from "@/components/ward-management/release-pulled-bed-sheet-lazy";
 
@@ -8,7 +11,8 @@ import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-
 import { Clock, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import React from "react";
-import { Button } from "@/components/wf";
+import { ignoreUnavailableActivation, Button } from "@/components/wf";
+import { MovementStatusSentence } from "@/components/ward-management/movement-status-sentence";
 import styles from "./ward-arrivals-corridor.module.css";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { wardSafeRejectionReason } from "./ward-rejection-text";
@@ -29,7 +33,7 @@ import {
   type Instant,
 } from "@/components/ward-management/ward-clock";
 import { restrictionNotice, eligibilityWarning } from "@/components/ward-management/ward-derivations";
-import { deliveredAwaitingWard, movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
+import { deliveredAwaitingWard } from "@/components/ward-management/ward-stage-copy";
 const WARD_ACTION_REJECTION_LABELS: Record<string, string> = {
   ACCEPT_IN_PRINCIPLE: "Accept",
   PULL_PATIENT: "Pull the bed",
@@ -37,7 +41,6 @@ const WARD_ACTION_REJECTION_LABELS: Record<string, string> = {
   RELEASE_HELD_BED: "Release pulled bed",
   RELEASE_DIVERTED_BED: "Release pulled bed",
 };
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
 import { arrivalGaps } from "@/components/ward-management/ward-transport-checks";
 import { arrivalTransportFallbackLine, arrivalTransportTag } from "./ward-arrival-transport-words";
@@ -48,6 +51,7 @@ import {
 } from "@/components/ward-management/ward-patient-resolver";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
+import { WardArrivalRecordLazy } from "./ward-arrival-record-lazy";
 import { pullBlockedReason } from "./ward-pull-blocked";
 import { waitingWithNoJourney } from "./ward-waiting-no-journey";
 import { arrivalRecordedWords } from "./ward-coming-and-going-rows";
@@ -59,9 +63,8 @@ import { leftOnTransfer } from "@/components/ward-management/ward-left-on-transf
 import { originPlaceLabel } from "@/components/ward-management/ward-movement-origin";
 import { ReadmissionFlag } from "@/components/ward-management/ward-readmission-flag";
 import { wardCopyReadmission } from "@/components/ward-management/ward-readmission-copy";
-import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
-import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
-import { ArrivalIdentityDialog, type ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
+import { WardArrivalCheck } from "./ward-arrival-check";
+import type { ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
 import { crewArrivalTime } from "@/components/ward-management/ward-crew-arrival-time";
 
 export { pullBlockedReason };
@@ -179,9 +182,13 @@ export function WardArrivalsCorridor({
   const confirmArrival = (
     movement: Movement,
     exception?: { gaps: TransportExceptionGap[]; reason: TransportExceptionReason },
-    /** D-339 item 3: the typed real time of an arrival done on paper during a recorded outage. */
-    happenedAt?: number,
-    arrivalTime?: ArrivalTimes["arrivalTime"],
+    /**
+     * D-339 item 3: the typed real time of an arrival, when one was typed, or the time the ward
+     * confirmed when shown the crew's recorded arrival (R2-7-17).
+     */
+    late: LateEntry & Pick<ArrivalTimes, "arrivalTime"> = {},
+    /** MR-21: the bed chosen for someone with none pulled. */
+    bedNumber?: number,
   ) => {
     priorRejectionCountRef.current = rejections.length;
     const unitId = unit.id;
@@ -193,11 +200,11 @@ export function WardArrivalsCorridor({
         movementId: movement.id,
         actingUnitId: unitId,
         ...(exception ? { exception } : {}),
-        ...(happenedAt === undefined ? {} : { happenedAt }),
-        ...(arrivalTime === undefined ? {} : { arrivalTime }),
+        ...late,
+        ...(bedNumber === undefined ? {} : { bedNumber }),
       },
       {
-        success: arrivalRecordedWords(resolvePatientIdentity(movement).formalName, movement, beds),
+        success: arrivalRecordedWords(resolvePatientIdentity(movement).formalName, movement, beds, bedNumber),
         who: resolvePatientIdentity(movement).formalName,
         undo: (at) => ({
           type: "UNDO_TRANSPORT_STEP",
@@ -284,6 +291,7 @@ export function WardArrivalsCorridor({
                 {/* Column 1: Patient Demographics & Legal Status */}
                 <div className={styles.patientMeta}>
                   <div className={styles.patientHeaderRow}>
+                    {/* R2-13-03: the name opens the patient page, as on the ward's Home. */}
                     <span className={styles.patientName}>
                       {/* A-F8: the name opens the record, where transport is booked. */}
                       {recordHref && canOpenHref(recordHref) ? (
@@ -322,7 +330,8 @@ export function WardArrivalsCorridor({
                       <span className={styles.statusTag} data-type="acuity">
                         {observationSummary(movement.observation)}
                       </span>
-                    ) : movement.highAcuity ? (
+                    ) : null}
+                    {movement.highAcuity ? (
                       <span className={styles.statusTag} data-type="acuity">
                         High-acuity nursing
                       </span>
@@ -339,6 +348,7 @@ export function WardArrivalsCorridor({
                       />
                     ) : null}
                   </div>
+                  <WardArrivalRecordLazy movement={movement} unit={unit} />
                   {notice ? (
                     <span
                       className={notice.level === "voluntary_on_locked" ? styles.noticeProminent : styles.notice}
@@ -367,9 +377,7 @@ export function WardArrivalsCorridor({
                 {/* Column 2: Corridor Transit Stepper */}
                 <div className={styles.stepperWrap}>
                   <div className={styles.stepperLabelRow}>
-                    <span>
-                      Stage: <strong>{movementStatusLabel(movement)}</strong>
-                    </span>
+                    <MovementStatusSentence movement={movement} now={now} />
                     <span className={styles.statusTag} data-type={canPull ? "acuity" : "mode"}>
                       {/* D-221: the one arrival-timing phrase every desk shows. */}
                       {timingPhrase
@@ -721,33 +729,26 @@ export function WardArrivalsCorridor({
         onClose={() => setArriveCheckId(null)}
         enteredLate={arriveCheckMovement}
         crewArrivedAt={crewArrivalTime(arriveCheckMovement)}
-        onConfirm={(reason, happenedAt, arrivalTime) => {
+        onConfirm={(reason, late) => {
           setArriveCheckId(null);
           if (arriveCheckMovement)
-            confirmArrival(
-              arriveCheckMovement,
-              { gaps: arrivalGaps(arriveCheckMovement), reason },
-              happenedAt,
-              arrivalTime,
-            );
+            confirmArrival(arriveCheckMovement, { gaps: arrivalGaps(arriveCheckMovement), reason }, late);
         }}
         testId="ward-arrive-check"
       />
-      <ArrivalIdentityDialog
-        open={arriveConfirmMovement !== undefined}
-        person={arriveConfirmMovement ? resolvePatientIdentity(arriveConfirmMovement).patient : undefined}
-        identity={arriveConfirmMovement ? patientIdentityLine(resolvePatientIdentity(arriveConfirmMovement)) : ""}
-        wardName={unit.name}
-        comingFrom={arriveConfirmMovement ? originPlaceLabel(arriveConfirmMovement) : undefined}
-        onClose={() => setArriveConfirmId(null)}
-        enteredLate={arriveConfirmMovement}
-        crewArrivedAt={crewArrivalTime(arriveConfirmMovement)}
-        onConfirm={(late) => {
-          setArriveConfirmId(null);
-          if (arriveConfirmMovement)
-            confirmArrival(arriveConfirmMovement, undefined, late.happenedAt, late.arrivalTime);
-        }}
-      />
+      {arriveConfirmMovement ? (
+        <WardArrivalCheck
+          key={arriveConfirmMovement.id}
+          movement={arriveConfirmMovement}
+          unit={unit}
+          beds={beds}
+          onClose={() => setArriveConfirmId(null)}
+          onConfirm={(late, bedNumber) => {
+            setArriveConfirmId(null);
+            confirmArrival(arriveConfirmMovement, undefined, late, bedNumber);
+          }}
+        />
+      ) : null}
     </section>
   );
 }

@@ -15,3 +15,13 @@ export function NoEndTimeRecorded() {
     </Badge>
   );
 }
+
+/** D-544: a typed form end that is near or past, amber within the soon warning and red within the urgent one. */
+export function FormEndMark({ end }: { end: { text: string; tone: "warning" | "danger" } | undefined }) {
+  if (!end) return null;
+  return (
+    <Badge tone={end.tone} variant="plain" size="sm" className={styles.missing}>
+      {end.text}
+    </Badge>
+  );
+}

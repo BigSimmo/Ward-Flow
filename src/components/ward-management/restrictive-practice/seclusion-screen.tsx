@@ -870,6 +870,7 @@ function IncidentForm({
       {/* Item 26: the incident time gets a one-tap Now; seclusion and restraint start and end
           times stay a deliberate typed entry. */}
       <TimeField label="Happened at" time={time} testId="seclusion-incident-time" now={now} />
+      <RestrictivePracticeDateFields label="Happened at" time={time} />
       <Button
         variant="pri"
         aria-disabled={refusal || save.pending ? "true" : undefined}

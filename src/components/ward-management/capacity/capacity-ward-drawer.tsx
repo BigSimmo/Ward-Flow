@@ -3,12 +3,12 @@
 // The ward drawer on Capacity (October 2026 redesign): one ward's beds as a picture, whether its
 // count is fresh, its facts, closing the ward behind its own button, and its discharge records.
 
+import { LeavingDestinationWords } from "@/components/ward-management/leaving-destination-words";
 import { staffingClosure, staffingClosureText } from "./staffing-closures";
 import { useWardFormSave } from "../use-ward-form-save";
 import { capacityConfirmer } from "../ward-capacity-confirmer";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { LEAVING_DESTINATIONS } from "@/components/ward-management/ward-admissions";
 import { dayOf, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { DischargeOpenHandle, DischargeRecord } from "@/components/ward-management/ward-discharge-records";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -90,6 +90,7 @@ export function CapacityWardSidebar({
   const toast = useOptionalToast();
   const {
     bedReleases,
+    admissions,
     refreshRequests,
     broadcastAlerts,
     dispatch,
@@ -101,6 +102,7 @@ export function CapacityWardSidebar({
     referrals,
   } = useWardFlowSelect(
     "bedReleases",
+    "admissions",
     "refreshRequests",
     "broadcastAlerts",
     "dispatch",
@@ -168,7 +170,7 @@ export function CapacityWardSidebar({
   const fresh = isConfirmationFresh(row.unit, now);
   // Wave 4 (D-191, ruling 7): the shared bed squares replace the 4 Nov discharge colours (C4). A
   // discharge due later today and not held up is hatched; held up is said in words.
-  const extra = wardExtras([row.unit], bedReleases, now).get(row.unit.id);
+  const extra = wardExtras([row.unit], bedReleases, now, admissions).get(row.unit.id);
   // D-179 item 8 (PR C): `row.ready` no longer counts a bed being made ready; those are
   // `row.beingMadeReady`, drawn hollow.
   const squares = bedSquareCounts({
@@ -690,8 +692,7 @@ function DischargeRecordFacts({ record, now }: { record: DischargeRecord; now: I
           <div>
             <dt>Destination</dt>
             <dd>
-              {LEAVING_DESTINATIONS.find((destination) => destination.id === record.leavingDestination)?.label ??
-                "Not recorded"}
+              <LeavingDestinationWords stay={record} />
             </dd>
           </div>
         </>

@@ -388,9 +388,9 @@ function EdRaiseIntoMovementForm({ ctx }: { ctx: EdScreenContext }) {
           />
           {draft.legalFormCode !== null ? (
             <fieldset className={styles.declineFieldset}>
-              <legend className={styles.declineLegend}>End time written on the form (optional)</legend>
+              <legend className={styles.declineLegend}>End time on form (optional)</legend>
               <label className={fieldClass("legalFormDueAtDate", styles.referralField)}>
-                Date
+                End date on form
                 <DateField
                   data-testid="ward-ed-referral-legal-form-due-at-date"
                   invalid={isMissing("legalFormDueAtDate") || undefined}
@@ -400,9 +400,9 @@ function EdRaiseIntoMovementForm({ ctx }: { ctx: EdScreenContext }) {
                 {missingNote("legalFormDueAtDate")}
               </label>
               <div className={fieldClass("legalFormDueAtTime", styles.referralField)}>
-                <span aria-hidden="true">Time</span>
+                <span aria-hidden="true">End time on form</span>
                 <EdTimeBox
-                  label="End time"
+                  label="End time on form"
                   testId="ward-ed-referral-legal-form-due-at-time"
                   invalid={isMissing("legalFormDueAtTime")}
                   value={draft.legalFormDueAtTime}

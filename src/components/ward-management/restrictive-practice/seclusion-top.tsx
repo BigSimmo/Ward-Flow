@@ -22,7 +22,6 @@ export function SeclusionTop({
   const start = mayRecord
     ? {
         label: "Start seclusion or restraint",
-        phoneLabel: "Start",
         testId: "seclusion-start-open",
         onClick: () => onAsk("start"),
       }
@@ -36,7 +35,7 @@ export function SeclusionTop({
               id: "live",
               value: live.length,
               label: "in use now",
-              tone: live.length > 0 ? "danger" : undefined,
+              tone: live.length > 0 ? "warning" : undefined,
               testId: "seclusion-figure-live",
             },
             {
@@ -61,7 +60,7 @@ export function SeclusionTop({
           <HeroAct tone="calm" title="None recorded as in use" action={start} testId="seclusion-act" />
         ) : (
           <HeroAct
-            tone="danger"
+            tone="warning"
             title={`${live.length} recorded as in use`}
             sub="Listed below, longest running first"
             action={start}

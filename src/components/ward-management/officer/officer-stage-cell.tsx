@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { Badge, SrOnly, Units } from "@/components/wf";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
-import { TRANSPORT_DELAY_LABEL, type TransportDelay } from "@/components/ward-management/transport/transport-delay";
+import { TRANSPORT_DELAY_LABEL, type TransportDelay } from "@/components/ward-management/transport-delay";
 import { OFFICER_LEG_STEPS, type OfficerLeg } from "./officer-screen-helpers";
 import styles from "./officer.module.css";
 
@@ -54,7 +54,7 @@ export function OfficerStageCell({
   const stageName = diverted ? "Diverted" : leg;
   const delayTag = delay ? (
     <span className={styles.stageDelayed} data-testid={`ward-officer-delayed-${movementId}`}>
-      <Badge tone="warning" size="sm" title={TRANSPORT_DELAY_LABEL[delay]}>
+      <Badge tone="danger" size="sm" title={TRANSPORT_DELAY_LABEL[delay]}>
         Delayed
       </Badge>
       <SrOnly>: {TRANSPORT_DELAY_LABEL[delay]}</SrOnly>

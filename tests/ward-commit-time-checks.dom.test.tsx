@@ -28,6 +28,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { WardScreen } from "@/components/ward-management/ward/ward-screen";
 import { createDeskServer, openDesk, type DeskServer } from "./helpers/ward-desk-server";
 import { getBedStep } from "./helpers/ward-bed-steps";
+import { chooseFirstArrivalBed } from "./helpers/ward-arrival-bed";
 
 const clients: { dispose: () => void }[] = [];
 afterEach(() => {
@@ -376,7 +377,8 @@ describe("confirming an arrival is checked when it is saved (M2)", () => {
     const server = createDeskServer();
     await mount(server, <WardScreen unitId={WARD} />);
     fireEvent.click(await screen.findByTestId(`ward-confirm-arrival-${TARGET}`));
-    const check = screen.getByTestId("ward-arrival-identity");
+    await chooseFirstArrivalBed();
+    const check = await screen.findByTestId("ward-arrival-identity");
     const arrived = server.secondDesk({
       type: "PATIENT_ARRIVED",
       role: "ward",

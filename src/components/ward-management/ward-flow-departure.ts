@@ -1,5 +1,6 @@
 // The departure arithmetic shared by RECORD_LEAVING and RECORD_PATIENT_DISCHARGE, moved out of
 // `ward-flow-reducer.ts` unchanged (line cap, 10 Nov 2026), which re-exports it.
+import { endedLeaveOf } from "./ward-model-leave";
 import type { Admission, LeavingDestination } from "./ward-admissions";
 import type { Instant } from "./ward-clock";
 import { adjustSexMix, mixSexOf } from "./ward-eligibility";
@@ -26,6 +27,10 @@ export function departAdmission(
   awaitingTransport = false,
   /** Q5 (D-330): "Bed ready now" ticked on "Record discharge": the bed is Ready, no cleaning step. */
   bedReadyNow = false,
+  /** Q27e (26 Dec 2026): why an involuntary person who had already gone has no paper recorded. */
+  alreadyLeftReason?: Admission["alreadyLeftReason"],
+  /** MR-24 (26 Dec 2026): the psychiatric ward they moved to. Checked by the caller. */
+  receivingUnitId?: string,
 ): WardFlowState {
   // Owner decision: a bed release is a named patient's discharge, so pairing is by admission, never
   // by ward-wide counts. `releaseAlreadyIncremented` should be unreachable (RELEASE_BED refuses
@@ -92,7 +97,16 @@ export function departAdmission(
     // Item 18: kept on the "Waiting for transport" list until collected. The bed itself frees here,
     // once, by the same arithmetic as any departure.
     ...(awaitingTransport ? { waitingForTransport: { since: now, by: role } } : {}),
+    ...(alreadyLeftReason ? { alreadyLeftReason } : {}),
+    ...(receivingUnitId ? { receivingUnitId } : {}),
   };
+  // Q28k: a leave or absence still open ends with the stay and is kept on it, so it can still be counted.
+  const openLeave = state.leaveBeds.filter((bed) => bed.admissionId === admission.id);
+  if (openLeave.length > 0)
+    departed.endedLeaves = [
+      ...(admission.endedLeaves ?? []),
+      ...openLeave.map((bed) => ({ ...endedLeaveOf(bed, now), stayEnded: true as const })),
+    ];
   const departedState = replaceAdmission(replaceUnit(state, unit.id, updatedUnit), admission.id, departed);
   // Owner ruling: a leave bed belongs to one stay, so leaving ends it in the same write. No bed
   // figure moves here.

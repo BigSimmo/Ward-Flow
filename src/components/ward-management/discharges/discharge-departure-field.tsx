@@ -6,6 +6,9 @@
 // waiting for it, so someone leaving the ward to wait on site lands on the ward's Waiting for
 // transport list. Nothing is chosen until the person answers; someone who did not return is not
 // on site, so it is never asked for them.
+import { departureNeedsPaperAuthority, type DepartureEntry } from "@/components/ward-management/ward-discharge-records";
+import { PAPER_FIRST_ELSEWHERE } from "@/components/ward-management/ward-already-left-choice";
+import { asksReceivingWard, useDepartureChoice } from "@/components/ward-management/ward-departure-choice";
 import { useState } from "react";
 import { Button, Checkbox, Field, Menu, Segmented, Select } from "@/components/wf";
 import { LEAVING_DESTINATIONS, type LeavingDestination } from "@/components/ward-management/ward-admissions";
@@ -38,11 +41,20 @@ export function useDischargeDepartureField(
   // FE-50: "Bed ready now" (Q5, D-330), as in the ward's own box: unticked for each person and each opening.
   const [readyFor, setReadyFor] = useState<string | null>(null);
   if (readyFor !== null && readyFor !== release?.id) setReadyFor(null);
-  const { admissions } = useWardFlowSelect("admissions");
+  const { admissions, patients, movements, plannedAdmissions } = useWardFlowSelect(
+    "admissions",
+    "patients",
+    "movements",
+    "plannedAdmissions",
+  );
   // The same reading as the ward board and the reducer: the stay's own hold-up counts too.
   const stay = release ? admissions.find((admission) => admission.id === release.admissionId) : undefined;
   // D-339 item 3: the real time they left may be typed.
   const late = useEnteredLateField("ward-discharge-departure-happened-at", release?.id, departureFloor(stay));
+  // Q27e (26 Dec 2026): an involuntary stay waits for its paper, or a reason when they have already left.
+  const leaving = useDepartureChoice(stay, destination || null, "ward-discharge-departure");
+  const needsPaperFor = (next: LeavingDestination) =>
+    stay !== undefined && departureNeedsPaperAuthority({ patients, movements, plannedAdmissions }, stay, next);
   if (!release)
     return {
       field: null,
@@ -50,7 +62,8 @@ export function useDischargeDepartureField(
       awaitingTransport: false,
       bedReadyNow: false,
       asksFor: () => false,
-      happenedAt: undefined,
+      late: {} as DepartureEntry,
+      needsPaperFor: () => false,
       lateBlock: undefined,
     };
   const pending = stay ? transportPendingFor(stay, [release]) : releaseTransportPending(release);
@@ -89,6 +102,7 @@ export function useDischargeDepartureField(
           />
         </div>
       ) : null}
+      {leaving.field ? <div className={pageStyles.departDest}>{leaving.field}</div> : null}
       <div className={pageStyles.departDest}>{late.field}</div>
       <div className={pageStyles.departDest} data-testid="ward-discharge-departure-bed">
         {waiting === true ? null : (
@@ -111,13 +125,14 @@ export function useDischargeDepartureField(
   );
   return {
     field,
-    happenedAt: late.happenedAt,
-    lateBlock: late.block,
+    late: { ...late.entry, ...leaving.entry },
+    lateBlock: leaving.held ? PAPER_FIRST_ELSEWHERE : late.block,
+    needsPaperFor,
     unanswered: destination === "" || (asks && waiting === undefined),
     awaitingTransport: waiting === true,
     bedReadyNow,
     /** Audit three #32: whether choosing `next` would still leave the transport question to answer. */
-    asksFor: (next: LeavingDestination) => pending && leftWardAllowedFor(next),
+    asksFor: (next: LeavingDestination) => (pending && leftWardAllowedFor(next)) || asksReceivingWard(next),
   };
 }
 

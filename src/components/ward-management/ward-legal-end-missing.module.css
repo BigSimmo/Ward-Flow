@@ -8,3 +8,41 @@
   flex: none;
   margin: 0;
 }
+
+/* "Check the date" under a typed end time already past (Q10, 26 Dec 2026). */
+.checkDate {
+  display: flex;
+  align-items: baseline;
+  gap: var(--wf-s-2);
+  margin: 0;
+  color: var(--wf-ink-2);
+  font: 500 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}
+
+.checkDate strong {
+  color: var(--wf-ink-1);
+}
+
+/* An earlier form's own line, and how it ended (Q10, REG-8). It wraps in full. */
+.earlier {
+  display: grid;
+  gap: var(--wf-s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.earlierLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s-1) var(--wf-s-3);
+}
+
+.earlierPick {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--wf-s-2);
+}

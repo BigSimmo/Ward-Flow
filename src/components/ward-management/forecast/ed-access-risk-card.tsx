@@ -64,6 +64,7 @@ export function EdAccessRiskCard({ edId, now }: { edId?: string; now: Instant })
   const rows = useMemo(() => risk.atRisk.filter((row) => edId === undefined || row.edId === edId), [risk, edId]);
   const [showAll, setShowAll] = useState(false);
   const over = edId === undefined ? risk.alreadyOver : (risk.byEd.find((ed) => ed.edId === edId)?.alreadyOver ?? 0);
+  const notAccepted = risk.bedForecastNotAccepted.filter((row) => edId === undefined || row.edId === edId).length;
   if (rows.length === 0 && over === 0) return null;
   // "24 hours" as a noun here; the shared helper gives the adjective ("24 hour target").
   const hours = risk.targetMinutes % 60 === 0 ? `${risk.targetMinutes / 60} hours` : targetText(risk.targetMinutes);
@@ -106,14 +107,24 @@ export function EdAccessRiskCard({ edId, now }: { edId?: string; now: Instant })
           {/* Mock-up U12 (30 Nov 2026): no "0" over "1 already past" on one card. */}
           <h2 id="forecast-ed-risk-title">
             {rows.length === 0 ? (
-              `Nobody else due to pass ${hours}`
+              `Nobody else forecast to pass ${hours} if every fitting bed is used`
             ) : (
               <>
                 May pass {hours} in ED <span className={handover.handoverCount}>{rows.length}</span>
               </>
             )}
           </h2>
-          {over > 0 ? <p>{over} already over</p> : null}
+          {/* REG-144 (26 Dec 2026): the forecast counts on beds nobody has been accepted for. */}
+          {over > 0 || (rows.length === 0 && notAccepted > 0) ? (
+            <p>
+              {[
+                over > 0 ? `${over} already over` : null,
+                rows.length === 0 && notAccepted > 0 ? `${notAccepted} with no ward accepted` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          ) : null}
         </div>
       </header>
       {rows.length === 0 ? null : isPhone ? (

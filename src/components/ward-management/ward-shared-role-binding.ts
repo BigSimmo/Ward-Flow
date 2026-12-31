@@ -1,4 +1,4 @@
-import { forgetDowntimePack } from "./reports/downtime-pack";
+import { forgetDowntimePack } from "./reports/downtime-pack-store";
 import type { SharedCover, SharedRoleChoice, SharedView } from "./ward-shared-client-types";
 
 // The shared client's role-binding checks, kept apart so ward-shared-client.ts stays under the line

@@ -24,7 +24,7 @@ import {
 } from "@/components/ward-management/ward-admissions";
 import { MINUTES_PER_DAY, type Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease, Unit } from "@/components/ward-management/ward-model";
-import { wardClosedLine } from "./ward-closure";
+import { wardClosedLine } from "../ward-closure";
 import { forecastReleaseAt } from "../forecast/forecast-release-date";
 
 type ForecastSourceWindowId = "overdue" | "this_shift" | "next_shift" | "rest_of_day";

@@ -1,5 +1,6 @@
 import type { Instant } from "./ward-clock";
 import type { TransportExceptionInput } from "./ward-flow-events";
+import type { LateEntryReason } from "./ward-clinical-reasons";
 import type { WardFlowRole } from "./ward-flow-roles";
 import type { TransportProvider } from "./ward-model-movement-parts";
 
@@ -24,6 +25,24 @@ export type PatientCollectedEvent = {
   identityChecked?: true;
   /** R2-50-01: when they were really collected, typed after a recorded outage. `now` stays the entry time. */
   happenedAt?: Instant;
+};
+
+export type PatientArrivedEvent = {
+  type: "PATIENT_ARRIVED";
+  role: WardFlowRole;
+  now: Instant;
+  movementId: string;
+  actingUnitId?: string;
+  /** Audit r1 item 4: arrived with no transport leg and fit to travel not recorded, and why. */
+  exception?: TransportExceptionInput;
+  /** MR-21: the bed the ward chose at check-in, only for someone with no bed pulled. */
+  bedNumber?: number;
+  /**
+   * D-339 item 3, Q12: when they really arrived (an admission or a ward transfer). `now` stays
+   * the entry time. See `ward-entered-late.ts`.
+   */
+  happenedAt?: Instant;
+  lateReason?: LateEntryReason;
 };
 
 /** Item 5 (30 Nov 2026 rulings): the engine's refusal of a collection with no identity check. */

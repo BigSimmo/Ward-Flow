@@ -237,11 +237,15 @@ describe("CANCEL_TRANSPORT when no bed is held", () => {
     expect(cancelled.rejections).toEqual([]);
 
     const raised = cancelled.notices.slice(before);
-    expect(raised).toHaveLength(2);
+    // PJ-04 (Josh, 26 Dec 2026): the ED is told too, and asked for a new booking.
+    expect(raised).toHaveLength(3);
     expect(raised.map((notice) => notice.kind).sort()).toEqual(
-      ["transport_cancelled_officer", "transport_cancelled_ward"].sort(),
+      ["transport_cancelled_ed", "transport_cancelled_officer", "transport_cancelled_ward"].sort(),
     );
-    for (const notice of raised) {
+    expect(raised.find((notice) => notice.kind === "transport_cancelled_ed")?.sentence).toContain(
+      "Record a new booking.",
+    );
+    for (const notice of raised.filter((one) => one.kind !== "transport_cancelled_ed")) {
       expect(notice.sentence.toLowerCase()).not.toContain("replacement");
       expect(notice.sentence.toLowerCase()).toContain("the bed is still pulled and nothing has been rebooked");
     }
@@ -272,8 +276,9 @@ describe("CANCEL_TRANSPORT when no bed is held", () => {
     expect(unwind?.transportId).toBe(originalJobId);
 
     const raised = cancelled.notices.slice(before);
-    expect(raised).toHaveLength(2);
-    for (const notice of raised) {
+    // PJ-04 (Josh, 26 Dec 2026): the ED is told too, and asked for a new booking.
+    expect(raised).toHaveLength(3);
+    for (const notice of raised.filter((one) => one.kind !== "transport_cancelled_ed")) {
       expect(notice.sentence.toLowerCase()).not.toContain("replacement");
       expect(notice.sentence.toLowerCase()).toContain("the bed is still pulled and nothing has been rebooked");
     }

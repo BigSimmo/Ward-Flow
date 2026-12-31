@@ -400,7 +400,8 @@ export function parseGateShard(value) {
 /**
  * The shard's files. With measured durations (scripts/ward-flow/unit-durations.json), files are
  * dealt longest first onto whichever shard has the least measured time so far, so the shards finish
- * at about the same moment; an unmeasured file counts as the median. Without measurements, every
+ * at about the same moment; an unmeasured file counts as the median (an unmeasured sweep file as the
+ * measured sweep files' median). Without measurements, every
  * count-th file of the sorted population. Either way the deal depends only on the population, the
  * durations and the count, so every runner computes the same split: the shards are disjoint and
  * together exactly the population, and the manifest entries each shard checks (those for its own
@@ -414,13 +415,23 @@ export function selectGateShard(population, { index, count }, durations = {}) {
     .sort((a, b) => a - b);
   if (measured.length === 0) return files.filter((_, position) => position % count === index - 1);
   const median = measured[Math.floor(measured.length / 2)];
+  // An unmeasured legal-figure sweep file (one just added or split, 31 Dec 2026) costs as much as the
+  // measured sweep files, not the median, so new sweep files still go to separate shards.
+  const isSweep = (file) => /^tests\/ward-legal-figure-guard-sweep-\d+\.test\.ts$/u.test(file);
+  const sweepMeasured = files
+    .filter(isSweep)
+    .map((file) => durations[file])
+    .filter((seconds) => Number.isFinite(seconds) && seconds >= 0)
+    .sort((a, b) => a - b);
+  const sweepEstimate = sweepMeasured.length > 0 ? sweepMeasured[Math.floor(sweepMeasured.length / 2)] : median;
   const shards = Array.from({ length: count }, () => ({ seconds: 0, files: [] }));
   const weighted = files
     .map((file) => {
       const seconds = durations[file];
       // The record is rounded to tenths, so a file recorded as 0 still costs a worker something; the
       // floor keeps such files spread across the shards instead of piling onto one.
-      const measuredSeconds = Number.isFinite(seconds) && seconds >= 0 ? seconds : median;
+      const fallback = isSweep(file) ? sweepEstimate : median;
+      const measuredSeconds = Number.isFinite(seconds) && seconds >= 0 ? seconds : fallback;
       return { file, seconds: Math.max(measuredSeconds, MIN_FILE_SECONDS) };
     })
     .sort((a, b) => b.seconds - a.seconds || (a.file < b.file ? -1 : 1));

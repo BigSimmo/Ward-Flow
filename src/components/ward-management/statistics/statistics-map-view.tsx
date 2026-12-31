@@ -27,7 +27,13 @@ import {
   wardStatisticsHref,
 } from "@/components/ward-management/shell/ward-facade";
 import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
-import { endedInWardTransfer, type Admission } from "@/components/ward-management/ward-admissions";
+import type { Admission } from "@/components/ward-management/ward-admissions";
+import {
+  EXPECTED_TO_LEAVE_BY_MIDNIGHT_LABEL,
+  expectedToLeaveToday,
+  LEFT_SINCE_MIDNIGHT_LABEL,
+  leftSinceMidnight,
+} from "@/components/ward-management/ward-leaving-today";
 import {
   calendarDateOf,
   dayOf,
@@ -35,7 +41,8 @@ import {
   MINUTES_PER_DAY,
   type Instant,
 } from "@/components/ward-management/ward-clock";
-import { readyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
+import { readyBedsNow } from "@/components/ward-management/ward-bed-states";
 import { IN_USE_NOUN } from "@/components/ward-management/ward-occupancy";
 import {
   HEALTH_SERVICES,
@@ -50,6 +57,9 @@ import { allEmergencyDepartments, siteByCode } from "@/components/ward-managemen
 import { wardStatistics } from "@/components/ward-management/ward-statistics";
 
 import { blockedDischargesByReason } from "./statistics-derivations";
+import { pastAbsenceRows } from "./past-absences";
+import { PastAbsencesCard } from "./past-absences-card";
+import type { Referral } from "@/components/ward-management/ward-model";
 import { LONG_WAIT_HOURS, VERY_LONG_WAIT_HOURS, edStatisticsFigures, type EdWaitingEntry } from "./statistics-ed-waits";
 import { EdName } from "./statistics-ed-name";
 import { StatisticsEdSwarm } from "./statistics-ed-swarm";
@@ -127,6 +137,8 @@ type SiteFigureData<Count> = {
   edOver24: Count;
   edOver48: Count;
   edEntries: readonly EdWaitingEntry[];
+  /** FLOW-1: of `edWaiting`, those accepted with no bed pulled. */
+  edAccepted: number;
   dischargedToday: Count;
   dueToday: Count;
   blocked: Count;
@@ -145,7 +157,6 @@ type MapNetwork = Pick<
   | "wardsOverLine"
   | "edWaiting"
   | "edOver24"
-  | "edOver48"
   | "dischargedToday"
   | "dueToday"
   | "blocked"
@@ -157,25 +168,6 @@ type MapNetwork = Pick<
   /** 22a: stays past 21 days, network wide. */
   longStaysOver21: StatisticsCount;
 };
-
-/**
- * Gone today: discharged from the ward on today's date. A transfer to another psychiatric ward is a
- * move, not a discharge, so it is left out (M35, Josh, 10 Nov 2026).
- */
-const leftToday = (admission: Admission, now: Instant) =>
-  admission.leftAt !== null && dayOf(admission.leftAt) === dayOf(now) && !endedInWardTransfer(admission);
-
-/**
- * Due today: still on the ward (not pulled, not departed) with a written discharge date today, by
- * Perth calendar day, so a date earlier today that has not happened yet still counts (time audit
- * T2, 13 Nov 2026). The ward page's Expected discharges uses the same rule for its first day.
- */
-const dueToday = (admission: Admission, now: Instant) =>
-  admission.state !== "departed" &&
-  admission.state !== "pulled" &&
-  admission.expectedDischargeAt !== null &&
-  Number.isFinite(admission.expectedDischargeAt) &&
-  dayOf(admission.expectedDischargeAt) === dayOf(now);
 
 /**
  * Pools a set of wards' admissions under one id so `wardStatistics` gives the set's own mean stay and
@@ -208,10 +200,11 @@ export function siteFigures({
   leaveBeds: readonly LeaveBed[];
   movements: readonly Movement[];
   /** D-115: so a bed named for an accepted referral is not counted as ready. */
-  referrals?: readonly ReservationReferral[];
+  referrals?: readonly Referral[];
   now: Instant;
 }): SiteFigures[] {
   const eds = allEmergencyDepartments();
+  const acceptedPulls = acceptedReferralsAwaitingPull(referrals, units, movements);
   const codes = [...new Set([...units.map((unit) => unit.siteCode), ...eds.map((ed) => ed.siteCode)])];
   return codes.flatMap((code) => {
     const site = siteByCode(code);
@@ -228,8 +221,13 @@ export function siteFigures({
         occupied,
         pct: occupancyPercent({ beds: unit.beds, inUse: occupied }),
         pctText: occupancyText({ beds: unit.beds, inUse: occupied }),
-        dischargedToday: onWard.filter((admission) => leftToday(admission, now)).length,
-        dueToday: onWard.filter((admission) => dueToday(admission, now)).length,
+        // N-21, N-22 (26 Dec 2026): the hero's own two rules, so a move to another ward has left and a
+        // planned time already passed, or held up, is not expected.
+        dischargedToday: leftSinceMidnight(onWard, now).length,
+        dueToday: expectedToLeaveToday(
+          bedReleases.filter((release) => release.unitId === unit.id),
+          now,
+        ).length,
         meanStay: wardStatistics(unit.id, [...admissions], now).averageCompletedStayDays,
       };
     });
@@ -238,7 +236,7 @@ export function siteFigures({
     const beds = siteUnits.reduce((sum, unit) => sum + unit.beds, 0);
     const occupied = wards.reduce((sum, ward) => sum + ward.occupied, 0);
     const ed = eds.find((department) => department.siteCode === code);
-    const edFigures = ed ? edStatisticsFigures(movements, ed.id, now) : null;
+    const edFigures = ed ? edStatisticsFigures(movements, ed.id, now, acceptedPulls) : null;
     const stay = siteUnits.length > 0 ? pooledStay(admissions, unitIds, now) : { meanStay: null, longStays: 0 };
     return [
       {
@@ -258,6 +256,7 @@ export function siteFigures({
         edOver24: edFigures?.over24h ?? 0,
         edOver48: edFigures?.over48h ?? 0,
         edEntries: edFigures?.waitingMovements ?? [],
+        edAccepted: edFigures?.acceptedNotPulled ?? 0,
         dischargedToday: wards.reduce((sum, ward) => sum + ward.dischargedToday, 0),
         dueToday: wards.reduce((sum, ward) => sum + ward.dueToday, 0),
         // Still holding a bed and blocked. `blockedDischargesByReason` is the one rule for "still holding".
@@ -326,11 +325,10 @@ const lensRing = (site: PresentedSiteFigures, lens: MapLens): number => {
 };
 
 /**
- * Shape-coded status. Red only where somebody must act now: an ED wait past 48 hours (`veryLongWait`).
- * A wait past 24 hours is Josh's default, shown neutral with no mark (D-24, restored by D-194).
+ * Shape-coded status, for beds and discharges only.
  */
 const lensStatus = (site: PresentedSiteFigures, lens: MapLens): WaMapNode["status"] => {
-  if (lens === "ed") return (exactStatisticsCount(site.edOver48) ?? 0) > 0 ? "danger" : undefined;
+  // A wait is never coloured (clinical sitting 26 Dec 2026, Q15), so the ED lens has no mark.
   if (lens === "beds") return site.wardsOverLine > 0 ? "warning" : undefined;
   if (lens === "dis") return (exactStatisticsCount(site.blocked) ?? 0) > 0 ? "warning" : undefined;
   return undefined;
@@ -352,7 +350,7 @@ const lensAria = (site: PresentedSiteFigures, lens: MapLens): string => {
     return `${site.name} ED: ${statisticsCountText(site.edWaiting)} open ED movements${longest}${over}`;
   }
   if (lens === "dis")
-    return `${site.name}: ${statisticsCountText(site.dischargedToday)} left today, ${statisticsCountText(site.dueToday)} expected to leave today${exactStatisticsCount(site.blocked) !== 0 ? `, ${statisticsCountText(site.blocked)} blocked` : ""}`;
+    return `${site.name}: ${statisticsCountText(site.dischargedToday)} left since midnight, ${statisticsCountText(site.dueToday)} expected to leave by midnight${exactStatisticsCount(site.blocked) !== 0 ? `, ${statisticsCountText(site.blocked)} blocked` : ""}`;
   return `${site.name}: average completed stay ${site.meanStay === null ? "none" : `${site.meanStay.toFixed(1)} days`}, ${statisticsCountText(site.longStays)} over 3 months`;
 };
 
@@ -367,13 +365,13 @@ const LENSES: ReadonlyArray<{ id: MapLens; label: string; listTitle: string; key
     id: "ed",
     label: "Open ED movements",
     listTitle: "Open ED movements by ED",
-    key: `Ring: longest wait in ED, to ${VERY_LONG_WAIT_HOURS} h. Centre: Open ED movements. Triangle: over ${VERY_LONG_WAIT_HOURS} h.`,
+    key: `Ring: longest wait in ED, to ${VERY_LONG_WAIT_HOURS} h. Centre: Open ED movements.`,
   },
   {
     id: "dis",
     label: "Discharge",
     listTitle: "Discharges by site",
-    key: "Ring: share already left. Centre: left or expected to leave today. Amber dot: a blocked discharge.",
+    key: "Ring: share already left. Centre: left since midnight or expected to leave by midnight. Amber dot: a blocked discharge.",
   },
   {
     id: "stay",
@@ -447,7 +445,6 @@ function OperationalMapView({
       wardsOverLine: sites.reduce((sum, site) => sum + site.wardsOverLine, 0),
       edWaiting: sites.reduce((sum, site) => sum + site.edWaiting, 0),
       edOver24: sites.reduce((sum, site) => sum + site.edOver24, 0),
-      edOver48: sites.reduce((sum, site) => sum + site.edOver48, 0),
       longest,
       dischargedToday: sites.reduce((sum, site) => sum + site.dischargedToday, 0),
       dueToday: sites.reduce((sum, site) => sum + site.dueToday, 0),
@@ -490,6 +487,8 @@ function ExecutiveMapView({ data }: { data: ExecutiveReportingFoundation }) {
     edOver24: site.edOver24,
     edOver48: site.edOver48,
     edEntries: [],
+    // The executive totals above already count accepted people; no split is shown there.
+    edAccepted: 0,
     dischargedToday: site.dischargedToday,
     dueToday: site.dueToday,
     blocked: site.blocked,
@@ -509,7 +508,6 @@ function ExecutiveMapView({ data }: { data: ExecutiveReportingFoundation }) {
     wardsOverLine: sites.reduce((sum, site) => sum + site.wardsOverLine, 0),
     edWaiting: data.networkDetails.listedEdJourneys,
     edOver24: data.networkDetails.listedOver24h,
-    edOver48: sumStatisticsCounts(sites.map((site) => site.edOver48)),
     longest,
     // Discharges only, as each site counts them; a ward transfer is a move (M35).
     dischargedToday: sumStatisticsCounts(sites.map((site) => site.dischargedToday)),
@@ -603,7 +601,6 @@ function MapPresentation({
                     ? "none"
                     : durMinutes(Math.round(network.longest.edLongest)),
               label: network.longest ? `Longest, ${network.longest.name}` : "Longest",
-              tone: (exactStatisticsCount(network.edOver48) ?? 0) > 0 ? "danger" : undefined,
             },
             {
               value: String(statisticsCountText(network.edOver24)),
@@ -612,8 +609,8 @@ function MapPresentation({
           ]
         : lens === "dis"
           ? [
-              { value: String(statisticsCountText(network.dischargedToday)), label: "Left since midnight" },
-              { value: String(statisticsCountText(network.dueToday)), label: "Expected to leave today" },
+              { value: String(statisticsCountText(network.dischargedToday)), label: LEFT_SINCE_MIDNIGHT_LABEL },
+              { value: String(statisticsCountText(network.dueToday)), label: EXPECTED_TO_LEAVE_BY_MIDNIGHT_LABEL },
               {
                 value: String(statisticsCountText(network.blocked)),
                 // D-220: any date; "Held up" alone is the by-tomorrow figure.
@@ -796,7 +793,6 @@ function SiteCard({ site, lens, onClose }: { site: PresentedSiteFigures; lens: M
     <>
       <span className={styles.siteName}>{statisticsCountText(site.edWaiting)} open ED movements</span>
       <span className={styles.siteFig}>
-        {(exactStatisticsCount(site.edOver48) ?? 0) > 0 ? <StatusGlyph tone="danger" size={9} /> : null}
         {exactStatisticsCount(site.edWaiting) === null
           ? "longest held back (small numbers)"
           : site.edLongest === null
@@ -920,6 +916,7 @@ function BelowMap({
         id: site.ed!.id,
         href: canOpen(edStatisticsHref(site.ed!.id)) ? edStatisticsHref(site.ed!.id) : undefined,
         entries: site.edEntries,
+        acceptedNotPulled: site.edAccepted,
       }));
     return (
       <StatCard
@@ -1017,32 +1014,46 @@ function BelowMap({
       .filter(({ ward }) => ward.meanStay !== null)
       .sort((a, b) => (b.ward.meanStay ?? 0) - (a.ward.meanStay ?? 0))
       .slice(0, 10);
+    const absences = aggregate
+      ? aggregate.sites.flatMap((site) =>
+          site.pastAbsences === undefined || exactStatisticsCount(site.pastAbsences) === 0
+            ? []
+            : [{ code: site.code, name: site.name, text: String(statisticsCountText(site.pastAbsences)) }],
+        )
+      : pastAbsenceRows(
+          sites.map((site) => ({ code: site.code, name: site.name, unitIds: site.wards.map((ward) => ward.unit.id) })),
+          admissions,
+          now,
+        );
     return (
-      <StatCard
-        id="map-below"
-        title="Average completed stay by ward"
-        aside="Top 10, days"
-        data-testid="ward-statistics-map-below"
-      >
-        <CardBody>
-          <BarList
-            label="Average completed stay by ward, top 10"
-            labelWidth="min(14rem, 42%)"
-            rows={wards.map(({ ward, site }) => ({
-              id: ward.unit.id,
-              label: canOpen(wardStatisticsHref(ward.unit.id)) ? (
-                <Link href={wardStatisticsHref(ward.unit.id)}>{ward.unit.name}</Link>
-              ) : (
-                ward.unit.name
-              ),
-              labelText: ward.unit.name,
-              sub: site.name,
-              value: ward.meanStay ?? 0,
-              display: daysText(ward.meanStay ?? 0),
-            }))}
-          />
-        </CardBody>
-      </StatCard>
+      <>
+        <StatCard
+          id="map-below"
+          title="Average completed stay by ward"
+          aside="Top 10, days"
+          data-testid="ward-statistics-map-below"
+        >
+          <CardBody>
+            <BarList
+              label="Average completed stay by ward, top 10"
+              labelWidth="min(14rem, 42%)"
+              rows={wards.map(({ ward, site }) => ({
+                id: ward.unit.id,
+                label: canOpen(wardStatisticsHref(ward.unit.id)) ? (
+                  <Link href={wardStatisticsHref(ward.unit.id)}>{ward.unit.name}</Link>
+                ) : (
+                  ward.unit.name
+                ),
+                labelText: ward.unit.name,
+                sub: site.name,
+                value: ward.meanStay ?? 0,
+                display: daysText(ward.meanStay ?? 0),
+              }))}
+            />
+          </CardBody>
+        </StatCard>
+        <PastAbsencesCard rows={absences} />
+      </>
     );
   }
 

@@ -8,7 +8,7 @@ import {
   closedBedsPastReview,
 } from "@/components/ward-management/ward-bed-closure-review";
 import { reviewAtFrom, REVIEW_AFTER_CHOICES } from "@/components/ward-management/ward-closure-choice";
-import { WARD_REOPEN_AFTER_HOURS } from "@/components/ward-management/capacity/ward-closure";
+import { WARD_REOPEN_AFTER_HOURS } from "@/components/ward-management/ward-closure";
 import { closedBedsReviewSection } from "@/components/ward-management/bed-meeting/bed-meeting-agenda";
 import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";

@@ -1,3 +1,4 @@
+import { twoClocksText } from "@/components/ward-management/ward-two-clocks";
 import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
@@ -9,7 +10,6 @@ import type { ResolvedPatientInfo } from "@/components/ward-management/ward-pati
 import { Drawer, StatusGlyph, TierTile, durMinutes } from "@/components/wf";
 import { patientFitLine, type ReferralFit } from "./ward-referral-fit";
 import styles from "./ward-home-tab.module.css";
-import { ED_ARRIVAL_NOT_RECORDED, inEdWaitText, minutesInEd } from "@/components/ward-management/ward-shared-figures";
 import { originName as movementOriginName } from "@/components/ward-management/ward-movement-origin";
 
 // The full referral loads when a ward opens it, so its sections and the seeded referral details
@@ -90,16 +90,14 @@ export function AwaitingIdentity({
         <TierTile tier={movement.urgency} size="sm" title={`Tier ${movement.urgency}`} />
       </span>
       <span className={styles.awaitingMeta}>
-        {[`Tier ${movement.urgency}`, person.umrn, movement.sex, movement.legalStatus].filter(Boolean).join(" · ")}
+        {[`Tier ${movement.urgency}`, person.umrn, movement.sex].filter(Boolean).join(" · ")}
       </span>
       <span className={styles.awaitingMeta} data-testid={`ward-incoming-summary-${movement.id}`}>
         {[
           movement.cohort,
           `${securityWord(movement.security)} ward`,
           // Item 2c (D-296): no recorded ED arrival says so, never a raise-time wait.
-          minutesInEd(movement, now) === undefined
-            ? ED_ARRIVAL_NOT_RECORDED
-            : `Waiting ${inEdWaitText(movement, now, durMinutes)}`,
+          twoClocksText(movement, now, durMinutes),
           originName ? `Now at ${originName}` : undefined,
         ]
           .filter(Boolean)
@@ -114,17 +112,18 @@ export function AwaitingIdentity({
  * the patient failing a placement check (Josh's screenshot, 22 Oct 2026).
  */
 export function AwaitingFitLines({
-  movementId,
+  movement,
   fit,
   wardLine,
   onUpdateBeds,
 }: {
-  movementId: string;
+  movement: Pick<Movement, "id" | "transport">;
   fit: ReferralFit;
   wardLine: string | undefined;
   onUpdateBeds?: () => void;
 }) {
   "use no memo";
+  const movementId = movement.id;
   const issue = fit.patientIssues.length > 0 || wardLine !== undefined;
   return (
     <div
@@ -137,7 +136,7 @@ export function AwaitingFitLines({
           className={`${styles.fitDot} ${fit.patientIssues.length === 0 ? styles.fitDotOk : styles.fitDotWarn}`}
           aria-hidden="true"
         />
-        <span>{patientFitLine(fit, true)}</span>
+        <span>{patientFitLine(fit, movement, true)}</span>
       </span>
       {wardLine ? (
         <span className={styles.fitLine}>

@@ -5,7 +5,7 @@
 
 See also [`site-map.md`](../site-map.md), the full list of app routes.
 
-**70 mockups · 65 routes · 49 screen folders.**
+**70 mockups · 65 routes · 50 screen folders.**
 
 ⚠️ The PAIRING is hand-authored — no rule derives that `command-third-edition.html` is route `/`.
 **COMPLETENESS is not**: everything is discovered from disk, so a new or renamed file shows up as
@@ -128,6 +128,10 @@ UNMAPPED rather than disappearing.
 - `/statistics/weekly`
 - `/transport`
 - `/triage/new`
+
+### ⚠️ UNREACHABLE — a screen component nothing imports — 1
+
+- `src/components/ward-management/restrictive-practice/seclusion-screen.tsx`
 
 ⚠️ **An UNREACHABLE entry is not always a defect** — a component may be mounted by a route file
 this check cannot follow. **It is always worth opening.** `ed-home.tsx` was found exactly this way:

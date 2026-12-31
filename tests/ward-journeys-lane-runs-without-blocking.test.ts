@@ -26,16 +26,17 @@ describe("the public Ward Flow browser journeys lane", () => {
     expect(workflow).toMatch(/^ {2}merge_group:/mu);
     const browser = job("browser");
     // Scope is verified once before allocation. Selected groups also require a successful
-    // prepared build, static checks and production build (cheap first); only verified main reuse can intentionally skip a selected group.
+    // prepared build; they no longer wait for static checks or the production build (Josh, 31 Dec 2026),
+    // which Ward Flow required still needs. Only verified main reuse can intentionally skip a selected group.
     const header = browser.slice(0, browser.indexOf("    steps:"));
     expect(header.match(/^ {4}if:.*$/gmu)).toEqual([
-      "    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.browser == 'true' && needs.reuse.outputs.browser_verified != 'true' && github.event.pull_request.draft != true && needs.browser-build.result == 'success' && needs.static.result == 'success' && (needs.build.result == 'success' || (needs.build.result == 'skipped' && (needs.plan.outputs.build != 'true' || needs.reuse.outputs.build_verified == 'true'))) }}",
+      "    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.browser == 'true' && needs.reuse.outputs.browser_verified != 'true' && github.event.pull_request.draft != true && needs.browser-build.result == 'success' }}",
     ]);
     expect(job("reuse")).toContain("if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}");
     expect(browser).not.toContain("WARD_JOURNEYS_BLOCKING");
     expect(job("plan")).toContain("run: node scripts/ward-ci-public/plan.mjs");
     expect(job("plan")).toContain("run: node scripts/ward-ci-public/verify-plan.mjs");
-    expect(browser).toContain("needs: [plan, reuse, browser-build, static, build]");
+    expect(browser).toContain("needs: [plan, reuse, browser-build]");
     expect(browser).toContain("if: ${{ !cancelled() && steps.install.outcome == 'success' }}");
     expect(browser).toContain("if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}");
   });

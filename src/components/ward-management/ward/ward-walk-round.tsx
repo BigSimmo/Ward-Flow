@@ -64,7 +64,7 @@ export type WalkRoundBed = {
 export function bedStripWord(
   bed: Pick<
     BedItem,
-    "status" | "statusText" | "heldNotPulled" | "blockReason" | "pastDate" | "dischargeBarrier" | "leaveBack"
+    "inUse" | "status" | "statusText" | "heldNotPulled" | "blockReason" | "pastDate" | "dischargeBarrier" | "leaveBack"
   >,
   flags: { free: boolean; preparing: boolean; awayAtEd: boolean; leaving: boolean },
 ): string {
@@ -74,6 +74,7 @@ export function bedStripWord(
   if (bed.status === "closed") return BED_STATE_LABELS.closed;
   if (bed.status === "leave" && bed.statusText === "Absent without leave")
     return bed.leaveBack?.voluntary ? "Not back" : "Absent";
+  if (bed.status === "occupied" && bed.inUse) return bed.inUse.what;
   if (bed.blockReason) return "Held up";
   if (flags.awayAtEd) return "At ED";
   if (bed.pastDate) return "Past date";

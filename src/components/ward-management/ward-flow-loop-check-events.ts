@@ -19,7 +19,7 @@ import {
   type LoopCheckWardFlowEvent,
   type WardRestrictionReview,
 } from "./loop-checks/ward-loop-checks";
-import { expectedBedTimeAllowed } from "./ward-expected-bed-time";
+import { BED_TIME_NOT_LISTED, expectedBedTimeAllowed } from "./ward-expected-bed-time";
 import type { findMovement, findUnit, reject, replaceMovement, replaceUnit, WardFlowState } from "./ward-flow-reducer";
 import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 import type { Movement, Unit } from "./ward-model";
@@ -147,7 +147,7 @@ export function reduceLoopCheckEvent(
       if (refusal) return reject(state, event, refusal);
       // Item 119: a whole clock hour the ward picked, never a time worked out from anything else.
       if (!expectedBedTimeAllowed(event.at, event.now)) {
-        return reject(state, event, "Choose the bed time from the listed hours");
+        return reject(state, event, BED_TIME_NOT_LISTED);
       }
       accept(decision);
       return helpers.replaceMovement(state, movement.id, {

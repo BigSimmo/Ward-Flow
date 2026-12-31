@@ -8,6 +8,7 @@
  */
 
 "use client";
+import { ignoreUnavailableActivation } from "@/components/wf";
 import { diversionDestinationWords } from "@/components/ward-management/ward-diversion-destination";
 import {
   DiversionDestinationEdit,
@@ -31,7 +32,6 @@ import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-managemen
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useRoleGate, useRouteRole, type RoleGate } from "@/components/ward-management/ward-role-gate";
 import type { WardFlowEventType } from "@/components/ward-management/ward-role-permissions";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import {
   BLOCKERS_MEANING_NOTHING_IS_BLOCKING,
   MOVEMENT_STAGES,

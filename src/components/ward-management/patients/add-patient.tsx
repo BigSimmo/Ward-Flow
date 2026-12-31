@@ -31,6 +31,12 @@ import {
   UMRN_TO_ALLOCATE,
   umrnIsPlaceholder,
 } from "@/components/ward-management/ward-patients";
+import {
+  DOUBLE_RECORD_NOTE,
+  DOUBLE_RECORD_REFUSAL,
+  DOUBLE_RECORD_TITLE,
+  doubleRecordKey,
+} from "@/components/ward-management/ward-double-record";
 import { genderLabel } from "@/components/ward-management/ward-model-vocabulary";
 import {
   Avatar,
@@ -532,6 +538,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
 
   const checkedAgainst = isSubmitting && recordsAtSubmit ? recordsAtSubmit : patients;
   const candidates = useMemo(() => duplicateCandidates(checkedAgainst, draft), [checkedAgainst, draft]);
+  const doubleRecordWarnedRef = useRef<string | null>(null);
 
   const hasCheckedAnything = duplicateCheckHasInput(draft);
 
@@ -698,6 +705,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
     priorSubmissionRef.current = submission;
     setAcceptedSubmission(null);
     const refuse = (message?: string) => {
+      if (message?.includes(DOUBLE_RECORD_REFUSAL)) doubleRecordWarnedRef.current = doubleRecordKey(answered);
       if (priorSubmissionRef.current !== submission) return;
       priorSubmissionRef.current = null;
       // DA-12: a refusal for a record number already on file names that record's UMRN, but only a
@@ -731,6 +739,10 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
         registrationScope,
         umrn: answered.umrn,
         ...(umrnLater ? { umrnToAllocate: true as const } : {}),
+        // Q28c: only when this person was shown the match, here or by the engine a moment ago.
+        ...(candidates.sameNameSameBirthDate.length > 0 || doubleRecordWarnedRef.current === doubleRecordKey(answered)
+          ? { doubleRecordChecked: true as const }
+          : {}),
         givenName: answered.givenName,
         familyName: answered.familyName,
         dateOfBirth: answered.dateOfBirth,
@@ -855,7 +867,9 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
             {matches.length} to check
           </Badge>
         ) : null}
-        <span className={styles.dupCovers}>Checks all {patients.length} patient records</span>
+        <span className={styles.dupCovers}>
+          Checks the {patients.length} records this desk can see, then every record when you add
+        </span>
       </div>
       {/* Only the result is announced as the person types; the counts above stay visible. */}
       <div aria-live="polite">
@@ -866,7 +880,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
         ) : !foundSomething ? (
           <p className={styles.dupState} data-testid="ward-add-patient-duplicate-none">
             <StatusGlyph tone="success" size={9} />
-            No existing record matches this record number or name.
+            No record this desk can see matches this record number or name.
           </p>
         ) : (
           <>
@@ -885,7 +899,7 @@ export function AddPatientForm({ startTriage = false }: { startTriage?: boolean 
               ) : null}
               {candidates.sameNameSameBirthDate.length > 0 ? (
                 <p className={styles.dupLead} data-testid="ward-add-patient-duplicate-same-name-same-dob">
-                  Same name and date of birth: almost certainly the same person.
+                  <strong>{DOUBLE_RECORD_TITLE}</strong> {DOUBLE_RECORD_NOTE}
                 </p>
               ) : null}
               {candidates.sameNameBirthDateNotMatched.length > 0 ? (

@@ -20,7 +20,7 @@
  */
 import { legalFormStatusWarning } from "@/components/ward-management/ward-legal-form-fit";
 import { currentLegalDueAt, ORDER_ENDING_FORM_CODE } from "@/components/ward-management/ward-legal-form-progression";
-import { typedClock } from "@/components/ward-management/ward-legal-time-as-typed";
+import { typedClock, typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { refusedAfter3E } from "@/components/ward-management/ward-legal-after-3e";
 import type { Movement } from "@/components/ward-management/ward-model";
@@ -79,10 +79,11 @@ export function legalRecordWarnings(
 
 /**
  * D-332 (Josh, 2 Dec 2026), item 3: recording a different form, or a continuation, with no end time
- * typed replaces the end time in force, which then stays only in the history. Said in words when the
- * form type is chosen; never a block. Nothing when no end time is in force, when the same form is
- * re-recorded as a new form (its end time is kept) or when the new form's own end time is typed. A
- * continuation with the same code still drops the end time, so `continuation` keeps the note.
+ * typed replaces the end time in force. Clinical sitting 26 Dec 2026, Q10 (REG-8): the earlier form
+ * now keeps its own line until someone records how it ended, so the note says that. Only a Form 3E,
+ * which ends the order before it, still drops it. Said when the form type is chosen; never a block.
+ * Nothing when no end time is in force, when the same form is re-recorded as a new form (its end
+ * time is kept) or when the new form's own end time is typed.
  */
 export function earlierEndTimeDroppedNote(
   movement: Pick<Movement, "legalForm"> | undefined,
@@ -96,5 +97,7 @@ export function earlierEndTimeDroppedNote(
   if (!continuation && movement.legalForm?.code === nextFormCode) return null;
   const dueAt = currentLegalDueAt(movement);
   if (dueAt === undefined) return null;
-  return `The earlier end time (${typedClock(dueAt, now, dayZero)}) will no longer be shown.`;
+  if (nextFormCode === ORDER_ENDING_FORM_CODE)
+    return `The earlier end time (${typedClock(dueAt, now, dayZero)}) will no longer be shown.`;
+  return `Form ${movement.legalForm!.code} (${typedTimePhrase(dueAt, now, dayZero)}) keeps its own line until someone records how it ended.`;
 }

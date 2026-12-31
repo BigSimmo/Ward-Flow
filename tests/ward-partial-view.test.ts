@@ -358,7 +358,8 @@ describe("display-only partial-view projection", () => {
       state: "declined",
       withdrawn: false,
       decidedAt: NOW_ANCHOR,
-      canWithdraw: false,
+      // Q13 (26 Dec 2026): a referral every ward declined stays until a person closes it.
+      canWithdraw: true,
     });
     expect(view.movements[0]).toMatchObject({ kind: "sender", destinationStatus: "none_found", nextStep: "escalate" });
     for (const unit of foreign) expect(JSON.stringify(view)).not.toContain(unit.id);

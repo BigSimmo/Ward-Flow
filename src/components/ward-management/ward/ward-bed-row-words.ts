@@ -45,21 +45,24 @@ export function bedRowNote(
         ? `Arrived at ward ${formatInstantWithDay(bed.deliveredAt as Instant, now)}, check in`
         : awayAtEd
           ? `Away at an ED ${bed.awayAtEdHours} h`
-          : bed.blockReason
-            ? `Held up, ${String(bed.blockReason)}`
-            : bed.pastDate
-              ? "Past date"
-              : bed.dischargeBarrier
-                ? String(bed.dischargeBarrier)
-                : leaving
-                  ? bed.dischargeConfirmed
-                    ? "Discharge confirmed"
-                    : "Expected out today"
-                  : bed.isSpecialling && bed.observation
-                    ? observationSummary(bed.observation)
-                    : bed.criteriaLedChip && bed.status === "occupied"
-                      ? bed.criteriaLedChip.label
-                      : free
-                        ? "Ready"
-                        : stateWord;
+          : // Clinical sitting 26 Dec 2026, Q8: seclusion or restraint in use, with its typed start.
+            bed.status === "occupied" && bed.inUse
+            ? `${bed.inUse.title}, started ${formatInstantWithDay(bed.inUse.startedAt, now)}`
+            : bed.blockReason
+              ? `Held up, ${String(bed.blockReason)}`
+              : bed.pastDate
+                ? "Past date"
+                : bed.dischargeBarrier
+                  ? String(bed.dischargeBarrier)
+                  : leaving
+                    ? bed.dischargeConfirmed
+                      ? "Discharge confirmed"
+                      : "Expected out today"
+                    : bed.isSpecialling && bed.observation
+                      ? observationSummary(bed.observation)
+                      : bed.criteriaLedChip && bed.status === "occupied"
+                        ? bed.criteriaLedChip.label
+                        : free
+                          ? "Ready"
+                          : stateWord;
 }

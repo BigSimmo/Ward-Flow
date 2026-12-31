@@ -4,8 +4,9 @@
 // Waiting pages. Three lists only: Awaiting review, Expected and Forms. Medical clearance is in the
 // handover table's Checks column and Referred is in Review, so both tabs left. Each person is one
 // row, surname first with the UMRN, under quiet capital column heads.
+import { RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
-import { buttonClass, StatusGlyph, Units } from "@/components/wf";
+import { buttonClass, Units } from "@/components/wf";
 import { formatElapsed, formatInstantWithDay, splitDuration } from "@/components/ward-management/ward-clock";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { referralClocks, referralPurposeLabel } from "@/components/ward-management/ward-referrals";
@@ -14,7 +15,6 @@ import { edReferralClockLines, outstandingItem } from "./ed-screen-model";
 import { askForBedFromReferral, EdInboxDecline } from "./ed-screen-inbox";
 import { recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
 import {
-  ED_SEVERE_PRESSURE_WAIT_MINUTES,
   EXPECT_RECONSIDER_AFTER_MINUTES,
   OPERATIONAL_DEFAULT_LABEL,
 } from "@/components/ward-management/ward-operational-defaults";
@@ -133,7 +133,7 @@ export function EdReviewTable({ ctx }: { ctx: EdScreenContext }) {
             const person = who(referral);
             const open = referralDetailsOpenFor === referral.id;
             const linked = movements.find((m) => m.referralId === referral.id);
-            const clockLines = edReferralClockLines(referralClocks(referral, now));
+            const clockLines = edReferralClockLines(referralClocks(referral, now), now);
             return [
               <tr
                 key={referral.id}
@@ -146,11 +146,18 @@ export function EdReviewTable({ ctx }: { ctx: EdScreenContext }) {
                     <span className={handover.listNameStatic}>{person.formalName}</span>
                     <span className={handover.listUmrn}>{person.umrn}</span>
                   </span>
+                  {/* Q28e (26 Dec 2026): the recorded arrival and the time since it show on the row. */}
+                  {clockLines.department.note ? (
+                    <span className={handover.listUmrn} aria-hidden="true">
+                      {clockLines.department.value} in department · {clockLines.department.note}
+                    </span>
+                  ) : null}
                   {/* Both clocks stay with the referral for screen readers; the mock-up shows neither. */}
                   <dl className="sr-only" data-testid={`ward-ed-inbox-clocks-${referral.id}`}>
                     <div data-testid={`ward-ed-inbox-department-clock-${referral.id}`}>
                       <dt>{clockLines.department.term}</dt>
                       <dd>{clockLines.department.value}</dd>
+                      {clockLines.department.note ? <dd>{clockLines.department.note}</dd> : null}
                     </div>
                     <div data-testid={`ward-ed-inbox-referral-clock-${referral.id}`}>
                       <dt>{clockLines.referral.term}</dt>
@@ -269,14 +276,6 @@ export function EdReviewTable({ ctx }: { ctx: EdScreenContext }) {
           review.map((m) => {
             const person = who(m);
             const minutes = minutesHere(m);
-            const tone =
-              minutes === undefined
-                ? undefined
-                : minutes >= ctx.accessTarget
-                  ? "danger"
-                  : minutes >= ED_SEVERE_PRESSURE_WAIT_MINUTES
-                    ? "warning"
-                    : undefined;
             // Psychiatry review tracker (Josh, 9 Nov 2026): the stage as recorded, in the row's
             // own place. The list keeps its order; the stage never moves a row.
             const stage = psychReviewStage(m, now, minutes);
@@ -348,7 +347,6 @@ export function EdReviewTable({ ctx }: { ctx: EdScreenContext }) {
                 </td>
                 <td className={handover.alignEnd}>
                   <span className={handover.listTime}>
-                    {tone ? <StatusGlyph tone={tone} size={8} /> : null}
                     <Units>{minutes === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(minutes)}</Units>
                   </span>
                 </td>
@@ -494,6 +492,7 @@ export function EdFormsTable({ ctx }: { ctx: EdScreenContext }) {
                 ) : (
                   <span>{`${due < now ? "ended" : "ends"} ${formatInstantWithDay(due, now)}`}</span>
                 )}
+                {!legal.ended && due !== undefined && due < now ? <div>{RECORDED_END_TIME_PASSED}</div> : null}
               </td>
             </tr>
           );

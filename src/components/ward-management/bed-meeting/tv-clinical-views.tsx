@@ -1,5 +1,6 @@
 "use client";
 
+import { NOT_BACK_FROM_LEAVE } from "@/components/ward-management/ward-model-leave";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { Button, StatusGlyph, Units } from "@/components/wf";
@@ -58,13 +59,13 @@ type Paging = {
  * The page turns every TV_PAGE_SECONDS unless the viewer paused it, the pointer or focus is inside
  * the board, or reduced motion is asked for (WCAG 2.2.2).
  */
-function usePage(target: RefObject<HTMLElement | null>, count: number, most: number): Paging {
+function usePage(target: RefObject<HTMLElement | null>, count: number, most: number, minimumPages = 1): Paging {
   const [perPage, setPerPage] = useState(most);
   const [page, setPage] = useState(0);
   const [paused, setPaused] = useState(false);
   const [still, setStill] = useState(false);
   const held = useRef(false);
-  const pages = Math.max(1, Math.ceil(count / perPage));
+  const pages = Math.max(minimumPages, Math.ceil(count / perPage));
   useLayoutEffect(() => {
     const element = target.current;
     if (!element || perPage <= 3) return;
@@ -176,8 +177,8 @@ export function Fact({ fact, empty = "" }: { fact: ClinicalFact | null; empty?: 
   );
 }
 
-function Risks({ risks }: { risks: string[] }) {
-  if (risks.length === 0) return <span className={styles.quiet}>None recorded</span>;
+function Risks({ risks, none }: { risks: string[]; none: string }) {
+  if (risks.length === 0) return <span className={styles.quiet}>{none}</span>;
   return (
     <span className={styles.risks}>
       {risks.map((risk) => (
@@ -223,6 +224,19 @@ const WHERE_WORD: Record<WardClinicalRow["where"], string> = {
   ed: "At an ED",
 };
 
+/** D-493: a voluntary patient's absence reads "Not back from leave". */
+const whereWord = (row: WardClinicalRow) => (row.absenceVoluntary ? NOT_BACK_FROM_LEAVE : WHERE_WORD[row.where]);
+
+/** Recorded absences as two counts that add up to everyone absent (D-493). */
+export function absenceSummaryItems(rows: readonly WardClinicalRow[]) {
+  const away = rows.filter((row) => row.where === "awol");
+  const notBack = away.filter((row) => row.absenceVoluntary).length;
+  return [
+    { label: "absent without leave", value: away.length - notBack, tone: "danger" as const },
+    { label: "not back from leave", value: notBack, tone: "warning" as const },
+  ];
+}
+
 /* --------------------------------------------------------------------------------------------- *
  * Ward clinical board: every bed, one row each.
  * --------------------------------------------------------------------------------------------- */
@@ -248,7 +262,7 @@ export function WardClinicalTvView({ rows, footer }: { rows: WardClinicalRow[]; 
             note: SAMPLE_OBSERVATION_MIX_LABEL,
           },
           { label: "on leave", value: count((row) => row.where === "leave") },
-          { label: "absent without leave", value: count((row) => row.where === "awol"), tone: "danger" },
+          ...absenceSummaryItems(rows),
           // D-210 (Josh, 14 Nov 2026), ruling 3: only the amber rows, Ending soon in the Settings soon warning.
           { label: "forms ending soon", value: count((row) => row.legal?.tone === "warning"), tone: "warning" },
           { label: "coming in", value: count((row) => row.where === "incoming") },
@@ -272,12 +286,16 @@ export function WardClinicalTvView({ rows, footer }: { rows: WardClinicalRow[]; 
             </thead>
             <tbody>
               {shown.map((row) => (
-                <tr key={row.key} data-where={row.where} data-testid="ward-clinical-row">
+                <tr
+                  key={row.key}
+                  data-where={row.absenceVoluntary ? "not-back" : row.where}
+                  data-testid="ward-clinical-row"
+                >
                   <td className={styles.bed}>{row.bed}</td>
                   <td>
                     <span className={styles.name}>{row.name}</span>{" "}
                     <span className={styles.day}>
-                      {row.dayNumber === null ? WHERE_WORD[row.where] : `Day ${row.dayNumber}`}
+                      {row.dayNumber === null ? whereWord(row) : `Day ${row.dayNumber}`}
                       {row.arrivedToday && row.where !== "incoming" ? ", arrived today" : ""}
                     </span>
                   </td>
@@ -285,7 +303,7 @@ export function WardClinicalTvView({ rows, footer }: { rows: WardClinicalRow[]; 
                     <Fact fact={row.obs} />
                   </td>
                   <td>
-                    <Risks risks={row.risks} />
+                    <Risks risks={row.risks} none={row.noRisks} />
                   </td>
                   <td>
                     <Fact fact={row.legal} empty="Not recorded" />
@@ -315,12 +333,16 @@ export function WardClinicalTvView({ rows, footer }: { rows: WardClinicalRow[]; 
  * --------------------------------------------------------------------------------------------- */
 
 const HANDOVER_ROWS_MOST = 20;
+const ATTENTION_ROWS = 4;
+
+/** A shorter list repeats while the other pane finishes its cycle. */
+function handoverPage<T>(items: T[], page: number, size: number) {
+  const start = (page % Math.max(1, Math.ceil(items.length / size))) * size;
+  return items.slice(start, start + size);
+}
 
 export function WardHandoverTvView({ rows, footer }: { rows: WardClinicalRow[]; footer: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
-  const paging = usePage(ref, rows.length, HANDOVER_ROWS_MOST);
-  const { page, perPage } = paging;
-  const shown = rows.slice(page * perPage, (page + 1) * perPage);
   const groups = HANDOVER_GROUPS.map((group) => ({
     ...group,
     items: rows.flatMap((row) =>
@@ -329,6 +351,10 @@ export function WardHandoverTvView({ rows, footer }: { rows: WardClinicalRow[]; 
         .map((item) => ({ ...item, key: `${row.key}-${group.id}`, bed: row.bed, name: row.name })),
     ),
   })).filter((group) => group.items.length > 0);
+
+  const attentionPages = Math.max(1, ...groups.map((group) => Math.ceil(group.items.length / ATTENTION_ROWS)));
+  const paging = usePage(ref, rows.length, HANDOVER_ROWS_MOST, attentionPages);
+  const shown = handoverPage(rows, paging.page, paging.perPage);
 
   return (
     <>
@@ -351,7 +377,7 @@ export function WardHandoverTvView({ rows, footer }: { rows: WardClinicalRow[]; 
                     {group.title} <span className={styles.groupCount}>{group.items.length}</span>
                   </h3>
                   <ol>
-                    {group.items.slice(0, 4).map((item) => (
+                    {handoverPage(group.items, paging.page, ATTENTION_ROWS).map((item) => (
                       <li key={item.key}>
                         <span className={styles.groupBed}>{item.bed}</span>
                         <span className={styles.groupWho}>{item.name}</span>
@@ -361,7 +387,12 @@ export function WardHandoverTvView({ rows, footer }: { rows: WardClinicalRow[]; 
                       </li>
                     ))}
                   </ol>
-                  {group.items.length > 4 ? <p className={styles.more}>and {group.items.length - 4} more</p> : null}
+                  {group.items.length > ATTENTION_ROWS ? (
+                    <p className={styles.more}>
+                      Page {(paging.page % Math.ceil(group.items.length / ATTENTION_ROWS)) + 1} of{" "}
+                      {Math.ceil(group.items.length / ATTENTION_ROWS)}
+                    </p>
+                  ) : null}
                 </section>
               ))}
             </div>
@@ -378,16 +409,16 @@ export function WardHandoverTvView({ rows, footer }: { rows: WardClinicalRow[]; 
           </h2>
           <ol className={styles.compact}>
             {shown.map((row) => (
-              <li key={row.key} data-where={row.where}>
+              <li key={row.key} data-where={row.absenceVoluntary ? "not-back" : row.where}>
                 <span className={styles.groupBed}>{row.bed}</span>
                 <span className={styles.groupWho}>{row.name}</span>
                 <span className={styles.compactNote}>
-                  {row.where === "ward" ? row.obs.text.replace(/, .*$/, "") : WHERE_WORD[row.where]}
+                  {row.where === "ward" ? row.obs.text.replace(/, .*$/, "") : whereWord(row)}
                 </span>
               </li>
             ))}
           </ol>
-          <PageMark paging={paging} noun="beds" />
+          <PageMark paging={paging} noun="beds and attention" />
         </section>
       </div>
       {footer}
@@ -428,9 +459,6 @@ export function EdClinicalTvView({
       body.push(
         <tr key={`band-${row.band}`} className={styles.band} data-band={row.band}>
           <th colSpan={7} scope="rowgroup">
-            {row.band === "under" || row.band === "unrecorded" ? null : (
-              <StatusGlyph tone={row.band === "over" ? "danger" : "warning"} size={12} />
-            )}
             {bandTitle[row.band]} <span className={styles.groupCount}>{inBand}</span>
           </th>
         </tr>,
@@ -457,11 +485,9 @@ export function EdClinicalTvView({
         </td>
         <td>
           <Fact fact={row.obs} />
-          {row.risks.length > 0 ? (
-            <span className={styles.plan}>
-              <Risks risks={row.risks} />
-            </span>
-          ) : null}
+          <span className={styles.plan}>
+            <Risks risks={row.risks} none={row.noRisks} />
+          </span>
         </td>
         <td>
           {row.checks.map((check) => (
@@ -490,7 +516,6 @@ export function EdClinicalTvView({
           {
             label: `over ${targetHours} hours`,
             value: rows.filter((row) => row.band === "over").length,
-            tone: "danger",
           },
           { label: "under a form", value: rows.filter((row) => row.underForm).length },
           { label: "not yet reviewed", value: rows.filter((row) => !row.reviewed).length },

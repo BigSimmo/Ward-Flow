@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
+import { NOT_CLEARED_PULL_REASONS } from "@/components/ward-management/ward-clinical-reasons";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { GENERAL_OBSERVATION } from "../src/components/ward-management/ward-observation";
 
@@ -49,7 +50,15 @@ function journey(linked = false) {
   const unitId = "scgh-adult-open";
   send({ type: "REFER_TO_UNITS", role: "coordinator", movementId, unitIds: [unitId] });
   send({ type: "ACCEPT_IN_PRINCIPLE", role: "ward", movementId, unitId, actingUnitId: unitId });
-  send({ type: "PULL_PATIENT", role: "ward", movementId, unitId, actingUnitId: unitId });
+  // Clinical sitting 26 Dec 2026, Q27a: a pull over "Not medically cleared" needs a listed reason.
+  send({
+    type: "PULL_PATIENT",
+    role: "ward",
+    movementId,
+    unitId,
+    actingUnitId: unitId,
+    ...(linked ? { notClearedReason: NOT_CLEARED_PULL_REASONS[1] } : {}),
+  });
   const book = () =>
     send({
       type: "BOOK_TRANSPORT",

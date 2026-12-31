@@ -10,7 +10,7 @@
 // event and names the endings that must be accepted.
 import { describe, expect, it } from "vitest";
 
-import { pointedAtWard } from "@/components/ward-management/capacity/ward-closure";
+import { pointedAtWard } from "@/components/ward-management/ward-closure";
 import { missedRequestCheck } from "@/components/ward-management/coordinator/missed-requests-check";
 import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement } from "@/components/ward-management/ward-model";

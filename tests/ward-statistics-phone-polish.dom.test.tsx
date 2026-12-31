@@ -20,7 +20,6 @@ import { StatisticsScreen } from "@/components/ward-management/statistics/statis
 import { StatisticsServicesIndexScreen } from "@/components/ward-management/statistics/statistics-services-index";
 import { StatisticsWardScreen } from "@/components/ward-management/statistics/statistics-ward-screen";
 import { BED_ALERT_THRESHOLD_PERCENT } from "@/components/ward-management/shell/ward-service-bed-alerts";
-import { LONG_WAIT_HOURS } from "@/components/ward-management/statistics/statistics-ed-waits";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR, allEmergencyDepartments } from "@/components/ward-management/ward-sites";
 import { ToastProvider, WF_PHONE_QUERY } from "@/components/wf";
@@ -151,7 +150,8 @@ describe("Amber dot keys on the phone lists (phone review F-25)", () => {
   it("states what the dot means from the existing alert line, not a typed number", () => {
     asPhone();
     renderInProvider(<StatisticsServicesIndexScreen />);
-    expect(screen.getByTestId("ward-statistics-services-dot-key")).toHaveTextContent(`over ${LONG_WAIT_HOURS} hours`);
+    // Clinical sitting 26 Dec 2026, Q15: a wait is never coloured, so the ED list has no dot to explain.
+    expect(screen.queryByTestId("ward-statistics-services-dot-key")).toBeNull();
   });
 });
 

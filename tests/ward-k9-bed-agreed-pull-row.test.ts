@@ -1,5 +1,6 @@
 // K9 (Josh, 5 Dec 2026, "Yes, add an Act now row"): a ward's yes to Ask wards is a movement-level
 // answer, so the coordinator gets one Act now row per movement at "bed agreed" with no bed pulled.
+// Clinical sitting 26 Dec 2026, Q16: accepted is neutral, listed and counted, and never act now.
 // Synthetic data only.
 import { describe, expect, it } from "vitest";
 
@@ -29,19 +30,20 @@ const rows = (state: WardFlowState) =>
   );
 
 describe("K9: Accepted, bed not pulled (movement row)", () => {
-  it("shows once per movement, as an Act now row that opens the movement's Pull the bed", () => {
+  it("shows once per movement, as a neutral accepted row that opens the movement's Pull the bed", () => {
     const state = seedWardFlowState();
     const found = rows(state).filter((item) => item.id === ROW_ID);
     expect(found).toHaveLength(1);
     const row = found[0]!;
-    expect(row).toMatchObject({ title: "Accepted, bed not pulled", tone: "danger", movementId: MOVEMENT });
-    expect(inboxItemIsActNow(row.id)).toBe(true);
-    expect(alertGroupOf(row)).toBe("act");
+    expect(row).toMatchObject({ title: "Accepted, bed not pulled", tone: "neutral", movementId: MOVEMENT });
+    expect(inboxItemIsActNow(row.id)).toBe(false);
+    expect(alertGroupOf(row)).toBe("accepted");
     expect(alertKindOf(row.id)).toBe("agreed");
     const action = alertActionFor(row, { displayName: "x", from: "x" } as never);
     expect(action).toMatchObject({ kind: "link", label: "Pull the bed" });
     expect((action as { href: string }).href).toMatch(/^\/bedchart\/movements\//);
-    expect(alertsNowFigures(rows(state), 0).actNow).toBeGreaterThanOrEqual(1);
+    expect(alertsNowFigures(rows(state), 0).accepted).toBeGreaterThanOrEqual(1);
+    expect(alertsNowFigures([row], 0)).toMatchObject({ actNow: 0, accepted: 1 });
   });
 
   it("leaves when the bed is pulled", () => {

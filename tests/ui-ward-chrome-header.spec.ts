@@ -367,6 +367,16 @@ test.describe("@mockup Ward shell bar", () => {
         ),
       );
     };
+    // D-546: the "Stays until someone closes it" card sits above the queue, so the first person is below
+    // the fold and pressing them scrolls the page, which by design turns the bar light. Scroll there
+    // first, so the chrome before and after opening is read at the same scroll position.
+    const firstPerson = page.getByTestId(/^delays-select-/u).first();
+    await firstPerson.scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("ward-bar")).toHaveAttribute("data-band", "light");
+    // The bar fades between the two, so let the fade finish before reading its colour.
+    await page
+      .getByTestId("ward-bar")
+      .evaluate((bar) => Promise.all(bar.getAnimations().map((animation) => animation.finished)));
     const before = await readChrome();
     const graph = page.getByRole("region", { name: "Delay graphs", exact: true });
     const graphWidth = (await graph.boundingBox())!.width;
@@ -378,10 +388,7 @@ test.describe("@mockup Ward shell bar", () => {
     // Movement drawer, named for the person and "what is recorded".
     const person = page.getByRole("dialog", { name: /— what is recorded$/u });
     await expect(rail).toBeVisible();
-    await page
-      .getByTestId(/^delays-select-/u)
-      .first()
-      .click();
+    await firstPerson.click();
     await expect(person).toBeVisible();
     await expect(rail).toHaveCount(1);
     await expect.poll(readChrome).toEqual(before);

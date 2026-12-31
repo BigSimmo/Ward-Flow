@@ -6,11 +6,11 @@ import { ChevronDown, UserRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import type { Instant } from "@/components/ward-management/ward-clock";
-import { Button, Menu, SrOnly, StatusGlyph, Units, type WfTone } from "@/components/wf";
+import { Button, Menu, SrOnly, StatusGlyph, Units, foldHidden, type WfTone } from "@/components/wf";
 
-import { alertKindOf, minutesText, shownAgeFrom } from "@/components/ward-management/alerts/alerts-model";
+import { alertKindOf, minutesText, shownAgeFrom, waitStart } from "@/components/ward-management/alerts/alerts-model";
 import { leadAlert, type LinkedQueueItem } from "@/components/ward-management/ward-alert-linked-groups";
-import type { QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
+import { useQueueEntryTone, type QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
 import { usePrinting } from "@/components/ward-management/use-printing";
 import styles from "@/components/ward-management/alerts/alerts-screen-parts.module.css";
 
@@ -113,7 +113,8 @@ export function groupSameKind(
   };
   for (const member of items) {
     const lead = member.kind === "single" ? member.entry : foldLinked ? leadAlert(member.entries) : undefined;
-    const kind = lead && alertKindOf(lead.item.id);
+    // Clinical sitting 26 Dec 2026, Q9: each end time row names its person and time, so none is folded.
+    const kind = lead && lead.item.formWords === undefined ? alertKindOf(lead.item.id) : undefined;
     if (kind !== runKind) flush();
     if (lead && kind !== undefined) {
       run.push({ lead, member });
@@ -126,8 +127,49 @@ export function groupSameKind(
   return out;
 }
 
+/** How many people with no ward asked show before the list folds (clinical sitting 26 Dec 2026, Q19). */
+const UNASKED_SHOWN = 3;
+
+/**
+ * Clinical sitting 26 Dec 2026, Q19: people with no ward asked keep their own rows. The three who have
+ * waited longest show, then one button shows them all.
+ */
+function UnaskedRows({ group, renderEntry }: Pick<Parameters<typeof KindGroup>[0], "group" | "renderEntry">) {
+  const [open, setOpen] = useState(false);
+  const printing = usePrinting();
+  const hidden = foldHidden(group.entries.length, UNASKED_SHOWN);
+  const shown = open || printing || hidden === 0 ? group.entries : group.entries.slice(0, UNASKED_SHOWN);
+  return (
+    <>
+      {shown.map(renderEntry)}
+      {hidden > 0 ? (
+        <li className={styles.foldRow}>
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-expanded={open}
+            data-testid="ward-alerts-show-unasked"
+            onClick={() => setOpen((on) => !on)}
+          >
+            {open ? "Show fewer" : `Show all ${group.entries.length} with no ward asked yet`}
+          </Button>
+        </li>
+      ) : null}
+    </>
+  );
+}
+
 /** One group row ("Transport awaiting departure · 5 people") that opens to each alert's own row. */
-export function KindGroup({
+export function KindGroup(props: Parameters<typeof KindGroupRow>[0]) {
+  const { group, renderEntry } = props;
+  return alertKindOf(group.entries[0]?.item.id ?? "") === "unasked" ? (
+    <UnaskedRows group={group} renderEntry={renderEntry} />
+  ) : (
+    <KindGroupRow {...props} />
+  );
+}
+
+function KindGroupRow({
   group,
   now,
   listClassName,
@@ -143,17 +185,11 @@ export function KindGroup({
   const printing = usePrinting();
   // The group row reads like its members: their glyph first, the oldest wait on the right.
   const first = group.entries[0];
-  const tone: WfTone =
-    first?.item.tone === "danger"
-      ? "danger"
-      : first?.group === "act"
-        ? "danger"
-        : first?.group === "wait"
-          ? "warning"
-          : "neutral";
+  // D-562 item 3: the first member's own colour, so a group of amber Act now rows is amber.
+  const tone: WfTone = useQueueEntryTone(first, now);
   // A passed legal form adds no age here: its time reads as typed (D-93).
   const raised = group.entries.flatMap((entry) => {
-    const from = shownAgeFrom(entry.item, entry.raised);
+    const from = shownAgeFrom(entry.item, waitStart(entry.item, entry.raised));
     return from === undefined ? [] : [from];
   });
   const oldest = raised.length > 0 ? Math.min(...raised) : undefined;

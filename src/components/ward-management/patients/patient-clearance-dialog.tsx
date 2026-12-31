@@ -2,9 +2,8 @@
 
 import type { RefObject } from "react";
 
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import type { RoleGate } from "@/components/ward-management/ward-role-gate";
-import { Button, Checkbox, Dialog, Radio } from "@/components/wf";
+import { ignoreUnavailableActivation, Button, Checkbox, Dialog, Radio } from "@/components/wf";
 
 import styles from "./patient-clearance-dialog.module.css";
 

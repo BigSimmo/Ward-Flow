@@ -42,6 +42,7 @@ function Live() {
         askedAt: NOW_ANCHOR - 120,
         waitedMinutes: 120,
         limitMinutes: 60,
+        dueAt: NOW_ANCHOR - 60,
         pastLimit: true,
       }}
       now={NOW_ANCHOR}

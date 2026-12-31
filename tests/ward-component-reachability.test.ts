@@ -143,6 +143,10 @@ const rel = (path: string) => relative(ROOT, path).replaceAll("\\", "/");
  * disk fails "declares nothing it cannot point at" below rather than staying silently stale.
  */
 const DECLARED_UNREACHABLE: readonly { module: string; why: string }[] = [
+  {
+    module: "src/components/ward-management/restrictive-practice/seclusion-screen.tsx",
+    why: "clinical sitting 26 Dec 2026 (MR-22): the seclusion page is now one page with forms, in use and ended today (seclusion-own-page.tsx), so the old screen is drawn only by the approved mock-up copy. Kept with its tests until Josh decides whether to delete it",
+  },
   /*
    * 🔴 **THE SECOND-EDITION CHROME — RETIRED, 2026-09-11, IN THE SAME CHANGE THAT MOUNTED THE
    * THIRD-EDITION SHELL.** These three entries are the honest record of a retirement, not of a

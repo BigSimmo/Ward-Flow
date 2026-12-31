@@ -1,5 +1,8 @@
 "use client";
 
+import { LateEntryBoxes, type LateBoxes } from "@/components/ward-management/ward-entered-late-field";
+import { referralLegalWords } from "@/components/ward-management/accept-facts";
+import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
 import {
   ColleagueEntryLine,
   legalFormEntry,
@@ -8,7 +11,7 @@ import {
 } from "@/components/ward-management/ward-colleague-entry";
 import { wardAskedAt } from "@/components/ward-management/movement-referral-time";
 import { WardRangTick } from "@/components/ward-management/ward-rang-tick";
-import { securityWord } from "@/components/ward-management/ward-model-vocabulary";
+import { ageBandWords, securityWord } from "@/components/ward-management/ward-model-vocabulary";
 import { HOME_REGION_NOT_RECORDED, REFERRED_BY_LABELS } from "@/components/ward-management/ward-model";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import {
@@ -30,6 +33,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormE
 import { holdOpenForm } from "@/components/wf/sheet-focus";
 import { useDirtyStateGuard } from "@/components/ward-management/use-dirty-state-guard";
 import {
+  ignoreUnavailableActivation,
   Button,
   DisabledReason,
   SrOnly,
@@ -76,7 +80,7 @@ import {
 import { targetHoursText } from "@/components/ward-management/ward-target-hours";
 import { legalFormName, SELECTABLE_LEGAL_FORMS } from "@/components/ward-management/ward-legal-forms";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
-import { formTimeAsTyped } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { formTimeAsTyped } from "@/components/ward-management/ward-legal-time-as-typed";
 import { isOwnedLegalFormCode } from "@/components/ward-management/legal-forms/legal-forms-view";
 import { bedHold, PULL_NO_LIMIT_RECORDED } from "@/components/ward-management/ward-bed-hold";
 import { OPERATIONAL_DEFAULT_LABEL } from "@/components/ward-management/ward-operational-defaults";
@@ -108,7 +112,6 @@ import {
 } from "@/components/ward-management/ward-model";
 import { DECLINE_REASON_LABELS, referralSuburbLabel } from "@/components/ward-management/ward-referrals";
 import { askedWardsDeclinedLine, referralAsked } from "@/components/ward-management/referral-asked-words";
-import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
 import { homeCatchment } from "@/components/ward-management/referrals/referral-home-catchment";
 import { LocalMark } from "@/components/ward-management/ward-local-mark";
 import { referralDueAt } from "@/components/ward-management/referrals/referral-board-model";
@@ -119,6 +122,7 @@ import {
 } from "@/components/ward-management/ward-flow-provider";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
+import { observationSummary } from "@/components/ward-management/ward-observation";
 import { referToUnitsUndoStep, withdrawUndoStep } from "./shortlist-release-undo";
 import { sendStepsInOrder } from "@/components/ward-management/coordinator/send-steps-in-order";
 import { useWardFormSave } from "../use-ward-form-save";
@@ -132,7 +136,6 @@ import { wardScrollBehavior } from "@/components/ward-management/ward-scroll";
 import { CandidateFit, CandidateItem } from "@/components/ward-management/coordinator/shortlist-candidate-fit";
 import { allEmergencyDepartments, siteByCode } from "@/components/ward-management/ward-sites";
 import { nonEdOriginLabel, waitPlaceWords } from "@/components/ward-management/ward-movement-origin";
-import { ignoreUnavailableActivation } from "@/components/ui-primitives";
 import { openWardHelp } from "@/components/ward-management/help/ward-help-events";
 
 import styles from "./coordinator.module.css";
@@ -346,14 +349,17 @@ export function ReferralPlacementPanel({
         <dl className={drawer.grid}>
           <Fact label="Ward asked" value={referralAsked(referral, units)} />
           <Fact label="Referred from" value={referralFrom(referral)} />
-          <Fact label="Profile" value={`${referral.ageBand} · ${referral.homeRegion ?? HOME_REGION_NOT_RECORDED}`} />
+          <Fact
+            label="Profile"
+            value={`${ageBandWords(referral.ageBand)} · ${referral.homeRegion ?? HOME_REGION_NOT_RECORDED}`}
+          />
           {/* Owner ruling, 2026-09-02: a coordinator may see a referred patient's suburb, a service
               area and never an address (PD-3), in the wording every reader uses. Never a filter (Q-2). */}
           <Fact label="Suburb" value={referralSuburbLabel(referral.suburb)} testId="ward-referral-placement-suburb" />
-          {/* REG-112: the letter's legal status and risks, as the Referrals sheet shows for this decision. */}
+          {/* REG-110 and REG-112: the letter's legal status and risks, before anyone decides. */}
           <Fact
             label="Legal status"
-            value={referral.intake?.legalStatus?.trim() || "Not recorded"}
+            value={referralLegalWords(referral.intake?.legalStatus) ?? "Not recorded"}
             testId="ward-referral-placement-legal-status"
           />
           <Fact
@@ -612,6 +618,7 @@ export function ShortlistPanel({
     // current status or a default left standing cannot be recorded as a change nobody chose.
     legalStatus: LegalStatus | undefined;
     reason: LegalStatusChangeReason | undefined;
+    late?: LateBoxes;
     // Starts UNCHOSEN. `recorded_by_treating_team` used to be pre-selected, so a coordinator
     // correcting a mistyped legal status who never touched the control filed the correction as a
     // fresh report FROM the treating team — a team that never made one. The two options say where
@@ -1094,7 +1101,7 @@ export function ShortlistPanel({
       ? LEGAL_STATUS_UNCHOSEN
       : legalStatusDraft.reason === undefined
         ? LEGAL_STATUS_REASON_UNCHOSEN
-        : undefined;
+        : legalStatusDraft.late?.block;
 
   /**
    * Records the legal status change and nothing else. A status change can make an already
@@ -1106,6 +1113,7 @@ export function ShortlistPanel({
     // A real <form>: Enter inside a field submits it whatever the button advertises, and the
     // reducer requires a reason, so an unguarded Enter would dispatch `undefined`.
     if (legalStatusDraft.legalStatus === undefined || legalStatusDraft.reason === undefined) return;
+    if (legalStatusDraft.late?.block !== undefined) return;
     if (recordChangePending) return;
     const session = recordFormSession.current;
     const chosen = { legalStatus: legalStatusDraft.legalStatus, reason: legalStatusDraft.reason };
@@ -1117,7 +1125,16 @@ export function ShortlistPanel({
       recorded.reason === chosen.reason;
     const steps: WardFlowEvent[] = statusAlreadyRecorded
       ? []
-      : [{ type: "CHANGE_LEGAL_STATUS", role: "coordinator", now, movementId, ...chosen }];
+      : [
+          {
+            type: "CHANGE_LEGAL_STATUS",
+            role: "coordinator",
+            now,
+            movementId,
+            ...chosen,
+            ...legalStatusDraft.late?.entry,
+          },
+        ];
     // The form is recorded only once the status change itself is recorded (`sendStepsInOrder`).
     if (legalFormAsked && isOwnedLegalFormCode(legalFormDraft.code) && legalFormWrittenAt !== undefined) {
       steps.push({
@@ -1561,9 +1578,14 @@ export function ShortlistPanel({
         <div className={shortlistStyles.factLines} data-testid="ward-shortlist-facts">
           <dl className={shortlistStyles.factLine}>
             <InlineFact label="Sex" value={movement.sex} />
+            {/* R2-43-1 (clinical sitting 26 Dec 2026): gender where it differs, and the observation level. */}
+            {movement.gender && movement.gender !== movement.sex ? (
+              <InlineFact label="Gender" value={movement.gender} />
+            ) : null}
             <InlineFact label="Age group" value={movement.cohort} />
             <InlineFact label="Security" value={securityWord(movement.security)} />
             <InlineFact label="Legal" value={legalFormNowWords(movement) ?? movement.legalStatus} />
+            <InlineFact label="Observation" value={observationSummary(movement.observation)} />
             {suburbLabel ? <InlineFact label="Suburb" value={suburbLabel} testId="ward-shortlist-suburb" /> : null}
           </dl>
           <p
@@ -1571,7 +1593,8 @@ export function ShortlistPanel({
             data-urgent={overTarget ? "true" : undefined}
             data-testid="ward-shortlist-wait-line"
           >
-            {overTarget ? <StatusGlyph tone="danger" size={9} /> : null}
+            {/* D-562 item 4: past the tier target is amber with words, never red. */}
+            {overTarget ? <StatusGlyph tone="warning" size={9} /> : null}
             {`Waiting ${waitedText} (target ${targetHoursText(targetMinutes)})${tierWait.recorded || askedAt !== undefined || movement.originUnitId !== undefined ? "" : ` · ${REFERRAL_TIME_NOT_RECORDED}`}`}
             {overTarget ? <span className={shortlistStyles.waitOverdue}>· overdue</span> : null}
           </p>
@@ -2557,6 +2580,10 @@ export function ShortlistPanel({
                   </option>
                 ))}
               </select>
+              <LateEntryBoxes
+                testId="ward-change-legal-status-happened"
+                onChange={(late) => setLegalStatusDraft((current) => ({ ...current, late }))}
+              />
               {legalFormAsked ? (
                 <>
                   <label className={styles.shortlistOverrideLabel} htmlFor="ward-change-legal-status-form">

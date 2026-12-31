@@ -20,12 +20,14 @@ export function useReferralDraftRecovery<T extends { activePatientKey: string }>
   patientId: string | undefined,
   prefillKey: string | null,
   patientKey: string,
+  /** MR-25: the desk that is writing, so a draft started on one desk never opens on another. */
+  desk = "",
 ) {
-  const [draftStorageKey] = useState(() => sessionDraftKey(scenario, "referral", patientId ?? "new"));
+  const [draftStorageKey] = useState(() => deskDraftKey(scenario, desk, patientId ?? "new"));
   const [{ draftRestored, storedDraft }] = useState(() => {
-    const hasSessionCopy = readSessionDraft(draftStorageKey) !== null;
     const storedDraft = readKeptReferralDraft<T>(draftStorageKey);
-    return { storedDraft, draftRestored: hasSessionCopy && storedDraft !== null };
+    // MR-25 (D-67): the notice shows for every draft carried on, whichever copy it came from.
+    return { storedDraft, draftRestored: storedDraft !== null };
   });
   const [draftOwnerVersion] = useState(referralDraftSessionVersion);
   const kept =
@@ -211,6 +213,10 @@ export function useReferralDraftAutosave<T>({
   return { keptAt, nowMs, stop, keepNow, sessionSaved };
 }
 
+/** MR-25: one key for a desk's own draft for a person, so no desk opens another's. */
+const deskDraftKey = (scope: string, desk: string, person: string) =>
+  sessionDraftKey(scope, desk ? `referral ${desk}` : "referral", person);
+
 type SubjectRecords = Parameters<typeof resolveSubjectPatient>[1];
 
 /** The register id behind a form's patient key. A person with an open movement is keyed by the movement. */
@@ -221,9 +227,14 @@ function personIdOfKey(patientKey: string, records: SubjectRecords): string | un
 }
 
 /** R2-28-03: the person's id when this tab holds a draft of theirs that can still be opened. */
-export function keptDraftPersonIdOf(patientKey: string, scope: string, records: SubjectRecords): string | undefined {
+export function keptDraftPersonIdOf(
+  patientKey: string,
+  scope: string,
+  records: SubjectRecords,
+  desk = "",
+): string | undefined {
   const personId = personIdOfKey(patientKey, records);
-  const raw = personId === undefined ? null : readSessionDraft(sessionDraftKey(scope, "referral", personId));
+  const raw = personId === undefined ? null : readSessionDraft(deskDraftKey(scope, desk, personId));
   if (raw === null) return undefined;
   try {
     return isRecoverableReferralDraft(JSON.parse(raw)) ? personId : undefined;
@@ -241,6 +252,7 @@ export function useLiveReferralDraftKey(
   activePatientKey: string,
   openedKey: string,
   keepsAnotherPersonsDraft: boolean,
+  desk = "",
 ): string {
   const { scenario, worldGeneration, movements, patients, referrals } = useWardFlowSelect(
     "scenario",
@@ -250,7 +262,7 @@ export function useLiveReferralDraftKey(
     "referrals",
   );
   const personId = personIdOfKey(activePatientKey, { movements, patients, referrals });
-  const liveKey = personId ? sessionDraftKey(`${scenario}/${worldGeneration}`, "referral", personId) : openedKey;
+  const liveKey = personId ? deskDraftKey(`${scenario}/${worldGeneration}`, desk, personId) : openedKey;
   const previousKey = useRef(liveKey);
   useEffect(() => {
     if (previousKey.current !== liveKey && !keepsAnotherPersonsDraft) removeSessionDraft(previousKey.current);

@@ -2,7 +2,7 @@ import type { PlannedAdmission } from "../ward-admissions";
 import type { Instant } from "../ward-clock";
 import type { WardFlowRole } from "../ward-flow-roles";
 import type { Movement, Referral, Unit } from "../ward-model";
-import { pointedAtWard } from "../capacity/ward-closure";
+import { pointedAtWard } from "../ward-closure";
 
 /**
  * CLOSING THE LOOP, PACKAGE D (24 Oct 2026): four records that only say what people did or agreed.

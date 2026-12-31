@@ -51,6 +51,7 @@ export function useReferralPatientSelection({
   stopDraftAutosave,
   draftDiscardOwner,
   onOpenKeptDraft,
+  draftDesk = "",
 }: {
   activePatientKey: string;
   searchQuery: string;
@@ -69,6 +70,8 @@ export function useReferralPatientSelection({
   draftDiscardOwner: number | null;
   /** Reopens the form on the draft kept earlier for this person. */
   onOpenKeptDraft: (personId: string) => void;
+  /** MR-25: the desk that is writing; only its own kept draft is offered. */
+  draftDesk?: string;
 }) {
   const { scenario, worldGeneration } = useWardFlowSelect("scenario", "worldGeneration");
   const draftScope = `${scenario}/${worldGeneration}`;
@@ -135,7 +138,7 @@ export function useReferralPatientSelection({
     // R2-28-03: a draft already kept for this person is offered before a new form saves over it.
     // Escape and a failed dialog open the kept draft, so neither can lose it.
     const select = () => {
-      const draftOwner = addedInForm ? undefined : keptDraftPersonIdOf(key, draftScope, record);
+      const draftOwner = addedInForm ? undefined : keptDraftPersonIdOf(key, draftScope, record, draftDesk);
       if (draftOwner === undefined) {
         onSelect(key, addedInForm);
         return;

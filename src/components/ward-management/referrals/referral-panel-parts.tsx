@@ -9,6 +9,7 @@
 import { ReferralOpenedLine } from "./referral-no-reply-flag";
 import workedOn from "./referral-worked-on.module.css";
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { ageBandWords } from "@/components/ward-management/ward-model-vocabulary";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { referralClocks } from "@/components/ward-management/ward-referrals";
 import {
@@ -125,5 +126,5 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
  */
 export function personLine(referral: Referral, senderView = false): string {
   if (wardArm(referral)) return demographicLabel(referral);
-  return senderView ? referral.ageBand : `${referral.ageBand}, sex not recorded`;
+  return senderView ? ageBandWords(referral.ageBand) : `${ageBandWords(referral.ageBand)}, sex not recorded`;
 }

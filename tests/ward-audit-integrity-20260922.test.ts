@@ -118,8 +118,11 @@ describe("WFA-001: cancellation describes the retained bed after a stage correct
     // new notices are found by id rather than by position.
     const earlier = new Set(corrected.notices.map((notice) => notice.id));
     const notices = next.notices.filter((notice) => !earlier.has(notice.id));
-    expect(notices).toHaveLength(2);
-    for (const notice of notices) expect(notice.sentence).toContain("the bed is still pulled");
+    // PJ-04 (Josh, 26 Dec 2026): the ED is told as well, and asked for a new booking.
+    expect(notices.map((notice) => notice.kind)).toContain("transport_cancelled_ed");
+    expect(notices).toHaveLength(3);
+    for (const notice of notices.filter((one) => one.kind !== "transport_cancelled_ed"))
+      expect(notice.sentence).toContain("the bed is still pulled");
   });
 });
 

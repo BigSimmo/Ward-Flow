@@ -28,6 +28,8 @@ import { EVENT_HISTORY_TABLE } from "@/components/ward-management/ward-history";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { TribunalOutcome } from "@/components/ward-management/ward-patient-care-plans";
 import type { WardAccessScope } from "@/components/ward-management/ward-role-access";
+import type { CorrectionLineDetails } from "@/components/ward-management/ward-record-corrections";
+import type { LateLineDetails } from "@/components/ward-management/ward-correction-facts";
 
 // ---------------------------------------------------------------------------------------------------
 // Place names
@@ -83,7 +85,14 @@ type PulledBedLineDetails = {
 /** What a care record line keeps. The tribunal outcome, from its closed list, only. */
 type CareRecordLineDetails = { outcome?: TribunalOutcome | null };
 
-export type HistoryLineDetails = BedCallLineDetails | PulledBedLineDetails | CareRecordLineDetails | FactLineDetails;
+export type HistoryLineDetails =
+  | BedCallLineDetails
+  | PulledBedLineDetails
+  | CareRecordLineDetails
+  | FactLineDetails
+  // Clinical sitting 26 Dec 2026, Q11 and Q12: old and new values, or a real time typed later.
+  | CorrectionLineDetails
+  | LateLineDetails;
 
 // ---------------------------------------------------------------------------------------------------
 // Line wording

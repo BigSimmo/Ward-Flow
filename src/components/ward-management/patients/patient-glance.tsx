@@ -14,14 +14,18 @@ import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { LeaveBed, Movement } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { isConstantObservation, observationSummary } from "@/components/ward-management/ward-observation";
-import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
+import { examinationOutcomeShort } from "@/components/ward-management/ward-legal-forms";
+import { NO_CURRENT_ORDER_RECORDED, recordedRiskWords } from "@/components/ward-management/ward-recorded-facts";
 import type { FormTimeLeft } from "@/components/ward-management/legal-forms/legal-form-time-left";
 import {
   FORM_RECORDED_ENDED,
   formProgressionPhrase,
+  legalEndMissing,
   legalFormEnd,
   NEXT_FORM_TO_RECORD,
+  NO_END_TIME_RECORDED,
 } from "@/components/ward-management/ward-legal-form-progression";
+import { absenceWords } from "@/components/ward-management/ward-absence-words";
 import type { PatientMode } from "./patient-mode";
 import { patientLegalNow, type PatientLegalNow } from "./patient-now-adapter";
 import { interpreterRequired } from "./patient-flight-header";
@@ -47,6 +51,7 @@ export function patientStateTag({
   communityActive,
   openWork,
   waitingForTriage = false,
+  voluntary = false,
 }: {
   mode: PatientMode;
   movement?: Movement;
@@ -59,6 +64,8 @@ export function patientStateTag({
   openWork?: "bed" | "planned" | "community";
   /** A9-20(a): a referral for this person is queued and not yet triaged (`referralWaitingForTriage`). */
   waitingForTriage?: boolean;
+  /** D-493: recorded Voluntary, so an absence is amber, not red. */
+  voluntary?: boolean;
 }): { tag: PatientStateTag; tone: WfTone } {
   if (mode === "find" || mode === "held") {
     // Still waiting at the emergency department until the bed is pulled and they move.
@@ -68,7 +75,7 @@ export function patientStateTag({
   }
   if (mode === "transit") return { tag: "In placement", tone: "info" };
   if (mode === "ward" || mode === "leave" || mode === "awol" || mode === "ed") {
-    return { tag: "Inpatient", tone: mode === "awol" ? "danger" : "success" };
+    return { tag: "Inpatient", tone: mode === "awol" ? absenceWords(voluntary).tone : "success" };
   }
   // A person with an open referral or booking is never "Not active" (A16-11). A bed being sought
   // leads; a community team caring for them comes before a community referral awaiting an answer.
@@ -97,7 +104,12 @@ type GlanceTile = {
   /** A quiet text action under the fact, above the tile's open cover (Record CTO). */
   action?: { label: string; onClick: () => void; disabledReason?: string; testId: string };
   openLabel?: string;
+  /** Q3 (26 Dec 2026): the same fact from another source, each with its own source and day. */
+  more?: readonly GlanceFact[];
 };
+
+/** One recorded fact with where and when it was recorded ("From triage, 26 Dec"). */
+export type GlanceFact = { words: string; source: string; flagged?: boolean };
 
 export type PatientGlanceProps = {
   mode: PatientMode;
@@ -107,13 +119,23 @@ export type PatientGlanceProps = {
   legalNow?: PatientLegalNow;
   admission?: Admission;
   leaveBed?: LeaveBed;
+  /** D-493: recorded Voluntary, so an absence reads "Not back from leave". */
+  voluntary?: boolean;
   /** The stay is shown with ward and dates only to this desk (H-0096). */
   stayWithheld?: boolean;
   /** The form's typed expiry, when one is in force ("Ends 15:42 as typed"). */
   formTimeLeft?: FormTimeLeft;
   /** Risk flags as the referral recorded them. Undefined when no referral is on record. */
   riskFlags?: readonly string[];
-  /** When the referral holding the flags was raised, in words ("Sun 1 Nov"). Always shown (H10). */
+  /** D-332 item 4: the sender's own "No known risks" answer. */
+  noKnownRisks?: boolean;
+  /** Q3: the legal status the referral recorded. `open` when no placement has started from it. */
+  referralLegal?: GlanceFact & { open?: boolean };
+  /** Q3: the last signed triage's risk and legal status, and what opens it to read. */
+  triageRisk?: GlanceFact;
+  triageLegal?: GlanceFact;
+  onOpenTriage?: () => void;
+  /** When the referral holding the flags was raised, in words ("1 Nov"). Always shown (H10). */
   riskFlagsWhen?: string;
   /** The movement names a referral this desk cannot see (H10): say so, show nothing from it. */
   riskNotShared?: boolean;
@@ -124,6 +146,12 @@ export type PatientGlanceProps = {
   /** Note 5 (Josh, 9 Nov 2026): Record CTO is a quiet line in Legal, not a button in the header. */
   recordCto?: { onClick: () => void; reason?: string };
 };
+
+/** MR-12 (D-170 item 3): an examination that made no order is said beside the form, which stays as recorded. */
+function noOrderWords(movement: Movement | undefined): string | undefined {
+  const outcome = movement?.examination?.outcome;
+  return outcome === "revoked" ? `${examinationOutcomeShort(outcome)} at the examination` : undefined;
+}
 
 const PLACING: readonly PatientMode[] = ["find", "held", "transit"];
 const ON_STAY: readonly PatientMode[] = ["ward", "leave", "awol", "ed"];
@@ -136,6 +164,8 @@ function legalTile({
   mode,
   onOpenForms,
   recordCto,
+  referralLegal,
+  triageLegal,
 }: PatientGlanceProps): GlanceTile {
   // D-186 Q7 (audit A9-31): the status, form and community order come from the page's one legal
   // reading, the same value the Legal now card reads. A band drawn on its own (tests) reads its
@@ -145,16 +175,30 @@ function legalTile({
   const cto = legal.communityOrder;
   const open = (PLACING.includes(mode) || ON_STAY.includes(mode)) && mode !== "idle";
   const base = { key: "legal", icon: Scale, label: "Legal", onOpen: onOpenForms, openLabel: "Open legal forms" };
+  const more = (...facts: (GlanceFact | undefined)[]) => {
+    const shown = facts.filter((fact): fact is GlanceFact => fact !== undefined);
+    return shown.length > 0 ? { more: shown } : {};
+  };
   // Stress test (round 2): with nothing open, a stale "Involuntary inpatient" in the band would read
-  // as an order in force. A record with nothing open says what is in force, and the last status
-  // follows in quiet words (Q118: last recorded, never current).
+  // as an order in force. A record with nothing open says what is recorded, and the last status
+  // follows in quiet words (Q118: last recorded, never current). Clinical sitting 26 Dec 2026, Q2:
+  // "No current order recorded", because the app cannot tell that none exists.
   if (!open) {
-    if (cto) return { ...base, value: "Community treatment order", sub: `Form ${cto.form} in force` };
+    if (cto)
+      return {
+        ...base,
+        value: "Community treatment order",
+        sub: `Form ${cto.form} in force`,
+        ...more(referralLegal, triageLegal),
+      };
+    // PJ-03: an open referral's own legal status leads, so the page never denies what it records.
+    const lead = referralLegal?.open ? referralLegal : undefined;
     return {
       ...base,
-      value: "No order in force",
-      quiet: true,
-      sub: status ? `last recorded ${status}` : undefined,
+      value: lead?.words ?? NO_CURRENT_ORDER_RECORDED,
+      quiet: lead === undefined,
+      sub: lead?.source ?? (status ? `last recorded ${status}` : undefined),
+      ...more(lead ? undefined : referralLegal, triageLegal),
       // Note 5 (Josh, 9 Nov 2026): a CTO in force shows here by itself; recording one is a quiet
       // line under the fact, not a header button.
       action:
@@ -171,6 +215,11 @@ function legalTile({
   // Audit S-6, D-170 item 1 and A1: after the examination or arrival the band keeps the form as
   // recorded and prompts "Next form to record", with no form number and no inferred end.
   // A form recorded as ended is read before the neutral 5A/5B arrival wording (as the Legal forms page).
+  // A referral that says the same as the record adds only its source; a different one shows in full.
+  const sameAsReferral = referralLegal !== undefined && referralLegal.words === status;
+  const others = more(sameAsReferral ? { words: "", source: referralLegal.source } : referralLegal, triageLegal);
+  const noOrder = noOrderWords(legal.movement);
+  const withOutcome = (sub: string | undefined) => [sub, noOrder].filter(Boolean).join(" · ") || undefined;
   const end = legalFormEnd(legal.movement);
   if (end?.kind === "progressed")
     return {
@@ -184,22 +233,33 @@ function legalTile({
           ? `${formProgressionPhrase(end.progression)} · ${NEXT_FORM_TO_RECORD}`
           : formProgressionPhrase(end.progression),
       tone: "warning",
+      ...others,
     };
   if (end?.kind === "recorded" && legal.form)
     return {
       ...base,
       value: status ?? "Not recorded",
       quiet: status === undefined,
-      sub: `Form ${legal.form.code} ${FORM_RECORDED_ENDED.toLowerCase()}`,
+      sub: withOutcome(`Form ${legal.form.code} ${FORM_RECORDED_ENDED.toLowerCase()}`),
+      ...others,
     };
   const form = legal.form ? `Form ${legal.form.code}` : cto ? `Form ${cto.form}` : undefined;
   return {
     ...base,
     value: status ?? "Not recorded",
     quiet: status === undefined,
-    // D-93: a form's end time only as typed, never a countdown.
-    sub: formTimeLeft ? `${formTimeLeft.code} · ${formTimeLeft.text}` : form ? `${form} in force` : undefined,
-    tone: formTimeLeft && formTimeLeft.standing !== "later" ? formTimeLeft.tone : undefined,
+    // D-93: a form's end time only as typed, never a countdown. MR-15 (D-329): none typed is said.
+    sub: withOutcome(
+      formTimeLeft
+        ? `${formTimeLeft.code} · ${formTimeLeft.text}`
+        : form && legal.form && legalEndMissing(legal.movement)
+          ? `${form} · ${NO_END_TIME_RECORDED}`
+          : form
+            ? `${form} in force`
+            : undefined,
+    ),
+    tone: formTimeLeft && formTimeLeft.standing !== "later" ? formTimeLeft.tone : noOrder ? "warning" : undefined,
+    ...others,
   };
 }
 
@@ -221,32 +281,60 @@ function observationTile({ mode, movement, admission, stayWithheld }: PatientGla
   };
 }
 
-function riskTile({ riskFlags, riskFlagsWhen, riskNotShared }: PatientGlanceProps): GlanceTile {
-  if (riskNotShared) return { key: "risk", icon: Flag, label: "Risk", value: "Not shared with this desk", quiet: true };
-  const flags = riskFlags ?? [];
-  const source = riskFlagsWhen ? `referral ${riskFlagsWhen}` : "on the referral";
-  if (flags.length === 0)
-    return {
-      key: "risk",
-      icon: Flag,
-      label: "Risk",
-      value: "None recorded",
-      quiet: true,
-      sub: riskFlags ? source : undefined,
-    };
-  return {
+/**
+ * Clinical sitting 26 Dec 2026, Q2 and Q3: the referral's risks and the signed triage's, each with its
+ * source and day. The one that ticks a risk leads, so an empty answer never hides a recorded risk.
+ */
+function riskTile({
+  riskFlags,
+  noKnownRisks,
+  riskFlagsWhen,
+  riskNotShared,
+  triageRisk,
+  onOpenTriage,
+}: PatientGlanceProps): GlanceTile {
+  const base = {
     key: "risk",
     icon: Flag,
     label: "Risk",
-    value: flags.map(riskFlagLabel).join(", "),
-    sub: source,
-    tone: "warning",
+    onOpen: triageRisk ? onOpenTriage : undefined,
+    openLabel: "Open triage",
+  };
+  const referral: GlanceFact = riskNotShared
+    ? { words: "Not shared with this desk", source: "From the referral" }
+    : {
+        words: recordedRiskWords(riskFlags, noKnownRisks),
+        source: riskFlagsWhen ? `From the referral, ${riskFlagsWhen}` : "From the referral",
+        flagged: (riskFlags?.length ?? 0) > 0,
+      };
+  const hasReferral = riskNotShared || riskFlags !== undefined;
+  const facts = hasReferral || !triageRisk ? [referral] : [];
+  if (triageRisk) facts.push(triageRisk);
+  facts.sort((a, b) => Number(b.flagged ?? false) - Number(a.flagged ?? false));
+  const [lead, ...rest] = facts as [GlanceFact, ...GlanceFact[]];
+  return {
+    ...base,
+    value: lead.words,
+    quiet: !lead.flagged,
+    sub: lead === referral && (!hasReferral || riskNotShared) ? undefined : lead.source,
+    tone: lead.flagged ? "warning" : undefined,
+    ...(rest.length > 0 ? { more: rest } : {}),
   };
 }
 
-function alertsTile({ mode, patient, leaveBed, healthAlerts, onOpenDetails }: PatientGlanceProps): GlanceTile | null {
+function alertsTile({
+  mode,
+  patient,
+  leaveBed,
+  voluntary = false,
+  healthAlerts,
+  onOpenDetails,
+}: PatientGlanceProps): GlanceTile | null {
   const alerts: { text: string; tone: WfTone }[] = [];
-  if (mode === "awol" && leaveBed?.absentWithoutLeave) alerts.push({ text: "Absent without leave", tone: "danger" });
+  if (mode === "awol" && leaveBed?.absentWithoutLeave) {
+    const { words, tone } = absenceWords(voluntary);
+    alerts.push({ text: words, tone });
+  }
   for (const alert of healthAlerts ?? []) alerts.push({ text: alert, tone: "warning" });
   const interpreter = interpreterRequired(patient);
   if (interpreter) alerts.push({ text: `${interpreter} interpreter`, tone: "info" });
@@ -300,6 +388,17 @@ export function PatientGlance(props: PatientGlanceProps) {
                 {tile.sub}
               </dd>
             ) : null}
+            {tile.more?.map((fact) => (
+              <dd key={fact.source} className={styles.more} data-testid={`ward-patient-glance-${tile.key}-more`}>
+                {fact.words ? (
+                  <span className={styles.moreWords}>
+                    {fact.flagged ? <StatusGlyph tone="warning" size={9} /> : null}
+                    <span>{fact.words}</span>
+                  </span>
+                ) : null}
+                <span className={styles.moreSource}>{fact.source}</span>
+              </dd>
+            ))}
             {tile.action ? (
               <dd className={styles.act}>
                 <button

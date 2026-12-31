@@ -1,3 +1,4 @@
+import { examinationStopsMove } from "@/components/ward-management/ward-after-examination";
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 // ⚠️ CORRECTION 4. `Instant` is exported by ward-clock, not ward-model — the plan imported it from
 // ward-model, which is a type error the test suite could never have caught, because vitest does not
@@ -289,7 +290,7 @@ export function causeOf(movement: Movement, units: Unit[], now: Instant, thresho
     return "awaiting_ward_answer";
   }
   if (
-    movement.examination?.outcome === "revoked" ||
+    (movement.examination?.outcome === "revoked" && examinationStopsMove(movement)) ||
     examinationRevokedWhileBedHeld(movement) ||
     isExaminationAwaitingReleaseBlocker(movement.blocker)
   ) {

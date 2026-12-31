@@ -1,3 +1,4 @@
+import type { PlaceWishes } from "./ward-place-wish-choices";
 import { everyWordIsWhole, readPatientQuery } from "@/components/ward-management/ward-patient-query";
 import { TYPED_TEXT_NOT_KEPT } from "@/components/ward-management/ward-flow-demo-storage-constants";
 import { calendarDateOf, perthCalendarDay, type Instant } from "@/components/ward-management/ward-clock";
@@ -170,6 +171,8 @@ export type Patient = {
    * ended (`END_COMMUNITY_TREATMENT_ORDER`).
    */
   communityTreatmentOrder?: CommunityTreatmentOrder;
+  /** Clinical sitting 26 Dec 2026, Q28g: where the person and their family want them to be. */
+  placeWishes?: PlaceWishes;
   /**
    * Note 3 (Josh, 8 Nov 2026): the administrative details a ward clerk records at registration,
    * each optional, typed or chosen as recorded and never inferred. They are record detail: no board,
@@ -275,6 +278,7 @@ export const PATIENT_FIELDS = [
   "aboriginalOrTorresStraitIslanderStatus",
   "interpreterLanguage",
   "communityTreatmentOrder",
+  "placeWishes",
   "addedAt",
   "registrationScope",
   "identityCorrections",

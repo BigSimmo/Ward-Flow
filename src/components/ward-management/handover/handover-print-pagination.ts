@@ -1,7 +1,13 @@
 import type { HandoverRow, HandoverWard, HeldDischarge, RowGroup } from "./handover-model";
+import type { WatchRow } from "./needs-watching";
 
-export type PaperItem =
+type PaperHead =
   | { kind: "group"; group: RowGroup; continued: boolean }
+  /** Clinical sitting 26 Dec 2026, Q7: Needs watching opens the printed handover. */
+  | { kind: "watchHead"; count: number; continued: boolean };
+export type PaperItem =
+  | PaperHead
+  | { kind: "watch"; watch: WatchRow }
   | { kind: "row"; row: HandoverRow }
   | { kind: "isbar"; row: HandoverRow };
 export type ExtraEntry =
@@ -20,7 +26,12 @@ export type PaperMeasurements = {
   extraHeads: Record<string, number>;
 };
 
+const isHead = (item: PaperItem | undefined): item is PaperHead => item?.kind === "group" || item?.kind === "watchHead";
+const isPerson = (item: PaperItem | undefined) => item?.kind === "row" || item?.kind === "watch";
+
 export function paperItemKey(item: PaperItem): string {
+  if (item.kind === "watchHead") return "watchHead";
+  if (item.kind === "watch") return `watch:${item.watch.key}`;
   return item.kind === "group" ? `group:${item.group.id}` : `${item.kind}:${item.row.id}`;
 }
 
@@ -30,7 +41,7 @@ export function extraEntryKey(entry: ExtraEntry): string {
   return entry.kind;
 }
 
-const fallbackItemHeight = (item: PaperItem) => (item.kind === "group" ? 22 : item.kind === "isbar" ? 20 : 23);
+const fallbackItemHeight = (item: PaperItem) => (isHead(item) ? 22 : item.kind === "isbar" ? 20 : 23);
 
 /** Use measured, unscaled row heights. Keep headings and ISBAR with their patient. */
 export function paginateHandoverItems(
@@ -43,26 +54,26 @@ export function paginateHandoverItems(
   const height = (item: PaperItem) => measured?.itemHeights[paperItemKey(item)] ?? fallbackItemHeight(item);
   const pages: PaperItem[][] = [[]];
   let used = measured?.firstPageCost ?? firstPageCost;
-  let current: RowGroup | null = null;
+  let current: PaperHead | null = null;
   for (let index = 0; index < items.length; index += 1) {
     const item = items[index]!;
-    if (item.kind === "group") current = item.group;
+    if (isHead(item)) current = item;
     let need = height(item);
     // Reserve the whole first patient block when adding a heading, not just its first line.
     let next = index + 1;
-    if (item.kind === "group" && items[next]?.kind === "row") need += height(items[next++]!);
-    if ((item.kind === "group" || item.kind === "row") && items[next]?.kind === "isbar") {
+    if (isHead(item) && isPerson(items[next])) need += height(items[next++]!);
+    if ((isHead(item) || item.kind === "row") && items[next]?.kind === "isbar") {
       need += height(items[next]!);
     }
     const page = pages[pages.length - 1]!;
     // Once a heading has moved with its first patient, do not split them again when that
     // patient alone is oversized. A later row may move; a heading-only page is never useful.
-    const onlyHeading = item.kind === "row" && page.length === 1 && page[0]?.kind === "group";
+    const onlyHeading = isPerson(item) && page.length === 1 && isHead(page[0]);
     if (item.kind !== "isbar" && !onlyHeading && used + need > budget && (page.length > 0 || used > 0)) {
       pages.push([]);
       used = 0;
-      if (item.kind !== "group" && current !== null) {
-        const continued: PaperItem = { kind: "group", group: current, continued: true };
+      if (!isHead(item) && current !== null) {
+        const continued: PaperItem = { ...current, continued: true };
         pages[pages.length - 1]!.push(continued);
         used += height(continued);
       }

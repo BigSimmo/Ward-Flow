@@ -13,6 +13,8 @@ import {
   GroupHead,
   ownerShort,
   pastLimit,
+  queueEntryTone,
+  useQueueEntryTone,
   type QueueEntry,
   type QueueHandlers,
 } from "@/components/ward-management/alerts/alerts-queue";
@@ -20,11 +22,13 @@ import {
   extractOverdue,
   legalTypedEnd,
   minutesText,
+  namedWait,
   NO_TIME_LISTED_LAST,
   shownAgeFrom,
+  withFormWords,
 } from "@/components/ward-management/alerts/alerts-model";
-import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
-import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
+import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import alertStyles from "@/components/ward-management/alerts/alerts.module.css";
 import { withSendingTeam } from "@/components/ward-management/referrals/referral-sending-team";
 import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
@@ -34,7 +38,9 @@ import { changeReasonLabels } from "@/components/ward-management/ward-change-rea
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { referralAsked } from "@/components/ward-management/referral-asked-words";
 import type { AcceptedAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
-import { ACT_NOW_ORDER_LINE } from "@/components/ward-management/act-now-order";
+import { alertsNowFigures } from "@/components/ward-management/ward-alerts-figures";
+import { acceptedExtraRows } from "@/components/ward-management/alerts/alerts-accepted-section";
+import { ACT_NOW_ORDER_LINE, NOTHING_TO_ACT_ON } from "@/components/ward-management/act-now-order";
 import { ACT_NOW_TARGET_ID } from "@/components/ward-management/shell/ward-skip-to-act-now";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { Button, buttonClass, Card, Sheet, StatusGlyph } from "@/components/wf";
@@ -137,10 +143,16 @@ function AlertAction({ entry, handlers }: { entry: QueueEntry; handlers: QueueHa
  * Wave 4 (home mock-up): an alert row's place line, "Bentley Adult Secure · from St John of God
  * Midland ED", the same on the desk and the phone.
  */
-function alertWhere({ subject }: QueueEntry, ready?: string): string {
-  return subject.to
-    ? [subject.to, ready, `from ${shortPlace(subject.from)}`].filter(Boolean).join(" · ")
-    : shortPlace(subject.from);
+function alertWhere({ item, subject, movement, group }: QueueEntry, ready?: string): string {
+  const where = withFormWords(
+    item,
+    subject.to
+      ? [subject.to, ready, `from ${shortPlace(subject.from)}`].filter(Boolean).join(" · ")
+      : shortPlace(subject.from),
+  );
+  // Clinical sitting 26 Dec 2026, Q19: a waiting person's row says their tier, as Alerts does.
+  const tier = group === "wait" && item.waitClock !== undefined && movement ? `Tier ${movement.urgency}` : undefined;
+  return [tier, where, item.note].filter(Boolean).join(" · ");
 }
 
 /** D-671: on a row whose step is Pull the bed, the accepting ward's ready count, "0 ready". */
@@ -159,6 +171,9 @@ function alertAge(
   now: Instant,
   dayZero: Date | undefined,
 ): { age: string | undefined; ageNote: string } {
+  // F64: a wait names its clock ("in ED", "since accepted").
+  const named = namedWait(entry.item, now);
+  if (named) return { age: named.age, ageNote: named.note };
   const legalEnded = legalTypedEnd(entry.item);
   const ageFrom = shownAgeFrom(entry.item, entry.raised);
   const age = ageFrom === undefined ? undefined : minutesText(Math.max(0, now - ageFrom));
@@ -187,6 +202,8 @@ function useFlagLine(movementId: string | undefined): string | undefined {
 
 function DeskAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instant; handlers: QueueHandlers }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  // D-562 item 3: red only when overdue, due now or no ward suits; any other Act now row is amber.
+  const tone = useQueueEntryTone(entry, now);
   const { subject } = entry;
   const where = useAlertWhere(entry);
   const owner = isYours(entry) ? undefined : `With ${ownerShort(entry.owner)}`;
@@ -197,7 +214,7 @@ function DeskAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instan
   return (
     <HomeRow
       data={{ "data-alert-id": entry.item.id, "data-movement-id": entry.item.movementId || undefined }}
-      tone={entry.item.tone === "danger" || entry.group === "act" ? "danger" : "warning"}
+      tone={tone}
       act={entry.group === "act" && !entry.snooze && pastLimit(entry)}
       selected={handlers.selectedId === entry.item.id}
       title={entry.item.title}
@@ -209,6 +226,7 @@ function DeskAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instan
       extra={extra}
       age={age}
       ageNote={ageNote}
+      hideTag={entry.group === "accepted"}
       action={<AlertAction entry={entry} handlers={handlers} />}
     />
   );
@@ -216,6 +234,8 @@ function DeskAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instan
 
 function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Instant; handlers: QueueHandlers }) {
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
+  // D-562 item 3: red only when overdue, due now or no ward suits; any other Act now row is amber.
+  const tone = useQueueEntryTone(entry, now);
   const { subject } = entry;
   const where = useAlertWhere(entry);
   const legalEnded = legalTypedEnd(entry.item);
@@ -228,7 +248,7 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
   return (
     <PhoneRow
       data={{ "data-alert-id": entry.item.id, "data-movement-id": entry.item.movementId || undefined }}
-      tone={entry.item.tone === "danger" || entry.group === "act" ? "danger" : "warning"}
+      tone={tone}
       act={entry.group === "act" && !entry.snooze && pastLimit(entry)}
       selected={handlers.selectedId === entry.item.id}
       title={entry.item.title}
@@ -257,6 +277,10 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
 
 export function MyListCard({
   act,
+  noWardFound = [],
+  accepted = [],
+  snoozedCount = 0,
+  formsSoon = [],
   alsoOnRecord = [],
   heldBeds = [],
   toPull = [],
@@ -275,6 +299,14 @@ export function MyListCard({
   referralCap,
 }: {
   act: QueueEntry[];
+  /** Clinical sitting 26 Dec 2026 (F64): no ward suits, or every ward asked declined. Longest wait first. */
+  noWardFound?: QueueEntry[];
+  /** Q16: people a ward accepted on Ask wards, listed with `toPull` in the one accepted group. */
+  accepted?: readonly QueueEntry[];
+  /** MR-23: alerts snoozed off this list, said in the foot so an overdue one never just vanishes. */
+  snoozedCount?: number;
+  /** Clinical sitting 26 Dec 2026, Q9: typed form end times within the soon warning, earliest first. */
+  formsSoon?: QueueEntry[];
   /**
    * The Waiting and Targets running alerts, in the same scope. Needs you lists Act now only, but a
    * record's "+N more on this record" counts these too, so Home and Alerts say the same N.
@@ -285,7 +317,7 @@ export function MyListCard({
    * Not act now, so it has its own group and count and joins neither figure above.
    */
   heldBeds?: QueueEntry[];
-  /** WS-02: referrals a ward has accepted with no bed pulled yet. They sit in Act now. */
+  /** WS-02: referrals a ward has accepted with no bed pulled yet, in their own neutral group (Q16). */
   toPull?: readonly AcceptedAwaitingPull[];
   pull: Pick<ReturnType<typeof useAcceptedPull>, "pulling" | "setPulling" | "kept" | "undo">;
   /**
@@ -335,7 +367,14 @@ export function MyListCard({
   const [callSheetOpen, setCallSheetOpen] = useState(false);
   const patientOf = usePatientOf();
   const nameFor = usePatientNameDisplay();
-  const actCount = act.length + toPull.length;
+  // One person counts once (Q18), as the bell and Alerts count them.
+  const actCount = alertsNowFigures(
+    act.map((entry) => entry.item),
+    0,
+  ).actNow;
+  // D-562 item 3: the Act now mark is red only while one of its rows is.
+  const urgentMinutes = useDueSoonThresholds().urgentMinutes;
+  const actHasRed = act.some((entry) => queueEntryTone(entry, now, urgentMinutes) === "danger");
   // Ruling 2 (D-191): Needs you is Act now and Referrals to decide only. "Waiting on others" is gone:
   // a late planned arrival is in Later today's Past planned time, discharge notices stay in Alerts,
   // and a waiting alert on a person is a mark on their Flow row (Q340).
@@ -458,14 +497,31 @@ export function MyListCard({
     // WS-18: the target of the shell's "Skip to Act now" link (shell/ward-skip-to-act-now.tsx).
     <section className={alertStyles.group} aria-label="Act now" id={ACT_NOW_TARGET_ID} tabIndex={-1}>
       {/* V1-3 (D-436): Act now prints its order, the one Alerts uses and states (`act-now-order.ts`). */}
-      <GroupHead tone="danger" label="Act now" count={actCount} order={ACT_NOW_ORDER_LINE} />
-      {/* V1-3: the alerts first, in that order, then the accepted beds to pull, as Alerts lists them. */}
-      {act.length > 0 ? alertRows(act) : null}
-      {/* V1-1 (D-436 item 2): the accepted rows under one header, oldest first, five then Show all.
+      {/* DA-038: at zero the red mark becomes a plain ring and the order hint goes. */}
+      <GroupHead
+        tone={actCount === 0 ? "neutral" : actHasRed ? "danger" : "warning"}
+        label="Act now"
+        count={actCount}
+        order={actCount > 0 ? ACT_NOW_ORDER_LINE : undefined}
+      />
+      {act.length > 0 ? alertRows(act) : <CalmEmpty>{NOTHING_TO_ACT_ON}</CalmEmpty>}
+    </section>
+  );
+  const noWardGroup =
+    noWardFound.length > 0 ? (
+      <section className={alertStyles.group} aria-label="No ward found" data-testid="home-no-ward-found">
+        <GroupHead tone="warning" label="No ward found" count={noWardFound.length} order="longest wait first" />
+        {alertRows(noWardFound)}
+      </section>
+    ) : null;
+  const acceptedGroup =
+    toPull.length + accepted.length + pull.kept.length > 0 ? (
+      <section className={alertStyles.group} aria-label="Accepted, bed not pulled">
+        {/* V1-1 (D-436 item 2): the accepted rows under one header, longest first, five then Show all.
           Wave 4 H5 (ruling item 3): a bed just pulled keeps its row, with Undo, until its window ends. */}
-      {toPull.length > 0 || pull.kept.length > 0 ? (
         <AcceptedPullGroup
           toPull={toPull}
+          extra={acceptedExtraRows(accepted, renderAlert)}
           now={now}
           phone={phone}
           testId="home-accepted-to-pull"
@@ -474,11 +530,15 @@ export function MyListCard({
           kept={pull.kept}
           onUndo={pull.undo}
         />
-      ) : act.length > 0 ? null : (
-        <CalmEmpty>None firing now. The checks run are named in the header.</CalmEmpty>
-      )}
-    </section>
-  );
+      </section>
+    ) : null;
+  const formsSoonGroup =
+    formsSoon.length > 0 ? (
+      <section className={alertStyles.group} aria-label="Form ending soon" data-testid="home-forms-soon">
+        <GroupHead tone="warning" label="Form ending soon" count={formsSoon.length} aside="earliest first" />
+        {alertRows(formsSoon)}
+      </section>
+    ) : null;
   const heldGroup =
     heldBeds.length === 0 ? null : (
       <section className={alertStyles.group} aria-label="Held beds to check">
@@ -516,6 +576,9 @@ export function MyListCard({
         </p>
       )}
       {focus === "decide" ? null : actGroup}
+      {focus === "all" ? formsSoonGroup : null}
+      {focus === "all" ? noWardGroup : null}
+      {focus === "all" ? acceptedGroup : null}
       {focus === "act" ? null : decideGroup}
       {focus === "all" ? heldGroup : null}
     </div>
@@ -531,7 +594,11 @@ export function MyListCard({
       {body}
       <div className={styles.needsFoot}>
         {/* Home mock-up: one quiet line; each group's head already says "oldest first". */}
-        <span>Snoozed items come back by themselves.</span>
+        <span>
+          {snoozedCount > 0
+            ? `${snoozedCount} ${snoozedCount === 1 ? "alert" : "alerts"} snoozed. Snoozed items come back by themselves.`
+            : "Snoozed items come back by themselves."}
+        </span>
         {/* Design audit A26 (5 Nov 2026): the kit small button, so it keeps the 40px phone size. */}
         <Button
           variant="ghost"

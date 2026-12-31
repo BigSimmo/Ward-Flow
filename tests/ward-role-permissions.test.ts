@@ -55,8 +55,10 @@ describe("canDispatch", () => {
 
   it("lets the coordinator take every action apart from the demonstration controls (Josh, 10 Oct 2026)", () => {
     // Q75 (Josh, 31 Oct 2026): the coordinator may sign a site sign-off as cover but never undo one.
+    // RR-21 (clinical sitting 26 Dec 2026): sighting a paper order belongs to whoever holds the paper.
     const NOT_THE_COORDINATORS = new Set<string>([
       "UNDO_SITE_HANDOVER_SIGN_OFF",
+      "RECORD_ORDER_SIGHTED",
       // D-601 item 3 (Josh, 26 Dec 2026): only the ward says Entered or None for its own paper changes.
       "RECORD_OUTAGE_ENTRIES",
     ]);

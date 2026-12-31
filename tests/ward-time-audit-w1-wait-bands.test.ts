@@ -22,7 +22,8 @@ const bandsFor = (movement: Movement, waited: number) =>
 
 describe("Delays wait bands follow the long-wait value (T8)", () => {
   it("titles the top band from the value", () => {
-    expect(WAIT_BANDS[0]?.title).toBe("Over 30 hours");
+    // R2-10-04 (Josh, 26 Dec 2026): people with no recorded arrival lead, then the longest waits.
+    expect(WAIT_BANDS.slice(0, 2).map((band) => band.title)).toEqual(["Arrival time not recorded", "Over 30 hours"]);
   });
 
   it("puts every wait in exactly one band, with the top band starting at the value", () => {

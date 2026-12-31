@@ -17,6 +17,7 @@ import { activeActNowItems, activeTaskItems, taskItems } from "@/components/ward
 import {
   acceptedPullTaskRows,
   alertGroupOfId,
+  alertPersonKey,
   alertsNowFigures,
 } from "@/components/ward-management/ward-alerts-figures";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
@@ -109,15 +110,18 @@ describe("the shared figures agree on the seed (hero, chip, badge and list)", ()
     const figures = alertsNowFigures(active, awaitingPull);
     // The Alerts screen groups its rows with `alertGroupOf`; the shared figures group them the same way.
     for (const item of active) expect(alertGroupOfId(item.id)).toBe(alertGroupOf(item));
-    const act = active.filter((item) => alertGroupOf(item) === "act").length;
-    const wait = active.filter((item) => alertGroupOf(item) === "wait").length;
-    // Home and Alerts: act-now rows plus accepted referrals awaiting a pull (Q111).
-    expect(figures.actNow).toBe(act + awaitingPull);
-    // The phone Menu's old figure (act-now rows only) left the pull out; that was the 3 against 4.
-    expect(figures.actNow).toBe(activeActNowItems(state, now).length + awaitingPull);
-    // The Alerts heading "N act now, M waiting" adds up to the bell and the Tasks dock.
-    expect(figures.outstanding).toBe(act + wait + awaitingPull);
-    expect(figures.waiting).toBe(wait);
+    // Clinical sitting 26 Dec 2026, Q16 and Q18: accepted is its own figure, and a person with two
+    // alerts counts once, under the more pressing one.
+    const people = (groups: readonly string[]) =>
+      new Set(active.filter((item) => groups.includes(alertGroupOf(item))).map((item) => alertPersonKey(item)));
+    const act = people(["act"]);
+    expect(figures.actNow).toBe(act.size);
+    expect(figures.actNow).toBe(new Set(activeActNowItems(state, now).map((item) => alertPersonKey(item))).size);
+    expect(figures.waiting).toBe([...people(["wait"])].filter((key) => !act.has(key)).length);
+    expect(figures.accepted).toBeGreaterThanOrEqual(awaitingPull);
+    // The Alerts heading's figures add up to the bell and the Tasks dock.
+    expect(figures.outstanding).toBe(figures.actNow + figures.waiting + figures.accepted);
+    expect(figures.outstanding).toBe(people(["act", "wait", "accepted"]).size + awaitingPull);
   });
 
   it("the bell's list (Q260 review): accepted-referral rows count once, the same as passing their number", () => {
@@ -125,7 +129,7 @@ describe("the shared figures agree on the seed (hero, chip, badge and list)", ()
     const toPull = acceptedReferralsAwaitingPull(state.referrals, state.units, state.movements);
     const rows = acceptedPullTaskRows(toPull, now);
     expect(rows).toHaveLength(toPull.length);
-    for (const row of rows) expect(alertGroupOfId(row.id)).toBe("act");
+    for (const row of rows) expect(alertGroupOfId(row.id)).toBe("accepted");
     expect(alertsNowFigures([...active, ...rows], 0)).toEqual(alertsNowFigures(active, toPull.length));
   });
 

@@ -4,10 +4,10 @@
  * The referral board's on-demand sheets (bed meeting list, ISBAR summary, keyboard shortcuts). They
  * open only from a button or a key, so the board loads them after first render.
  */
-import { riskFlagLabel } from "@/components/ward-management/referral-risk-flags";
 import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 
 import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
+import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { shortcutSectionsForDesk } from "@/components/ward-management/help/ward-help-content";
@@ -33,6 +33,18 @@ export type IsbarRecorded = {
   clearance?: { cleared: boolean; at: Instant };
 };
 
+/** The recorded clearance, or else what the referral letter said. */
+export function medicalClearanceWords(
+  clearance: IsbarRecorded["clearance"],
+  intake: Referral["intake"],
+  now: Instant,
+): string {
+  if (clearance)
+    return `${clearance.cleared ? "cleared" : "not cleared"}, recorded ${formatInstantWithDay(clearance.at, now)}`;
+  // MR-25: the referral's own answer, never "not recorded" when the sender gave one.
+  return intake ? `${intake.medicalClearance.cleared ? "cleared" : "pending"} on the referral letter` : "not recorded";
+}
+
 /**
  * Audit CS3-02: the letter's legal status and clearance were shown as if they were the record. The
  * summary now gives the recorded legal status and clearance, or "not recorded", and names what came
@@ -56,17 +68,14 @@ function isbarSections(
   const story = patientStory(referral);
   const letterLegal = intake?.legalStatus?.trim();
   const legal = recorded.legalStatus?.trim();
-  const clearance = recorded.clearance;
-  const clearanceWords = clearance
-    ? `${clearance.cleared ? "cleared" : "not cleared"}, recorded ${formatInstantWithDay(clearance.at, now)}`
-    : "not recorded";
+  const clearanceWords = medicalClearanceWords(recorded.clearance, intake, now);
   const background = [
     reason ? `On the referral letter, ${reason.replace(/\.$/, "")}.` : "Reason for referral not recorded.",
     story ? `Patient story: ${story.replace(/\.$/, "")}.` : "Patient story not recorded.",
     `Legal status ${legal || "not recorded"}${letterLegal ? ` (on the referral letter: ${letterLegal})` : ""}.`,
   ];
   const flags = intake
-    ? intake.riskFlags.map(riskFlagLabel).join(", ") || "none selected"
+    ? riskFlagsWords(intake.riskFlags, intake.noKnownRisks)
     : "not recorded (raised before the referral form)";
   return [
     { heading: "Identify", paragraphs: [`${name}, ${umrn}, ${demographics}.`] },

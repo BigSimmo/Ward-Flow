@@ -33,7 +33,8 @@ describe("Alerts — Command queue (9 October 2026, round 2 option A)", () => {
 
     fireEvent.click(screen.getByRole("menuitemradio", { name: /Owner/ }));
     expect(screen.getByRole("region", { name: "Bed coordinator" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "ED mental health team" })).toBeInTheDocument();
+    // Clinical sitting 26 Dec 2026, Q18: a form ending is owned by the ED where the person is.
+    expect(screen.getByRole("region", { name: "FSH ED" })).toBeInTheDocument();
   });
 
   it("highlights rows from a checked condition without hiding any, with no owner menu on desktop", () => {

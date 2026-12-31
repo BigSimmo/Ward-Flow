@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
+import { MINUTES_PER_DAY } from "../ward-clock";
 import { wardPlaceLookup } from "../ward-access-places";
 import type { WardFlowRole } from "../ward-flow-roles";
 import { useWardFlowSelect } from "../ward-flow-provider";
@@ -61,6 +62,27 @@ export function useSeclusionSummary() {
     )
     .sort((a, b) => a.episode.startedAt - b.episode.startedAt);
 
+  // Clinical sitting 26 Dec 2026, Q8: ended (or its end recorded) on today's Perth day, newest first.
+  const today = Math.floor(now / MINUTES_PER_DAY);
+  const isToday = (at: number | undefined) => at !== undefined && Math.floor(at / MINUTES_PER_DAY) === today;
+  const endedToday: SeclusionLiveRow[] = visible
+    .flatMap((unit) =>
+      (unit.restrictivePractice?.episodes ?? [])
+        .filter(
+          (episode) => episode.endedAt !== undefined && (isToday(episode.endedAt) || isToday(episode.endRecordedAt)),
+        )
+        .map((episode) => {
+          const stay = stayOf(episode.admissionId);
+          return {
+            unit,
+            episode,
+            name: stay ? patientOf(stay).formalName : "No longer on this ward",
+            onWard: isOnWard(unit.id)(episode.admissionId),
+          };
+        }),
+    )
+    .sort((a, b) => (b.episode.endedAt ?? 0) - (a.episode.endedAt ?? 0));
+
   const rooms = visible
     .filter((unit) => unit.lockedBeds > 0 || unit.restrictivePractice?.seclusionRoom !== undefined)
     .map((unit, index) => {
@@ -83,6 +105,7 @@ export function useSeclusionSummary() {
     visible,
     mayRecord,
     live,
+    endedToday,
     rooms,
     available,
     lastDay,

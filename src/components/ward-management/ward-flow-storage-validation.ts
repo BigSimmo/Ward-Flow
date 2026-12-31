@@ -1,3 +1,5 @@
+import { unlistedTeamHours } from "./referrals/listed-team-hours";
+import { isOutOfAreaReasonRecord } from "@/components/ward-management/out-of-area/out-of-area-reason";
 import { validDischargeRequestNamespace } from "./ward-discharge-records";
 import { isOnBehalfReason } from "./ward-on-behalf-reason";
 import { dischargeFollowThroughFields } from "./ward-discharge-follow-through-storage";
@@ -15,6 +17,7 @@ import {
   WARD_INCIDENT_CATEGORY_IDS,
   restrictivePracticeLateness,
 } from "@/components/ward-management/restrictive-practice/ward-restrictive-practice";
+import { ALREADY_LEFT_REASONS } from "./ward-clinical-reasons";
 import { isPatientRegistrationScope } from "./ward-patient-registration";
 import * as z from "zod/mini";
 import { validCareJourney, validCareChange } from "./ward-care-journey";
@@ -49,13 +52,12 @@ import {
   ABSENCE_STEPS,
   REFERRAL_DECLINE_REASONS,
   SUPPORT_SERVICE_TYPES,
-  TRANSPORT_LEGAL_STATUSES,
-  TRANSPORT_PROVIDERS,
   PULL_FORM_FIELDS,
 } from "./ward-model";
+import { isWardChoiceReasons, type WardChoiceReasons } from "./ward-choice-checks";
 import { BROADCAST_ANSWER_LABELS } from "./alerts/ward-broadcast-model";
 import { validateConfiguration } from "./ward-configuration";
-import { WARD_CLOSURE_REASONS, type WardClosureReason } from "./capacity/ward-closure";
+import { WARD_CLOSURE_REASONS, type WardClosureReason } from "./ward-closure";
 import { unitBedFields } from "./ward-flow-storage-bed-fields";
 import {
   confirmationCorrectionFields,
@@ -86,21 +88,17 @@ import {
 import { TYPED_TEXT_NOT_KEPT } from "./ward-flow-demo-storage-constants";
 import { REFERRED_BY_KINDS } from "./ward-model-referral-parts";
 import { CLINICAL_FOLLOW_UP_RESULTS, FOLLOW_UP_UMRN } from "./ward-clinical-follow-up";
-import { REPATRIATION_MODES } from "./ward-flow-events";
-import { HOME_SERVICE_ANSWERS, RETURN_PREREQUISITES } from "./out-of-area/home-service-return";
 import { isDirectoryEntryId } from "./on-call/on-call-checks";
-import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
+import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "./ward-flow-roles";
 import { PULL_HOLD_EXTENSION_MINUTES } from "./ward-operational-defaults";
 import { legalFormExpiryCorrection } from "./ward-flow-storage-legal-form-rules";
 import { STORED_PATIENT_CARE_PLAN_FIELDS } from "./ward-patient-care-plans-storage";
-import {
-  SUPPORT_NOTIFICATION_OCCASIONS,
-  SUPPORT_NOTIFICATION_OUTCOMES,
-  SUPPORT_NOTIFICATION_PARTIES,
-} from "./ward-support-notifications";
+import { homeServiceReturn, repatriation, role, supportNotification } from "./ward-flow-storage-return-rules";
 import { isSnoozeReason } from "./ward-inbox-snooze";
 import { scenarioWardNetwork, WARD_SCENARIOS } from "./ward-scenarios";
 import { communityTeamById } from "./community/community-derivations";
+import { ENTRY_CORRECTION_REASONS, LATE_ENTRY_REASONS } from "./ward-clinical-reasons";
+import { PLACE_WISHES } from "./ward-place-wish-choices";
 import { syntheticGovernanceAuditEvents } from "./ward-governance-seed";
 import { isBreakGlassReviewId } from "./ward-break-glass-review-id";
 import { UNDO_STEP_ACTIONS } from "./ward-undo";
@@ -211,12 +209,17 @@ const NESTED_KEY_RULES = new Map<string, z.ZodMiniType>([
   ["legalFormExpiryCorrections", z.array(legalFormExpiryCorrection)],
   ["legalFormReceiptCorrections", history({ by: text, reason: text })],
   ["genderChanges", history({ by: text, to: text })],
+  // FE-19 (clinical sitting 26 Dec 2026).
+  ["urgencyRaises", history({ by: text, reason: text, from: urgency, to: urgency })],
   ["supersededExaminations", history({ outcome: text })],
+  // Q11 and Q28d (26 Dec 2026): each examination correction with what the entry said before.
+  ["examinationCorrections", history({ by: text, reason: z.enum(ENTRY_CORRECTION_REASONS), previous: record })],
   // Make Room and eligibility read `unitIds`; the tick is only ever stored as `true`.
   ["genderPlacements", history({ by: text, unitIds: strings, reason: text, wardChecked: z.literal(true) })],
   ...["destinations", "corrections", "urgentFlagHistory", "uploadedForms"].map((key) => [key, records] as const),
   ["legalForm", legalFormRule],
   ["medicalClearance", medicalClearanceRule],
+  ["closedAfterDeclines", z.looseObject({ at: finite, by: text })],
   ["transportNeed", z.looseObject({ needed: bool, at: finite })],
   ["psychReview", z.strictObject({ requestedAt: finite, registrarSeenAt: maybeAt, consultantSeenAt: maybeAt })],
   ...["crewArrivedAt", "crewHandedOverAt", "crewReleasedAt"].map((key) => [key, maybeAt] as const), // Never null.
@@ -228,6 +231,7 @@ const NESTED_KEY_RULES = new Map<string, z.ZodMiniType>([
     "legalClock",
     "transport",
     "examination",
+    "examined",
     "urgentFlag",
     "expectFlag",
     "referralAbsence",
@@ -280,6 +284,13 @@ function nested(value: unknown, depth = 0): boolean {
       if (!isReferralIntakeCandidate(item) || referralIntakeError(item) !== null) return false;
       continue;
     }
+    // A validated settings record (including its audit copies) uses null for a closed weekday.
+    // All other arrays still refuse nulls. Only listed teams may be stored.
+    if (key === "communityTeamHours") {
+      const configuration = validateConfiguration(value);
+      if (!configuration || unlistedTeamHours(configuration)) return false;
+      continue;
+    }
     const rule = NESTED_KEY_RULES.get(key);
     if (rule && !fits(rule, item)) return false;
     if (TIME_KEY.test(key) && !fits(nullableFinite, item)) return false;
@@ -299,6 +310,17 @@ const endedOrder = z.strictObject({
   endedAt: finite,
   dueAt: z.optional(finite),
 });
+// Q28g (26 Dec 2026): a listed choice, when and which role, for the person and for the family.
+const placeWishEntry = {
+  choice: z.enum(PLACE_WISHES),
+  at: finite,
+  by: z.enum(Object.keys(WARD_FLOW_ROLE_LABELS) as [string, ...string[]]),
+};
+const placeWish = z.strictObject({
+  ...placeWishEntry,
+  earlier: z.optional(z.array(z.strictObject(placeWishEntry))),
+});
+const storedPlaceWishes = z.strictObject({ person: z.optional(placeWish), family: z.optional(placeWish) });
 const patient = z.catchall(
   z.object({
     id: text.check(z.regex(/^PT-/)),
@@ -326,11 +348,23 @@ const patient = z.catchall(
       z.strictObject({ kind: z.enum(["ed", "ward", "team", "site", "service"]), placeId: text }),
     ),
     ...STORED_PATIENT_CARE_PLAN_FIELDS,
+    placeWishes: z.optional(storedPlaceWishes),
     ...identityCorrectionFields,
   }),
   // Every other patient field stays plain text.
   text,
 );
+
+/** Q11 (26 Dec 2026): the corrections kept on a seclusion, restraint or incident entry. */
+const storedCorrections = <Previous extends Parameters<typeof z.strictObject>[0]>(previous: Previous) =>
+  z.array(
+    z.strictObject({
+      at: finite,
+      by: z.enum(Object.keys(WARD_FLOW_ROLE_LABELS) as [WardFlowRole, ...WardFlowRole[]]),
+      reason: z.enum(ENTRY_CORRECTION_REASONS),
+      previous: z.strictObject(previous),
+    }),
+  );
 
 const capacityFigure = z.looseObject({
   value: counter,
@@ -458,25 +492,36 @@ const unit = z
                 lateEndEntry: z.optional(
                   z.strictObject({ reason: z.literal(LATE_POST_DOWNTIME_ENTRY), recordedAt: finite }),
                 ),
+                endRecordedBy: z.optional(text),
+                corrections: z.optional(
+                  storedCorrections({
+                    practice: z.enum(RESTRICTIVE_PRACTICE_IDS),
+                    startedAt: finite,
+                    endedAt: z.optional(finite),
+                  }),
+                ),
               })
               .check(
-                z.refine(
-                  (episode) =>
-                    episode.startedAt <= episode.recordedAt &&
-                    lateReasonMatches(episode.startedAt, episode.recordedAt, episode.lateStartReason !== undefined) &&
-                    (episode.endedAt === undefined || episode.endedAt >= episode.startedAt) &&
-                    // The same check for the end as for the start (5 Dec 2026 audit): a late end needs its reason.
-                    (episode.endRecordedAt === undefined ||
-                      (episode.endedAt !== undefined &&
-                        episode.endedAt <= episode.endRecordedAt &&
-                        lateReasonMatches(
-                          episode.endedAt,
-                          episode.endRecordedAt,
-                          episode.lateEndEntry !== undefined,
-                        ))) &&
-                    (episode.lateEndEntry === undefined ||
-                      (episode.endedAt !== undefined &&
-                        restrictivePracticeLateness(episode.endedAt, episode.lateEndEntry.recordedAt) !== "current")),
+                z.refine((episode) =>
+                  // Q11: a corrected time is no longer the one typed when it was entered, so only the
+                  // order of the two times is checked. The correction itself carries the reason.
+                  episode.corrections !== undefined
+                    ? episode.endedAt === undefined || episode.endedAt >= episode.startedAt
+                    : episode.startedAt <= episode.recordedAt &&
+                      lateReasonMatches(episode.startedAt, episode.recordedAt, episode.lateStartReason !== undefined) &&
+                      (episode.endedAt === undefined || episode.endedAt >= episode.startedAt) &&
+                      // The same check for the end as for the start (5 Dec 2026 audit): a late end needs its reason.
+                      (episode.endRecordedAt === undefined ||
+                        (episode.endedAt !== undefined &&
+                          episode.endedAt <= episode.endRecordedAt &&
+                          lateReasonMatches(
+                            episode.endedAt,
+                            episode.endRecordedAt,
+                            episode.lateEndEntry !== undefined,
+                          ))) &&
+                      (episode.lateEndEntry === undefined ||
+                        (episode.endedAt !== undefined &&
+                          restrictivePracticeLateness(episode.endedAt, episode.lateEndEntry.recordedAt) !== "current")),
                 ),
               ),
           )
@@ -490,8 +535,11 @@ const unit = z
                 at: finite,
                 recordedAt: finite,
                 recordedBy: text,
+                corrections: z.optional(
+                  storedCorrections({ at: finite, category: z.enum(WARD_INCIDENT_CATEGORY_IDS) }),
+                ),
               })
-              .check(z.refine((incident) => incident.at <= incident.recordedAt)),
+              .check(z.refine((incident) => incident.corrections !== undefined || incident.at <= incident.recordedAt)),
           )
           .check(z.refine(distinctIds)),
         seclusionRoom: z.optional(
@@ -577,7 +625,8 @@ const movement = z
     cohort: z.enum(COHORTS),
     security: z.enum(["Open", "Secure"]),
     sex: z.enum(RECORDED_SEXES),
-    legalStatus: text,
+    // REG-288: a community treatment order example records no status.
+    legalStatus: z.optional(text),
     stage: z.enum(MOVEMENT_STAGES),
     owner: text,
     blocker: text,
@@ -662,6 +711,13 @@ const movement = z
     }),
   )
   .check(
+    // REG-288: only a community treatment order (5A, 5B) example may record no status.
+    z.refine((movement) => {
+      const form = (movement as { legalForm?: { code?: unknown } }).legalForm?.code;
+      return movement.legalStatus !== undefined || form === "5A" || form === "5B";
+    }),
+  )
+  .check(
     z.refine((movement) => {
       const pause = movement.medicalDeterioration;
       if (pause === undefined) return true;
@@ -680,8 +736,14 @@ const movement = z
 // D-38: an absence holds when it was recorded and the time of each fixed missing person step, and
 // only those two fixed fields: a restored absence must carry no free text. Each step is done once,
 // no earlier than the absence began.
+// Q12 (26 Dec 2026): when a time typed later was entered, and why when it was over 24 hours late.
+const lateEntryFields = { recordedAt: z.optional(finite), lateReason: z.optional(z.enum(LATE_ENTRY_REASONS)) };
 const absence = z
-  .strictObject({ since: finite, steps: z.array(z.strictObject({ step: z.enum(ABSENCE_STEPS), at: finite })) })
+  .strictObject({
+    since: finite,
+    steps: z.array(z.strictObject({ step: z.enum(ABSENCE_STEPS), at: finite })),
+    ...lateEntryFields,
+  })
   .check(
     z.refine(
       (absence) =>
@@ -690,7 +752,18 @@ const absence = z
     ),
   );
 // D-332 item 12: the return times "Change return time" replaced, each with when and which role.
-const earlierReturns = z.optional(z.array(z.strictObject({ at: finite, by: text, expectedReturn: finite })));
+const earlierReturns = z.optional(
+  z.array(
+    z.strictObject({ at: finite, by: text, expectedReturn: finite, returnTimeNotKnown: z.optional(z.literal(true)) }),
+  ),
+);
+// Clinical sitting 26 Dec 2026: Q22 "Check by", Q23 authority added later, Q27g already left.
+const leaveSittingFields = {
+  returnTimeNotKnown: z.optional(z.literal(true)),
+  alreadyLeftReason: z.optional(z.enum(ALREADY_LEFT_REASONS)),
+  authorityAdded: z.optional(z.strictObject({ at: finite, by: text })),
+  ...lateEntryFields,
+};
 // P-296: a leave that has ended, kept on its stay. Strict, so no typed field can ride along.
 const endedLeave = z.strictObject({
   id,
@@ -701,9 +774,12 @@ const endedLeave = z.strictObject({
   psychiatristAuthorised: z.optional(bool),
   carerTold: z.optional(bool),
   span: z.optional(z.enum(["day", "overnight"])),
+  ...leaveSittingFields,
   earlierReturns,
   absentWithoutLeave: z.optional(absence),
   endedAt: finite,
+  stayEnded: z.optional(z.literal(true)),
+  endEntered: z.optional(z.strictObject({ at: finite, lateReason: lateEntryFields.lateReason })),
 });
 
 const admission = z
@@ -740,6 +816,7 @@ const admission = z
     endedLeaves: z.optional(z.array(endedLeave).check(z.refine(distinctIds))), // P-296; absent in older saves.
     ...departureCorrectionFields,
     ...dischargeFollowThroughFields, // Features 6, 37, 13 and 14 (9 Nov 2026), item 18; absent in older saves.
+    outOfAreaReason: z.optional(z.custom(isOutOfAreaReasonRecord)), // R2-39-03; absent in older saves.
     leavingDestination: z.nullable(z.custom(isLeavingDestination)),
     // A stored barrier is a list value or absent; free text would be typed text restored (finding A2-2).
     dischargeBarrier: z.optional(z.nullable(z.custom(isDischargeBarrier))),
@@ -789,6 +866,8 @@ const referralDestination = z.discriminatedUnion("kind", [
     highAcuityNursingNeeded: bool,
     // Item 28 (D-305): only `true` may be stored under the name.
     coordinatorToPlace: z.optional(z.literal(true)),
+    // Q27b and P6 (clinical sitting 26 Dec 2026): listed reasons only, never typed text.
+    choiceReasons: z.optional(z.custom<WardChoiceReasons>(isWardChoiceReasons)),
   }),
   z.looseObject({ kind: z.literal("community_team"), teamName: text }),
   z.looseObject({ kind: z.literal("emergency_department"), edId: text, purpose: text }),
@@ -919,6 +998,7 @@ const leaveBed = z.looseObject({
   carerTold: z.optional(bool),
   // Josh, 5 Dec 2026: Day or Overnight, chosen when the leave starts. Absent on older saves.
   span: z.optional(z.enum(["day", "overnight"])),
+  ...leaveSittingFields,
   earlierReturns,
 });
 
@@ -1114,68 +1194,6 @@ const undoRecord = z.discriminatedUnion("kind", [
 ]);
 
 const notice = z.looseObject({ id, raisedAt: finite, to: record, about: record, kind: text, sentence: text });
-
-// D-18/D-72: closed record shapes mirror shared validation, with typed values replaced.
-const notKept = z.literal(TYPED_TEXT_NOT_KEPT);
-const role = z.enum(Object.keys(WARD_FLOW_ROLE_LABELS) as [string, ...string[]]);
-const repatriationFields = {
-  admissionId: id,
-  at: finite,
-  // W13 (Josh's card 3, 5 Nov 2026): a plan may be recorded with no provider or depart time.
-  estimatedAt: z.optional(finite),
-  by: role,
-  homeHospital: text,
-  // R2-3-14: a blank CAD number is "CAD to follow" (W13), so it is kept as it is.
-  cadNumber: z.union([notKept, z.literal("")]),
-  receivingWardAgreed: bool,
-  mode: z.enum(REPATRIATION_MODES),
-  provider: z.optional(z.enum(TRANSPORT_PROVIDERS)),
-  transportLegalStatus: z.enum(TRANSPORT_LEGAL_STATUSES),
-  agreedAt: z.optional(finite),
-  agreedBy: z.optional(role),
-  form4CReceived: z.optional(bool),
-  escortRequired: z.optional(bool),
-};
-const agreementPair = (row: { agreedAt?: number; agreedBy?: string }) =>
-  (row.agreedAt === undefined) === (row.agreedBy === undefined);
-const priorRepatriation = z.strictObject(repatriationFields).check(z.refine(agreementPair));
-const repatriation = z
-  .strictObject({
-    ...repatriationFields,
-    earlier: z.optional(z.array(priorRepatriation)),
-  })
-  .check(
-    z.refine(agreementPair),
-    z.refine((row) =>
-      (row.earlier ?? []).every((prior) => prior.admissionId === row.admissionId && prior.at <= row.at),
-    ),
-  );
-// Package E: one closed-list home-service return record per existing stay.
-const homeServiceReturn = z.strictObject({
-  admissionId: id,
-  // Membership is checked against the saved scenario below, as a repatriation's is.
-  homeHospital: text,
-  requestedAt: finite,
-  requestedBy: role,
-  answer: z.optional(z.enum(HOME_SERVICE_ANSWERS)),
-  answeredAt: z.optional(finite),
-  answeredBy: z.optional(role),
-  prerequisites: z.array(z.enum(RETURN_PREREQUISITES)),
-  nextReviewAt: z.optional(finite),
-});
-const supportNotification = z.strictObject({
-  id,
-  occasion: z.enum(SUPPORT_NOTIFICATION_OCCASIONS),
-  subjectId: id,
-  party: z.enum(SUPPORT_NOTIFICATION_PARTIES),
-  outcome: z.enum(SUPPORT_NOTIFICATION_OUTCOMES),
-  // Told carries who and when; not applicable carries the reason (`typedRecordsResolve`).
-  who: z.optional(notKept),
-  contactedAt: z.optional(finite),
-  reason: z.optional(notKept),
-  at: finite,
-  by: role,
-});
 
 /**
  * Each kept repatriation and notification names a real record, a told record carries who and when

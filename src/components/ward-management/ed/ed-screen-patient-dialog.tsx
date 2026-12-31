@@ -3,6 +3,9 @@
 // The patient record dialog opened from a list name, a Needs you item or the person sheet's "Where
 // their time went". Split out of `ed-screen.tsx` unchanged (fix list 2.5 and 9.6, 15 Oct 2026).
 // A12-04 (Josh, 13 Nov 2026): the sheet's "Open patient" now opens the patient page instead.
+import { MovementStatusSentence } from "@/components/ward-management/movement-status-sentence";
+import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
+import { formWrittenWords } from "@/components/ward-management/ward-legal-end-time";
 import { Inbox } from "lucide-react";
 import { useId } from "react";
 import { elapsedLabel } from "@/components/ward-management/ward-derivations";
@@ -26,6 +29,7 @@ import {
 import { JourneyStrip, StatusGlyph, EmptyState } from "@/components/wf";
 import { edJourneyStages } from "./ed-journey";
 import { EdObservationControl } from "./ed-observation-control";
+import { askBeforeLosingObservation } from "@/components/ward-management/ward/observation-discard";
 import { EdCrewTimesSlot } from "./ed-crew-times-slot";
 import type { EdScreenContext } from "./ed-screen-context";
 import { formExpiryLine, movementMedicalClearance, outstandingItem } from "./ed-screen-model";
@@ -49,6 +53,7 @@ export function EdPatientDialog({ ctx, selectedPatient }: { ctx: EdScreenContext
     raise,
   } = ctx;
   const baseId = useId();
+  const sender = useSenderPresentation();
   // REG-136: the ward request's own time, read the same way everywhere, before saying it is missing.
   const referredAt = wardAskedAt(
     selectedPatient,
@@ -61,7 +66,10 @@ export function EdPatientDialog({ ctx, selectedPatient }: { ctx: EdScreenContext
         ref={patientDialogRef}
         className={`${styles.menuPanel} ${styles.patientDialog}`}
         aria-labelledby={`${baseId}-pxTitle`}
-        onCancel={() => setSelectedPatientId(null)}
+        onCancel={(event) => {
+          // MR-25 (clinical sitting 26 Dec 2026): ask before a chosen observation level is lost.
+          if (!askBeforeLosingObservation(() => setSelectedPatientId(null))) event.preventDefault();
+        }}
         onClick={(event) => {
           if (event.target === event.currentTarget) {
             const rect = event.currentTarget.getBoundingClientRect();
@@ -71,7 +79,7 @@ export function EdPatientDialog({ ctx, selectedPatient }: { ctx: EdScreenContext
               event.clientY < rect.top ||
               event.clientY > rect.bottom
             )
-              setSelectedPatientId(null);
+              askBeforeLosingObservation(() => setSelectedPatientId(null));
           }
         }}
       >
@@ -85,7 +93,7 @@ export function EdPatientDialog({ ctx, selectedPatient }: { ctx: EdScreenContext
           <button
             type="button"
             className={styles.closeBtn}
-            onClick={() => setSelectedPatientId(null)}
+            onClick={() => void askBeforeLosingObservation(() => setSelectedPatientId(null))}
             aria-label="Close patient details"
           >
             Close
@@ -119,6 +127,9 @@ export function EdPatientDialog({ ctx, selectedPatient }: { ctx: EdScreenContext
                   <dt>Recorded legal form</dt>
                   <dd>
                     {selectedPatientLegal.form.code} · {formExpiryLine(selectedPatientLegal.form, now, ctx.dayZero)}
+                    {selectedPatient && formWrittenWords(selectedPatient, now, ctx.dayZero)
+                      ? ` · ${formWrittenWords(selectedPatient, now, ctx.dayZero)}`
+                      : null}
                   </dd>
                 </div>
               )}
@@ -259,9 +270,12 @@ export function EdPatientDialog({ ctx, selectedPatient }: { ctx: EdScreenContext
             <p className={styles.pxP}>
               <b>Presenting:</b> {selectedPatient.edPresentations?.join(", ") || "Not recorded"}
             </p>
-            <p className={styles.pxP}>
-              <b>Stage:</b> {edStageLabel(selectedPatient.stage)}
-            </p>
+            <MovementStatusSentence
+              movement={selectedPatient}
+              now={now}
+              summary={sender.movementFor(selectedPatient)}
+              className={styles.pxP}
+            />
           </section>
           <section className={styles.pxBlock}>
             <h3>The movement the record holds</h3>

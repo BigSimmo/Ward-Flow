@@ -134,6 +134,8 @@ export function PatientFlightHeader({
       ) : (
         "Demographics not recorded"
       )}
+      {/* DA-072 (Josh, 26 Dec 2026): the date of birth joins the identity line on a phone too. */}
+      {patient ? ` · DOB ${australianDate(patient.dateOfBirth)}` : null}
       {preferredName ? ` · known as ${preferredName}` : null}
       {/* Page tops (QA, 9 Nov 2026): one line; a long place ends in an ellipsis, the tags stay whole. */}
       {location ? <span className={styles.phIdPlace}>{` · ${location}`}</span> : null}
@@ -186,14 +188,24 @@ export function PatientFlightHeader({
             {isPhone ? null : idLine}
             {/* Redesign (12 Nov 2026): on tablet and desktop the safety facts are always the compact
                 strip at the left of the band, never a box stretched across it. */}
-            {figures || (glance && !isPhone) ? (
+            {isPhone ? (
+              <>
+                {glance}
+                {figures && chips ? (
+                  <div className={styles.phFigRow}>
+                    {figures}
+                    {chips}
+                  </div>
+                ) : (
+                  figures
+                )}
+              </>
+            ) : figures || glance ? (
               <div className={styles.ptGrid}>
                 {glance}
                 {figures}
               </div>
-            ) : (
-              glance
-            )}
+            ) : null}
             {nextLine ? (
               <p className={styles.v6NextLine} data-tone={nextTone} data-testid="ward-patient-next-line">
                 {nextLine.split(" · ").map((part, index) => (
@@ -204,7 +216,7 @@ export function PatientFlightHeader({
               </p>
             ) : null}
             {facts}
-            {chips}
+            {isPhone && figures ? null : chips}
             {steps}
             {journey}
           </div>

@@ -1,7 +1,7 @@
 import type { Movement } from "@/components/ward-management/ward-model";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { WAIT_BANDS, waitBand } from "@/components/ward-management/delays/delays-board-model";
-import { minutesInEd } from "@/components/ward-management/ward-shared-figures";
+import { minutesInEdToDeparture } from "@/components/ward-management/ward-shared-figures";
 import { stageGroupLabel } from "@/components/ward-management/ward-stage-copy";
 import { cx, SrOnly } from "@/components/wf";
 import type { MovementPeopleList } from "./movement-people-sheet";
@@ -20,7 +20,7 @@ export function stageWaitCells(movements: readonly Movement[], now: Instant): St
   const cells: Movement[][] = WAIT_BANDS.map(() => []);
   const untimed: Movement[] = [];
   for (const movement of movements) {
-    const waited = minutesInEd(movement, now);
+    const waited = minutesInEdToDeparture(movement, now);
     if (waited === undefined) untimed.push(movement);
     else cells[waitBand(waited)].push(movement);
   }

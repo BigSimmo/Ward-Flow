@@ -16,6 +16,7 @@ vi.mock("next/link", () => ({
 
 import { wardAdmissions } from "@/components/ward-management/ward-admissions-seed";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
+import { isOnOrder, stayLegalStatus } from "@/components/ward-management/ward-stay-legal";
 import { bedReleases, leaveBeds } from "@/components/ward-management/ward-movements";
 import { wardPatients } from "@/components/ward-management/ward-patients-seed";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -121,8 +122,8 @@ function openAndChoose(admissionId: string, destination: string) {
   );
 }
 
-describe("the ward screen's leave list shows no internal id and nothing about the person", () => {
-  it("labels each leave bed 'Bed not recorded', with no id and no name", () => {
+describe("the ward screen's leave list names the person and shows no internal id", () => {
+  it("names each person on leave through the screen's own resolver, with no internal id (N-04, 26 Dec 2026)", () => {
     const leaveBed = leaveBeds[0];
     expect(leaveBed, "a seeded leave bed").toBeDefined();
     render(
@@ -134,7 +135,9 @@ describe("the ward screen's leave list shows no internal id and nothing about th
     const row = screen.getByTestId(`ward-leave-card-${leaveBed.id}`);
     expect(row).toHaveTextContent("Bed on leave");
     expect(row).not.toHaveTextContent(leaveBed.id);
-    expect(row).not.toHaveTextContent(screen.getByTestId("named-name").textContent ?? "");
+    const name = screen.getByTestId("named-name").textContent ?? "";
+    expect(name).not.toBe("");
+    expect(within(row).getByTestId("ward-discharge-row-person")).toHaveTextContent(name);
   });
 });
 
@@ -145,8 +148,8 @@ describe("a bed held for an absence without leave never reads as approved leave 
         admission.state === "occupied" &&
         admission.patientId &&
         admission.awayAtEmergencyDepartmentSince === null &&
-        // "Absent without leave" is the term for a person on an order; a voluntary one is "Not back from leave" (D-493).
-        /^involuntary/iu.test(wardPatients.find((patient) => patient.id === admission.patientId)?.legalStatus ?? "") &&
+        // On an order: a voluntary patient's absence reads "Not back from leave" (D-493).
+        isOnOrder(stayLegalStatus(admission, { patients: wardPatients })) &&
         !leaveBeds.some((leaveBed) => leaveBed.admissionId === admission.id),
     );
     expect(occupied, "an occupied stay on an order with no leave bed").toBeDefined();

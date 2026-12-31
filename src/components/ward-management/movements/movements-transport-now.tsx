@@ -2,7 +2,7 @@
 
 /**
  * Transport now (Movements M4, 3 Nov 2026). The four figures open the patients behind them, each
- * leg shows its three steps with the time each was recorded. Josh's Note 7 (8 Nov 2026): "Check in"
+ * leg shows its steps with the time each was recorded. Josh's Note 7 (8 Nov 2026): "Check in"
  * opens the Check in drawer here (the step and its checks), with a link on to the job on Transport;
  * it shows to those who can open Transport, as the M3 link did.
  */
@@ -17,6 +17,7 @@ import type { Patient } from "@/components/ward-management/ward-patients";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { edById } from "@/components/ward-management/ward-sites";
 import type { MovementLegState, TransportLegRow } from "./movements-derivations";
+import { TRANSPORT_PROGRESS_STEPS } from "@/components/ward-management/ward-derivations-transport";
 import { LEG_STATE_LABEL, LEG_STATE_TONE, legStateWord, transportRouteLabels } from "./movements-screen-helpers";
 import tr from "./movements-transport-now.module.css";
 
@@ -42,11 +43,11 @@ type Step = { id: string; label: string; at?: Instant; state: "done" | "current"
 function legSteps(movement: Movement, state: MovementLegState): Step[] {
   const job = movement.transport;
   const done = (at: Instant | undefined) => at !== undefined;
-  const steps = [
-    { id: "booked", label: "Booked", at: job?.acceptedAt },
-    { id: "collected", label: "Collected", at: job?.collectedAt },
-    { id: "arrived", label: "Arrived", at: job?.arrivedAt ?? (state === "Arrived" ? movement.closure?.at : undefined) },
-  ];
+  const steps = TRANSPORT_PROGRESS_STEPS.map(({ id, label, at }) => ({
+    id,
+    label,
+    at: job?.[at] ?? (id === "arrived" && state === "Arrived" ? movement.closure?.at : undefined),
+  }));
   const firstOpen = steps.findIndex((step) => !done(step.at));
   return steps.map((step, index) => ({
     ...step,

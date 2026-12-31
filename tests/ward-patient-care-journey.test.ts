@@ -25,6 +25,13 @@ function stay(overrides: Partial<Admission> = {}): Admission {
 }
 
 describe("patient care journey", () => {
+  it("says Not back from leave on the ward step when the page does (MR-05)", () => {
+    const ward = (leaveWords?: string) =>
+      patientCareJourney({ mode: "leave", leaveWords, stayCurrent: true, day }).find((step) => step.id === "ward");
+    expect(ward("Not back from leave")?.detail).toBe("Not back from leave");
+    expect(ward()?.detail).toBe("On leave");
+  });
+
   it("lights In ED while a bed is still being found from an emergency department", () => {
     const steps = patientCareJourney({
       mode: "find",

@@ -134,6 +134,15 @@ describe("Capacity for a signed-in executive (WF-06)", () => {
     expect(main).not.toHaveTextContent(/Held up|Bed meeting|Forecast|Find a bed/u);
   });
 
+  it("names both bed kinds rather than saying Mixed (FE-63)", () => {
+    renderReport();
+    const main = screen.getByTestId("ward-capacity-executive");
+    expect(main).not.toHaveTextContent(/Mixed/u);
+    if (data.wards.some((ward) => ward.lockedBeds > 0 && ward.lockedBeds < ward.beds.total))
+      expect(main).toHaveTextContent(/open and locked beds/u);
+    expect(data.wards.some((ward) => ward.lockedBeds > 0 && ward.lockedBeds < ward.beds.total)).toBe(true);
+  });
+
   it("orders the services as the coordinator's bed map does: North, East, South, WACHS, Private", () => {
     renderReport();
     const populated = new Set(data.wards.map((ward) => ward.service));

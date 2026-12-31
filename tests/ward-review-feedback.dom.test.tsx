@@ -149,7 +149,8 @@ describe("final Tell command feedback survives its outstanding-queue removal (WF
     fireEvent.click(screen.getByRole("button", { name: "Record Carer" }));
     const form = screen.getByRole("form", { name: "Record Carer" });
     fireEvent.click(within(form).getByRole("radio", { name: "Told" }));
-    fireEvent.change(within(form).getByLabelText("Who was told"), { target: { value: "Synthetic final contact" } });
+    // Clinical sitting 26 Dec 2026, Q28l: a button, never a typed name.
+    fireEvent.click(within(form).getByRole("radio", { name: "Carer" }));
     await act(async () => {
       fireEvent.submit(form);
     });

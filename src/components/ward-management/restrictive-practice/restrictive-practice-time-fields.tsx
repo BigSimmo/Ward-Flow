@@ -1,5 +1,6 @@
 "use client";
 
+import { timeWithDay } from "../ward-entered-late";
 import { useState } from "react";
 import { Checkbox, DateField, Field } from "@/components/wf";
 import {
@@ -57,10 +58,13 @@ export function useRestrictivePracticeTime(now: Instant, after?: Instant, allowL
     !dateEntered && at !== undefined && !refusal && dayOf(at) < dayOf(now)
       ? `Records as ${formatInstantWithDay(at, now)}`
       : undefined;
+  // Clinical sitting 26 Dec 2026, Q12 (R2-14-5): the day shows beside every typed time before saving.
+  const dayNote = at !== undefined && !refusal ? `Records as ${timeWithDay(at, now)}` : undefined;
   return {
     at,
     refusal,
     rolledBackNote,
+    dayNote,
     text,
     setText(value: string) {
       setClockText(value);
@@ -94,7 +98,13 @@ export function RestrictivePracticeDateFields({
   label: string;
   time: ReturnType<typeof useRestrictivePracticeTime>;
 }) {
-  if (!time.allowLateEntry) return null;
+  const dayLine =
+    time.dayNote && !time.rolledBackNote ? (
+      <p role="status" data-testid="ward-rp-day">
+        {time.dayNote}.
+      </p>
+    ) : null;
+  if (!time.allowLateEntry) return dayLine;
   return (
     <>
       {time.rolledBackNote ? (
@@ -102,6 +112,7 @@ export function RestrictivePracticeDateFields({
           <strong>{time.rolledBackNote}.</strong> Add a date if that is wrong.
         </p>
       ) : null}
+      {dayLine}
       <Field label={`${label} date (optional)`}>
         <DateField
           value={time.date}

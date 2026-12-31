@@ -10,7 +10,7 @@ import {
   STOP_TRANSPORT_REASONS,
   wardRequestWithdrawalReasonLabels,
 } from "./ward-change-reasons";
-import { WARD_CLOSURE_REASONS } from "./capacity/ward-closure";
+import { WARD_CLOSURE_REASONS } from "./ward-closure";
 import type { WardFlowEvent } from "./ward-flow-events";
 import type { WardFlowState } from "./ward-flow-reducer";
 import type { FactLineDetails, HistoryFact } from "./ward-history-facts";

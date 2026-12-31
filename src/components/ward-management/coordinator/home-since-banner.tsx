@@ -9,7 +9,7 @@ import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import { useWardAccessSnapshot } from "@/components/ward-management/shell/ward-access-store";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { Button, Card, SrOnly } from "@/components/wf";
+import { Badge, Button, Card, SrOnly } from "@/components/wf";
 import { SinceLastLookSheet } from "@/components/ward-management/since-last-look-pill";
 
 import {
@@ -36,7 +36,16 @@ const ACTIVITY_HREF = "/bedchart/activity";
  * Wave 4 (D-191, notes item 7): `inline` draws it as one quiet line at the top of the Needs you
  * card ("Since 07:00 · 2 escalations · … Review"), so Needs you is one card, not two.
  */
-export function HomeSinceBanner({ now, inline = false }: { now: Instant; inline?: boolean }) {
+export function HomeSinceBanner({
+  now,
+  inline = false,
+  statewide = false,
+}: {
+  now: Instant;
+  inline?: boolean;
+  /** DA-038: a service is chosen on Home and this line still counts every service. */
+  statewide?: boolean;
+}) {
   const { scenario, referrals, movements, units, bedReleases, admissions, worldGeneration } = useWardFlowSelect(
     "scenario",
     "referrals",
@@ -129,6 +138,7 @@ export function HomeSinceBanner({ now, inline = false }: { now: Instant; inline?
               ) : null}
             </span>
           </p>
+          {statewide ? <Badge size="sm">Statewide</Badge> : null}
           <Button
             ref={trigger}
             className={styles.bannerAction}

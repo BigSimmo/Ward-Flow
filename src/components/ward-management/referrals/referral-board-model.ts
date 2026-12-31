@@ -1,6 +1,7 @@
 // The referral board's pure helpers: the gender review flag, decided-outcome wording, the due time,
 // the demographic line and the phone journey strip. Moved out of `referral-board.tsx` for the line cap.
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
+import { ageBandWords } from "@/components/ward-management/ward-model-vocabulary";
 import { genderReviewNeeded, type Referral, type Unit } from "@/components/ward-management/ward-model";
 import {
   COMMUNITY_DECLINE_REASON_LABELS,
@@ -252,7 +253,7 @@ export function referralDueAt(referral: Referral, now: Instant): Instant | undef
 export function demographicLabel(referral: Referral): string {
   const ward = wardAddressing(referral)?.destination;
   const sex = referralSexCell(referral);
-  const base = `${referral.ageBand}, ${sex}`;
+  const base = `${ageBandWords(referral.ageBand)}, ${sex}`;
   if (!ward) return base;
   const gender = ward.gender?.trim();
   if (!gender || gender.toLowerCase() === "not recorded") return `${base}, gender not recorded`;

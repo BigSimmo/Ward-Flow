@@ -22,7 +22,6 @@ import {
 } from "@/components/ward-management/ward-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { referralAgeBand } from "./referral-age-band";
-import { referralWardMatch } from "./referral-ward-match";
 import { cleanReferralContact, cleanReferralFields, cleanReferralText } from "./referral-text-clean";
 import { referralDraftKeptOnScreen } from "./referral-draft-kept-check";
 import { noticeDraftKept } from "./referral-draft-saved-notice";
@@ -33,7 +32,6 @@ import {
   type HomeRegion,
   type RecordedSex,
   type ReferralDestination,
-  type Cohort,
   type HealthService,
   REFERRAL_HISTORY_LIMITS,
 } from "@/components/ward-management/ward-model";
@@ -73,7 +71,7 @@ import {
 import { useReferralPatientSelection, useReferralRegistrationWork } from "./use-referral-patient-selection";
 import { useReferralSectionNavigation } from "./use-referral-section-navigation";
 import { drawerFootStatus } from "./referral-drawer-foot-status";
-import { focusFirstInvalidField, referralInboxSummary } from "./referral-drawer-helpers";
+import { focusFirstInvalidField, referralInboxSummary, startingSourceKind } from "./referral-drawer-helpers";
 import * as fromRecord from "./referral-record-prefill";
 import * as facts from "./use-referral-recorded-facts";
 import { catchmentFromAddress, catchmentLetterWords, catchmentReadyRow } from "./referral-catchment-suggestion";
@@ -100,13 +98,17 @@ import {
 } from "./referral-submission";
 import * as warn from "./referral-send-warnings";
 import { COORDINATOR_TO_PLACE, wardsMatchingNeed } from "@/components/ward-management/ward-referrals";
+import { AGE_NOT_KNOWN, type ReferralAgeBand } from "@/components/ward-management/ward-model-vocabulary";
+import type { WardChoiceReasons } from "@/components/ward-management/ward-choice-checks";
+import { chosenWardArms } from "./referral-ward-arms";
+import { referralWardMatch } from "./referral-ward-match";
+import { copyReferralText, phoneLayoutMode, phoneNeedsLine } from "./referral-phone-layout";
 import { deskRoleForAccess } from "@/components/ward-management/ward-desk";
 import { useWardAccessEnabled } from "@/components/ward-management/shell/ward-shell-public-context";
 import {
   type MockPatientProfile,
   NOT_RECORDED,
   coordinatorToPlaceDestination,
-  wardReferralDestinations,
   SAMPLE_PATIENTS,
   NO_PATIENT_KEY,
   recordedBedSecurity,
@@ -148,7 +150,6 @@ import {
   riskAnswered,
   toggleRiskDraft,
 } from "@/components/ward-management/referral-risk-flags";
-import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { NO_SENDING_WARD, useReferralUrlPrefill, useSheetSender } from "./use-referral-sheet-sender";
 export { NO_SENDING_WARD };
 /**
@@ -222,6 +223,7 @@ export function useWardReferralDrawerState({
   const [prefillKey] = useState(() =>
     effectiveInitialPatientId ? patientKeyFor(effectiveInitialPatientId, { movements, patients, referrals }) : null,
   );
+  const draftDesk = accessEnabled ? `${access.role} ${JSON.stringify(access.scope)}` : "";
   const {
     draftStorageKey,
     draftRestored,
@@ -235,6 +237,7 @@ export function useWardReferralDrawerState({
     effectiveInitialPatientId,
     prefillKey,
     `${PATIENT_KEY_PREFIX}${effectiveInitialPatientId}`,
+    draftDesk,
   );
   const [recoveryId] = useState(() => kept?.submissionId ?? submissionId());
   // An unnamed opening starts on nobody, not another site's.
@@ -247,7 +250,7 @@ export function useWardReferralDrawerState({
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const noPatientChosen = activePatientKey === NO_PATIENT_KEY;
-  const liveDraftKey = useLiveReferralDraftKey(activePatientKey, draftStorageKey, keepsAnotherPersonsDraft);
+  const liveDraftKey = useLiveReferralDraftKey(activePatientKey, draftStorageKey, keepsAnotherPersonsDraft, draftDesk);
   const [addedInFormKey, setAddedInFormKey] = useState<string | null>(null); // WT-28
   const bodyRef = useRef<HTMLDivElement>(null);
   const sectionId = useId();
@@ -257,7 +260,9 @@ export function useWardReferralDrawerState({
   const [selectedRecipient, setSelectedRecipient] = useState(initialRecipientTeam ?? kept?.selectedRecipient ?? "");
   const [communityPurpose, setCommunityPurpose] = useState(kept?.communityPurpose ?? ("" as const));
   const { carry, start, carryFor } = useReferralCarryOver(kept, initialPatientKey); // Feature 39
-  const [ageBand, setAgeBand] = useState<Cohort | "">(start.ageBand ?? "");
+  // Q27b and P6 (clinical sitting 26 Dec 2026): the listed reason for each chosen ward that warned.
+  const [choiceReasons, setChoiceReasons] = useState<Record<string, WardChoiceReasons>>(kept?.choiceReasons ?? {});
+  const [ageBand, setAgeBand] = useState<ReferralAgeBand | "">(kept?.ageBand || (start.ageBand ?? ""));
   // Finding 36: the soft note for an adult from 18 to 24, set with the prefilled band.
   const [ageBandNote, setAgeBandNote] = useState<string | null>(("ageBandNote" in start && start.ageBandNote) || null);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -304,7 +309,7 @@ export function useWardReferralDrawerState({
       : undefined;
   const { sendGate, sendingWard, senderMissing } = useSheetSender(gate, units, pathname, searchId, patientRecord?.id);
   const movementCohort = liveMovement?.cohort;
-  const effectiveCohort: Cohort | "" = movementCohort ?? ageBand;
+  const effectiveCohort: ReferralAgeBand | "" = movementCohort ?? ageBand;
   const arrivalRole = initialCategory === "community" ? "community" : initialCategory === "ed" ? "ed" : "ward";
   const recordState = { patients, referrals, movements, admissions, dayZero }; // WS-06, WS-08, WS-11: referral-record-prefill.ts
   const [documentation, setDocumentation] = useState<DocumentationDraft>(
@@ -361,28 +366,22 @@ export function useWardReferralDrawerState({
   const deskScope = useEffectiveWardAccess().scope;
   const deskOriginSite = deskScope.kind === "ed" ? edById(deskScope.edId)?.siteCode : undefined;
   const deskSendingTeam = deskScope.kind === "team" ? deskScope.teamName : undefined;
-  // REG-175: a team raising its own referral is the sender; no hospital journey or ED fills its place.
+  // REG-175: a team raising its own referral is the sender, as a ward is: no journey, ED or location is asked.
   const openerTeam = initialSendingTeam ?? deskSendingTeam;
   const journeySite = openerTeam ? undefined : liveOriginSite;
-  // Opener values (props or web address) win over a kept draft when the drawer starts.
-  const openerSourceKind: "community" | "ed" | undefined =
-    (initialSendingTeam ? "community" : undefined) ??
-    (urlPrefill?.source === "ed" && effectiveInitialOriginSiteCode ? "ed" : undefined) ??
-    (effectiveInitialOriginSiteCode && initialCategory !== "ward" && initialCategory !== "community"
-      ? "ed"
-      : undefined);
-  const [sourceKind, setSourceKind] = useState<"" | "community" | "ed">(
-    openerSourceKind ??
-      kept?.sourceKind ??
-      (journeySite || initialCategory === "ed" || deskOriginSite
-        ? "ed"
-        : initialCategory === "community" || deskSendingTeam
-          ? "community"
-          : ""),
-  );
+  const { opener: openerSourceKind, start: startSourceKind } = startingSourceKind({
+    initialSendingTeam,
+    urlSource: urlPrefill?.source,
+    initialOriginSiteCode: effectiveInitialOriginSiteCode,
+    initialCategory,
+    keptSourceKind: kept?.sourceKind,
+    edSite: journeySite || deskOriginSite,
+    deskSendingTeam,
+  });
+  const [sourceKind, setSourceKind] = useState<"" | "community" | "ed">(startSourceKind);
   const [sendingTeam, setSendingTeam] = useState(initialSendingTeam ?? kept?.sendingTeam ?? deskSendingTeam ?? "");
-  // PJ-24: a community team's own location for this person, from its earlier referrals of them.
   const { originSiteCode, setOriginSiteCode, readReferringSite, siteNote } = facts.useReferringSite({
+    // PJ-24: a community team's own location for this person, from its earlier referrals of them.
     known: effectiveInitialOriginSiteCode ?? kept?.originSiteCode ?? deskOriginSite ?? journeySite,
     kept: !!kept,
     community: sourceKind === "community",
@@ -452,6 +451,7 @@ export function useWardReferralDrawerState({
     activeSection,
     ageBand,
     selectedUnitIds,
+    ...(Object.keys(choiceReasons).length ? { choiceReasons } : {}),
     selectedRecipient,
     ...(communityPurpose ? { communityPurpose } : {}),
     documentation,
@@ -680,6 +680,7 @@ export function useWardReferralDrawerState({
     stopDraftAutosave,
     draftDiscardOwner,
     onOpenKeptDraft,
+    draftDesk,
   });
 
   function selectPatient(key: string, addedInForm: boolean) {
@@ -692,6 +693,7 @@ export function useWardReferralDrawerState({
     setUnidentified(null);
     setNewPatientOpen(false);
     setSelectedUnitIds([]);
+    setChoiceReasons({});
     // REG-269: the team chosen before the form opened stays chosen when the person is picked.
     setSelectedRecipient(destType === "community" ? (initialRecipientTeam ?? "") : "");
     setCommunityPurpose("");
@@ -777,7 +779,7 @@ export function useWardReferralDrawerState({
 
   // Live capacity for the patient's cohort (from the record or age band) and chosen bed security.
   const realTimeMatch = referralWardMatch(capacityRecords, {
-    cohort: movementCohort ?? ageBand,
+    ageBand: movementCohort ?? ageBand,
     security,
     sendingUnitId: sendingWard?.id,
   });
@@ -800,11 +802,13 @@ export function useWardReferralDrawerState({
     !!coordinatorCohort &&
     offeredUnitIds.length === 0 &&
     wardsMatchingNeed(units, { cohort: coordinatorCohort, secure: security === "Secure" }).length === 0;
+  const chosenWards = chosenWardArms(units, destType === "ward" ? offeredUnitIds : [], wardNeeds, choiceReasons);
+  const { choiceChecks, choiceError } = chosenWards;
   const selectedDestinations: ReferralDestination[] =
     destType === "ward"
       ? coordinatorToPlace
         ? [coordinatorToPlaceDestination(wardNeeds)]
-        : wardReferralDestinations(offeredUnitIds, wardNeeds)
+        : chosenWards.arms
       : !selectedRecipient
         ? []
         : destType === "community"
@@ -845,7 +849,7 @@ export function useWardReferralDrawerState({
       return `This person already has a bed, or a pulled bed, on ${heldBedWardName}, so they cannot be sent as a new admission.`;
     if (sendingWard && notOnSendingWard && !notOnWardReason)
       return `This person is not in a bed on ${sendingWard.name}. Choose why the ward is referring them.`;
-    if (!effectiveCohort) return "Choose the age band.";
+    if (!effectiveCohort || (effectiveCohort === AGE_NOT_KNOWN && patientRecord)) return "Choose the age band.";
     if (catchmentNotKnown && destType === "community")
       return "A community team referral needs a team. Choose the community team, or send to a ward or ED.";
     return null;
@@ -860,9 +864,7 @@ export function useWardReferralDrawerState({
   const sexFromRecord = !!patientRecord && onRecord.sex !== "Not recorded" && referralSex === onRecord.sex;
   const genderFromRecord = !!patientRecord && onRecord.gender !== "" && referralGender === onRecord.gender;
   const identityFromRecord = sexFromRecord && genderFromRecord;
-  // A9-10: a ward referral answers bed security; it no longer starts on "Open".
-  const securityUnanswered = destType === "ward" && security !== "Secure" && security !== "Open";
-  // REG-175: a team raising its own referral is the sender, as a ward is: no location is asked.
+  const securityUnanswered = destType === "ward" && security !== "Secure" && security !== "Open"; // A9-10: no "Open" start
   const ownTeam = sourceKind === "community" && !sendingWard && !senderMissing && sendingTeam === openerTeam;
   const originListed = sourceKind !== "" && isListedOrigin(originSiteCode, sourceKind);
   const originValid = !!(sendingWard || ownTeam) || (!senderMissing && originListed);
@@ -893,7 +895,7 @@ export function useWardReferralDrawerState({
   const needed: Record<DrawerSection, number> = {
     patient: [
       (!patientRecord && !unidentified?.trim()) || (notOnSendingWard && (!!heldBedUnitId || !notOnWardReason)),
-      !effectiveCohort,
+      !effectiveCohort || (effectiveCohort === AGE_NOT_KNOWN && !!patientRecord),
       catchmentNotKnown && destType === "community",
     ].filter(Boolean).length,
     referral:
@@ -910,7 +912,7 @@ export function useWardReferralDrawerState({
         destType === "ed" && edArrivalWrong,
       ].filter(Boolean).length + (community ? clearanceNeeded(documentation) : 0),
     documentation: community ? 0 : documentationNeeded(documentation),
-    placement: (community ? selectedRecipient : selectedDestinations.length) ? 0 : 1,
+    placement: (community ? selectedRecipient : selectedDestinations.length) && !choiceError ? 0 : 1,
   };
   const totalNeeded = needed.patient + needed.referral + needed.documentation + needed.placement;
   // L1 (review 12 Oct 2026): ONE count. "N of M ready", "Items left" and each step's "N needed" add up.
@@ -982,7 +984,8 @@ export function useWardReferralDrawerState({
     activateSection(sectionIds[sectionIds.indexOf(activeSection) - 1] ?? "patient");
   }
   function handleDispatch() {
-    const error = patientError() ?? referralError() ?? storyError() ?? docsError() ?? destinationMissingError();
+    const error =
+      patientError() ?? referralError() ?? storyError() ?? docsError() ?? destinationMissingError() ?? choiceError;
     if (faultShown(error)) return;
     setConfirmationOpen(true);
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
@@ -1010,6 +1013,7 @@ export function useWardReferralDrawerState({
       referralError() ??
       storyError() ??
       docsError() ??
+      choiceError ??
       referralContactSendError(cleanReferralContact(contact));
     if (validation) {
       setFlowError(validation);
@@ -1038,6 +1042,7 @@ export function useWardReferralDrawerState({
             }),
       },
       triageAndRampCompleted: !community && documentation.triage === "yes",
+      ...(community || documentation.triage === "" ? { triageAndRampNotAnswered: true as const } : {}),
       ...intakeCharts(documentation, community),
       additionalDocuments: !community && documentation.additional === "yes",
       referrer: contact,
@@ -1209,14 +1214,7 @@ export function useWardReferralDrawerState({
     chartsToFollow: letterCharts.chartsToFollow,
     referrer: { name: contact.name, role: contact.role, phone: contact.phone },
   };
-  async function copyText(text: string, done: string) {
-    try {
-      await copyTextToClipboard(text);
-      setCopyNotice(done);
-    } catch {
-      setCopyNotice("Copy unavailable in this browser");
-    }
-  }
+  const copyText = (text: string, done: string) => copyReferralText(text, done, setCopyNotice);
   function chooseDestination(kind: DrawerCategory) {
     if (kind === destType || sendPending || sentReferralId) return;
     setDestType(kind);
@@ -1240,6 +1238,7 @@ export function useWardReferralDrawerState({
       storyError(),
       docsError(),
       destinationMissingError(),
+      choiceError,
       referralContactSendError(cleanReferralContact(contact)),
     ].includes(flowError);
   const footStatus = drawerFootStatus({
@@ -1255,27 +1254,18 @@ export function useWardReferralDrawerState({
     flowError: checkedErrorAnswered ? null : flowError,
     confirmationOpen,
     contactNeeded,
+    choiceError: activeSection === "placement" ? choiceError : null,
     itemsLeft,
     itemsTotal,
     warningCount: sendWarnings.length,
     dirty,
   });
 
-  // v10 phone: which of the four phone layouts shows. The list holds the steps; the sheet holds one
-  // step (or the letter, or the contact check before Send). Desktop never reads this.
-  const phMode: "list" | "sheet" | "sent" | "inbox" =
-    view === "inbox"
-      ? "inbox"
-      : sentReferralId
-        ? "sent"
-        : phoneStepOpen || confirmationOpen || previewOpen
-          ? "sheet"
-          : "list";
+  // v10 phone: which of the four phone layouts shows. Desktop never reads this.
+  const phMode = phoneLayoutMode(view, !!sentReferralId, phoneStepOpen || confirmationOpen || previewOpen);
   const phFirstNeeded = sectionIds.find((id) => needed[id] > 0);
   const phNeededLabels = readyRows.filter((row) => row.state === "needed").map((row) => row.label);
-  const phNeedsLine = phNeededLabels.length
-    ? `Needs ${phNeededLabels.slice(0, 3).join(", ")}${phNeededLabels.length > 3 ? ` and ${phNeededLabels.length - 3} more` : ""}`
-    : "Every row the letter needs is ready";
+  const phNeedsLine = phoneNeedsLine(phNeededLabels);
   function phStepHint(id: DrawerSection): string {
     if (id === "patient") {
       return patientRecord
@@ -1329,6 +1319,7 @@ export function useWardReferralDrawerState({
     carry,
     alternatives,
     sendingWard,
+    recordedWardLegal: fromRecord.recordedSendingWardLegal(sendingWard?.id, patientRecord?.id, recordState, now),
     senderMissing,
     notOnSendingWard,
     notOnWardReason,
@@ -1372,6 +1363,10 @@ export function useWardReferralDrawerState({
     sectionId,
     selectedUnitIds: offeredUnitIds,
     setSelectedUnitIds,
+    choiceChecks,
+    choiceReasons,
+    setChoiceReasons,
+    choiceError,
     selectedRecipient,
     setSelectedRecipient,
     communityPurpose,

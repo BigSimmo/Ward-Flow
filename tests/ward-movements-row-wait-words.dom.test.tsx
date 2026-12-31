@@ -7,9 +7,9 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**
  * P099 (Josh, 27 Oct 2026, 10:32 PM AWST): the Movements row's wait cue is about time waited in ED,
- * not a form deadline. It reads "Long wait" past the ED severe-pressure time and "Over target" past
- * the ED access target — never the deadline words "Due soon" / "Overdue", for sighted or
- * screen-reader users. Form-deadline chips elsewhere keep their own words.
+ * not a form deadline, so it never says "Due soon" or "Overdue". Since the clinical sitting of
+ * 26 Dec 2026 (Q15) it carries no "Long wait" or "Over target" flag either: it names its clock.
+ * Form-deadline chips elsewhere keep their own words.
  */
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
@@ -33,12 +33,14 @@ function waitCells(): HTMLElement[] {
 }
 
 describe("Movements row ED wait words (P099)", () => {
-  it("says Long wait / Over target, never Due soon / Overdue, on the wait cue", () => {
+  // Clinical sitting 26 Dec 2026, Q15 (RR-01) and N-09: a wait names its clock and is never flagged.
+  it("names the clock and flags no wait, however long", () => {
     const cells = waitCells();
     expect(cells.length).toBeGreaterThan(0);
     const text = cells.map((cell) => cell.textContent ?? "");
     for (const t of text) expect(t).not.toMatch(/Due soon|Overdue/u);
-    expect(text.some((t) => t.includes("Over target"))).toBe(true);
-    expect(text.some((t) => t.includes("Long wait"))).toBe(true);
+    for (const t of text) expect(t).not.toMatch(/Over target|Long wait/u);
+    expect(text.some((t) => t.includes("in ED"))).toBe(true);
+    for (const cell of cells) expect(cell.querySelector("svg")).toBeNull();
   });
 });

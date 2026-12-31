@@ -12,6 +12,8 @@
  *
  * Synthetic seeded worlds only.
  */
+// Tests only: the app shows no unchecked travel time, so no stay is out of area without these bands.
+import "./helpers/ward-test-travel-bands";
 import { describe, expect, it } from "vitest";
 
 import { EVENT_ROLE, type WardFlowEvent } from "@/components/ward-management/ward-flow-events";

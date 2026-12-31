@@ -17,13 +17,15 @@
 import { wardAskedAt } from "@/components/ward-management/movement-referral-time";
 import { PatientPeekLink } from "@/components/ward-management/patients/patient-peek-link";
 import { BedSingle, ChevronRight, FileText } from "lucide-react";
+import { ageBandWords } from "@/components/ward-management/ward-model-vocabulary";
 import { HOME_REGION_NOT_RECORDED } from "@/components/ward-management/ward-model";
 import Link from "next/link";
 import { BookingsPeekLink } from "@/components/ward-management/alerts/bookings-peek";
 import { useId, useState } from "react";
 
-import { ownerShort, type QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
+import { ownerShort, useQueueEntryTone, type QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
 import d from "@/components/ward-management/movements/movement-drawer.module.css";
+import { MovementStatusSentence } from "@/components/ward-management/movement-status-sentence";
 import { movementHref, patientHref, wardBoardHref } from "@/components/ward-management/shell/ward-facade";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
@@ -111,6 +113,8 @@ export function HomePlacementDrawer({
   );
 
   const entry = subject.kind === "alert" ? subject.entry : undefined;
+  // D-562 item 3: the chosen alert's colour, as its row in My list.
+  const entryTone = useQueueEntryTone(entry, now);
   // A retained discharge task belongs to the departed stay, even when its old journey remains.
   const movement =
     subject.kind === "movement" ? subject.movement : entry?.item.admissionId ? undefined : entry?.movement;
@@ -126,7 +130,7 @@ export function HomePlacementDrawer({
     : entry
       ? entry.subject.from
       : referral
-        ? `${referral.ageBand} · ${referral.homeRegion ?? HOME_REGION_NOT_RECORDED}`
+        ? `${ageBandWords(referral.ageBand)} · ${referral.homeRegion ?? HOME_REGION_NOT_RECORDED}`
         : undefined;
   const tier = movement?.urgency ?? referral?.urgency;
   const canOpenHref = useCanOpenHref();
@@ -229,11 +233,7 @@ export function HomePlacementDrawer({
       {/* Item 169: the alert, then the wait with its referral-time and journey step lines, on every width
           (Josh, 19 Dec 2026, kept the step line on the phone). The ward list below scrolls with the sheet. */}
       {entry || movement ? (
-        <div
-          className={p.summary}
-          data-testid="home-placement-summary"
-          data-tone={entry ? (entry.group === "act" ? "danger" : "warning") : undefined}
-        >
+        <div className={p.summary} data-testid="home-placement-summary" data-tone={entry ? entryTone : undefined}>
           {entry ? <ChosenAlertCard entry={entry} now={now} /> : null}
           {movement ? (
             <WaitStatus
@@ -307,7 +307,9 @@ function WaitStatus({
   const waited = minutesInEd(movement, now);
   const overdue = tierOverdueAfterMinutes(movement.urgency);
   const tierWait = tierWaitFromReferral(movement, now);
-  const tone = !tierWait.recorded ? undefined : tierWait.overdue ? "danger" : tierWait.dueSoon ? "warning" : undefined;
+  // D-562 item 4 (Josh, 31 Dec 2026): past the tier target is amber with words, never red.
+  const overTarget = tierWait.recorded && tierWait.overdue;
+  const tone = overTarget || (tierWait.recorded && tierWait.dueSoon) ? "warning" : undefined;
   const sinceReferral = tierWait.recorded ? tierWait.waited : 0;
   return (
     <div className={`${d.status} ${p.waitStatus}`}>
@@ -318,9 +320,9 @@ function WaitStatus({
         <span className={d.waitValue}>
           <Units>{waited === undefined ? ED_ARRIVAL_NOT_RECORDED : splitDuration(waited)}</Units>
         </span>
-        {waited === undefined && tone !== "danger" ? null : (
+        {waited === undefined && !overTarget ? null : (
           <span className={d.waitWord} data-tone={tone}>
-            {tone === "danger" ? "over target" : "waited"}
+            {overTarget ? "over target" : "waited"}
           </span>
         )}
       </p>
@@ -344,14 +346,13 @@ function WaitStatus({
           T{movement.urgency} target {splitDuration(overdue)}
         </span>
       </span>
-      <Journey movement={movement} />
+      <Journey movement={movement} now={now} />
     </div>
   );
 }
 
-function Journey({ movement }: { movement: Movement }) {
+function Journey({ movement, now }: { movement: Movement; now: Instant }) {
   const current = STEPS.findIndex((step) => step.stage === movement.stage);
-  const next = current >= 0 ? STEPS[current + 1] : undefined;
   return (
     <div className={p.stage}>
       <ol className={p.stageBars} aria-label="Journey stage">
@@ -372,8 +373,9 @@ function Journey({ movement }: { movement: Movement }) {
             Step {current + 1} of {STEPS.length}
           </span>
         ) : null}
-        {next ? <span>Next: {next.label}</span> : null}
       </p>
+      {/* REG-24 (26 Dec 2026): the one move sentence, the same on Waiting and Transport. */}
+      <MovementStatusSentence movement={movement} now={now} className={p.stageLine} />
     </div>
   );
 }

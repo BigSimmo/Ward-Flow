@@ -1,0 +1,10 @@
+.notices {
+  display: grid;
+  gap: var(--wf-s-1);
+  color: var(--wf-ink-1);
+  font-size: var(--wf-fs-13);
+}
+
+.notices p {
+  margin: 0;
+}

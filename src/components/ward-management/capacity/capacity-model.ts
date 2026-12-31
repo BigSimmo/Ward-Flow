@@ -16,6 +16,7 @@ import {
   networkWardRows,
   type NetworkWardRow,
 } from "./capacity-derivations";
+import { acceptedWithNoBedNamed } from "./capacity-accepted-not-pulled";
 import { bedsForecast } from "./beds-forecast";
 import { bedMapWards, groupBedMapWardsByService } from "./bed-map";
 import { isConfirmationFresh } from "./capacity-gap-words";
@@ -107,6 +108,10 @@ export function useCapacityModel() {
   // BL-23 (D-715): this desk's wards that did not load. They are unknown and in no figure here.
   const notLoaded = useWardsNotLoaded({ siteCode });
   const totals = useMemo(() => networkTotals(networkRows), [networkRows]);
+  const acceptedNoBed = useMemo(
+    () => acceptedWithNoBedNamed(units, movements, referrals),
+    [units, movements, referrals],
+  );
   const occupancy = useMemo(
     () =>
       wardOccupancy(
@@ -225,6 +230,8 @@ export function useCapacityModel() {
     networkRows,
     notLoaded,
     totals,
+    /** FE-65: accepted by these wards with no bed pulled or named, said beside Ready. */
+    acceptedNoBed,
     occupancy,
     alertAt: BED_ALERT_THRESHOLD_PERCENT,
     lockedReady,
@@ -236,6 +243,7 @@ export function useCapacityModel() {
     mapGroups,
     /** Every bed release, for the bed map's squares by discharge state (C4, Josh, 4 Nov 2026). */
     bedReleases,
+    admissions,
     forecastModel,
     days,
     week,

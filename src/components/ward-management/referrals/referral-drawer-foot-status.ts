@@ -18,6 +18,8 @@ export function drawerFootStatus(f: {
   flowError: string | null;
   confirmationOpen: boolean;
   contactNeeded: number;
+  /** The chosen ward that still needs a listed reason, in words, or null. */
+  choiceError?: string | null;
   itemsLeft: number;
   itemsTotal: number;
   /** FORM-REF: gaps that warn in Before you send and never stop Send. */
@@ -53,6 +55,8 @@ export function drawerFootStatus(f: {
   // its place, so the warning goes as soon as the contact fields are valid, not at the next Send.
   const contactSnapshot = f.flowError !== null && isMissingContactMessage(f.flowError);
   if (f.flowError && !contactSnapshot) return { tone: "danger", first: f.flowError, second, alert: true };
+  // Q27b and P6 (clinical sitting 26 Dec 2026): why Review and send is off.
+  if (f.choiceError) return { tone: "warning", first: f.choiceError, second };
   // FORM-REF (Josh, 5 Nov 2026): contact details and the other operational gaps warn, never block.
   if (f.confirmationOpen) {
     return {

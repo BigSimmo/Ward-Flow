@@ -26,6 +26,14 @@ const KEEPS_OPENED_AT_ARITHMETIC = new Map<string, { count: number; reason: stri
     },
   ],
   [
+    "src/components/ward-management/ward-two-clocks.ts",
+    {
+      count: 1,
+      reason:
+        'N-09 (26 Dec 2026): a ward transfer or community request has no ED clock, so with no referral time its wait is named "since the request". Never used for an ED journey.',
+    },
+  ],
+  [
     "src/components/ward-management/ward-demo-stage-times.ts",
     {
       count: 2,

@@ -18,6 +18,7 @@
  * Pure and browser free: the backend bundles it through `build-engine.mjs`.
  */
 import {
+  endedInWardTransfer,
   PLANNED_ADMISSION_REASONS,
   type Admission,
   type PlannedAdmission,
@@ -224,7 +225,9 @@ function tvAdmission(
     dischargeDateMoves: 0,
     dischargeConfirmedAt: null,
     dischargeConfirmedBy: null,
-    leavingDestination: null,
+    // Only the fixed "moved to another psychiatric ward", so the wall's discharged today leaves that
+    // move out as the ward desk's does. Every other destination stays off the wall.
+    leavingDestination: endedInWardTransfer(stay) ? stay.leavingDestination : null,
     followUp: null,
   };
 }

@@ -1,7 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { OfficerScreen } from "@/components/ward-management/officer/officer-screen";
+import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
+import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -10,7 +12,16 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
  * "Record sighted" until someone records it, then reads "Sighted by <name> at <time>". Synthetic seed.
  */
 
-afterEach(cleanup);
+/** RR-21 (clinical sitting 26 Dec 2026): the coordinator may not record a sighting, so sign in as the desk. */
+beforeEach(() => {
+  setWardFeatureFlagOnDevice("role-access", true);
+  setWardAccess({ role: "officer", scope: { kind: "jobs" } });
+});
+afterEach(() => {
+  cleanup();
+  setWardFeatureFlagOnDevice("role-access", null);
+  resetWardAccessStoreForTests();
+});
 
 function openForms(movementId: string) {
   render(

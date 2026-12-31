@@ -1,5 +1,5 @@
-import type { Instant } from "../ward-clock";
-import type { Movement, Referral, Unit } from "../ward-model";
+import type { Instant } from "./ward-clock";
+import type { Movement, Referral, Unit } from "./ward-model";
 
 /**
  * WARD CLOSURE MODE (smart features idea 7, 19 Oct 2026). One action closes a whole ward to new

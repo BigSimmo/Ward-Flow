@@ -8,7 +8,10 @@ import type { InboxItem } from "@/components/ward-management/ward-derivations";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 
-import { alertKindOf, type AlertKind } from "./alerts-model";
+import { ARRIVED_TO_CHECK_IN } from "@/components/ward-management/ward-stage-copy";
+import { RECORDED_END_TIME_PASSED_SHORT } from "@/components/ward-management/ward-legal-end-time";
+
+import { alertKindOf, isFormEndingRow, type AlertKind } from "./alerts-model";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 
 export function alertChecks({
@@ -18,6 +21,7 @@ export function alertChecks({
   movements,
   now,
   coordDesk = true,
+  wardDesk = true,
   awaitingPull,
 }: {
   allInbox: readonly InboxItem[];
@@ -27,10 +31,14 @@ export function alertChecks({
   now: Instant;
   /** A held bed row is the coordinator's alone, so no other desk is told that check is clear. */
   coordDesk?: boolean;
+  /** A ward's own reminders are on its own desk only, so no other desk is told those checks are clear. */
+  wardDesk?: boolean;
   /** Accepted referrals with no bed pulled, listed beside the alert rows (Q111). Undefined on a desk that has no such list. */
   awaitingPull?: number;
 }) {
   const countKind = (kind: AlertKind) => allInbox.filter((item) => alertKindOf(item.id) === kind).length;
+  // Clinical sitting 26 Dec 2026, Q9: a form ending soon has its own rows, so this counts passed ones only.
+  const endPassed = allInbox.filter((item) => alertKindOf(item.id) === "legal" && !isFormEndingRow(item.id)).length;
   // 1.1 (K1): the typed end still in force, from the one current legal position (none once recorded ended).
   const withDeadline = openMovements.filter((movement: Movement) => currentLegalDueAt(movement) !== undefined);
   const declineCandidates = openMovements.filter((movement: Movement) => refusalDeclines(movement).length > 0).length;
@@ -55,9 +63,9 @@ export function alertChecks({
     {
       key: "legal",
       kind: "legal",
-      label: "Legal form end time passed",
-      n: countKind("legal"),
-      scope: `Watches every movement carrying a recorded form end time. ${countKind("legal")} of ${withDeadline.length} with a written end time passed.`,
+      label: RECORDED_END_TIME_PASSED_SHORT,
+      n: endPassed,
+      scope: `Watches every movement carrying a recorded form end time. ${endPassed} of ${withDeadline.length} with a written end time passed.`,
     },
     {
       key: "declines",
@@ -132,6 +140,42 @@ export function alertChecks({
       scope:
         "Watches accepted transport legs that have not departed and overdue booking estimates for journeys not yet arrived.",
     },
+    // Clinical sitting 26 Dec 2026, Q19, and PJ-13, REG-31 and BL-31.
+    {
+      key: "unasked",
+      kind: "unasked",
+      label: "No ward asked yet",
+      n: countKind("unasked"),
+      scope: "Watches people with no live request to any ward while a ward that suits has a ready bed.",
+    },
+    {
+      key: "nocrew",
+      kind: "nocrew",
+      label: "No crew accepted",
+      n: countKind("nocrew"),
+      scope: "Watches booked transport that no crew has accepted.",
+    },
+    {
+      key: "arrived",
+      kind: "arrived",
+      label: ARRIVED_TO_CHECK_IN,
+      n: countKind("arrived"),
+      scope: "Watches people the crew has brought to the ward whose arrival the ward has not confirmed.",
+    },
+    {
+      key: "morning",
+      kind: "morning",
+      label: "Morning numbers not confirmed",
+      n: countKind("morning"),
+      scope: "Watches your ward's morning discharge and bed numbers against their due time.",
+    },
+    {
+      key: "nodate",
+      kind: "nodate",
+      label: "No expected discharge date",
+      n: countKind("nodate"),
+      scope: "Watches your ward's stays for a recorded expected discharge date.",
+    },
     {
       key: "planned",
       kind: "planned",
@@ -179,6 +223,7 @@ export function alertChecks({
   ];
   return checks.filter((check) => {
     if (check.key === "heldbed") return coordDesk;
+    if (check.key === "morning" || check.key === "nodate") return wardDesk;
     if (check.key === "agreed") return awaitingPull !== undefined || check.n > 0;
     return true;
   });

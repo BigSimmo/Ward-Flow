@@ -78,3 +78,7 @@
     min-height: 40px;
   }
 }
+
+.day {
+  font-weight: 400;
+}

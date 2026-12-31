@@ -376,6 +376,13 @@
   gap: 2px;
 }
 
+/* "In transit, was in ED 7 h 56 min" wraps, so it never squeezes the name column. */
+.prowEnd .wait {
+  max-width: 124px;
+  text-align: right;
+  white-space: normal;
+}
+
 .prowOwner {
   font: 500 var(--wf-fs-12) / 16px var(--wf-font);
   color: var(--wf-ink-2);

@@ -35,7 +35,7 @@ function openAndTake() {
   );
   openAlertKindGroups(view.container);
   const row = [...view.container.querySelectorAll<HTMLElement>("li[data-alert-id]")].find((li) =>
-    li.textContent?.includes("ED mental health team"),
+    li.textContent?.includes("FSH ED"),
   )!;
   expect(row).toBeDefined();
   fireEvent.click(within(row).getByTestId("ward-alerts-open"));

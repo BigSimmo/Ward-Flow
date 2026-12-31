@@ -5,8 +5,8 @@
 // one tinted block with the reason, the detail, how long ago and who owns it when that is not you.
 
 import { alertDetail, legalTypedEnd, minutesText } from "@/components/ward-management/alerts/alerts-model";
-import { ownerShort, type QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
-import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
+import { ownerShort, useQueueEntryTone, type QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
+import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { StatusGlyph } from "@/components/wf";
@@ -24,7 +24,8 @@ export function ChosenAlertCard({ entry, now }: { entry: QueueEntry; now: Instan
         ? "Time not recorded"
         : `${minutesText(Math.max(0, now - entry.raised))} ago`;
   const owner = entry.mine || entry.owner === "Bed coordinator" ? undefined : `Owned by ${ownerShort(entry.owner)}`;
-  const tone = entry.group === "act" ? "danger" : "warning";
+  // D-562 item 3: as the row in My list.
+  const tone = useQueueEntryTone(entry, now);
   return (
     <section className={p.alert} data-tone={tone} aria-label="Chosen alert" data-testid="home-chosen-alert">
       <StatusGlyph tone={tone} size={9} />

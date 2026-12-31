@@ -52,6 +52,7 @@ describe("no eligible bed (clinical owner ruling 14 Oct 2026)", () => {
       (item) => item.id === `${INBOX_CATEGORIES.no_eligible_bed.idPrefix}${movement.id}`,
     );
 
+  // D-333 item 1 stands: someone no ward suits is a red act-now row (D-549 is a narrow exception only).
   it("notifies the bed coordinator with an act-now inbox row for each one with no ward left to refer to", () => {
     const rowed = nowhere.filter((movement) => !stillReferable(movement));
     expect(rowed.length).toBeGreaterThan(0);

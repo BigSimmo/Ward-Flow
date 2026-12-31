@@ -223,8 +223,10 @@ describe("review fixes on #1398", () => {
   });
 
   it("reads a typed receipt time the same way for the panel and the phone's pinned action", async () => {
-    const { typedReceipt } = await import("@/components/ward-management/legal-forms/legal-forms-panel");
-    expect(typedReceipt("", now)).toEqual({ at: null });
-    expect(typedReceipt("nonsense", now).problem).toBeDefined();
+    // Clinical sitting 26 Dec 2026, Q12: the receipt uses the shared time and date boxes.
+    const { readRealTime } = await import("@/components/ward-management/ward-entered-late");
+    const blank = { time: "", timeText: "", date: "", dateText: "" };
+    expect(readRealTime(blank, now, () => undefined)).toEqual({ kind: "blank" });
+    expect(readRealTime({ ...blank, timeText: "nonsense" }, now, () => undefined).kind).toBe("unreadable");
   });
 });

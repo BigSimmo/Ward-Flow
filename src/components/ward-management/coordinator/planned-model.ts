@@ -1,5 +1,6 @@
 import { placeDisplayName } from "@/components/ward-management/ward-place-names";
 import type { WardConfiguration } from "@/components/ward-management/ward-configuration";
+import { PLANNED_NO_BED_DUE, plannedBedAtRisk } from "@/components/ward-management/capacity/planned-bed-warning";
 import {
   bedIsOccupied,
   plannedArrivalDueAt,
@@ -55,6 +56,8 @@ export type PlannedRow = {
   recordId?: string;
   /** After the shift ends (later today). Targets are never listed here. */
   later: boolean;
+  /** REG-62: a planned admission heading to a ward with no bed ready and no discharge due before it. */
+  warning?: string;
   /** The time has passed and nobody has acted yet ("Past planned time"). Targets are never listed here. */
   past: boolean;
   /** REG-14: a pull in its last minutes by the one bed-hold rule (`bedHold`, the Settings act-now warning). */
@@ -111,6 +114,7 @@ export function plannedRows(input: PlannedInput): PlannedRow[] {
     movement.originEdId === undefined
       ? nonEdOriginLabel(movement)
       : (edName.get(movement.originEdId) ?? movement.originEdId);
+  const readyBeds = (unitId: string) => units.find((unit) => unit.id === unitId)?.allocatable.value;
   const ward = (unitId: string | undefined) =>
     unitId ? (unitName.get(unitId) ?? placeDisplayName(unitId)) : "Ward not chosen";
   const who = (info: ResolvedPatientInfo) => ({
@@ -139,7 +143,14 @@ export function plannedRows(input: PlannedInput): PlannedRow[] {
       });
     }
     const job = movement.transport;
-    if (job && job.cancelledAt === undefined && job.arrivedAt === undefined && job.stoppedAt === undefined) {
+    if (
+      job &&
+      job.cancelledAt === undefined &&
+      job.arrivedAt === undefined &&
+      job.stoppedAt === undefined &&
+      // MR-17: a diverted person is not due at the ward.
+      job.diversion === undefined
+    ) {
       // A passed estimate stays until the inbox's "Booking estimate passed" item takes over.
       const estimatedAt = job.estimatedAt;
       const transportLate = passed(estimatedAt) && now - estimatedAt < BOOKING_ESTIMATE_PASSED_AFTER_MINUTES;
@@ -227,6 +238,9 @@ export function plannedRows(input: PlannedInput): PlannedRow[] {
       what: "Planned admission, expected arrival",
       ...(info.patient ? who(info) : { who: booking.initials ? `Initials ${booking.initials}` : "Name not recorded" }),
       where: ward(booking.unitId),
+      ...(at >= now && plannedBedAtRisk(booking, readyBeds(booking.unitId), admissions, now)
+        ? { warning: PLANNED_NO_BED_DUE }
+        : {}),
     });
   }
 

@@ -46,6 +46,11 @@ const value = (pack: ReturnType<typeof handoverPackModel>, id: string, label: st
   section(pack, id).rows.find((row) => row.label === label)?.value;
 
 describe("handover pack model", () => {
+  it("prints the referral reason only, never the patient story or working diagnosis (D-562 item 11)", () => {
+    const pack = handoverPackModel(input({ reason: "Synthetic reason" }));
+    expect(section(pack, "referral").rows).toEqual([{ label: "Reason for referral", value: "Synthetic reason" }]);
+  });
+
   it("is offered only once a ward has accepted and the movement is open", () => {
     expect(handoverPackAvailable(undefined)).toBe(false);
     expect(handoverPackAvailable({ acceptedUnitId: undefined, closure: undefined, originEdId: "ED-SYNTH" })).toBe(
@@ -66,6 +71,8 @@ describe("handover pack model", () => {
   it("carries every section in order", () => {
     expect(handoverPackModel(input()).sections.map((item) => item.id)).toEqual([
       "patient",
+      // R2-13-10 (sitting Q1, 26 Dec 2026): the referral section; D-562 item 11 keeps the reason only.
+      "referral",
       "legal",
       "risks",
       "clearance",

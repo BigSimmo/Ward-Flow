@@ -10,7 +10,11 @@ import {
   type ReferralDeclineReason,
   type Rejection,
 } from "@/components/ward-management/ward-model";
-import { referralNeedsDecision, referralSenderRole } from "@/components/ward-management/ward-referrals";
+import {
+  referralAllWardsDeclined,
+  referralNeedsDecision,
+  referralSenderRole,
+} from "@/components/ward-management/ward-referrals";
 import { Button, Segmented } from "@/components/wf";
 import styles from "./referrals.module.css";
 import { MATCH_VIEW_DECISION_EVENTS } from "./referral-match-model";
@@ -230,7 +234,10 @@ export function useReferralMatchState({
    * coordinator, behind the same confirm step. Nothing closes by itself.
    */
   const needsDecisionClose =
-    canWithdrawWhole && !scopedRecorder && referralNeedsDecision(referral, now) ? (
+    canWithdrawWhole &&
+    !scopedRecorder &&
+    // Q13 (26 Dec 2026): the same close for a referral every asked ward declined.
+    (referralNeedsDecision(referral, now) || referralAllWardsDeclined(referral)) ? (
       <div className={styles.declineControls} data-testid="ward-referral-match-close-no-longer-needed-controls">
         {!closeConfirmOpen ? (
           <Button

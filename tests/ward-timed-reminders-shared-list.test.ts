@@ -35,11 +35,15 @@ const leaveBed = (awayMinutes: number) =>
 
 describe("timed reminders are on the shared alert list (R-HOME-10)", () => {
   const configuration = defaultWardConfiguration();
-  it("raises the no-reply reminder at the signed 4 hour time and not before", () => {
+  // Clinical sitting 26 Dec 2026, Q18: a direct request is late at the same answer target as the coordinator's.
+  it("raises the no-reply reminder at the answer target and not before", () => {
+    const target = configuration.referralDecisionTargetMinutes;
+    expect(target).toBeLessThan(SILENT_WARD_SECOND_REMINDER_MINUTES);
     const at = (m: number) => silentWardReminderInboxItems({ units, configuration, referrals: [referral(m)] }, NOW);
-    expect(at(SILENT_WARD_SECOND_REMINDER_MINUTES - 1)).toHaveLength(0);
-    const [row] = at(SILENT_WARD_SECOND_REMINDER_MINUTES);
+    expect(at(target - 1)).toHaveLength(0);
+    const [row] = at(target + 1);
     expect(row?.id).toBe("silent-ward-reminder-ref-1");
+    // Its colour was not part of the ruling, so it stays amber (waiting).
     expect(row?.tone).toBe("warning");
   });
   it("raises the leave bed prompt at the signed 24 hour time and not before", () => {

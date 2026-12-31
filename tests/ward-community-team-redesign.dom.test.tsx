@@ -269,9 +269,9 @@ describe("the redesigned pop-ups (states the sample cannot reach)", () => {
     };
   }
 
-  it("Record contact: says why Record waits, and keeps the dialog's id", () => {
+  it("Record contact: named for the team contact it saves (REG-184, clinical sitting 26 Dec 2026), says why Record waits, keeps its id", () => {
     render(<CommunityScreenNoteModal view={noteView("contact") as never} />);
-    const dialog = screen.getByRole("dialog", { name: "Record clinical contact" });
+    const dialog = screen.getByRole("dialog", { name: "Record team contact" });
     expect(dialog).toHaveAttribute("id", "contactModal");
     expect(within(dialog).getByTestId("ward-community-contact-save")).toHaveAttribute("aria-disabled", "true");
     expect(dialog).toHaveTextContent("Wait for confirmation or use Retry before submitting again.");

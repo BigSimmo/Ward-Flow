@@ -14,8 +14,8 @@ import {
 } from "react";
 import { ArrowLeft, X } from "lucide-react";
 import { Button } from "./button";
-import { OverlayPortal } from "./overlay-root";
 import { cx } from "./cx";
+import { OverlayPortal } from "./overlay-root";
 import styles from "./sheet.module.css";
 import { handleModalKeyDown, openingFocusTarget, redrawnOpener } from "./use-modal-focus";
 import { rememberOpener } from "./focus-opener";
@@ -507,7 +507,8 @@ export function Sheet({
         style={contentStyle}
         className={cx(
           "flex min-w-0 w-full flex-col overflow-hidden pb-safe",
-          !defaultSheetIsFullscreen && "border",
+          // Set only where a border shows: these joins never merge two classes that disagree.
+          !(placement === "default" && defaultSheetIsFullscreen) && "border",
           styles.panel,
           "transition duration-[var(--duration-moderate)] motion-reduce:transition-none sm:duration-[var(--duration-quick)]",
           placement === "left"

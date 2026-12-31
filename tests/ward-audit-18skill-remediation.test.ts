@@ -61,13 +61,16 @@ describe("18-skill audit remediation invariants", () => {
     expect(projectRes.headers.get("X-Content-Type-Options")).toBe("nosniff");
   });
 
-  it("preserves monotonic notice counts in appendNotices and D-38 AWOL danger tone in ward-beds-matrix", () => {
+  it("preserves monotonic notice counts in appendNotices and D-38 AWOL danger tone in the bed list", () => {
     // appendNotices moved unchanged into ward-flow-notice-steps.ts for the reducer line cap (14 Nov 2026).
     const reducerSource = readRepoFile("src/components/ward-management/ward-flow-notice-steps.ts");
     expect(reducerSource).toContain("return { ...state, notices: [...state.notices, ...notifiable] };");
 
-    const bedsMatrixSource = readRepoFile("src/components/ward-management/ward/ward-beds-matrix.tsx");
-    expect(bedsMatrixSource).toContain('const isAwol = !atEd && bed.statusText === "Absent without leave"');
-    expect(bedsMatrixSource).toContain('const tone = isAwol ? "danger" : "info"');
+    // Clinical sitting 26 Dec 2026, Q28a: the bed list keeps no second leave list, so its one tone rule is guarded.
+    const bedToneSource = readRepoFile("src/components/ward-management/ward/ward-bed-tone.ts");
+    expect(bedToneSource).toContain(
+      'if (bed.status === "leave" && bed.statusText === "Absent without leave") return "danger";',
+    );
+    expect(readRepoFile("src/components/ward-management/ward/ward-beds-matrix.tsx")).toContain("bedGlyphTone");
   });
 });

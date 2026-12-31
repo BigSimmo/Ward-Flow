@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -189,9 +189,12 @@ describe("the ward screen's third-edition panel names", () => {
     }
     // Polish (1 Nov 2026): every window is named once, on its step in the window track; the side
     // card lists only the other windows still to decide, so a clear window has no heading there.
+    // Read inside the window track, so a tab such as "Leave, not back and absent without leave"
+    // (D-561) is not taken for the Leave window.
+    const windows = within(screen.getByRole("group", { name: "Decision windows" }));
     for (const heading of ["Staffing", "Intake", "Leave", "Discharges"]) {
       expect(
-        screen.getByRole("button", { name: new RegExp(`^${heading}, `) }),
+        windows.getByRole("button", { name: new RegExp(`^${heading}, `) }),
         `the decisions queue is missing "${heading}"`,
       ).toBeVisible();
     }

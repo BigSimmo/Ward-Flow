@@ -31,9 +31,9 @@ function examine(outcome: ExaminationOutcome): WardFlowState {
 const blockerOf = (state: WardFlowState) => state.movements.find((m) => m.id === "WF-005")!.blocker;
 
 describe("F-15: the examination hold-up wording", () => {
-  it("a no-order outcome reads 'made no order', never 'revoked'", () => {
+  it("a no-order outcome reads 'made no treatment order', never 'revoked'", () => {
     const blocker = blockerOf(examine("revoked"));
-    expect(blocker).toBe("Awaiting a coordinator to release the bed, because the examination made no order");
+    expect(blocker).toBe("Awaiting a coordinator to release the bed, because the examination made no treatment order");
     expect(blocker).not.toMatch(/revok/i);
   });
 

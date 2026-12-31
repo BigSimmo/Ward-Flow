@@ -170,13 +170,11 @@ describe("community dossiers preserve source facts and actual mutation outcomes"
     );
   });
 
-  it("opens the actual triage record for Review and accurately describes row contacts", () => {
+  it("opens the actual triage record for Review, with no team contact button on the row (REG-184, clinical sitting 26 Dec 2026)", () => {
     start();
     fireEvent.click(screen.getByRole("button", { name: "Create referral" }));
-    fireEvent.click(screen.getByRole("button", { name: "Record team contact" }));
-    expect(screen.getByTestId("community-action-toast")).toHaveTextContent(
-      "does not record patient or referral contact",
-    );
+    // It saved a contact with no patient, so it is off the referral row.
+    expect(screen.queryByRole("button", { name: "Record team contact" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Review referral" }));
     const referralId = screen.getByTestId("referral-id").textContent!;
     expect(screen.getByRole("dialog", { name: /^Referral triage: / })).toBeInTheDocument();

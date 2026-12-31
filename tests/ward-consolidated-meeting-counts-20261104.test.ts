@@ -63,9 +63,11 @@ describe("consolidated meeting and Checking contracts", () => {
   });
   it("counts only Alerts destinations while retaining meeting tasks independently", () => {
     const id = meetingActionInboxId({ kind: "admission", id: "synthetic-stay" }, "book_transport");
+    // D-333, kept by D-549: "Multiple destinations declined" stays a red act now row.
     expect(alertsNowFigures([{ id }, { id: "declines-WF-1" }], 0)).toEqual({
       actNow: 1,
       waiting: 0,
+      accepted: 0,
       running: 0,
       outstanding: 1,
     });

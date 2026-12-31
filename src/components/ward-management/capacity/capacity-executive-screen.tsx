@@ -28,6 +28,7 @@ import {
   useIsPhone,
 } from "@/components/wf";
 import {
+  bedSquaresTag,
   BED_SQUARE_LABELS,
   BedSquare,
   BedSquares,
@@ -65,10 +66,9 @@ const EXECUTIVE_KEY: readonly BedSquareState[] = ["ready", "prep", "use", "close
 /** Phone: the first two services open, the rest folded, as the coordinator's bed map. */
 const PHONE_OPEN_GROUPS = 2;
 
-/** The neutral cohort and lock tag, from the record ("Adult · Locked"). */
+/** The bed map's own cohort and lock tag (FE-63), from the report's counts. */
 function executiveWardTag(ward: Pick<ExecutiveWard, "cohort" | "lockedBeds" | "beds">): string {
-  const lock = ward.lockedBeds <= 0 ? "Open" : ward.lockedBeds >= ward.beds.total ? "Locked" : "Mixed";
-  return `${ward.cohort} · ${lock}`;
+  return bedSquaresTag({ cohort: ward.cohort, beds: ward.beds.total, lockedBeds: ward.lockedBeds });
 }
 
 /**

@@ -1,0 +1,33 @@
+/* The five facts before accepting (clinical sitting 26 Dec 2026, Q4). Tokens only. */
+.list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--wf-s-1) var(--wf-s-4);
+  min-width: 0;
+  margin: 0;
+  font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);
+}
+
+.boxed {
+  padding: var(--wf-s-3);
+  border: 1px solid var(--wf-line-2);
+  border-radius: var(--wf-r-md);
+  background: var(--wf-surface-2);
+}
+
+.list dt {
+  color: var(--wf-ink-3);
+}
+
+.list dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--wf-ink-1);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.list dd[data-recorded="false"] {
+  color: var(--wf-ink-2);
+  font-weight: 400;
+}

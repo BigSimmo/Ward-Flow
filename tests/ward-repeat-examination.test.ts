@@ -9,6 +9,8 @@ import { seedWardFlowState, wardFlowReducer } from "../src/components/ward-manag
 import { NOW_ANCHOR } from "../src/components/ward-management/ward-sites";
 
 const NOW = NOW_ANCHOR;
+/** Clinical sitting 26 Dec 2026, Q11: an examination keeps the desk that recorded it. */
+const byTheEd = (placeId: string | undefined) => ({ enteredBy: { by: "ed", placeId } });
 
 function seeded() {
   return seedWardFlowState();
@@ -225,7 +227,11 @@ describe("RECORD_EXAMINATION — further_examination_ordered (owner item 7, 2026
     });
     expect(next.rejections).toEqual([]);
     const target = movement(next, TARGET);
-    expect(target.examination).toEqual({ at: NOW + 1, outcome: "further_examination_ordered" });
+    expect(target.examination).toEqual({
+      at: NOW + 1,
+      outcome: "further_examination_ordered",
+      ...byTheEd(target.originEdId),
+    });
 
     // Closes nothing:
     expect(target.closure).toBeUndefined();
@@ -276,8 +282,10 @@ describe("RECORD_EXAMINATION — repeat examinations supersede the earlier recor
     });
     expect(second.rejections).toEqual([]);
     const target = movement(second, "WF-001");
-    expect(target.examination).toEqual({ at: NOW + 10, outcome: "inpatient_order" });
-    expect(target.supersededExaminations).toEqual([{ at: NOW, outcome: "further_examination_ordered" }]);
+    expect(target.examination).toEqual({ at: NOW + 10, outcome: "inpatient_order", ...byTheEd("arm-ed") });
+    expect(target.supersededExaminations).toEqual([
+      { at: NOW, outcome: "further_examination_ordered", ...byTheEd("arm-ed") },
+    ]);
   });
 
   it("a second after further_examination_ordered can itself be superseded again by a third", () => {
@@ -297,7 +305,7 @@ describe("RECORD_EXAMINATION — repeat examinations supersede the earlier recor
     });
     expect(second.rejections).toEqual([]);
     expect(movement(second, "WF-001").supersededExaminations).toEqual([
-      { at: NOW, outcome: "further_examination_ordered" },
+      { at: NOW, outcome: "further_examination_ordered", ...byTheEd("arm-ed") },
     ]);
 
     const third = wardFlowReducer(second, {
@@ -309,10 +317,10 @@ describe("RECORD_EXAMINATION — repeat examinations supersede the earlier recor
     });
     expect(third.rejections).toEqual([]);
     const target = movement(third, "WF-001");
-    expect(target.examination).toEqual({ at: NOW + 20, outcome: "revoked" });
+    expect(target.examination).toEqual({ at: NOW + 20, outcome: "revoked", ...byTheEd("arm-ed") });
     expect(target.supersededExaminations).toEqual([
-      { at: NOW, outcome: "further_examination_ordered" },
-      { at: NOW + 10, outcome: "further_examination_ordered" },
+      { at: NOW, outcome: "further_examination_ordered", ...byTheEd("arm-ed") },
+      { at: NOW + 10, outcome: "further_examination_ordered", ...byTheEd("arm-ed") },
     ]);
   });
 
@@ -336,7 +344,11 @@ describe("RECORD_EXAMINATION — repeat examinations supersede the earlier recor
     expect(second.rejections).toHaveLength(1);
     expect(second.rejections[0].reason).toContain("already examined");
     // The first examination stands unchanged; the refused second one wrote nothing.
-    expect(movement(second, "WF-001").examination).toEqual({ at: NOW, outcome: "inpatient_order" });
+    expect(movement(second, "WF-001").examination).toEqual({
+      at: NOW,
+      outcome: "inpatient_order",
+      ...byTheEd("arm-ed"),
+    });
     expect(movement(second, "WF-001").supersededExaminations).toBeUndefined();
   });
 });

@@ -2,23 +2,14 @@
 import { useCharacterShortcutsPreference } from "@/components/ward-management/shell/ward-character-shortcuts";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import {
-  ChevronDown,
-  ClipboardCopy,
-  SlidersHorizontal,
-  Keyboard,
-  MonitorPlay,
-  Printer,
-  FileText,
-  Share2,
-} from "lucide-react";
+import { ChevronDown, ClipboardCopy, Keyboard, MonitorPlay, Printer, FileText, Share2 } from "lucide-react";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { patientHref } from "@/components/ward-management/shell/ward-facade";
 import { formatInstant, formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import { isOpen, isStoppedTransportAwaitingRelease } from "@/components/ward-management/ward-derivations";
-import { activeActNowItems } from "@/components/ward-management/ward-act-now-items";
-import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
+import { handoverRowSub } from "./handover-form-end";
+import { GROUP_TONE, groupingName } from "./handover-page-labels";
 import { stayEscalationHandler } from "./handover-stay-escalation";
 import { useHandoverCopy } from "./use-handover-copy";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
@@ -36,7 +27,6 @@ import {
 import {
   Button,
   Card,
-  Checkbox,
   Dialog,
   Drawer,
   FilterChip,
@@ -70,8 +60,8 @@ import {
 import {
   DENSITY_COLUMNS,
   DENSITY_LABEL,
-  HANDOVER_COLUMNS,
   columnsFor,
+  patientCellWithLegal,
   rowTone,
   type ColumnContext,
   type HandoverColumnId,
@@ -122,6 +112,7 @@ import {
 } from "./handover-sheet-parts";
 import * as desk from "./handover-desk";
 import { HandoverBeds } from "./handover-beds";
+import { HandoverArrange } from "./handover-arrange";
 import { LongStaySummary } from "./long-stay-summary";
 // Closing-the-loop package A (24 Oct 2026): open promises and callbacks carried over.
 import { HandoverOpenPromises, promisesHeroAct, promisesPhoneAct, usePromises } from "./handover-open-promises";
@@ -161,9 +152,11 @@ import {
 import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard";
 import { HandoverDigestSlot, useHandoverDigestOpen } from "./handover-digest-slot";
 import { handoverSinceItems } from "./handover-since-items";
+import { openActNowNames, useHandoverActNow, useHandoverWatching } from "./use-handover-watching";
+import { NeedsWatchingCard } from "./needs-watching-card";
 import { useDigestNight } from "./handover-digest-first-look";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
-import { edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
+import { edWaitStart, edWaitWords, isWaitingFigure } from "@/components/ward-management/ward-shared-figures";
 
 export {
   handoverScopeLabel,
@@ -176,21 +169,6 @@ export {
 export { type HandoverScope, handoverScopeValue, parseHandoverScope } from "./handover-scope";
 
 /* ================================================================== the page */
-
-/** "Meeting order" from "Group: meeting order", for the arrange button and the Group menu. */
-function groupingName(id: HandoverGrouping): string {
-  return GROUPING_LABEL[id].replace("Group: ", "").replace(/^./, (first) => first.toUpperCase());
-}
-
-const GROUP_TONE = {
-  act: "danger",
-  urg: "danger",
-  due: "warning",
-  rel: "warning",
-  bed: "neutral",
-  acc: "neutral",
-  mov: "info",
-} as const;
 
 const GROUP_FIRST = 5; // V2-24 (13 Dec 2026 audit): every group shows 5 rows, then "Show N more".
 
@@ -223,6 +201,12 @@ export function HandoverPage() {
     configuration,
     inboxSnoozes,
     staffRequests,
+    leaveBeds,
+    supportNotifications,
+    plannedAdmissions,
+    broadcastAlerts,
+    morningRollupConfirmations,
+    homeServiceReturns,
   } = useWardFlowSelect(
     "movements",
     "units",
@@ -237,6 +221,12 @@ export function HandoverPage() {
     "configuration",
     "inboxSnoozes",
     "staffRequests",
+    "leaveBeds",
+    "supportNotifications",
+    "plannedAdmissions",
+    "broadcastAlerts",
+    "morningRollupConfirmations",
+    "homeServiceReturns",
   );
   const now = useWardFlowClock();
   const router = useRouter();
@@ -323,21 +313,20 @@ export function HandoverPage() {
   }, [copied]);
 
   /* rows and wards */
-  // Act now reads the shared act-now list (`ward-act-now-items.ts`), the one Alerts and Tasks show.
-  const actNowItems = useMemo(
-    () => activeActNowItems({ movements, units, configuration, inboxSnoozes }, now),
-    [movements, units, configuration, inboxSnoozes, now],
-  );
-  const actNowMovementIds = useMemo(() => new Set(actNowItems.map((item) => item.movementId)), [actNowItems]);
-  // L11-6: the people Home lists as "No eligible bed", so Handover never tells the next shift to ask a ward.
-  const noEligibleMovementIds = useMemo(
-    () =>
-      new Set(
-        actNowItems
-          .filter((item) => item.id.startsWith(INBOX_CATEGORIES.no_eligible_bed.idPrefix))
-          .map((item) => item.movementId),
-      ),
-    [actNowItems],
+  const { actNowItems, actNowMovementIds, noEligibleMovementIds } = useHandoverActNow(
+    {
+      ...{ movements, units, configuration, inboxSnoozes, admissions, patients, referrals },
+      ...{
+        supportNotifications,
+        plannedAdmissions,
+        leaveBeds,
+        broadcastAlerts,
+        dayZero,
+        morningRollupConfirmations,
+        homeServiceReturns,
+      },
+    },
+    now,
   );
   const allRows = useMemo(
     () =>
@@ -417,6 +406,12 @@ export function HandoverPage() {
     [now, cutoff, readyBeds, dayZero, thresholds, printing],
   );
 
+  const watching = useHandoverWatching({
+    coversWards: !edDesk && scope.kind !== "ed" && scope.kind !== "team",
+    ...{ wards, admissions, rows, units, leaveBeds, movements },
+    ...{ patients, referrals, plannedAdmissions, now, dayZero, thresholds },
+  });
+
   /* highlight, never hide */
   const anyHighlight = pill !== null || chips.size > 0;
   const isHighlighted = useCallback(
@@ -490,7 +485,9 @@ export function HandoverPage() {
         ? { ...column, width: 128 }
         : column.id === "next"
           ? { ...column, width: 252 }
-          : column,
+          : column.id === "pt"
+            ? patientCellWithLegal(column)
+            : column,
   );
   const compact = customColumns === null && density === "min";
 
@@ -601,6 +598,7 @@ export function HandoverPage() {
   const shiftLine = `${shiftInfo.label.toLowerCase()}, ${formatInstantWithDay(shiftAt, now)}`;
   const { copySummary, copyIsbar } = useHandoverCopy({
     groups,
+    watching,
     scopeLabel,
     shiftLine,
     now,
@@ -679,9 +677,15 @@ export function HandoverPage() {
 
   /* sign-off checks */
   // H-38 (5 Dec 2026): the open Act now rows by name, listed first in the sign-off.
-  const openActNow = rows.filter((row) => groupOf(row, now, cutoff) === "act").map((row) => row.name);
+  // Q7 (26 Dec 2026): and everyone in red under Needs watching, so sign-off never reads 0 beside them.
+  const openActNow = openActNowNames(
+    rows.filter((row) => groupOf(row, now, cutoff) === "act").map((row) => ({ ...row, personId: row.patientId })),
+    watching,
+  );
   const signChecks = handoverSignOffChecks({
     rows,
+    watching: watching.length,
+    watchedActNow: openActNow.length - rows.filter((row) => groupOf(row, now, cutoff) === "act").length,
     wards,
     now,
     cutoff,
@@ -883,65 +887,17 @@ export function HandoverPage() {
 
   const activeHighlights = deskChips.filter((chip) => chips.has(chip.id)).length + (pill !== null ? 1 : 0);
   const viewControl = (
-    <Popover
-      label="Arrange the sheet"
-      align="end"
-      trigger={(props) => (
-        <Button
-          {...props}
-          variant="ghost"
-          size="sm"
-          icon={SlidersHorizontal}
-          count={activeHighlights > 0 ? activeHighlights : undefined}
-          className={activeHighlights > 0 ? styles.barOn : undefined}
-          data-testid="ward-handover-arrange"
-        >
-          Arrange
-        </Button>
-      )}
-    >
-      {() => (
-        <div className={styles.viewPanel}>
-          {/* Audit three #59: Highlight and the grouping join Arrange, one control for the one list. */}
-          <span className={styles.viewHead}>Highlight rows</span>
-          <div className={styles.hlChips}>{chipControls}</div>
-          {/* Audit two (#63): Group, Sort and Detail are the sheet's three arrangements, one labelled row each. */}
-          <div className={styles.viewRow}>
-            <span className={styles.viewLabel}>Group</span>
-            {groupingMenu()}
-          </div>
-          <div className={styles.viewRow}>
-            <span className={styles.viewLabel}>Sort</span>
-            {sortMenu()}
-          </div>
-          <div className={styles.viewRow}>
-            <span className={styles.viewLabel}>Detail</span>
-            {densityControl}
-          </div>
-          <span className={styles.viewHead}>Columns</span>
-          <div className={styles.viewCols}>
-            {HANDOVER_COLUMNS.filter((column) => !column.locked).map((column) => (
-              <Checkbox
-                key={column.id}
-                label={column.header}
-                checked={columnIds.includes(column.id)}
-                onChange={() => {
-                  const next = columnIds.includes(column.id)
-                    ? columnIds.filter((id) => id !== column.id)
-                    : [...columnIds, column.id];
-                  setCustomColumns(HANDOVER_COLUMNS.map((c) => c.id).filter((id) => next.includes(id)));
-                }}
-              />
-            ))}
-          </div>
-          {customColumns !== null ? (
-            <Button variant="ghost" size="sm" onClick={() => setCustomColumns(null)}>
-              Back to {DENSITY_LABEL[density]}
-            </Button>
-          ) : null}
-        </div>
-      )}
-    </Popover>
+    <HandoverArrange
+      activeHighlights={activeHighlights}
+      chipControls={chipControls}
+      groupingMenu={groupingMenu}
+      sortMenu={sortMenu}
+      densityControl={densityControl}
+      density={density}
+      columnIds={columnIds}
+      customColumns={customColumns}
+      setCustomColumns={setCustomColumns}
+    />
   );
 
   // Item 2c: the longest wait leaves out anyone with no ED arrival recorded (an aggregate).
@@ -1026,6 +982,7 @@ export function HandoverPage() {
           patientHrefOf={(row) => (row.patientId ? patientHref(row.patientId) : undefined)}
           since={formatInstantWithDay(newSince, now)}
           sinceItems={sinceItems}
+          watching={<NeedsWatchingCard rows={watching} layout="phone" onPick={pick} />}
           carryOver={<HandoverOpenPromises referrals={referrals} units={units} now={now} layout="phone" />}
           // Batch 3: Today's review's "Before you hand over" follows the carry-over, on Patients only.
           patientsExtra={showReview ? <BeforeHandoverReview /> : null}
@@ -1460,6 +1417,8 @@ export function HandoverPage() {
     body = (
       <HandoverPrintSheet
         groups={groups}
+        watching={watching}
+        personIdOf={(row) => row.patientId}
         columns={columns}
         ctx={ctx}
         wards={wards}
@@ -1554,9 +1513,9 @@ export function HandoverPage() {
               return {
                 id: row.id,
                 name: row.name,
-                sub: `${row.umrn} · T${row.tier} · ${handoverStatusLabel(row)}`,
-                figure: inEdWaitText(row, now, durMinutes),
-                figureNote: edWaitStart(row) === undefined ? undefined : "waiting",
+                sub: handoverRowSub(row, handoverStatusLabel(row), now, dayZero),
+                figure: edWaitWords(row.movement, now, durMinutes),
+                figureNote: isWaitingFigure(row) ? "waiting" : undefined,
                 tone: rowTone(row, ctx),
                 next: next.text,
                 actNow: isActOrUrgent(row, now),
@@ -1591,6 +1550,9 @@ export function HandoverPage() {
       {hero}
       {/* The folder tabs rise out of the hero, so they come straight after it. */}
       {sheetOpen ? null : toolbar}
+      {sheetOpen || tab !== "pts" ? null : (
+        <NeedsWatchingCard rows={watching} layout="desktop" face={ctx.face} printing={printing} onPick={pick} />
+      )}
       {sheetOpen ? null : <HandoverOpenPromises referrals={referrals} units={units} now={now} open={promisesOpen} />}
       {pastBanner}
       {sheetOpen || tab !== "pts" ? null : siteSignOff}

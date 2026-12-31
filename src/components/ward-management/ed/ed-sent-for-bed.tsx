@@ -4,16 +4,17 @@ import { patientIdentityLine } from "@/components/ward-management/ward-patient-r
 import type { EdScreenContext } from "./ed-screen-context";
 import Link from "next/link";
 import styles from "./ed.module.css";
+import { SameNameTag } from "./ed-standing-groups";
 
 /**
  * WT-04 (walk-through, 26 Oct 2026): a bed request shows from Send, before any journey. MR-04: on
  * the phone list and the wide handover table alike, so nobody asked for is missing on a desktop.
  */
 export function EdSentForBed({
-  ctx: { sentForBed: everyone, now },
+  ctx: { sentForBed: everyone, now, sameNames },
   omitAccepted = false,
 }: {
-  ctx: Pick<EdScreenContext, "sentForBed" | "now">;
+  ctx: Pick<EdScreenContext, "sentForBed" | "now" | "sameNames">;
   /** Set where the accepted people already have rows of their own. */
   omitAccepted?: boolean;
 }) {
@@ -27,7 +28,10 @@ export function EdSentForBed({
       <ul aria-label="Asked for a ward bed, no movement yet">
         {sentForBed.map((sent) => (
           <li key={sent.id}>
-            <span className={styles.sentForBedName}>{patientIdentityLine(sent.person)}</span>
+            <span className={styles.sentForBedName}>
+              {patientIdentityLine(sent.person)}{" "}
+              <SameNameTag show={sameNames.has(sent.id)} testId={`ward-ed-same-name-${sent.id}`} />
+            </span>
             <span>{sent.wards.map((ward) => `${ward.name}, ${ward.state}`).join(" · ")}</span>
             <span className={styles.sentForBedClock}>
               Sent {formatInstantWithDay(sent.sentAt, now)} · {splitDuration(sent.waitedMinutes)} since sent
@@ -40,7 +44,11 @@ export function EdSentForBed({
 }
 
 /** FE-14: people in this department with no bed request yet. Their next step is on Referrals. */
-export function EdInDepartment({ ctx: { inDepartment, now } }: { ctx: Pick<EdScreenContext, "inDepartment" | "now"> }) {
+export function EdInDepartment({
+  ctx: { inDepartment, now, sameNames },
+}: {
+  ctx: Pick<EdScreenContext, "inDepartment" | "now" | "sameNames">;
+}) {
   if (inDepartment.length === 0) return null;
   return (
     <div className={styles.sentForBed} data-testid="ed-in-department">
@@ -55,7 +63,8 @@ export function EdInDepartment({ ctx: { inDepartment, now } }: { ctx: Pick<EdScr
                 <Link href={patientHref(here.person.patient.id)}>{patientIdentityLine(here.person)}</Link>
               ) : (
                 patientIdentityLine(here.person)
-              )}
+              )}{" "}
+              <SameNameTag show={sameNames.has(here.id)} testId={`ward-ed-same-name-${here.id}`} />
             </span>
             <span className={styles.sentForBedClock}>
               Arrived {formatInstantWithDay(here.arrivedAt, now)} · {splitDuration(Math.max(now - here.arrivedAt, 0))}{" "}

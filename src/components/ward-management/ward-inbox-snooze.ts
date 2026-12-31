@@ -132,3 +132,11 @@ export function partitionSnoozed<T extends { id: string; since?: Instant }>(
   }
   return { active, snoozed };
 }
+
+/** Only this occurrence can mark a reused alert as seen. Keep earlier entries in audit history. */
+export function currentAcknowledgements<T extends { at: Instant }>(
+  entries: readonly T[] | undefined,
+  since?: Instant,
+): readonly T[] {
+  return since === undefined ? (entries ?? []) : (entries?.filter((entry) => !beforeOccurrence(entry, since)) ?? []);
+}

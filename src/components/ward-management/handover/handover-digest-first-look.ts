@@ -1,5 +1,6 @@
 "use client";
 
+import { voluntaryAbsenceIds } from "@/components/ward-management/ward-absence-words";
 import { useCallback, useEffect, useState } from "react";
 
 import { readWardAccessSnapshot } from "@/components/ward-management/shell/ward-access-store";
@@ -72,15 +73,22 @@ export function useDigestNight(
     [admissions, wards, units, rows, scopeKind, now, edDesk],
   );
   // Absences and transfers for the hero's wards; an ED desk holds no ward, as its since items do.
-  const { leaveBeds } = useWardFlowSelect("leaveBeds");
+  const { leaveBeds, movements, patients } = useWardFlowSelect("leaveBeds", "movements", "patients");
   const nightMovesFor = useCallback(
     (since: Instant) =>
       edDesk
         ? []
-        : nightMovementChanges({ admissions, leaveBeds, units }, since, now).filter((move) =>
-            wards.some((ward) => ward.id === move.unitId),
-          ),
-    [admissions, leaveBeds, units, now, edDesk, wards],
+        : nightMovementChanges(
+            {
+              admissions,
+              leaveBeds,
+              units,
+              voluntaryIds: voluntaryAbsenceIds(leaveBeds, { admissions, movements, patients }),
+            },
+            since,
+            now,
+          ).filter((move) => wards.some((ward) => ward.id === move.unitId)),
+    [admissions, leaveBeds, movements, patients, units, now, edDesk, wards],
   );
   return { sinceItems, firstLookOfShift, sinceItemsFor, nightMovesFor };
 }

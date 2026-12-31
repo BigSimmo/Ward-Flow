@@ -183,7 +183,7 @@ describe("R9: the Triage banner reads the patient page's legal status for everyo
 });
 
 describe("Question 6: the triage follow-up and review windows carry the see-by window's mark", () => {
-  it("is on while the windows are unsigned in the register, and changes no value", () => {
+  it("follows the register, off now both sets are signed, and changes no value", () => {
     expect(FOLLOW_UP_WINDOWS_UNSIGNED).toBe(
       [CLINICAL_VALUES.triageFollowUpSoon, CLINICAL_VALUES.triageFollowUpHint, CLINICAL_VALUES.triageFollowUpWeek].some(
         (entry: { status: string }) => entry.status !== "signed",
@@ -196,7 +196,8 @@ describe("Question 6: the triage follow-up and review windows carry the see-by w
         CLINICAL_VALUES.triageReviewRiskWeek,
       ].some((entry: { status: string }) => entry.status !== "signed"),
     );
-    expect(FOLLOW_UP_WINDOWS_UNSIGNED).toBe(true);
-    expect(REVIEW_WINDOWS_UNSIGNED).toBe(true);
+    // Clinical sitting 26 Dec 2026, Q29a and Q29b: Josh signed both sets of windows as they are.
+    expect(FOLLOW_UP_WINDOWS_UNSIGNED).toBe(false);
+    expect(REVIEW_WINDOWS_UNSIGNED).toBe(false);
   });
 });

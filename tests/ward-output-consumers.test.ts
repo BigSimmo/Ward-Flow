@@ -33,26 +33,31 @@ function packFor(input: ReturnType<typeof fixture>["input"]) {
   return downtimePack({ ...input, bedUnits: input.units, identify: input.nameOf });
 }
 
+/** N-06: people accepted with no bed pulled are listed first, so the journey is found by its own id. */
+function moveFor(input: ReturnType<typeof fixture>["input"]) {
+  return packFor(input).pendingMoves.find((row) => row.movementId === "WF-999")!;
+}
+
 describe("output audit field consumers", () => {
   it("names the explicit sending stay rather than its routing ED", () => {
     const { input, movement } = fixture();
     const source = input.admissions[0];
     movement.sourceAdmissionId = source.id;
-    expect(packFor(input).pendingMoves[0].from).toBe(input.units.find((unit) => unit.id === source.unitId)!.name);
+    expect(moveFor(input).from).toBe(input.units.find((unit) => unit.id === source.unitId)!.name);
   });
 
   it("does not substitute the routing ED when the explicit sending stay is unavailable", () => {
     const { input, movement } = fixture();
     movement.sourceAdmissionId = "unavailable-source";
-    expect(packFor(input).pendingMoves[0].from).toBe("Sending ward not recorded");
+    expect(moveFor(input).from).toBe("Sending ward not recorded");
   });
 
   it("says delivered at ward in downtime and TV before ward confirmation", () => {
     const { input, movement } = fixture();
     movement.transport!.arrivedAt = NOW_ANCHOR - 5;
-    expect(packFor(input).pendingMoves[0].stage).toBe("Arrived at ward, awaiting ward confirmation");
+    expect(moveFor(input).stage).toBe("Arrived, ward to check in");
     const tv = wardTvSheet({ ...input, unit: input.units[0], thresholds: DEFAULT_DUE_SOON_THRESHOLDS });
-    expect(tv.coming.rows[0].stage).toBe("Arrived at ward, awaiting ward confirmation");
+    expect(tv.coming.rows[0].stage).toBe("Arrived, ward to check in");
     expect(tv.incoming.onTheWay).toBe(0);
   });
 
@@ -61,7 +66,7 @@ describe("output audit field consumers", () => {
     movement.admissionId = "held-bed";
     movement.transport!.stoppedAt = NOW_ANCHOR - 5;
     movement.transport!.cancelledAt = NOW_ANCHOR - 5;
-    expect(packFor(input).pendingMoves[0].stage).toBe("Transport stopped, release pulled bed");
+    expect(moveFor(input).stage).toBe("Transport stopped, release pulled bed");
     const tv = wardTvSheet({ ...input, unit: input.units[0], thresholds: DEFAULT_DUE_SOON_THRESHOLDS });
     expect(tv.coming.rows[0].stage).toBe("Transport stopped, release pulled bed");
     expect(tv.incoming.onTheWay).toBe(0);
@@ -70,7 +75,7 @@ describe("output audit field consumers", () => {
   it("keeps a collected live journey in transit and missing planned time unknown", () => {
     const { input, movement } = fixture();
     movement.plannedMoveAt = undefined;
-    expect(packFor(input).pendingMoves[0].plannedAt).toBeNull();
+    expect(moveFor(input).plannedAt).toBeNull();
     const tv = wardTvSheet({ ...input, unit: input.units[0], thresholds: DEFAULT_DUE_SOON_THRESHOLDS });
     expect(tv.coming.rows[0].stage).toMatch(/^In transit /);
   });

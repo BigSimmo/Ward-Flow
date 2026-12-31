@@ -635,7 +635,8 @@ describe("fixture stage/stamp coherence (ward-movements.ts)", () => {
     // is hand-authored, not generated, and its `declines` is genuinely non-empty.
     // 18 -> 20 on 18 Dec 2026 (item 4): two generated accepted_awaiting_bed rows were calmed to
     // placement_requested (`ward-movements.ts`), so Home shows a mix of jobs.
-    expect(matched, "the number of clean placement_requested movements changed").toBe(20);
+    // 20 -> 19, clinical sitting 26 Dec 2026 (Q29n): Calder (WF-312) now has one ward asked.
+    expect(matched, "the number of clean placement_requested movements changed").toBe(19);
   });
 
   it("never lets a movement carry a live referral outside the 'destination_review' stage REFER_TO_UNITS put it in", () => {
@@ -661,8 +662,8 @@ describe("fixture stage/stamp coherence (ward-movements.ts)", () => {
     // 4 records carry a live referral today (WF-002, WF-010, WF-013, WF-017), all at
     // "destination_review" — measured directly against the real fixture.
     // 4 → 6: the 17 Sept sample-data addition, WF-022/WF-027 (both stage "destination_review"
-    // with a non-empty referredUnitIds).
-    expect(matched).toBe(6);
+    // with a non-empty referredUnitIds). 6 -> 7: Calder (WF-312), clinical sitting 26 Dec 2026 (Q29n).
+    expect(matched).toBe(7);
   });
 
   it("never leaves a withdrawn referral without the acceptance ACCEPT_IN_PRINCIPLE always pairs it with", () => {

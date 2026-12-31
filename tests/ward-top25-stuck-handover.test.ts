@@ -18,6 +18,8 @@ function awaitingDeparture(acceptedMinutesAgo: number): Movement {
     transport: {
       ...withTransport.transport!,
       acceptedAt: now - acceptedMinutesAgo,
+      // Clinical sitting 26 Dec 2026, Q19: with no arrival time the job is the "No arrival time" row.
+      estimatedAt: now + 60,
       enRouteAt: undefined,
       cancelledAt: undefined,
     },

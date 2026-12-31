@@ -1,8 +1,8 @@
 /**
  * TWO SMALL COUNTS THE SCREENS WORK OUT INLINE TODAY (figures spec 2.5 and 2.6, D-220).
  *
- * - `referralsAwaitingDecision`: the referrals still waiting on somebody's answer, plus (R-BEDS-13)
- *   a community referral every asked ward declined. The rail's Referrals badge (`ward-nav-counts.ts`)
+ * - `referralsAwaitingDecision`: the referrals still waiting on somebody's answer, plus (R-BEDS-13,
+ *   Q13) any referral every asked ward declined. The rail's Referrals badge (`ward-nav-counts.ts`)
  *   and the coordinator's Home queue (`coordinatorReferralQueue`, `ward-referrals.ts`) read the same
  *   set; this is its one home.
  * - `needsYouCount`: Home's "Needs you" tab, act now plus the referrals to decide (A9-04). It is a
@@ -18,7 +18,7 @@ import type { Referral } from "@/components/ward-management/ward-model";
 /**
  * `queued` is `referralState`'s word for "no destination has accepted and they have not all
  * declined". It stays "queued" when the only destinations were withdrawn (O-17.11), so a referral
- * must also have a destination still awaiting an answer. R-BEDS-13: a community referral every
+ * must also have a destination still awaiting an answer. R-BEDS-13, Q13: a referral every
  * asked ward declined also stays for the coordinator to act on (`coordinatorReferralQueue`).
  */
 export function referralsAwaitingDecision<T extends Referral>(referrals: readonly T[]): T[] {

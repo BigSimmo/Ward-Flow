@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 
-import { Badge, Button, Field, TextInput } from "@/components/wf";
+import { Badge, Button, Segmented } from "@/components/wf";
 import { admissionChecklist, type AdmissionChecklistItem } from "@/components/ward-management/ward-admission-checklist";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useOptionalWardFlowSelect, useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
@@ -13,7 +13,7 @@ import {
   type Referral,
 } from "@/components/ward-management/ward-model";
 import { createPatientResolver } from "@/components/ward-management/ward-patient-resolver";
-import { SUPPORT_NOTIFICATION_WHO_MAX_CHARACTERS } from "@/components/ward-management/ward-support-notifications";
+import { WHO_TOLD_ITEMS, type WhoTold } from "@/components/ward-management/ward-who-told";
 import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
 
 import edStyles from "./ed.module.css";
@@ -102,7 +102,7 @@ function AdvocacyToldForm({
 }) {
   const raise = useWardRaise("ed");
   const [open, setOpen] = useState(false);
-  const [who, setWho] = useState("");
+  const [who, setWho] = useState<WhoTold | "">("");
   // Each open or edit bumps the draft, so a save that finishes late never closes a newer draft.
   const draftRef = useRef(0);
   // Audit CS3-01: an open form is checked against the board it opened on.
@@ -129,7 +129,7 @@ function AdvocacyToldForm({
       aria-label="Record Mental Health Advocacy Service told"
       onSubmit={(event) => {
         event.preventDefault();
-        if (who.trim() === "") return;
+        if (who === "") return;
         const submitted = draftRef.current;
         // Close only once the record is accepted, so a refused save keeps what was typed (CodeRabbit, #1609).
         const closeIfAccepted = (status: string) => {
@@ -148,27 +148,20 @@ function AdvocacyToldForm({
         else if (completion) closeIfAccepted(completion.status);
       }}
     >
-      <Field label="Who was told">
-        <TextInput
-          value={who}
-          maxLength={SUPPORT_NOTIFICATION_WHO_MAX_CHARACTERS}
-          autoComplete="off"
-          onChange={(event) => {
-            draftRef.current += 1;
-            setWho(event.target.value);
-          }}
-        />
-      </Field>
+      <Segmented<WhoTold | "">
+        label="Who was told"
+        items={WHO_TOLD_ITEMS}
+        value={who}
+        onChange={(value) => {
+          draftRef.current += 1;
+          setWho(value);
+        }}
+      />
       <div className={styles.formActions}>
         <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
           Cancel
         </Button>
-        <Button
-          variant="pri"
-          size="sm"
-          type="submit"
-          disabledReason={who.trim() === "" ? "Enter who was told" : undefined}
-        >
+        <Button variant="pri" size="sm" type="submit" disabledReason={who === "" ? "Choose who was told" : undefined}>
           Save
         </Button>
       </div>

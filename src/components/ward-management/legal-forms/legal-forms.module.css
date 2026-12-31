@@ -507,6 +507,13 @@ button.taskLabel[aria-pressed="true"] {
   line-height: var(--wf-lh-12);
 }
 
+/* DA-098 (clinical sitting, 26 Dec 2026): the words under a typed end time wrap and are never cut. */
+.row .subFull {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
 /* V2-42: the Ends column wraps to two lines instead of ending in "…" ("On this form at the examinati..."). */
 .leftLine[data-wrap="true"] {
   white-space: normal;
@@ -1243,6 +1250,15 @@ button.taskLabel[aria-pressed="true"] {
 .phoneMetaLine {
   display: block;
   overflow-wrap: anywhere;
+}
+
+/* DA-098 (clinical sitting, 26 Dec 2026): on this page the kit's two-line cut is lifted, so where the
+   person is and the next step always show. */
+.phoneRow span:has(> .phoneMetaLine) {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  line-clamp: none;
 }
 
 @media (max-width: 46.4375rem) {

@@ -2,8 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it } from "vitest";
 
-import { wardMovements } from "@/components/ward-management/ward-movements";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
+import { wardMovements } from "@/components/ward-management/ward-movements";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { WardArrivalsCorridor } from "@/components/ward-management/ward/ward-arrivals-corridor";
 import type { ResolvedPatientInfo } from "@/components/ward-management/ward-patient-resolver";
@@ -55,6 +55,18 @@ describe("arrivals cards show only a recorded observation level (A1-5)", () => {
     expect(renderCard({ observation: observationAt("intermittent"), highAcuity: false })).toHaveTextContent(
       "Intermittent, every 15 minutes",
     );
+  });
+
+  it("keeps High-acuity nursing beside a recorded level (R2-13-03)", () => {
+    const card = renderCard({ observation: observationAt("within_sight"), highAcuity: true });
+    expect(card).toHaveTextContent("Constant within sight (1:1)");
+    expect(card).toHaveTextContent("High-acuity nursing");
+  });
+
+  it("opens the patient page from the name (R2-13-03, clinical sitting 26 Dec 2026)", () => {
+    const patient = { id: "PT-SYNTH" } as unknown as ResolvedPatientInfo["patient"];
+    renderCard({}, { displayName: "Synthetic Person", formalName: "PERSON, Synthetic", patient });
+    expect(screen.getByRole("link", { name: "PERSON, Synthetic" })).toHaveAttribute("href", patientHref("PT-SYNTH"));
   });
 });
 

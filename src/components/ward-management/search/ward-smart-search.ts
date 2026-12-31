@@ -31,7 +31,11 @@ import {
   type InboxItem,
   type MovementSearchQuery,
 } from "@/components/ward-management/ward-derivations";
-import { SEARCHABLE_LEGAL_FORMS, legalFormName } from "@/components/ward-management/ward-legal-forms";
+import {
+  LEGAL_FORM_SHORT_WORDS,
+  SEARCHABLE_LEGAL_FORMS,
+  legalFormName,
+} from "@/components/ward-management/ward-legal-forms";
 import { readyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type {
@@ -246,7 +250,8 @@ function searchCommunityTeams(
 }
 
 /**
- * Matches legal forms by code (e.g. "1A", "3A", "Form 1A") or official register title.
+ * Matches legal forms by code (e.g. "1A", "3A", "Form 1A"), official register title, or the two
+ * short words staff say, "CTO" and "ITO" (R2-30-8).
  */
 function searchLegalForms(query: string, nearly: boolean): LegalFormSearchResult[] {
   const needle = query.trim().toLowerCase();
@@ -260,7 +265,11 @@ function searchLegalForms(query: string, nearly: boolean): LegalFormSearchResult
     needle === "legal form" ||
     needle === "legal forms";
 
+  const shortWord = Object.hasOwn(LEGAL_FORM_SHORT_WORDS, strippedCode)
+    ? LEGAL_FORM_SHORT_WORDS[strippedCode]
+    : undefined;
   const exact = SEARCHABLE_LEGAL_FORMS.filter((form) => {
+    if (shortWord !== undefined) return form.code === shortWord;
     if (isFormKeyword) return true;
     const code = form.code.toLowerCase();
     const formTitle = legalFormName(form).toLowerCase();

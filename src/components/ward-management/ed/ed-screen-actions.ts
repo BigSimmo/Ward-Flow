@@ -1,6 +1,7 @@
 // The board row panels' submit handlers. Split out of `ed-screen.tsx` unchanged (fix list 2.5 and
 // 9.6, 15 Oct 2026). A plain function, not a hook: `EdScreen` calls it after its early return, so
 // `thisEdId` is the resolved department's own id, as it always was.
+import type { useEdExaminationSave } from "./use-ed-examination-save";
 import type { FormEvent } from "react";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { WardFlowContextValue } from "@/components/ward-management/ward-flow-provider";
@@ -27,7 +28,7 @@ export function edScreenActions({
   thisEdId: string;
   /** Item 7 (D-330): a withdrawal is recorded as an ED step, so its toast offers Undo. */
   recordEdEnding?: (step: EdEndingStep) => void;
-  submitExamination: (event: FormEvent<HTMLFormElement>, movementId: string) => void;
+  submitExamination: ReturnType<typeof useEdExaminationSave>["submitExamination"];
   submitLegalFormExpiry: (
     event: FormEvent<HTMLFormElement>,
     movementId: string,

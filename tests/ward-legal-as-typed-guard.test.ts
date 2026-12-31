@@ -209,9 +209,10 @@ describe("legal form times only as typed: what screens show", () => {
     }
   });
 
-  it('words the "Legal form end time passed" alert with the typed time, with no overdue count', () => {
+  // Clinical sitting 26 Dec 2026, Q10: the one sentence every page says.
+  it('words the "Recorded end time passed" alert with the typed time, with no overdue count', () => {
     const items = buildActionInbox(state.movements, after, state.units).filter(
-      (item) => item.movementId === typed.id && item.title === "Legal form end time passed",
+      (item) => item.movementId === typed.id && item.title === "Recorded end time passed. Check the paper form.",
     );
     expect(items).toHaveLength(1);
     expect(items[0].detail).toMatch(/ended \S/);

@@ -27,6 +27,7 @@ vi.mock("next/link", () => ({
 
 import { OutOfAreaBoard } from "@/components/ward-management/out-of-area/out-of-area-board";
 import { ReferralBoard } from "@/components/ward-management/referrals/referral-board";
+import { referralAllWardsDeclined } from "@/components/ward-management/referrals/referral-board-model";
 import { ReferralMatchView } from "@/components/ward-management/referrals/referral-match";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
@@ -272,7 +273,23 @@ describe("ReferralBoard", () => {
       .map((row) => row.getAttribute("data-referral-id"));
     // R-BEDS-13: RF-EX-004, a community referral every asked ward declined, stays in the coordinator queue.
     // Item 111 mock-up (18 Dec 2026): RF-OPEN-01, raised 45 minutes before the anchor, sits after RF-011.
-    expect(ids).toEqual(["RF-015", "RF-EX-004", "RF-014", "RF-011", "RF-OPEN-01", "RF-001", "RF-009", "RF-005"]);
+    // Clinical sitting 26 Dec 2026, Q13: every referral all its wards declined stays, whoever sent it.
+    expect(ids).toEqual([
+      "RF-015",
+      "RF-EX-001",
+      "RF-EX-004",
+      "RF-EX-005",
+      "RF-EX-002",
+      "RF-EX-003",
+      "RF-018",
+      "RF-014",
+      "RF-004",
+      "RF-011",
+      "RF-OPEN-01",
+      "RF-001",
+      "RF-009",
+      "RF-005",
+    ]);
   });
 
   /**
@@ -426,6 +443,8 @@ describe("ReferralBoard", () => {
     // RF-021 -35. RF-019(-20), RF-004/RF-020(tied -25, RF-004 wins the tie by original array
     // order), RF-018(-30) and RF-021(-35) all sit more recently than RF-008(-45), so they now
     // displace RF-012/RF-013/RF-010/RF-RGHS-01 off the visible cap entirely.
+    // Clinical sitting 26 Dec 2026, Q13: RF-004 and RF-018, declined by every ward asked, stay in the
+    // queue instead, so RF-017 and RF-016 take the last two of the ten rows.
     await openHistory();
     const table = screen.getByTestId("ward-referral-board-decided-table");
     const rows = within(table).getAllByRole("row").slice(1);
@@ -438,11 +457,11 @@ describe("ReferralBoard", () => {
       "RF-002",
       "RF-003",
       "RF-019",
-      "RF-004",
       "RF-020",
-      "RF-018",
       "RF-021",
       "RF-008",
+      "RF-017",
+      "RF-016",
     ]);
   });
 
@@ -459,8 +478,14 @@ describe("ReferralBoard", () => {
     const cards = Array.from(container.querySelectorAll("[data-testid^='ward-referral-board-card-select-']"));
     expect(cards.map((card) => card.getAttribute("data-testid"))).toEqual([
       "ward-referral-board-card-select-RF-015",
+      "ward-referral-board-card-select-RF-EX-001",
       "ward-referral-board-card-select-RF-EX-004",
+      "ward-referral-board-card-select-RF-EX-005",
+      "ward-referral-board-card-select-RF-EX-002",
+      "ward-referral-board-card-select-RF-EX-003",
+      "ward-referral-board-card-select-RF-018",
       "ward-referral-board-card-select-RF-014",
+      "ward-referral-board-card-select-RF-004",
       "ward-referral-board-card-select-RF-011",
       "ward-referral-board-card-select-RF-OPEN-01",
       "ward-referral-board-card-select-RF-001",
@@ -481,18 +506,18 @@ describe("ReferralBoard", () => {
     await openHistory();
     const cards = Array.from(container.querySelectorAll("[data-testid^='ward-referral-board-decided-card-']"));
     // Mirrors the table test above: the 17 Sept sample-data addition (RF-016..RF-021) now fills
-    // the ten-row display cap on its own, pushing RF-012/RF-013/RF-010/RF-RGHS-01 off entirely.
+    // the ten-row display cap, and Q13 (26 Dec 2026) keeps RF-004 and RF-018 in the queue.
     expect(cards.map((card) => card.getAttribute("data-testid"))).toEqual([
       "ward-referral-board-decided-card-RF-006",
       "ward-referral-board-decided-card-RF-007",
       "ward-referral-board-decided-card-RF-002",
       "ward-referral-board-decided-card-RF-003",
       "ward-referral-board-decided-card-RF-019",
-      "ward-referral-board-decided-card-RF-004",
       "ward-referral-board-decided-card-RF-020",
-      "ward-referral-board-decided-card-RF-018",
       "ward-referral-board-decided-card-RF-021",
       "ward-referral-board-decided-card-RF-008",
+      "ward-referral-board-decided-card-RF-017",
+      "ward-referral-board-decided-card-RF-016",
     ]);
   });
 
@@ -803,9 +828,14 @@ describe("ReferralBoard", () => {
 
     const declineReason = declinedAddressings(referrals.find((candidate) => candidate.id === "RF-004")!)[0]!
       .declineReason!;
-    expect(screen.getByTestId("ward-referral-board-decided-detail-RF-004")).toHaveTextContent(
-      declineReasonLabelForTest(declineReason),
-    );
+    // Clinical sitting 26 Dec 2026, Q13: declined by every ward asked, it stays in the queue, and its
+    // reason is still read back from there.
+    expect(screen.queryByTestId("ward-referral-board-decided-row-RF-004")).not.toBeInTheDocument();
+    const historyTab = screen.getByRole("tab", { name: /^History/ });
+    fireEvent.click(screen.getByRole("tab", { name: /^(To decide|Queue)/ }));
+    fireEvent.click(screen.getByTestId("ward-referral-board-select-RF-004"));
+    expect(screen.getByTestId("ward-referral-match-panel")).toHaveTextContent(declineReasonLabelForTest(declineReason));
+    fireEvent.click(historyTab);
 
     // Non-vacuity, and the phone view too: every decided referral carries a detail on both
     // renderings, so a row that silently lost one cannot hide behind these two named cases.
@@ -816,7 +846,7 @@ describe("ReferralBoard", () => {
     // demonstration referrals took the fixture past that limit, the loop began demanding a detail
     // element for rows the board had correctly truncated — a red test reporting nothing wrong. The
     // floor below is what keeps the narrowing honest.
-    const decided = recentlyDecidedReferrals(referrals);
+    const decided = recentlyDecidedReferrals(referrals).filter((candidate) => !referralAllWardsDeclined(candidate));
     expect(decided.length, "the decided board renders nothing to check").toBeGreaterThan(1);
     expect(
       referrals.filter((candidate) => referralState(candidate) !== "queued").length,
@@ -891,7 +921,7 @@ describe("ReferralBoard", () => {
     ).toBeNull();
   });
 
-  it("declining a queued referral moves it to recently decided with the chosen reason", async () => {
+  it("declining a queued referral keeps it in the queue with the chosen reason (Q13)", async () => {
     renderBoard();
     fireEvent.click(screen.getByTestId("ward-referral-board-select-RF-005"));
 
@@ -899,13 +929,15 @@ describe("ReferralBoard", () => {
     fireEvent.click(screen.getByTestId("ward-referral-match-phone-decline-belongs_to_another_service"));
     fireEvent.click(screen.getByTestId("ward-referral-match-decline"));
 
-    expect(screen.queryByTestId("ward-referral-board-select-RF-005")).not.toBeInTheDocument();
+    // Clinical sitting 26 Dec 2026, Q13: nobody has accepted, so it still needs a ward.
+    expect(screen.getByTestId("ward-referral-board-select-RF-005")).toBeInTheDocument();
     expect(screen.getByTestId("ward-referral-match-decided")).toHaveTextContent(
       /^Declined — Belongs to another service\.$/,
     );
     fireEvent.click(screen.getByRole("button", { name: "Close referral detail (Esc)" }));
+    expect(screen.getByTestId("ward-referral-board-select-RF-005")).toBeInTheDocument();
     await openHistory();
-    expect(screen.getByTestId("ward-referral-board-decided-row-RF-005")).toBeInTheDocument();
+    expect(screen.queryByTestId("ward-referral-board-decided-row-RF-005")).not.toBeInTheDocument();
   });
 
   /**
@@ -932,7 +964,9 @@ describe("ReferralBoard", () => {
     fireEvent.click(screen.getByTestId("ward-referral-match-decline"));
 
     const panel = screen.getByTestId("ward-referral-match-panel");
-    const rendered = panel.textContent ?? "";
+    // Q13 (26 Dec 2026): still open, so it keeps the button that records a referrer's own cancellation.
+    // That sentence is ordinary wording, not the state token this test looks for.
+    const rendered = (panel.textContent ?? "").replace("Referrer cancelled this referral", "");
 
     // Non-vacuity: the panel really did render the decided state, so the absence below means
     // something. Without this the assertions pass on an empty panel.
@@ -1088,7 +1122,8 @@ describe("ReferralBoard — recently decided caps at ten (owner ruling, 2026-09-
       "RF-008 (-45) no longer makes the top ten now that RF-016..RF-021 (17 Sept sample-data " +
         "addition) added several more-recently-decided referrals ahead of it",
     ).not.toBeInTheDocument();
-    for (const id of ["RF-002", "RF-003", "RF-004", "RF-006", "RF-007", "RF-019"]) {
+    // Clinical sitting 26 Dec 2026, Q13: RF-004 stays in the queue, so RF-020 takes the tenth row.
+    for (const id of ["RF-002", "RF-003", "RF-006", "RF-007", "RF-019", "RF-020"]) {
       expect(screen.getByTestId(`ward-referral-board-decided-row-${id}`)).toBeInTheDocument();
     }
   });
@@ -1348,13 +1383,13 @@ describe("ReferralBoard — an acceptance does not erase a refusal", () => {
       expect(screen.queryByTestId(`ward-referral-board-decided-refusals-${referral.id}`)).not.toBeInTheDocument();
       expect(screen.queryByTestId(`ward-referral-board-decided-refusals-card-${referral.id}`)).not.toBeInTheDocument();
     }
-    // RF-004's refusal is still the thing the detail cell says, exactly as before.
+    // Clinical sitting 26 Dec 2026, Q13: RF-004 is in the queue, where its panel says who declined and why.
     const declineReason = declinedAddressings(referrals.find((candidate) => candidate.id === "RF-004")!)[0]!
       .declineReason!;
-    expect(screen.getByTestId("ward-referral-board-decided-detail-RF-004").textContent).toBe(
-      // Referrals redesign (31 Oct 2026): History names the ward that declined, not its internal code.
-      `FSH Older Adult: ${declineReasonLabelForTest(declineReason)}`,
-    );
+    expect(screen.queryByTestId("ward-referral-board-decided-row-RF-004")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /^(To decide|Queue)/ }));
+    fireEvent.click(screen.getByTestId("ward-referral-board-select-RF-004"));
+    expect(screen.getByTestId("ward-referral-match-panel")).toHaveTextContent(declineReasonLabelForTest(declineReason));
   });
 });
 

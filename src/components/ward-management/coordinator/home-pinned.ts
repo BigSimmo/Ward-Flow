@@ -4,7 +4,7 @@ import { sourceWardName } from "@/components/ward-management/ward-movement-origi
 import { readyBedsNow, type ReservationReferral } from "@/components/ward-management/ward-bed-states";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { isOpen } from "@/components/ward-management/ward-derivations";
-import { ED_ARRIVAL_NOT_RECORDED, minutesInEd } from "@/components/ward-management/ward-shared-figures";
+import { ED_ARRIVAL_NOT_RECORDED, minutesInEdToDeparture } from "@/components/ward-management/ward-shared-figures";
 import type { BedRelease, EmergencyDepartment, Movement, Unit } from "@/components/ward-management/ward-model";
 import { wardBedsInUse } from "@/components/ward-management/ward-occupancy";
 
@@ -113,7 +113,7 @@ export function pinnedRows(
       const stage = flowStageOf(movement);
       const ed = movement.originEdId === undefined ? undefined : edsById.get(movement.originEdId);
       // Item 2c (D-296): no recorded ED arrival shows the words and carries no minutes.
-      const waitedMinutes = minutesInEd(movement, now);
+      const waitedMinutes = minutesInEdToDeparture(movement, now);
       patients.push({
         kind: "patient",
         id,

@@ -25,7 +25,6 @@ import {
 } from "@/components/ward-management/patients/patient-status-card";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-ward-referral";
 import { ReferralMatchView } from "@/components/ward-management/referrals/referral-match";
-import { ACT_NOW_TARGET_ID } from "@/components/ward-management/shell/ward-skip-to-act-now";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
@@ -69,8 +68,14 @@ function Capture() {
   return null;
 }
 
+/** Clinical sitting 26 Dec 2026, Q16: one accepted list, longest first, so Home folds more of it. */
+function showEveryAccepted() {
+  const more = within(screen.getByTestId("home-accepted-group")).queryByRole("button", { name: /^Show all/u });
+  if (more) fireEvent.click(more);
+}
+
 describe("F-57: Home pull", () => {
-  it("after the pull, focus goes to the row now in its place in Act now, not the page", async () => {
+  it("after the pull, focus goes to the row now in its place in the accepted list (Q16, 26 Dec 2026), not the page", async () => {
     render(
       <ToastProvider>
         <WardFlowProvider initialNow={NOW_ANCHOR}>
@@ -83,6 +88,7 @@ describe("F-57: Home pull", () => {
       (entry) => entry.startsJourney,
     );
     expect(first, "the seed has an accepted referral with no bed pulled").toBeDefined();
+    showEveryAccepted();
     const row = screen
       .getByTestId("home-accepted-to-pull")
       .querySelector<HTMLElement>(`[data-referral-id="${first!.referral.id}"]`)!;
@@ -111,8 +117,7 @@ describe("F-57: Home pull", () => {
     // and focus moves past it to the next row, never back to the page.
     expect(focusIsOnPage()).toBe(false);
     if (row.isConnected) expect(row.contains(document.activeElement)).toBe(false);
-    const actNow = document.getElementById(ACT_NOW_TARGET_ID)!;
-    expect(actNow.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.closest("section")).toHaveAccessibleName("Accepted, bed not pulled");
   });
 });
 

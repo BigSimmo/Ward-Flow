@@ -33,14 +33,15 @@ const lines = (recorded?: Parameters<typeof isbarText>[5]) =>
   isbarText(referral, "Synthetic Person", "UM000000", "Adult", NOW_ANCHOR, recorded).split("\n");
 
 describe("referral summary: recorded facts, not the letter's (audit CS3-02)", () => {
-  it("says clearance and legal status are not recorded when only the letter has them", () => {
+  it("names the letter's clearance and legal status as the letter's when nothing is recorded", () => {
     expect(referral).toBeDefined();
     const [, , background, assessment] = lines();
     expect(background).toContain("Legal status not recorded");
     expect(background).toContain("(on the referral letter: Voluntary)");
     expect(background).toMatch(/^Background: On the referral letter, /);
-    expect(assessment).toContain("Medical clearance not recorded.");
-    expect(assessment).not.toMatch(/clearance cleared/);
+    // MR-25 (26 Dec 2026): the sender's own answer is shown, always named as the letter's.
+    expect(assessment).toContain("Medical clearance cleared on the referral letter.");
+    expect(assessment).not.toMatch(/clearance cleared, recorded/);
   });
 
   it("gives the recorded legal status and clearance with when it was recorded", () => {

@@ -102,7 +102,9 @@ describe("H-31 order sighted: the engine", () => {
 
   it("is open to the sending ED or ward and the transport officer, and no others", () => {
     // D-392 (Josh, 6 Dec 2026): the sending ED or ward and the transport officer only.
-    expect(EVENT_ROLE.RECORD_ORDER_SIGHTED).toEqual(["ed", "ward", "officer", "coordinator"]);
+    expect(EVENT_ROLE.RECORD_ORDER_SIGHTED).toEqual(["ed", "ward", "officer"]);
+    // RR-21 (clinical sitting 26 Dec 2026): the coordinator is refused too.
+    expect(sight(seedWardFlowState(), { role: "coordinator" }).rejections.length).toBeGreaterThan(0);
     const seed = seedWardFlowState();
     const refused = sight(seed, { role: "executive" });
     expect(uploadedTransportOrder(movement(refused, "WF-025"))?.sighted).toBeUndefined();

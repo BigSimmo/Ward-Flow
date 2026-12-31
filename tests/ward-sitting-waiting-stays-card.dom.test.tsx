@@ -1,0 +1,66 @@
+// Clinical sitting 26 Dec 2026, Q13: Waiting's "Stays until someone closes it". Synthetic seed only.
+import "@testing-library/jest-dom/vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { WaitingStaysCard } from "@/components/ward-management/delays/waiting-stays-card";
+import {
+  ABSCONDED_IN_TRANSIT,
+  TRANSPORT_WHEREABOUTS,
+  BACK_AT_SENDING_ED,
+} from "@/components/ward-management/ward-change-reasons";
+import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
+import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
+import type { Movement } from "@/components/ward-management/ward-model";
+import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
+import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+
+const seed = seedWardFlowState();
+const base = seed.movements.find(
+  (each) => !each.closure && each.stage === "moving" && each.originEdId && each.transport,
+)!;
+const lost: Movement = {
+  ...base,
+  closure: { at: NOW_ANCHOR - 10, by: "officer", reason: "did_not_proceed" } as unknown as Movement["closure"],
+  transport: {
+    ...base.transport!,
+    stoppedAt: NOW_ANCHOR - 10,
+    stopReason: ABSCONDED_IN_TRANSIT,
+    stoppedWhereabouts: TRANSPORT_WHEREABOUTS.find((place) => place !== BACK_AT_SENDING_ED),
+  } as Movement["transport"],
+};
+function Card({ movements }: { movements: Movement[] }) {
+  const { dayZero } = useWardFlow();
+  return (
+    <WaitingStaysCard
+      referrals={[]}
+      movements={movements}
+      patients={seed.patients}
+      dayZero={dayZero}
+      now={NOW_ANCHOR}
+      sameNames={new Set()}
+    />
+  );
+}
+const card = (movements: Movement[]) =>
+  render(
+    <WardFlowProvider initialNow={NOW_ANCHOR}>
+      <Card movements={movements} />
+    </WardFlowProvider>,
+  );
+afterEach(cleanup);
+
+describe("Stays until someone closes it", () => {
+  it("names the person, says they were lost on the way, and never prints a wait for them", () => {
+    card([lost]);
+    const row = within(screen.getByTestId(`waiting-stays-${lost.id}`));
+    expect(row.getByText(resolveSubjectPatient(lost, seed).formalName)).toBeInTheDocument();
+    expect(row.getByText("Lost on the way")).toBeInTheDocument();
+    expect(row.queryByText(/in ED$/u)).toBeNull();
+  });
+
+  it("is not drawn when nobody is on it", () => {
+    card([]);
+    expect(screen.queryByTestId("waiting-stays-card")).toBeNull();
+  });
+});

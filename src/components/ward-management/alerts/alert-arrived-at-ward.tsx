@@ -83,7 +83,7 @@ function ArrivedAtWardControl({
   const ward = placeDisplayName(unitId, units);
 
   function confirm() {
-    const happenedAt = late.happenedAt;
+    const lateEntry = late.entry;
     setAsking(false);
     const movementId = movement.id;
     const toastApi = toast;
@@ -149,7 +149,7 @@ function ArrivedAtWardControl({
     void Promise.resolve(
       raiseRef.current("PATIENT_ARRIVED", {
         movementId,
-        ...(happenedAt === undefined ? {} : { happenedAt }),
+        ...lateEntry,
       }),
     ).then(say, () => toastApi?.push({ tone: "warning", title: SAVE_NOT_CONFIRMED }));
   }

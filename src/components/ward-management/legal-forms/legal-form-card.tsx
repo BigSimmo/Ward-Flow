@@ -21,6 +21,7 @@ import { legalEndMissing, legalFormEnd, NEXT_FORM_TO_RECORD, NO_END_TIME_RECORDE
 import { currentLegalDueAt, legalDeadlineText } from "./legal-forms-derivations";
 import { nextStep, type NextStepAction } from "./legal-forms-next-step";
 import { STANDING_TONE, clockStanding, standingSuffix, standingWord, typedTimeStanding } from "./legal-forms-view";
+import { asksRegion } from "./legal-forms-written-time";
 import { typedClock } from "./legal-time-as-typed";
 import p from "./legal-forms-panel.module.css";
 
@@ -125,20 +126,23 @@ export function LegalFormSummary({
           <dd>{movement.legalStatus}</dd>
         </div>
         <div>
-          <dt>Owner</dt>
+          {/* REG-142 (sitting, 26 Dec 2026): this is who handles the move, not who owns the form. */}
+          <dt>Who is moving this patient</dt>
           <dd>{movement.owner}</dd>
         </div>
-        {legalForm ? (
-          <>
-            <div>
-              <dt>Region</dt>
-              <dd data-testid="ward-legal-ledger-region">{regionWord(movement)}</dd>
-            </div>
-            <div>
-              <dt>Age band</dt>
-              <dd>{ageBandWord(movement)}</dd>
-            </div>
-          </>
+        {/* Q28m (sitting, 26 Dec 2026): region is asked only for a Form 1A and the age band no longer,
+            so each shows only where it is asked or an older record holds it. */}
+        {asksRegion(legalForm?.code) || legalForm?.region ? (
+          <div>
+            <dt>Region</dt>
+            <dd data-testid="ward-legal-ledger-region">{regionWord(movement)}</dd>
+          </div>
+        ) : null}
+        {legalForm?.ageBand ? (
+          <div>
+            <dt>Age band</dt>
+            <dd>{ageBandWord(movement)}</dd>
+          </div>
         ) : null}
         {extended ? (
           <div>
@@ -173,8 +177,7 @@ export function LegalFormNextStep({
   onExtend?: () => void;
   extendUnavailable?: string;
 }) {
-  const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
-  const step = nextStep(movement, now, dayZero);
+  const step = nextStep(movement, now);
   const NextIcon = NEXT_ICON[step.action];
   const addEnd = onExtend ? (
     <Button

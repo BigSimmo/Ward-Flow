@@ -17,13 +17,19 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-// The seed queues one overdue referral; this switch makes every queued one overdue.
-const overdue = vi.hoisted(() => ({ all: false }));
+// The clinical seed queues several overdue referrals: by default only the first one the board asks
+// about stays overdue, so the board shows exactly one. `all` makes every queued one overdue.
+const overdue = vi.hoisted(() => ({ all: false, firstId: null as string | null }));
 vi.mock("@/components/ward-management/referrals/referral-board-parts", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/components/ward-management/referrals/referral-board-parts")>();
   return {
     ...real,
-    isOverdue: (...args: Parameters<typeof real.isOverdue>) => overdue.all || real.isOverdue(...args),
+    isOverdue: (...args: Parameters<typeof real.isOverdue>) => {
+      if (overdue.all) return true;
+      if (!real.isOverdue(...args)) return false;
+      overdue.firstId ??= args[0].id;
+      return args[0].id === overdue.firstId;
+    },
   };
 });
 
@@ -33,6 +39,7 @@ import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 afterEach(() => {
   overdue.all = false;
+  overdue.firstId = null;
   cleanup();
 });
 

@@ -19,6 +19,7 @@ vi.mock("next/link", () => ({
 
 import { ToastProvider } from "@/components/wf/toast-provider";
 import { ReferralBoard } from "@/components/ward-management/referrals/referral-board";
+import { referralAllWardsDeclined } from "@/components/ward-management/referrals/referral-board-model";
 import { useWardFlow, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { referralQueueOrder } from "@/components/ward-management/ward-referrals";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -47,7 +48,11 @@ function setPhone(phone: boolean) {
 }
 
 function QueueProbe() {
-  return <p data-testid="queue-probe">{referralQueueOrder(useWardFlow().referrals).length}</p>;
+  const { referrals } = useWardFlow();
+  const waiting = referralQueueOrder(referrals);
+  // Clinical sitting 26 Dec 2026, Q13: a referral every asked ward declined stays in the queue too.
+  const declined = referrals.filter((referral) => !waiting.includes(referral) && referralAllWardsDeclined(referral));
+  return <p data-testid="queue-probe">{waiting.length + declined.length}</p>;
 }
 
 function renderBoard() {

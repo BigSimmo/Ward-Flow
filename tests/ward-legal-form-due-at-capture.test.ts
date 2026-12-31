@@ -174,7 +174,15 @@ describe("RECORD_LEGAL_FORM_EXPIRY — typed expiries and extensions after the i
     const updated = recorded.movements.find((movement) => movement.id === movementId)!;
     expect(updated.legalForm?.dueAt).toBe(NOW + 500);
     expect(updated.legalFormExpiryHistory).toEqual([
-      { at: NOW + 10, by: "ed", dueAt: NOW + 500, basis: "written_on_form", formInstance: 0 },
+      // Clinical sitting 26 Dec 2026, Q11: the ED that typed it is kept, so only it corrects it.
+      {
+        at: NOW + 10,
+        by: "ed",
+        placeId: updated.originEdId,
+        dueAt: NOW + 500,
+        basis: "written_on_form",
+        formInstance: 0,
+      },
     ]);
   });
 
@@ -200,7 +208,15 @@ describe("RECORD_LEGAL_FORM_EXPIRY — typed expiries and extensions after the i
     const updated = extended.movements.find((movement) => movement.id === movementId)!;
     expect(updated.legalForm?.dueAt, "dueAt must equal the LAST history entry, not the first").toBe(NOW + 900);
     expect(updated.legalFormExpiryHistory).toEqual([
-      { at: NOW + 10, by: "ed", dueAt: NOW + 500, basis: "written_on_form", formInstance: 0 },
+      // Clinical sitting 26 Dec 2026, Q11: the ED that typed it is kept, so only it corrects it.
+      {
+        at: NOW + 10,
+        by: "ed",
+        placeId: updated.originEdId,
+        dueAt: NOW + 500,
+        basis: "written_on_form",
+        formInstance: 0,
+      },
       { at: NOW + 600, by: "coordinator", dueAt: NOW + 900, basis: "extension", formInstance: 0 },
     ]);
   });
@@ -290,12 +306,21 @@ describe("RECORD_LEGAL_FORM_EXPIRY — typed expiries and extensions after the i
     // A "revoked" examination at the movement's freshly-raised stage (`placement_requested`)
     // closes it with `did_not_proceed` — see `RECORD_EXAMINATION`'s own case for why that branch
     // fires at every stage except `handover_ready`/`moving`.
-    const examined = wardFlowReducer(state, {
+    // Since 26 Dec 2026 (replacing D-170 item 3) the outcome alone keeps the search open, and "Not
+    // going ahead" is what closes it.
+    const outcomeRecorded = wardFlowReducer(state, {
       type: "RECORD_EXAMINATION",
       role: "ed",
       now: NOW + 5,
       movementId,
       outcome: "revoked",
+    });
+    const examined = wardFlowReducer(outcomeRecorded, {
+      type: "RECORD_AFTER_EXAMINATION",
+      role: "ed",
+      now: NOW + 5,
+      movementId,
+      decision: "not_going_ahead",
     });
     const closedMovement = examined.movements.find((movement) => movement.id === movementId);
     expect(closedMovement?.closure, "precondition: the movement must be closed").toBeDefined();

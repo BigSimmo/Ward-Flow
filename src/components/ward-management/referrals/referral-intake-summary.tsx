@@ -7,6 +7,7 @@ import {
   referrerContactWords,
   transportLabel,
   type ReferralIntakeDetails,
+  triageAndRampWords,
 } from "./referral-submission";
 import { riskFlagsWords } from "@/components/ward-management/referral-risk-flags";
 import { ReferralDocumentLinks } from "./referral-document-links";
@@ -42,7 +43,7 @@ export function ReferralIntakeSummary({ intake }: { intake?: ReferralIntakeDetai
         )}
         <span>
           <strong>Triage and RAMP</strong>
-          {intake.triageAndRampCompleted ? "Completed" : "Not completed"}
+          {triageAndRampWords(intake)}
         </span>
         <span>
           <strong>Referrer</strong>

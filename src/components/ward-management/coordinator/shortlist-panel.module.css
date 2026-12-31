@@ -199,9 +199,9 @@
   color: var(--wf-ink-2);
 }
 
-/* Overdue: the glyph and the word carry it; the tone only adds to them. */
+/* Over the tier target: amber, with the glyph and the word carrying it (D-562 item 4). Never red. */
 .waitLine[data-urgent="true"] {
-  color: var(--wf-danger-ink);
+  color: var(--wf-warning-ink);
   font-weight: 600;
 }
 

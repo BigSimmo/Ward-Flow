@@ -218,12 +218,23 @@ function AgendaRun({ run, now }: { run: readonly PlannedRow[]; now: Instant }) {
               <span className={styles.where}>
                 <SpelledCodes text={row.where} />
               </span>
+              <PlannedWarning row={row} />
             </p>
           </li>
         ))}
       </ol>
     </li>
   );
+}
+
+/** REG-62 (clinical sitting 26 Dec 2026): the booked ward has no bed ready and none due out in time. */
+function PlannedWarning({ row }: { row: PlannedRow }) {
+  return row.warning ? (
+    <>
+      {" "}
+      · <StatusGlyph tone="warning" size={10} /> {row.warning}
+    </>
+  ) : null;
 }
 
 function AgendaRow({ row, now }: { row: PlannedRow; now: Instant }) {
@@ -255,6 +266,7 @@ function AgendaRow({ row, now }: { row: PlannedRow; now: Instant }) {
           <span className={styles.where}>
             <SpelledCodes text={row.where} />
           </span>
+          <PlannedWarning row={row} />
         </p>
       </div>
     </li>

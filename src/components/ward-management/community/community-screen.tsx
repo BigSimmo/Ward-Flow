@@ -61,7 +61,8 @@ import {
 import type { CommunityDeclineReason } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import styles from "./community.module.css";
-import { useCommunityContactSave } from "./use-community-contact-save";
+import { contactSavedLine, useCommunityContactSave } from "./use-community-contact-save";
+import { latestFollowUpResult } from "./community-seven-day-follow-up";
 import { CommunityAboutThisData, CommunityWorthAttention, type CommunityPhoneListId } from "./community-team-phone";
 import v6 from "./community-team-v6.module.css";
 import { DEMO_COMMUNITY_CASELOAD, DEMO_COMMUNITY_UMRNS, resolveCommunityTeamConfig } from "./community-demo-cohort";
@@ -316,7 +317,9 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     shared,
     worldGeneration,
     dayZero,
+    clinicalContacts,
   } = useWardFlowSelect(
+    "clinicalContacts",
     "admissions",
     "notices",
     "units",
@@ -458,12 +461,11 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     teamId,
     generation: worldGeneration,
     shared,
-    onAccepted: (source) => {
-      if (source === "modal") setActiveModalType((current) => (current === "contact" ? null : current));
-      else setToastMessage("Team contact logged. This does not record patient or referral contact.");
+    onAccepted: (followUp) => {
+      setActiveModalType((current) => (current === "contact" ? null : current));
+      // FE-17 (clinical sitting 26 Dec 2026, Q25): say what was saved.
+      setToastMessage(contactSavedLine(followUp, undefined));
     },
-    // CT-09: a save that did not go through stays until it is closed, as a warning.
-    onQuickMessage: (message, warning) => setToastMessage(warning ? { warning: message } : message),
   });
   const { contactRecord, contactSaveMessage, contactSaveDisabled } = contactSave;
   const [dismissedTaskIds, setDismissedTaskIds] = useState<Set<string>>(new Set());
@@ -528,10 +530,8 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     }
   }, []);
 
-  function handleActionClick(action: "Contacted" | "Review" | "Assign", referral: CommunityScopedReferral) {
-    if (action === "Contacted") {
-      contactSave.saveContact("quick");
-    } else if (action === "Review") {
+  function handleActionClick(action: "Review" | "Assign", referral: CommunityScopedReferral) {
+    if (action === "Review") {
       setSelectedReferralId(referral.id);
       setPendingAcceptance(null);
       setAcceptanceError(null);
@@ -669,7 +669,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   });
 
   function handleSaveClinicalContact() {
-    contactSave.saveContact("modal");
+    contactSave.saveContact();
   }
 
   // The shared modal contract for the drawer and dialogs, then the two transport dialogs. Hook order
@@ -771,6 +771,13 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
           ? "Awaiting referral acceptance result."
           : null);
   const lists = communityHubLists(source, team, sourceReferrals);
+  const followUpResultOf = (admission: Admission) =>
+    latestFollowUpResult(
+      clinicalContacts ?? [],
+      teamId,
+      resolveSubjectPatient(admission, umrnLookup).umrn,
+      admission.leftAt,
+    );
   const filteredDepartures = lists.dischargedIntoTheArea.filter(
     (a) =>
       followUpFilter === "all" ||
@@ -784,7 +791,8 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
             now,
             onCto: false,
           }).warning
-        : !currentCareContactCompleted(a.careJourney)),
+        : // D-562 item 14: "Seen" or "Spoke by phone" on the 7-day follow-up counts as contact.
+          !currentCareContactCompleted(a.careJourney) && !["seen", "phone"].includes(followUpResultOf(a) ?? "")),
   );
   const unattributable = admissionsWithNoCommunityTeam(source, sourceReferrals);
   /*
@@ -1136,6 +1144,7 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
     acceptanceRefusal,
     acceptanceMessage,
     lists,
+    followUpResultOf,
     filteredDepartures,
     unattributable,
     visibleReferralIds,
