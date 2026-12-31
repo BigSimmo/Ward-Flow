@@ -5,6 +5,8 @@ import { delayGroups, isOverOnceCollected } from "@/components/ward-management/d
 import {
   bandCounts,
   boardRows,
+  ownerTiles,
+  unrecordedCount,
   byWait,
   waitText,
   waitsOnWards,
@@ -75,5 +77,17 @@ describe("REG-77: a site desk's figure counts only people waiting on its own war
     expect(waitsOnWards(here, new Set(["ward-a"]))).toBe(true);
     expect(waitsOnWards(here, new Set(["ward-b"]))).toBe(false);
     expect(waitsOnWards({ ...here, owner: "transport" as never }, new Set(["ward-a"]))).toBe(false);
+  });
+});
+
+describe("N-08: the band bar's counts add up", () => {
+  it("counts the people in no band, so bands plus unrecorded is everyone on the tile", () => {
+    const mixed = rows.map((row, index) =>
+      index === 0 ? { ...row, waited: 0, arrivalNotRecorded: true as const } : row,
+    );
+    expect(unrecordedCount(mixed)).toBe(unrecordedCount(rows) + (rows[0]!.arrivalNotRecorded ? 0 : 1));
+    for (const tile of ownerTiles(mixed)) {
+      expect(tile.bands.reduce((sum, n) => sum + n, 0) + tile.unrecorded).toBe(tile.rows.length);
+    }
   });
 });

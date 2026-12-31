@@ -35,6 +35,7 @@ import {
   SPREAD_TICKS,
   WAIT_BANDS,
   bandCounts,
+  unrecordedCount,
   catchmentName,
   hasFilters,
   isOver8hInEd,
@@ -420,7 +421,7 @@ function Matrix({
                           </span>
                         ) : null}
                       </span>
-                      <BandBar bands={bandCounts(cell)} className={polish.mxBar} />
+                      <BandBar bands={bandCounts(cell)} unrecorded={unrecordedCount(cell)} className={polish.mxBar} />
                     </>
                   )}
                 </button>
@@ -428,7 +429,7 @@ function Matrix({
             }),
             <span key={`${origin}-total`} className={styles.mxT}>
               <span className={styles.num}>{inOrigin.length}</span>
-              <BandBar bands={bandCounts(inOrigin)} />
+              <BandBar bands={bandCounts(inOrigin)} unrecorded={unrecordedCount(inOrigin)} />
             </span>,
           ];
         })}
@@ -440,13 +441,13 @@ function Matrix({
           return (
             <span key={`all-${column.id}`} className={styles.mxT}>
               <span className={styles.num}>{list.length}</span>
-              <BandBar bands={bandCounts(list)} />
+              <BandBar bands={bandCounts(list)} unrecorded={unrecordedCount(list)} />
             </span>
           );
         })}
         <span className={styles.mxT}>
           <span className={styles.num}>{rows.length}</span>
-          <BandBar bands={bandCounts(rows)} />
+          <BandBar bands={bandCounts(rows)} unrecorded={unrecordedCount(rows)} />
         </span>
       </div>
     </div>
