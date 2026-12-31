@@ -70,8 +70,6 @@ export type HandoverPackInput = {
   readonly dateOfBirth?: string;
   readonly observation?: string;
   readonly reason?: string;
-  readonly story?: string;
-  readonly diagnosis?: string;
   /** The referral's own medication chart answer: attached, or marked to follow. */
   readonly referralMedicationChart?: "attached" | "to_follow";
 };
@@ -229,11 +227,8 @@ export function handoverPackModel(input: HandoverPackInput, dayZero?: Date): Han
     {
       id: "referral",
       heading: "From the referral",
-      rows: [
-        recordedRow("Reason for referral", input.reason, input.riskFlags === "not_shared"),
-        recordedRow("Patient story", input.story, input.riskFlags === "not_shared"),
-        recordedRow("Working diagnosis", input.diagnosis, input.riskFlags === "not_shared"),
-      ],
+      // D-562 item 11: the reason only. The free-text patient story and the working diagnosis stay off paper.
+      rows: [recordedRow("Reason for referral", input.reason, input.riskFlags === "not_shared")],
     },
     {
       id: "legal",
