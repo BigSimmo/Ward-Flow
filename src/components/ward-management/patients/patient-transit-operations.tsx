@@ -1241,10 +1241,12 @@ export function PatientTransitOperations({
                   gaps={arrivalGaps(movement)}
                   onClose={() => setArrivalDialog(null)}
                   enteredLate={movement}
-                  onConfirm={(reason, happenedAt) => {
+                  crewArrivedAt={crewArrivalTime(movement)}
+                  onConfirm={(reason, happenedAt, arrivalTime) => {
                     recordArrival(destination.id, {
                       exception: { gaps: arrivalGaps(movement), reason },
                       ...(happenedAt === undefined ? {} : { happenedAt }),
+                      ...(arrivalTime === undefined ? {} : { arrivalTime }),
                     });
                   }}
                   testId="ward-patient-arrive-check"

@@ -1610,10 +1610,15 @@ export function WardBoard({
         })()}
         onClose={() => setArriveCheck(null)}
         enteredLate={arriveCheck ? movements.find((candidate) => candidate.id === arriveCheck.movementId) : undefined}
-        onConfirm={(reason, happenedAt) => {
+        crewArrivedAt={
+          arriveCheck
+            ? crewArrivalTime(movements.find((candidate) => candidate.id === arriveCheck.movementId))
+            : undefined
+        }
+        onConfirm={(reason, happenedAt, arrivalTime) => {
           const pending = arriveCheck;
           setArriveCheck(null);
-          if (pending) confirmBoardArrival(pending.movementId, pending.who, reason, happenedAt);
+          if (pending) confirmBoardArrival(pending.movementId, pending.who, reason, happenedAt, arrivalTime);
         }}
         testId="ward-board-arrive-check"
       />
