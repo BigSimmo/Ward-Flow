@@ -13,7 +13,17 @@ const DESK_LIST_LIMIT = 2000;
 /** A device whose sends keep failing for a reason that may pass is tried this many times. */
 export const MAX_DELIVERY_ATTEMPTS = 5;
 /** The desks that hear act-now rows: an officer hears its jobs and a community team its own updates. */
-const ACT_NOW_ROLES = new Set(["coordinator", "bed_manager", "ward", "ed"]);
+/** Which of a desk's alerts count as waiting at it (`deskWaiting`). */
+const openUpdate = (/** @type {any} */ alert) => !alert.ended;
+/** @type {Record<string, (alert: any) => boolean>} */
+const WAITS_AT = {
+  coordinator: isActNowRow,
+  bed_manager: isActNowRow,
+  ward: isActNowRow,
+  ed: isActNowRow,
+  officer: openUpdate,
+  community: openUpdate,
+};
 /** A membership still in use, as the viewer counts it: cover, or used since `param` (a cutoff). */
 const inUse = (param) => `(m.kind = 'cover' OR coalesce(m.last_used_at, m.granted_at) > ${param}::timestamptz)`;
 
@@ -637,24 +647,25 @@ export function pushStore({
       return engine.parseAccess(rows[0].role, rows[0].scope) ?? null;
     },
     /**
-     * Card 26 (R2-24-5): the act-now rows waiting at each of the account's own desks, beside its name
-     * in the Switch desk list. A number only, and only what that desk's own Alerts would show, so no
-     * patient detail of a desk that is not open is sent. A desk that hears no act-now rows has none.
+     * Card 26 (R2-24-5): what waits at each of the account's own desks, beside its name in the Switch
+     * desk list. A number only, and only what that desk's own phone would hear, so no patient detail of
+     * a desk that is not open is sent: act-now rows, an officer's open jobs, a community team's updates.
      */
     async deskWaiting(choices) {
       const stored = await readWorld(pool, undefined, { copy: false });
       if (!stored || !engine.validWorld(stored.payload)) return choices;
       const at = clock();
-      return choices.map((choice) =>
-        ACT_NOW_ROLES.has(choice.role)
+      return choices.map((choice) => {
+        const waits = WAITS_AT[choice.role];
+        return waits
           ? {
               ...choice,
               waiting: engine
                 .scopedActNowAlerts(stored.payload, { role: choice.role, scope: choice.scope }, at)
-                .filter(isActNowRow).length,
+                .filter(waits).length,
             }
-          : choice,
-      );
+          : choice;
+      });
     },
   };
 }

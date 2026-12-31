@@ -6,8 +6,11 @@ import { journeyStages } from "@/components/ward-management/movements/movements-
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { inServiceSuffix, MovementsScreen } from "@/components/ward-management/movements/movements-screen";
+import { acceptedNotPulled } from "@/components/ward-management/ward-accepted-awaiting-pull";
+import { acceptedReferralsAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import {
   movementBelongsToService,
+  referralBelongsToService,
   urgentMovementsOutsideService,
 } from "@/components/ward-management/ward-service-scope";
 import { resetServiceScopeForTests, setServiceScope } from "@/components/ward-management/shell/ward-service-store";
@@ -169,14 +172,18 @@ describe("Movements — service scoping (build plan D2, item 44)", () => {
     expect(within(worklistPanel()).queryByText(/are network-wide/u)).not.toBeInTheDocument();
 
     const bar = screen.getByTestId("ward-service-scope-bar");
-    const shown = ALL_MOVEMENTS.filter(
-      (movement) => isOpen(movement) && movementBelongsToService(movement, CHOSEN_SERVICE, units),
-    ).length;
-    // D-674: the total counts open movements only, as the shown figure does.
-    const total = openMovements.length;
+    // NEW-35: the bar, the hero and the Open tab give one count, accepted and not pulled included.
+    const world = seedWardFlowState();
+    const accepted = acceptedNotPulled(acceptedReferralsAwaitingPull(world.referrals, world.units, world.movements));
+    const shown =
+      openMovements.filter((movement) => movementBelongsToService(movement, CHOSEN_SERVICE, units)).length +
+      accepted.filter((item) => referralBelongsToService(item.referral, CHOSEN_SERVICE, units)).length;
+    // D-674: the total counts open work only, as the shown figure does.
+    const total = openMovements.length + accepted.length;
     expect(within(bar).getByTestId("ward-service-scope-bar-summary")).toHaveTextContent(
       `Showing ${shown} of ${total} open movements, in ${CHOSEN_SERVICE}.`,
     );
+    expect(screen.getByRole("tab", { name: new RegExp(`^Open\\s*${shown}\\b`, "u") })).toBeInTheDocument();
 
     // D-a: the sentence states the shared definition, not just the word "urgent".
     const urgentOutside = urgentMovementsOutsideService(openMovements, CHOSEN_SERVICE, units, NOW, CONFIG).length;

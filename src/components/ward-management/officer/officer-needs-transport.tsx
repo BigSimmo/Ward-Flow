@@ -139,19 +139,38 @@ function movementsNeedingTransport(movements: readonly Movement[]): Movement[] {
     .sort((a, b) => a.urgency - b.urgency || a.openedAt - b.openedAt || byRecordOrder(a, b));
 }
 
+/** When this person's row clock started: the last pull, or the journey's own start. */
+function heldSince(movement: Movement): Instant {
+  let pulledAt: Instant | undefined;
+  for (const change of movement.stageChanges) if (change.to === "pulled") pulledAt = change.at;
+  return pulledAt ?? movement.openedAt;
+}
+
 /**
  * TR3 (4 Nov 2026): the clock Transport cares about is how long the bed has been held for this
  * person, read from the movement's own last pull. A record with no pull on file keeps the journey's
  * own wait, and says so.
  */
 export function heldClock(movement: Movement, now: Instant): { figure: string; label: string } {
-  let pulledAt: Instant | undefined;
-  for (const change of movement.stageChanges) if (change.to === "pulled") pulledAt = change.at;
-  const since = pulledAt ?? movement.openedAt;
+  const since = heldSince(movement);
+  const pulledAt = movement.stageChanges.some((change) => change.to === "pulled");
   return {
     figure: formatSince(since, now),
-    label: pulledAt === undefined ? "waiting" : "bed pulled",
+    label: pulledAt ? "bed pulled" : "waiting",
   };
+}
+
+/**
+ * R2-10-02 (D-602 item 2): the shortened list never hides the longest wait, by the journey's start (the
+ * list's own order) or by the clock shown on the row. Order is kept; the top row always shows.
+ */
+export function shortNeedList(needing: readonly Movement[], size: number): readonly Movement[] {
+  if (needing.length <= size) return needing;
+  const earliest = (since: (movement: Movement) => Instant) =>
+    needing.reduce((found, movement) => (since(movement) < since(found) ? movement : found));
+  const kept = new Set([needing[0]!, earliest((movement) => movement.openedAt), earliest(heldSince)]);
+  for (const movement of needing) if (kept.size < size) kept.add(movement);
+  return needing.filter((movement) => kept.has(movement));
 }
 
 type NeedsTransportProps = {
@@ -187,7 +206,7 @@ export function NeedsTransportCard({
   const printing = usePrinting();
   if (needing.length === 0) return null;
   const first = isPhone ? 2 : 4;
-  const shown = showAll || printing ? needing : needing.slice(0, first);
+  const shown = showAll || printing ? needing : shortNeedList(needing, first);
   return (
     <Card
       className={styles.needCard}

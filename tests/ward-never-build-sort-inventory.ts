@@ -491,7 +491,8 @@ export const SORT_INVENTORY: readonly SortInventoryEntry[] = [
   },
   {
     file: "alerts/global-alert-view.ts",
-    match: "TONE_RANK[a.tone] - TONE_RANK[b.tone]",
+    match: "byUrgency",
+    occurrences: 2,
     list: "other",
     key: "act now, needs an answer, fixed tone table, then newest",
     order: "fixed order",

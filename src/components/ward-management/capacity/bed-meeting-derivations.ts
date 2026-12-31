@@ -290,9 +290,25 @@ function byWaitThenId<T extends { waitMinutes: number | null; id: string }>(a: T
  * R-FIGS-19 (Josh, 14 Nov 2026): the sheet's scope as its title names it, with the beds it counts
  * ("Royal Perth, 34 beds"), so the room can check the sheet against the screen beside it.
  */
-export function bedMeetingSheetScope(sheet: Pick<BedMeetingSheet, "service" | "scopeName" | "capacity">): string {
+export function bedMeetingSheetScope(
+  sheet: Pick<BedMeetingSheet, "service" | "scopeName" | "capacity"> & { short?: Pick<BedMeetingShort, "scope"> },
+): string {
   const place = sheet.scopeName ?? sheet.service ?? "All services";
-  return `${place}, ${sheet.capacity.beds} ${sheet.capacity.beds === 1 ? "bed" : "beds"}`;
+  return `${place}, ${sheet.capacity.beds} ${sheet.capacity.beds === 1 ? "bed" : "beds"}${peopleScopeWords(sheet)}`;
+}
+
+/**
+ * NEW-36: a service desk showing all services still sees only its own service's people (REG-41), so
+ * the heading says whose they are.
+ */
+export function peopleScopeWords(sheet: {
+  service: HealthService | null;
+  scopeName?: string;
+  short?: Pick<BedMeetingShort, "scope">;
+}): string {
+  return sheet.scopeName === undefined && sheet.service === null && sheet.short?.scope
+    ? `; people waiting: ${sheet.short.scope}`
+    : "";
 }
 
 export function bedMeetingSheet(input: BedMeetingInput): BedMeetingSheet {

@@ -24,9 +24,14 @@ const engine = {
   scopedActNowAlerts: (/** @type {any} */ _world, /** @type {any} */ access) =>
     access.role === "officer"
       ? [{ id: "job-1", kind: "job" }]
-      : access.role === "ed"
-        ? [{ id: "a", kind: "act-now", site: "RPH" }, { id: "b" }]
-        : [],
+      : access.role === "community"
+        ? [
+            { id: "u1", kind: "community" },
+            { id: "u2", kind: "community", ended: true },
+          ]
+        : access.role === "ed"
+          ? [{ id: "a", kind: "act-now", site: "RPH" }, { id: "b" }]
+          : [],
 };
 const store = (/** @type {any[]} */ rows, /** @type {any[]} */ asked = []) =>
   pushStore(
@@ -48,6 +53,11 @@ const store = (/** @type {any[]} */ rows, /** @type {any[]} */ asked = []) =>
     }),
   );
 
+test("a community team's desk counts its open updates, not its ended ones", async () => {
+  const choice = { workingAs: "4", role: "community", scope: { kind: "team", teamName: "T" } };
+  assert.deepEqual(await store([]).deskWaiting([choice]), [{ ...choice, waiting: 1 }]);
+});
+
 test("each own desk is sent a number and nothing else about what waits there", async () => {
   const choices = [
     { workingAs: "1", role: "ward", scope: ward("w1") },
@@ -57,7 +67,7 @@ test("each own desk is sent a number and nothing else about what waits there", a
   assert.deepEqual(await store([]).deskWaiting(choices), [
     { ...choices[0], waiting: 0 },
     { ...choices[1], waiting: 2 },
-    choices[2],
+    { ...choices[2], waiting: 1 },
   ]);
 });
 

@@ -5,7 +5,16 @@ import type { SharedActivityAuditEvent } from "./ward-shared-client";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Audit details and other actors' identities do not enter the Activity view. */
+/**
+ * R2-15-04: the one change fact kept, a refused save's line (who by role, which record, why), which
+ * Governance lists. The server sends change facts only to the statewide coordinator.
+ */
+function refusalKept(changes: unknown): { changes?: { refusal: unknown } } {
+  const refusal = (changes as { refusal?: { details?: { kind?: unknown } } } | null | undefined)?.refusal;
+  return refusal?.details?.kind === "history-line" ? { changes: { refusal } } : {};
+}
+
+/** Other audit details and other actors' identities do not enter the Activity view. */
 export function activityAuditEvents(events: SharedActivityAuditEvent[]): SharedActivityAuditEvent[] {
   return events.slice(0, 200).map((row) => ({
     sequence: row.sequence,
@@ -14,6 +23,7 @@ export function activityAuditEvents(events: SharedActivityAuditEvent[]): SharedA
     committed_at: row.committed_at,
     ...(typeof row.ownCommandId === "string" && UUID.test(row.ownCommandId) ? { ownCommandId: row.ownCommandId } : {}),
     ...(typeof row.byRole === "string" && Object.hasOwn(ACTED_BY, row.byRole) ? { byRole: row.byRole } : {}),
+    ...refusalKept(row.changes),
   }));
 }
 

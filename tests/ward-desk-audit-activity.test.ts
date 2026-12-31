@@ -127,3 +127,27 @@ describe("D-706: another desk's action on this ward is listed by role", () => {
     expect(events.map((event) => event.byRole)).toEqual(["coordinator", undefined]);
   });
 });
+
+describe("a refused save reaches Governance when signed in (R2-15-04)", () => {
+  it("keeps the refusal line and drops every other change fact", () => {
+    const refusal = { details: { kind: "history-line", line: null }, action: "CHANGE_LEGAL_STATUS" };
+    const [refused, other] = activityAuditEvents([
+      {
+        sequence: "1",
+        action: "CHANGE_LEGAL_STATUS",
+        outcome: "stale",
+        committed_at: "2026-10-27T12:00:00.000Z",
+        changes: { refusal, before: "typed" },
+      } as never,
+      {
+        sequence: "2",
+        action: "SET_BED_CLOSED",
+        outcome: "accepted",
+        committed_at: "2026-10-27T12:00:00.000Z",
+        changes: { before: "typed" },
+      } as never,
+    ]);
+    expect(refused!.changes).toEqual({ refusal });
+    expect(other).not.toHaveProperty("changes");
+  });
+});

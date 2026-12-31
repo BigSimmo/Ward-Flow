@@ -152,7 +152,7 @@ function useAlertWhere(entry: QueueEntry): string {
 
 /**
  * The time beside an alert row: the age ("10m"), then only what the words add ("overdue", "since
- * 10:37", "No time recorded, listed last"). A passed legal form shows its typed time, never an age since it.
+ * 10:37", "No time recorded, last in its group"). A passed legal form shows its typed time, never an age since it.
  */
 function alertAge(
   entry: QueueEntry,
