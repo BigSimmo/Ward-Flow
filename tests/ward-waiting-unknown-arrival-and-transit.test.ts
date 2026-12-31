@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import { bedMeetingSheet } from "@/components/ward-management/capacity/bed-meeting-derivations";
 import { delayGroups, isOverOnceCollected } from "@/components/ward-management/delays/delays-derivations";
-import { boardRows, byWait, waitText, waitsOnWards } from "@/components/ward-management/delays/delays-board-model";
+import {
+  bandCounts,
+  boardRows,
+  byWait,
+  waitText,
+  waitsOnWards,
+} from "@/components/ward-management/delays/delays-board-model";
+import { WAIT_BANDS } from "@/components/ward-management/delays/wait-bands";
+import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
 import { rowReason } from "@/components/ward-management/delays/delays-board-stores";
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
@@ -21,6 +29,13 @@ describe("N-08: a wait with no arrival time is never shown as zero", () => {
     const unknown = { ...rows[0]!, waited: 0, arrivalNotRecorded: true as const };
     expect(waitText(unknown)).toBe(ED_ARRIVAL_NOT_RECORDED);
     expect([longest!, unknown].sort(byWait).at(-1)).toBe(unknown);
+  });
+
+  it("has its own group and is not counted under 8 h", () => {
+    const inEd = rows.find((row) => isWaitingInEd(row.movement))!;
+    const unknown = { ...inEd, waited: 0, arrivalNotRecorded: true as const };
+    expect(WAIT_BANDS.filter((band) => band.test(unknown)).map((band) => band.id)).toEqual(["noArrival"]);
+    expect(bandCounts([unknown])).toEqual([0, 0, 0, 0]);
   });
 });
 
