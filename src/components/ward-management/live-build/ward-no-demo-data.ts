@@ -10,6 +10,8 @@
  * those modules is here, with compatible types.
  */
 import type { AuditEvent } from "@/components/ward-management/ward-audit";
+import type { OverrideEntry } from "@/components/ward-management/ward-derivations";
+import type { ReferralOverrideEntry } from "@/components/ward-management/ward-referral-overrides";
 import type { Admission, PlannedAdmission } from "@/components/ward-management/ward-admissions";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
@@ -121,6 +123,15 @@ export function seededGovernanceAuditEntry(state: WardFlowState, id: unknown): A
 
 export function withSeededReviewIds<T extends WardFlowState>(state: T): T {
   return state;
+}
+
+export function seededOverrideEntries(
+  events: readonly AuditEvent[],
+  movements: readonly Movement[],
+): (OverrideEntry | ReferralOverrideEntry)[] {
+  void events;
+  void movements;
+  return [];
 }
 
 /** Shared snapshots need the scenario's places for validation before the board can load. */

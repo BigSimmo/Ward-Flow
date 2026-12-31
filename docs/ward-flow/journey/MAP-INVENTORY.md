@@ -1623,7 +1623,7 @@ Source-contract SHA256: 7a52ed3c45590362420fbaa9e15417a23491419d0b764ce3c701ab54
   Reviewed source: src/components/ward-management/ward-flow-bed-events.ts:991; SHA256 286e88506e6f71849611f7f6e2f6df4aa2ee4a9f9a2b3f13028528d02ec18cdc
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:579; SHA256 cf22dbdeeaa80714bf7049a26b902fe3bc5442ff0a5dea892698fe4752a5e210
   Reviewed source: src/components/ward-management/ward-delayed-discharge.ts:45; SHA256 7c2e2e72ceb65a4d49cf8b8dacedba3f2dd8337421331502f392be5532c96d6f
-  Reviewed source: src/components/ward-management/ward/ward-screen-overlays.tsx:313; SHA256 20fa5c7d2a30630c47c42353db57c545664e8ca144795119fc3950758fab55a0
+  Reviewed source: src/components/ward-management/ward/ward-screen-overlays.tsx:313; SHA256 37d5b77794737f20e9f2142fcb882c8fbe3e4a18e3de6a0afdb8a49592517c1e
   Reviewed source: src/components/ward-management/board/ward-board-blocker-dialog.tsx:108; SHA256 ac8f5c71b8b2cb9c2c9f5f78fbdf90bf55f7a2a7668d8c4be759e2aadc9d1d91
 - SET_DISCHARGE_CRITERIA — modelled; event roles: ward, coordinator
   Reviewed command model: Criteria set/reviewed, cleared, or one stored criterion ticked/unticked.

@@ -249,6 +249,7 @@ export function WardScreenBedDrawer({
                     // A ward route (or no route) keeps sending as the ward screen does.
                     const raiseBlocker = !pathname || routeRole === "ward" ? raise : raiseAsRouteRole;
                     const own = { admissionId, actingUnitId: unitId };
+                    const heldRelease = pendingRelease && pendingRelease.blocker !== null ? pendingRelease : null;
                     // Audit 24-3 SV-1..4: the same answer keeps the blocker form open until accepted.
                     let completion: ReturnType<WardCommandDispatch> = undefined;
                     const record = () =>
@@ -263,9 +264,9 @@ export function WardScreenBedDrawer({
                                 actingUnitId: unitId,
                                 blocker,
                               });
-                        if (pendingRelease && pendingRelease.blocker !== null)
+                        if (heldRelease)
                           return raiseBlocker("CLEAR_BED_RELEASE_BLOCK", {
-                            releaseId: pendingRelease.id,
+                            releaseId: heldRelease.id,
                             actingUnitId: unitId,
                             // FE-68 (D-707): the old delay reason goes too, as from Hold cleared.
                             endsDelay: true,
@@ -279,10 +280,7 @@ export function WardScreenBedDrawer({
                       })());
                     // FE-68 (D-707): a hold-up on an open discharge is cleared on the discharge, which
                     // ends the old delay reason too.
-                    const clearedRelease =
-                      !also && blocker === null && pendingRelease && pendingRelease.blocker !== null
-                        ? pendingRelease
-                        : null;
+                    const clearedRelease = !also && blocker === null ? heldRelease : null;
                     if (stay && !clearedRelease)
                       runBedRecorded(
                         record,

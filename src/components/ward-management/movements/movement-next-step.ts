@@ -1,6 +1,7 @@
 import { escalationContactLabel } from "@/components/ward-management/ward-change-reasons";
 import { transportLeg, transportNeedState } from "@/components/ward-management/ward-derivations";
 import { bedHoldLapsed } from "@/components/ward-management/ward-bed-hold";
+import { noWardYet } from "@/components/ward-management/figures/bed-demand";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { divertedAwaitingRelease } from "@/components/ward-management/ward-stage-copy";
@@ -46,7 +47,7 @@ export function movementNextStep(movement: Movement, now?: Instant, noEligibleWa
   const escalated: MovementNextStep | null = movement.escalation
     ? { label: ESCALATED_STEP_LABEL, owner: escalationContactLabel(movement.escalation.contact), kind: "wait" }
     : null;
-  if (noEligibleWard && (movement.stage === "placement_requested" || movement.stage === "destination_review"))
+  if (noEligibleWard && noWardYet(movement))
     return escalated ?? { label: "Record escalation", owner: COORDINATOR_OWNER, kind: "escalate" };
   switch (movement.stage) {
     case "placement_requested":

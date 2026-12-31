@@ -937,7 +937,7 @@
         {
           "path": "src/components/ward-management/ward/ward-screen-overlays.tsx",
           "line": 313,
-          "sha256": "20fa5c7d2a30630c47c42353db57c545664e8ca144795119fc3950758fab55a0"
+          "sha256": "37d5b77794737f20e9f2142fcb882c8fbe3e4a18e3de6a0afdb8a49592517c1e"
         },
         {
           "path": "src/components/ward-management/board/ward-board-blocker-dialog.tsx",
