@@ -6,6 +6,7 @@ import { ReleasePulledBedSheet } from "@/components/ward-management/release-pull
 import { arrivalTimingPhrase } from "@/components/ward-management/ward-arrival-timing";
 import { formatClockAmPmWithDay } from "@/components/ward-management/ward-clock-am-pm";
 import { Clock, ArrowRight } from "lucide-react";
+import Link from "next/link";
 import React from "react";
 import { Button } from "@/components/wf";
 import styles from "./ward-arrivals-corridor.module.css";
@@ -58,6 +59,8 @@ import { leftOnTransfer } from "@/components/ward-management/ward-left-on-transf
 import { originPlaceLabel } from "@/components/ward-management/ward-movement-origin";
 import { ReadmissionFlag } from "@/components/ward-management/ward-readmission-flag";
 import { wardCopyReadmission } from "@/components/ward-management/ward-readmission-copy";
+import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
+import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { ArrivalIdentityDialog, type ArrivalTimes } from "@/components/ward-management/arrival-identity-dialog";
 import { crewArrivalTime } from "@/components/ward-management/ward-crew-arrival-time";
 
@@ -168,6 +171,7 @@ export function WardArrivalsCorridor({
   // CS-07: Confirm arrival goes through the undo-offering step, so a mis-tap can be taken back
   // (`UNDO_TRANSPORT_STEP`). A refusal is still said inline by the card, as before.
   const routeRole = useRouteRole();
+  const canOpenHref = useCanOpenHref();
   // Untested-537 INV-ACTION-146/147: the two stopped or diverted bed releases follow this desk's own
   // role, so a desk the rules leave out (the site bed manager) is not handed a release it may not make.
   const roleGate = useRoleGate();
@@ -224,6 +228,7 @@ export function WardArrivalsCorridor({
         <div className={styles.inboundStream}>
           {accepted.map((movement) => {
             const patientInfo = resolvePatientIdentity(movement);
+            const recordHref = patientInfo.patient ? patientHref(patientInfo.patient.id) : undefined;
             const eta = movement.arrivalDetails?.estimatedArrivalAt;
             const timingPhrase = arrivalTimingPhrase(movement, now);
             const notice = restrictionNotice(movement, unit);
@@ -279,7 +284,16 @@ export function WardArrivalsCorridor({
                 {/* Column 1: Patient Demographics & Legal Status */}
                 <div className={styles.patientMeta}>
                   <div className={styles.patientHeaderRow}>
-                    <span className={styles.patientName}>{patientInfo.formalName}</span>
+                    <span className={styles.patientName}>
+                      {/* A-F8: the name opens the record, where transport is booked. */}
+                      {recordHref && canOpenHref(recordHref) ? (
+                        <Link href={recordHref} className={styles.patientLink}>
+                          {patientInfo.formalName}
+                        </Link>
+                      ) : (
+                        patientInfo.formalName
+                      )}
+                    </span>
                     {patientInfo.umrn ? <span className={styles.patientUmrn}>UMRN: {patientInfo.umrn}</span> : null}
                   </div>
                   <div className={styles.patientOrigin}>

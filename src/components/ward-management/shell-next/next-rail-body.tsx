@@ -377,9 +377,11 @@ export function NextRailBody({ onOpenOperatorModal }: WardRailProps = {}) {
   const pinnedEntries = pinnedIds
     .map((id) => entries.find((entry) => entry.id === id))
     .filter((entry): entry is RailEntry => entry !== undefined && !mainIds.has(entry.id));
-  // More is lit when the open page sits inside it (DA-133).
+  // More is lit when the open page sits inside it (DA-133). A lit row in the role's own menu wins:
+  // a person's page lights both Find entries (F17), and More must not light beside the menu's Find.
   const inMore =
     activeEntry !== undefined &&
+    !menu.main.some((item) => "href" in item && isActiveRailEntry(pathname, item)) &&
     !pinnedIds.includes(activeEntry.id) &&
     menu.more.some((group) => group.entries.some((item) => item.id === activeEntry.id));
   // The Menu sheet (no rail on screen) lists the pinned pages after the role's menu, as the rail does.

@@ -74,6 +74,15 @@ describe("the one unit finder (D-91)", () => {
     );
   });
 
+  it("groups the ward table by hospital from its own Hospitals tab, with no second switch (F51)", () => {
+    summary();
+    const finder = screen.getByTestId("ward-statistics-browse");
+    expect(within(finder).queryByRole("radio", { name: "By hospital" })).toBeNull();
+    fireEvent.click(within(finder).getByRole("radio", { name: "Hospitals" }));
+    expect(finder).toHaveAttribute("data-segment", "hospitals");
+    expect(finder.querySelectorAll('th[scope="rowgroup"]').length).toBeGreaterThan(1);
+  });
+
   it("opens on arrival at the Browse anchor", () => {
     window.history.replaceState(null, "", "/bedchart/statistics#browse");
     summary();

@@ -19,6 +19,9 @@ const BrowseLead = createContext<ReactNode | null>(null);
 /** Network's hero "Show wards" (audit three #6): Browse switches to its Wards segment. */
 export const SHOW_WARDS_EVENT = "wf-statistics-show-wards";
 
+/** F51: inside Browse the wards table's grouping is chosen by the card's tabs; null everywhere else. */
+export const BrowseGrouping = createContext<"wards" | "hospitals" | null>(null);
+
 /** Rows a Browse segment shows before Show more. */
 export const BROWSE_ROWS = 8;
 
