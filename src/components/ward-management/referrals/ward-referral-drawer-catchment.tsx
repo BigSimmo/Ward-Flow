@@ -47,6 +47,7 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
     suburbKnown,
     regionNote,
   } = s;
+  const lookup = lookupCatchment(catchmentSuburb);
   const suggestion = catchmentTeam && !catchmentEditing ? catchmentForSuburb(catchmentSuburb, catchmentTeam) : null;
   // A confirmed team with no stored region is not finished: the region field shows for it rather
   // than the suggestion's region reading as confirmed.
@@ -77,12 +78,15 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
   // card is one line with Use (when not yet accepted) and Change. D-436 item 8 (V3-13): an address
   // whose reviewed lookup gives one team and its region arrives confirmed (`catchmentFromAddress`).
   if (suburbKnown && catchmentTeam && !catchmentEditing && region && !askWithFields && !catchmentNotKnown) {
+    const teams = catchmentRoutingDestinations(lookup);
+    const fromSuburb = teams?.length === 1 && teams[0] === catchmentTeam.trim();
     return (
       <section className={styles.refCard} data-testid="ward-referral-catchment-line">
         <div className={cx(styles.cardBody, styles.catchmentLine)} data-tight="true">
           <MapPin aria-hidden="true" className={styles.catchmentStatusIcon} />
           <div data-testid="ward-referral-suburb-note">
-            Catchment: <strong>{catchmentTeam}</strong>, from {catchmentSuburb.trim()}
+            Catchment: <strong>{catchmentTeam}</strong>
+            {fromSuburb ? `, from ${catchmentSuburb.trim()}` : null}
             {catchmentConfirmed ? " · confirmed" : " · suggested"}
             <CarriedNote note={regionNote && `Home region ${homeRegion}. ${regionNote}`} field="region" />
           </div>
@@ -218,7 +222,7 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
             <option key={team} value={team} />
           ))}
         </datalist>
-        {lookupCatchment(catchmentSuburb).state === "contested" && (
+        {lookup.state === "contested" && (
           <p className={styles.fieldError}>
             <StatusGlyph tone="warning" size={9} />
             Catchment sources disagree for this suburb. Select and confirm the catchment manually.
