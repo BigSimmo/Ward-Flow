@@ -49,6 +49,7 @@ The test fails when a test mocks a module not in this list. Add it here, and to 
 @/components/ward-management/preload-when-idle
 @/components/ward-management/referrals/accepted-ward-referral
 @/components/ward-management/referrals/pull-accepted-referral
+@/components/ward-management/referrals/referral-board-parts
 @/components/ward-management/referrals/referral-history-corrections
 @/components/ward-management/reports/downtime-pack
 @/components/ward-management/reports/downtime-pack-context
