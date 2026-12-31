@@ -934,6 +934,7 @@ export const commandFieldSchemas = {
     owner: text.nullable(),
     chaseBy: number.nullable(),
   }),
+  RECORD_HOLD_UP_CHASED: z.looseObject({ actingUnitId: text, admissionId: text }),
   SET_INTAKE_WINDOW: z.looseObject({
     unitId: text,
     actingUnitId: text.optional(),

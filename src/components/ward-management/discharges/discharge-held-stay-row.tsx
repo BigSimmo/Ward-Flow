@@ -11,8 +11,8 @@ import releaseList from "./discharge-release-list.module.css";
 
 /**
  * N-07: a held-up person with no bed release, listed in Discharges' Held up group with "No date".
- * There is no release to confirm, clear or record a departure on, so the row and its one button only
- * open this stay's own discharge record, by its admission.
+ * There is no release to confirm, clear or record a departure on, so the row and its one button open
+ * this stay's own discharge record, by its admission. The button also records the chase (FE-06).
  */
 export function DischargeHeldStayRow({
   stay,
@@ -26,6 +26,7 @@ export function DischargeHeldStayRow({
   lit,
   dim,
   onOpen,
+  onChase,
 }: {
   stay: HeldUpStay;
   unit: Unit | undefined;
@@ -40,6 +41,8 @@ export function DischargeHeldStayRow({
   lit: boolean;
   dim: "true" | undefined;
   onOpen: (stay: HeldUpStay, opener: HTMLElement, part: "milestones" | "barriers") => void;
+  /** FE-06: record that the hold-up was chased. */
+  onChase: (stay: HeldUpStay) => void;
 }) {
   // PJ-11 (D-764): every kind of recorded reason, listed words only.
   const holdUps = recordHoldUps(stay);
@@ -122,6 +125,7 @@ export function DischargeHeldStayRow({
           className={releaseList.rowAction}
           onClick={(e) => {
             e.stopPropagation();
+            onChase(stay);
             onOpen(stay, e.currentTarget, "barriers");
           }}
         >

@@ -2049,19 +2049,6 @@
   overflow: hidden;
 }
 
-.needCount {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.375rem;
-  height: 1.375rem;
-  margin-right: var(--wf-s-2);
-  padding: 0 6px;
-  border-radius: var(--wf-r-pill);
-  background: color-mix(in srgb, var(--wf-warning) 13%, transparent);
-  color: var(--wf-warning-ink);
-  font: 600 var(--wf-fs-12) / 1 var(--wf-mono);
-}
-
 .needNote {
   color: var(--wf-ink-3);
   font: 400 var(--wf-fs-13) / var(--wf-lh-13) var(--wf-font);

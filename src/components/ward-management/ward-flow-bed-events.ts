@@ -27,7 +27,7 @@ import {
 } from "@/components/ward-management/ward-change-reasons";
 import { nextDischargeCriteria } from "@/components/ward-management/ward-discharge-criteria";
 import { withDelayEnded } from "@/components/ward-management/ward-delayed-discharge";
-import { hasHoldUp, withoutSpentChase } from "@/components/ward-management/ward-hold-up";
+import { chaseAfterOwnerChange, hasHoldUp, withoutSpentChase } from "@/components/ward-management/ward-hold-up";
 import { type WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { leaveBedNeedsOpenWarning } from "@/components/ward-management/ward-legal-clock";
 import { CLINICAL_VALUES, formatClinicalFigure } from "@/components/ward-management/ward-clinical-values";
@@ -76,6 +76,7 @@ export type BedEvent = Extract<
       | "SET_DISCHARGE_BARRIER"
       | "SET_CLINICALLY_READY"
       | "SET_HOLD_UP_CHASE"
+      | "RECORD_HOLD_UP_CHASED"
       | "SET_DISCHARGE_CRITERIA"
       | "UPLOAD_PATIENT_FORM"
       | "EVALUATE_LEAVE_BED_WARNINGS";
@@ -1028,6 +1029,7 @@ export function reduceBedEvent(
               delayedDischargeReason: ready.reason,
               delayedDischargeOwner: ready.owner ?? null,
               delayedDischargeChaseBy: ready.chaseBy ?? null,
+              ...chaseAfterOwnerChange(admission, ready.owner),
             };
       return {
         ...state,
@@ -1068,7 +1070,29 @@ export function reduceBedEvent(
         ...admission,
         delayedDischargeOwner: event.owner,
         delayedDischargeChaseBy: event.chaseBy,
+        ...chaseAfterOwnerChange(admission, event.owner),
       });
+    }
+
+    // FE-06: a chase of the recorded hold-up, recorded by the desk that made it. A time only.
+    case "RECORD_HOLD_UP_CHASED": {
+      const admission = findAdmission(state, event.admissionId);
+      if (!admission) return reject(state, event, `no admission found for id ${event.admissionId}`);
+      if (event.actingUnitId !== admission.unitId) {
+        return reject(
+          state,
+          event,
+          `RECORD_HOLD_UP_CHASED was raised acting as unit ${event.actingUnitId} but admission ${admission.id} is at ${admission.unitId}`,
+        );
+      }
+      if (admission.state !== "occupied") {
+        return reject(state, event, "RECORD_HOLD_UP_CHASED applies only to a patient on the ward");
+      }
+      if (!hasHoldUp(admission)) {
+        return reject(state, event, "RECORD_HOLD_UP_CHASED needs a recorded hold-up");
+      }
+      if (finiteInstant(event.now) === null) return reject(state, event, "RECORD_HOLD_UP_CHASED time is invalid");
+      return replaceAdmission(state, admission.id, { ...admission, delayedDischargeChasedAt: event.now });
     }
 
     case "SET_DISCHARGE_CRITERIA": {

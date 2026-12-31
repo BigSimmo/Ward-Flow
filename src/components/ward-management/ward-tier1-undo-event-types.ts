@@ -14,6 +14,7 @@ import type { PatientId } from "./ward-patients";
 export type StayStepKind =
   | "leave-start"
   | "hold-up"
+  | "hold-up-chased"
   | "discharge-date"
   | "seclusion-start"
   | "seclusion-end"

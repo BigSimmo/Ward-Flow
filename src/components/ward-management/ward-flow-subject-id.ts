@@ -215,6 +215,7 @@ export function subjectId(event: WardFlowEvent): string {
     case "SET_DISCHARGE_BARRIER":
     case "SET_CLINICALLY_READY":
     case "SET_HOLD_UP_CHASE":
+    case "RECORD_HOLD_UP_CHASED":
     case "SET_DISCHARGE_CRITERIA":
       return event.admissionId;
     case "RECORD_SUPPORT_NOTIFICATION":

@@ -13,7 +13,22 @@ export function hasHoldUp(
 
 /** FR-18: a stay with nothing left holding it up has nobody left to chase, so the owner and day go too. */
 export function withoutSpentChase(admission: Admission): Admission {
-  if (hasHoldUp(admission) || (admission.delayedDischargeOwner == null && admission.delayedDischargeChaseBy == null))
-    return admission;
-  return { ...admission, delayedDischargeOwner: null, delayedDischargeChaseBy: null };
+  const { delayedDischargeOwner: owner, delayedDischargeChaseBy: chaseBy, delayedDischargeChasedAt: at } = admission;
+  if (hasHoldUp(admission) || (owner == null && chaseBy == null && at == null)) return admission;
+  return {
+    ...admission,
+    delayedDischargeOwner: null,
+    delayedDischargeChaseBy: null,
+    ...(at == null ? {} : { delayedDischargeChasedAt: null }),
+  };
+}
+
+/** FE-06: the last chase was of the recorded owner, so naming somebody else drops it. */
+export function chaseAfterOwnerChange(
+  admission: Admission,
+  owner: Admission["delayedDischargeOwner"],
+): Pick<Admission, "delayedDischargeChasedAt"> {
+  if (admission.delayedDischargeChasedAt == null || (admission.delayedDischargeOwner ?? null) === (owner ?? null))
+    return {};
+  return { delayedDischargeChasedAt: null };
 }

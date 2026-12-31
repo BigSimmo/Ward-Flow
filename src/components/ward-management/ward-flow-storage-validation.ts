@@ -826,6 +826,7 @@ const admission = z
     // D-333 item 2: a listed owner and a day's instant, or absent in older saves.
     delayedDischargeOwner: z.optional(z.nullable(z.custom(isDelayOwner))),
     delayedDischargeChaseBy: z.optional(nullableFinite),
+    delayedDischargeChasedAt: z.optional(nullableFinite), // FE-06
     // FE-68 (D-707): delays ended by clearing their hold-up; absent in older saves.
     endedDischargeDelays: z.optional(
       z.array(z.strictObject({ since: finite, endedAt: finite, reason: z.custom(isDelayedDischargeReason) })),

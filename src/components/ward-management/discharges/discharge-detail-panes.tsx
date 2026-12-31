@@ -236,7 +236,7 @@ export function DischargeRecordDetail({
                 <StatusGlyph tone="warning" size={9} />
                 {holdUpLine(holdUps)}
               </span>
-              <HoldUpChaseText admissionId={activeRecord.id} className={pageStyles.secondary} />
+              <HoldUpChaseText admissionId={activeRecord.admissionId} className={pageStyles.secondary} />
               <span className={pageStyles.secondary}>Recorded discharge blocker</span>
             </div>
           </div>

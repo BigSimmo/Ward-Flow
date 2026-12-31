@@ -1177,17 +1177,10 @@ export function DelaysBoard({
                 testId="delays-next"
                 titleTestId="hero-next-answer"
                 title={
-                  longestOwn ? (
-                    <>
-                      {longestWords}{" "}
-                      <span className={styles.actDuration}>
-                        <Units>{waitText(longestOwn)}</Units>
-                      </span>
-                      {isPhone ? null : ` · ${longestOwnName}`}
-                    </>
-                  ) : (
-                    `${ownCount} ${moveShort}${inService}`
-                  )
+                  longestOwn
+                    ? // SA-19: the duration is on the Whose move card and the person's row, so the banner names them.
+                      `${longestWords} · ${longestOwnName}`
+                    : `${ownCount} ${moveShort}${inService}`
                 }
                 sub={ownSub}
                 // Audit two #115 (P11), for Josh (reverses his 9 Nov button words): the act button opens
