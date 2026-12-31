@@ -55,8 +55,8 @@ export function recordConfirmsCatchment(
 
 /**
  * PJ-24: "Referring service location". `known` (the opener, the kept draft, the desk or the live
- * journey) always wins; with none, a community team gets its own location from its earlier
- * referrals of this person, with the note. Changing the patient never replaces a typed answer.
+ * journey) always wins; with none, a community service that is not the sender's own team gets its
+ * location from its earlier referrals of this person, with the note. Changing the patient never replaces a typed answer.
  */
 export function useReferringSite({
   known,
