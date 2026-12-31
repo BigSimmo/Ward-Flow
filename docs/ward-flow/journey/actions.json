@@ -2566,8 +2566,8 @@
         },
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
-          "line": 579,
-          "sha256": "1fe9d4e781d60b195d6cbe253d5127d58f0ee03fdfb85aa66101d9f366de97a7"
+          "line": 581,
+          "sha256": "5e9e181631e3ecc64bf73da0134847e190fe2036ec05b5a64ef01b7072e5b1ca"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -2635,8 +2635,8 @@
         },
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
-          "line": 579,
-          "sha256": "1fe9d4e781d60b195d6cbe253d5127d58f0ee03fdfb85aa66101d9f366de97a7"
+          "line": 581,
+          "sha256": "5e9e181631e3ecc64bf73da0134847e190fe2036ec05b5a64ef01b7072e5b1ca"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -2712,8 +2712,8 @@
         },
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
-          "line": 584,
-          "sha256": "1fe9d4e781d60b195d6cbe253d5127d58f0ee03fdfb85aa66101d9f366de97a7"
+          "line": 586,
+          "sha256": "5e9e181631e3ecc64bf73da0134847e190fe2036ec05b5a64ef01b7072e5b1ca"
         },
         {
           "path": "src/components/ward-management/patients/patient-transit-operations.tsx",
@@ -2789,8 +2789,8 @@
         },
         {
           "path": "src/components/ward-management/officer/officer-screen.tsx",
-          "line": 636,
-          "sha256": "1fe9d4e781d60b195d6cbe253d5127d58f0ee03fdfb85aa66101d9f366de97a7"
+          "line": 638,
+          "sha256": "5e9e181631e3ecc64bf73da0134847e190fe2036ec05b5a64ef01b7072e5b1ca"
         },
         {
           "path": "src/components/ward-management/tools/ward-tool-feed.tsx",
@@ -3347,7 +3347,7 @@
         {
           "path": "src/components/ward-management/legal-forms/legal-forms-screen.tsx",
           "line": 430,
-          "sha256": "f7ee115294ce02e38464f18b57f942b666841e19c8f38fde7fe7adc51c4913a6"
+          "sha256": "ef33e5fa207119436c53c23eb5e8219ff73fd72de68cc0a094340a786475e41d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-events.ts",
@@ -3508,8 +3508,8 @@
         },
         {
           "path": "src/components/ward-management/legal-forms/legal-forms-screen.tsx",
-          "line": 1466,
-          "sha256": "f7ee115294ce02e38464f18b57f942b666841e19c8f38fde7fe7adc51c4913a6"
+          "line": 1458,
+          "sha256": "ef33e5fa207119436c53c23eb5e8219ff73fd72de68cc0a094340a786475e41d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-legal-events.ts",
@@ -5421,7 +5421,7 @@
         {
           "path": "src/components/ward-management/settings/settings-screen.tsx",
           "line": 428,
-          "sha256": "323d21b3bf2a6ba6fea4a41af699beb2c8e2596d61b283ad135f053112cb897a"
+          "sha256": "de41e2872a81176e7b11f829ed2674244290f3701e62136e19f248704a27ef08"
         }
       ]
     }
@@ -6587,7 +6587,7 @@
         {
           "path": "src/components/ward-management/legal-forms/legal-forms-screen.tsx",
           "line": 608,
-          "sha256": "f7ee115294ce02e38464f18b57f942b666841e19c8f38fde7fe7adc51c4913a6"
+          "sha256": "ef33e5fa207119436c53c23eb5e8219ff73fd72de68cc0a094340a786475e41d"
         },
         {
           "path": "src/components/ward-management/ward-flow-record-legal-events.ts",

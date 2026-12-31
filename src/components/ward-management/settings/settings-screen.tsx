@@ -1053,7 +1053,7 @@ function SettingsWorkspace({ source }: { source: SettingsSource }) {
       ) : null}
       <WardPrototypeFooter
         testId="ward-settings-governance"
-        className={cx(styles.footerFollows, rx.footerInColumn)}
+        className={styles.footerFollows}
         note={
           sharedEnabled
             ? "Synthetic data · Not approved for clinical use · Coordination rules are saved to the shared workspace. Appearance preferences apply to this browser."

@@ -11,7 +11,7 @@ import { formatInstantWithDay, type Instant } from "@/components/ward-management
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { InboxSnoozeEntry } from "@/components/ward-management/ward-inbox-snooze";
 import { snoozedLine } from "@/components/ward-management/inbox-snooze-control";
-import { InfoTip, Badge, Button, Count, RowEnd, StatusGlyph, buttonClass, type WfTone } from "@/components/wf";
+import { InfoTip, Badge, Button, Count, RowEnd, StatusGlyph, Units, buttonClass, type WfTone } from "@/components/wf";
 
 import { typedTimeLine } from "@/components/ward-management/legal-forms/legal-time-as-typed";
 import {
@@ -264,7 +264,13 @@ export function AlertRow({
           kept, so a seen row's time does not shift) and the one action sit in fixed columns. */}
       <RowEnd
         className={styles.queueEnd}
-        time={age === undefined ? undefined : <span className={homeStyles.mono}>{age}</span>}
+        time={
+          age === undefined ? undefined : (
+            <span className={homeStyles.mono}>
+              <Units>{age}</Units>
+            </span>
+          )
+        }
         timeNote={ageNoteFor(entry, age, now, dayZero)}
         chevron={false}
         status={
@@ -424,11 +430,13 @@ export function AlertPhoneRow({ entry, now, handlers }: { entry: QueueEntry; now
       note={entry.raised === undefined && ended === undefined && !entry.snooze ? NO_TIME_LISTED_LAST : undefined}
       action={<RowAction entry={entry} handlers={handlers} />}
       age={
-        ageFrom !== undefined
-          ? minutesText(Math.max(0, now - ageFrom))
-          : ended !== undefined
-            ? typedTimeLine(ended, now, dayZero)
-            : ""
+        ageFrom !== undefined ? (
+          <Units>{minutesText(Math.max(0, now - ageFrom))}</Units>
+        ) : ended !== undefined ? (
+          typedTimeLine(ended, now, dayZero)
+        ) : (
+          ""
+        )
       }
       owner={entry.mine ? "You" : ownerShort(entry.owner, false)}
     />

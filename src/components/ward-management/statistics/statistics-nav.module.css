@@ -75,8 +75,8 @@
   display: flex;
   gap: var(--wf-s-2);
   min-width: 0;
-  margin-inline: calc(var(--wf-s-3) * -1);
-  padding: 2px var(--wf-s-3);
+  margin-inline: calc(var(--wf-s-4) * -1);
+  padding: 2px var(--wf-s-4);
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-inline: contain;

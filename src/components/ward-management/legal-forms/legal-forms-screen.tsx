@@ -931,11 +931,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
       </Card>
 
       <Card id="tell-people" aria-label="Tell people">
-        <CardHead
-          title="Tell people"
-          level={2}
-          aside={<span className={styles.meta}>Recent moves, oldest first</span>}
-        />
+        <CardHead title="Tell people" level={2} aside={<span className={styles.meta}>Recent moves</span>} />
         <CardBody className={styles.stripBody}>
           <ul className={styles.taskList}>
             {SUPPORT_NOTIFICATION_PARTIES.map((party) => {
