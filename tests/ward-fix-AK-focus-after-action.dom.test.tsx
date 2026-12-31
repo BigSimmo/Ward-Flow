@@ -177,7 +177,9 @@ describe("F-57: the patient page's Transport panel", () => {
     fireEvent.change(within(form).getByTestId("ward-patient-select-provider"), {
       target: { value: "Patient transport service" },
     });
-    fireEvent.click(within(within(form).getByTestId("ward-patient-eta-presets")).getByRole("button", { name: "+30m" }));
+    fireEvent.click(
+      within(within(form).getByTestId("ward-patient-eta-presets")).getByRole("button", { name: "+30 min" }),
+    );
     fireEvent.click(within(form).getByTestId("ward-patient-escort-no"));
     chooseTransportLegal("ward-patient-legal-involuntary", form);
     // D-187 item 10: WF-004 has no medical clearance recorded, so booking asks for a reason.

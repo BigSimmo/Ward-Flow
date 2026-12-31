@@ -61,7 +61,7 @@ export function WardSearchCommands({
             onClick={!resultsCurrent || demoOff ? ignoreUnavailableActivation : onAdvanceClock}
           >
             <span className={styles.commandLabel}>Advance demo clock</span>
-            <kbd className={styles.hintKbd}>+15m</kbd>
+            <kbd className={styles.hintKbd}>+15 min</kbd>
           </button>
         ) : null}
         {canOpenHref("/bedchart") ? (
