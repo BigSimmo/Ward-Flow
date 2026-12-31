@@ -993,7 +993,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
   }, [rejections, checkToken]);
 
   const { pendingBedReleases, unitLeaveBeds, incoming, accepted, heldAfterStop, recentAnswers, withdrawn } =
-    useWardUnitQueues({ unit, bedReleases, leaveBeds, movements });
+    useWardUnitQueues({ unit, bedReleases, leaveBeds, movements, admissions });
   // Memoised on their inputs, so local state (the Find box, an open sheet) does not re-derive them.
   const figures = useWardScreenFigures({
     unit,
