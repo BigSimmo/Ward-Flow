@@ -181,7 +181,10 @@ export function recordedSendingWardLegal(
 ): string | undefined {
   if (!wardId || !patientId) return undefined;
   const stay = state.admissions.find(
-    (admission) => admission.unitId === wardId && admission.patientId === patientId && admission.state === "occupied",
+    (admission) =>
+      admission.unitId === wardId &&
+      admission.state === "occupied" &&
+      resolveSubjectPatient(admission, state).patient?.id === patientId,
   );
   if (!stay) return undefined;
   const position = currentLegalPosition(stayMovement(stay, state));
