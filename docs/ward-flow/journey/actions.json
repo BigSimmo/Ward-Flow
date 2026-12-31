@@ -2794,8 +2794,8 @@
         },
         {
           "path": "src/components/ward-management/tools/ward-tool-feed.tsx",
-          "line": 224,
-          "sha256": "9ac269370d1fe116faa9e3cdca3728a30c5ff1014b83344a2fa34a6554710edf"
+          "line": 240,
+          "sha256": "7402d773650b8271e662afe0d67ed713db3428082886efee6d0b5671a844858d"
         },
         {
           "path": "src/components/ward-management/board/ward-board.tsx",
@@ -3654,8 +3654,8 @@
         },
         {
           "path": "src/components/ward-management/tools/ward-tool-feed.tsx",
-          "line": 225,
-          "sha256": "9ac269370d1fe116faa9e3cdca3728a30c5ff1014b83344a2fa34a6554710edf"
+          "line": 245,
+          "sha256": "7402d773650b8271e662afe0d67ed713db3428082886efee6d0b5671a844858d"
         },
         {
           "path": "src/components/ward-management/board/ward-board-detail-panel.tsx",
