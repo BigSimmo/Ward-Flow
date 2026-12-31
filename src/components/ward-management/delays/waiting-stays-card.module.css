@@ -59,6 +59,13 @@
   color: var(--wf-accent-ink);
   font: 600 var(--wf-fs-13) / 1 var(--wf-font);
 }
+
+/* The 40px phone target rule (Q231). Desktop keeps the compact text link. */
+@media (max-width: 46.4375rem), (pointer: coarse) {
+  .link {
+    min-height: var(--wf-touch);
+  }
+}
 .found {
   grid-column: 1 / -1;
   display: flex;

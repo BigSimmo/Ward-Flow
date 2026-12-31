@@ -69,11 +69,12 @@ test("Legal form: a Form 1A gets its time written and is marked received, the re
   await expectAccessible(page, testInfo, "Form 1A open, time not written");
   await dismissTip(page);
 
-  // The time written on the paper, with the region and age band typed from it.
+  // The time written on the paper, with the region typed from it. No age band is asked (D-554, D-559 SA-21).
   await panel.getByLabel("Date written").fill(perthToday());
   await panel.getByLabel("Time", { exact: true }).fill("09:30");
   await panel.getByRole("radio", { name: "Metro", exact: true }).click();
-  await panel.getByRole("radio", { name: "Adult", exact: true }).click();
+  await expect(panel.getByRole("radiogroup", { name: /age/iu })).toHaveCount(0);
+  await expect(panel.getByRole("radio", { name: /^(Adult|Under 18|Youth|Older adult)$/iu })).toHaveCount(0);
   await panel.getByRole("button", { name: "Record time written" }).click();
   await expect(panel.getByText("Written 9:30 am on the form")).toBeVisible();
   await expect(toastFor(page, `Form time recorded for ${name}`)).toBeVisible();
