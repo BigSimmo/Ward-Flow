@@ -114,7 +114,7 @@ function GroupHead({
   aside,
 }: {
   id: string;
-  n: number;
+  n?: number;
   title: string;
   window: Parameters<typeof WindowWord>[0]["word"];
   aside?: string;
@@ -123,7 +123,7 @@ function GroupHead({
     // tabIndex -1: focus can land here when a row it held leaves the list (review FA-2).
     <h3 className={styles.groupHead} id={id} tabIndex={-1}>
       <span className={styles.groupTitle}>
-        <b className={styles.n}>{n}</b> {title}
+        {n === undefined ? null : <b className={styles.n}>{n}</b>} {title}
         <WindowWord word={windowWord} />
       </span>
       {aside ? (
@@ -329,7 +329,8 @@ export function WardComingAndGoing(props: ComingAndGoingProps) {
       <CardHead id="ward-coming-and-going" title="Coming and going" meta={props.updated} />
       {showArrivals ? (
         <section className={styles.group} aria-labelledby="ward-coming-arrivals">
-          <GroupHead id="ward-coming-arrivals" n={arrivals.length} title="Arrivals" window="today" />
+          {/* SA-19: the count is the ward header's "Arrivals today" figure. */}
+          <GroupHead id="ward-coming-arrivals" title="Arrivals" window="today" />
           {pulledRows.length + notPulledRows.length === 0 ? (
             <EmptyState
               className={styles.emptyBox}

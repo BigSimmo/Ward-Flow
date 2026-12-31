@@ -732,6 +732,7 @@ function countsOnlyAdmission(admission: Admission): Admission {
       "delayedDischargeReason",
       "delayedDischargeOwner",
       "delayedDischargeChaseBy",
+      "delayedDischargeChasedAt",
       // R2-39-03 (26 Dec 2026): a listed reason, so the weekly report never reads it as "Not recorded".
       "outOfAreaReason",
       "endedDischargeDelays",

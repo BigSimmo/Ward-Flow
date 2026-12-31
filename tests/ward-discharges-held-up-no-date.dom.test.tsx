@@ -80,6 +80,8 @@ describe("held-up people with no expected discharge date (N-07)", () => {
     expect(row).toHaveAttribute("data-selected", "true");
     giveOnBehalfReason();
     expect(screen.getByTestId("ward-discharge-detail")).toHaveAccessibleName(name);
+    // FE-06: the press records the chase, and the record says when.
+    expect(screen.getByTestId("ward-discharge-detail")).toHaveTextContent(/[Cc]hased \d/);
     expect(
       within(screen.getByTestId("ward-discharge-detail")).queryByRole("button", {
         name: /Record discharge|Confirm date|Clear hold-up/,

@@ -552,6 +552,7 @@ export function WardBedDossierDrawer({
     Boolean(boardTools) && readyGate.allowed && stayDays !== null && admission?.clinicallyReadySince != null;
   const chase = holdUpChaseOf(admission, now);
   const chaseText = chase ? delayChaseText(chase, dayZero) : null;
+  const chaseSet = Boolean(chase?.owner) || chase?.chaseBy !== undefined; // FE-06: a chase time alone sets nobody
   const canSetChase = Boolean(onSetHoldUpChase) && admission?.state === "occupied" && hasHoldUp(admission);
   const chaseOpen = canSetChase && !readyFormAsks && admission !== undefined && chaseOpenFor === admission.id;
   const chaseRow =
@@ -559,18 +560,20 @@ export function WardBedDossierDrawer({
       <Row label="Who chases it">
         <div className={styles.valueWithAction}>
           <span className={styles.valueMain} data-testid="ward-drawer-hold-up-chase">
-            {chaseText ?? "Not set"}
+            {chaseText && !chaseSet
+              ? `Not set · ${chaseText.charAt(0).toLowerCase()}${chaseText.slice(1)}`
+              : (chaseText ?? "Not set")}
           </span>
           {canSetChase && !chaseOpen ? (
             <Button
               variant="ghost"
               size="sm"
               className={styles.inlineChange}
-              aria-label={chaseText ? "Change who chases it" : "Set who chases it"}
+              aria-label={chaseSet ? "Change who chases it" : "Set who chases it"}
               onClick={() => setChaseOpenFor(admission!.id)}
               data-testid="ward-drawer-hold-up-chase-open"
             >
-              {chaseText ? "Change" : "Set"}
+              {chaseSet ? "Change" : "Set"}
             </Button>
           ) : null}
         </div>

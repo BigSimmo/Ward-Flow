@@ -317,6 +317,7 @@ function ExecutiveStatisticsScreen() {
         slots={{
           capacity: (
             <StatisticsCapacityChart
+              totalInHeader
               aggregate={data}
               asAt={formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone })}
               scopeLabel={scopeLabel}
@@ -561,6 +562,7 @@ function OperationalStatisticsScreen({
       slots={{
         capacity: (
           <StatisticsCapacityChart
+            totalInHeader
             asAt={formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone })}
             units={units}
             bedReleases={sourceBedReleases}

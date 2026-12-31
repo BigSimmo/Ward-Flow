@@ -312,7 +312,9 @@ export function ToastView({
       <div className={styles.toastText} ref={textRef}>
         <span className={styles.toastTitle}>
           {title}
-          {hasUntil ? <span data-undo-until-text="">{` · ${undoUntilText(until)}`}</span> : null}
+          {hasUntil ? (
+            <span data-undo-until-text="">{` · ${undoUntilText(until).replace(/ (am|pm)$/u, "\u00a0$1")}`}</span>
+          ) : null}
         </span>
         {body ? <span className={styles.toastBody}>{body}</span> : null}
       </div>

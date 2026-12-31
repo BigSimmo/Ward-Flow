@@ -739,6 +739,7 @@ describe("front-door contract — an ED may close to all admissions, never refus
     SET_DISCHARGE_BARRIER: false,
     SET_CLINICALLY_READY: false,
     SET_HOLD_UP_CHASE: false,
+    RECORD_HOLD_UP_CHASED: false,
     SET_DISCHARGE_CRITERIA: false,
     // D-34 cancels an accepted psychiatric allocation; it does not decline admission to ED.
     RECORD_ED_MEDICAL_DETERIORATION: false,
