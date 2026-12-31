@@ -1,3 +1,5 @@
+import { COMMUNITY_TEAM_PAGES } from "./community/community-derivations";
+import { COMMUNITY_TEAMS } from "./ward-teams";
 import { referralIntakeError, type ReferralIntakeDetails } from "./referrals/referral-submission";
 import { LEGAL_STATUS_NOT_YET_RECORDED } from "./referrals/referral-send-warnings";
 import { isDischargeCriterion } from "./ward-discharge-criteria";
@@ -320,6 +322,19 @@ function isPickedReferralLegalStatus(value: string): boolean {
 }
 
 /**
+ * NEW-28: a community desk's own team name is pre-filled from the app's team list and is how its Sent
+ * list finds the referral after a reload. An exact listed name is kept, like a picked legal status;
+ * anything else typed in that box is still replaced.
+ */
+const LISTED_TEAM_NAMES: ReadonlySet<string> = new Set([
+  ...COMMUNITY_TEAM_PAGES.map((team) => team.name),
+  ...Object.values(COMMUNITY_TEAMS),
+]);
+function isListedSendingTeam(field: string | undefined, value: string): boolean {
+  return field === "sendingTeamName" && LISTED_TEAM_NAMES.has(value);
+}
+
+/**
  * Pass 1 alone: every typed field that is not fixture text becomes the placeholder. `loadedWorld`
  * adds the mixed fields, for a world whose typed values this session never saw.
  */
@@ -341,7 +356,8 @@ export function scrubTypedTextFields(state: WardFlowState, worlds: FixtureWorlds
       fixture.has(placed(place, value)) ||
       (target?.value === value && target.base === parent?.syntheticTimelineBase) ||
       (path.at(-1) === "criterion" && isDischargeCriterion(value)) ||
-      (path.at(-1) === "legalStatus" && isPickedReferralLegalStatus(value))
+      (path.at(-1) === "legalStatus" && isPickedReferralLegalStatus(value)) ||
+      isListedSendingTeam(path.at(-1), value)
     );
   };
   // `path` matches the field rules (`[]` for any array position); `place` finds the fixture's own text.
@@ -542,7 +558,10 @@ function redactWithMatcher(
   // REG-37: nor are the field names and codes a record gains only once somebody acts (`isOwnCode`).
   const replaceValues = (value: unknown, field?: string): unknown => {
     if (typeof value === "string")
-      return matchesLedger(value) && !fixture.has(normaliseTypedText(value)) && !isOwnCode(field, value)
+      return matchesLedger(value) &&
+        !fixture.has(normaliseTypedText(value)) &&
+        !isOwnCode(field, value) &&
+        !isListedSendingTeam(field, value)
         ? TYPED_TEXT_NOT_KEPT
         : value;
     if (Array.isArray(value)) return value.map((entry) => replaceValues(entry, field));
