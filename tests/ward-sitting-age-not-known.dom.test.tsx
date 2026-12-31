@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ReferralConfirmSafetyFacts } from "@/components/ward-management/referrals/ward-referral-confirm-facts";
 import type { WardReferralDrawerState } from "@/components/ward-management/referrals/use-ward-referral-drawer-state";
-import { OVERRIDE_REASONS } from "@/components/ward-management/ward-change-reasons";
+import { referralEligibility } from "@/components/ward-management/ward-eligibility";
 import type { WardFlowEvent } from "@/components/ward-management/ward-flow-events";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
 import { AGE_NOT_KNOWN } from "@/components/ward-management/ward-model-vocabulary";
@@ -55,27 +55,31 @@ describe("an unidentified person whose age is not known (Q28b)", () => {
     expect(known.rejections.length).toBe(seed.rejections.length + 1);
   });
 
-  it("is kept in those words, and a ward accepts only with a recorded reason", () => {
+  it("is kept in those words, and a ward can accept with no reason (D-562 item 6)", () => {
     const seed = seedWardFlowState();
     const sent = send({});
     expect(sent.rejections).toEqual(seed.rejections);
     const referral = sent.referrals.at(-1)!;
     expect(referral.ageBand).toBe(AGE_NOT_KNOWN);
-    const accept = (overrideReason?: string) =>
-      wardFlowReducer(sent, {
-        type: "ACCEPT_REFERRAL",
-        role: "ward",
-        now: NOW_ANCHOR + 5,
-        referralId: referral.id,
-        destinationKind: "psychiatric_ward",
-        unitId: adult.id,
-        actingUnitId: adult.id,
-        ...(overrideReason ? { overrideReason } : {}),
-      } as WardFlowEvent);
-    expect(accept().rejections.at(-1)?.reason).toMatch(/Age not known|reason/);
-    const accepted = accept(OVERRIDE_REASONS[0]);
+    const accepted = wardFlowReducer(sent, {
+      type: "ACCEPT_REFERRAL",
+      role: "ward",
+      now: NOW_ANCHOR + 5,
+      referralId: referral.id,
+      destinationKind: "psychiatric_ward",
+      unitId: adult.id,
+      actingUnitId: adult.id,
+    } as WardFlowEvent);
+    expect(accepted.rejections).toEqual(seed.rejections);
     expect(accepted.referrals.at(-1)!.destinations[0]!.state).toBe("accepted");
     expect(accepted.referrals.at(-1)!.ageBand).toBe(AGE_NOT_KNOWN);
+    const ward = sent.referrals.at(-1)!.destinations[0]!.destination;
+    if (ward.kind !== "psychiatric_ward") throw new Error("ward referral expected");
+    for (const unit of [adult, youth]) {
+      const age = referralEligibility(referral, ward, unit, NOW_ANCHOR).gates.find((gate) => gate.gate === "age")!;
+      expect(age).toMatchObject({ pass: true, info: true, need: true });
+      expect(age.detail).toMatch(/^Check age/);
+    }
   });
 });
 

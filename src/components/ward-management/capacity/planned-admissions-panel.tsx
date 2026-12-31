@@ -157,6 +157,7 @@ function recordedSexOf(sex: string | undefined): RecordedSex {
 export type PlannedListApi = {
   agenda: readonly PlannedAdmission[];
   whoText: (planned: PlannedAdmission) => string;
+  ageUnrecorded: (planned: PlannedAdmission) => boolean;
   unitName: (unitId: string) => string;
   arrived?: (planned: PlannedAdmission) => void;
   change?: (planned: PlannedAdmission) => void;
@@ -274,6 +275,12 @@ export function PlannedAdmissionsPanel({
     // Redesign (D-83): the booked person surname first, as every list writes a name.
     if (planned.patientId) return patientOf({ patientId: planned.patientId }).formalName;
     return planned.initials === null ? "Initials not recorded" : plannedInitialsLabel(planned.initials);
+  }
+
+  /** D-562 item 6: a record with no age can still be booked and received; staff are told to check it. */
+  function ageUnrecorded(patientId: string | null | undefined): boolean {
+    const patient = patients.find((candidate) => candidate.id === patientId);
+    return patient !== undefined && patientCohort(patient.dateOfBirth) === AGE_NOT_RECORDED;
   }
 
   /** Name and UMRN for a linked record; an initials-only booking has only its initials to check. */
@@ -399,18 +406,18 @@ export function PlannedAdmissionsPanel({
           const arrivalDay = calendarDateOf(expectedArrivalAt ?? now, dayZero);
           const wardCohort = units.find((unit) => unit.id === draft.unitId)?.cohort;
           const recorded = patientCohort(patient.dateOfBirth, arrivalDay);
-          // D-181 item 11: a record with no age is never booked as Adult from its date of birth.
+          // D-562 item 6: a record with no age takes the chosen ward's age group, as a referral with
+          // age not known does (Q28b), so nobody is turned away on age alone. "Check age" shows.
           ageBand =
             wardCohort && cohortFitsAge(wardCohort, patient.dateOfBirth, arrivalDay)
               ? wardCohort
               : recorded === AGE_NOT_RECORDED
-                ? ageBand
+                ? (wardCohort ?? ageBand)
                 : recorded;
         }
       }
-      // A record with no date of birth has no age to read, so nothing is assumed for it.
       if (ageBand === "") {
-        refuse("This patient's age is not recorded. Record a date of birth before booking.");
+        refuse("Choose an age group first.");
         return;
       }
       const bookedAgeBand = ageBand;
@@ -622,6 +629,7 @@ export function PlannedAdmissionsPanel({
           listSlot({
             agenda,
             whoText,
+            ageUnrecorded: (planned) => ageUnrecorded(planned.patientId),
             unitName,
             arrived: canConvert ? (planned) => setArrivalCheck(planned) : undefined,
             change: canChange ? openChange : undefined,
@@ -660,6 +668,7 @@ export function PlannedAdmissionsPanel({
                     ) : null}{" "}
                     · {planned.expectedStayDays === null ? plannedStayText(null) : `${planned.expectedStayDays}d`} ·{" "}
                     {planned.legalStatus}
+                    {ageUnrecorded(planned.patientId) ? " · Check age" : ""}
                     {overdue && !compactActions ? (
                       <span className={styles.overdue}> · arrival not recorded{late ? `, ${late}` : ""}</span>
                     ) : null}
@@ -886,6 +895,11 @@ export function PlannedAdmissionsPanel({
                 {draftIdentity ? (
                   <p className={styles.formWho} id={selectedIdentityId} data-testid="ward-planned-selected-identity">
                     Check: {draftIdentity}
+                  </p>
+                ) : null}
+                {draft.who === "patient" && ageUnrecorded(draft.patientId) ? (
+                  <p className={styles.formWho} data-testid="ward-planned-check-age">
+                    Check age. No date of birth is recorded.
                   </p>
                 ) : null}
                 {draft.who === "patient" && draft.patientId !== "" ? (

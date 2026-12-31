@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Button, ChipGroup, FilterChip, ShowMoreRow } from "@/components/wf";
 import { formatInstantWithDay } from "../ward-clock";
 import { GENDER_PLACEMENT_REASONS, GENDER_PLACEMENT_REFUSAL, type GenderPlacementReason } from "../ward-change-reasons";
+import { ageBandWords } from "@/components/ward-management/ward-model-vocabulary";
 import { useWardFlowClock, useWardFlowSelect } from "../ward-flow-provider";
 import { genderReviewNeeded, REFERRAL_DECLINE_REASONS, type ReferralDeclineReason } from "../ward-model";
 import { DECLINE_REASON_LABELS, wardTransferNeedsCoordinator } from "../ward-referrals";
@@ -183,7 +184,7 @@ export function WardReferralInbox({ unitId, embedded = false }: { unitId: string
           <>
             <p className={styles.refCardSubtitle} data-testid={`ward-referral-inbox-needs-${entry.id}`}>
               {[
-                entry.ageBand,
+                entry.ageBand && ageBandWords(entry.ageBand),
                 entry.destination.sex,
                 urgencyTierLabel(entry.urgency),
                 entry.destination.secureBedNeeded ? "Locked bed needed" : undefined,

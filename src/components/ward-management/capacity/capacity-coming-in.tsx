@@ -386,6 +386,7 @@ function PlannedMovesBody({
                             <SpelledCodes text={PLANNED_ADMISSION_REASON_LABELS[planned.reason]} /> ·{" "}
                             {plannedStayText(planned.expectedStayDays)} · {planned.legalStatus}
                             {planned.arrivalTimeNotKnown ? " · time not known yet" : ""}
+                            {api.ageUnrecorded(planned) ? " · Check age" : ""}
                           </span>
                         </span>
                         <span className={styles.pmRoute}>

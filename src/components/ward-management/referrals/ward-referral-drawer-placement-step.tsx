@@ -33,7 +33,6 @@ import type { WardReferralDrawerState } from "./use-ward-referral-drawer-state";
 import {
   HOME_REGIONS,
   TRAVEL_MODES,
-  AGE_NOT_KNOWN,
   type ReferralAgeBand,
   type Referral,
   type Unit,
@@ -83,8 +82,7 @@ export function wardRefusalWords(
   const designation = unit.sexDesignation === "Female only" ? "Female-only ward" : "Male-only ward";
   switch (failed?.gate) {
     case "age":
-      // Q28b: no guess either way while the age is not known.
-      return ageBand === AGE_NOT_KNOWN ? `${AGE_NOT_KNOWN}, ${unit.cohort.toLowerCase()} ward` : `${unit.cohort} ward`;
+      return `${unit.cohort} ward`;
     case "legal_status":
       return "Not set up for involuntary admissions";
     case "gender_designation":

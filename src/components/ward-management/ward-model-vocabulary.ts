@@ -55,6 +55,11 @@ export type Cohort = (typeof COHORTS)[number];
  */
 export const AGE_NOT_KNOWN = "Age not known";
 export type ReferralAgeBand = Cohort | typeof AGE_NOT_KNOWN;
+
+/** D-562 item 6: the age group as shown where a person is accepted; not known asks staff to check. */
+export function ageBandWords(ageBand: ReferralAgeBand): string {
+  return ageBand === AGE_NOT_KNOWN ? `${AGE_NOT_KNOWN}. Check age` : ageBand;
+}
 export type Security = "Open" | "Secure";
 
 /** Q261 (Josh, 2 Nov 2026): the screen word for a `Secure` bed is "Locked" (F-24). "Secure" stays
