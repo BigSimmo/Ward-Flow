@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ownLineIds } from "@/components/ward-management/on-call/on-call-own-lines";
+import { nowName } from "@/components/ward-management/on-call/on-call-parts";
 import { searchContacts } from "@/components/ward-management/search/search-directory";
 import {
   checkIsDue,
@@ -177,5 +178,15 @@ describe("REG-49: a desk named for its catchment team", () => {
     const entries = buildOnCallDirectory();
     const ids = ownLineIds("Midland", "emhs", entries, 600, { today: null, tomorrow: null });
     expect(entries.find((entry) => entry.id === ids[0])?.name).toBe("Midland Community Mental Health Service");
+  });
+});
+
+describe("NEW-27: who answers now", () => {
+  it("keeps a proper name's capitals and lower-cases a role", () => {
+    const named = (id: string) => nowName(buildOnCallDirectory().find((entry) => entry.id === id)!);
+    expect(named("sw-mherl")).toBe("MHERL");
+    expect(named("sw-rural")).toBe("Rurallink");
+    expect(named("sw-ocp")).toBe("Office of the Chief Psychiatrist");
+    expect(nowName({ id: "x-exec", kind: "executive", name: "Executive on call" })).toBe("executive on call");
   });
 });

@@ -2102,6 +2102,8 @@ html .downtimeTable td:first-child {
   .roleCell b .truncate,
   .roleCell > span,
   .cellSub,
+  /* NEW-26: "Weekend hours not confirmed" wraps rather than losing "not confirmed". */
+  .untilMain,
   .untilSub,
   .ladderRole b,
   .ladderRole span,
