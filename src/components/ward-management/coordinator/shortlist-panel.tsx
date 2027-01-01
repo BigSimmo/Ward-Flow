@@ -130,6 +130,7 @@ import { useWardFormSave } from "../use-ward-form-save";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { patientIdentityLine, resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
+import { movementHasNoBedReady, NO_BED_READY_YET } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { ReleaseCancelControls } from "@/components/ward-management/ward-release-cancel-controls";
 import { urgencyTierLabel, waitFactors } from "@/components/ward-management/ward-priority";
 import { referenceDistance } from "@/components/ward-management/reference/ward-reference-distances";
@@ -425,7 +426,13 @@ export function ShortlistPanel({
   const isPhone = useIsPhone();
   // S-8: "Accept for this ward" offers Undo on the toast, like the ward's own acceptance. Read
   // through the context, not `useWardFlow()`, so a direct render without a provider still works.
-  const flowContext = useOptionalWardFlowSelect("rejections", "setFocusMovementId", "worldGeneration", "movements");
+  const flowContext = useOptionalWardFlowSelect(
+    "rejections",
+    "setFocusMovementId",
+    "worldGeneration",
+    "movements",
+    "admissions",
+  );
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   const flowRejections = flowContext?.rejections ?? NO_REJECTIONS;
   const flowSetFocusMovementId = flowContext?.setFocusMovementId;
@@ -1481,6 +1488,16 @@ export function ShortlistPanel({
   // already live, so no second copy of either flow is built here.
   // Home placement redesign (Josh 19 Oct 2026): the next step leads, directly under the patient's
   // name and above the details, so its buttons are the first thing in the panel.
+  // D-809: no bed ready on the accepting ward, so there is no pull to offer yet.
+  const noBedToPull =
+    placementNextStep === "hold" &&
+    flowContext !== undefined &&
+    flowContext !== null &&
+    movementHasNoBedReady(movement, units, {
+      movements: flowContext.movements,
+      admissions: flowContext.admissions,
+      referrals,
+    });
   const nextStepSection =
     placementNextStep !== undefined && acceptedUnit ? (
       <section
@@ -1492,7 +1509,9 @@ export function ShortlistPanel({
         <h4 className={styles.shortlistSectionHeading}>Next step</h4>
         <p className={styles.shortlistCandidateCapacity}>
           {placementNextStep === "hold"
-            ? `${acceptedUnit.name} has accepted. Pull the bed so it is kept for this patient.`
+            ? noBedToPull
+              ? `${acceptedUnit.name} has accepted. ${NO_BED_READY_YET}.`
+              : `${acceptedUnit.name} has accepted. Pull the bed so it is kept for this patient.`
             : placementNextStep === "book"
               ? `The bed at ${acceptedUnit.name} is pulled. Record the transport booking to move the patient.`
               : placementNextStep === "release" && hold
@@ -1500,25 +1519,27 @@ export function ShortlistPanel({
                 : `Transport is booked to ${acceptedUnit.name}.`}
         </p>
         <div className={styles.shortlistActionRow}>
-          <Link
-            href={placementNextStep === "hold" ? pullBedHref(movement.id) : movementHref(movement.id)}
-            data-testid={
-              placementNextStep === "hold"
-                ? "ward-shortlist-hold-bed"
-                : placementNextStep === "release"
-                  ? "ward-shortlist-move-or-release"
-                  : "ward-shortlist-book-transport"
-            }
-            className={`${styles.shortlistConfirmButton} ${shortlistStyles.allocationButtonTouch}`}
-          >
-            {placementNextStep === "hold"
-              ? "Pull the bed"
-              : placementNextStep === "book"
-                ? "Record transport booking"
-                : placementNextStep === "release"
-                  ? "Move or release"
-                  : "Patient page"}
-          </Link>
+          {noBedToPull ? null : (
+            <Link
+              href={placementNextStep === "hold" ? pullBedHref(movement.id) : movementHref(movement.id)}
+              data-testid={
+                placementNextStep === "hold"
+                  ? "ward-shortlist-hold-bed"
+                  : placementNextStep === "release"
+                    ? "ward-shortlist-move-or-release"
+                    : "ward-shortlist-book-transport"
+              }
+              className={`${styles.shortlistConfirmButton} ${shortlistStyles.allocationButtonTouch}`}
+            >
+              {placementNextStep === "hold"
+                ? "Pull the bed"
+                : placementNextStep === "book"
+                  ? "Record transport booking"
+                  : placementNextStep === "release"
+                    ? "Move or release"
+                    : "Patient page"}
+            </Link>
+          )}
           {otherBedsFor === movement.id ? null : (
             <button
               type="button"

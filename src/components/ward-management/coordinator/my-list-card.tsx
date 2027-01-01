@@ -52,7 +52,8 @@ import {
   promiseOverdue,
 } from "@/components/ward-management/referrals/referral-commitments-model";
 
-import { AcceptedPullGroup } from "@/components/ward-management/accepted-pull-group";
+import { AcceptedPullGroup, acceptedSectionLabel } from "@/components/ward-management/accepted-pull-group";
+import { NO_BED_READY_YET } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import type { useAcceptedPull } from "./accepted-pull-rows";
 import { LinkedAlertItem } from "@/components/ward-management/ward-alert-linked-group";
 import { groupLinkedAlerts, type LinkedQueueItem } from "@/components/ward-management/ward-alert-linked-groups";
@@ -111,6 +112,8 @@ function AlertAction({ entry, handlers }: { entry: QueueEntry; handlers: QueueHa
         Return now
       </Button>
     );
+  // D-809: no bed ready on the accepting ward, so the row has no job; the name still opens the person.
+  if (entry.item.noBedReady) return null;
   if (entry.action.kind === "release")
     return (
       <Button size="sm" variant={variant} aria-label={label} onClick={() => handlers.onRelease(entry)}>
@@ -152,14 +155,18 @@ function alertWhere({ item, subject, movement, group }: QueueEntry, ready?: stri
   );
   // Clinical sitting 26 Dec 2026, Q19: a waiting person's row says their tier, as Alerts does.
   const tier = group === "wait" && item.waitClock !== undefined && movement ? `Tier ${movement.urgency}` : undefined;
-  return [tier, where, item.note].filter(Boolean).join(" · ");
+  // D-809: `ready` already says "No bed ready yet" on a row that waits for a bed.
+  return [tier, where, item.noBedReady && ready ? undefined : item.note].filter(Boolean).join(" · ");
 }
 
 /** D-671: on a row whose step is Pull the bed, the accepting ward's ready count, "0 ready". */
 function useAlertWhere(entry: QueueEntry): string {
   const readyWords = useWardReadyWords();
   const pulls = entry.item.id.startsWith(INBOX_CATEGORIES.bed_agreed_pull.idPrefix);
-  return alertWhere(entry, pulls ? readyWords(entry.movement?.acceptedUnitId) : undefined);
+  return alertWhere(
+    entry,
+    entry.item.noBedReady ? NO_BED_READY_YET : pulls ? readyWords(entry.movement?.acceptedUnitId) : undefined,
+  );
 }
 
 /**
@@ -257,6 +264,7 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
       name={subject.displayName}
       umrn={subject.umrn}
       line={where}
+      hideTag={entry.item.noBedReady}
       age={age}
       ageNote={ageNote || undefined}
       note={
@@ -270,7 +278,7 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
       }
       owner={isYours(entry) ? undefined : ownerShort(entry.owner)}
       // FS-8: the row's own step (Release pulled bed, Find a bed), the same as the desk row's.
-      action={<AlertAction entry={entry} handlers={handlers} />}
+      action={entry.item.noBedReady && !entry.snooze ? undefined : <AlertAction entry={entry} handlers={handlers} />}
     />
   );
 }
@@ -516,7 +524,10 @@ export function MyListCard({
     ) : null;
   const acceptedGroup =
     toPull.length + accepted.length + pull.kept.length > 0 ? (
-      <section className={alertStyles.group} aria-label="Accepted, bed not pulled">
+      <section
+        className={alertStyles.group}
+        aria-label={acceptedSectionLabel([...toPull, ...accepted.map((entry) => entry.item)])}
+      >
         {/* V1-1 (D-436 item 2): the accepted rows under one header, longest first, five then Show all.
           Wave 4 H5 (ruling item 3): a bed just pulled keeps its row, with Undo, until its window ends. */}
         <AcceptedPullGroup

@@ -13,7 +13,7 @@ import { Button, StatusGlyph, buttonClass, focusIsLost } from "@/components/wf";
 import drawer from "@/components/ward-management/movements/movement-drawer.module.css";
 import { NEEDS_ANOTHER_WARD } from "@/components/ward-management/referral-asked-words";
 import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
-import type { AcceptedAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
+import { NO_BED_READY_YET, type AcceptedAwaitingPull } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import { movementHref, unitHref } from "@/components/ward-management/shell/ward-facade";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -80,9 +80,11 @@ export function HomeReferralNote({
         ? "A transfer is recorded. Open it to review the next step."
         : placement.kind === "held"
           ? "A bed is already held. Open the ward's bed board to review the placement."
-          : placement.kind === "pull" && placement.entry.startsJourney
-            ? "Pull the bed when ready to start the transfer."
-            : "Open the ward's bed board to review the placement.";
+          : placement.kind === "pull" && placement.entry.noBedReady
+            ? `${NO_BED_READY_YET}. The pull appears when this ward has one.`
+            : placement.kind === "pull" && placement.entry.startsJourney
+              ? "Pull the bed when ready to start the transfer."
+              : "Open the ward's bed board to review the placement.";
   return <p className={className}>{note}</p>;
 }
 
@@ -141,6 +143,19 @@ export function HomeReferralPlacementAction({
         data-testid="ward-referral-placement-transfer"
       >
         Open transfer
+      </Link>,
+    );
+  }
+  // D-809: no bed ready on that ward, so the drawer offers the record, never a pull.
+  if (placement.kind === "pull" && placement.entry.noBedReady) {
+    return pin(
+      <Link
+        href={referralBoardHref(referral.id)}
+        className={primary}
+        aria-label={`Open referral for ${patientLabel}`}
+        data-testid="ward-referral-placement-no-bed"
+      >
+        Open referral
       </Link>,
     );
   }

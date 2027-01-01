@@ -6,6 +6,8 @@
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import type { HealthService, Movement, Referral, ReferralSource, Unit } from "./ward-model";
 import { acceptedAddressing } from "./ward-referrals";
+import { movementBedReservation, pendingNumberedReservations } from "./ward-movement-bed-hold";
+import { boundedBedAvailability, pulledBedAvailability } from "./ward-ready-beds";
 import { allEmergencyDepartments, siteByCode } from "./ward-sites";
 import type { WardChromeRole } from "./ward-chrome-role";
 import type { WardAccess } from "./ward-role-access";
@@ -70,7 +72,52 @@ export type AcceptedAwaitingPull = {
    * board, where the bed is pulled; the pull sheet never opens for it.
    */
   startsJourney: boolean;
+  /**
+   * D-809: the accepting ward has no bed ready and none is kept for this person, so there is no
+   * "Pull the bed" job yet. They stay listed and counted, as `ACCEPTED_NO_BED_TITLE`.
+   */
+  noBedReady?: true;
 };
+
+/** The two names of an accepted person: a bed to pull, or (D-809) none ready on that ward yet. */
+export const ACCEPTED_PULL_TITLE = "Accepted, bed not pulled";
+export const ACCEPTED_NO_BED_TITLE = "Accepted, waiting for a bed";
+export const NO_BED_READY_YET = "No bed ready yet";
+
+/** The bed records the pull's own check reads, when the caller holds them. */
+export type BedRecords = Parameters<typeof pendingNumberedReservations>[1];
+
+/**
+ * D-809: whether this ward is known to have no bed ready for this person. It is the figure the pull
+ * itself is refused on (`PULL_PATIENT`): closed wards and beds, live pulls and beds named for other
+ * people all come off it. A ward whose figures are not in this view is never said to have none.
+ */
+function wardHasNoBedReady(
+  units: readonly (Pick<Unit, "id"> | Unit)[],
+  unitId: string | undefined,
+  records?: BedRecords,
+  person: { movementId?: string; referralId?: string } = {},
+): boolean {
+  const unit = units.find((candidate) => candidate.id === unitId);
+  if (!unit || !("allocatable" in unit)) return false;
+  if (!records) return boundedBedAvailability(unit).available <= 0;
+  const livePulled = records.admissions.filter(
+    (admission) => admission.unitId === unit.id && admission.state === "pulled" && admission.movementId !== null,
+  ).length;
+  const named = pendingNumberedReservations(unit, records, person.movementId, person.referralId).total;
+  return pulledBedAvailability(unit, livePulled).ready - named <= 0;
+}
+
+/** D-809: the same for an open movement. A bed still pulled or named for this person is theirs to use. */
+export function movementHasNoBedReady(movement: Movement, units: readonly Unit[], records: BedRecords): boolean {
+  if (movement.acceptedUnitId === undefined || movement.admissionId !== undefined) return false;
+  if (movementBedReservation(movement, records.referrals, movement.acceptedUnitId).bedNumber !== undefined)
+    return false;
+  return wardHasNoBedReady(units, movement.acceptedUnitId, records, {
+    movementId: movement.id,
+    referralId: movement.referralId,
+  });
+}
 
 type PullJourney = Pick<Movement, "id" | "referralId" | "closure" | "stage" | "unwinds">;
 
@@ -96,8 +143,10 @@ function releasedPullJourney(movement: PullJourney): boolean {
  */
 export function acceptedReferralsAwaitingPull(
   referrals: readonly Referral[],
-  units: readonly Pick<Unit, "id" | "name">[],
+  units: readonly (Pick<Unit, "id" | "name"> | Unit)[],
   movements: readonly PullJourney[],
+  /** Passed by the screens that offer the pull, so their job list matches the pull's own bed check. */
+  records?: BedRecords,
 ): AcceptedAwaitingPull[] {
   return referrals
     .flatMap((referral) => {
@@ -123,17 +172,21 @@ export function acceptedReferralsAwaitingPull(
               ...ward,
               startsJourney: startsAcceptedJourney(referral),
               ...(released ? { movementId: released.id } : {}),
+              noBedReady:
+                accepted.heldBedNumber === undefined &&
+                wardHasNoBedReady(units, ward.unitId, records, { movementId: released?.id, referralId: referral.id }),
               decidedAt: accepted.decidedAt ?? referral.raisedAt,
             },
           ]
         : [];
     })
     .sort((a, b) => a.decidedAt - b.decidedAt || byRecordOrder(a.referral, b.referral))
-    .map(({ referral, unitId, unitName, movementId, startsJourney }) => ({
+    .map(({ referral, unitId, unitName, movementId, startsJourney, noBedReady }) => ({
       referral,
       unitId,
       unitName,
       startsJourney,
+      ...(noBedReady ? { noBedReady: true as const } : {}),
       ...(movementId === undefined ? {} : { movementId }),
     }));
 }

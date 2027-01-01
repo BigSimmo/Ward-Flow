@@ -60,7 +60,13 @@ import {
   silentWardReminderWait,
 } from "@/components/ward-management/ward-timed-reminders";
 import { SILENT_WARD_ANOTHER_WARD_SUGGESTION } from "@/components/ward-management/ward-operational-defaults";
-import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
+import {
+  ACCEPTED_NO_BED_TITLE,
+  ACCEPTED_PULL_TITLE,
+  NO_BED_READY_YET,
+  acceptedReferralsAwaitingPull,
+  movementHasNoBedReady,
+} from "@/components/ward-management/referrals/accepted-awaiting-pull";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
 import { deskCanReadRow, withAlertOwners, type AlertDesk } from "@/components/ward-management/ward-alert-owners";
 import { searchWait } from "@/components/ward-management/ward-stuck-facts";
@@ -228,7 +234,14 @@ export function admittedLegalInboxItems(
  * movement whose referral already has the "Accepted, bed not pulled" row (a pull that was undone)
  * gets no second row. It leaves when the bed is pulled, the journey closes or the ward is changed.
  */
-export function bedAgreedPullInboxItems(source: Pick<TaskSource, "movements" | "units" | "referrals">): InboxItem[] {
+export function bedAgreedPullInboxItems(
+  source: Pick<TaskSource, "movements" | "units" | "referrals" | "admissions">,
+): InboxItem[] {
+  const records = {
+    movements: source.movements,
+    referrals: source.referrals ?? [],
+    admissions: source.admissions ?? [],
+  };
   const listedByReferral = new Set(
     acceptedReferralsAwaitingPull(source.referrals ?? [], source.units, source.movements).flatMap((entry) =>
       entry.movementId === undefined ? [] : [entry.movementId],
@@ -241,28 +254,24 @@ export function bedAgreedPullInboxItems(source: Pick<TaskSource, "movements" | "
     )
     .map((movement) => {
       const ward = source.units.find((unit) => unit.id === movement.acceptedUnitId)?.name ?? "The ward";
+      // D-809 (R2-7-16): a full ward's yes makes no Pull the bed job. The person is listed as waiting.
+      const noBedReady = movementHasNoBedReady(movement, source.units, records);
       return {
         id: `${INBOX_CATEGORIES.bed_agreed_pull.idPrefix}${movement.id}`,
         kind: INBOX_CATEGORIES.bed_agreed_pull.kind,
         tone: "neutral" as const,
         icon: BedSingle,
-        title: "Accepted, bed not pulled",
-        detail: `${ward} said yes. Pull the bed.`,
+        title: noBedReady ? ACCEPTED_NO_BED_TITLE : ACCEPTED_PULL_TITLE,
+        detail: noBedReady ? `${ward} said yes. ${NO_BED_READY_YET}.` : `${ward} said yes. Pull the bed.`,
         owner: PULL_NOW_OWNER,
         movementId: movement.id,
-        ...(noBedReadyNote(source.units, movement.acceptedUnitId) ?? {}),
+        ...(noBedReady ? { note: NO_BED_READY_YET, noBedReady: true as const } : {}),
         ...(movement.acceptedAt === undefined
           ? searchWait(movement)
           : { waitClock: "since accepted", waitFrom: movement.acceptedAt }),
         since: movement.acceptedAt ?? movement.stageChanges.at(-1)?.at ?? movement.openedAt,
       };
     });
-}
-
-/** Clinical sitting 26 Dec 2026 (R2-7-16): a full ward's yes says there is no bed to pull yet. */
-export function noBedReadyNote(units: TaskSource["units"], unitId: string | undefined): { note: string } | undefined {
-  const unit = units.find((candidate) => candidate.id === unitId);
-  return unit && unit.allocatable.value <= 0 ? { note: "No bed ready on this ward" } : undefined;
 }
 
 /** The bed coordinator's words for an overdue Pull now: `inboxOwnerRoles` places them on the coordinator. */

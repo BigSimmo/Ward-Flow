@@ -581,6 +581,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-806](#d-806-automatic-checks-run-at-once-rule-tests-first-sweep-in-16-parts-31-december-2026)                                                                               | Automatic checks run at once, rule tests first, sweep in 16 parts                                                          | Active                                                                                      |
 | [D-807](#d-807-chase-record-fewer-repeated-numbers-and-own-ward-forms-kept-31-december-2026)                                                                                   | Chase record, fewer repeated numbers and own-ward forms kept                                                               | Active                                                                                      |
 | [D-808](#d-808-no-bed-recorded-when-none-is-ready-phone-limits-for-own-ward-forms-and-a-safety-test-exemption-1-january-2027)                                                  | No bed recorded when none is ready, phone limits for own-ward forms, and a safety test exemption                           | Active                                                                                      |
+| [D-809](#d-809-a-full-wards-yes-makes-no-pull-the-bed-job-and-the-bed-meeting-says-when-a-bed-type-could-be-short-1-january-2027)                                              | No Pull the bed job from a ward with no bed ready; bed meeting says when a bed type could be short                         | Active                                                                                      |
 
 ---
 
@@ -5768,3 +5769,11 @@ D-796 is reserved for other threads, noted in PR #1880. D-797 is reserved for ot
   3. Safety test ("Yes, update the test"): the protected engine safety test's closed-ward rule allows "Recorded in error, still here" (CORRECT_DEPARTURE) to put the same stay back on the same ward after that ward has closed, as it already allows Undo. The app does not change; a new test proves the ward stays closed and the bed figures return to their values before the departure.
 - **Boundary:** no clinical value, colour or alert rule changes.
 - **Built in:** PR #1892, with D-807 item 3.
+
+## D-809. A full ward's yes makes no Pull the bed job, and the bed meeting says when a bed type could be short (1 January 2027)
+
+- **Date:** 1 January 2027. R2-7-16 chosen on a decision card, 14:23 UTC (10:23 pm AWST): "Yes, stop creating it". Both pictures approved on the decision card `cmsg_014y46YtirVLJ8coHHtK5JdpH9k7ERJpMStjAok14TwGgH`, 14:57 UTC (10:57 pm AWST): "Build both as pictured", on the before and after page https://claude.ai/artifact/5RmGDNn4p58pyVhLib9R5p. **Decided by:** Josh.
+- **Decision:**
+  1. R2-7-16: when a ward with no bed ready says yes, no "Pull the bed" job is made. On Home (with its side panel), Alerts and the tasks panel the person sits in their own list, "Accepted, waiting for a bed", with no pull button. "No bed ready" is the same figure the pull itself is refused on. When that ward has a bed ready, they move back to "Accepted, bed not pulled" and the job appears. A person with a bed already kept for them keeps their job.
+  2. Bed meeting: when no bed type's middle figure is short but a range runs from short to spare (D-710), "Tightest bed type" names the one that could be shortest and gives its range, instead of "No bed type is short tomorrow".
+- **Boundary:** a full ward can still be asked and can still say yes (D-328). Accepted people stay in every count (D-420) and send no new alert. The patient page, Movements and the Referrals board keep their own pull step unchanged. No clinical value, colour or alert rule changes.

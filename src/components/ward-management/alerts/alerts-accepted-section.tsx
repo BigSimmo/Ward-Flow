@@ -5,7 +5,7 @@
 
 import type { ReactNode } from "react";
 
-import { AcceptedPullGroup } from "@/components/ward-management/accepted-pull-group";
+import { AcceptedPullGroup, acceptedSectionLabel } from "@/components/ward-management/accepted-pull-group";
 import {
   AcceptedPullRows,
   type AcceptedExtraRow,
@@ -27,6 +27,7 @@ export function acceptedExtraRows(
   return entries.map((entry) => ({
     key: entry.item.id,
     at: waitStart(entry.item, entry.raised),
+    noBedReady: entry.item.noBedReady,
     node: renderEntry(entry),
   }));
 }
@@ -56,7 +57,7 @@ export function AlertsAcceptedSection({
   // Only a list with a referral to pull is the pull list: a ward desk with none of its own has none.
   const testId = toPull.length > 0 ? "ward-alerts-accepted-to-pull" : "ward-alerts-accepted-agreed";
   return (
-    <section className={className} aria-label="Accepted, bed not pulled">
+    <section className={className} aria-label={acceptedSectionLabel([...toPull, ...extra])}>
       {total === 0 || phone ? (
         <>
           {/* Wave 4 H5 (ruling item 3): a bed just pulled keeps its row with "Undo pull · until HH:MM". */}
