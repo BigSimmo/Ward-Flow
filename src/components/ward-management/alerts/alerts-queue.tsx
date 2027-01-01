@@ -185,6 +185,8 @@ function RowAction({ entry, handlers, size = "sm" }: { entry: QueueEntry; handle
       </Button>
     );
   }
+  // D-809: no bed ready on the accepting ward, so the row has no job; the name still opens the person.
+  if (entry.item.noBedReady) return null;
   if (!canUse(entry.action, entry.movement)) return null;
   if (entry.action.kind === "release") {
     return (
@@ -454,7 +456,7 @@ export function AlertPhoneRowLayout({
         <span className={styles.phoneRowLine}>{line}</span>
         {note ? <span className={styles.phoneRowLine}>{note}</span> : null}
         {/* Q180 (Josh, 1 Nov 2026): one action on every row, on a phone too. */}
-        <span className={styles.phoneRowAct}>{action}</span>
+        {action === null ? null : <span className={styles.phoneRowAct}>{action}</span>}
       </span>
       <span className={styles.phoneRowEnd}>
         <span className={styles.phoneRowAge}>{age}</span>
@@ -514,11 +516,15 @@ export function AlertPhoneRow({ entry, now, handlers }: { entry: QueueEntry; now
           {entry.group === "accepted" ? null : <Badge size="sm">{entry.item.title}</Badge>}
         </span>
       }
-      line={unitAlert ? (entry.item.detail ?? route) : [route, entry.item.note].filter(Boolean).join(" · ")}
+      line={
+        unitAlert
+          ? (entry.item.detail ?? route)
+          : (entry.item.noBedReady ? [entry.item.note, route] : [route, entry.item.note]).filter(Boolean).join(" · ")
+      }
       note={
         entry.raised === undefined && !wait && ended === undefined && !entry.snooze ? NO_TIME_LISTED_LAST : undefined
       }
-      action={<RowAction entry={entry} handlers={handlers} />}
+      action={entry.item.noBedReady && !entry.snooze ? null : <RowAction entry={entry} handlers={handlers} />}
       age={
         wait ? (
           <Units>{[wait.age, wait.note].filter(Boolean).join(" ")}</Units>

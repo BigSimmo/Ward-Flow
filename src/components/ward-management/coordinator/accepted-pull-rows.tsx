@@ -11,8 +11,12 @@ import { usePullBedStep } from "@/components/ward-management/pull-bed-step";
 import { withSendingTeam } from "@/components/ward-management/referrals/referral-sending-team";
 import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { byOldest } from "@/components/ward-management/alerts/alerts-model";
-import { noBedReadyNote } from "@/components/ward-management/ward-act-now-items";
-import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { referralBoardHref } from "@/components/ward-management/ward-referral-href";
+import {
+  ACCEPTED_NO_BED_TITLE,
+  ACCEPTED_PULL_TITLE,
+  NO_BED_READY_YET,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import { useWardReadyWords } from "@/components/ward-management/use-shared-ready";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
@@ -60,7 +64,13 @@ export function mergedAccepted(
 }
 
 /** One already-drawn row that shares this list, with when its wait began. */
-export type AcceptedExtraRow = { key: string; at: Instant | undefined; node: ReactNode };
+export type AcceptedExtraRow = {
+  key: string;
+  at: Instant | undefined;
+  node: ReactNode;
+  /** D-809: their ward has no bed ready, so they sit in the waiting list with no job. */
+  noBedReady?: boolean;
+};
 
 /** The "Accepted, bed not pulled" rows. The page renders the sheet from useAcceptedPull. */
 export function AcceptedPullRows({
@@ -92,7 +102,6 @@ export function AcceptedPullRows({
   /** How many of the merged rows to draw. */
   limit?: number;
 }) {
-  const units = useOptionalWardFlowSelect("units")?.units ?? [];
   const patientOf = usePatientOf();
   const nameFor = usePatientNameDisplay();
   const readyWords = useWardReadyWords();
@@ -128,21 +137,20 @@ export function AcceptedPullRows({
             // P22: no pull-overdue limit exists, so an accepted row is never past its limit: plain surface.
             act: false,
             selected: pulling?.referral.id === referral.id,
-            title: "Accepted, bed not pulled",
-            openLabel: `${holdHref ? "Open ward to pull" : "Pull the bed"} for ${name} at ${entry.unitName}`,
+            title: entry.noBedReady ? ACCEPTED_NO_BED_TITLE : ACCEPTED_PULL_TITLE,
+            openLabel: entry.noBedReady
+              ? `Open referral for ${name}`
+              : `${holdHref ? "Open ward to pull" : "Pull the bed"} for ${name} at ${entry.unitName}`,
             name,
             umrn: who.umrn,
           };
           // FS-7: the place in words ("from Royal Perth ED"), as the referral rows say it.
           // P22: tint and filled button agree. An accepted row is never past a limit, so its button is the plain one.
-          const from = [
-            withSendingTeam(`from ${originPlace(referral)}`, referral),
-            noBedReadyNote(units, entry.unitId)?.note,
-          ]
+          const from = withSendingTeam(`from ${originPlace(referral)}`, referral);
+          // D-671: the ward's ready count beside Pull the bed.
+          const line = [entry.unitName, entry.noBedReady ? NO_BED_READY_YET : readyWords(entry.unitId), from]
             .filter(Boolean)
             .join(" · ");
-          // D-671: the ward's ready count beside Pull the bed.
-          const line = [entry.unitName, readyWords(entry.unitId), from].filter(Boolean).join(" · ");
           return phone ? (
             <AcceptedPullPhoneRow
               key={referral.id}
@@ -157,6 +165,7 @@ export function AcceptedPullRows({
               ageNote={ageNote}
               openLabel={shared.openLabel}
               onPull={() => setPulling(entry)}
+              waitingHref={entry.noBedReady ? referralBoardHref(referral.id) : undefined}
               holdHref={holdHref}
               holdTitle={`Open ${entry.unitName} bed board`}
               filled={false}
@@ -166,13 +175,18 @@ export function AcceptedPullRows({
             <HomeRow
               key={referral.id}
               {...shared}
-              {...(holdHref ? { href: holdHref } : { onOpen: () => setPulling(entry) })}
+              {...(entry.noBedReady
+                ? { href: referralBoardHref(referral.id) }
+                : holdHref
+                  ? { href: holdHref }
+                  : { onOpen: () => setPulling(entry) })}
               hideTag={grouped}
               where={line}
               age={age}
               ageNote={ageNote}
               action={
-                holdHref ? (
+                // D-809: no bed ready on that ward, so there is no job to offer yet.
+                entry.noBedReady ? null : holdHref ? (
                   <Link
                     href={holdHref}
                     className={buttonClass({ variant: "sec", size: "sm" })}

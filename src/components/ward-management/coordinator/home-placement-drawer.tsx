@@ -137,7 +137,7 @@ export function HomePlacementDrawer({
   const recordHref =
     entry?.subject.patientHref ??
     (person?.patient ? patientHref(person.patient.id) : movement ? movementHref(movement.id) : undefined);
-  const referralPlacement = referral ? homeReferralPlacement(referral, flow.units, flow.movements) : undefined;
+  const referralPlacement = referral ? homeReferralPlacement(referral, flow.units, flow.movements, flow) : undefined;
   const acceptedUnitId =
     movement?.acceptedUnitId ??
     (referralPlacement && referralPlacement.kind !== "pending" ? referralPlacement.ward.unitId : undefined);

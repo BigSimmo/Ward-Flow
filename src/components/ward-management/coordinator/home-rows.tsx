@@ -202,6 +202,7 @@ function PhoneRow({
   umrn,
   line,
   inlineTitle = false,
+  hideTag = false,
   age,
   ageNote,
   note,
@@ -222,6 +223,8 @@ function PhoneRow({
   line: string;
   /** Notes items 5 and 6: the title leads the one plain place line instead of a tag of its own. */
   inlineTitle?: boolean;
+  /** D-809: the group header above carries the tag once. */
+  hideTag?: boolean;
   age: string | undefined;
   /** FS-8 (home-390 mock): the words after the age ("overdue", "since 10:37", "No time recorded, last in its group"). */
   ageNote?: string;
@@ -265,7 +268,7 @@ function PhoneRow({
           </span>
         </span>
         {/* Wave 4 (notes item 5, A5-15): the tag is a filled label that wraps, never "…". */}
-        {inlineTitle ? null : (
+        {inlineTitle || hideTag ? null : (
           <Badge size="sm" className={`${styles.hrowTag} ${styles.phoneTag}`}>
             {title}
           </Badge>

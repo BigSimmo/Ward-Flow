@@ -7,6 +7,7 @@ import {
   acceptedPullReferralId,
   type AlertGroup,
 } from "@/components/ward-management/ward-alerts-figures";
+import { referralBoardHref } from "@/components/ward-management/ward-referral-href";
 import { eligibleCandidatesAmong, isOpen, type InboxItem } from "@/components/ward-management/ward-derivations";
 import { minutesUntil, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
@@ -372,6 +373,11 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
   // Q260 review (#1296): an accepted referral with no bed pulled is pulled on the Alerts screen.
   // REG-133: the link opens that person's Pull the bed form there, not the page alone.
   const pullReferralId = acceptedPullReferralId(item.id);
+  // D-809: no bed ready on that ward, so the step opens the record and never the pull.
+  if (item.noBedReady)
+    return pullReferralId === undefined
+      ? { kind: "link", label: "Patient page", href: patientHref }
+      : { kind: "link", label: "Open referral", href: referralBoardHref(pullReferralId) };
   if (pullReferralId !== undefined) {
     const href = item.href ?? "/bedchart/alerts";
     return {

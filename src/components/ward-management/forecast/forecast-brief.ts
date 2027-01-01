@@ -28,7 +28,12 @@ export function forecastBrief(
 
 function tightest(tomorrow: ForecastByKind): string {
   const worst = [...tomorrow.kinds].sort((a, b) => a.likely - b.likely)[0];
-  if (!worst || worst.likely >= 0) return "No bed type is short tomorrow on what wards have recorded.";
+  if (!worst || worst.likely >= 0) {
+    // D-710: a range that runs from short to spare never reads as a firm "not short".
+    const maybe = tomorrow.kinds.filter((kind) => kind.low < 0).sort((a, b) => a.low - b.low || a.high - b.high)[0];
+    if (!maybe) return "No bed type is short tomorrow on what wards have recorded.";
+    return `${BED_KIND_LABEL[maybe.id]} beds may be short tomorrow: ${-maybe.low} short to ${maybe.high > 0 ? maybe.high : "none"} spare, from ward dates. Now: ${maybe.waiting}\u00a0waiting, ${bedsFitWords(maybe.bedsThatFit)}.`;
+  }
   return `${BED_KIND_LABEL[worst.id]} beds. ${worst.waiting} waiting, ${bedsFitWords(worst.bedsThatFit)} now, ${forecastLead(worst, kindRangeWord)} tomorrow, from ward dates.`; // D-192 item 4: no "likely".
 }
 

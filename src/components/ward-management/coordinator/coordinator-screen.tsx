@@ -539,9 +539,9 @@ export function CoordinatorScreen() {
   const runningEntries = alertEntries.filter((entry) => entry.group === "running" && inScope(entry));
   // WS-02: accepted referrals with no bed pulled, in the same scope (their own group since Q16).
   const toPull = useMemo(() => {
-    const all = acceptedReferralsAwaitingPull(referrals, units, movements);
+    const all = acceptedReferralsAwaitingPull(referrals, units, movements, { referrals, movements, admissions });
     return isReferralInServiceScope ? all.filter((entry) => isReferralInServiceScope(entry.referral)) : all;
-  }, [referrals, units, movements, isReferralInServiceScope]);
+  }, [referrals, units, movements, admissions, isReferralInServiceScope]);
   // Q260: the Act now figure the phone Menu, the bell and Alerts read (`ward-alerts-figures.ts`).
   const scopedActionInbox = useMemo(() => {
     if (!isInServiceScope) return actionInbox;
@@ -746,8 +746,20 @@ export function CoordinatorScreen() {
   // Plan item 2i (proposal): the hero's next step, from the same figures as the hero's toggles.
   // Act now first, then referrals to decide, then past-target waits in the flow; one at a time.
   const actPressed = shownView === "needs" && needsFocus === "act";
-  const firstPull = toPull[0];
-  const firstAccepted = acceptedEntries[0];
+  // D-809: someone whose ward has no bed ready is not a job, so the next step is a person with a bed.
+  const pullJobs = toPull.filter((entry) => !entry.noBedReady);
+  const acceptedJobs = acceptedEntries.filter((entry) => !entry.item.noBedReady);
+  const acceptedJobCount = pullJobs.length + acceptedJobs.length;
+  const firstPull = pullJobs[0];
+  const firstAccepted = acceptedJobs[0];
+  const openFirstWaiting = () => {
+    if (acceptedEntries[0]) alertHandlers.onSelect(acceptedEntries[0]);
+    else if (toPull[0]) {
+      setSelectedAlertId(undefined);
+      selectMovement(undefined);
+      selectReferral(toPull[0].referral.id);
+    }
+  };
   const firstPullBoard = firstPull && acceptedPullWardBoardHref(firstPull);
   // Open the same action as the first row in Act now, including its alternate ward-board route.
   // D-446 (Josh, 14 Dec 2026): Act now items come before a bed pull, as the pager and Alerts' Next order them.
@@ -851,16 +863,21 @@ export function CoordinatorScreen() {
                   onClick: () => alertHandlers.onSelect(noWardEntries[0]!),
                 },
               }
-            : acceptedCount > 0
+            : acceptedJobCount > 0
               ? {
-                  answer: `${acceptedCount} accepted, bed not pulled${nextScope}`,
+                  answer: `${acceptedJobCount} accepted, bed not pulled${nextScope}`,
                   action: {
                     label: nextLabel(firstAcceptedStep ?? "Pull the bed"),
                     testId: "home-next-action",
                     onClick: openFirstAccepted,
                   },
                 }
-              : { answer: `Nothing needs you now${nextScope}` };
+              : acceptedCount > 0
+                ? {
+                    answer: `${acceptedCount} accepted, waiting for a bed${nextScope}`,
+                    action: { label: "Open next", testId: "home-next-action", onClick: openFirstWaiting },
+                  }
+                : { answer: `Nothing needs you now${nextScope}` };
   // Wave 4 (D-191): "3 alerts, 1 accepted with no bed pulled" on its own line under the head.
   // R-HOME-4: one line naming the oldest overdue referral to decide, its tier and wait, opening it.
   const oldestOverdue = referralQueue

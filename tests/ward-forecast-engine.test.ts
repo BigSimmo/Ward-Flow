@@ -316,6 +316,25 @@ describe("brief and alerts", () => {
     for (const line of brief) expect(line.text).toMatch(/\.$/);
   });
 
+  // D-809: a range from short to spare never reads as a firm "not short".
+  it("says a bed type may be short when only the low end of its range is", () => {
+    const kinds = tomorrow.kinds.map((kind, index) => ({
+      ...kind,
+      waiting: 8,
+      bedsThatFit: 3,
+      low: index === 1 ? -5 : 0,
+      likely: 1,
+      high: 8,
+    }));
+    const line = (list: typeof kinds) => forecastBrief({ ...tomorrow, kinds: list }, levers, risk, (id) => id)[0]!.text;
+    expect(line(kinds)).toMatch(
+      / beds may be short tomorrow: 5 short to 8 spare, from ward dates\. Now: 8\swaiting, 3 beds fit\.$/u,
+    );
+    expect(line(kinds.map((kind) => ({ ...kind, low: 0 })))).toBe(
+      "No bed type is short tomorrow on what wards have recorded.",
+    );
+  });
+
   // H-0361: a target that is not a whole number of hours is stated as Settings gives it.
   it("states a 4 h 30 min access target as it is set, never rounded to whole hours", () => {
     const halfHour = edAccessRisk(wardMovements, units, bedReleases, wardAdmissions, now, 4 * 60 + 30, []);

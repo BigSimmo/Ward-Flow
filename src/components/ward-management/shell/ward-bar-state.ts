@@ -102,11 +102,15 @@ export function useWardBarTasks({
     // Q260 review (#1296): a ward's acceptance with no bed pulled is a row here, as the badge counts it.
     const pullRows =
       shellRole === "coordinator"
-        ? acceptedPullTaskRows(acceptedReferralsAwaitingPull(referrals, units, movements), now, {
-            patients,
-            referrals,
-            movements,
-          })
+        ? acceptedPullTaskRows(
+            acceptedReferralsAwaitingPull(referrals, units, movements, { referrals, movements, admissions }),
+            now,
+            {
+              patients,
+              referrals,
+              movements,
+            },
+          )
         : [];
     const rows = taskItems(
       {
