@@ -26,6 +26,7 @@ export function AcceptedPullPhoneRow({
   onPull,
   holdHref,
   holdTitle,
+  waitingHref,
   filled = true,
   tag = true,
 }: {
@@ -43,6 +44,8 @@ export function AcceptedPullPhoneRow({
   /** Q1: a referral no journey can start from links to the accepting ward's bed board instead of opening the pull. */
   holdHref?: string;
   holdTitle?: string;
+  /** D-809: no bed ready on that ward. The name opens this record and the row offers no job. */
+  waitingHref?: string;
   /** P22: filled only when the row is past a limit; an accepted row never is, so callers pass false. */
   filled?: boolean;
   /** V1-1 (D-436 item 2): false under Home's group header, which carries the tag once. */
@@ -59,7 +62,11 @@ export function AcceptedPullPhoneRow({
             name and wait on the first line, then the ward line, then the one small button. */}
         <span className={styles.head}>
           <span className={styles.who}>
-            {patientId === undefined ? (
+            {waitingHref ? (
+              <Link href={waitingHref} className={styles.name} aria-label={openLabel}>
+                {name}
+              </Link>
+            ) : patientId === undefined ? (
               <strong className={styles.name}>{name}</strong>
             ) : (
               <Link href={patientHref(patientId)} className={styles.name}>
@@ -83,32 +90,34 @@ export function AcceptedPullPhoneRow({
           </Badge>
         ) : null}
         <span className={styles.line}>{line}</span>
-        <span className={styles.action}>
-          {holdHref ? (
-            <Link
-              href={holdHref}
-              className={buttonClass({ variant: filled ? "pri" : "sec", size: "sm" })}
-              title={holdTitle}
-              data-placement-action
-              // Label in name (WCAG 2.5.3): the spoken name starts with the visible words.
-              aria-label={`Open ward to pull for ${name}`}
-            >
-              {/* REG-272: a link that opens the ward's board says so; the button pulls here. */}
-              Open ward to pull
-            </Link>
-          ) : (
-            <Button
-              size="sm"
-              variant={filled ? "pri" : "sec"}
-              data-placement-action
-              aria-current={selected ? "true" : undefined}
-              aria-label={openLabel}
-              onClick={onPull}
-            >
-              Pull the bed
-            </Button>
-          )}
-        </span>
+        {waitingHref ? null : (
+          <span className={styles.action}>
+            {holdHref ? (
+              <Link
+                href={holdHref}
+                className={buttonClass({ variant: filled ? "pri" : "sec", size: "sm" })}
+                title={holdTitle}
+                data-placement-action
+                // Label in name (WCAG 2.5.3): the spoken name starts with the visible words.
+                aria-label={`Open ward to pull for ${name}`}
+              >
+                {/* REG-272: a link that opens the ward's board says so; the button pulls here. */}
+                Open ward to pull
+              </Link>
+            ) : (
+              <Button
+                size="sm"
+                variant={filled ? "pri" : "sec"}
+                data-placement-action
+                aria-current={selected ? "true" : undefined}
+                aria-label={openLabel}
+                onClick={onPull}
+              >
+                Pull the bed
+              </Button>
+            )}
+          </span>
+        )}
       </span>
     </li>
   );

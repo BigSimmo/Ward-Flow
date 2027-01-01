@@ -512,8 +512,10 @@ export type InboxItem = {
   /** Q19: the wait the row shows. `waitClock` names it ("in ED"); a clock with no start is unknown. */
   waitFrom?: Instant;
   waitClock?: string;
-  /** One extra plain fact for the row, such as "No bed ready on this ward". */
+  /** One extra plain fact for the row, such as "No bed ready yet". */
   note?: string;
+  /** D-809: accepted by a ward with no bed ready, so the row is listed and counted but offers no pull. */
+  noBedReady?: true;
   /** Who the row is about, so one person is counted once whatever their rows name (Q18). */
   personKey?: string;
 };

@@ -12,17 +12,20 @@ import type { Instant } from "@/components/ward-management/ward-clock";
 import { useWardReadyWords } from "@/components/ward-management/use-shared-ready";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { unitHref } from "@/components/ward-management/shell/ward-facade";
-import { InfoTip, Badge, Button, Count, ShowMoreRow, StatusGlyph, buttonClass } from "@/components/wf";
+import { Button, ShowMoreRow, StatusGlyph, buttonClass } from "@/components/wf";
 import Link from "next/link";
 import { useId, useState } from "react";
 
-import { ACCEPTED_ORDER_LINE, acceptedPullShown } from "@/components/ward-management/accepted-pull-group";
+import { AcceptedHead, acceptedPullShown, splitByBedReady } from "@/components/ward-management/accepted-pull-group";
 import { ACCEPTED_PULL_TONE } from "@/components/ward-management/accepted-pull-tone";
-import homeStyles from "@/components/ward-management/coordinator/home-list.module.css";
 
 import { mergedAccepted, type AcceptedExtraRow } from "@/components/ward-management/coordinator/accepted-pull-rows";
-import { noBedReadyNote } from "@/components/ward-management/ward-act-now-items";
-import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
+import {
+  ACCEPTED_NO_BED_TITLE,
+  ACCEPTED_PULL_TITLE,
+  NO_BED_READY_YET,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { minutesText } from "./alerts-model";
 import { AlertPhoneRowLayout } from "./alerts-queue";
 import styles from "./alerts.module.css";
@@ -37,14 +40,7 @@ function acceptedAt({ referral, unitId }: AcceptedAwaitingPull): Instant | undef
   )?.decidedAt;
 }
 
-export function AlertPullPhoneRows({
-  toPull,
-  extra = [],
-  now,
-  testId,
-  pulling,
-  setPulling,
-}: {
+type PhoneRowsProps = {
   toPull: readonly AcceptedAwaitingPull[];
   /** Clinical sitting 26 Dec 2026, Q16: people a ward accepted on Ask wards, in the same list. */
   extra?: readonly AcceptedExtraRow[];
@@ -52,12 +48,49 @@ export function AlertPullPhoneRows({
   testId: string;
   pulling: AcceptedAwaitingPull | undefined;
   setPulling: (entry: AcceptedAwaitingPull) => void;
-}) {
+};
+
+/** D-809: the people with a bed to pull, then those waiting on a ward with none ready. */
+export function AlertPullPhoneRows({ toPull, extra = [], testId, ...rest }: PhoneRowsProps) {
+  const referrals = splitByBedReady(toPull);
+  const agreed = splitByBedReady(extra);
+  return (
+    <>
+      {referrals.jobs.length + agreed.jobs.length > 0 ? (
+        <AcceptedPhoneGroup
+          {...rest}
+          toPull={referrals.jobs}
+          extra={agreed.jobs}
+          testId={testId}
+          title={ACCEPTED_PULL_TITLE}
+        />
+      ) : null}
+      {referrals.waiting.length + agreed.waiting.length > 0 ? (
+        <AcceptedPhoneGroup
+          {...rest}
+          toPull={referrals.waiting}
+          extra={agreed.waiting}
+          testId={`${testId}-no-bed`}
+          title={ACCEPTED_NO_BED_TITLE}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function AcceptedPhoneGroup({
+  title,
+  toPull,
+  extra = [],
+  now,
+  testId,
+  pulling,
+  setPulling,
+}: PhoneRowsProps & { title: string }) {
   const patientOf = usePatientOf();
   const nameFor = usePatientNameDisplay();
   const readyWords = useWardReadyWords();
   const headId = useId();
-  const units = useOptionalWardFlowSelect("units")?.units ?? [];
   // DA-050: five rows then "Show all N", as on Home and the desk.
   const [all, setAll] = useState(false);
   const merged = mergedAccepted(toPull, extra);
@@ -66,16 +99,7 @@ export function AlertPullPhoneRows({
   // count once, as on the desk and on Home; the rows below leave the tag out.
   return (
     <div role="group" aria-labelledby={headId} data-testid={`${testId}-group`}>
-      <h3 className={homeStyles.pullHead} id={headId} data-phone="true">
-        <span className={homeStyles.pullHeadGlyph}>
-          <StatusGlyph tone={ACCEPTED_PULL_TONE} />
-        </span>
-        <Badge size="sm">Accepted, bed not pulled</Badge>
-        <Count n={merged.length} />
-        <span className={homeStyles.pullHeadAside}>
-          <InfoTip about="this order">{ACCEPTED_ORDER_LINE}</InfoTip>
-        </span>
-      </h3>
+      <AcceptedHead id={headId} title={title} count={merged.length} phone />
       <ul className={styles.phoneRows} data-testid={testId} id={`${headId}-rows`}>
         {acceptedPullShown(merged, all).map((row) => {
           if ("node" in row) return row.node;
@@ -86,7 +110,11 @@ export function AlertPullPhoneRows({
           const decidedAt = acceptedAt(entry);
           // Mechanism review Q1: no journey can start from this referral, so the action is the ward link.
           const holdHref = entry.startsJourney ? undefined : `${unitHref(entry.unitId)}?tab=board`;
-          const openLabel = `${holdHref ? "Open ward to pull" : "Pull the bed"} for ${name} at ${entry.unitName}`;
+          // D-809: no bed ready on that ward, so the name opens the referral and the row offers no pull.
+          const openHref = entry.noBedReady ? referralBoardHref(referral.id) : holdHref;
+          const openLabel = entry.noBedReady
+            ? `Open referral for ${name}`
+            : `${holdHref ? "Open ward to pull" : "Pull the bed"} for ${name} at ${entry.unitName}`;
           // FS-7: the place in words, as Home says it.
           const from = withSendingTeam(`from ${originPlace(referral)}`, referral);
           return (
@@ -100,12 +128,8 @@ export function AlertPullPhoneRows({
               // D-437 (MIND-10): a routine accepted row is neutral, as on Home.
               glyph={<StatusGlyph tone={ACCEPTED_PULL_TONE} />}
               open={
-                holdHref ? (
-                  <Link
-                    href={holdHref}
-                    className={styles.rowOpen}
-                    aria-label={`${openLabel}: Accepted, bed not pulled`}
-                  >
+                openHref ? (
+                  <Link href={openHref} className={styles.rowOpen} aria-label={`${openLabel}: ${title}`}>
                     <span className={styles.rowOpenText}>{name}</span>
                   </Link>
                 ) : (
@@ -113,7 +137,7 @@ export function AlertPullPhoneRows({
                     type="button"
                     className={styles.rowOpen}
                     aria-current={pulling?.referral.id === referral.id ? "true" : undefined}
-                    aria-label={`${openLabel}: Accepted, bed not pulled`}
+                    aria-label={`${openLabel}: ${title}`}
                     onClick={() => setPulling(entry)}
                   >
                     <span className={styles.rowOpenText}>{name}</span>
@@ -122,16 +146,11 @@ export function AlertPullPhoneRows({
               }
               // Gate r10 F8: name first, as every other alert row; the tag is in the group header above.
               who={who.umrn ? <span className={styles.umrn}>{who.umrn}</span> : undefined}
-              line={[
-                `${entry.unitName} accepted`,
-                readyWords(entry.unitId),
-                from,
-                noBedReadyNote(units, entry.unitId)?.note,
-              ]
+              line={[`${entry.unitName} accepted`, entry.noBedReady ? NO_BED_READY_YET : readyWords(entry.unitId), from]
                 .filter(Boolean)
                 .join(" · ")}
               action={
-                holdHref ? (
+                entry.noBedReady ? null : holdHref ? (
                   <Link
                     href={holdHref}
                     className={`${buttonClass({ variant: "sec", size: "sm" })} ${styles.btn}`}

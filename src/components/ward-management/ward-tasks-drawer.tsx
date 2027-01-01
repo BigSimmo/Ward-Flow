@@ -26,6 +26,7 @@ import { ESCALATION_RECORDED_ONLY } from "@/components/ward-management/ward-chan
 import { useWardFormSave } from "./use-ward-form-save";
 import type { WardCommandDispatch, WardCommandOutcome } from "./ward-shared-client";
 import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-nav";
+import { ACCEPTED_NO_BED_TITLE, ACCEPTED_PULL_TITLE } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { acceptedPullReferralId, isAcceptedPullRow } from "@/components/ward-management/ward-alerts-figures";
 
 import { formatInstantWithDay, isClockBreached, type Instant } from "@/components/ward-management/ward-clock";
@@ -1352,7 +1353,16 @@ export function WardTasksDrawer({
               ) : null}
               {[
                 { key: "waiting", title: words.wait, rows: bell.wait },
-                { key: "accepted", title: "Accepted, bed not pulled", rows: bell.accepted },
+                {
+                  key: "accepted",
+                  title: ACCEPTED_PULL_TITLE,
+                  rows: bell.accepted.filter((row) => !row.noBedReady),
+                },
+                {
+                  key: "accepted-no-bed",
+                  title: ACCEPTED_NO_BED_TITLE,
+                  rows: bell.accepted.filter((row) => row.noBedReady),
+                },
               ].map(({ key, title, rows }) =>
                 rows.length > 0 ? (
                   <section

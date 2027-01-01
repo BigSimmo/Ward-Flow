@@ -67,6 +67,7 @@ import {
   type BroadcastDraft,
 } from "./broadcast-draft";
 import { deskCanReadRow, deskCountsAlert, deskOwnsAlerts } from "@/components/ward-management/ward-alert-owners";
+import { ACCEPTED_NO_BED_TITLE } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { AlertsAcceptedSection } from "./alerts-accepted-section";
 import { ACT_NOW_ORDER_LINE, NOTHING_TO_ACT_ON, actNowOrder } from "@/components/ward-management/act-now-order";
 import {
@@ -553,9 +554,9 @@ function AlertsWorkspace() {
   const ownWardHref = ownPullUnitIds?.[0] === undefined ? undefined : unitHref(ownPullUnitIds[0]);
   const toPull = useMemo(() => {
     if (!coordDesk && !ownPullUnitIds) return [];
-    const all = acceptedReferralsAwaitingPull(referrals, units, movements);
+    const all = acceptedReferralsAwaitingPull(referrals, units, movements, { referrals, movements, admissions });
     return coordDesk ? all : all.filter((entry) => ownPullUnitIds?.includes(entry.unitId));
-  }, [coordDesk, ownPullUnitIds, referrals, units, movements]);
+  }, [coordDesk, ownPullUnitIds, referrals, units, movements, admissions]);
   // Q260: as the bell and Menu.
   const { actNow: actCount, waiting: waitCount, accepted, outstanding } = alertsNowFigures(inbox, toPull.length);
   // Q17: Yours lists and counts the people the bell counts, on every desk that owns alerts.
@@ -964,7 +965,8 @@ function AlertsWorkspace() {
       [
         ["Act now", actEntries],
         ["Waiting", waitEntries],
-        ["Accepted, bed not pulled", acceptedEntries],
+        ["Accepted, bed not pulled", acceptedEntries.filter((entry) => !entry.item.noBedReady)],
+        [ACCEPTED_NO_BED_TITLE, acceptedEntries.filter((entry) => entry.item.noBedReady)],
         ["Snoozed", snoozedEntries],
       ],
       activeBroadcast,

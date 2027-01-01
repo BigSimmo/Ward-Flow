@@ -20,7 +20,12 @@ import { unitHref } from "@/components/ward-management/shell/ward-hrefs";
 import { WARD_ALERTS_HREF } from "@/components/ward-management/ward-alerts-href";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
-import type { AcceptedAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
+import {
+  ACCEPTED_NO_BED_TITLE,
+  ACCEPTED_PULL_TITLE,
+  NO_BED_READY_YET,
+  type AcceptedAwaitingPull,
+} from "@/components/ward-management/ward-accepted-awaiting-pull";
 
 export type AlertGroup = "act" | "wait" | "running" | "accepted";
 
@@ -120,15 +125,18 @@ export function acceptedPullTaskRows(
   now: Instant,
   records: Parameters<typeof resolveSubjectPatient>[1] = {},
 ): InboxItem[] {
-  return toPull.map(({ referral, unitId, unitName, movementId, startsJourney }) => {
+  return toPull.map(({ referral, unitId, unitName, movementId, startsJourney, noBedReady }) => {
     const accepted = referral.destinations.find((arm) => arm.state === "accepted");
     return {
       id: `${ACCEPTED_PULL_ROW_PREFIX}${referral.id}`,
       kind: "fact",
       tone: "neutral",
       icon: BedSingle,
-      title: "Accepted, bed not pulled",
-      detail: `${unitName} accepted. Pull the bed${startsJourney ? " from Alerts" : " on the ward's bed board"}.`,
+      title: noBedReady ? ACCEPTED_NO_BED_TITLE : ACCEPTED_PULL_TITLE,
+      detail: noBedReady
+        ? `${unitName} accepted. ${NO_BED_READY_YET}.`
+        : `${unitName} accepted. Pull the bed${startsJourney ? " from Alerts" : " on the ward's bed board"}.`,
+      ...(noBedReady ? { note: NO_BED_READY_YET, noBedReady } : {}),
       owner: COORDINATOR_OWNER_WORDS,
       ownerDesk: { role: "coordinator" },
       movementId: "",
