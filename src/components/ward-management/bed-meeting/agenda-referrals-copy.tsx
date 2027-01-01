@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/wf";
 
 import { askingForShort, needWords, waitWords } from "../referrals/referral-board-parts";
+import type { ReplyRules } from "../referrals/referral-due";
 import { askedWardsDeclinedLine } from "../referral-asked-words";
 import { copyTextToClipboard } from "../ward-clipboard";
 import type { Instant } from "../ward-clock";
@@ -18,12 +19,13 @@ export function agendaReferralsText(
   referrals: readonly Referral[],
   nameOf: (referral: Referral) => string,
   now: Instant,
+  rules: ReplyRules,
   heading: string,
 ): string {
   return [
     heading,
     ...referrals.map((referral, index) => {
-      const { waited, due } = waitWords(referral, now);
+      const { waited, due } = waitWords(referral, now, rules);
       return [
         `${index + 1}. T${referral.urgency} ${nameOf(referral)}`,
         `waiting ${waited}, ${due}`,

@@ -43,6 +43,7 @@ import { useWardFlow, WardFlowOverride, WardFlowProvider } from "@/components/wa
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { DEFAULT_REPLY_RULES } from "@/components/ward-management/referrals/referral-due";
 import { isOverdue } from "@/components/ward-management/referrals/referral-board-parts";
 
 const seed = seedWardFlowState();
@@ -135,7 +136,9 @@ describe("Referrals, ED desk", () => {
     const hero = screen.getByTestId("ward-referral-kpis");
     expect(hero.textContent).toContain("1 ED review asked of you");
     // D-285: Next overdue is the act card, shown while an ED review asked of this ED is overdue.
-    expect(screen.queryByTestId("ward-referral-next-overdue") !== null).toBe(isOverdue(oneQueued[0]!, NOW_ANCHOR));
+    expect(screen.queryByTestId("ward-referral-next-overdue") !== null).toBe(
+      isOverdue(oneQueued[0]!, NOW_ANCHOR, DEFAULT_REPLY_RULES),
+    );
     expect(screen.queryByTestId("ward-referral-meeting")).toBeNull();
     expect(screen.getAllByTestId(/^ward-referral-highlight-/).length).toBeGreaterThan(0);
     // Drawer review (6 Nov 2026): the review opens in the drawer once chosen.

@@ -17,6 +17,8 @@ import {
   referralClocks,
 } from "@/components/ward-management/ward-referrals";
 
+import { referralDue, type ReplyRules } from "./referral-due";
+
 export { referralAllWardsDeclined } from "@/components/ward-management/ward-referrals";
 import {
   OVERDUE_AFTER_ANY_TIER_MINUTES,
@@ -237,13 +239,14 @@ export const ALSO_CANCELLED_LEAD = "Also cancelled";
 export const QUEUED_REFUSED_LEAD = "Already refused";
 
 /**
- * When the board calls this referral overdue: its tier's own default, or the any-tier default if
- * that comes first (`ward-operational-defaults.ts`, Josh's defaults, not legal limits). Undefined
- * once the referral clock has stopped, because a stopped clock is not due anything.
+ * When the board calls this referral overdue (`referralDue`). Once overdue it is set back by the time
+ * counted past the limit, so a community team's closed hours are never added to how late it is.
+ * Undefined once the referral clock has stopped, because a stopped clock is not due anything.
  */
-export function referralDueAt(referral: Referral, now: Instant): Instant | undefined {
+export function referralDueAt(referral: Referral, now: Instant, rules: ReplyRules): Instant | undefined {
   if (!referralClocks(referral, now).sinceReferralRunning) return undefined;
-  return referral.raisedAt + Math.min(OVERDUE_AFTER_MINUTES_BY_TIER[referral.urgency], OVERDUE_AFTER_ANY_TIER_MINUTES);
+  const due = referralDue(referral, now, rules);
+  return due.overdue ? now - due.overdueMinutes : Math.max(now, due.dueAt);
 }
 
 /**

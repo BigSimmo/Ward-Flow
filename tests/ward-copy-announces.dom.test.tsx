@@ -25,6 +25,7 @@ import { ReferralSummarySheet } from "@/components/ward-management/referrals/ref
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { referralQueueOrder } from "@/components/ward-management/ward-referrals";
+import { DEFAULT_REPLY_RULES } from "@/components/ward-management/referrals/referral-due";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**
@@ -69,7 +70,15 @@ const sheets: [string, () => ReactNode, string][] = [
     "Agenda referrals",
     () => (
       <AgendaReferralsCopy
-        text={() => agendaReferralsText([referral], () => "SMITH, Alex", NOW_ANCHOR, "Referrals awaiting decision")}
+        text={() =>
+          agendaReferralsText(
+            [referral],
+            () => "SMITH, Alex",
+            NOW_ANCHOR,
+            DEFAULT_REPLY_RULES,
+            "Referrals awaiting decision",
+          )
+        }
       />
     ),
     "Copy list",

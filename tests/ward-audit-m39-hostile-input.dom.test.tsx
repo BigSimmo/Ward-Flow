@@ -30,6 +30,7 @@ import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/compon
 import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { DEFAULT_REPLY_RULES } from "@/components/ward-management/referrals/referral-due";
 import { RECEIVE_REFERRAL_CANDIDATE } from "./helpers/ward-legal-figure-sweep";
 
 vi.mock("next/link", () => ({
@@ -207,7 +208,7 @@ describe("M39 hostile input", () => {
 
   it("prints and copies the ISBAR summary with hostile text as literal text", () => {
     const { referral } = savedReferral(ALL);
-    const text = isbarText(referral, HOSTILE[0], "UM000000", HOSTILE[7], NOW_ANCHOR);
+    const text = isbarText(referral, HOSTILE[0], "UM000000", HOSTILE[7], NOW_ANCHOR, DEFAULT_REPLY_RULES);
     expect(text).toContain(HOSTILE[0]);
     const { baseElement } = render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>

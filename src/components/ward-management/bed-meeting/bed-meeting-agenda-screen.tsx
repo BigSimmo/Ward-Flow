@@ -59,6 +59,7 @@ import { siteByCode } from "../ward-sites";
 import { unitHref } from "../shell/ward-facade";
 import { useCanOpenHref, useDeskInScope } from "../shell/ward-access";
 import { waitWords } from "../referrals/referral-board-parts";
+import { useReplyRules } from "../referrals/use-reply-rules";
 import { WardPrototypeFooter } from "../shell/ward-prototype-footer";
 import { formatInstantWithDay, type Instant, isTimePassed } from "../ward-clock";
 import { usePrinting } from "../use-printing";
@@ -182,6 +183,7 @@ function BedMeetingAgenda() {
       "now",
       "dayZero",
     );
+  const rules = useReplyRules();
   const patientOf = usePatientOf();
   const thresholds = useDueSoonThresholds();
   // Decision 46 (Josh, 31 Oct 2026): the site bed manager reads its own site's agenda only, so the
@@ -381,7 +383,7 @@ function BedMeetingAgenda() {
   const expiredPulls = (sections.find((section) => section.id === "holds")?.items ?? []).filter(
     (item) => urgencyOf("holds", item, now) !== null,
   );
-  const overdueReferrals = queue.filter((referral) => waitWords(referral, now).overdue);
+  const overdueReferrals = queue.filter((referral) => waitWords(referral, now, rules).overdue);
   const talkFirst = expiredPulls.length + overdueReferrals.length;
   const showsTalkFirst = chips.size === 0 && talkFirst > 0;
   // FR-19 (D-712, Josh): the meeting's running order, which is simply the lists below in page order.
@@ -1038,6 +1040,7 @@ function BedMeetingAgenda() {
                       queue,
                       (referral) => patientOf(referral).formalName,
                       now,
+                      rules,
                       `Referrals to decide · ${service ?? wholeTitle} · as at ${formatInstantWithDay(now, now)}`,
                     )
                   }

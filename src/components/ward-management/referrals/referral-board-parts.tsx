@@ -13,10 +13,7 @@ import { formatInstantWithDay, type Instant } from "@/components/ward-management
 import type { Referral, Unit } from "@/components/ward-management/ward-model";
 import type { BedRelease } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
-import {
-  OVERDUE_AFTER_ANY_TIER_MINUTES,
-  OVERDUE_AFTER_MINUTES_BY_TIER,
-} from "@/components/ward-management/ward-operational-defaults";
+import { OVERDUE_AFTER_ANY_TIER_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import {
   COMMUNITY_DECLINE_REASON_LABELS,
   DECLINE_REASON_LABELS,
@@ -28,6 +25,8 @@ import {
 import { StatusGlyph, cx, durMinutes, Units } from "@/components/wf";
 
 import { getReferralPriority } from "./referral-priority";
+import { referralDue, type ReplyRules } from "./referral-due";
+import { useReplyRules } from "./use-reply-rules";
 import { referralInformationNeedLabel } from "./referral-information-needs";
 import { referralContactOutcomeLabel } from "./referral-owner-and-calls";
 import { referralContactTargetLabel, referralOwnerLabel } from "./referral-owner-and-calls-model";
@@ -157,14 +156,18 @@ export function declineReasonWords(reason: string | undefined, hiddenFromDesk = 
   );
 }
 
-export function isOverdue(referral: Referral, now: Instant): boolean {
-  const priority = getReferralPriority(referral, now);
+export function isOverdue(referral: Referral, now: Instant, rules: ReplyRules): boolean {
+  const priority = getReferralPriority(referral, now, rules);
   return priority === "overdue" || priority === "needs_decision";
 }
 
-/** The tier's own window, or the any-tier one if that is shorter (Josh's defaults, not legal limits). */
-function decisionWindow(referral: Referral): number {
-  return Math.min(OVERDUE_AFTER_MINUTES_BY_TIER[referral.urgency], OVERDUE_AFTER_ANY_TIER_MINUTES);
+/**
+ * How late an overdue referral is, counted the way its limit is. One that needs a decision while its
+ * community team is closed is late only past the 72 hours.
+ */
+export function overdueByMinutes(referral: Referral, now: Instant, rules: ReplyRules): number {
+  const due = referralDue(referral, now, rules);
+  return due.overdue ? due.overdueMinutes : Math.max(0, now - referral.raisedAt - OVERDUE_AFTER_ANY_TIER_MINUTES);
 }
 
 /* ─── Hero band: the waiting runway ─────────────────────────────────────────────────────────── */
@@ -302,23 +305,27 @@ function presentationClocks(referral: Referral, now: Instant, summary?: SenderRe
 export function waitWords(
   referral: Referral,
   now: Instant,
+  rules: ReplyRules,
   summary?: SenderReferralPresentation,
 ): { waited: string; due: string; overdue: boolean } {
   const clocks = presentationClocks(referral, now, summary);
   if (!clocks) return { waited: "Progress unavailable", due: "", overdue: false };
-  const overdue = isOverdue(referral, now);
-  const dueAt = referral.raisedAt + decisionWindow(referral);
+  const overdue = isOverdue(referral, now, rules);
+  const { dueAt } = referralDue(referral, now, rules);
   if (!clocks.sinceReferralRunning) return { waited: durMinutes(clocks.sinceReferral), due: "clock stopped", overdue };
   return {
     waited: durMinutes(clocks.sinceReferral),
-    due: overdue ? `${durMinutes(now - dueAt)} overdue` : `due in ${durMinutes(dueAt - now)}`,
+    due: overdue
+      ? `${durMinutes(overdueByMinutes(referral, now, rules))} overdue`
+      : `due in ${durMinutes(Math.max(0, dueAt - now))}`,
     overdue,
   };
 }
 
 export function WaitCell({ referral, now }: { referral: Referral; now: Instant }) {
   const sender = useSenderPresentation();
-  const { waited, due, overdue } = waitWords(referral, now, sender.referralFor(referral));
+  const rules = useReplyRules();
+  const { waited, due, overdue } = waitWords(referral, now, rules, sender.referralFor(referral));
   return (
     <span className={cx(styles.wait, overdue && styles.waitOver)}>
       <b>
@@ -327,7 +334,7 @@ export function WaitCell({ referral, now }: { referral: Referral; now: Instant }
       <span>
         {overdue ? <StatusGlyph tone="danger" size={12} /> : null}
         {/* D-338 item 4: past 72 hours the row says what it needs, not only how late it is. */}
-        {getReferralPriority(referral, now) === "needs_decision" ? "Needs a decision" : <Units>{due}</Units>}
+        {getReferralPriority(referral, now, rules) === "needs_decision" ? "Needs a decision" : <Units>{due}</Units>}
       </span>
     </span>
   );

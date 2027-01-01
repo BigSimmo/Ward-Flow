@@ -22,6 +22,7 @@ import { isbarText } from "@/components/ward-management/referrals/referral-board
 import { REFERRAL_SOURCE_WORDS } from "@/components/ward-management/referrals/referral-board-parts";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { chooseSampleReferralPerson } from "./helpers/referral-drawer-person";
+import { DEFAULT_REPLY_RULES } from "@/components/ward-management/referrals/referral-due";
 import { typeDate } from "./helpers/type-date-time";
 
 /**
@@ -89,7 +90,11 @@ function Probe() {
         )}
       </output>
       <output data-testid="copy-text">
-        {sent.map((referral) => isbarText(referral, "Synthetic Person", "UM000000", "Adult", NOW_ANCHOR)).join("\n")}
+        {sent
+          .map((referral) =>
+            isbarText(referral, "Synthetic Person", "UM000000", "Adult", NOW_ANCHOR, DEFAULT_REPLY_RULES),
+          )
+          .join("\n")}
       </output>
     </>
   );

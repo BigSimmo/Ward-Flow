@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { isbarText } from "@/components/ward-management/referrals/referral-board-sheets";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Referral } from "@/components/ward-management/ward-model";
+import { DEFAULT_REPLY_RULES } from "@/components/ward-management/referrals/referral-due";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**
@@ -29,8 +30,8 @@ const referral: Referral = {
   },
 };
 
-const lines = (recorded?: Parameters<typeof isbarText>[5]) =>
-  isbarText(referral, "Synthetic Person", "UM000000", "Adult", NOW_ANCHOR, recorded).split("\n");
+const lines = (recorded?: Parameters<typeof isbarText>[6]) =>
+  isbarText(referral, "Synthetic Person", "UM000000", "Adult", NOW_ANCHOR, DEFAULT_REPLY_RULES, recorded).split("\n");
 
 describe("referral summary: recorded facts, not the letter's (audit CS3-02)", () => {
   it("names the letter's clearance and legal status as the letter's when nothing is recorded", () => {

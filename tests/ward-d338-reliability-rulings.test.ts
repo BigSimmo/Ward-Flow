@@ -31,6 +31,7 @@ import {
   keepDraftsThroughNextSessionEnd,
 } from "../src/components/ward-management/ward-browser-data";
 import type { BedRelease, Referral } from "../src/components/ward-management/ward-model";
+import { DEFAULT_REPLY_RULES } from "@/components/ward-management/referrals/referral-due";
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 
 const RAISED = 1000;
@@ -65,18 +66,23 @@ describe("D-338 item 4: Needs a decision", () => {
     expect(NEEDS_DECISION_AFTER_MINUTES).toBe(72 * 60);
     const r = referral(3);
     expect(referralNeedsDecision(r, RAISED + NEEDS_DECISION_AFTER_MINUTES - 1)).toBe(false);
-    expect(getReferralPriority(r, RAISED + NEEDS_DECISION_AFTER_MINUTES - 1)).toBe("overdue");
+    expect(getReferralPriority(r, RAISED + NEEDS_DECISION_AFTER_MINUTES - 1, DEFAULT_REPLY_RULES)).toBe("overdue");
     expect(referralNeedsDecision(r, RAISED + NEEDS_DECISION_AFTER_MINUTES)).toBe(true);
-    expect(getReferralPriority(r, RAISED + NEEDS_DECISION_AFTER_MINUTES)).toBe("needs_decision");
+    expect(getReferralPriority(r, RAISED + NEEDS_DECISION_AFTER_MINUTES, DEFAULT_REPLY_RULES)).toBe("needs_decision");
     expect(referralPriorityLabel("needs_decision")).toBe("Needs a decision");
-    expect(isOverdue(r, RAISED + NEEDS_DECISION_AFTER_MINUTES), "still counted in the overdue tally").toBe(true);
+    expect(
+      isOverdue(r, RAISED + NEEDS_DECISION_AFTER_MINUTES, DEFAULT_REPLY_RULES),
+      "still counted in the overdue tally",
+    ).toBe(true);
   });
 
   it("is not stopped by triage: it counts from the referral time until any ward answers (5 Dec 2026)", () => {
     const triaged = { ...referral(1), triagedAt: RAISED + 30 };
     expect(referralNeedsDecision(triaged, RAISED + NEEDS_DECISION_AFTER_MINUTES - 1)).toBe(false);
     expect(referralNeedsDecision(triaged, RAISED + NEEDS_DECISION_AFTER_MINUTES)).toBe(true);
-    expect(getReferralPriority(triaged, RAISED + NEEDS_DECISION_AFTER_MINUTES)).toBe("needs_decision");
+    expect(getReferralPriority(triaged, RAISED + NEEDS_DECISION_AFTER_MINUTES, DEFAULT_REPLY_RULES)).toBe(
+      "needs_decision",
+    );
   });
 
   it("stops once any ward has answered, accepting or declining", () => {

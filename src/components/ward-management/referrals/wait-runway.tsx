@@ -28,6 +28,7 @@ import {
 } from "./referral-board-parts";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { OverlayPortal, TierTile, cx, durMinutes } from "@/components/wf";
+import { useReplyRules } from "./use-reply-rules";
 import styles from "./referral-board.module.css";
 
 /** Piecewise axis: each tier's due time takes an equal share, so a 3 day wait and a 20 minute wait
@@ -121,6 +122,7 @@ export function WaitRunway({
   onSelect: (referralId: string) => void;
   compact?: boolean;
 }) {
+  const rules = useReplyRules();
   // Markers are kept apart in real pixels, so measure the track rather than assume its width.
   const trackRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -209,12 +211,12 @@ export function WaitRunway({
     { at: OVERDUE_AFTER_ANY_TIER_MINUTES, label: hoursLabel(OVERDUE_AFTER_ANY_TIER_MINUTES), tier: "all" },
   ];
   const facts = (referral: Referral) => {
-    const { waited, due, overdue } = waitWords(referral, now);
+    const { waited, due, overdue } = waitWords(referral, now, rules);
     const site = siteByCode(referral.originSiteCode)?.name ?? referral.originSiteCode ?? ORIGIN_NOT_RECORDED;
     return { waited, due, overdue, site, asking: askingForShort(referral) };
   };
   const spoken = (entry: RunwayEntry) => {
-    const overdue = isOverdue(entry.referral, now);
+    const overdue = isOverdue(entry.referral, now, rules);
     return `${nameOf(entry.referral)}, tier ${entry.referral.urgency}, waiting ${durMinutes(entry.minutes)}${overdue ? ", overdue" : ""}`;
   };
   const card =
@@ -311,7 +313,7 @@ export function WaitRunway({
         {groups.map((group) => {
           const many = group.entries.length > 1;
           const first = group.entries[0]!;
-          const anyOverdue = group.entries.some((entry) => isOverdue(entry.referral, now));
+          const anyOverdue = group.entries.some((entry) => isOverdue(entry.referral, now, rules));
           const anySelected = group.entries.some((entry) => entry.referral.id === selectedId);
           const anyHl = group.entries.some((entry) => isHighlighted(entry.referral));
           const topTier = Math.min(...group.entries.map((entry) => entry.referral.urgency));
@@ -323,7 +325,7 @@ export function WaitRunway({
                 anyOverdue ? ", one or more overdue" : ""
               }. Show them`
             : // CB-3: a plain mark shows "T2", so its name starts with it (axe label-content-name-mismatch).
-              `${isOverdue(first.referral, now) ? "" : `T${first.referral.urgency}, `}${spoken(first)}`;
+              `${isOverdue(first.referral, now, rules) ? "" : `T${first.referral.urgency}, `}${spoken(first)}`;
           return (
             <button
               key={group.key}
@@ -361,7 +363,7 @@ export function WaitRunway({
                   {anyOverdue ? <TriangleAlert size={11} aria-hidden="true" /> : null}
                   <span>{group.entries.length} people</span>
                 </>
-              ) : isOverdue(first.referral, now) ? (
+              ) : isOverdue(first.referral, now, rules) ? (
                 <TriangleAlert size={12} aria-hidden="true" />
               ) : (
                 // Audit 11 Oct 2026: "T2", as the tier chip reads, so a mark is not read as a count.

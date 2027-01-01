@@ -14,6 +14,7 @@ import { shortcutSectionsForDesk } from "@/components/ward-management/help/ward-
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { Sheet } from "@/components/wf";
 
+import type { ReplyRules } from "./referral-due";
 import { REFERRAL_SOURCE_WORDS, askingForShort, needWords, waitWords } from "./referral-board-parts";
 import styles from "./referral-board.module.css";
 import { UNIDENTIFIED_REFERRAL_PREFIX } from "./referral-inbox";
@@ -59,10 +60,11 @@ function isbarSections(
   umrn: string,
   demographics: string,
   now: Instant,
+  rules: ReplyRules,
   recorded: IsbarRecorded = {},
 ): { heading: string; paragraphs: string[] }[] {
   const intake = referral.intake;
-  const { waited, due } = waitWords(referral, now);
+  const { waited, due } = waitWords(referral, now, rules);
   const site = siteByCode(referral.originSiteCode)?.name ?? referral.originSiteCode ?? ORIGIN_NOT_RECORDED;
   const reason = intake?.reasonForReferral?.replace(/\s+/g, " ").trim();
   const story = patientStory(referral);
@@ -106,9 +108,10 @@ export function isbarText(
   umrn: string,
   demographics: string,
   now: Instant,
+  rules: ReplyRules,
   recorded: IsbarRecorded = {},
 ): string {
-  return isbarSections(referral, name, umrn, demographics, now, recorded)
+  return isbarSections(referral, name, umrn, demographics, now, rules, recorded)
     .map(({ heading, paragraphs }) => `${heading}: ${paragraphs.join(" ")}`)
     .join("\n");
 }

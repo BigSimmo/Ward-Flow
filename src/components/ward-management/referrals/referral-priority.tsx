@@ -1,7 +1,8 @@
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Referral } from "@/components/ward-management/ward-model";
-import { isReferralOverdue, referralNeedsDecision } from "@/components/ward-management/ward-referrals";
+import { referralNeedsDecision } from "@/components/ward-management/ward-referrals";
 import { StatusGlyph, type WfTone } from "@/components/wf";
+import { isReferralOverdue, type ReplyRules } from "./referral-due";
 import styles from "./referrals.module.css";
 
 /*
@@ -11,11 +12,11 @@ import styles from "./referrals.module.css";
  */
 export type ReferralPriority = "needs_decision" | "overdue" | "urgent" | "routine";
 
-export function getReferralPriority(referral: Referral, now: Instant): ReferralPriority {
-  // Josh's own defaults, not legal limits (D-22, D-24), shared with Home through ward-referrals.
+export function getReferralPriority(referral: Referral, now: Instant, rules: ReplyRules): ReferralPriority {
+  // Josh's own defaults, not legal limits (D-22, D-24), shared with Home through referral-due.
   // D-338 item 4: 72 hours unanswered reads "Needs a decision"; nothing closes by itself.
   if (referralNeedsDecision(referral, now)) return "needs_decision";
-  const isOverdue = isReferralOverdue(referral, now);
+  const isOverdue = isReferralOverdue(referral, now, rules);
   if (isOverdue) return "overdue";
   if (referral.urgency === 1 || referral.urgency === 2) return "urgent";
   return "routine";

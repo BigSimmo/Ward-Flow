@@ -25,7 +25,6 @@ import {
 import {
   EXPECT_RECONSIDER_AFTER_MINUTES,
   OVERDUE_AFTER_ANY_TIER_MINUTES,
-  OVERDUE_AFTER_MINUTES_BY_TIER,
 } from "@/components/ward-management/ward-operational-defaults";
 import { PLACE_NOT_RECORDED, placeDisplayName } from "@/components/ward-management/ward-place-names";
 import { unitHasLockedBeds, unitHasOpenBeds } from "@/components/ward-management/ward-bed-designation";
@@ -1150,22 +1149,6 @@ export function referralClocks(
     inDepartment: arrivedAt === undefined ? undefined : Math.max(0, minutesUntil(now, arrivedAt)),
     ...(inDepartmentAt === undefined ? {} : { markedArrivedAt: inDepartmentAt }),
   };
-}
-
-/**
- * Overdue once the running referral clock passes its tier's target or the any-tier ceiling. Josh's
- * own defaults, not legal limits (D-22, D-24). Lives here so Home and the referral list share it.
- */
-export function isReferralOverdue(
-  referral: Pick<Referral, "raisedAt" | "triagedAt" | "urgency">,
-  now: Instant,
-): boolean {
-  const clocks = referralClocks(referral, now);
-  return (
-    clocks.sinceReferralRunning &&
-    (clocks.sinceReferral >= OVERDUE_AFTER_MINUTES_BY_TIER[referral.urgency] ||
-      clocks.sinceReferral >= OVERDUE_AFTER_ANY_TIER_MINUTES)
-  );
 }
 
 /** D-338 item 4: an unanswered referral never closes by itself; after this long (72 hours, the any-tier ceiling) it reads "Needs a decision". */

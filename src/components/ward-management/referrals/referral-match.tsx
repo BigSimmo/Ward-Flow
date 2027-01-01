@@ -68,6 +68,7 @@ import {
   wardTransferNeedsCoordinator,
 } from "@/components/ward-management/ward-referrals";
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
+import { useReplyRules } from "./use-reply-rules";
 import { getReferralPriority, referralPriorityLabel, PriorityGlyph } from "./referral-priority";
 import { referralWaitLine } from "./referral-wait";
 import styles from "./referrals.module.css";
@@ -193,6 +194,7 @@ export function ReferralMatchView({
   footSlot,
 }: ReferralMatchViewProps) {
   // Keep every hook above the destination-specific early returns.
+  const rules = useReplyRules();
   // #794: only the coordinator or the desk a destination belongs to may answer it.
   const deskRole = useRouteRole();
   const access = useEffectiveWardAccess();
@@ -1250,12 +1252,12 @@ export function ReferralMatchView({
                   <div className={styles.matchTierRow}>
                     <span
                       className={styles.priorityBadge}
-                      data-priority={getReferralPriority(referral, now)}
+                      data-priority={getReferralPriority(referral, now, rules)}
                       data-testid="ward-referral-match-priority"
                     >
-                      <PriorityGlyph priority={getReferralPriority(referral, now)} />
+                      <PriorityGlyph priority={getReferralPriority(referral, now, rules)} />
                       <span className={styles.priorityText}>
-                        {referralPriorityLabel(getReferralPriority(referral, now))}
+                        {referralPriorityLabel(getReferralPriority(referral, now, rules))}
                       </span>
                     </span>
                     <p className={styles.matchTier} data-testid="ward-referral-match-tier" data-tier={referral.urgency}>

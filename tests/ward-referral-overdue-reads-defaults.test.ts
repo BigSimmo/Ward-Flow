@@ -7,6 +7,7 @@ import {
   OVERDUE_AFTER_MINUTES_BY_TIER,
 } from "../src/components/ward-management/ward-operational-defaults";
 
+import { DEFAULT_REPLY_RULES } from "@/components/ward-management/referrals/referral-due";
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 
 /**
@@ -53,12 +54,14 @@ describe("referral board Overdue flag reads the defaults module", () => {
 
   it.each([1, 2, 3] as const)("tier %i turns overdue exactly at its default", (tier) => {
     const at = OVERDUE_AFTER_MINUTES_BY_TIER[tier];
-    const before = getReferralPriority(queued(tier), RAISED + at - 1);
+    const before = getReferralPriority(queued(tier), RAISED + at - 1, DEFAULT_REPLY_RULES);
     expect(before, `tier ${tier} was overdue a minute early`).not.toBe("overdue");
-    expect(getReferralPriority(queued(tier), RAISED + at)).toBe("overdue");
+    expect(getReferralPriority(queued(tier), RAISED + at, DEFAULT_REPLY_RULES)).toBe("overdue");
   });
 
   it("tier 3 is routine until its default, then overdue", () => {
-    expect(getReferralPriority(queued(3), RAISED + OVERDUE_AFTER_MINUTES_BY_TIER[3] - 1)).toBe("routine");
+    expect(getReferralPriority(queued(3), RAISED + OVERDUE_AFTER_MINUTES_BY_TIER[3] - 1, DEFAULT_REPLY_RULES)).toBe(
+      "routine",
+    );
   });
 });
