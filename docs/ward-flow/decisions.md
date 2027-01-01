@@ -582,6 +582,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-807](#d-807-chase-record-fewer-repeated-numbers-and-own-ward-forms-kept-31-december-2026)                                                                                   | Chase record, fewer repeated numbers and own-ward forms kept                                                               | Active                                                                                      |
 | [D-808](#d-808-no-bed-recorded-when-none-is-ready-phone-limits-for-own-ward-forms-and-a-safety-test-exemption-1-january-2027)                                                  | No bed recorded when none is ready, phone limits for own-ward forms, and a safety test exemption                           | Active                                                                                      |
 | [D-809](#d-809-a-full-wards-yes-makes-no-pull-the-bed-job-and-the-bed-meeting-says-when-a-bed-type-could-be-short-1-january-2027)                                              | No Pull the bed job from a ward with no bed ready; bed meeting says when a bed type could be short                         | Active                                                                                      |
+| [D-810](#d-810-nine-phone-page-limits-rise-for-the-accepted-waiting-list-and-community-referral-times-2-january-2027)                                                          | Nine phone page limits rise by 0.3 to 2.3 KB                                                                               | Active                                                                                      |
 
 ---
 
@@ -5777,3 +5778,11 @@ D-796 is reserved for other threads, noted in PR #1880. D-797 is reserved for ot
   1. R2-7-16: when a ward with no bed ready says yes, no "Pull the bed" job is made. On Home (with its side panel), Alerts and the tasks panel the person sits in their own list, "Accepted, waiting for a bed", with no pull button. "No bed ready" is the same figure the pull itself is refused on. When that ward has a bed ready, they move back to "Accepted, bed not pulled" and the job appears. A person with a bed already kept for them keeps their job.
   2. Bed meeting: when no bed type's middle figure is short but a range runs from short to spare (D-710), "Tightest bed type" names the one that could be shortest and gives its range, instead of "No bed type is short tomorrow".
 - **Boundary:** a full ward can still be asked and can still say yes (D-328). Accepted people stay in every count (D-420) and send no new alert. The patient page, Movements and the Referrals board keep their own pull step unchanged. No clinical value, colour or alert rule changes.
+
+## D-810. Nine phone page limits rise for the accepted waiting list and community referral times (2 January 2027)
+
+- **Date:** 1 January 2027, 17:14 UTC (1:14 am AWST, 2 January), decision card `cmsg_014y46YtirVLJ8coHHtK5JdpGGJcmab4FDDpRYb1NRdUeD`: "Yes, raise the limits". **Decided by:** Josh.
+- **Decision:** the phone page-size limits and their ceilings rise on nine screens: Home by 2.3 KB, Referrals by 1.4 KB and the other seven by 0.3 to 0.5 KB. Each new limit is the size the hosted build measured with D-809 (PR #1895) and D-566 (PR #1897) in, plus 0.1 to 0.2 KB.
+- **Why:** the limits had no spare room left, and no safe trim was found. Every rise stays inside D-564's 5% per screen. The ceiling file is a guard file, so it needed Josh's own yes.
+- **Boundary:** no other limit changes, and no screen, clinical value or rule changes. The limits can be lowered again later.
+- **Built in:** the page-size follow-up to PR #1895.
