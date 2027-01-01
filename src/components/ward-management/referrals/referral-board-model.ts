@@ -20,10 +20,6 @@ import {
 import { referralDue, type ReplyRules } from "@/components/ward-management/ward-referral-due";
 
 export { referralAllWardsDeclined } from "@/components/ward-management/ward-referrals";
-import {
-  OVERDUE_AFTER_ANY_TIER_MINUTES,
-  OVERDUE_AFTER_MINUTES_BY_TIER,
-} from "@/components/ward-management/ward-operational-defaults";
 import { durMinutes, type JourneyStage } from "@/components/wf";
 import { wardAddressing } from "@/components/ward-management/ward-eligibility";
 import { referralPresentation, type SenderReferralPresentation } from "../ward-partial-view-presenters";

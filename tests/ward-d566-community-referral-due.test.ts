@@ -9,6 +9,9 @@ import {
   type ReplyRules,
 } from "@/components/ward-management/ward-referral-due";
 import { getReferralPriority } from "@/components/ward-management/referrals/referral-priority";
+import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
+import { scopeWardFlowState } from "@/components/ward-management/ward-access-state";
+import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Referral, UrgencyLevel } from "@/components/ward-management/ward-model";
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 
@@ -132,6 +135,28 @@ describe("D-566: the copy each desk is sent", () => {
     expect(isReferralOverdue(copy, 12 * HOUR + 1, rules)).toBe(true);
     // Hours are entered for some team, and this desk cannot tell which was asked.
     expect(waitWords(copy, 20 * HOUR, openHours)).toMatchObject({ overdue: false, due: "no due time" });
+  });
+
+  it("holds on the copy the app really sends the ward and its site", () => {
+    const seeded = seedWardFlowState();
+    const unit = seeded.units.find((row) => row.id === "fsh-adult-secure")!;
+    const raised = {
+      ...sent([community]),
+      source: "psychiatric_ward",
+      originUnitId: unit.id,
+      originSiteCode: unit.siteCode,
+    } as unknown as Referral;
+    const state = { ...seeded, referrals: [raised] };
+    const options = { now: 11 * HOUR + 30, places: wardPlaceLookup(state.units) };
+    for (const access of [
+      { role: "ward", scope: { kind: "ward", unitIds: [unit.id] } },
+      { role: "bed_manager", scope: { kind: "site", siteCode: unit.siteCode } },
+    ] as const) {
+      const copy = scopeWardFlowState(state, access, options).state.referrals[0]!;
+      expect(copy.destinations, access.role).toEqual([]);
+      expect(isReferralOverdue(copy, 11 * HOUR + 30, rules), access.role).toBe(false);
+      expect(isReferralOverdue(copy, 12 * HOUR + 1, rules), access.role).toBe(true);
+    }
   });
 
   it("keeps the tier limit for a ward referral whose lines are hidden", () => {

@@ -53,7 +53,8 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
   const scale = window * 1.25;
   const used = Math.min(100, Math.round((counted / scale) * 100));
   const share = Math.round((counted / window) * 100);
-  const near = running && !overdue && share >= 75;
+  const dueHidden = running && !overdue && due.dueAt === undefined;
+  const near = running && !overdue && !dueHidden && share >= 75;
   const tone = !running ? "neutral" : overdue ? "danger" : near ? "warning" : "success";
   return (
     <div
@@ -93,10 +94,13 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
           )}
         </span>
       </div>
-      <div className={s.clockTrack} role="img" aria-label={`${Math.min(share, 999)}% of the ${windowWords} used`}>
-        <i style={{ width: `${used}%` }} />
-        <span className={s.clockDue} style={{ left: `${Math.round((window / scale) * 100)}%` }} />
-      </div>
+      {/* No due time on this copy, so no share of it is drawn. */}
+      {dueHidden ? null : (
+        <div className={s.clockTrack} role="img" aria-label={`${Math.min(share, 999)}% of the ${windowWords} used`}>
+          <i style={{ width: `${used}%` }} />
+          <span className={s.clockDue} style={{ left: `${Math.round((window / scale) * 100)}%` }} />
+        </div>
+      )}
       {/* Audit three #8: waiting and overdue are said once, on the bar. The sent time is in the
           title and the Timeline tab. */}
       {/* Smart features idea 3: who has this in hand. A courtesy note; the clock keeps running. */}

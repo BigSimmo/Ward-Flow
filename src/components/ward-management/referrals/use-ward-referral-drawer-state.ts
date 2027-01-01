@@ -37,7 +37,7 @@ import {
 } from "@/components/ward-management/ward-model";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { OVERDUE_AFTER_MINUTES_BY_TIER } from "@/components/ward-management/ward-operational-defaults";
-import { asksOnlyCommunity, referralDue } from "@/components/ward-management/ward-referral-due";
+import { communityDueAt } from "@/components/ward-management/ward-referral-due";
 import {
   patientHeldBedUnitId,
   patientInBedOnUnit,
@@ -1137,12 +1137,9 @@ export function useWardReferralDrawerState({
   /** The board calls a referral overdue after this tier window, a service default (`OPERATIONAL_DEFAULT_LABEL`). */
   function decisionDueAt(from: Instant): string | undefined {
     // D-566: a community referral is due by the community reply limit, never by its tier.
-    if (sentReferral && asksOnlyCommunity(sentReferral)) {
-      const { dueAt } = referralDue(sentReferral, now, { ...configuration, dayZero });
-      return dueAt === undefined ? undefined : formatInstantWithDay(dueAt, now);
-    }
-    if (community) return undefined;
-    return tier === undefined ? undefined : formatInstantWithDay(from + OVERDUE_AFTER_MINUTES_BY_TIER[tier], now);
+    const tierDueAt = tier === undefined || community ? undefined : from + OVERDUE_AFTER_MINUTES_BY_TIER[tier];
+    const dueAt = communityDueAt(sentReferral, now, { ...configuration, dayZero }) ?? tierDueAt;
+    return dueAt === undefined ? undefined : formatInstantWithDay(dueAt, now);
   }
   // 28 day readmission: this person's most recent discharge in the 28 days before now, if any.
   const readmissionIndex = useMemo(

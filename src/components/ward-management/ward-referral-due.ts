@@ -100,6 +100,11 @@ export function referralDue(referral: Referral, now: Instant, rules: ReplyRules)
   };
 }
 
+/** When a community team's answer is due; nothing for a referral on a tier limit, or with no due time. */
+export function communityDueAt(referral: Referral | undefined, now: Instant, rules: ReplyRules): Instant | undefined {
+  return referral && asksOnlyCommunity(referral) ? referralDue(referral, now, rules).dueAt : undefined;
+}
+
 /** "due in 1 h", "due now", or "due when the team opens" for a closed team with no time left. */
 export function dueWords({ dueAt, teamClosed }: Pick<ReferralDue, "dueAt" | "teamClosed">, now: Instant): string {
   if (dueAt === undefined) return "no due time";
