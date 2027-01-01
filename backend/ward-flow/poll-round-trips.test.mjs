@@ -89,6 +89,58 @@ test("a sign-out check is held per sign-in for a few seconds, and a sign-out is 
   assert.equal(db.reads(), 5);
 });
 
+test("a sign-out check is due until it is held, and always once the hold lapses", async (t) => {
+  mock.timers.enable({ apis: ["Date"], now: start.getTime() });
+  t.after(() => mock.timers.reset());
+  const db = signOutDatabase();
+  assert.equal(db.store.signOutCheckDue("session-a"), true);
+  await db.store.sessionSignedOut("session-a");
+  assert.equal(db.store.signOutCheckDue("session-a"), false);
+  mock.timers.tick(SIGN_OUT_CHECK_MS);
+  assert.equal(db.store.signOutCheckDue("session-a"), true);
+  db.elsewhere("session-a");
+  assert.equal(await db.store.sessionSignedOut("session-a"), true);
+  mock.timers.tick(60 * SIGN_OUT_CHECK_MS);
+  assert.equal(db.store.signOutCheckDue("session-a"), false, "a sign-out once seen needs no further read");
+  assert.equal(db.store.signOutCheckDue(undefined), false);
+});
+
+test(
+  "real PostgreSQL: warming opens the kept connections and reads the board once, and a read returns its connection",
+  { skip: !url, timeout: 60_000 },
+  async (t) => {
+    const pool = new Pool({ connectionString: url, max: 6, min: 3 });
+    t.after(() => pool.end());
+    await migrate(pool);
+    const options = {
+      workspaceId: randomUUID(),
+      engine,
+      clock: () => new Date(start),
+      demoEvents: true,
+      log: () => {},
+      alert: () => {},
+    };
+    const lead = randomUUID();
+    const first = createWorkspaceStore(pool, options);
+    await first.warm(); // No board yet: nothing to read, and nothing is created.
+    const before = await pool.query("SELECT count(*)::int AS n FROM ward_flow.workspaces WHERE id=$1", [
+      options.workspaceId,
+    ]);
+    assert.equal(before.rows[0].n, 0);
+    const view = await first.viewer(lead, { bootstrap: true });
+    const board = await first.read(lead, view);
+    const restarted = createWorkspaceStore(pool, options);
+    await restarted.warm();
+    assert.ok(pool.totalCount >= 3, `${pool.totalCount} connections open`);
+    assert.equal(pool.idleCount, pool.totalCount, "every warmed connection is handed back");
+    const again = await restarted.read(lead, await restarted.viewer(lead, { bootstrap: true }));
+    assert.equal(again.revision, board.revision);
+    assert.deepEqual(again.payload, board.payload);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(pool.idleCount, pool.totalCount, "every connection is handed back after its read");
+  },
+);
+
 test(
   "real PostgreSQL: an unchanged member poll is one statement, and access changes still take the full read",
   { skip: !url, timeout: 60_000 },

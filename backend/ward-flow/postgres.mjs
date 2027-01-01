@@ -49,7 +49,7 @@ import { NOT_APPLIED_FINGERPRINT, NOT_APPLIED_RESULT, RECORD_COLUMNS, hasMarkers
 export { NOT_APPLIED_FINGERPRINT };
 import { wardDetailsStore } from "./workspace-ward-details.mjs";
 import { recordViewsStore } from "./workspace-record-views.mjs";
-import { storedAuditChanges, warmBoardAfterSave } from "./workspace-save-aftercare.mjs";
+import { createTransaction, storedAuditChanges, warmBoardAfterSave, warmStore } from "./workspace-save-aftercare.mjs";
 
 // The store's areas live in workspace-*.mjs; these names stay exported from here.
 export { singleFlight } from "./workspace-shared.mjs";
@@ -557,30 +557,12 @@ export function createWorkspaceStore(
     const { sql, values } = auditInsert(view, actorId, row);
     await client.query(sql, values);
   }
-  async function transaction(run) {
-    const client = await pool.connect();
-    let rollbackFailure;
-    try {
-      await client.query("BEGIN");
-      // A transaction owns this clock value; lock() refreshes it after any row-lock wait.
-      const result = await run(client, new Date(clock().getTime()));
-      await client.query("COMMIT");
-      return result;
-    } catch (error) {
-      // An uncommitted candidate is never evidence for a later writer's matching revision/time.
-      // Invalidate before awaiting rollback, including when COMMIT's reply itself was lost.
-      pending = null;
-      forgetVersionOnMissing(error);
-      try {
-        await client.query("ROLLBACK");
-      } catch (rollbackError) {
-        rollbackFailure = rollbackError;
-      }
-      throw error;
-    } finally {
-      client.release(rollbackFailure);
-    }
-  }
+  const transaction = createTransaction(pool, clock, (error) => {
+    // An uncommitted candidate is never evidence for a later writer's matching revision/time.
+    // Invalidate before awaiting rollback, including when COMMIT's reply itself was lost.
+    pending = null;
+    forgetVersionOnMissing(error);
+  });
   /**
    * Whether this workspace's records are kept as rows (migration 10). A stored row with markers
    * says so by itself. One without them is a whole workspace (from before 10, or written by hand):
@@ -1006,24 +988,34 @@ export function createWorkspaceStore(
    * A member's full snapshot, with the role and covers resolved again under a share lock on the
    * workspace row. Access changes hold that row FOR UPDATE, so a revocation either commits before
    * this resolve (and the poll is refused) or waits until the reply is built. Polls do not block
-   * one another. An uninitialised or incompatible workspace falls back to the locked write path.
+   * one another. It writes nothing: the request's own lookup has already noted the role as used. An
+   * uninitialised or incompatible workspace falls back to the locked write path.
    */
   async function scopedRead(actorId, view) {
     const replyEpoch = scopedReplyEpoch;
     const replyTicket = scopedReplyTicket;
     const version = await schemaVersion();
-    const ready = await transaction(async (client, at) => {
-      const row = await lockedWorld(client, "SHARE", true, { copy: false });
-      if (!row || !validateRead(row)) return null;
-      at.setTime(clock().getTime());
-      const current = await resolveViewer(actorId, { workingAs: view.membershipId }, client, at, version);
-      if (current.status !== "ok") throw new Error("role-ended");
-      // The HTTP reply uses this request's view for its access metadata too.
-      Object.assign(view, current);
-      row.archived = await archivedCount(client, row.payload, row.revision);
-      await prepareReviewAuthority(client, row, current);
-      return snapshot(row, at, current, replyEpoch === scopedReplyEpoch ? row.stamp : undefined, client, replyTicket);
-    });
+    const ready = await transaction(
+      async (client, at) => {
+        const row = await lockedWorld(client, "SHARE", true, { copy: false });
+        if (!row || !validateRead(row)) return null;
+        at.setTime(clock().getTime());
+        const current = await resolveViewer(
+          actorId,
+          { workingAs: view.membershipId, touch: false },
+          client,
+          at,
+          version,
+        );
+        if (current.status !== "ok") throw new Error("role-ended");
+        // The HTTP reply uses this request's view for its access metadata too.
+        Object.assign(view, current);
+        row.archived = await archivedCount(client, row.payload, row.revision);
+        await prepareReviewAuthority(client, row, current);
+        return snapshot(row, at, current, replyEpoch === scopedReplyEpoch ? row.stamp : undefined, client, replyTicket);
+      },
+      { readOnly: true },
+    );
     if (ready) return ready;
     const current = await viewer(actorId, { workingAs: view.membershipId });
     if (current.status !== "ok") throw new Error("role-ended");
@@ -1160,6 +1152,13 @@ export function createWorkspaceStore(
     }),
     pushEnabled: !!push,
     tvSignIn,
+    warm: () =>
+      warmStore(pool, async () => {
+        if (confirmed) return;
+        await schemaVersion();
+        const stored = await readWorld(pool, undefined, { copy: false });
+        if (stored && validateRead(stored)) await archivedCount(pool, stored.payload, stored.revision);
+      }),
     async ready() {
       const { rows } = await pool.query("SELECT max(version) AS version FROM ward_flow.migrations");
       const version = rows[0]?.version;

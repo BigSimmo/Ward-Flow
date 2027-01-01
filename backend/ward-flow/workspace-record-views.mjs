@@ -1,6 +1,7 @@
 // @ts-check
 // Audit pages, record openings, list and TV reads and the coordinator's review lists for the
 // workspace store (postgres.mjs).
+import { escapeLiteral } from "pg";
 import {
   ACCESS_COVER_MIGRATION,
   EXPORT_LOG_MIGRATION,
@@ -432,49 +433,42 @@ export function recordViewsStore({
       const sent =
         view.version >= EXPORT_LOG_MIGRATION && Number.isSafeInteger(revision) && revision > 0 ? revision : null;
       // #839: a row this process wrote inside the window means the insert below would add nothing,
-      // so its four round trips are skipped. Rows are never removed inside the window.
+      // so its round trip is skipped. Rows are never removed inside the window.
       const key = JSON.stringify([view.actorId, view.membershipId ?? null, surface, sent]);
       const since = clock().getTime() - (listLogged.get(key) ?? -Infinity);
       if (since >= 0 && since < LIST_VIEW_REPEAT_MS) return false;
-      let logged = 0;
-      return transaction(async (client, loggedAt) => {
-        await client.query("SELECT pg_advisory_xact_lock(hashtext($1 || ':' || $2 || ':record-access'))", [
-          workspaceId,
-          view.actorId,
-        ]);
-        loggedAt.setTime(clock().getTime());
-        const params = [
-          workspaceId,
-          view.actorId,
-          view.membershipId ?? null,
-          view.access.role,
-          view.access.scope,
-          surface,
-          loggedAt,
-          new Date(loggedAt.getTime() - LIST_VIEW_REPEAT_MS),
-        ];
-        const { rowCount } = await client
-          .query(
-            sent === null
-              ? "INSERT INTO ward_flow.record_access(workspace_id, actor_id, membership_id, actor_role, actor_scope, patient_id, surface, viewed_at) SELECT $1,$2,$3,$4,$5,'*',$6,$7 WHERE NOT EXISTS (SELECT 1 FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND membership_id IS NOT DISTINCT FROM $3 AND patient_id='*' AND surface=$6 AND viewed_at > $8)"
-              : "INSERT INTO ward_flow.record_access(workspace_id, actor_id, membership_id, actor_role, actor_scope, patient_id, surface, viewed_at, snapshot_revision) SELECT $1,$2,$3,$4,$5,'*',$6,$7,$9 WHERE NOT EXISTS (SELECT 1 FROM ward_flow.record_access WHERE workspace_id=$1 AND actor_id=$2 AND membership_id IS NOT DISTINCT FROM $3 AND patient_id='*' AND surface=$6 AND viewed_at > $8 AND snapshot_revision = $9)",
-            sent === null ? params : [...params, sent],
-          )
-          .catch((error) => {
-            forgetVersionOnMissing(error);
-            throw error;
-          });
-        if (rowCount > 0) logged = loggedAt.getTime();
-        return rowCount > 0;
-      }).then((added) => {
-        // Noted only once committed, so a rolled back write is tried again.
-        if (added) {
-          if (listLogged.size >= 1000) listLogged.delete(listLogged.keys().next().value);
-          listLogged.delete(key);
-          listLogged.set(key, logged);
-        }
-        return added;
-      });
+      const loggedAt = clock();
+      const text = (value) => (value === null ? "NULL" : escapeLiteral(String(value)));
+      const workspace = `${text(workspaceId)}::uuid`;
+      const actor = `${text(view.actorId)}::uuid`;
+      const membership = `${text(view.membershipId ?? null)}::uuid`;
+      const screen = text(surface);
+      const at = `${text(loggedAt.toISOString())}::timestamptz`;
+      const from = `${text(new Date(loggedAt.getTime() - LIST_VIEW_REPEAT_MS).toISOString())}::timestamptz`;
+      // One message, so one round trip before the board is sent, not four: PostgreSQL runs the
+      // statements of a message as one transaction, in order. The insert therefore still looks for an
+      // earlier row only once it holds the lock, and both are undone together. A message of several
+      // statements takes no parameters, so every value is a quoted literal.
+      let results;
+      try {
+        results = await pool.query(
+          `SELECT pg_advisory_xact_lock(hashtext(${text(`${workspaceId}:${view.actorId}:record-access`)})); ` +
+            `INSERT INTO ward_flow.record_access(workspace_id, actor_id, membership_id, actor_role, actor_scope, patient_id, surface, viewed_at${sent === null ? "" : ", snapshot_revision"}) ` +
+            `SELECT ${workspace},${actor},${membership},${text(view.access.role)},${text(JSON.stringify(view.access.scope))}::jsonb,'*',${screen},${at}${sent === null ? "" : `,${sent}`} ` +
+            `WHERE NOT EXISTS (SELECT 1 FROM ward_flow.record_access WHERE workspace_id=${workspace} AND actor_id=${actor} AND membership_id IS NOT DISTINCT FROM ${membership} AND patient_id='*' AND surface=${screen} AND viewed_at > ${from}${sent === null ? "" : ` AND snapshot_revision = ${sent}`})`,
+        );
+      } catch (error) {
+        forgetVersionOnMissing(error);
+        throw error;
+      }
+      const added = /** @type {any} */ (results)[1].rowCount > 0;
+      // Noted only once committed, so a rolled back write is tried again.
+      if (added) {
+        if (listLogged.size >= 1000) listLogged.delete(listLogged.keys().next().value);
+        listLogged.delete(key);
+        listLogged.set(key, loggedAt.getTime());
+      }
+      return added;
     },
     /**
      * Item 39 (30 Nov 2026 rulings, privacy P5): a desk's print, copy or download leaves the app, so

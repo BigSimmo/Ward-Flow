@@ -542,6 +542,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       setInterval(() => {
         void sweep(sharedStore);
       }, 300_000).unref();
+      void sharedStore.warm?.().catch(() => {});
     }
     server.on("listening", () => console.log("Ward Flow backend listening; authenticated readiness check required"));
   } catch {
