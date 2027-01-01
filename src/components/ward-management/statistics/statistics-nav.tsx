@@ -26,11 +26,14 @@ import { StatisticsShareMenu, useShareMenuHosted } from "./statistics-share";
 import styles from "./statistics-nav.module.css";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
+import { loadTogether } from "@/components/ward-management/preload-when-idle";
 
 // G-01 (D-375): the scope picker and its searchable list load just after the page, so the one
 // Statistics page carries no more script up front than the network page did. The slot keeps its size.
+const loadScopePicker = () => import("./statistics-scope-picker");
+loadTogether(loadScopePicker);
 const StatisticsScopePicker = dynamic(
-  withLoadRetry(() => import("./statistics-scope-picker").then((m) => m.StatisticsScopePicker)),
+  withLoadRetry(() => loadScopePicker().then((m) => m.StatisticsScopePicker)),
   {
     ssr: false,
     loading: () => <div className={`${styles.scopePicker} ${styles.scopePickerSlot}`} aria-hidden="true" />,

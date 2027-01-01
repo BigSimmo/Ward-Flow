@@ -97,6 +97,7 @@ function fakeStore(access, { tvSignIn = true } = {}) {
     },
     read: async () => ({ revision: 1, dataMode: "prototype" }),
     signOutSession: async () => true,
+    signOutCheckDue: () => false,
     unsubscribe: async () => "unsubscribed",
   };
   const store = new Proxy(answers, {

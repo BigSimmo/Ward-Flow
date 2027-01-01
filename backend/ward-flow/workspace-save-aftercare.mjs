@@ -58,3 +58,66 @@ export function warmBoardAfterSave(read, warmAfterSave) {
     void warm(key, actorId, view);
   };
 }
+
+/**
+ * Runs `run` in one transaction. `onError` hears a failure before the rollback is awaited.
+ *
+ * `readOnly`: nothing was written, so COMMIT only lets the locks go and its answer can change
+ * nothing. The result is handed back without waiting a round trip for it; the connection returns to
+ * the pool once it has answered.
+ * @param {any} pool
+ * @param {() => Date} clock
+ * @param {(error: any) => void} onError
+ */
+export function createTransaction(pool, clock, onError) {
+  return async (
+    /** @type {(client: any, at: Date) => Promise<any>} */ run,
+    /** @type {{ readOnly?: boolean }} */ { readOnly = false } = {},
+  ) => {
+    const client = await pool.connect();
+    /** @type {unknown} */
+    let rollbackFailure;
+    let committing = false;
+    try {
+      await client.query("BEGIN");
+      // A transaction owns this clock value; lock() refreshes it after any row-lock wait.
+      const result = await run(client, new Date(clock().getTime()));
+      if (readOnly) {
+        committing = true;
+        void client.query("COMMIT").then(
+          () => client.release(),
+          (/** @type {unknown} */ error) => client.release(error),
+        );
+        return result;
+      }
+      await client.query("COMMIT");
+      return result;
+    } catch (error) {
+      onError(error);
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackError) {
+        rollbackFailure = rollbackError;
+      }
+      throw error;
+    } finally {
+      if (!committing) client.release(rollbackFailure);
+    }
+  };
+}
+
+/**
+ * Start-up: opens the connections the pool keeps, then lets `readBoard` put the board into this
+ * process, so no desk waits for either. Read only, and best effort: a
+ * failure leaves the next request to do the same work.
+ * @param {any} pool
+ * @param {() => Promise<void>} readBoard
+ */
+export async function warmStore(pool, readBoard) {
+  const wanted = pool.options?.min ?? 0;
+  if (pool.totalCount < wanted) {
+    const opened = await Promise.allSettled(Array.from({ length: wanted }, () => pool.connect()));
+    for (const client of opened) if (client.status === "fulfilled") client.value.release();
+  }
+  await readBoard();
+}

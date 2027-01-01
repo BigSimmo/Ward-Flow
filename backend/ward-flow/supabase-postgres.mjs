@@ -3,6 +3,9 @@ import { Pool } from "pg";
 import { validateSupabaseDatabaseUrl } from "./supabase-config.mjs";
 import { readDatabaseCA, verifyRuntimeRole } from "./portable-postgres.mjs";
 
+/** Connections the running backend keeps open when idle, well inside the pool's `max`. */
+const WARM_CONNECTIONS = 4;
+
 export function createSupabasePool(config, dependencies = {}) {
   return createVerifiedSupabasePool(config, dependencies, true);
 }
@@ -21,6 +24,10 @@ function createVerifiedSupabasePool(config, dependencies, runtime) {
     connectionString,
     ssl: { rejectUnauthorized: true, ...(ca ? { ca } : {}) },
     max: 10,
+    // Reconnecting costs several round trips plus encryption, most of a second between the server's
+    // and the database's regions. The running backend therefore keeps a few connections open
+    // (`store.warm` opens them at start-up); the one-off migration command has no use for them.
+    ...(runtime ? { min: WARM_CONNECTIONS } : {}),
     connectionTimeoutMillis: 6000,
     idleTimeoutMillis: 30000,
     statement_timeout: 10000,

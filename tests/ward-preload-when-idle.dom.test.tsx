@@ -2,7 +2,7 @@
 // browser is idle, never during the first load, and a failed fetch never surfaces as an error.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { preloadWhenIdle, shouldSkipIdlePreload } from "@/components/ward-management/preload-when-idle";
+import { loadTogether, preloadWhenIdle, shouldSkipIdlePreload } from "@/components/ward-management/preload-when-idle";
 
 function setReadyState(state: DocumentReadyState) {
   Object.defineProperty(document, "readyState", { configurable: true, get: () => state });
@@ -89,5 +89,16 @@ describe("preloadWhenIdle", () => {
   it("treats a browser with no connection hint as a normal connection", () => {
     expect(shouldSkipIdlePreload(undefined)).toBe(false);
     expect(shouldSkipIdlePreload({ effectiveType: "3g" })).toBe(false);
+  });
+});
+
+describe("loadTogether", () => {
+  it("starts every part at once, and a failed fetch stays quiet and stops no other", async () => {
+    const first = vi.fn(() => Promise.reject(new Error("offline")));
+    const second = vi.fn(() => Promise.resolve());
+    loadTogether(first, second);
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
   });
 });

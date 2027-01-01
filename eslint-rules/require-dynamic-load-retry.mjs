@@ -10,7 +10,7 @@
  * the same way, or handle failure itself), and a bare `import()` in a component file (.tsx, .jsx).
  * A bare `import()` passes when its failure is handled:
  * - it sits inside a call to a loader that handles failure (`withLoadRetry`, `loadEarly`,
- *   `preloadWhenIdle`, or the rule's `handlers` option);
+ *   `preloadWhenIdle`, `loadTogether`, or the rule's `handlers` option);
  * - its promise chain ends in `.catch(...)` or a two-argument `.then(...)`, through `Promise.all`,
  *   `Promise.allSettled`, `await` and `.then`/`.finally` links;
  * - it is awaited inside a `try` block that has a `catch`;
@@ -21,7 +21,7 @@
  *   the file passes one of these checks.
  * Type positions (`typeof import("x")`, `import("x").Type`) are not loads and are never checked.
  */
-const DEFAULT_HANDLERS = ["withLoadRetry", "loadEarly", "preloadWhenIdle"];
+const DEFAULT_HANDLERS = ["withLoadRetry", "loadEarly", "preloadWhenIdle", "loadTogether"];
 const DEFAULT_HANDLER_PROPS = ["load", "onExportList"];
 
 const FUNCTION_TYPES = new Set(["ArrowFunctionExpression", "FunctionExpression", "FunctionDeclaration"]);

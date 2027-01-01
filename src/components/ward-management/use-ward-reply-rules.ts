@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
-import { DEFAULT_REPLY_RULES, type ReplyRules } from "@/components/ward-management/ward-referral-due";
+import { WARD_ANSWER_TARGET_MINUTES } from "@/components/ward-management/ward-operational-defaults";
+import type { ReplyRules } from "@/components/ward-management/ward-referral-due";
 
 /** The limits this board reads a referral's due time against (`referralDue`), from Settings. */
 export function useReplyRules(): ReplyRules {
@@ -12,10 +13,12 @@ export function useReplyRules(): ReplyRules {
   const sender = useSenderPresentation();
   const senderFor = sender.required ? sender.referralFor : undefined;
   return useMemo(
-    () =>
-      minutes === undefined
-        ? { ...DEFAULT_REPLY_RULES, senderFor }
-        : { referralDecisionTargetMinutes: minutes, communityTeamHours, dayZero, senderFor },
+    () => ({
+      referralDecisionTargetMinutes: minutes ?? WARD_ANSWER_TARGET_MINUTES,
+      communityTeamHours,
+      dayZero,
+      senderFor,
+    }),
     [minutes, communityTeamHours, dayZero, senderFor],
   );
 }

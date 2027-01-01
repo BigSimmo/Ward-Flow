@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { wardPlaceLookup } from "../src/components/ward-management/ward-access-places";
 import { scopeWorkspace } from "../src/components/ward-management/ward-access-scope";
-import { withStayReferralsInView } from "../src/components/ward-management/ward-access-state";
+import { withStayReferralsInView } from "../src/components/ward-management/ward-access-desk-records";
 import { seedWardFlowState } from "../src/components/ward-management/ward-flow-reducer";
 import {
   isPlaceholderName,

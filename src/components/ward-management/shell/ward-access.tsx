@@ -41,7 +41,7 @@ import {
   plannedAdmissionsForDesk,
   supportNotificationsForDesk,
   withStayReferralsInView,
-} from "@/components/ward-management/ward-access-state";
+} from "@/components/ward-management/ward-access-desk-records";
 import {
   coordinatorRecordScope,
   countsOnlyBedRelease,

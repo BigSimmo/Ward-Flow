@@ -1519,3 +1519,62 @@ test("L10b: GET /v1/workspace/record-access prefers store.recordAccessReport sin
   ]);
   assert.deepEqual(legacyCalls, [], "legacy 3-way Promise.all methods are bypassed when recordAccessReport exists");
 });
+
+test("the board's role lookup starts beside a due sign-out check, and a refused sign-in is never counted as use", async () => {
+  /** @param {{ due: boolean, signedOut: boolean | Error }} options */
+  const run = async ({ due, signedOut }) => {
+    /** @type {string[]} */
+    const order = [];
+    const { handler } = setup(coordinator, "prototype", {
+      signOutCheckDue: () => due,
+      sessionSignedOut: async () => {
+        order.push("sign-out asked");
+        await new Promise((resolve) => setImmediate(resolve));
+        order.push("sign-out answered");
+        if (signedOut instanceof Error) throw signedOut;
+        return signedOut;
+      },
+      viewer: async (/** @type {string} */ actorId, /** @type {any} */ options) => {
+        order.push("role asked");
+        const touch = typeof options.touch === "function" ? await options.touch() : (options.touch ?? true);
+        order.push(`counted as use: ${touch}`);
+        return bootstrapViewer(actorId, options);
+      },
+    });
+    const response = await handler(request());
+    await new Promise((resolve) => setImmediate(resolve));
+    return { status: response.status, order };
+  };
+  assert.deepEqual(await run({ due: true, signedOut: false }), {
+    status: 200,
+    order: ["role asked", "sign-out asked", "sign-out answered", "counted as use: true"],
+  });
+  // Held here already, so nothing is asked early.
+  assert.deepEqual(await run({ due: false, signedOut: false }), {
+    status: 200,
+    order: ["sign-out asked", "sign-out answered", "role asked", "counted as use: true"],
+  });
+  // Signed out, or not known to be signed in: refused, and the role is not marked as used.
+  assert.deepEqual(await run({ due: true, signedOut: true }), {
+    status: 401,
+    order: ["role asked", "sign-out asked", "sign-out answered"],
+  });
+  const outage = Object.assign(new Error("synthetic outage"), { code: "57P01" });
+  assert.deepEqual(await run({ due: true, signedOut: outage }), {
+    status: 503,
+    order: ["role asked", "sign-out asked", "sign-out answered"],
+  });
+});
+
+test("only the board's own read asks for the role early", async () => {
+  /** @type {string[]} */
+  const order = [];
+  const { handler } = setup(coordinator, "prototype", {
+    signOutCheckDue: () => true,
+    sessionSignedOut: async () => (order.push("sign-out"), true),
+    viewer: async () => (order.push("role"), { status: "none" }),
+  });
+  assert.equal((await handler(request("/audit"))).status, 401);
+  assert.equal((await handler(request("/commands", body))).status, 401);
+  assert.deepEqual(order, ["sign-out", "sign-out"]);
+});

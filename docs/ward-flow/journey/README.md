@@ -554,3 +554,7 @@ Citations were re-anchored by a line diff against the reviewed revision, so each
 - `ward-outage-catch-up.ts`: a ward is caught up only once it has confirmed its beds and answered all four paper checks. The beds' own tags still clear on the confirm alone.
 - `ward-access-state.ts`: `outageEntries` goes to the desks that see the ward. No existing field rule changed.
 - Screens that save over a colleague's entry show it first and the button reads Replace. The commands they send are unchanged.
+
+## Source review — 2 Jan 2027 (D-567, smaller first load)
+
+Four rules in `ward-access-state.ts` that the browser shares with the server copy moved unchanged to `ward-access-desk-records.ts`, so a page no longer loads the whole server copy. Citations were re-anchored by a line diff and the digests re-recorded. No reviewed behaviour changed.

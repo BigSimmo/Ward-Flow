@@ -30,13 +30,69 @@ function reduce(row: Equation, basis: Map<string, Equation>): Equation {
   return result;
 }
 
-function insert(row: Equation, basis: Map<string, Equation>): string | null {
-  const reduced = reduce(row, basis);
-  const first = reduced.entries().next().value as [string, number] | undefined;
-  if (!first) return null;
-  const [pivot, scale] = first;
-  basis.set(pivot, new Map([...reduced].map(([key, value]) => [key, value / scale])));
-  return pivot;
+/**
+ * The reduced relationships the witness search walks. Each row is reduced against the rows before
+ * it, so it never names an earlier pivot, and a new row only changes the directions of the counts
+ * it names. Directions are therefore kept until such a row stays.
+ */
+class SearchBasis {
+  readonly rows = new Map<string, Equation>();
+  private readonly order = new Map<string, number>();
+  private readonly dependents = new Map<string, Set<string>>();
+  private readonly directions = new Map<string, ReadonlyMap<string, number>>();
+  private inserted = 0;
+
+  insert(row: Equation): string | null {
+    const reduced = reduce(row, this.rows);
+    const first = reduced.entries().next().value as [string, number] | undefined;
+    if (!first) return null;
+    const [pivot, scale] = first;
+    const scaled = new Map([...reduced].map(([key, value]) => [key, value / scale]));
+    this.rows.set(pivot, scaled);
+    this.order.set(pivot, this.inserted++);
+    for (const key of scaled.keys())
+      if (key !== pivot) {
+        const dependents = this.dependents.get(key);
+        if (dependents) dependents.add(pivot);
+        else this.dependents.set(key, new Set([pivot]));
+      }
+    for (const key of scaled.keys()) this.directions.delete(key);
+    return pivot;
+  }
+
+  /** Takes back the newest row, which is always the last one inserted. */
+  remove(pivot: string): void {
+    const row = this.rows.get(pivot)!;
+    for (const key of row.keys()) {
+      this.dependents.get(key)?.delete(pivot);
+      this.directions.delete(key);
+    }
+    this.rows.delete(pivot);
+    this.order.delete(pivot);
+  }
+
+  /** How every dependent count moves when one free count moves by one. */
+  direction(freeKey: string): ReadonlyMap<string, number> {
+    const known = this.directions.get(freeKey);
+    if (known) return known;
+    const affected = new Set<string>();
+    const pending = [freeKey];
+    for (let cursor = 0; cursor < pending.length; cursor++)
+      for (const pivot of this.dependents.get(pending[cursor]!) ?? [])
+        if (!affected.has(pivot)) {
+          affected.add(pivot);
+          pending.push(pivot);
+        }
+    const direction = new Map<string, number>([[freeKey, 1]]);
+    for (const pivot of [...affected].sort((left, right) => this.order.get(right)! - this.order.get(left)!)) {
+      let value = 0;
+      for (const [key, coefficient] of this.rows.get(pivot)!)
+        if (key !== pivot) value -= coefficient * (direction.get(key) ?? 0);
+      if (Math.abs(value) > EPSILON) direction.set(pivot, value);
+    }
+    this.directions.set(freeKey, direction);
+    return direction;
+  }
 }
 
 /**
@@ -57,7 +113,7 @@ export class ExecutiveCountRelease {
   private readonly equationLinks = new Map<string, number[]>();
   private readonly partitions: { total: string; parts: string[] }[] = [];
   private readonly components = new Map<string, ReadonlySet<string>>();
-  private readonly equationProofs = new Map<string, boolean>();
+  private readonly componentOrder = new Map<ReadonlySet<string>, readonly string[]>();
   private resolved: Map<string, ReleasedCount> | null = null;
   readonly threshold = CLINICAL_VALUES.smallNumberHidden.value;
 
@@ -131,14 +187,14 @@ export class ExecutiveCountRelease {
     );
     if (actual !== 0n) throw new Error("Reporting relationship does not match its measured population.");
     if (row.size) {
-      this.equationProofs.clear();
       const index = this.equations.length;
       this.equations.push(row);
       for (const key of row.keys()) this.equationLinks.set(key, [...(this.equationLinks.get(key) ?? []), index]);
     }
   }
 
-  private rangesExposeSmall(exact: ReadonlySet<string>, withheld: ReadonlySet<string>): Set<string> {
+  /** The values each count could take from its tag alone, before any equation is used. */
+  private tagRanges(exact: ReadonlySet<string>, withheld: ReadonlySet<string>): Map<string, [number, number]> {
     const ranges = new Map<string, [number, number]>();
     for (const [key, cell] of this.cells) {
       const small = cell.value > 0 && cell.value < this.threshold;
@@ -152,10 +208,26 @@ export class ExecutiveCountRelease {
           : [0, Infinity];
       ranges.set(key, [Math.max(range[0], cell.minimum), Math.min(range[1], cell.maximum)]);
     }
-    // The equations and initial ranges are unchanged. Revisit an equation only when one of
-    // its inputs tightened, rather than scanning the complete bundle on every propagation pass.
-    const pending = this.equations.map((_, index) => index);
-    const queued = new Uint8Array(this.equations.length).fill(1);
+    return ranges;
+  }
+
+  private rangesExposeSmall(exact: ReadonlySet<string>, withheld: ReadonlySet<string>): Set<string> {
+    return this.tightenRanges(
+      this.tagRanges(exact, withheld),
+      this.equations.map((_, index) => index),
+    );
+  }
+
+  /**
+   * Tightens `ranges` in place from the `pending` equations until nothing moves, or until a small
+   * count has one possible value. Tightening only ever narrows a range, so settled ranges that gain
+   * one exact count reach the same end from that count's equations alone as from a fresh start.
+   */
+  private tightenRanges(ranges: Map<string, [number, number]>, pending: number[]): Set<string> {
+    // Revisit an equation only when one of its inputs tightened, rather than scanning the
+    // complete bundle on every propagation pass.
+    const queued = new Uint8Array(this.equations.length);
+    for (const index of pending) queued[index] = 1;
     const maximumVisits = (this.cells.size * 2 + 1) * Math.max(1, this.equations.length);
     for (let cursor = 0; cursor < pending.length; cursor++) {
       if (cursor >= maximumVisits) throw new Error("Reporting release propagation exceeded its bound.");
@@ -193,6 +265,13 @@ export class ExecutiveCountRelease {
     return new Set();
   }
 
+  /** What `rangesExposeSmall` would find after `key` turned exact, from the settled ranges before it. */
+  private candidateExposesSmall(key: string, ranges: Map<string, [number, number]>): boolean {
+    const { value } = this.cell(key);
+    ranges.set(key, [value, value]);
+    return this.tightenRanges(ranges, [...(this.equationLinks.get(key) ?? [])]).size > 0;
+  }
+
   private component(key: string): ReadonlySet<string> {
     const cached = this.components.get(key);
     if (cached) return cached;
@@ -208,6 +287,16 @@ export class ExecutiveCountRelease {
       }
     for (const member of connected) this.components.set(member, connected);
     return connected;
+  }
+
+  /** A component's counts in the order they were registered, which is the order they are searched. */
+  private componentCells(component: ReadonlySet<string>): readonly string[] {
+    let members = this.componentOrder.get(component);
+    if (!members) {
+      members = [...this.cells.keys()].filter((key) => component.has(key));
+      this.componentOrder.set(component, members);
+    }
+    return members;
   }
 
   /** A witness is a private INTEGER change from the actual assignment, never a wire value.
@@ -230,33 +319,26 @@ export class ExecutiveCountRelease {
         if (cell.value < this.threshold && !withheld.has(key) && alternative >= this.threshold) return false;
       }
     }
-    for (const key of exact) if ((delta.get(key) ?? 0) !== 0) return false;
-    // Only the homogeneous equation certificate is reusable. Tag/bound checks and every
-    // current exact constraint above run on EVERY call. Equations invalidate this cache.
-    const certificate = JSON.stringify(
-      [...delta].sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)),
-    );
-    const cached = this.equationProofs.get(certificate);
-    if (cached !== undefined) return cached;
-    for (const equation of this.equations) {
+    // An equation naming none of the changed counts still balances, so only the others are checked.
+    const touched = new Set<number>();
+    for (const [key, change] of delta)
+      if (change !== 0) for (const index of this.equationLinks.get(key) ?? []) touched.add(index);
+    for (const index of touched) {
+      const equation = this.equations[index]!;
       let changed = 0n;
       for (const [key, coefficient] of equation) {
         const value = delta.get(key) ?? 0;
         if (value !== 0) changed += BigInt(coefficient) * BigInt(value);
       }
-      if (changed !== 0n) {
-        if (this.equationProofs.size < 4096) this.equationProofs.set(certificate, false);
-        return false;
-      }
+      if (changed !== 0n) return false;
     }
-    if (this.equationProofs.size < 4096) this.equationProofs.set(certificate, true);
     return true;
   }
 
   private alternateWitnesses(
     protectedKeys: readonly string[],
     exact: ReadonlySet<string>,
-    basis: Map<string, Equation>,
+    basis: SearchBasis,
     withheld: ReadonlySet<string>,
     previous: ReadonlyMap<string, IntegerWitness>,
     addedExact?: string,
@@ -323,38 +405,20 @@ export class ExecutiveCountRelease {
       }
     }
     if (!missing.size) return { witnesses, missing };
-    const rows = [...basis];
-    const dependents = new Map<string, number[]>();
-    rows.forEach(([pivot, row], index) => {
-      for (const key of row.keys()) if (key !== pivot) dependents.set(key, [...(dependents.get(key) ?? []), index]);
-    });
     const relevant = new Set([...missing].map((key) => this.component(key)));
-    const free = [...new Set([...missing, ...this.cells.keys()])].filter(
-      (key) => !basis.has(key) && relevant.has(this.component(key)),
-    );
+    const members = relevant.size === 1 ? this.componentCells([...relevant][0]!) : [...this.cells.keys()];
     // Finite search, shared across every protected key. Failure simply refuses that candidate.
-    const directionFor = (freeKey: string): Map<string, number> => {
-      const affected = new Set<number>();
-      const pending = [freeKey];
-      for (let cursor = 0; cursor < pending.length; cursor++)
-        for (const index of dependents.get(pending[cursor]!) ?? []) {
-          if (!affected.has(index)) {
-            affected.add(index);
-            pending.push(rows[index]![0]);
-          }
-        }
-      const direction = new Map<string, number>([[freeKey, 1]]);
-      for (const index of [...affected].sort((left, right) => right - left)) {
-        const [pivot, row] = rows[index]!;
-        let value = 0;
-        for (const [key, coefficient] of row) if (key !== pivot) value -= coefficient * (direction.get(key) ?? 0);
-        if (Math.abs(value) > EPSILON) direction.set(pivot, value);
-      }
-      return direction;
-    };
-    const directions: Map<string, number>[] = [];
+    const free = [...new Set([...missing, ...members])].filter(
+      (key) => !basis.rows.has(key) && relevant.has(this.component(key)),
+    );
+    // A direction can only move a missing count that is the free count itself or is built from it
+    // through the basis. Any other direction proves nothing, so it is not worked out (pairs need all).
+    const reaching = new Set(missing);
+    if (!pairs) for (const key of reaching) for (const other of basis.rows.get(key)?.keys() ?? []) reaching.add(other);
+    const directions: ReadonlyMap<string, number>[] = [];
     for (const freeKey of free.slice(0, 1024)) {
-      const direction = directionFor(freeKey);
+      if (!pairs && !reaching.has(freeKey)) continue;
+      const direction = basis.direction(freeKey);
       directions.push(direction);
       tryDirection(direction);
       if (!missing.size) break;
@@ -368,7 +432,7 @@ export class ExecutiveCountRelease {
       const touching = directions.filter((direction) =>
         [...direction].some(([key, change]) => missing.has(key) && Math.abs(change) > EPSILON),
       );
-      const combine = (first: Map<string, number>, second: Map<string, number>, sign: number) => {
+      const combine = (first: ReadonlyMap<string, number>, second: ReadonlyMap<string, number>, sign: number) => {
         const combined = new Map(first);
         for (const [key, value] of second) {
           const next = (combined.get(key) ?? 0) + sign * value;
@@ -393,12 +457,12 @@ export class ExecutiveCountRelease {
     const protectedKeys = [...this.cells]
       .filter(([, cell]) => cell.value > 0 && cell.value < this.threshold)
       .map(([key]) => key);
-    const basis = new Map<string, Equation>();
-    for (const equation of this.equations) insert(equation, basis);
+    const basis = new SearchBasis();
+    for (const equation of this.equations) basis.insert(equation);
     const exact = new Set<string>();
     for (const [key, cell] of this.cells)
       if (cell.shown && cell.value === 0) {
-        insert(new Map([[key, 1]]), basis);
+        basis.insert(new Map([[key, 1]]));
         exact.add(key);
       }
     const withheld = new Set<string>();
@@ -464,20 +528,33 @@ export class ExecutiveCountRelease {
     const candidates = [...this.cells]
       .filter(([key, cell]) => cell.shown && cell.value >= this.threshold && !withheld.has(key))
       .sort((a, b) => a[1].priority - b[1].priority);
+    // The settled ranges of the bundle accepted so far; each candidate tightens its own copy.
+    let settled = this.tagRanges(exact, withheld);
+    this.tightenRanges(
+      settled,
+      this.equations.map((_, index) => index),
+    );
     for (const [key] of candidates) {
-      const pivot = insert(new Map([[key, 1]]), basis);
+      const pivot = basis.insert(new Map([[key, 1]]));
       exact.add(key);
+      const ranges = new Map(settled);
+      // No equation joins a count to another component, so only this one's small counts can change.
+      const component = this.component(key);
       let exposed =
-        protectedKeys.some((hidden) => reduce(new Map([[hidden, 1]]), basis).size === 0) ||
-        this.rangesExposeSmall(exact, withheld).size > 0;
+        protectedKeys.some(
+          (hidden) => component.has(hidden) && reduce(new Map([[hidden, 1]]), basis.rows).size === 0,
+        ) || this.candidateExposesSmall(key, ranges);
       if (!exposed) {
         const proof = this.alternateWitnesses(protectedKeys, exact, basis, withheld, verifiedWitnesses, key);
         exposed = proof.missing.size > 0;
-        if (!exposed) verifiedWitnesses = proof.witnesses;
+        if (!exposed) {
+          verifiedWitnesses = proof.witnesses;
+          settled = ranges;
+        }
       }
       if (exposed) {
         exact.delete(key);
-        if (pivot) basis.delete(pivot);
+        if (pivot) basis.remove(pivot);
       }
     }
     if (protectedKeys.some((key) => !verifiedWitnesses.has(key)))

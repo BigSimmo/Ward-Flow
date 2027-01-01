@@ -49,14 +49,13 @@ import { arrivalTimingIsLate } from "@/components/ward-management/ward-arrival-t
 import { WardMovementNotFound } from "@/components/ward-management/ward-movement-not-found";
 import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
-import { preloadWhenIdle } from "../preload-when-idle";
+import { loadTogether, preloadWhenIdle } from "../preload-when-idle";
 // The arrival-time dialog has no initial-page content. Load it only after its action is opened.
 // (Document details load through the cancellable UploadFormsModal below.)
 // Care and safety (Josh, 9 Nov 2026) sits below the first screen of the Now tab, so its code loads
 // on its own rather than with the patient page's first load.
-const PatientCarePlansCard = dynamic(
-  withLoadRetry(() => import("./patient-care-plans-card").then((m) => m.PatientCarePlansCard)),
-);
+const loadCarePlans = () => import("./patient-care-plans-card");
+const PatientCarePlansCard = dynamic(withLoadRetry(() => loadCarePlans().then((m) => m.PatientCarePlansCard)));
 const ArrivalTimeModal = dynamic(
   withLoadRetry(() => import("../referrals/arrival-time-modal").then((m) => m.ArrivalTimeModal)),
 );
@@ -98,16 +97,13 @@ const PatientDetailsTab = dynamic(withLoadRetry(() => loadDetailsTab().then((m) 
 const PatientDocumentsTab = dynamic(withLoadRetry(() => loadDocumentsTab().then((m) => m.PatientDocumentsTab)));
 // Triage and risk (built 7 Nov 2026): the signed triages and the Triage action, on Now. Loaded with
 // the page's other lazy parts so the movement page's phone first load does not grow.
-const PatientTriageCard = dynamic(
-  withLoadRetry(() => import("../triage/patient-triage-card").then((m) => m.PatientTriageCard)),
-);
-const CarerCallbackCard = dynamic(
-  withLoadRetry(() => import("@/components/ward-management/carer-callback-card").then((m) => m.CarerCallbackCard)),
-);
+const loadTriageCard = () => import("../triage/patient-triage-card");
+const PatientTriageCard = dynamic(withLoadRetry(() => loadTriageCard().then((m) => m.PatientTriageCard)));
+const loadCarerCallback = () => import("@/components/ward-management/carer-callback-card");
+const CarerCallbackCard = dynamic(withLoadRetry(() => loadCarerCallback().then((m) => m.CarerCallbackCard)));
 // Where the hours went, on History. It comes from the same download as the Now tab's handover pack.
-const PatientJourneyHours = dynamic(
-  withLoadRetry(() => import("./patient-journey-extras").then((m) => m.PatientJourneyHours)),
-);
+const loadJourneyExtras = () => import("./patient-journey-extras");
+const PatientJourneyHours = dynamic(withLoadRetry(() => loadJourneyExtras().then((m) => m.PatientJourneyHours)));
 // FE-14: only an ED desk, on a record with nothing open, draws it.
 const PatientAddToEd = dynamic(
   withLoadRetry(() => import("@/components/ward-management/ed/ed-add-now").then((m) => m.PatientAddToEd)),
@@ -126,6 +122,8 @@ const PatientClearanceDialog = dynamic(
     (props) => !props.open,
   ),
 );
+// Every Now tab draws these four.
+loadTogether(loadTriageCard, loadCarerCallback, loadCarePlans, loadJourneyExtras);
 preloadWhenIdle(
   loadArchivePanel,
   loadClearanceDialog,

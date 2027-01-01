@@ -30,3 +30,12 @@ export function preloadWhenIdle(...loaders: Array<() => Promise<unknown>>): void
   if (document.readyState === "complete") schedule();
   else window.addEventListener("load", schedule, { once: true });
 }
+
+/**
+ * Starts a screen's first-view parts together, as its own code arrives. Drawn on their own they were
+ * fetched one after another on a phone: each waited for the screen to be drawn again without it.
+ * Does nothing on the server; a failed fetch is retried where the part is drawn.
+ */
+export function loadTogether(...loaders: Array<() => Promise<unknown>>): void {
+  if (typeof window !== "undefined") for (const load of loaders) load().catch(() => undefined);
+}

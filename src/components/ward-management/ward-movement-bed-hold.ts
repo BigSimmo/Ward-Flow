@@ -113,9 +113,6 @@ export function numberedReservationBeds(
   }
   for (const referral of referrals) {
     if (referral.id === except.referralId || episodes.has(referral.id)) continue;
-    if (converted.some((admission) => admission.referralId === referral.id)) continue;
-    if (movements.some((m) => m.referralId === referral.id && m.stage === "arrived" && m.acceptedUnitId === unit.id))
-      continue;
     for (const arm of "destinations" in referral ? referral.destinations : [referral]) {
       if (
         arm.state !== "accepted" ||
@@ -124,6 +121,12 @@ export function numberedReservationBeds(
         (("acceptedUnitId" in arm ? arm.acceptedUnitId : undefined) ?? arm.destination.unitId) !== unit.id
       )
         continue;
+      // Only an arm accepted here asks whether its stay has begun: the screens ask this of every ward.
+      if (
+        converted.some((admission) => admission.referralId === referral.id) ||
+        movements.some((m) => m.referralId === referral.id && m.stage === "arrived" && m.acceptedUnitId === unit.id)
+      )
+        break;
       if (add(arm.heldBedNumber)) {
         episodes.add(referral.id);
         break;
