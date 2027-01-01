@@ -42,9 +42,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-transport-cad-to-follow.test.ts"
-      ]
+      "tests": ["tests/ward-transport-cad-to-follow.test.ts"]
     }
   },
   {
@@ -93,10 +91,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-absence-and-cto.test.ts",
-        "tests/ward-away-from-ward-exclusive.test.ts"
-      ]
+      "tests": ["tests/ward-absence-and-cto.test.ts", "tests/ward-away-from-ward-exclusive.test.ts"]
     }
   },
   {
@@ -108,9 +103,7 @@
       "subject": "An existing absence without leave",
       "before": "Absence has no record of this listed missing-person step",
       "after": "Same absence with one timed step appended",
-      "payload": [
-        "admissionId; actingUnitId; step from ABSENCE_STEPS; role and now"
-      ],
+      "payload": ["admissionId; actingUnitId; step from ABSENCE_STEPS; role and now"],
       "scope": "Ward or coordinator; actingUnitId must equal the absence recordâ€™s unit. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
       "guards": [
         "An absence record must exist for the admission",
@@ -142,9 +135,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-absence-and-cto.test.ts"
-      ]
+      "tests": ["tests/ward-absence-and-cto.test.ts"]
     }
   },
   {
@@ -156,9 +147,7 @@
       "subject": "A patientâ€™s recorded community treatment order",
       "before": "Patient exists with no current order, no occupied stay and no open non-arrived placement",
       "after": "Form 5A recorded with time and desk label; any ended order retained in earlier history",
-      "payload": [
-        "patientId; role and now; no user-supplied lapse time"
-      ],
+      "payload": ["patientId; role and now; no user-supplied lapse time"],
       "scope": "Community or coordinator. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
       "guards": [
         "Reject missing patient or a current order without endedAt",
@@ -191,9 +180,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-absence-and-cto.test.ts"
-      ]
+      "tests": ["tests/ward-absence-and-cto.test.ts"]
     }
   },
   {
@@ -205,13 +192,9 @@
       "subject": "A patientâ€™s current community treatment order",
       "before": "Order exists and has no endedAt",
       "after": "Same order retained with endedAt=now",
-      "payload": [
-        "patientId; role and now"
-      ],
+      "payload": ["patientId; role and now"],
       "scope": "Community or coordinator. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
-      "guards": [
-        "Patient and an unended order must exist; repeat ending is refused"
-      ],
+      "guards": ["Patient and an unended order must exist; repeat ending is refused"],
       "effects": [
         "Adds endedAt; retains the order and earlier history; no timer or automatic end",
         "The step can be taken back by UNDO_PATIENT_RECORD within the Undo window, filed against the patient record."
@@ -238,9 +221,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-absence-and-cto.test.ts"
-      ]
+      "tests": ["tests/ward-absence-and-cto.test.ts"]
     }
   },
   {
@@ -252,9 +233,7 @@
       "subject": "An occupied admission and its pending bed releases",
       "before": "Occupied stay with no blocker or another recorded blocker",
       "after": "Stay blockReason and linked nondischarged releases carry the chosen blocker",
-      "payload": [
-        "admissionId; actingUnitId; blocker from BED_RELEASE_BLOCKERS; role and now"
-      ],
+      "payload": ["admissionId; actingUnitId; blocker from BED_RELEASE_BLOCKERS; role and now"],
       "scope": "Ward, site bed manager or coordinator; actingUnitId must equal admission.unitId. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
       "guards": [
         "Admission must exist, be occupied and match actingUnitId",
@@ -286,9 +265,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-stay-discharge-blocker.test.ts"
-      ]
+      "tests": ["tests/ward-stay-discharge-blocker.test.ts"]
     }
   },
   {
@@ -300,9 +277,7 @@
       "subject": "An admissionâ€™s current discharge blocker",
       "before": "Admission carries a non-null blockReason",
       "after": "Admission blockReason=null; clearance retained on matching pending release or admission",
-      "payload": [
-        "admissionId; actingUnitId; optional reason from DISCHARGE_DELAY_CLEAR_REASONS; role and now"
-      ],
+      "payload": ["admissionId; actingUnitId; optional reason from DISCHARGE_DELAY_CLEAR_REASONS; role and now"],
       "scope": "Ward, site bed manager or coordinator; actingUnitId must equal admission.unitId. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
       "guards": [
         "Admission and a current blocker must exist",
@@ -335,9 +310,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-stay-discharge-blocker.test.ts"
-      ]
+      "tests": ["tests/ward-stay-discharge-blocker.test.ts"]
     }
   },
   {
@@ -412,9 +385,7 @@
       "subject": "A waiting movementâ€™s receiving-unit preference",
       "before": "Waiting unplaced movement with an open suitable ward request and current turnaround source",
       "after": "Same movement carries {unitId,flaggedAt,source}; no bed is promised",
-      "payload": [
-        "movementId; unitId; optional source cld or departure; finite now; role"
-      ],
+      "payload": ["movementId; unitId; optional source cld or departure; finite now; role"],
       "scope": "Coordinator only, within its shared authorised scope. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
       "guards": [
         "Unit and target must exist; current source must be CLD-ready occupied criteria with feature enabled, or confirmed unblocked departure on an occupied stay",
@@ -453,9 +424,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-cld-turnaround-priority.test.ts"
-      ]
+      "tests": ["tests/ward-cld-turnaround-priority.test.ts"]
     }
   },
   {
@@ -467,9 +436,7 @@
       "subject": "A waiting referralâ€™s receiving-unit preference",
       "before": "Waiting unplaced referral with an open suitable ward request and current turnaround source",
       "after": "Same referral carries {unitId,flaggedAt,source}; no bed is promised",
-      "payload": [
-        "referralId; unitId; optional source cld or departure; finite now; role"
-      ],
+      "payload": ["referralId; unitId; optional source cld or departure; finite now; role"],
       "scope": "Coordinator only, within its shared authorised scope. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
       "guards": [
         "Unit and target must exist; current source must be CLD-ready occupied criteria with feature enabled, or confirmed unblocked departure on an occupied stay",
@@ -508,9 +475,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-cld-turnaround-priority.test.ts"
-      ]
+      "tests": ["tests/ward-cld-turnaround-priority.test.ts"]
     }
   },
   {
@@ -522,17 +487,13 @@
       "subject": "One addressed wardâ€™s copy of a referral",
       "before": "Ward copy exists without openedAt",
       "after": "Same copy has openedAt=now; answer state unchanged",
-      "payload": [
-        "referralId; unitId; actingUnitId; role and now"
-      ],
+      "payload": ["referralId; unitId; actingUnitId; role and now"],
       "scope": "Ward or coordinator; actingUnitId must equal unitId even for the coordinator. Named copy preferred, otherwise an unnamed ward copy. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
       "guards": [
         "Referral and an applicable ward copy must exist",
         "Reject mismatched actingUnitId and a copy already stamped opened"
       ],
-      "effects": [
-        "Stamps openedAt once; does not answer, stop the decision clock or alter decidedAt"
-      ],
+      "effects": ["Stamps openedAt once; does not answer, stop the decision clock or alter decidedAt"],
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-referral-followup-events.ts",
@@ -555,9 +516,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-referral-followup.test.ts"
-      ]
+      "tests": ["tests/ward-referral-followup.test.ts"]
     }
   },
   {
@@ -604,9 +563,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-referral-followup.test.ts"
-      ]
+      "tests": ["tests/ward-referral-followup.test.ts"]
     }
   },
   {
@@ -653,10 +610,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-referral-followup.test.ts",
-        "tests/ward-sender-information-supplied.test.ts"
-      ]
+      "tests": ["tests/ward-referral-followup.test.ts", "tests/ward-sender-information-supplied.test.ts"]
     }
   },
   {
@@ -668,17 +622,13 @@
       "subject": "The desk chasing a front-door referral",
       "before": "Referral not accepted or fully withdrawn; owner desk differs or is absent",
       "after": "ownerHistory appended; its last owner is the current chasing desk",
-      "payload": [
-        "referralId; owner from REFERRAL_OWNER_DESKS; role and finite now"
-      ],
+      "payload": ["referralId; owner from REFERRAL_OWNER_DESKS; role and finite now"],
       "scope": "Coordinator may assign any listed owner desk; ED/community may take only for their own role. Not a lock on other permitted actions. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
       "guards": [
         "Referral must exist and not be accepted or fully withdrawn; the follow-up helper does not require a queued arm",
         "Owner must be listed; reject another deskâ€™s self-assignment and same current owner"
       ],
-      "effects": [
-        "Appends {owner,at,by}; destinations, answers and decision clock unchanged"
-      ],
+      "effects": ["Appends {owner,at,by}; destinations, answers and decision clock unchanged"],
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-referral-owner-events.ts",
@@ -706,10 +656,7 @@
           "sha256": "77374fa6832895328c25ba25e4a386083eaf5c04472e6702996edf2abc8457cd"
         }
       ],
-      "tests": [
-        "tests/ward-referral-owner-and-calls.test.ts",
-        "tests/ward-referral-owner-and-calls-scope.test.ts"
-      ]
+      "tests": ["tests/ward-referral-owner-and-calls.test.ts", "tests/ward-referral-owner-and-calls-scope.test.ts"]
     }
   },
   {
@@ -761,9 +708,7 @@
           "sha256": "77374fa6832895328c25ba25e4a386083eaf5c04472e6702996edf2abc8457cd"
         }
       ],
-      "tests": [
-        "tests/ward-referral-owner-and-calls.test.ts"
-      ]
+      "tests": ["tests/ward-referral-owner-and-calls.test.ts"]
     }
   },
   {
@@ -822,9 +767,7 @@
           "sha256": "b8ad888efb64576aa225df86d86b58d9e31306fda7791fe9815a00a4c6c82325"
         }
       ],
-      "tests": [
-        "tests/ward-referral-commitments.test.ts"
-      ]
+      "tests": ["tests/ward-referral-commitments.test.ts"]
     }
   },
   {
@@ -836,9 +779,7 @@
       "subject": "An open community referralâ€™s addressed wards",
       "before": "Open community referral has named ward request(s) with reusable bed requirements",
       "after": "Additional named wards queued, preserving existing destinations",
-      "payload": [
-        "referralId; nonempty distinct unitIds named by coordinator; role and now"
-      ],
+      "payload": ["referralId; nonempty distinct unitIds named by coordinator; role and now"],
       "scope": "Coordinator only; no automatic ranking or suggestion. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
       "guards": [
         "Referral must be community source and not closed/withdrawn",
@@ -877,9 +818,7 @@
           "sha256": "77374fa6832895328c25ba25e4a386083eaf5c04472e6702996edf2abc8457cd"
         }
       ],
-      "tests": [
-        "tests/ward-referral-ask-more-wards.test.ts"
-      ]
+      "tests": ["tests/ward-referral-ask-more-wards.test.ts"]
     }
   },
   {
@@ -891,10 +830,7 @@
       "subject": "A wardâ€™s admissions closure",
       "before": "Known ward open to admissions",
       "after": "isClosed=true with admissionsClosure reason/time/desk and optional expected reopening",
-      "payload": [
-        "unitId; reason from WARD_CLOSURE_REASONS; optional until",
-        "actingUnitId for ward; role and now"
-      ],
+      "payload": ["unitId; reason from WARD_CLOSURE_REASONS; optional until", "actingUnitId for ward; role and now"],
       "scope": "Ward for itself, site bed manager or coordinator within authorised scope. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
       "guards": [
         "Ward must exist and not already be closed",
@@ -926,9 +862,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-closure.test.ts"
-      ]
+      "tests": ["tests/ward-closure.test.ts"]
     }
   },
   {
@@ -940,13 +874,9 @@
       "subject": "A wardâ€™s admissions closure",
       "before": "Known ward marked closed",
       "after": "isClosed=false; admissionsClosure removed",
-      "payload": [
-        "unitId; actingUnitId for ward; role and now"
-      ],
+      "payload": ["unitId; actingUnitId for ward; role and now"],
       "scope": "Ward for itself, site bed manager or coordinator within authorised scope. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
-      "guards": [
-        "Ward must exist and be closed"
-      ],
+      "guards": ["Ward must exist and be closed"],
       "effects": [
         "Removes closure record rather than advancing any waiting move; changes no bed count",
         "Reopening is a personâ€™s action; old closure-linked review/transition records are no longer current"
@@ -973,10 +903,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-closure.test.ts",
-        "tests/ward-loop-checks.test.ts"
-      ]
+      "tests": ["tests/ward-closure.test.ts", "tests/ward-loop-checks.test.ts"]
     }
   },
   {
@@ -988,19 +915,14 @@
       "subject": "An occupied admission with a recorded hold-up",
       "before": "A recorded hold-up, with or without an owner and chase-by day",
       "after": "delayedDischargeOwner and delayedDischargeChaseBy hold the new choices, or null",
-      "payload": [
-        "admissionId; actingUnitId; owner from DELAY_OWNERS or null; chaseBy day or null; role and now"
-      ],
+      "payload": ["admissionId; actingUnitId; owner from DELAY_OWNERS or null; chaseBy day or null; role and now"],
       "scope": "Ward, site bed manager or coordinator in EVENT_ROLE; actingUnitId must equal admission.unitId. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
       "guards": [
         "Admission must exist, be occupied and have a recorded hold-up",
         "Owner must be a listed role, never a name",
         "A changed chase-by day must be today or later"
       ],
-      "effects": [
-        "Sets or clears the owner and chase-by day (D-708)",
-        "Never changes the hold-up, the bed or a count"
-      ],
+      "effects": ["Sets or clears the owner and chase-by day (D-708)", "Never changes the hold-up, the bed or a count"],
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-bed-events.ts",
@@ -1028,9 +950,7 @@
           "sha256": "ac8f5c71b8b2cb9c2c9f5f78fbdf90bf55f7a2a7668d8c4be759e2aadc9d1d91"
         }
       ],
-      "tests": [
-        "tests/ward-hold-up-chase.test.ts"
-      ]
+      "tests": ["tests/ward-hold-up-chase.test.ts"]
     }
   },
   {
@@ -1042,14 +962,9 @@
       "subject": "An occupied admission with a recorded hold-up",
       "before": "A recorded hold-up, with or without an owner and chase-by day",
       "after": "delayedDischargeChasedAt holds the time of this chase",
-      "payload": [
-        "admissionId; actingUnitId; role and now"
-      ],
+      "payload": ["admissionId; actingUnitId; role and now"],
       "scope": "Ward, site bed manager or coordinator in EVENT_ROLE; actingUnitId must equal admission.unitId. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
-      "guards": [
-        "Admission must exist, be occupied and have a recorded hold-up",
-        "The time must be a valid instant"
-      ],
+      "guards": ["Admission must exist, be occupied and have a recorded hold-up", "The time must be a valid instant"],
       "effects": [
         "Records when the hold-up was chased (FE-06); a new owner or a cleared hold-up drops it",
         "Never changes the hold-up, its owner, the chase-by day, the bed or a count"
@@ -1081,9 +996,7 @@
           "sha256": "ac8f5c71b8b2cb9c2c9f5f78fbdf90bf55f7a2a7668d8c4be759e2aadc9d1d91"
         }
       ],
-      "tests": [
-        "tests/ward-hold-up-chase.test.ts"
-      ]
+      "tests": ["tests/ward-hold-up-chase.test.ts"]
     }
   },
   {
@@ -1130,10 +1043,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-bed-closed-mark.test.ts",
-        "tests/ward-bed-closed-mark-kinds.test.ts"
-      ]
+      "tests": ["tests/ward-bed-closed-mark.test.ts", "tests/ward-bed-closed-mark-kinds.test.ts"]
     }
   },
   {
@@ -1181,10 +1091,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-bed-meeting-actions.test.ts",
-        "tests/ward-consolidated-meeting-counts-20261104.test.ts"
-      ]
+      "tests": ["tests/ward-bed-meeting-actions.test.ts", "tests/ward-consolidated-meeting-counts-20261104.test.ts"]
     }
   },
   {
@@ -1196,17 +1103,13 @@
       "subject": "An open task on a movement or admission",
       "before": "Chosen subject carries an open action of this kind",
       "after": "Same action stamped doneAt and doneBy",
-      "payload": [
-        "subject {kind:movement|admission,id}; listed action; actingUnitId for ward owner; role and now"
-      ],
+      "payload": ["subject {kind:movement|admission,id}; listed action; actingUnitId for ward owner; role and now"],
       "scope": "Coordinator or owning ward/ED/community role; ward must match ownerUnitId. Site bed manager denied by EVENT_ROLE. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
       "guards": [
         "Subject and open listed action must exist",
         "Caller must be coordinator or correct owning role/place"
       ],
-      "effects": [
-        "Retains task and stamps completion; does not enact the action or change subjectâ€™s stage"
-      ],
+      "effects": ["Retains task and stamps completion; does not enact the action or change subjectâ€™s stage"],
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-bed-meeting-events.ts",
@@ -1280,10 +1183,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-restrictive-practice.test.ts",
-        "tests/ward-audit-s3-restrictive-practice-departure.test.ts"
-      ]
+      "tests": ["tests/ward-restrictive-practice.test.ts", "tests/ward-audit-s3-restrictive-practice-departure.test.ts"]
     }
   },
   {
@@ -1330,9 +1230,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-restrictive-practice.test.ts"
-      ]
+      "tests": ["tests/ward-restrictive-practice.test.ts"]
     }
   },
   {
@@ -1349,9 +1247,7 @@
         "actingUnitId for ward; role and now; no patient id or narrative"
       ],
       "scope": "Ward for itself or coordinator; site bed manager cannot record incidents. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
-      "guards": [
-        "Known ward, listed category and valid typed time"
-      ],
+      "guards": ["Known ward, listed category and valid typed time"],
       "effects": [
         "Appends ward incident id/category/at/recordedAt/recordedBy",
         "No patient, bed, stay or legal record changes; detailed incident report remains outside this app"
@@ -1378,9 +1274,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-restrictive-practice.test.ts"
-      ]
+      "tests": ["tests/ward-restrictive-practice.test.ts"]
     }
   },
   {
@@ -1392,13 +1286,9 @@
       "subject": "A wardâ€™s recorded seclusion-room availability",
       "before": "Room status absent or different",
       "after": "seclusionRoom replaced with status, time and desk label",
-      "payload": [
-        "unitId; status from SECLUSION_ROOM_STATUS_IDS; actingUnitId for ward; role and now"
-      ],
+      "payload": ["unitId; status from SECLUSION_ROOM_STATUS_IDS; actingUnitId for ward; role and now"],
       "scope": "Ward for itself, site bed manager or coordinator within authorised scope. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
-      "guards": [
-        "Known ward; listed status; repeat identical status refused"
-      ],
+      "guards": ["Known ward; listed status; repeat identical status refused"],
       "effects": [
         "Writes only Unit.restrictivePractice.seclusionRoom",
         "Does not start/end an episode or alter beds; selectors show an open seclusion episode as in use over the recorded availability"
@@ -1425,9 +1315,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-restrictive-practice.test.ts"
-      ]
+      "tests": ["tests/ward-restrictive-practice.test.ts"]
     }
   },
   {
@@ -1448,9 +1336,7 @@
         "Movement exists and is cancelled; item/mark listed",
         "Cannot mark pulled_bed addressed while cancelled move still holds a bed"
       ],
-      "effects": [
-        "Keeps one current mark per item; does not release beds, cancel transport or change movement stage"
-      ],
+      "effects": ["Keeps one current mark per item; does not release beds, cancel transport or change movement stage"],
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-loop-check-events.ts",
@@ -1473,9 +1359,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-loop-checks.test.ts"
-      ]
+      "tests": ["tests/ward-loop-checks.test.ts"]
     }
   },
   {
@@ -1523,9 +1407,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-loop-checks.test.ts"
-      ]
+      "tests": ["tests/ward-loop-checks.test.ts"]
     }
   },
   {
@@ -1537,16 +1419,10 @@
       "subject": "A current acceptanceâ€™s unmet condition",
       "before": "Open accepted move has this current condition not met",
       "after": "Condition retained with met {at,by}",
-      "payload": [
-        "movementId; listed condition; actingUnitId for ward; role and now"
-      ],
+      "payload": ["movementId; listed condition; actingUnitId for ward; role and now"],
       "scope": "Coordinator or the accepting ward. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
-      "guards": [
-        "Movement open and accepted; selected current condition exists and is not already met"
-      ],
-      "effects": [
-        "Stamps met on that exact condition; leaves stage, placement, capacity and acceptance unchanged"
-      ],
+      "guards": ["Movement open and accepted; selected current condition exists and is not already met"],
+      "effects": ["Stamps met on that exact condition; leaves stage, placement, capacity and acceptance unchanged"],
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-loop-check-events.ts",
@@ -1569,9 +1445,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-loop-checks.test.ts"
-      ]
+      "tests": ["tests/ward-loop-checks.test.ts"]
     }
   },
   {
@@ -1618,9 +1492,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-loop-checks.test.ts"
-      ]
+      "tests": ["tests/ward-loop-checks.test.ts"]
     }
   },
   {
@@ -1666,9 +1538,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-loop-checks.test.ts"
-      ]
+      "tests": ["tests/ward-loop-checks.test.ts"]
     }
   },
   {
@@ -1680,9 +1550,7 @@
       "subject": "An erroneous standalone patient registration",
       "before": "Patient has only registration fields, and nothing else names it except withdrawn or cancelled front-door referrals, audit rows, or Undo records older than the Undo window (D-149)",
       "after": "Patient removed from active patients list; audit event and sequence retained",
-      "payload": [
-        "patientId; reason from PATIENT_ARCHIVE_REASONS (duplicate, test, wrong_person); role and now"
-      ],
+      "payload": ["patientId; reason from PATIENT_ARCHIVE_REASONS (duplicate, test, wrong_person); role and now"],
       "scope": "Coordinator only, with shared record scope applied. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
       "guards": [
         "Patient must exist; listed archive reason",
@@ -1722,9 +1590,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-patient-archive.test.ts"
-      ]
+      "tests": ["tests/ward-patient-archive.test.ts"]
     }
   },
   {
@@ -1772,10 +1638,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-review-engine-regressions.test.ts",
-        "tests/ward-override-surfaces.test.ts"
-      ]
+      "tests": ["tests/ward-review-engine-regressions.test.ts", "tests/ward-override-surfaces.test.ts"]
     }
   },
   {
@@ -1787,9 +1650,7 @@
       "subject": "An accepted ward arm's numbered bed hold",
       "before": "Current accepted ward arm for the unit holding a numbered bed, with no open bed journey raised from the referral",
       "after": "Same arm, still accepted, without heldBedNumber, so the bed is offered again",
-      "payload": [
-        "referralId; unitId; optional actingUnitId; role and now"
-      ],
+      "payload": ["referralId; unitId; optional actingUnitId; role and now"],
       "scope": "Ward for its own beds or coordinator; shared place/record boundary also applies. Offered on the Referrals board to the coordinator when the person is pulled into, or occupies, a bed on another journey (M11, owner question 8: flag and offer, never block).",
       "guards": [
         "Known referral; a ward acts only as the unit named",
@@ -1822,9 +1683,7 @@
           "sha256": "f2b68868ffebad1e491df08fe3920a7e6d5d08936c0d5cb89fa6fd7e5a92907d"
         }
       ],
-      "tests": [
-        "tests/ward-mca-held-bed-elsewhere.test.ts"
-      ]
+      "tests": ["tests/ward-mca-held-bed-elsewhere.test.ts"]
     }
   },
   {
@@ -1836,13 +1695,9 @@
       "subject": "A coordinator inbox row and its occurrence-specific history",
       "before": "Real current inbox row not already owned by this desk",
       "after": "Ownership history appended; current owner is acting roleâ€™s label",
-      "payload": [
-        "inboxItemId trimmed before lookup; role and now"
-      ],
+      "payload": ["inboxItemId trimmed before lookup; role and now"],
       "scope": "Coordinator role only; shared authenticated scope must also permit the rowâ€™s subject. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority. Scoped state projection retains this metadata for permitted meeting-action subjects by parsing the encoded subject id; metadata for other subjects stays excluded.",
-      "guards": [
-        "Row must exist; same current owner for this occurrence refused"
-      ],
+      "guards": ["Row must exist; same current owner for this occurrence refused"],
       "effects": [
         "Appends {at,by} to inboxOwnership; underlying row/fact and its visibility unchanged",
         "For no-reply rows the occurrence check uses the selected wait and the earlier reminder threshold. The local board or shared server supplies the team calendar anchor so earlier ownership and snoozes do not carry over."
@@ -1874,10 +1729,7 @@
           "sha256": "4920bab6295caed33f272373bbc2b78728178cc1678073857fdd83e1b6e92b68"
         }
       ],
-      "tests": [
-        "tests/ward-inbox-snooze.test.ts",
-        "tests/ward-consolidated-census-20261104.test.ts"
-      ]
+      "tests": ["tests/ward-inbox-snooze.test.ts", "tests/ward-consolidated-census-20261104.test.ts"]
     }
   },
   {
@@ -1889,9 +1741,7 @@
       "subject": "A coordinator inbox row and its occurrence-specific history",
       "before": "Ownership historyâ€™s current entry belongs to acting role, applying a current-row start when available",
       "after": "Ownership history appended with kind=released; ownership relinquished",
-      "payload": [
-        "inboxItemId trimmed before lookup; role and now"
-      ],
+      "payload": ["inboxItemId trimmed before lookup; role and now"],
       "scope": "Coordinator role only; shared authenticated scope must also permit the rowâ€™s subject. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority. Scoped state projection retains this metadata for permitted meeting-action subjects by parsing the encoded subject id; metadata for other subjects stays excluded.",
       "guards": [
         "A blank or non-text inboxItemId is refused before any history is read",
@@ -1944,9 +1794,7 @@
       "subject": "A coordinator inbox row and its occurrence-specific history",
       "before": "Real current inbox row visible or previously snoozed",
       "after": "Latest snoozed entry hides row until chosen return time while fact remains",
-      "payload": [
-        "inboxItemId; reason from SNOOZE_REASON_IDS; finite until after now; role and now"
-      ],
+      "payload": ["inboxItemId; reason from SNOOZE_REASON_IDS; finite until after now; role and now"],
       "scope": "Coordinator role only; shared authenticated scope must also permit the rowâ€™s subject. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority. Scoped state projection retains this metadata for permitted meeting-action subjects by parsing the encoded subject id; metadata for other subjects stays excluded.",
       "guards": [
         "Real row and listed reason",
@@ -1983,10 +1831,7 @@
           "sha256": "4920bab6295caed33f272373bbc2b78728178cc1678073857fdd83e1b6e92b68"
         }
       ],
-      "tests": [
-        "tests/ward-inbox-snooze.test.ts",
-        "tests/ward-consolidated-census-20261104.test.ts"
-      ]
+      "tests": ["tests/ward-inbox-snooze.test.ts", "tests/ward-consolidated-census-20261104.test.ts"]
     }
   },
   {
@@ -1998,9 +1843,7 @@
       "subject": "A coordinator inbox row and its occurrence-specific history",
       "before": "History has an active snooze, applying a current-row start when available",
       "after": "Snooze history appended with kind=returned; active snooze ends now",
-      "payload": [
-        "inboxItemId trimmed before lookup; role and now"
-      ],
+      "payload": ["inboxItemId trimmed before lookup; role and now"],
       "scope": "Coordinator role only; shared authenticated scope must also permit the rowâ€™s subject. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority. Scoped state projection retains this metadata for permitted meeting-action subjects by parsing the encoded subject id; metadata for other subjects stays excluded.",
       "guards": [
         "A blank or non-text inboxItemId is refused before any history is read",
@@ -2037,10 +1880,7 @@
           "sha256": "4920bab6295caed33f272373bbc2b78728178cc1678073857fdd83e1b6e92b68"
         }
       ],
-      "tests": [
-        "tests/ward-inbox-snooze.test.ts",
-        "tests/ward-consolidated-census-20261104.test.ts"
-      ]
+      "tests": ["tests/ward-inbox-snooze.test.ts", "tests/ward-consolidated-census-20261104.test.ts"]
     }
   },
   {
@@ -2052,14 +1892,9 @@
       "subject": "One current admission",
       "before": "No ward diagnosis, or a different ward diagnosis block",
       "after": "Latest ward diagnosis block with recording time and desk",
-      "payload": [
-        "admissionId; block from TentativeDiagnosisBlock; now and role; actingUnitId when acting as ward."
-      ],
+      "payload": ["admissionId; block from TentativeDiagnosisBlock; now and role; actingUnitId when acting as ward."],
       "scope": "ward or coordinator. A ward must name the admission's own unit; authenticated scoped access must also permit the admission.",
-      "guards": [
-        "Admission exists and is not departed.",
-        "Block is listed and differs from the current ward block."
-      ],
+      "guards": ["Admission exists and is not departed.", "Block is listed and differs from the current ward block."],
       "effects": [
         "Replaces admission.wardDiagnosis only; does not overwrite the referrer's tentativeDiagnosis or move a bed."
       ],
@@ -2080,9 +1915,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-ward-diagnosis.test.ts"
-      ]
+      "tests": ["tests/ward-ward-diagnosis.test.ts"]
     }
   },
   {
@@ -2094,9 +1927,7 @@
       "subject": "One current inpatient admission",
       "before": "No review tick for this weekend",
       "after": "Weekend discharge review tick with weekend, time and desk",
-      "payload": [
-        "admissionId; weekendStart instant; now and role; actingUnitId when acting as ward."
-      ],
+      "payload": ["admissionId; weekendStart instant; now and role; actingUnitId when acting as ward."],
       "scope": "ward or coordinator. A ward must name the admission's own unit; authenticated scoped access must also permit the admission.",
       "guards": [
         "Admission exists and is pulled or occupied.",
@@ -2123,9 +1954,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-weekend-discharge-review.test.ts"
-      ]
+      "tests": ["tests/ward-weekend-discharge-review.test.ts"]
     }
   },
   {
@@ -2169,10 +1998,7 @@
           "sha256": "f2b68868ffebad1e491df08fe3920a7e6d5d08936c0d5cb89fa6fd7e5a92907d"
         }
       ],
-      "tests": [
-        "tests/ward-top25-long-stay-summary.dom.test.tsx",
-        "tests/ward-event-permissions.test.ts"
-      ]
+      "tests": ["tests/ward-top25-long-stay-summary.dom.test.tsx", "tests/ward-event-permissions.test.ts"]
     }
   },
   {
@@ -2273,9 +2099,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-criteria-led-discharge.test.ts"
-      ]
+      "tests": ["tests/ward-criteria-led-discharge.test.ts"]
     }
   },
   {
@@ -2375,9 +2199,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-ed-handover-events.test.ts"
-      ]
+      "tests": ["tests/ward-ed-handover-events.test.ts"]
     }
   },
   {
@@ -2389,9 +2211,7 @@
       "subject": "An open movement's ED presentation choices",
       "before": "Recorded ED presentation list or none",
       "after": "Canonical fixed-list choices, or field removed for an empty selection",
-      "payload": [
-        "movementId; presentations array of EdPresentation choices; now; role."
-      ],
+      "payload": ["movementId; presentations array of EdPresentation choices; now; role."],
       "scope": "ed or coordinator, additionally subject to authenticated movement/place scope.",
       "guards": [
         "Movement exists and has no closure.",
@@ -2423,9 +2243,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-ed-handover-events.test.ts"
-      ]
+      "tests": ["tests/ward-ed-handover-events.test.ts"]
     }
   },
   {
@@ -2472,9 +2290,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-home-service-return.test.ts"
-      ]
+      "tests": ["tests/ward-home-service-return.test.ts"]
     }
   },
   {
@@ -2486,13 +2302,9 @@
       "subject": "An on-call directory entry identifier",
       "before": "Seeded check metadata or a previously recorded check",
       "after": "Latest {entryId, at, by} check for that identifier",
-      "payload": [
-        "entryId matching the 1â€“80 character slug pattern; now; role."
-      ],
+      "payload": ["entryId matching the 1â€“80 character slug pattern; now; role."],
       "scope": "coordinator, bed_manager, ward, ed, community or officer. This reducer validates identifier shape, not membership in the seeded directory; authenticated access remains separate.",
-      "guards": [
-        "entryId must be a string matching the directory-entry slug grammar."
-      ],
+      "guards": ["entryId must be a string matching the directory-entry slug grammar."],
       "effects": [
         "Replaces the latest check for the same identifier while retaining checks for other identifiers; audit records successive checks.",
         "Does not change the directory's phone/contact data or verify it against an external service."
@@ -2519,9 +2331,7 @@
           "sha256": "f2b68868ffebad1e491df08fe3920a7e6d5d08936c0d5cb89fa6fd7e5a92907d"
         }
       ],
-      "tests": [
-        "tests/ward-on-call-checks.test.ts"
-      ]
+      "tests": ["tests/ward-on-call-checks.test.ts"]
     }
   },
   {
@@ -2533,9 +2343,7 @@
       "subject": "One site and upcoming shift handover",
       "before": "No sign-off for this site/shift",
       "after": "Site sign-off with a snapshot of unsigned wards and unanswered bed calls",
-      "payload": [
-        "siteCode; integer finite shiftAt at a configured shift start; now; role."
-      ],
+      "payload": ["siteCode; integer finite shiftAt at a configured shift start; now; role."],
       "scope": "bed_manager for its own site or whole-network coordinator. A service coordinator is refused by authenticated command scope; signing does not sign any ward's sheet.",
       "guards": [
         "Site has at least one ward.",
@@ -2568,10 +2376,7 @@
           "sha256": "cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6"
         }
       ],
-      "tests": [
-        "tests/ward-site-handover-sign-off.test.ts",
-        "tests/ward-handover-site-sign-off.dom.test.tsx"
-      ]
+      "tests": ["tests/ward-site-handover-sign-off.test.ts", "tests/ward-handover-site-sign-off.dom.test.tsx"]
     }
   },
   {
@@ -2587,9 +2392,7 @@
         "alertId; now; role. Added duration is DEFAULT_BROADCAST_EXTENSION_MINUTES, not client text or a client-selected number."
       ],
       "scope": "coordinator or bed_manager. A scoped actor must control every recipient of the existing alert, not merely see one recipient.",
-      "guards": [
-        "Alert exists and is active at now; stood-down or expired alerts cannot be revived by extension."
-      ],
+      "guards": ["Alert exists and is active at now; stood-down or expired alerts cannot be revived by extension."],
       "effects": [
         "Adds 30 minutes (current default) to stored durationMinutes and to existing expiresAt; preserves recipients, replies and acknowledgements."
       ],
@@ -2615,9 +2418,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-top25-broadcast-extend.dom.test.tsx"
-      ]
+      "tests": ["tests/ward-top25-broadcast-extend.dom.test.tsx"]
     }
   },
   {
@@ -2629,9 +2430,7 @@
       "subject": "An active directive or bed call's recipients",
       "before": "Existing recipient scope/list",
       "after": "Existing recipients plus new unique named desks",
-      "payload": [
-        "alertId; non-empty unitIds array naming real desks; now; role."
-      ],
+      "payload": ["alertId; non-empty unitIds array naming real desks; now; role."],
       "scope": "coordinator or bed_manager. Authenticated scope must cover the existing alert's full recipient set and every newly added desk.",
       "guards": [
         "Alert exists and is active; Pull now cannot add recipients.",
@@ -2659,9 +2458,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-broadcast-add-units.test.ts"
-      ]
+      "tests": ["tests/ward-broadcast-add-units.test.ts"]
     }
   },
   {
@@ -2709,9 +2506,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-global-alerts.test.ts"
-      ]
+      "tests": ["tests/ward-global-alerts.test.ts"]
     }
   },
   {
@@ -2754,10 +2549,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-global-alerts.test.ts",
-        "tests/ward-broadcast-audience-bed-call-wards.test.ts"
-      ]
+      "tests": ["tests/ward-global-alerts.test.ts", "tests/ward-broadcast-audience-bed-call-wards.test.ts"]
     }
   },
   {
@@ -2808,10 +2600,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-planned-admissions.test.ts",
-        "tests/ward-audit24-1-planned-booking-authorised.test.ts"
-      ]
+      "tests": ["tests/ward-planned-admissions.test.ts", "tests/ward-audit24-1-planned-booking-authorised.test.ts"]
     }
   },
   {
@@ -2862,10 +2651,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-planned-admissions.test.ts",
-        "tests/ward-audit24-1-planned-booking-authorised.test.ts"
-      ]
+      "tests": ["tests/ward-planned-admissions.test.ts", "tests/ward-audit24-1-planned-booking-authorised.test.ts"]
     }
   },
   {
@@ -2907,9 +2693,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-planned-admissions.test.ts"
-      ]
+      "tests": ["tests/ward-planned-admissions.test.ts"]
     }
   },
   {
@@ -3001,10 +2785,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-support-notifications.test.ts",
-        "tests/ward-discharge-support-notification.test.ts"
-      ]
+      "tests": ["tests/ward-support-notifications.test.ts", "tests/ward-discharge-support-notification.test.ts"]
     }
   },
   {
@@ -3046,9 +2827,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-release-notices.test.ts"
-      ]
+      "tests": ["tests/ward-release-notices.test.ts"]
     }
   },
   {
@@ -3060,9 +2839,7 @@
       "subject": "One non-discharged bed release and one logistics kind",
       "before": "Missing or existing dependency for this kind",
       "after": "Latest outstanding/done/not_needed state and owner recorded",
-      "payload": [
-        "releaseId; actingUnitId equal to release ward; kind/owner/state from closed lists; now; role."
-      ],
+      "payload": ["releaseId; actingUnitId equal to release ward; kind/owner/state from closed lists; now; role."],
       "scope": "ward or coordinator, requiring release's own actingUnitId and authenticated release scope.",
       "guards": [
         "Release exists and is not discharged.",
@@ -3090,9 +2867,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-discharge-dependencies.test.ts"
-      ]
+      "tests": ["tests/ward-discharge-dependencies.test.ts"]
     }
   },
   {
@@ -3135,9 +2910,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-discharge-dependencies.test.ts"
-      ]
+      "tests": ["tests/ward-discharge-dependencies.test.ts"]
     }
   },
   {
@@ -3149,9 +2922,7 @@
       "subject": "An open movement's pre-transfer checklist flag",
       "before": "Contraband-search or medication-chart flag false/unrecorded or true",
       "after": "Chosen flag set to the opposite recorded boolean",
-      "payload": [
-        "movementId; check from ARRIVAL_CHECKS; done boolean; now; role."
-      ],
+      "payload": ["movementId; check from ARRIVAL_CHECKS; done boolean; now; role."],
       "scope": "ed or coordinator; authenticated movement/place scope additionally applies.",
       "guards": [
         "Movement exists and has no closure.",
@@ -3179,10 +2950,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-release-notices.test.ts",
-        "tests/ward-top25-admission-checklist.dom.test.tsx"
-      ]
+      "tests": ["tests/ward-release-notices.test.ts", "tests/ward-top25-admission-checklist.dom.test.tsx"]
     }
   },
   {
@@ -3194,9 +2962,7 @@
       "subject": "The latest accepted/declined decision snapshot on a referral",
       "before": "Referral exactly as the latest undoable decision left it",
       "after": "Referral restored to its pre-decision snapshot",
-      "payload": [
-        "referralId; now; role; optional recordSeq to bind the exact decision; actingUnitId when ward."
-      ],
+      "payload": ["referralId; now; role; optional recordSeq to bind the exact decision; actingUnitId when ward."],
       "scope": "ward, coordinator, ed or community in role table, then original acting role (and ward) or coordinator; authenticated reference scope applies.",
       "guards": [
         "Referral and its decision Undo record exist; supplied recordSeq matches newest record.",
@@ -3230,10 +2996,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-undo-and-bed-board.test.ts",
-        "tests/ward-undo-toast-record-seq.dom.test.tsx"
-      ]
+      "tests": ["tests/ward-undo-and-bed-board.test.ts", "tests/ward-undo-toast-record-seq.dom.test.tsx"]
     }
   },
   {
@@ -3245,9 +3008,7 @@
       "subject": "One captured-event review in the current world generation",
       "before": "Latest review on its captured event",
       "after": "That review removed while audit history remains",
-      "payload": [
-        "reviewId; expectedGeneration matching current worldGeneration; finite now; role."
-      ],
+      "payload": ["reviewId; expectedGeneration matching current worldGeneration; finite now; role."],
       "scope": "coordinator only, with authenticated review/record scope; role check occurs before protected payload handling.",
       "guards": [
         "expectedGeneration is a safe current counter; review exists uniquely in this generation.",
@@ -3280,10 +3041,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-undo-and-bed-board.test.ts",
-        "tests/ward-governance.dom.test.tsx"
-      ]
+      "tests": ["tests/ward-undo-and-bed-board.test.ts", "tests/ward-governance.dom.test.tsx"]
     }
   },
   {
@@ -3326,10 +3084,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-undo-and-bed-board.test.ts",
-        "tests/ward-release-pull-undo-guard.test.ts"
-      ]
+      "tests": ["tests/ward-undo-and-bed-board.test.ts", "tests/ward-release-pull-undo-guard.test.ts"]
     }
   },
   {
@@ -3341,9 +3096,7 @@
       "subject": "A stay's latest numbered-bed move",
       "before": "Stay still in saved destination bed; any changed kind capacity/linked holds unchanged",
       "after": "Prior bed number/kind and associated hold numbers restored",
-      "payload": [
-        "admissionId; now; role; optional recordSeq; actingUnitId when ward."
-      ],
+      "payload": ["admissionId; now; role; optional recordSeq; actingUnitId when ward."],
       "scope": "ward or coordinator; original acting role/ward or coordinator, plus authenticated stay scope.",
       "guards": [
         "Latest move record exists; exact supplied recordSeq, time-window and acting-role checks pass.",
@@ -3376,10 +3129,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-undo-and-bed-board.test.ts",
-        "tests/ward-release-pull-undo-guard.test.ts"
-      ]
+      "tests": ["tests/ward-undo-and-bed-board.test.ts", "tests/ward-release-pull-undo-guard.test.ts"]
     }
   },
   {
@@ -3391,9 +3141,7 @@
       "subject": "Latest undoable ASK_MORE_WARDS on the named referral",
       "before": "Saved step record and unchanged post-step state",
       "after": "The wards that step added are removed from the referral",
-      "payload": [
-        "referralId; now; role; optional recordSeq matching the exact newest step."
-      ],
+      "payload": ["referralId; now; role; optional recordSeq matching the exact newest step."],
       "scope": "coordinator only. Authenticated record/place scope remains required.",
       "guards": [
         "A matching newest step Undo record exists for this exact subject/action family; a supplied recordSeq must match.",
@@ -3433,9 +3181,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-referral-ask-more-wards.test.ts"
-      ]
+      "tests": ["tests/ward-referral-ask-more-wards.test.ts"]
     }
   },
   {
@@ -3447,9 +3193,7 @@
       "subject": "Latest undoable REFER_TO_UNITS on the named subject",
       "before": "Saved step record and unchanged post-step state",
       "after": "Movement offer/ward-referral changes reversed",
-      "payload": [
-        "movementId; now; role; optional recordSeq matching the exact newest step."
-      ],
+      "payload": ["movementId; now; role; optional recordSeq matching the exact newest step."],
       "scope": "coordinator only. Authenticated record/place scope remains required.",
       "guards": [
         "A matching newest step Undo record exists for this exact subject/action family; a supplied recordSeq must match.",
@@ -3489,9 +3233,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-undo-steps.test.ts"
-      ]
+      "tests": ["tests/ward-undo-steps.test.ts"]
     }
   },
   {
@@ -3503,9 +3245,7 @@
       "subject": "Latest undoable ACCEPT_IN_PRINCIPLE on the named subject",
       "before": "Saved step record and unchanged post-step state",
       "after": "Acceptance, held bed/admission and generated notices restored to pre-acceptance",
-      "payload": [
-        "movementId; actingUnitId when ward; now; role; optional recordSeq matching the exact newest step."
-      ],
+      "payload": ["movementId; actingUnitId when ward; now; role; optional recordSeq matching the exact newest step."],
       "scope": "ward or coordinator; original ward actingUnitId or coordinator. Authenticated record/place scope remains required.",
       "guards": [
         "A matching newest step Undo record exists for this exact subject/action family; a supplied recordSeq must match.",
@@ -3545,9 +3285,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-undo-steps.test.ts"
-      ]
+      "tests": ["tests/ward-undo-steps.test.ts"]
     }
   },
   {
@@ -3559,9 +3297,7 @@
       "subject": "Latest undoable DECLINE on the named movement",
       "before": "Saved step record and unchanged post-step state",
       "after": "The ward's live referral, declines, answer history, stage, blocker, waitlist and generated notices restored to pre-decline",
-      "payload": [
-        "movementId; actingUnitId when ward; now; role; optional recordSeq matching the exact newest step."
-      ],
+      "payload": ["movementId; actingUnitId when ward; now; role; optional recordSeq matching the exact newest step."],
       "scope": "ward or coordinator; original ward actingUnitId or coordinator. Authenticated record/place scope remains required.",
       "guards": [
         "A matching newest step Undo record exists for this exact subject/action family; a supplied recordSeq must match.",
@@ -3600,9 +3336,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-undo-steps.test.ts"
-      ]
+      "tests": ["tests/ward-undo-steps.test.ts"]
     }
   },
   {
@@ -3614,9 +3348,7 @@
       "subject": "Latest undoable RECORD_LEGAL_FORM_WRITTEN, RECORD_LEGAL_FORM_CODE, RECORD_LEGAL_FORM_RECEIVED or RECORD_LEGAL_FORM_EXPIRY on the named subject",
       "before": "Saved step record and unchanged post-step state",
       "after": "Newest recorded form/time/receipt/expiry and accompanying changed rows restored",
-      "payload": [
-        "movementId; now; role; optional recordSeq matching the exact newest step."
-      ],
+      "payload": ["movementId; now; role; optional recordSeq matching the exact newest step."],
       "scope": "ed, coordinator, ward or community; original acting role or coordinator (role eligibility is not authority over another place). Authenticated record/place scope remains required. A ward must match the original ward captured in the saved Undo record, not merely a ward eligible to view or act on the movement now. Missing legacy ward provenance refuses a ward caller; coordinator handling remains available.",
       "guards": [
         "A matching newest step Undo record exists for this exact subject/action family; a supplied recordSeq must match.",
@@ -3716,10 +3448,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-undo-steps.test.ts",
-        "tests/ward-support-notifications.test.ts"
-      ]
+      "tests": ["tests/ward-undo-steps.test.ts", "tests/ward-support-notifications.test.ts"]
     }
   },
   {
@@ -3731,9 +3460,7 @@
       "subject": "Latest undoable RECORD_REPATRIATION on the named subject",
       "before": "Saved step record and unchanged post-step state",
       "after": "Return transport record and all generated journey/notice changes restored",
-      "payload": [
-        "admissionId; now; role; optional recordSeq matching the exact newest step."
-      ],
+      "payload": ["admissionId; now; role; optional recordSeq matching the exact newest step."],
       "scope": "coordinator only. Authenticated record/place scope remains required.",
       "guards": [
         "A matching newest step Undo record exists for this exact subject/action family; a supplied recordSeq must match.",
@@ -3773,9 +3500,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-out-of-area-repatriation.test.ts"
-      ]
+      "tests": ["tests/ward-out-of-area-repatriation.test.ts"]
     }
   },
   {
@@ -3830,10 +3555,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-undo-steps.test.ts",
-        "tests/ward-consolidated-authority.test.ts"
-      ]
+      "tests": ["tests/ward-undo-steps.test.ts", "tests/ward-consolidated-authority.test.ts"]
     }
   },
   {
@@ -3845,9 +3567,7 @@
       "subject": "Latest undoable RECORD_SITE_HANDOVER_SIGN_OFF on the named subject",
       "before": "Saved step record and unchanged post-step state",
       "after": "Latest sign-off for that site removed; no ward sign-off changed",
-      "payload": [
-        "siteCode; now; role; optional recordSeq matching the exact newest step."
-      ],
+      "payload": ["siteCode; now; role; optional recordSeq matching the exact newest step."],
       "scope": "bed_manager only for its own site; coordinator is not eligible even if it signed as cover. Authenticated record/place scope remains required.",
       "guards": [
         "A matching newest step Undo record exists for this exact subject/action family; a supplied recordSeq must match.",
@@ -3892,10 +3612,7 @@
           "sha256": "ac5640faacb1d3da5f21614ca04cb59e9e9c777e1612aa3decfaea2edb45ad3c"
         }
       ],
-      "tests": [
-        "tests/ward-undo-steps.test.ts",
-        "tests/ward-site-handover-sign-off.test.ts"
-      ]
+      "tests": ["tests/ward-undo-steps.test.ts", "tests/ward-site-handover-sign-off.test.ts"]
     }
   },
   {
@@ -3968,9 +3685,7 @@
       "subject": "Latest undoable TRANSPORT_ACCEPTED, TRANSPORT_EN_ROUTE, PATIENT_COLLECTED or PATIENT_ARRIVED on the named subject",
       "before": "Saved step record and unchanged post-step state",
       "after": "Newest transport stage reversed, including arrival-created stay and affected bed/resource changes",
-      "payload": [
-        "movementId; actingUnitId when ward; now; role; optional recordSeq matching the exact newest step."
-      ],
+      "payload": ["movementId; actingUnitId when ward; now; role; optional recordSeq matching the exact newest step."],
       "scope": "officer, ward or coordinator; original acting role/ward or coordinator. Authenticated record/place scope remains required.",
       "guards": [
         "A matching newest step Undo record exists for this exact subject/action family; a supplied recordSeq must match.",
@@ -4010,10 +3725,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-undo-steps.test.ts",
-        "tests/ward-undo-dependent-records.test.ts"
-      ]
+      "tests": ["tests/ward-undo-steps.test.ts", "tests/ward-undo-dependent-records.test.ts"]
     }
   },
   {
@@ -4025,9 +3737,7 @@
       "subject": "Latest undoable RECORD_LEAVING or RECORD_PATIENT_DISCHARGE on the named subject",
       "before": "Saved step record and unchanged post-step state",
       "after": "Departure reversed, stay and capacity restored if still safe",
-      "payload": [
-        "admissionId; actingUnitId when ward; now; role; optional recordSeq matching the exact newest step."
-      ],
+      "payload": ["admissionId; actingUnitId when ward; now; role; optional recordSeq matching the exact newest step."],
       "scope": "ward or coordinator; original acting role/ward or coordinator. Authenticated record/place scope remains required.",
       "guards": [
         "A matching newest step Undo record exists for this exact subject/action family; a supplied recordSeq must match.",
@@ -4067,9 +3777,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-departure-undo-integrity.test.ts"
-      ]
+      "tests": ["tests/ward-departure-undo-integrity.test.ts"]
     }
   },
   {
@@ -4081,9 +3789,7 @@
       "subject": "Latest undoable RECORD_ABSENT_WITHOUT_LEAVE on the named subject",
       "before": "Saved step record and unchanged post-step state",
       "after": "Newest absence record and related row changes reversed",
-      "payload": [
-        "admissionId; actingUnitId when ward; now; role; optional recordSeq matching the exact newest step."
-      ],
+      "payload": ["admissionId; actingUnitId when ward; now; role; optional recordSeq matching the exact newest step."],
       "scope": "ward or coordinator; original acting role/ward or coordinator. Authenticated record/place scope remains required.",
       "guards": [
         "A matching newest step Undo record exists for this exact subject/action family; a supplied recordSeq must match.",
@@ -4123,9 +3829,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-engine-safety.test.ts"
-      ]
+      "tests": ["tests/ward-engine-safety.test.ts"]
     }
   },
   {
@@ -4184,9 +3888,7 @@
           "sha256": "a112bd8031c48d720a344b7a3fe9821b6f41db2d88956a2b001f8e5fca8fdb41"
         }
       ],
-      "tests": [
-        "tests/ward-bed-meeting-undo.test.ts"
-      ]
+      "tests": ["tests/ward-bed-meeting-undo.test.ts"]
     }
   },
   {
@@ -4198,18 +3900,14 @@
       "subject": "One restrictive-practice episode on a ward",
       "before": "Episode ended, with its follow-up tasks marked so far",
       "after": "The chosen follow-up task marked done or cleared",
-      "payload": [
-        "unitId; episodeId; task from RESTRICTIVE_PRACTICE_FOLLOW_UP_TASKS; done (boolean); now; role."
-      ],
+      "payload": ["unitId; episodeId; task from RESTRICTIVE_PRACTICE_FOLLOW_UP_TASKS; done (boolean); now; role."],
       "scope": "ward or coordinator in the role table; authenticated reference scope applies.",
       "guards": [
         "The episode exists on the ward.",
         "The episode has an end time recorded.",
         "task is a listed follow-up task and done is a boolean."
       ],
-      "effects": [
-        "Sets or removes the task in the episode's followUp; an empty followUp is removed."
-      ],
+      "effects": ["Sets or removes the task in the episode's followUp; an empty followUp is removed."],
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
@@ -4222,9 +3920,7 @@
           "sha256": "3a6ad6e29b453109adb5a3c9f416f9aa2b6762b0ad06e4571d3d8f121a57fcb8"
         }
       ],
-      "tests": [
-        "tests/ward-legal-form-gap-items.test.ts"
-      ]
+      "tests": ["tests/ward-legal-form-gap-items.test.ts"]
     }
   },
   {
@@ -4264,9 +3960,7 @@
           "sha256": "b22b5b821b225e6ac7607957aa8f81a01843357b04503c10259468722a5dd0f6"
         }
       ],
-      "tests": [
-        "tests/ward-legal-form-gap-items.test.ts"
-      ]
+      "tests": ["tests/ward-legal-form-gap-items.test.ts"]
     }
   },
   {
@@ -4278,18 +3972,14 @@
       "subject": "One current out-of-area stay",
       "before": "No reason recorded, or a different one",
       "after": "The chosen reason with its time and role",
-      "payload": [
-        "admissionId; reason (OUT_OF_AREA_REASONS); now; role."
-      ],
+      "payload": ["admissionId; reason (OUT_OF_AREA_REASONS); now; role."],
       "scope": "coordinator in the role table.",
       "guards": [
         "The stay exists, is in a bed and is out of area.",
         "The reason is on the list.",
         "The reason differs from the one recorded."
       ],
-      "effects": [
-        "Sets outOfAreaReason on the stay; the weekly report splits out of area bed days by it."
-      ],
+      "effects": ["Sets outOfAreaReason on the stay; the weekly report splits out of area bed days by it."],
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-reducer.ts",
@@ -4302,9 +3992,7 @@
           "sha256": "a32c401a8f1949cc6c4ce0f38b98f542a374621a32a309349940d10aecb2d130"
         }
       ],
-      "tests": [
-        "tests/ward-out-of-area-reason.test.ts"
-      ]
+      "tests": ["tests/ward-out-of-area-reason.test.ts"]
     }
   },
   {
@@ -4316,9 +4004,7 @@
       "subject": "One current out-of-area stay",
       "before": "No early-return flag on the stay",
       "after": "An early-return flag naming the home hospital, time and role",
-      "payload": [
-        "admissionId; homeHospital (listed site code); now; role."
-      ],
+      "payload": ["admissionId; homeHospital (listed site code); now; role."],
       "scope": "coordinator in the role table.",
       "guards": [
         "The stay exists and has not departed.",
@@ -4340,9 +4026,7 @@
           "sha256": "28c9ec25e8d1fc5808db7af91d11f76ce64b235c292fdddfa60d1423ac2eedb3"
         }
       ],
-      "tests": [
-        "tests/ward-return-early.test.ts"
-      ]
+      "tests": ["tests/ward-return-early.test.ts"]
     }
   },
   {
@@ -4354,9 +4038,7 @@
       "subject": "The newest FLAG_RETURN_EARLY on one stay",
       "before": "Stay flagged early by that step",
       "after": "Stay as it was before the flag",
-      "payload": [
-        "admissionId; now; role; optional recordSeq."
-      ],
+      "payload": ["admissionId; now; role; optional recordSeq."],
       "scope": "coordinator in the role table.",
       "guards": [
         "A matching Undo record exists for this kind of step on this subject; a supplied recordSeq must match the newest record.",
@@ -4380,9 +4062,7 @@
           "sha256": "ac5640faacb1d3da5f21614ca04cb59e9e9c777e1612aa3decfaea2edb45ad3c"
         }
       ],
-      "tests": [
-        "tests/ward-return-early.test.ts"
-      ]
+      "tests": ["tests/ward-return-early.test.ts"]
     }
   },
   {
@@ -4394,9 +4074,7 @@
       "subject": "One bed (unitId and bedNumber) or one leave bed record, or one stay's weekend review tick or stay escalation",
       "before": "Bed as the SET_BED_CLOSED or END_LEAVE_BED step left it",
       "after": "Bed or leave record restored to before that step",
-      "payload": [
-        "now; role; optional recordSeq; actingUnitId when ward; leaveBedId, or unitId and bedNumber."
-      ],
+      "payload": ["now; role; optional recordSeq; actingUnitId when ward; leaveBedId, or unitId and bedNumber."],
       "scope": "ward, bed_manager or coordinator in the role table.",
       "guards": [
         "A matching Undo record exists for this kind of step on this subject; a supplied recordSeq must match the newest record.",
@@ -4480,9 +4158,7 @@
       "subject": "One patient record",
       "before": "As the CTO or archive step left it",
       "after": "Patient record restored to before that step",
-      "payload": [
-        "patientId; now; role; optional recordSeq."
-      ],
+      "payload": ["patientId; now; role; optional recordSeq."],
       "scope": "community or coordinator in the role table.",
       "guards": [
         "A matching Undo record exists for this kind of step on this subject; a supplied recordSeq must match the newest record.",
@@ -4511,10 +4187,7 @@
           "sha256": "7968243f077b9d5c9a6fe6a56385f48ff6a97aa39cfdeec8fe97f05919693d80"
         }
       ],
-      "tests": [
-        "tests/ward-tier1-undo.test.ts",
-        "tests/ward-retained-umrn.test.ts"
-      ]
+      "tests": ["tests/ward-tier1-undo.test.ts", "tests/ward-retained-umrn.test.ts"]
     }
   },
   {
@@ -4557,10 +4230,7 @@
           "sha256": "95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f"
         }
       ],
-      "tests": [
-        "tests/ward-triage-signed.test.ts",
-        "tests/ward-event-permissions.test.ts"
-      ]
+      "tests": ["tests/ward-triage-signed.test.ts", "tests/ward-event-permissions.test.ts"]
     }
   },
   {
@@ -4596,9 +4266,7 @@
           "sha256": "ed2f411b68cdeb7df28f0b75e72095e42775581bdb3df45289350b13a88b7fc4"
         }
       ],
-      "tests": [
-        "tests/ward-extend-pull.test.ts"
-      ]
+      "tests": ["tests/ward-extend-pull.test.ts"]
     }
   },
   {
@@ -4610,9 +4278,7 @@
       "subject": "One stay with a bed (not waitlisted) and one checklist item",
       "before": "Item not ticked, or ticked with a different state",
       "after": "One discharge checklist item recorded as done, not needed or outstanding",
-      "payload": [
-        "admissionId; item and state from closed lists; now and role; actingUnitId when acting as ward."
-      ],
+      "payload": ["admissionId; item and state from closed lists; now and role; actingUnitId when acting as ward."],
       "scope": "ward or coordinator. A ward must name the admission's own unit.",
       "guards": [
         "Admission exists and is not waitlisted.",
@@ -4634,9 +4300,7 @@
           "sha256": "cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6"
         }
       ],
-      "tests": [
-        "tests/ward-discharge-follow-through.test.ts"
-      ]
+      "tests": ["tests/ward-discharge-follow-through.test.ts"]
     }
   },
   {
@@ -4673,9 +4337,7 @@
           "sha256": "cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6"
         }
       ],
-      "tests": [
-        "tests/ward-discharge-follow-through.test.ts"
-      ]
+      "tests": ["tests/ward-discharge-follow-through.test.ts"]
     }
   },
   {
@@ -4687,15 +4349,9 @@
       "subject": "One open movement",
       "before": "No psychReview recorded",
       "after": "psychReview.requestedAt = now",
-      "payload": [
-        "movementId",
-        "role and now"
-      ],
+      "payload": ["movementId", "role and now"],
       "scope": "ED or coordinator (EVENT_ROLE); shared command scope checks the movement as for other movement commands.",
-      "guards": [
-        "Movement must exist and not be closed",
-        "Refused when a review is already asked for"
-      ],
+      "guards": ["Movement must exist and not be closed", "Refused when a review is already asked for"],
       "effects": [
         "Writes psychReview.requestedAt only; the ED Awaiting review list keeps its order",
         "Undone by UNDO_ED_STEP"
@@ -4717,10 +4373,7 @@
           "sha256": "cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6"
         }
       ],
-      "tests": [
-        "tests/ward-psych-review-ready-next.test.ts",
-        "tests/ward-event-permissions.test.ts"
-      ]
+      "tests": ["tests/ward-psych-review-ready-next.test.ts", "tests/ward-event-permissions.test.ts"]
     }
   },
   {
@@ -4732,20 +4385,14 @@
       "subject": "One open movement with a review asked for",
       "before": "psychReview without the named grade seen",
       "after": "psychReview.registrarSeenAt or consultantSeenAt = now",
-      "payload": [
-        "movementId; grade registrar or consultant",
-        "role and now"
-      ],
+      "payload": ["movementId; grade registrar or consultant", "role and now"],
       "scope": "ED or coordinator (EVENT_ROLE); shared command scope checks the movement.",
       "guards": [
         "Movement must exist and not be closed",
         "Grade from PSYCH_REVIEW_GRADES",
         "A review must have been asked for; each grade recorded once"
       ],
-      "effects": [
-        "Writes the seen time only; no examination, placement or order follows",
-        "Undone by UNDO_ED_STEP"
-      ],
+      "effects": ["Writes the seen time only; no examination, placement or order follows", "Undone by UNDO_ED_STEP"],
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-review-ready-events.ts",
@@ -4763,10 +4410,7 @@
           "sha256": "cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6"
         }
       ],
-      "tests": [
-        "tests/ward-psych-review-ready-next.test.ts",
-        "tests/ward-event-permissions.test.ts"
-      ]
+      "tests": ["tests/ward-psych-review-ready-next.test.ts", "tests/ward-event-permissions.test.ts"]
     }
   },
   {
@@ -4816,10 +4460,7 @@
           "sha256": "cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6"
         }
       ],
-      "tests": [
-        "tests/ward-escalation-calls.test.ts",
-        "tests/ward-event-permissions.test.ts"
-      ]
+      "tests": ["tests/ward-escalation-calls.test.ts", "tests/ward-event-permissions.test.ts"]
     }
   },
   {
@@ -4883,10 +4524,7 @@
       "subject": "One ED-origin movement",
       "before": "arrivalMode absent, self, or the other crew mode",
       "after": "Movement.arrivalMode = police or ambulance; recorded crew times are kept",
-      "payload": [
-        "movementId; arrivalMode (police or ambulance)",
-        "role and now"
-      ],
+      "payload": ["movementId; arrivalMode (police or ambulance)", "role and now"],
       "scope": "ED or coordinator (EVENT_ROLE); shared command scope checks the movement.",
       "guards": [
         "Movement must exist and have come through an emergency department",
@@ -4935,10 +4573,7 @@
       "subject": "One ward",
       "before": "readyForNextAt absent (or present, for cancel)",
       "after": "Unit.readyForNextAt = now, or removed on cancel",
-      "payload": [
-        "unitId; optional cancel",
-        "actingUnitId for ward; role and now"
-      ],
+      "payload": ["unitId; optional cancel", "actingUnitId for ward; role and now"],
       "scope": "Ward for itself or coordinator (EVENT_ROLE); shared command scope checks the unit.",
       "guards": [
         "Ward acts only for itself",
@@ -4966,10 +4601,7 @@
           "sha256": "cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6"
         }
       ],
-      "tests": [
-        "tests/ward-psych-review-ready-next.test.ts",
-        "tests/ward-event-permissions.test.ts"
-      ]
+      "tests": ["tests/ward-psych-review-ready-next.test.ts", "tests/ward-event-permissions.test.ts"]
     }
   },
   {
@@ -5013,9 +4645,7 @@
           "sha256": "cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6"
         }
       ],
-      "tests": [
-        "tests/ward-staff-requests.test.ts"
-      ]
+      "tests": ["tests/ward-staff-requests.test.ts"]
     }
   },
   {
@@ -5057,9 +4687,7 @@
           "sha256": "cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6"
         }
       ],
-      "tests": [
-        "tests/ward-staff-requests.test.ts"
-      ]
+      "tests": ["tests/ward-staff-requests.test.ts"]
     }
   },
   {
@@ -5084,10 +4712,7 @@
         "Replaces the patient's carePlans with the superseded list plus the new Current plan",
         "Typed-text event: a session that sends it stops saving to browser storage"
       ],
-      "tests": [
-        "tests/ward-patient-care-plans.test.ts",
-        "tests/ward-event-permissions.test.ts"
-      ],
+      "tests": ["tests/ward-patient-care-plans.test.ts", "tests/ward-event-permissions.test.ts"],
       "sources": [
         {
           "path": "src/components/ward-management/ward-patient-care-plan-reducer.ts",
@@ -5116,20 +4741,11 @@
       "subject": "A patient record's tribunal hearing",
       "before": "Patient exists, with or without an earlier hearing date",
       "after": "tribunalHearing holds the typed date, optional typed time, role and time recorded; any earlier hearing and outcome replaced",
-      "payload": [
-        "patientId; date as YYYY-MM-DD; optional time as HH:MM; role and now"
-      ],
+      "payload": ["patientId; date as YYYY-MM-DD; optional time as HH:MM; role and now"],
       "scope": "Ward, community or coordinator in EVENT_ROLE. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
-      "guards": [
-        "Patient must exist; finite now; a real calendar date; a 24-hour time when given"
-      ],
-      "effects": [
-        "Shown as typed, never a countdown (D-93); a worded flag once the date has passed with no outcome"
-      ],
-      "tests": [
-        "tests/ward-patient-care-plans.test.ts",
-        "tests/ward-event-permissions.test.ts"
-      ],
+      "guards": ["Patient must exist; finite now; a real calendar date; a 24-hour time when given"],
+      "effects": ["Shown as typed, never a countdown (D-93); a worded flag once the date has passed with no outcome"],
+      "tests": ["tests/ward-patient-care-plans.test.ts", "tests/ward-event-permissions.test.ts"],
       "sources": [
         {
           "path": "src/components/ward-management/ward-patient-care-plan-reducer.ts",
@@ -5158,20 +4774,11 @@
       "subject": "A patient record's tribunal hearing",
       "before": "Patient exists with a recorded hearing date",
       "after": "tribunalHearing.outcome holds Held, Adjourned or Cancelled with role and time recorded",
-      "payload": [
-        "patientId; outcome from TRIBUNAL_OUTCOMES; role and now"
-      ],
+      "payload": ["patientId; outcome from TRIBUNAL_OUTCOMES; role and now"],
       "scope": "Ward, community or coordinator in EVENT_ROLE. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
-      "guards": [
-        "Patient must exist; finite now; a hearing date must be recorded; outcome on the list"
-      ],
-      "effects": [
-        "Clears the hearing-date-passed flag"
-      ],
-      "tests": [
-        "tests/ward-patient-care-plans.test.ts",
-        "tests/ward-event-permissions.test.ts"
-      ],
+      "guards": ["Patient must exist; finite now; a hearing date must be recorded; outcome on the list"],
+      "effects": ["Clears the hearing-date-passed flag"],
+      "tests": ["tests/ward-patient-care-plans.test.ts", "tests/ward-event-permissions.test.ts"],
       "sources": [
         {
           "path": "src/components/ward-management/ward-patient-care-plan-reducer.ts",
@@ -5195,20 +4802,11 @@
       "subject": "A patient record's cultural support request",
       "before": "Patient exists, with or without a request",
       "after": "culturalSupportRequested holds the listed request, or is removed when request is null",
-      "payload": [
-        "patientId; request from CULTURAL_SUPPORT_REQUESTS or null; role and now"
-      ],
+      "payload": ["patientId; request from CULTURAL_SUPPORT_REQUESTS or null; role and now"],
       "scope": "Ward, ED, community or coordinator in EVENT_ROLE. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
-      "guards": [
-        "Patient must exist; finite now; request on the list or null"
-      ],
-      "effects": [
-        "Never derived from the Aboriginal status field; set only by this event"
-      ],
-      "tests": [
-        "tests/ward-patient-care-plans.test.ts",
-        "tests/ward-event-permissions.test.ts"
-      ],
+      "guards": ["Patient must exist; finite now; request on the list or null"],
+      "effects": ["Never derived from the Aboriginal status field; set only by this event"],
+      "tests": ["tests/ward-patient-care-plans.test.ts", "tests/ward-event-permissions.test.ts"],
       "sources": [
         {
           "path": "src/components/ward-management/ward-patient-care-plan-reducer.ts",
@@ -5237,10 +4835,7 @@
       "subject": "One ward's intake window for tonight (Unit.intakeWindow)",
       "before": "Ward has no intake window, or has one",
       "after": "intake sets from, to, at and by; intake null removes the window",
-      "payload": [
-        "unitId; actingUnitId; intake {from, to} as whole-minute instants, or null to clear",
-        "role and now"
-      ],
+      "payload": ["unitId; actingUnitId; intake {from, to} as whole-minute instants, or null to clear", "role and now"],
       "scope": "Ward for itself (actingUnitId must equal unitId) or coordinator. EVENT_ROLE alone is not place authority.",
       "guards": [
         "A ward acting for another ward is refused; unknown unit refused",
@@ -5267,9 +4862,7 @@
           "sha256": "a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1"
         }
       ],
-      "tests": [
-        "tests/ward-intake-window.test.ts"
-      ]
+      "tests": ["tests/ward-intake-window.test.ts"]
     }
   },
   {
@@ -5281,10 +4874,7 @@
       "subject": "One departed admission's waitingForTransport mark",
       "before": "Admission departed with waitingForTransport (left the ward, transport still to come)",
       "after": "waitingForTransport removed; the person leaves the Waiting for transport list",
-      "payload": [
-        "admissionId; actingUnitId",
-        "role and finite now"
-      ],
+      "payload": ["admissionId; actingUnitId", "role and finite now"],
       "scope": "Ward or coordinator; actingUnitId must equal the admission's unit. EVENT_ROLE alone is not place authority.",
       "guards": [
         "Non-finite time refused",
@@ -5310,9 +4900,7 @@
           "sha256": "06b44211dd8fbf768cc91043eca383eb954cd3d89fe1f03fa7db11a2567be54a"
         }
       ],
-      "tests": [
-        "tests/ward-left-ward-transport.test.ts"
-      ]
+      "tests": ["tests/ward-left-ward-transport.test.ts"]
     }
   },
   {
@@ -5324,18 +4912,13 @@
       "subject": "One departed admission's transferArrival mark",
       "before": "Named admission departed to another psychiatric ward, with no arrival recorded",
       "after": "transferArrival closed with a time and a role; the row leaves Recorded after 7 days as others do",
-      "payload": [
-        "admissionId; actingUnitId",
-        "role and finite now"
-      ],
+      "payload": ["admissionId; actingUnitId", "role and finite now"],
       "scope": "Ward or coordinator; actingUnitId must equal the admission's unit. EVENT_ROLE alone is not place authority.",
       "guards": [
         "Non-finite time refused",
         "Unknown admission, another unit's admission, or an admission with no missing arrival refused"
       ],
-      "effects": [
-        "Clears the reminder only: no arrival, bed or movement is recorded"
-      ],
+      "effects": ["Clears the reminder only: no arrival, bed or movement is recorded"],
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
@@ -5353,9 +4936,7 @@
           "sha256": "61f622551e82b067c6c5f0411e1248429c16a7291cb3eaad92b16e4b908b4482"
         }
       ],
-      "tests": [
-        "tests/ward-discharge-still-open.dom.test.tsx"
-      ]
+      "tests": ["tests/ward-discharge-still-open.dom.test.tsx"]
     }
   },
   {
@@ -5397,10 +4978,7 @@
           "sha256": "822cf66f714f89453b9c377faffdc8906a7544022bf30c895c34c144334b1241"
         }
       ],
-      "tests": [
-        "tests/ward-handover-own-work.test.ts",
-        "tests/ward-event-permissions.test.ts"
-      ]
+      "tests": ["tests/ward-handover-own-work.test.ts", "tests/ward-event-permissions.test.ts"]
     }
   },
   {
@@ -5412,9 +4990,7 @@
       "subject": "One pending hand-over",
       "before": "A pending hand-over whose item is still open and still owned by the sender",
       "after": "The hand-over accepted; the item's owner is the receiving desk on its own record",
-      "payload": [
-        "handedItemId (HI-N); actingUnitId for a ward; now; role."
-      ],
+      "payload": ["handedItemId (HI-N); actingUnitId for a ward; now; role."],
       "scope": "coordinator, ward, ed or community; only the desk named as the receiver.",
       "guards": [
         "The hand-over exists, is not accepted and is the latest for its item.",
@@ -5437,10 +5013,7 @@
           "sha256": "047a949304a510069bb3675c5cf292fa4b0dae24dbf098c3e3ecc6b497a3f20e"
         }
       ],
-      "tests": [
-        "tests/ward-handover-own-work.test.ts",
-        "tests/ward-event-permissions.test.ts"
-      ]
+      "tests": ["tests/ward-handover-own-work.test.ts", "tests/ward-event-permissions.test.ts"]
     }
   },
   {
@@ -5476,10 +5049,7 @@
           "sha256": "822cf66f714f89453b9c377faffdc8906a7544022bf30c895c34c144334b1241"
         }
       ],
-      "tests": [
-        "tests/ward-handover-own-work.test.ts",
-        "tests/ward-event-permissions.test.ts"
-      ]
+      "tests": ["tests/ward-handover-own-work.test.ts", "tests/ward-event-permissions.test.ts"]
     }
   },
   {
@@ -5491,17 +5061,10 @@
       "subject": "One open carer callback",
       "before": "An open carer callback",
       "after": "The callback ticked off with madeAt and madeBy",
-      "payload": [
-        "callbackId (CB-N); actingUnitId for a ward; now; role."
-      ],
+      "payload": ["callbackId (CB-N); actingUnitId for a ward; now; role."],
       "scope": "ward for its own patients, or the coordinator.",
-      "guards": [
-        "The callback exists and is not already made.",
-        "A ward names the callback's own ward."
-      ],
-      "effects": [
-        "Stamps madeAt and madeBy. A pending hand-over of it lapses."
-      ],
+      "guards": ["The callback exists and is not already made.", "A ward names the callback's own ward."],
+      "effects": ["Stamps madeAt and madeBy. A pending hand-over of it lapses."],
       "sources": [
         {
           "path": "src/components/ward-management/handover-work-reducer.ts",
@@ -5514,10 +5077,7 @@
           "sha256": "047a949304a510069bb3675c5cf292fa4b0dae24dbf098c3e3ecc6b497a3f20e"
         }
       ],
-      "tests": [
-        "tests/ward-handover-own-work.test.ts",
-        "tests/ward-event-permissions.test.ts"
-      ]
+      "tests": ["tests/ward-handover-own-work.test.ts", "tests/ward-event-permissions.test.ts"]
     }
   },
   {
@@ -5529,10 +5089,7 @@
       "subject": "One current stay's chiefPsychiatristNotice",
       "before": "Pulled or occupied stay with or without an earlier notice record",
       "after": "chiefPsychiatristNotice {notifiedAt, at, by} replaces any earlier one",
-      "payload": [
-        "admissionId; actingUnitId; notifiedAt (typed, never pre-filled, D-93)",
-        "role and now"
-      ],
+      "payload": ["admissionId; actingUnitId; notifiedAt (typed, never pre-filled, D-93)", "role and now"],
       "scope": "Ward for its own stay, or coordinator. EVENT_ROLE alone is not place authority.",
       "guards": [
         "Unknown admission, another ward's stay, or a stay that is not current refused",
@@ -5554,9 +5111,7 @@
           "sha256": "cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6"
         }
       ],
-      "tests": [
-        "tests/ward-item4-under-18-adult-ward.dom.test.tsx"
-      ]
+      "tests": ["tests/ward-item4-under-18-adult-ward.dom.test.tsx"]
     }
   },
   {
@@ -5672,10 +5227,7 @@
       "subject": "The workspace's recorded outage windows",
       "before": "Both times typed; the window is not already recorded",
       "after": "outageWindows holds a new OUT-n record (from, to, recordedAt, role); the most recently recorded window is the active one, so a correction replaces the earlier entry; a ward is caught up only once it confirms Beds still correct itself at or after the outage ended and answers all four paper checks (RECORD_OUTAGE_ENTRIES) (CapacityFigure.wardConfirmedAt keeps that confirm when another desk confirms later)",
-      "payload": [
-        "from and to: whole times typed by the coordinator, never pre-filled",
-        "role and now"
-      ],
+      "payload": ["from and to: whole times typed by the coordinator, never pre-filled", "role and now"],
       "scope": "Coordinator only in EVENT_ROLE, and on the shared server the statewide coordinator only: the record is network-wide, so commandRefusal refuses a service coordinator (D-142 review follow-up, 11 Nov 2026). The ward confirms with the existing CONFIRM_CAPACITY rather than recording the outage. Executive and access admin change nothing (D-80).",
       "guards": [
         "Refuse a missing or non-whole time, an end not after the start and an end later than now",
@@ -5723,9 +5275,7 @@
       "subject": "An open bed request raised at an emergency department",
       "before": "openedAt is the ED clock start (the typed arrival, or the raise time); edArrivalHistory holds any earlier typed times",
       "after": "openedAt equals the new arrival; edArrivalHistory gains one entry {at, by, arrivedAt}; requestedAt keeps when the request was made",
-      "payload": [
-        "movementId and arrivedAt (a past instant); actingPlaceId for an ED desk; role and now"
-      ],
+      "payload": ["movementId and arrivedAt (a past instant); actingPlaceId for an ED desk; role and now"],
       "scope": "ED or coordinator in EVENT_ROLE (item 2, D-296, question 6). An ED desk acts only for its own department (actingPlaceId and the ed-arrival-origin-ed place rule); the coordinator only inside its scope through the shared record-reference check.",
       "guards": [
         "Movement exists and started at an ED; it is not closed",
@@ -5753,10 +5303,7 @@
           "sha256": "fb2db25faff22c7bbad8c297f0ebdd486a6ba72e8455b2983c395afbb50e9cfa"
         }
       ],
-      "tests": [
-        "tests/ward-ed-arrival-time.test.ts",
-        "tests/ward-ed-arrival-correction.dom.test.tsx"
-      ]
+      "tests": ["tests/ward-ed-arrival-time.test.ts", "tests/ward-ed-arrival-correction.dom.test.tsx"]
     }
   },
   {
@@ -5768,14 +5315,9 @@
       "subject": "A held leave-bed record for a patient on leave",
       "before": "Leave bed with no psychiatrist's authority recorded",
       "after": "Leave bed has psychiatristAuthorised true, with when and by whom it was added kept in authorityAdded",
-      "payload": [
-        "leaveBedId; actingUnitId must match the leave bed's ward; role and now"
-      ],
+      "payload": ["leaveBedId; actingUnitId must match the leave bed's ward; role and now"],
       "scope": "Ward or coordinator in EVENT_ROLE; the acting unit must own the leave bed. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
-      "guards": [
-        "Leave bed must exist and belong to the acting ward",
-        "Reject when the authority is already recorded"
-      ],
+      "guards": ["Leave bed must exist and belong to the acting ward", "Reject when the authority is already recorded"],
       "effects": [
         "Marks the authority as recorded and stamps who added it and when",
         "Never a gate: the leave stands with or without it, and no bed occupancy changes"
@@ -5802,9 +5344,7 @@
           "sha256": "38b5f50a0b541e7b12a4fd435db3014e76cd7ea474dd828731446d321b4e4b72"
         }
       ],
-      "tests": [
-        "tests/ward-leave-seclusion-stop.test.ts"
-      ]
+      "tests": ["tests/ward-leave-seclusion-stop.test.ts"]
     }
   },
   {
@@ -5853,9 +5393,7 @@
           "sha256": "38b5f50a0b541e7b12a4fd435db3014e76cd7ea474dd828731446d321b4e4b72"
         }
       ],
-      "tests": [
-        "tests/ward-d332-legal-leave.test.ts"
-      ]
+      "tests": ["tests/ward-d332-legal-leave.test.ts"]
     }
   },
   {
@@ -5867,9 +5405,7 @@
       "subject": "An accepted psychiatric ward arm on a referral with no open bed journey",
       "before": "Referral with an accepted, not withdrawn, psychiatric ward arm; no open movement raised from it; nobody pulled into or occupying a bed for it",
       "after": "The arm is queued again (accepted fields and any numbered bed hold cleared, referredAt stamped now), so the referral waits for an answer and another ward can accept",
-      "payload": [
-        "referralId; reason from STEP_BACK_REASONS; role and now"
-      ],
+      "payload": ["referralId; reason from STEP_BACK_REASONS; role and now"],
       "scope": "Coordinator only; shared place/record boundary also applies. Offered on the Referrals board's decided row (icon button, dialog asks the reason) once the 5-minute Undo has run out.",
       "guards": [
         "Known referral and a listed step-back reason",
@@ -5904,9 +5440,7 @@
           "sha256": "f2b68868ffebad1e491df08fe3920a7e6d5d08936c0d5cb89fa6fd7e5a92907d"
         }
       ],
-      "tests": [
-        "tests/ward-referral-acceptance-withdraw.test.ts"
-      ]
+      "tests": ["tests/ward-referral-acceptance-withdraw.test.ts"]
     }
   },
   {
@@ -5971,9 +5505,7 @@
       "subject": "One person record whose UMRN is blank (added with umrnToAllocate)",
       "before": "Patient.umrn is blank",
       "after": "Patient.umrn holds the trimmed typed UMRN",
-      "payload": [
-        "patientId; umrn (typed, trimmed); role and now"
-      ],
+      "payload": ["patientId; umrn (typed, trimmed); role and now"],
       "scope": "ED, community, ward or coordinator in EVENT_ROLE, the desks that add a person. Shared authenticated scope must still permit the record.",
       "guards": [
         "Patient exists",
@@ -5981,9 +5513,7 @@
         "The typed UMRN is not blank",
         "No other record holds the same UMRN (sameRecordNumber)"
       ],
-      "effects": [
-        "Sets Patient.umrn only; no movement, referral, stay or bed changes"
-      ],
+      "effects": ["Sets Patient.umrn only; no movement, referral, stay or bed changes"],
       "sources": [
         {
           "path": "src/components/ward-management/ward-patient-umrn-events.ts",
@@ -6022,10 +5552,7 @@
       "subject": "One ED-origin movement",
       "before": "referredBy absent or another choice from the list",
       "after": "Movement.referredBy = the chosen REFERRED_BY_KINDS value; a later different choice corrects it",
-      "payload": [
-        "movementId; referredBy from REFERRED_BY_KINDS",
-        "role and now"
-      ],
+      "payload": ["movementId; referredBy from REFERRED_BY_KINDS", "role and now"],
       "scope": "ED or coordinator (EVENT_ROLE); a ward desk never sees the control. Shared command scope checks the movement.",
       "guards": [
         "Movement must exist and have come through an emergency department",
@@ -6125,10 +5652,7 @@
           "sha256": "1744a615ff1fbc99ac72dc283b3c6c2d69c23dffdd8c71d8c7270fb34220a74a"
         }
       ],
-      "tests": [
-        "tests/ward-new-records-18-dec.dom.test.tsx",
-        "tests/ward-event-permissions.test.ts"
-      ]
+      "tests": ["tests/ward-new-records-18-dec.dom.test.tsx", "tests/ward-event-permissions.test.ts"]
     }
   },
   {
@@ -6198,10 +5722,7 @@
       "subject": "One departed stay and its ward",
       "before": "Admission.state is departed with a leaving time; the bed is still free",
       "after": "The stay is occupied again in the same bed, and Admission.departureCorrections keeps the earlier leaving time with the role and time of the correction",
-      "payload": [
-        "admissionId; actingUnitId",
-        "role and now"
-      ],
+      "payload": ["admissionId; actingUnitId", "role and now"],
       "scope": "The ward they left, or the coordinator, in EVENT_ROLE",
       "guards": [
         "Finite time; the stay exists, belongs to the acting ward and is departed",
@@ -6256,14 +5777,9 @@
       "subject": "One ward's answer for admissions, discharges, moves or bed changes",
       "before": "An outage is recorded",
       "after": "outageEntries holds the newest answer for that ward and item (answer, time, role); it counts only when given at or after the outage ended",
-      "payload": [
-        "unitId and actingUnitId (the same ward); item and answer from fixed lists",
-        "role and now"
-      ],
+      "payload": ["unitId and actingUnitId (the same ward); item and answer from fixed lists", "role and now"],
       "scope": "Ward only in EVENT_ROLE, for its own ward",
-      "guards": [
-        "Refuse another ward, an unlisted item or answer, and an answer with no outage recorded"
-      ],
+      "guards": ["Refuse another ward, an unlisted item or answer, and an answer with no outage recorded"],
       "effects": [
         "Records the answer only; no bed figure, confirmation, stay or movement changes",
         "With all four answered and its own Beds still correct, the ward is caught up"
@@ -6306,10 +5822,7 @@
       "subject": "One recorded psychiatric examination that made no treatment order",
       "before": "An open journey whose examination outcome is no treatment order made",
       "after": "The decision, its time and the desk that chose it saved on the examination",
-      "payload": [
-        "movementId; decision from AFTER_EXAMINATION_DECISIONS",
-        "role and now"
-      ],
+      "payload": ["movementId; decision from AFTER_EXAMINATION_DECISIONS", "role and now"],
       "scope": "The ED and the coordinator. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
       "guards": [
         "Refuse a closed journey, an unlisted decision, another outcome, or the decision already recorded",
@@ -6337,9 +5850,7 @@
           "sha256": "dd5745442808e1a96ccf8d93fdcdd8aeccb87db63d45473f19257a7ffa90fc9b"
         }
       ],
-      "tests": [
-        "tests/ward-after-examination-decision.test.ts"
-      ]
+      "tests": ["tests/ward-after-examination-decision.test.ts"]
     }
   },
   {
@@ -6356,9 +5867,7 @@
         "role and now"
       ],
       "scope": "Only the desk that recorded the entry, or the coordinator; an entry whose desk was never kept is the coordinator's only. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
-      "guards": [
-        "Refuse an unlisted reason, no change, a future time, or an entry that has since changed"
-      ],
+      "guards": ["Refuse an unlisted reason, no change, a future time, or an entry that has since changed"],
       "effects": [
         "An open search ends when the corrected outcome ends it",
         "A closed journey, a released bed and a cancelled job stay as they are; nothing is reopened"
@@ -6380,9 +5889,7 @@
           "sha256": "cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6"
         }
       ],
-      "tests": [
-        "tests/ward-record-corrections.test.ts"
-      ]
+      "tests": ["tests/ward-record-corrections.test.ts"]
     }
   },
   {
@@ -6403,9 +5910,7 @@
         "Refuse an unlisted reason, no change, a future time, or an end before the start",
         "A recorded end is never removed and an entry in use is never ended here"
       ],
-      "effects": [
-        "Changes that entry only; no stay, bed or legal record moves"
-      ],
+      "effects": ["Changes that entry only; no stay, bed or legal record moves"],
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-correction-events.ts",
@@ -6423,9 +5928,7 @@
           "sha256": "cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6"
         }
       ],
-      "tests": [
-        "tests/ward-record-corrections.test.ts"
-      ]
+      "tests": ["tests/ward-record-corrections.test.ts"]
     }
   },
   {
@@ -6442,12 +5945,8 @@
         "actingUnitId for ward; role and now"
       ],
       "scope": "Only the desk that recorded the entry, or the coordinator; an entry whose desk was never kept is the coordinator's only. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
-      "guards": [
-        "Refuse an unlisted reason, no change or a future time"
-      ],
-      "effects": [
-        "Changes that incident only"
-      ],
+      "guards": ["Refuse an unlisted reason, no change or a future time"],
+      "effects": ["Changes that incident only"],
       "sources": [
         {
           "path": "src/components/ward-management/ward-flow-correction-events.ts",
@@ -6465,9 +5964,7 @@
           "sha256": "cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6"
         }
       ],
-      "tests": [
-        "tests/ward-record-corrections.test.ts"
-      ]
+      "tests": ["tests/ward-record-corrections.test.ts"]
     }
   },
   {
@@ -6479,17 +5976,10 @@
       "subject": "Where the person, or their family, want them to be",
       "before": "A patient record, with or without an earlier answer",
       "after": "The chosen wish saved, every earlier answer kept",
-      "payload": [
-        "patientId; side from PLACE_WISH_SIDES; choice from PLACE_WISHES",
-        "role and now; no typed text"
-      ],
+      "payload": ["patientId; side from PLACE_WISH_SIDES; choice from PLACE_WISHES", "role and now; no typed text"],
       "scope": "ED, community, ward or coordinator. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
-      "guards": [
-        "Refuse an unlisted side or choice, or the answer already recorded"
-      ],
-      "effects": [
-        "Guides staff only; nothing sorts, blocks or matches a bed on it"
-      ],
+      "guards": ["Refuse an unlisted side or choice, or the answer already recorded"],
+      "effects": ["Guides staff only; nothing sorts, blocks or matches a bed on it"],
       "sources": [
         {
           "path": "src/components/ward-management/ward-place-wishes.ts",
@@ -6507,9 +5997,7 @@
           "sha256": "cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6"
         }
       ],
-      "tests": [
-        "tests/ward-record-corrections.test.ts"
-      ]
+      "tests": ["tests/ward-record-corrections.test.ts"]
     }
   },
   {
@@ -6521,15 +6009,9 @@
       "subject": "One person who absconded in transit after leaving an emergency department",
       "before": "Transport stopped as absconded in transit, no found place recorded, and not already back at the sending ED",
       "after": "transport.found keeps the place, the time and the desk",
-      "payload": [
-        "movementId; place from FOUND_PLACES",
-        "role and now; no typed text"
-      ],
+      "payload": ["movementId; place from FOUND_PLACES", "role and now; no typed text"],
       "scope": "ED, transport officer or coordinator. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
-      "guards": [
-        "Refuse a movement that is not listed as lost on the way",
-        "Refuse a place that is not on the list"
-      ],
+      "guards": ["Refuse a movement that is not listed as lost on the way", "Refuse a place that is not on the list"],
       "effects": [
         "The person leaves the lost-on-the-way list",
         "Nothing reopens: the closed movement, its bed and its transport stop are unchanged"
