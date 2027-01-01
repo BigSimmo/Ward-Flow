@@ -158,3 +158,29 @@ describe("MR-21: no bed ready at check-in", () => {
     expect(placed.admissions.find((candidate) => candidate.id === stay!.id)?.bedNumber).toBe(free);
   });
 });
+
+describe("MR-21: a bed held before the ward closed is still used (D-808)", () => {
+  it("seats the person in their still-free held bed when the ward has closed since", () => {
+    const lowest = stayOf(arrive())!.bedNumber!;
+    const closed: WardFlowState = {
+      ...world,
+      units: world.units.map((candidate) =>
+        candidate.id === unitId
+          ? { ...candidate, isClosed: true, allocatable: { ...candidate.allocatable, value: 0 } }
+          : candidate,
+      ),
+      movements: world.movements.map((candidate) =>
+        candidate.id === movement.id ? { ...candidate, heldBedNumber: lowest } : candidate,
+      ),
+    };
+    const after = wardFlowReducer(closed, {
+      type: "PATIENT_ARRIVED",
+      role: "ward",
+      now: NOW_ANCHOR,
+      actingUnitId: unitId,
+      movementId: movement.id,
+    } as WardFlowEvent);
+    expect(after.rejections.length).toBe(closed.rejections.length);
+    expect(stayOf(after)?.bedNumber).toBe(lowest);
+  });
+});

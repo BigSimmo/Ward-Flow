@@ -3,7 +3,7 @@
 The route is selective. Its action notes and the additional command models have source review evidence; source digests detect later edits. This does not establish runtime or clinical acceptance.
 
 ## 233 CURRENT ENGINE EVENTS
-Source-contract SHA256: e4260c5ed4db039262f7e55cec1a6f86e58cdba1728a38b41e708c36a442eac7
+Source-contract SHA256: ab2bddadabab3652fc4d9c31b3bf6854f94d8a5f8ed89e023f6120b301d2c6e0
 - RECORD_ADMISSION_CARE — diagram-reviewed; event roles: ward, coordinator, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:20
@@ -338,22 +338,22 @@ Source-contract SHA256: e4260c5ed4db039262f7e55cec1a6f86e58cdba1728a38b41e708c36
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:167
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1962
-  Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:958
+  Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:962
 - CANCEL_TRANSPORT — diagram-reviewed; event roles: coordinator, ed, ward, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:189
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1963
-  Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:1162
+  Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:1166
 - STOP_TRANSPORT — diagram-reviewed; event roles: coordinator, ed
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:199
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1964
-  Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:1360
+  Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:1364
 - RECORD_TRANSPORT_CAD — modelled; event roles: ed, ward, community, coordinator, officer
   Source-reviewed command model: Same job carrying a trimmed CAD number and cadAdded time/role.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:202
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1967
-  Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:1500
+  Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:1504
   Event/dispatch reference: src/components/ward-management/ward-transport-collection-events.ts:58
   Subject: A movementâ€™s current transport job
   Before: Live, unarrived, uncancelled transport with no nonblank CAD number
@@ -365,7 +365,7 @@ Source-contract SHA256: e4260c5ed4db039262f7e55cec1a6f86e58cdba1728a38b41e708c36
   guards: Reject blank or placeholder CAD values; wardâ€™s actingUnitId must identify the sending ward
   effects: Updates only movement.transport.cadNumber and cadAdded; does not dispatch, accept or advance the job
   tests: tests/ward-transport-cad-to-follow.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-transport-events.ts:1328; SHA256 4ad637afd9cb6cd0574d249edc67fbb08d355eefa4786594d05af12c488e83d7
+  Reviewed source: src/components/ward-management/ward-flow-transport-events.ts:1332; SHA256 78f53afac560cbc73d560026242937a91db52ea7efbbd95991ce8784c2762f18
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:203; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-transport-collection-events.ts:52; SHA256 9553bae7f839f0112b9e5475634f463e4d3f612398404f332d492e518021869f
   Reviewed source: src/components/ward-management/ward-access-state.ts:751; SHA256 95377d6f65cf1c73f6ee6307a8994767c18fecb84659f746f218ff691e28e03f
@@ -373,7 +373,7 @@ Source-contract SHA256: e4260c5ed4db039262f7e55cec1a6f86e58cdba1728a38b41e708c36
   Reviewed command model: FLOW-15 (D-441 item 4) corrects a booked transport's provider, CAD number and ETA in place (provider added by item 155, Josh 19 Dec 2026) before collection, keeping each change on the job.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:204
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1969
-  Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:1538
+  Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:1542
   Event/dispatch reference: src/components/ward-management/ward-transport-collection-events.ts:74
   Subject: A movement's current live transport job, before collection
   Before: Live, uncancelled, unarrived, uncollected job on an open movement
@@ -1690,7 +1690,7 @@ Source-contract SHA256: e4260c5ed4db039262f7e55cec1a6f86e58cdba1728a38b41e708c36
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:580
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1965
-  Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:1541
+  Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:1545
 - SET_STEP_DOWN_CANDIDATE — diagram-reviewed; event roles: ward, coordinator
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:581
@@ -1986,7 +1986,7 @@ Source-contract SHA256: e4260c5ed4db039262f7e55cec1a6f86e58cdba1728a38b41e708c36
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:614
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1966
-  Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:1597
+  Event/dispatch reference: src/components/ward-management/ward-flow-transport-events.ts:1601
 - RELEASE_AND_REOPEN_SEARCH — diagram-reviewed; event roles: coordinator, ward
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:615
