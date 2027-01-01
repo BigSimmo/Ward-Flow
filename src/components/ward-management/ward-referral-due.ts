@@ -1,4 +1,4 @@
-import type { Instant } from "@/components/ward-management/ward-clock";
+import { formatInstantWithDay, type Instant } from "@/components/ward-management/ward-clock";
 import type { Referral } from "@/components/ward-management/ward-model";
 import {
   OVERDUE_AFTER_ANY_TIER_MINUTES,
@@ -100,9 +100,17 @@ export function referralDue(referral: Referral, now: Instant, rules: ReplyRules)
   };
 }
 
-/** When a community team's answer is due; nothing for a referral on a tier limit, or with no due time. */
-export function communityDueAt(referral: Referral | undefined, now: Instant, rules: ReplyRules): Instant | undefined {
-  return referral && asksOnlyCommunity(referral) ? referralDue(referral, now, rules).dueAt : undefined;
+/** When a referral just sent is due, for its receipt; nothing where no due time is known. */
+export function sentDueText(
+  referral: Referral | undefined,
+  tier: Referral["urgency"] | undefined,
+  from: Instant,
+  now: Instant,
+  rules: ReplyRules,
+): string | undefined {
+  const community = referral && asksOnlyCommunity(referral) ? referralDue(referral, now, rules).dueAt : undefined;
+  const dueAt = community ?? (tier === undefined ? undefined : from + OVERDUE_AFTER_MINUTES_BY_TIER[tier]);
+  return dueAt === undefined ? undefined : formatInstantWithDay(dueAt, now);
 }
 
 /** "due in 1 h", "due now", or "due when the team opens" for a closed team with no time left. */

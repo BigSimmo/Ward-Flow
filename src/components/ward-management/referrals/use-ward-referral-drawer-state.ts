@@ -14,12 +14,7 @@ import { announceToWardShell } from "@/components/ward-management/shell/ward-liv
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
-import {
-  calendarDateOf,
-  formatInstantWithDay,
-  wardZonedLocalIso,
-  type Instant,
-} from "@/components/ward-management/ward-clock";
+import { calendarDateOf, wardZonedLocalIso, type Instant } from "@/components/ward-management/ward-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 import { referralAgeBand } from "./referral-age-band";
 import { cleanReferralContact, cleanReferralFields, cleanReferralText } from "./referral-text-clean";
@@ -36,8 +31,7 @@ import {
   REFERRAL_HISTORY_LIMITS,
 } from "@/components/ward-management/ward-model";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
-import { OVERDUE_AFTER_MINUTES_BY_TIER } from "@/components/ward-management/ward-operational-defaults";
-import { communityDueAt } from "@/components/ward-management/ward-referral-due";
+import { sentDueText } from "@/components/ward-management/ward-referral-due";
 import {
   patientHeldBedUnitId,
   patientInBedOnUnit,
@@ -1137,9 +1131,7 @@ export function useWardReferralDrawerState({
   /** The board calls a referral overdue after this tier window, a service default (`OPERATIONAL_DEFAULT_LABEL`). */
   function decisionDueAt(from: Instant): string | undefined {
     // D-566: a community referral is due by the community reply limit, never by its tier.
-    const tierDueAt = tier === undefined || community ? undefined : from + OVERDUE_AFTER_MINUTES_BY_TIER[tier];
-    const dueAt = communityDueAt(sentReferral, now, { ...configuration, dayZero }) ?? tierDueAt;
-    return dueAt === undefined ? undefined : formatInstantWithDay(dueAt, now);
+    return sentDueText(sentReferral, community ? undefined : tier, from, now, { ...configuration, dayZero });
   }
   // 28 day readmission: this person's most recent discharge in the 28 days before now, if any.
   const readmissionIndex = useMemo(
