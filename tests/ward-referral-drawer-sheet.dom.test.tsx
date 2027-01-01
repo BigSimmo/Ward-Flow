@@ -304,6 +304,13 @@ describe("referral slide-out, option B", () => {
     expect(screen.queryByTestId("ward-referral-age-band-note")).toBeNull();
   });
 
+  const twentyOneYearsAgo = () => {
+    const when = new Date();
+    when.setFullYear(when.getFullYear() - 21);
+    when.setDate(when.getDate() - 35);
+    const two = (n: number) => String(n).padStart(2, "0");
+    return `${two(when.getDate())}/${two(when.getMonth() + 1)}/${when.getFullYear()}`;
+  };
   it("prefills Adult for a 20 year old with the soft youth note, and the band stays editable", async () => {
     renderDrawer();
     fireEvent.click(screen.getByRole("button", { name: "Add patient" }));
@@ -311,7 +318,8 @@ describe("referral slide-out, option B", () => {
     fireEvent.change(within(form).getByLabelText("Family name"), { target: { value: "Synthetica" } });
     fireEvent.change(within(form).getByLabelText("Given name"), { target: { value: "Young" } });
     fireEvent.change(within(form).getByLabelText("Date of birth"), {
-      target: { value: `02/01/${new Date().getFullYear() - 21}` },
+      // 21 years and about a month ago, so the age is 21 on every day of the year (it read 20 on 1 January).
+      target: { value: twentyOneYearsAgo() },
     });
     fireEvent.change(within(form).getByLabelText("UMRN"), { target: { value: "UM999902" } });
     await act(async () => {
