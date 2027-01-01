@@ -509,6 +509,8 @@
 }
 .head[data-layout="rows"] .title {
   gap: 6px;
+  /* The side column can be narrower than the title, so it wraps instead of running under Hide. */
+  white-space: normal;
 }
 .head[data-layout="rows"] .title svg {
   flex: none;
