@@ -33,9 +33,9 @@ const OBSERVATION_LEVEL_SOURCE = "Fix plan item 10 (21 Oct 2026)";
 const SIGNED_AS_TYPED_10_NOV_SOURCE = "Typed inline before 10 Nov 2026; signed as it was by Josh (D-130, M16)";
 const ADDED_9_NOV_SOURCE =
   "Added to the register 9 Nov 2026 (D-106); signed as is by Josh at the clinical sitting, 26 Dec 2026 (Q29)";
-/** RR-27: limits already in use, listed unsigned at the clinical sitting (26 Dec 2026, Q29j). */
+/** RR-27: limits already in use, listed at the clinical sitting (26 Dec 2026, Q29j) and signed 1 Jan 2027 (D-566). */
 const ADDED_26_DEC_SOURCE =
-  "Already in use; added to the register at the clinical sitting, 26 Dec 2026 (Q29j), unsigned";
+  "Already in use; added to the register at the clinical sitting, 26 Dec 2026 (Q29j); signed as recommended by Josh, 1 Jan 2027 (D-566)";
 /** The forecast alert rules in Settings, moved into the register unsigned (D-122, Josh, 10 Nov 2026). */
 const FORECAST_ALERT_SOURCE =
   "Forecasting build (Josh, 23 Oct 2026, per the forecast source comments; no decision entry), labelled default; added to the register 10 Nov 2026 (D-122); signed as is by Josh, 26 Dec 2026 (Q29h)";
@@ -336,12 +336,10 @@ const CLINICAL_VALUE_NOTES = {
   communityFirstContactTierOne: { source: ADDED_26_DEC_SOURCE },
   communityFirstContactTierTwo: { source: ADDED_26_DEC_SOURCE },
   communityFirstContactTierThree: { source: ADDED_26_DEC_SOURCE },
-  bedHoldAtRisk: { source: ADDED_26_DEC_SOURCE },
   dischargeDateMoves: { source: ADDED_26_DEC_SOURCE },
   stayBandFirst: { source: ADDED_26_DEC_SOURCE },
   stayBandSecond: { source: ADDED_26_DEC_SOURCE },
   stayBandThird: { source: ADDED_26_DEC_SOURCE },
-  notSeenPrompt: { source: ADDED_26_DEC_SOURCE },
   recentDischargeRisk: { source: ADDED_26_DEC_SOURCE },
   pastAbsenceWindow: { source: ADDED_26_DEC_SOURCE },
 } satisfies Record<ClinicalValueId, ClinicalValueNote>;

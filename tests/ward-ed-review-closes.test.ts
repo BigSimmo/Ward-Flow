@@ -8,7 +8,6 @@ import {
   edArrivedFor,
   edExpectsFor,
   edStillHoldsPerson,
-  isReferralOverdue,
   referralNeedsDecision,
   referralState,
 } from "@/components/ward-management/ward-referrals";
@@ -17,6 +16,7 @@ import { scopeWardFlowState } from "@/components/ward-management/ward-access-sta
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
+import { DEFAULT_REPLY_RULES, isReferralOverdue } from "@/components/ward-management/ward-referral-due";
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 
 /**
@@ -111,7 +111,7 @@ describe("R2-15-07: the ED review request closes with the ED's own act", () => {
     expect(edArm(after, id).decidedBy).toBeUndefined();
     expect(referralNeedsDecision(find(after, id), NOW + DAYS_4)).toBe(false);
     expect(coordinatorReferralQueue(after.referrals).some((row) => row.id === id)).toBe(false);
-    expect(isReferralOverdue(find(state, id), NOW + DAYS_4)).toBe(true);
+    expect(isReferralOverdue(find(state, id), NOW + DAYS_4, DEFAULT_REPLY_RULES)).toBe(true);
   });
 
   it("closes when the ED asks for a bed before the arrival is recorded", () => {

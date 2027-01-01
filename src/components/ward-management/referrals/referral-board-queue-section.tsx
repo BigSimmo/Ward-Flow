@@ -39,6 +39,7 @@ import { communityRowLine, useCommunityTeamDesk } from "./referral-community-des
 import { openInformationNeeds } from "./referral-information-needs";
 import { ReferralRowNotes, useOpenedLineShown } from "./referral-no-reply-flag";
 import { personLine } from "./referral-panel-parts";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import { getReferralPriority, referralPriorityLabel } from "./referral-priority";
 import { ReferralQueueCards, ReferralQueueTable } from "./referral-queue-layouts";
 import { referralWaitLine } from "./referral-wait";
@@ -113,8 +114,9 @@ export function QueuedSection({
     () => ({ patients, referrals: allReferrals, movements }),
     [patients, allReferrals, movements],
   );
+  const rules = useReplyRules();
   // V3-2: the first overdue referral, found once rather than rescanned for every row.
-  const firstOverdueId = queued.find((other) => isOverdue(other, now))?.id;
+  const firstOverdueId = queued.find((other) => isOverdue(other, now, rules))?.id;
   // Audit PS-07: each card's open bed request, looked up once rather than scanned per card.
   const openMovementByReferral = useMemo(() => {
     const byReferral = new Map<string, Movement>();
@@ -199,7 +201,7 @@ export function QueuedSection({
                 const sendingHospital =
                   siteByCode(referral.originSiteCode)?.name ?? referral.originSiteCode ?? ORIGIN_NOT_RECORDED;
                 const selected = referral.id === selectedId;
-                const priority = getReferralPriority(referral, now);
+                const priority = getReferralPriority(referral, now, rules);
                 const ready = summary === undefined ? readyUnitCount(referral, units, now, readyLookup) : undefined;
                 const staleOnly = ready === 0 ? staleOnlyUnitCount(referral, units, now, readyLookup) : 0;
                 const ward = wardArm(referral)?.destination;
@@ -227,7 +229,7 @@ export function QueuedSection({
                     data-referral-id={referral.id}
                     data-highlighted={isHighlighted(referral) ? "true" : undefined}
                     data-dim={isDimmed(referral) ? "true" : undefined}
-                    data-overdue={isOverdue(referral, now) ? "true" : undefined}
+                    data-overdue={isOverdue(referral, now, rules) ? "true" : undefined}
                     onClick={() => onSelect(referral.id)}
                   >
                     <td>
@@ -414,7 +416,7 @@ export function QueuedSection({
               const unitId = accepted?.acceptedUnitId ?? linkedMovement?.acceptedUnitId;
               const assignedUnit = unitId ? units.find((u) => u.id === unitId) : undefined;
               const selected = referral.id === selectedId;
-              const dueAt = referralDueAt(referral, now);
+              const dueAt = referralDueAt(referral, now, rules);
               const cardWait = referralWaitLine(referral, now);
               const cardWard = wardArm(referral)?.destination;
               const cardNeeds = [
@@ -430,7 +432,7 @@ export function QueuedSection({
                   className={cx(a.card, selected && a.cardOn)}
                   data-highlighted={isHighlighted(referral) ? "true" : undefined}
                   data-dim={isDimmed(referral) ? "true" : undefined}
-                  data-overdue={isOverdue(referral, now) ? "true" : undefined}
+                  data-overdue={isOverdue(referral, now, rules) ? "true" : undefined}
                 >
                   <button
                     type="button"

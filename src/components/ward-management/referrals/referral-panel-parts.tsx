@@ -12,11 +12,9 @@ import { formatInstantWithDay, type Instant } from "@/components/ward-management
 import { ageBandWords } from "@/components/ward-management/ward-model-vocabulary";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { referralClocks } from "@/components/ward-management/ward-referrals";
-import {
-  OVERDUE_AFTER_ANY_TIER_MINUTES,
-  OVERDUE_AFTER_MINUTES_BY_TIER,
-} from "@/components/ward-management/ward-operational-defaults";
-import { isOverdue, wardArm } from "./referral-board-parts";
+import { isOverdue, overdueByMinutes, wardArm } from "./referral-board-parts";
+import { dueWords, referralDue } from "@/components/ward-management/ward-referral-due";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import { demographicLabel } from "./referral-board-model";
 import { ReferralAlsoOpen } from "./referral-also-open";
 import { ReferralWorkedOn } from "./referral-worked-on-note";
@@ -26,11 +24,6 @@ import { StatusGlyph, durMinutes, Units } from "@/components/wf";
 
 import s from "./referral-panel.module.css";
 
-/** The tier's own window, or the any-tier one if that is shorter (Josh's defaults, not legal limits). */
-function decisionWindow(referral: Referral): number {
-  return Math.min(OVERDUE_AFTER_MINUTES_BY_TIER[referral.urgency], OVERDUE_AFTER_ANY_TIER_MINUTES);
-}
-
 /** A small pulsing dot: the time beside it is still counting. Still under reduced motion. */
 export function LiveDot({ tone = "success" }: { tone?: "success" | "warning" | "danger" | "neutral" }) {
   return <span className={s.liveDot} data-tone={tone} aria-hidden="true" />;
@@ -38,6 +31,7 @@ export function LiveDot({ tone = "success" }: { tone?: "success" | "warning" | "
 
 export function LiveDecisionClock({ referral, now }: { referral: Referral; now: Instant }) {
   const sender = useSenderPresentation();
+  const rules = useReplyRules();
   const summary = sender.referralFor(referral);
   const presentation = referralPresentation(referral, summary);
   if (presentation.kind === "unavailable") return <p role="status">Referral progress unavailable.</p>;
@@ -48,22 +42,26 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
     settled ? (presentation.decidedAt ?? referral.triagedAt ?? referral.raisedAt) : now,
   );
   const running = base.sinceReferralRunning && !settled;
-  const window = decisionWindow(referral);
-  const dueAt = referral.raisedAt + window;
-  const overdue = isOverdue(referral, now);
+  const due = referralDue(referral, now, rules);
+  const window = due.limitMinutes;
+  // D-566: a community team's closed hours are not counted, so its bar fills by the counted time.
+  const counted = due.community && running ? due.countedMinutes : base.sinceReferral;
+  const windowWords = due.community ? "reply limit" : `tier ${referral.urgency} decision window`;
+  const overdue = isOverdue(referral, now, rules);
   // The bar is drawn against the window plus a quarter, so the due tick sits inside it and an
   // overdue wait visibly runs past it.
   const scale = window * 1.25;
-  const used = Math.min(100, Math.round((base.sinceReferral / scale) * 100));
-  const share = Math.round((base.sinceReferral / window) * 100);
-  const near = running && !overdue && share >= 75;
+  const used = Math.min(100, Math.round((counted / scale) * 100));
+  const share = Math.round((counted / window) * 100);
+  const dueHidden = running && !overdue && due.dueAt === undefined;
+  const near = running && !overdue && !dueHidden && share >= 75;
   const tone = !running ? "neutral" : overdue ? "danger" : near ? "warning" : "success";
   return (
     <div
       className={s.clock}
       data-tone={tone}
       data-testid={`ward-referral-clock-${referral.id}`}
-      title={`Sent ${formatInstantWithDay(referral.raisedAt, now)}. Tier ${referral.urgency} decision window ${durMinutes(window)}.`}
+      title={`Sent ${formatInstantWithDay(referral.raisedAt, now)}. ${windowWords[0]!.toUpperCase()}${windowWords.slice(1)} ${durMinutes(window)}.`}
     >
       <div className={s.clockTop}>
         <span className={s.clockWait}>
@@ -80,28 +78,29 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
             <>
               <StatusGlyph tone="danger" size={12} />
               <b className={s.mono}>
-                <Units>{durMinutes(now - dueAt)}</Units>
+                <Units>{durMinutes(overdueByMinutes(referral, now, rules))}</Units>
               </b>{" "}
               overdue
             </>
+          ) : due.dueAt === undefined || due.dueAt <= now ? (
+            dueWords(due, now)
           ) : (
             <>
               <b className={s.mono}>
-                <Units>{durMinutes(dueAt - now)}</Units>
+                <Units>{durMinutes(due.dueAt - now)}</Units>
               </b>{" "}
               left
             </>
           )}
         </span>
       </div>
-      <div
-        className={s.clockTrack}
-        role="img"
-        aria-label={`${Math.min(share, 999)}% of the tier ${referral.urgency} decision window used`}
-      >
-        <i style={{ width: `${used}%` }} />
-        <span className={s.clockDue} style={{ left: `${Math.round((window / scale) * 100)}%` }} />
-      </div>
+      {/* No due time on this copy, so no share of it is drawn. */}
+      {dueHidden ? null : (
+        <div className={s.clockTrack} role="img" aria-label={`${Math.min(share, 999)}% of the ${windowWords} used`}>
+          <i style={{ width: `${used}%` }} />
+          <span className={s.clockDue} style={{ left: `${Math.round((window / scale) * 100)}%` }} />
+        </div>
+      )}
       {/* Audit three #8: waiting and overdue are said once, on the bar. The sent time is in the
           title and the Timeline tab. */}
       {/* Smart features idea 3: who has this in hand. A courtesy note; the clock keeps running. */}

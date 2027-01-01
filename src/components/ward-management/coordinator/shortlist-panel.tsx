@@ -114,6 +114,7 @@ import { DECLINE_REASON_LABELS, referralSuburbLabel } from "@/components/ward-ma
 import { askedWardsDeclinedLine, referralAsked } from "@/components/ward-management/referral-asked-words";
 import { homeCatchment } from "@/components/ward-management/referrals/referral-home-catchment";
 import { LocalMark } from "@/components/ward-management/ward-local-mark";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import { referralDueAt } from "@/components/ward-management/referrals/referral-board-model";
 import {
   useDueSoonThresholds,
@@ -323,7 +324,7 @@ export function ReferralPlacementPanel({
 }) {
   // Elapsed since the referral was raised, by the same `formatElapsed` every elapsed line here uses.
   const waitingLabel = formatElapsed(now - referral.raisedAt);
-  const dueAt = referralDueAt(referral, now);
+  const dueAt = referralDueAt(referral, now, useReplyRules());
   // The patient's name through the same resolver the Referral board uses, never the raw record id.
   const { patients, referrals, movements, units } = useWardFlowSelect("patients", "referrals", "movements", "units");
   const patientInfo = resolveSubjectPatient(referral, { patients, referrals, movements });

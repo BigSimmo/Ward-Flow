@@ -29,6 +29,7 @@ import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import { ReferralAlsoOpen } from "./referral-also-open";
 import { REFERRAL_SOURCE_WORDS, askingForShort, waitWords } from "./referral-board-parts";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import { isbarText, medicalClearanceWords, type IsbarRecorded } from "./referral-board-sheets";
 import { UNIDENTIFIED_REFERRAL_PREFIX } from "./referral-inbox";
 import { Button, DrawerFootRow, PanelDrawer, StatusGlyph, TierTile, buttonClass, cx } from "@/components/wf";
@@ -106,6 +107,7 @@ export function ReferralSummarySheet({
 }) {
   const { dayZero, units } = useWardFlowSelect("dayZero", "units");
   const zone = useClockZoneLabel();
+  const rules = useReplyRules();
   const access = useEffectiveWardAccess();
   const canOpen = useCanOpenHref();
   const pathname = usePathname();
@@ -119,8 +121,8 @@ export function ReferralSummarySheet({
     ...(sentVisible ? [{ id: "sent" as const, label: "Sent to", count: referral.destinations.length }] : []),
   ];
   const intake = referral.intake;
-  const text = isbarText(referral, name, umrn, demographics, now, recorded);
-  const { waited, due, overdue } = waitWords(referral, now);
+  const text = isbarText(referral, name, umrn, demographics, now, rules, recorded);
+  const { waited, due, overdue } = waitWords(referral, now, rules);
   const site = siteByCode(referral.originSiteCode)?.name ?? referral.originSiteCode ?? ORIGIN_NOT_RECORDED;
   const legal = recorded.legalStatus?.trim();
   const letterLegal = intake?.legalStatus?.trim();

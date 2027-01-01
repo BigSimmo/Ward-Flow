@@ -5,6 +5,7 @@ import type { Referral } from "@/components/ward-management/ward-model";
 import { declinedAddressings } from "@/components/ward-management/ward-referrals";
 
 import { isOverdue, openArms } from "./referral-board-parts";
+import type { ReplyRules } from "@/components/ward-management/ward-referral-due";
 
 export type HighlightKey = "overdue" | "tier1" | "ward" | "ed" | "both" | "community" | "refused";
 export const HIGHLIGHT_KEYS: readonly HighlightKey[] = [
@@ -52,13 +53,13 @@ function typeTest(key: "ward" | "ed" | "both" | "community", referral: Referral)
   return kinds.has(kind);
 }
 
-export function highlightTest(key: HighlightKey, referral: Referral, now: Instant): boolean {
+export function highlightTest(key: HighlightKey, referral: Referral, now: Instant, rules: ReplyRules): boolean {
   if (key === "ward" || key === "ed" || key === "both" || key === "community") {
     return typeTest(key, referral);
   }
   switch (key) {
     case "overdue":
-      return isOverdue(referral, now);
+      return isOverdue(referral, now, rules);
     case "tier1":
       return referral.urgency === 1;
     case "refused":

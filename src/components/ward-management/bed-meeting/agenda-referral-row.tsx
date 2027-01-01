@@ -7,6 +7,7 @@ import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 
 import { referralBoardHref } from "../ed/ed-bed-search-step";
 import { askingForShort, waitWords } from "../referrals/referral-board-parts";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import { askedWardsDeclinedLine } from "../referral-asked-words";
 import type { Instant } from "../ward-clock";
 import type { Referral } from "../ward-model";
@@ -14,7 +15,7 @@ import styles from "./bed-meeting-agenda.module.css";
 
 /** One referral awaiting a decision on the bed meeting's agenda, with its way to the board. */
 export function AgendaReferralRow({ referral, now, name }: { referral: Referral; now: Instant; name: string }) {
-  const { waited, due, overdue } = waitWords(referral, now);
+  const { waited, due, overdue } = waitWords(referral, now, useReplyRules());
   return (
     <li className={styles.agendaRow}>
       <div className={styles.row}>

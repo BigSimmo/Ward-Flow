@@ -469,6 +469,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-563](#d-563-clinical-sign-off-of-the-held-clinical-update-as-recommended-31-december-2026)                                                                                  | Clinical sign-off of the held clinical update, as recommended                                                              | Active                                                                                      |
 | [D-564](#d-564-late-entries-keep-the-24-hour-limit-phone-limits-rise-slightly-ed-header-follows-31-december-2026)                                                              | Late entries keep the 24-hour limit, phone limits rise slightly, ED header follows                                         | Active                                                                                      |
 | [D-565](#d-565-the-clinical-update-goes-live-with-two-follow-ups-31-december-2026)                                                                                             | The clinical update goes live with two follow-ups                                                                          | Active                                                                                      |
+| [D-566](#d-566-remaining-clinical-time-limits-signed-and-community-referrals-late-by-the-reply-limit-1-january-2027)                                                           | Remaining clinical time limits signed, community referrals late by the reply limit                                         | Active                                                                                      |
 | [D-600](#d-600-ed-site-and-community-desks-see-and-act-on-all-their-own-patients-26-december-2026)                                                                             | ED, site and community desks see and act on all their own patients                                                         | Active                                                                                      |
 | [D-601](#d-601-corrections-after-undo-late-times-outage-catch-up-and-two-desks-saving-at-once-26-december-2026)                                                                | Corrections after Undo, late times, outage catch-up and two desks saving at once                                           | Active                                                                                      |
 | [D-602](#d-602-patient-search-either-way-round-and-lists-in-date-order-that-say-how-many-show-26-december-2026)                                                                | Patient search either way round, and lists in date order that say how many show                                            | Active                                                                                      |
@@ -4972,6 +4973,20 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
   2. The compact ED board header for short screens (REG-141) is approved as pictured.
 - **Boundary:** no other clinical change.
 - **Built in:** the follow-up after the clinical update.
+
+## D-566. Remaining clinical time limits signed, and community referrals late by the reply limit (1 January 2027)
+
+- **Date:** 1 January 2027, 15:48 UTC (11:48 pm AWST), project chat: "I approve all your recommendations", replying to the ten-item clinical time limits page. **Decided by:** Josh.
+- **Decision:**
+  1. Ten limits are signed for the prototype as they stand: the amber tier warning (1 hour before, or halfway), first contact within 24 hours, 72 hours and 7 days as community Tiers 1, 2 and 3 (already confirmed in D-122), the three length of stay bands, the 28 day recent discharge choice, the 30 day past absences count, and "Date moved" from 2 moves.
+  2. The register's "Date moved" entry no longer says "marked for consultant review", because no screen says that.
+  3. Two register entries no screen reads are removed: bed pull amber at 1 hour (the app follows the signed urgent warning in Settings, D-210) and community client not seen after 28 days (its screen was removed, D-686).
+  4. The frequent presenter tag, 4 ED presentations in 12 months, stays unsigned (D-176, D-555).
+  5. A referral that asks only community teams is overdue by the community reply limit in Settings (2 hours by default, open hours only once a team's hours are entered, D-552), never by the ward tier limits. Before this, one asking for first contact within 24 hours read overdue after 1 hour.
+  6. The November clinical fixes are accepted as they are, which closes 29p and BL-03. Item 10 of the page lists the smaller ones beyond the 12 approved on 26 December.
+- **Why:** the tier limits were written for how fast a ward answers. A community tier says how soon first contact is wanted.
+- **Boundary:** a referral that also asks a ward or an ED keeps its tier limit for the coordinator and the ward. The community team, which is never told a ward was asked too, reads its own reply limit. Any referral unanswered for 72 hours still reads "Needs a decision" (D-338). Transport paperwork (BL-34) stays open. Synthetic data only; not approval for real patients (D-54).
+- **Built in:** the held clinical limits PR. Settles the RR-27 limits D-563 left unsigned.
 
 ## D-600. ED, site and community desks see and act on all their own patients (26 December 2026)
 

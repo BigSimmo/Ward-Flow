@@ -7,6 +7,7 @@ import { UNIDENTIFIED_REFERRAL_PREFIX } from "@/components/ward-management/refer
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Referral } from "@/components/ward-management/ward-model";
+import { DEFAULT_REPLY_RULES } from "@/components/ward-management/ward-referral-due";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**
@@ -22,7 +23,7 @@ const withIntake = seedWardFlowState().referrals.find((referral) => referral.int
 
 /** The Background line of the copied summary, which the receiving desk pastes into its own notes. */
 function background(referral: Referral): string {
-  const copy = isbarText(referral, "Test Person", "UM100001", "34 F", NOW_ANCHOR);
+  const copy = isbarText(referral, "Test Person", "UM100001", "34 F", NOW_ANCHOR, DEFAULT_REPLY_RULES);
   return copy.split("\n").find((line) => line.startsWith("Background: ")) ?? "";
 }
 
@@ -89,7 +90,7 @@ describe("Referral summary (ISBAR) reads what the referral form wrote (#836)", (
   it("keeps recorded requirements separate from recommendations in the copied summary", () => {
     const referral = { ...withIntake, history: "Synthetic narrative with a colon: retained in full." };
     expect(background(referral)).toContain("Synthetic narrative with a colon: retained in full.");
-    const copy = isbarText(referral, "Test Person", "UM100001", "34 F", NOW_ANCHOR);
+    const copy = isbarText(referral, "Test Person", "UM100001", "34 F", NOW_ANCHOR, DEFAULT_REPLY_RULES);
     expect(copy).toContain("Recommendation: No separate recommendation recorded.");
     expect(copy).toContain("Bed and transport requirements:");
   });

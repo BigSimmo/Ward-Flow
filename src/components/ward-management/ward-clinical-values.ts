@@ -106,6 +106,8 @@ const SIGNED_BY_JOSH_9_NOV = { status: "signed", signedBy: "Josh (product owner)
  */
 const SIGNED_BY_JOSH_10_NOV = { status: "signed", signedBy: "Josh (product owner)", signedOn: "2026-11-10" } as const;
 
+/** Josh signed the remaining RR-27 limits as recommended on 1 Jan 2027 (D-566). */
+const SIGNED_BY_JOSH_1_JAN = { status: "signed", signedBy: "Josh (product owner)", signedOn: "2027-01-01" } as const;
 /** Josh approved the clinical extras built from the 1 Dec practice audit on 4 Dec 2026, with the audit's figures. */
 const SIGNED_BY_JOSH_4_DEC = { status: "signed", signedBy: "Josh (product owner)", signedOn: "2026-12-04" } as const;
 
@@ -915,86 +917,72 @@ export const CLINICAL_VALUES = {
     value: 24,
     unit: "years",
   },
-  // RR-27 (clinical sitting, 26 Dec 2026, Q29j): limits screens already ran on, listed unsigned.
+  // RR-27 (clinical sitting, 26 Dec 2026, Q29j): limits screens already ran on, listed 26 Dec, signed 1 Jan 2027 (D-566).
   tierDueSoonLead: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_1_JAN,
     name: "Tier wait shown as due soon this long before it is overdue, or at halfway for a shorter window",
     group: "Referral tiers",
     value: 1 * MINUTES_PER_HOUR,
     unit: "minutes",
   },
   communityFirstContactTierOne: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_1_JAN,
     name: "Community referral recorded as Tier 1 when first contact is wanted within",
     group: "Referral tiers",
     value: 24,
     unit: "hours",
   },
   communityFirstContactTierTwo: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_1_JAN,
     name: "Community referral recorded as Tier 2 when first contact is wanted within",
     group: "Referral tiers",
     value: 72,
     unit: "hours",
   },
   communityFirstContactTierThree: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_1_JAN,
     name: "Community referral recorded as Tier 3 when first contact is wanted within",
     group: "Referral tiers",
     value: 7,
     unit: "days",
   },
-  bedHoldAtRisk: {
-    status: "synthetic",
-    name: "Bed pull marked amber this long before it ends, following the urgent warning in Settings",
-    group: "Alerts and holds",
-    value: 1 * MINUTES_PER_HOUR,
-    unit: "minutes",
-  },
   dischargeDateMoves: {
-    status: "synthetic",
-    name: "Discharge date marked for consultant review once moved this many times",
+    ...SIGNED_BY_JOSH_1_JAN,
+    name: "Discharge date shown as 'Date moved' once moved this many times",
     group: "Discharge, leave and absence",
     value: 2,
     unit: "count",
   },
   stayBandFirst: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_1_JAN,
     name: "Length of stay bands: the first band is under",
     group: "Discharge, leave and absence",
     value: 14,
     unit: "days",
   },
   stayBandSecond: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_1_JAN,
     name: "Length of stay bands: the second band is up to",
     group: "Discharge, leave and absence",
     value: 30,
     unit: "days",
   },
   stayBandThird: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_1_JAN,
     name: "Length of stay bands: the third band is up to",
     group: "Discharge, leave and absence",
     value: 90,
     unit: "days",
   },
-  notSeenPrompt: {
-    status: "synthetic",
-    name: "Community client marked as not seen after",
-    group: "Patient flags",
-    value: 28,
-    unit: "days",
-  },
   recentDischargeRisk: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_1_JAN,
     name: "Triage risk choice: a discharge counts as recent within",
     group: "Patient flags",
     value: 28,
     unit: "days",
   },
   pastAbsenceWindow: {
-    status: "synthetic",
+    ...SIGNED_BY_JOSH_1_JAN,
     name: "Past absences without leave are counted over the last",
     group: "Discharge, leave and absence",
     value: 30,

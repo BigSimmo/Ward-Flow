@@ -191,12 +191,10 @@ describe("clinical values file", () => {
       communityFirstContactTierOne: 24,
       communityFirstContactTierTwo: 72,
       communityFirstContactTierThree: 7,
-      bedHoldAtRisk: 60,
       dischargeDateMoves: 2,
       stayBandFirst: 14,
       stayBandSecond: 30,
       stayBandThird: 90,
-      notSeenPrompt: 28,
       recentDischargeRisk: 28,
       // Clinical sitting, 26 Dec 2026, Q28k: past absences count, not yet signed.
       pastAbsenceWindow: 30,

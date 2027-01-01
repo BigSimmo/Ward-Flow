@@ -20,10 +20,8 @@ import { referralClocks } from "@/components/ward-management/ward-referrals";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { DemoPhoneNumber } from "@/components/ward-management/demo-phone-number";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import {
-  OVERDUE_AFTER_ANY_TIER_MINUTES,
-  OVERDUE_AFTER_MINUTES_BY_TIER,
-} from "@/components/ward-management/ward-operational-defaults";
+import { referralDue } from "@/components/ward-management/ward-referral-due";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import { REFERRAL_SOURCE_WORDS, isOverdue, openArms, referralTimeline, wardArm } from "./referral-board-parts";
 import { CLEARANCE_CHECKS, CLEARANCE_CHECK_LABELS, CLEARANCE_STATUS_LABELS } from "./referral-clearance-checks";
 import { ReferralOwnerAndCalls } from "./referral-owner-and-calls-lazy";
@@ -287,10 +285,6 @@ export function PatientTab({
   );
 }
 
-function decisionWindow(referral: Referral): number {
-  return Math.min(OVERDUE_AFTER_MINUTES_BY_TIER[referral.urgency], OVERDUE_AFTER_ANY_TIER_MINUTES);
-}
-
 type Row = {
   at: Instant;
   tone: "success" | "closed" | "info" | "neutral" | "danger" | "warning";
@@ -314,6 +308,7 @@ export function TimelineTab({
   children?: ReactNode;
 }) {
   const sender = useSenderPresentation();
+  const rules = useReplyRules();
   const summary = sender.referralFor(referral);
   const presentation = referralPresentation(referral, summary);
   if (presentation.kind === "unavailable") return <p role="status">Referral progress unavailable.</p>;
@@ -322,16 +317,17 @@ export function TimelineTab({
   const open = summary === undefined ? openArms(referral).length > 0 : !settled;
   const clocks = referralClocks(referral, now);
   const running = open && clocks.sinceReferralRunning;
-  const dueAt = referral.raisedAt + decisionWindow(referral);
-  const overdue = isOverdue(referral, now);
+  const { dueAt, community } = referralDue(referral, now, rules);
+  const overdue = isOverdue(referral, now, rules);
   const rows: Row[] = referralTimeline(referral, units, summary, now).map((entry) => ({ ...entry }));
   if (running) {
-    rows.push({
-      at: dueAt,
-      tone: overdue ? "danger" : "neutral",
-      text: `${overdue ? "Decision was due" : "Decision due"} (tier ${referral.urgency})`,
-      kind: "due",
-    });
+    if (dueAt !== undefined)
+      rows.push({
+        at: dueAt,
+        tone: overdue ? "danger" : "neutral",
+        text: `${overdue && dueAt <= now ? "Decision was due" : "Decision due"} (${community ? "reply limit" : `tier ${referral.urgency}`})`,
+        kind: "due",
+      });
     rows.push({
       at: now,
       tone: overdue ? "danger" : "success",

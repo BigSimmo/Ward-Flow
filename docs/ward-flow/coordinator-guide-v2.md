@@ -90,7 +90,8 @@ Every referral has one of three tiers:
 - "Tier 3 · least urgent"
 
 The tiers put patients in order. The prototype marks referral decisions overdue after 1 hour for
-Tier 1, 4 hours for Tier 2 and 24 hours for Tier 3 (`ward-clinical-values.ts`, D-54). These are
+Tier 1, 4 hours for Tier 2 and 24 hours for Tier 3 (`ward-clinical-values.ts`, D-54). A referral to
+community teams only is overdue by the Referral decision limit in Settings instead (D-566). These are
 synthetic prototype markers, not guaranteed placement deadlines or legal limits. _(not yet checked on screen)_
 
 ---

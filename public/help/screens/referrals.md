@@ -8,7 +8,7 @@ Referrals waiting for an answer, and those decided recently.
 
 1. Referrals at a glance. How many are awaiting a decision, the longest wait, and any decision overdue.
 2. Open next. The overdue referral that has waited longest. Open next opens it.
-3. Since referral. Each referral's wait against its tier's decision window. Press a group to show those referrals.
+3. Since referral. Each referral's wait against its tier's decision window. A community referral is overdue by the Referral decision limit in Settings instead. Press a group to show those referrals.
 4. Beds ready. Beds ready now, so you can see what is free before asking a ward.
 5. Queue and History. Queue holds the referrals still to decide, History the decided ones. Share holds Export list and Print list.
 6. To decide. Longest wait first, never ranked by the app. Choose a name to open the referral.

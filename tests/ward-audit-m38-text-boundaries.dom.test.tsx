@@ -30,6 +30,7 @@ import {
   REFERRAL_HISTORY_LIMITS,
 } from "@/components/ward-management/ward-model-referral-parts";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { DEFAULT_REPLY_RULES } from "@/components/ward-management/ward-referral-due";
 import { RECEIVE_REFERRAL_CANDIDATE } from "./helpers/ward-legal-figure-sweep";
 
 vi.mock("next/navigation", () => ({
@@ -74,7 +75,7 @@ describe("M38 text round trip", () => {
     expect(getByTestId("ward-referral-history-text").textContent).toBe(text);
     // The copied and printed summary says the same words, whatever spacing it uses.
     const words = (value: string) => value.split(/\s+/).filter(Boolean);
-    const summary = isbarText(referral, "Synthetic Person", "UM000000", "Adult", NOW_ANCHOR);
+    const summary = isbarText(referral, "Synthetic Person", "UM000000", "Adult", NOW_ANCHOR, DEFAULT_REPLY_RULES);
     for (const word of words(text).slice(0, 40)) expect(summary).toContain(word);
   });
 

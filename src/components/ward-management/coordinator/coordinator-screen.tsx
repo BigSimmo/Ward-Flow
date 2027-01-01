@@ -39,7 +39,6 @@ import {
 import { askedToConfirmAt } from "@/components/ward-management/ward-asked-to-confirm";
 import { computeShiftProgress } from "@/components/ward-management/shell/ward-rail-helpers";
 import { originPlace } from "@/components/ward-management/origin-place";
-import { OVERDUE_AFTER_MINUTES_BY_TIER } from "@/components/ward-management/ward-operational-defaults";
 import { targetHoursText } from "@/components/ward-management/ward-target-hours";
 import { type InboxItem, isOpen } from "@/components/ward-management/ward-derivations";
 import {
@@ -72,7 +71,9 @@ import {
 } from "@/components/ward-management/count-breakdown-rows";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { queueOrder } from "@/components/ward-management/ward-priority";
-import { coordinatorReferralQueue, isReferralOverdue } from "@/components/ward-management/ward-referrals";
+import { coordinatorReferralQueue } from "@/components/ward-management/ward-referrals";
+import { isReferralOverdue, referralDue } from "@/components/ward-management/ward-referral-due";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import {
   movementBelongsToService,
   referralBelongsToService,
@@ -349,6 +350,7 @@ export function CoordinatorScreen() {
   const scopedFilteredMovements = isInServiceScope ? movements.filter(isInServiceScope) : movements;
   const queue = queueOrder(scopedFilteredMovements, now);
 
+  const replyRules = useReplyRules();
   const referralQueueAll = coordinatorReferralQueue(referrals);
   const referralQueue = isReferralInServiceScope ? referralQueueAll.filter(isReferralInServiceScope) : referralQueueAll;
   // Resolved from the live queue each render. A referral decided in Home's panel (item 6a) leaves the
@@ -881,9 +883,9 @@ export function CoordinatorScreen() {
   // Wave 4 (D-191): "3 alerts, 1 accepted with no bed pulled" on its own line under the head.
   // R-HOME-4: one line naming the oldest overdue referral to decide, its tier and wait, opening it.
   const oldestOverdue = referralQueue
-    .filter((referral) => isReferralOverdue(referral, now))
+    .filter((referral) => isReferralOverdue(referral, now, replyRules))
     .sort((a, b) => a.raisedAt - b.raisedAt)[0];
-  const overdueCount = referralQueue.filter((referral) => isReferralOverdue(referral, now)).length;
+  const overdueCount = referralQueue.filter((referral) => isReferralOverdue(referral, now, replyRules)).length;
   // R-HOME-4: one line naming the oldest overdue referral to decide, its tier and wait, opening it.
   // R3 navigation tidy (5 Dec 2026, U39): the hero keeps the total and Open next only. "N act now: ..."
   // and "N to decide" were said again by the Act now and Referrals to decide heads right under the hero,
@@ -898,9 +900,9 @@ export function CoordinatorScreen() {
       <span className={heroStyles.longText}>
         {`Oldest referral to decide: Tier ${oldestOverdue.urgency} from ${originPlace(oldestOverdue)}, ${splitDuration(
           Math.max(0, now - oldestOverdue.raisedAt),
-        )}, target ${targetHoursText(OVERDUE_AFTER_MINUTES_BY_TIER[oldestOverdue.urgency])}${
-          overdueCount > 1 ? ` (${overdueCount} overdue)` : ""
-        }`}
+        )}, target ${targetHoursText(referralDue(oldestOverdue, now, replyRules).limitMinutes)}${
+          referralDue(oldestOverdue, now, replyRules).openHoursOnly ? " in open hours" : ""
+        }${overdueCount > 1 ? ` (${overdueCount} overdue)` : ""}`}
       </span>
       {/* Fix round 2 (5 Dec 2026): a phone gets the same fact in words that fit, never cut mid-word. */}
       {/* H-0187: the short site code carries its full name, as every code on Home does. */}

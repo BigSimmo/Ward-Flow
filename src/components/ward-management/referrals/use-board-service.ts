@@ -7,6 +7,7 @@ import { movementOfferNoReplyWaits } from "@/components/ward-management/referral
 import { askedByDeskWards, wardOffersOutsideQueue } from "@/components/ward-management/referrals/home-ward-offers";
 import { referralAllWardsDeclined } from "@/components/ward-management/referrals/referral-board-model";
 import { isOverdue } from "@/components/ward-management/referrals/referral-board-parts";
+import type { ReplyRules } from "@/components/ward-management/ward-referral-due";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
@@ -64,10 +65,11 @@ export function hiddenReferralsNote(
   service: string | null,
   hidden: Referral[],
   now: number,
+  rules: ReplyRules,
   { offers, past }: { offers: number; past: number },
 ): string | undefined {
   if (service === null) return undefined;
-  const overdue = hidden.filter((referral) => isOverdue(referral, now)).length;
+  const overdue = hidden.filter((referral) => isOverdue(referral, now, rules)).length;
   const parts = [
     hidden.length > 0 ? `${hidden.length} to decide${overdue > 0 ? ` (${overdue} overdue)` : ""}` : undefined,
     offers > 0 ? `${offers} ward ${offers === 1 ? "offer" : "offers"}` : undefined,

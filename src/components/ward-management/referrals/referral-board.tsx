@@ -65,6 +65,7 @@ import { useReferralDecisionUndo } from "./use-referral-decision-undo";
 import { ACCEPT_SECOND_TAP_GUARD_MS } from "./referral-tap-guard";
 import { WardOffersTable } from "./ward-offers-table";
 import redesign from "./referral-page.module.css";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import { getReferralPriority, referralPriorityLabel } from "./referral-priority";
 import {
   BedsReady,
@@ -261,6 +262,7 @@ export function ReferralBoard({
   // ROLE BRANCH (ward): this ward's name, and its own units for beds ready. Every unit on other desks.
   const { ownWardName, bedUnits } = useWardDeskPlace(units);
   const now = useWardFlowClock();
+  const rules = useReplyRules();
   // ED desk view (Josh, 31 Oct 2026): leads with what this ED raised; the queue is its ED reviews.
   const edDeskView = useEdDeskReferrals(movements, referrals, now);
   const sender = useSenderPresentation();
@@ -383,7 +385,7 @@ export function ReferralBoard({
   );
 
   const anyHighlight = highlight !== null;
-  const isHighlighted = (referral: Referral) => highlight !== null && highlightTest(highlight, referral, now);
+  const isHighlighted = (referral: Referral) => highlight !== null && highlightTest(highlight, referral, now, rules);
   const runwayProps = {
     queued,
     now,
@@ -402,7 +404,7 @@ export function ReferralBoard({
    */
   const phoneFiltered = phoneLayout && anyHighlight;
   const listedQueued = phoneFiltered
-    ? queued.filter((referral) => isHighlighted(referral) || isOverdue(referral, now))
+    ? queued.filter((referral) => isHighlighted(referral) || isOverdue(referral, now, rules))
     : queued;
 
   // Export (feature 44): the whole queue (highlights only dim on a desktop), never names; the
@@ -415,7 +417,7 @@ export function ReferralBoard({
         umrnOf: (referral) => resolveSubjectPatient(referral, resolverState).umrn,
         // An ASCII separator, so a spreadsheet opened without UTF-8 shows the label cleanly.
         tierOf: (referral) => urgencyTierLabel(referral.urgency).replace(" · ", " - "),
-        priorityOf: (referral) => referralPriorityLabel(getReferralPriority(referral, now)),
+        priorityOf: (referral) => referralPriorityLabel(getReferralPriority(referral, now, rules)),
         fromOf: (referral) =>
           siteByCode(referral.originSiteCode)?.name ?? referral.originSiteCode ?? ORIGIN_NOT_RECORDED,
         needsOf: needWords,
@@ -548,7 +550,7 @@ export function ReferralBoard({
   const selectedReadmission =
     selectedReferral && readmissionVisible ? referralReadmissionFlag(selectedReferral, readmissionIndex) : null;
 
-  const overdueQueued = toAnswer.filter((referral) => isOverdue(referral, now));
+  const overdueQueued = toAnswer.filter((referral) => isOverdue(referral, now, rules));
   const oldestQueued = longestWaiting(toAnswer);
   const oldestClocks = oldestQueued ? referralClocks(oldestQueued, now) : undefined;
   const { decidedToday, decisionMinutes, medianDecision, decisionsByHour } = decisionStats(
@@ -561,7 +563,7 @@ export function ReferralBoard({
     () => bedsReadySummary(bedUnits, admissions, bedReleases, now, [...movements, ...referrals]),
     [bedUnits, admissions, bedReleases, now, movements, referrals],
   );
-  const selectedPriority = selectedReferral ? getReferralPriority(selectedReferral, now) : undefined;
+  const selectedPriority = selectedReferral ? getReferralPriority(selectedReferral, now, rules) : undefined;
   // Audit 1 (CS-15, Josh 20 Oct): the toast names the person decided on, and the detail stays on
   // them. A default "first in queue" detail used to slide to the next person, Accept showing, as
   // soon as the decided one left the queue; the next is opened only when the coordinator picks it.
@@ -592,6 +594,7 @@ export function ReferralBoard({
     service,
     allQueued.filter((referral) => !inService(referral)),
     now,
+    rules,
     {
       offers:
         wardOffersOutsideQueue(movements, referrals).length - wardOffersOutsideQueue(listedMovements, referrals).length,
@@ -910,8 +913,8 @@ export function ReferralBoard({
       testId="ward-referral-next"
       title={
         phoneLayout
-          ? `Overdue by ${waitWords(nextOverdueReferral, now).due.replace(/ overdue$/u, "")}`
-          : `Overdue by ${waitWords(nextOverdueReferral, now).due.replace(/ overdue$/u, "")} · ${nameOf(nextOverdueReferral)}`
+          ? `Overdue by ${waitWords(nextOverdueReferral, now, rules).due.replace(/ overdue$/u, "")}`
+          : `Overdue by ${waitWords(nextOverdueReferral, now, rules).due.replace(/ overdue$/u, "")} · ${nameOf(nextOverdueReferral)}`
       }
       action={{ label: "Open next", onClick: selectNextOverdue, testId: "ward-referral-next-overdue" }}
     />
@@ -929,7 +932,7 @@ export function ReferralBoard({
   const highlightChip = (key: HighlightKey): HeroChipItem => ({
     id: key,
     label: key === "refused" ? "Declined once" : HIGHLIGHT_LABELS.find(([k]) => k === key)![1],
-    count: queued.filter((r) => highlightTest(key, r, now)).length,
+    count: queued.filter((r) => highlightTest(key, r, now, rules)).length,
     countTone: "quiet",
     pressed: highlight === key,
     onClick: () => setHighlight((current) => (current === key ? null : key)),
@@ -1083,7 +1086,7 @@ export function ReferralBoard({
             nextOverdue={
               nextOverdueReferral
                 ? {
-                    by: waitWords(nextOverdueReferral, now).due.replace(/ overdue$/u, ""),
+                    by: waitWords(nextOverdueReferral, now, rules).due.replace(/ overdue$/u, ""),
                     name: nameOf(nextOverdueReferral),
                   }
                 : undefined
@@ -1095,7 +1098,7 @@ export function ReferralBoard({
               .map((key) => ({
                 key,
                 label: key === "refused" ? "Declined once" : HIGHLIGHT_LABELS.find(([k]) => k === key)![1],
-                count: queued.filter((r) => highlightTest(key, r, now)).length,
+                count: queued.filter((r) => highlightTest(key, r, now, rules)).length,
               }))
               // Review fix 3: an empty highlight hides unless it is the one pressed. Item 79: on a short
               // list the whole row hides too, again unless a chip is the one pressed.
@@ -1214,7 +1217,7 @@ export function ReferralBoard({
                     readmissionIndex={readmissionIndex}
                     isHighlighted={(referral) => anyHighlight && !phoneFiltered && isHighlighted(referral)}
                     isDimmed={(referral) =>
-                      anyHighlight && !phoneFiltered && !isHighlighted(referral) && !isOverdue(referral, now)
+                      anyHighlight && !phoneFiltered && !isHighlighted(referral) && !isOverdue(referral, now, rules)
                     }
                   />
                 )}
