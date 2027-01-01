@@ -7,7 +7,7 @@ import {
   acceptedPullReferralId,
   type AlertGroup,
 } from "@/components/ward-management/ward-alerts-figures";
-import { referralBoardHref } from "@/components/ward-management/shell/ward-record-address";
+import { referralBoardHref } from "@/components/ward-management/ward-referral-href";
 import { eligibleCandidatesAmong, isOpen, type InboxItem } from "@/components/ward-management/ward-derivations";
 import { minutesUntil, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";

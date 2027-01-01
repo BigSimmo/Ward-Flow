@@ -11,7 +11,7 @@ import { usePullBedStep } from "@/components/ward-management/pull-bed-step";
 import { withSendingTeam } from "@/components/ward-management/referrals/referral-sending-team";
 import { usePatientNameDisplay } from "@/components/ward-management/ward-discreet-names";
 import { byOldest } from "@/components/ward-management/alerts/alerts-model";
-import { referralBoardHref } from "@/components/ward-management/shell/ward-record-address";
+import { referralBoardHref } from "@/components/ward-management/ward-referral-href";
 import {
   ACCEPTED_NO_BED_TITLE,
   ACCEPTED_PULL_TITLE,

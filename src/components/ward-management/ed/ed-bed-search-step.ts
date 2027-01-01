@@ -3,7 +3,7 @@ import type { EdJourneyState } from "../ward-ed-wait-steps";
 import { referralAllWardsDeclined } from "../ward-referrals";
 import { stageCopy } from "../ward-stage-copy";
 
-export { referralBoardHref } from "../shell/ward-record-address";
+export { referralBoardHref } from "../ward-referral-href";
 
 /**
  * The ward referral still waiting on an answer for this person, if any: the newest referral for
