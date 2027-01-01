@@ -37,7 +37,7 @@ import type { WardFlowState } from "./ward-flow-reducer";
 import type { OnBehalfReasonId } from "./ward-on-behalf-reason";
 import type { RecordViewSurface } from "./shell/ward-shared-session-context";
 import { appendSharedCommandLog } from "./ward-event-log";
-import { bindReferralDraftAccessContext, clearReferralDraftSession } from "./referrals/referral-draft-lifecycle";
+import { bindReferralDraftAccessContext, endReferralDraftDesk } from "./referrals/referral-draft-lifecycle";
 import type { BoundWardPartialView, WardPartialView } from "./ward-partial-view-contract";
 import { boardNotRefreshed, isServerOwnReply, reportSaveRefused, saveProblem } from "./ward-save-failure";
 import { anchorSharedBoard, anchoredBoardNow } from "./ward-shared-clock";
@@ -250,9 +250,9 @@ export class SharedWorkspaceClient {
     this.sentCommandId = null;
     this.cancelQueued(message);
   }
-  private cancelForRoleChange() {
-    // Fence outgoing drawers before their unmount cleanup can autosave into the next desk.
-    if (this.options.manageDrafts !== false) clearReferralDraftSession();
+  private cancelForRoleChange(reply?: object) {
+    // Fence outgoing drawers before their unmount cleanup can autosave into the next desk (not cover).
+    if (this.options.manageDrafts !== false) endReferralDraftDesk(reply);
     if (this.pending && this.sentCommandId === this.pending.commandId)
       this.settle(this.pending.commandId, "failed", saveProblem("roleChangedWhileSaving"));
     this.cancelAll(saveProblem("roleChanged"), saveProblem("roleChangedWhileSaving"));
@@ -334,8 +334,8 @@ export class SharedWorkspaceClient {
     return {
       view: () => this.view,
       publish: (update: Partial<SharedView>) => this.publish(update),
-      endRole: () => {
-        this.cancelForRoleChange();
+      endRole: (reply?: object) => {
+        this.cancelForRoleChange(reply);
         this.clearRecovery();
       },
     };
@@ -600,8 +600,8 @@ export class SharedWorkspaceClient {
     }
     this.options.changed(this.view);
   }
-  /** `serverTime`: the server's own time in the same answer, when it sent one (L1, `anchorSharedBoard`). */
-  private adopt(snapshot: SharedSnapshot, serverTime?: number) {
+  /** `serverTime`: the server's time in the same answer (L1); `desk`: its desk, so cover keeps drafts (R2-24-7). */
+  private adopt(snapshot: SharedSnapshot, serverTime?: number, desk?: object) {
     const unchanged = checkSharedSnapshot(snapshot, this.rawPayload, isValidSharedState);
     if (Number.isFinite(snapshot.accessUntil)) {
       if (!Number.isFinite(this.view.accessUntil) || snapshot.accessUntil! < this.view.accessUntil!)
@@ -623,7 +623,7 @@ export class SharedWorkspaceClient {
       const raw = this.rawPayload!;
       const payload = reuseUnchangedPayload(held?.payload, this.withArchive(raw, snapshot.accessContext));
       if (this.options.manageDrafts !== false && snapshot.accessContext !== undefined)
-        bindReferralDraftAccessContext(snapshot.accessContext);
+        bindReferralDraftAccessContext(snapshot.accessContext, desk);
       // A missing, malformed or stale sibling clears the display; only the outer response sets the lifetime.
       const partialView =
         bindSharedPartialView?.(snapshot.partialView, {
@@ -1031,7 +1031,7 @@ export class SharedWorkspaceClient {
           });
         }
       } else {
-        this.adopt(value.snapshot, value.serverTime);
+        this.adopt(value.snapshot, value.serverTime, { ...value, access: actualAccess });
         if (!incremental) this.fullReadAt = Date.now();
         this.deltaBasis =
           this.rawPayload &&
