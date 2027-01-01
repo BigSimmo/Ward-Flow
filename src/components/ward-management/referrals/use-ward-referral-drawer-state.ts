@@ -32,6 +32,7 @@ import {
 } from "@/components/ward-management/ward-model";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { sentDueText } from "@/components/ward-management/ward-referral-due";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import {
   patientHeldBedUnitId,
   patientInBedOnUnit,
@@ -1121,6 +1122,7 @@ export function useWardReferralDrawerState({
   // The sender's own submission, read back from the created referral.
   const sentReferral = sentReferralId ? referrals.find((referral) => referral.id === sentReferralId) : undefined;
   const sentDetails = sentReferral?.intake;
+  const replyRules = useReplyRules();
 
   const destination = DESTINATIONS[destType];
   // A blank or unlisted suburb is sent as "Suburb not known" (no fixed address); the catchment card says which.
@@ -1131,7 +1133,7 @@ export function useWardReferralDrawerState({
   /** The board calls a referral overdue after this tier window, a service default (`OPERATIONAL_DEFAULT_LABEL`). */
   function decisionDueAt(from: Instant): string | undefined {
     // D-566: a community referral is due by the community reply limit, never by its tier.
-    return sentDueText(sentReferral, community ? undefined : tier, from, now, { ...configuration, dayZero });
+    return sentDueText(sentReferral, community ? undefined : tier, from, now, replyRules);
   }
   // 28 day readmission: this person's most recent discharge in the 28 days before now, if any.
   const readmissionIndex = useMemo(

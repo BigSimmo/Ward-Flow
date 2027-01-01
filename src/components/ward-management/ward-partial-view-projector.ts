@@ -1,6 +1,7 @@
 import { movementNextStep } from "./movements/movement-next-step";
 import { REFERRAL_INFORMATION_NEED_IDS, openInformationNeeds } from "./referrals/referral-information-needs";
 import { scopeWorkspace, type ScopableWorkspace, type ScopeOptions } from "./ward-access-scope";
+import { communityReplyForSender, type NoReplyRules } from "./ward-referral-no-reply";
 import { referralSentByDesk } from "./ward-referral-sender";
 import {
   referralClosedByEd,
@@ -19,14 +20,21 @@ import type {
   WardPartialView,
 } from "./ward-partial-view-contract";
 
+/** `replyRules`: the limits a waiting community referral's due time is read against (D-567). */
+type PartialViewOptions = ScopeOptions & { readonly replyRules?: NoReplyRules & { readonly dayZero?: Date } };
+
 function senderReferral(
   referral: Referral,
   workspace: ScopableWorkspace,
   access: WardAccess,
   visibleUntil: number | null,
+  { now, replyRules }: PartialViewOptions,
 ): SenderReferralPartialView {
   const state = referralState(referral);
   const withdrawn = referralWithdrawn(referral);
+  const waiting = state === "queued" && !withdrawn && !referralClosedByEd(referral);
+  const communityReply =
+    waiting && replyRules ? communityReplyForSender(referral, now, replyRules, replyRules.dayZero) : undefined;
   const needs = new Set(
     referral.destinations.flatMap((line) =>
       line.destination.kind === "psychiatric_ward" && line.state === "queued" && line.withdrawnAt === undefined
@@ -39,11 +47,11 @@ function senderReferral(
     kind: "sender",
     state,
     withdrawn,
-    decidedAt:
-      state === "queued" && !withdrawn && !referralClosedByEd(referral) ? null : (referralDecidedAt(referral) ?? null),
+    decidedAt: waiting ? null : (referralDecidedAt(referral) ?? null),
     visibleUntil,
     canWithdraw: access.role === "ward" && referralWithdrawable(referral, [...workspace.movements]),
     informationNeeds: REFERRAL_INFORMATION_NEED_IDS.filter((need) => needs.has(need)),
+    ...(communityReply && { communityReply }),
   };
 }
 
@@ -165,7 +173,7 @@ function bedManagerSenders(workspace: ScopableWorkspace, access: WardAccess, opt
 export function projectWardPartialView(
   workspace: ScopableWorkspace,
   access: WardAccess,
-  options: ScopeOptions,
+  options: PartialViewOptions,
 ): WardPartialView {
   // Only the existing ward/bed-manager sender read populations receive summaries.
   // A ward TV shows no sender summary (D-772).
@@ -198,7 +206,7 @@ export function projectWardPartialView(
       if (!sent) return { id: referral.id, kind: "restricted", restriction: "receiving" };
       const until = senderReferralDeadline(full, own, access, options);
       return until === null || options.now <= until
-        ? senderReferral(full, workspace, access, until)
+        ? senderReferral(full, workspace, access, until, options)
         : { id: referral.id, kind: "restricted", restriction: "receiving" };
     }),
     movements: visible.movements.map((movement) => {

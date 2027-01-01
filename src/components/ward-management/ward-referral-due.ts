@@ -7,33 +7,44 @@ import {
 } from "@/components/ward-management/ward-operational-defaults";
 import { referralClocks, referralNeedsDecision } from "@/components/ward-management/ward-referrals";
 import { durMinutes } from "@/components/wf";
-import { referralNoReplyWaits, type NoReplyRules } from "@/components/ward-management/ward-referral-no-reply";
+import {
+  asksOnlyCommunity,
+  referralNoReplyWaits,
+  type NoReplyRules,
+} from "@/components/ward-management/ward-referral-no-reply";
+import type { SenderReferralPresentation } from "@/components/ward-management/ward-partial-view-presenters";
 
-/** What a referral's due time is read against: the reply limit, each team's hours, and the board's day zero. */
-export type ReplyRules = NoReplyRules & { dayZero?: Date };
+export { asksOnlyCommunity };
 
 /**
- * D-566: a referral that asks only community teams. Its tier says how soon first contact is wanted
- * (D-122), not how fast the team must answer, so the ward tier limits never apply to it. One that
- * also asks a ward or an emergency department keeps its tier limit.
- *
- * Read from the copy this desk holds. A sending ward's copy names no team it asked, so the follow-up
- * it typed on the community form says what the referral was. A community team's copy holds only its
- * own line, so the team reads its own reply limit and is never told that a ward was asked too.
+ * What a referral's due time is read against: the reply limit, each team's hours, the board's day zero
+ * and, on a sending desk, the outcome it is told about a referral whose answers its copy leaves out.
  */
-export function asksOnlyCommunity(referral: Pick<Referral, "destinations" | "intake">): boolean {
-  const open = referral.destinations.filter((arm) => arm.withdrawnAt === undefined);
-  const asked = open.length > 0 ? open : referral.destinations;
-  if (asked.length === 0) return referral.intake?.needs?.kind === "community";
-  return asked.every((arm) => arm.destination.kind === "community_team");
+export type ReplyRules = NoReplyRules & {
+  dayZero?: Date;
+  senderFor?: (referral: Referral) => SenderReferralPresentation;
+};
+
+/** D-567: the sending desk has been told this referral was answered, withdrawn or closed. */
+function settledForSender(referral: Referral, rules: ReplyRules): boolean {
+  const sent = rules.senderFor?.(referral);
+  return !!sent && (sent.state !== "queued" || sent.withdrawn || sent.decidedAt !== null);
+}
+
+/** Unanswered for 72 hours (D-338), never one the sending desk knows was settled. */
+export function needsDecision(referral: Referral, now: Instant, rules: ReplyRules): boolean {
+  return referralNeedsDecision(referral, now) && !settledForSender(referral, rules);
 }
 
 export type ReferralDue = {
   /** Read against the community reply limit, not a tier limit. */
   community: boolean;
   limitMinutes: number;
-  /** Minutes counted against the limit: a community team's open hours only, once they are entered. */
-  countedMinutes: number;
+  /**
+   * Minutes counted against the limit: a community team's open hours only, once they are entered.
+   * Left out on a sending desk that is not told how many of its team's open hours have passed.
+   */
+  countedMinutes: number | undefined;
   /** Left out when no answer is owed, or when the team, and so its hours, is not on this desk's copy. */
   dueAt: Instant | undefined;
   /** The community team is closed now, so its time is not running. */
@@ -41,8 +52,8 @@ export type ReferralDue = {
   /** Only the team's open hours are counted. */
   openHoursOnly: boolean;
   overdue: boolean;
-  /** How far past the limit, counted the same way. Zero while inside it. */
-  overdueMinutes: number;
+  /** How far past the limit, counted the same way and left out the same way. Zero while inside it. */
+  overdueMinutes: number | undefined;
 };
 
 /**
@@ -51,23 +62,34 @@ export type ReferralDue = {
  * count as the "No reply from" line, so the two can never disagree. Josh's defaults, not legal limits.
  */
 export function referralDue(referral: Referral, now: Instant, rules: ReplyRules): ReferralDue {
+  const due = openReferralDue(referral, now, rules);
+  return settledForSender(referral, rules) ? { ...due, dueAt: undefined, overdue: false, overdueMinutes: 0 } : due;
+}
+
+function openReferralDue(referral: Referral, now: Instant, rules: ReplyRules): ReferralDue {
   const clocks = referralClocks(referral, now);
   if (asksOnlyCommunity(referral)) {
     // The sending ward's copy (see `asksOnlyCommunity`): the wait is the referral's own. Once any team's
-    // hours are entered this desk cannot tell whether they apply, so it gives no due time, never a wrong one.
+    // hours are entered this desk cannot tell whether they apply, so it reads the due time it is sent
+    // (D-567), and gives no due time, never a wrong one, where none was.
     if (referral.destinations.length === 0) {
       const limitMinutes = rules.referralDecisionTargetMinutes;
-      const known = Object.keys(rules.communityTeamHours ?? {}).length === 0;
-      const overdue = known && clocks.sinceReferralRunning && clocks.sinceReferral > limitMinutes;
+      const plain = Object.keys(rules.communityTeamHours ?? {}).length === 0;
+      const reply = rules.senderFor?.(referral)?.communityReply;
+      const dueAt = plain ? referral.raisedAt + limitMinutes : reply?.dueAt;
+      const openHoursOnly = !plain && reply?.openHoursOnly === true;
+      const lateFrom = plain ? dueAt : reply?.lateFrom;
+      const overdue = typeof lateFrom === "number" && clocks.sinceReferralRunning && now > lateFrom;
       return {
         community: true,
         limitMinutes,
-        countedMinutes: clocks.sinceReferral,
-        dueAt: known ? referral.raisedAt + limitMinutes : undefined,
-        teamClosed: false,
-        openHoursOnly: false,
+        countedMinutes: dueAt === undefined || openHoursOnly ? undefined : Math.max(0, now - dueAt + limitMinutes),
+        dueAt,
+        // The same words as the coordinator's while the limit has run out on a closed team.
+        teamClosed: dueAt !== undefined && dueAt !== lateFrom,
+        openHoursOnly,
         overdue,
-        overdueMinutes: overdue ? clocks.sinceReferral - limitMinutes : 0,
+        overdueMinutes: !overdue ? 0 : openHoursOnly ? undefined : now - dueAt!,
       };
     }
     const waits = referralNoReplyWaits(referral, now, rules, [], rules.dayZero);
@@ -126,7 +148,7 @@ export function dueWords({ dueAt, teamClosed }: Pick<ReferralDue, "dueAt" | "tea
  */
 export function isReferralOverdue(referral: Referral, now: Instant, rules: ReplyRules): boolean {
   const due = referralDue(referral, now, rules);
-  return due.overdue || (due.community && referralNeedsDecision(referral, now));
+  return due.overdue || (due.community && needsDecision(referral, now, rules));
 }
 
 /** The service default limit, for a caller with no board open. */

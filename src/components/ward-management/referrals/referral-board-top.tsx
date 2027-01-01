@@ -74,7 +74,7 @@ export function ReferralCoordinatorTop({
   wardAnswers: { count: number; tier1: string | undefined };
   onOverdueFigure: () => void;
   /** The referral Next overdue opens: how long overdue, and who (named on a desktop). */
-  nextOverdue: { by: string; name: string } | undefined;
+  nextOverdue: { title: string; name: string } | undefined;
   onNextOverdue: () => void;
   beds: BedsReadySummary;
   /** D-674: a service is chosen or held, and Beds ready still counts every ward. */
@@ -182,7 +182,7 @@ export function ReferralCoordinatorTop({
               <HeroAct
                 tone="danger"
                 testId="ward-referral-next"
-                title={isPhone ? `Overdue by ${nextOverdue.by}` : `Overdue by ${nextOverdue.by} · ${nextOverdue.name}`}
+                title={isPhone ? nextOverdue.title : `${nextOverdue.title} · ${nextOverdue.name}`}
                 action={{ label: "Open next", onClick: onNextOverdue, testId: "ward-referral-next-overdue" }}
               />
             ) : (

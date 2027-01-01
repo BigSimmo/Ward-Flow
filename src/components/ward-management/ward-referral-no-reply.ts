@@ -113,6 +113,44 @@ export function referralNoReplyWaits(
 }
 
 /**
+ * D-566: a referral that asks only community teams. Its tier says how soon first contact is wanted
+ * (D-122), not how fast the team must answer, so the ward tier limits never apply to it. One that
+ * also asks a ward or an emergency department keeps its tier limit.
+ *
+ * Read from the copy this desk holds. A sending ward's copy names no team it asked, so the follow-up
+ * it typed on the community form says what the referral was. A community team's copy holds only its
+ * own line, so the team reads its own reply limit and is never told that a ward was asked too.
+ */
+export function asksOnlyCommunity(referral: Pick<Referral, "destinations" | "intake">): boolean {
+  const open = referral.destinations.filter((arm) => arm.withdrawnAt === undefined);
+  const asked = open.length > 0 ? open : referral.destinations;
+  if (asked.length === 0) return referral.intake?.needs?.kind === "community";
+  return asked.every((arm) => arm.destination.kind === "community_team");
+}
+
+/**
+ * D-567: what the sending desk is told about a community referral still waiting, worked out from the
+ * full record: the time its answer is due, whether only open
+ * hours count, and when it turns late: the next opening where the limit runs out just as the team shuts. Never the team or its
+ * hours (FD-23). Left out while no team has hours entered, when the desk can work it out itself.
+ */
+export function communityReplyForSender(referral: Referral, now: Instant, rules: NoReplyRules, dayZero?: Date) {
+  if (Object.keys(rules.communityTeamHours ?? {}).length === 0 || !asksOnlyCommunity(referral)) return undefined;
+  const waits = referralNoReplyWaits(referral, now, rules, [], dayZero);
+  if (waits.length === 0) return undefined;
+  const first = waits.reduce((a, b) => (b.dueAt < a.dueAt ? b : a));
+  const arm = referral.destinations.find((line) => referralDestinationLabel(line.destination) === first.place);
+  const team = arm?.destination.kind === "community_team" ? arm.destination.teamName : undefined;
+  const hours = team !== undefined && first.openHoursOnly ? rules.communityTeamHours?.[team] : undefined;
+  const opening = hours && dayZero ? nextOpening(hours, first.dueAt, dayZero) : undefined;
+  return {
+    dueAt: first.dueAt,
+    lateFrom: opening === undefined ? first.dueAt : opening,
+    openHoursOnly: first.openHoursOnly === true,
+  };
+}
+
+/**
  * REFERRAL RESPONSE TIMER (Josh, 9 Nov 2026): the same wait, for a ward offer made straight on the
  * movement (`REFER_TO_UNITS`), which writes no `Referral` arm. One entry per ward still to answer:
  * asked, not declined and not on its wait list. The same time limit as above; no second limit.

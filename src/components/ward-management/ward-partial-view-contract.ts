@@ -23,6 +23,14 @@ export type SenderReferralPartialView = {
   readonly canWithdraw: boolean;
   /** Distinct open categories, with no requesting ward, request count or recipient handle. */
   readonly informationNeeds: readonly ReferralInformationNeed[];
+  /** D-567: when a waiting community referral's answer is due, sent only once a team's opening hours
+   * are entered. Late after `lateFrom`: the next opening, or null for none in sight, where the limit
+   * runs out just as the team shuts. Never the team, its name or its hours (FD-23). */
+  readonly communityReply?: {
+    readonly dueAt: number;
+    readonly lateFrom: number | null;
+    readonly openHoursOnly: boolean;
+  };
 };
 
 export type SenderMovementPartialView = {
@@ -68,6 +76,21 @@ function restricted(value: Record<string, unknown>): boolean {
   return exactKeys(value, ["id", "kind", "restriction"]) && oneOf(value.restriction, ["receiving", "grant"]);
 }
 
+/** Only on a referral still waiting for its answer. */
+function communityReply({ communityReply: reply, state, withdrawn, decidedAt }: Record<string, unknown>): boolean {
+  return (
+    reply === undefined ||
+    (record(reply) &&
+      exactKeys(reply, ["dueAt", "lateFrom", "openHoursOnly"]) &&
+      Number.isFinite(reply.dueAt) &&
+      (reply.lateFrom === null || Number.isFinite(reply.lateFrom)) &&
+      typeof reply.openHoursOnly === "boolean" &&
+      state === "queued" &&
+      withdrawn === false &&
+      decidedAt === null)
+  );
+}
+
 function referral(value: unknown): boolean {
   if (!record(value) || !id(value.id)) return false;
   if (value.kind === "restricted") return restricted(value);
@@ -82,7 +105,9 @@ function referral(value: unknown): boolean {
       "visibleUntil",
       "canWithdraw",
       "informationNeeds",
+      ...(value.communityReply === undefined ? [] : ["communityReply"]),
     ]) ||
+    !communityReply(value) ||
     !oneOf(value.state, ["queued", "accepted", "declined"]) ||
     typeof value.withdrawn !== "boolean" ||
     typeof value.canWithdraw !== "boolean" ||
@@ -177,7 +202,13 @@ export function bindWardPartialView(value: unknown, current: WardPartialViewLife
 function freezeWardPartialView(view: WardPartialView): WardPartialView {
   const referrals = view.referrals.map((row) =>
     Object.freeze(
-      row.kind === "sender" ? { ...row, informationNeeds: Object.freeze([...row.informationNeeds]) } : { ...row },
+      row.kind === "sender"
+        ? {
+            ...row,
+            informationNeeds: Object.freeze([...row.informationNeeds]),
+            ...(row.communityReply && { communityReply: Object.freeze({ ...row.communityReply }) }),
+          }
+        : { ...row },
     ),
   );
   const movements = view.movements.map((row) => Object.freeze({ ...row }));

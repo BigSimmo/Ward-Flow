@@ -723,6 +723,7 @@ export function partialViewForWorld(
     now: worldNow(world, at),
     places: getWardPlaceLookup(world.state.units),
     grants: worldGrants(world, grants, at),
+    replyRules: { ...world.state.configuration, dayZero: new Date(world.dayZero) },
   });
 }
 

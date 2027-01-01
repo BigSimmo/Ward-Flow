@@ -165,7 +165,7 @@ export function isOverdue(referral: Referral, now: Instant, rules: ReplyRules): 
  * How late an overdue referral is, counted the way its limit is. One that needs a decision while its
  * community team is closed is late only past the 72 hours.
  */
-export function overdueByMinutes(referral: Referral, now: Instant, rules: ReplyRules): number {
+export function overdueByMinutes(referral: Referral, now: Instant, rules: ReplyRules): number | undefined {
   const due = referralDue(referral, now, rules);
   return due.overdue ? due.overdueMinutes : Math.max(0, now - referral.raisedAt - OVERDUE_AFTER_ANY_TIER_MINUTES);
 }
@@ -306,16 +306,19 @@ export function waitWords(
   referral: Referral,
   now: Instant,
   rules: ReplyRules,
-  summary?: SenderReferralPresentation,
+  summary: SenderReferralPresentation = rules.senderFor?.(referral),
 ): { waited: string; due: string; overdue: boolean } {
   const clocks = presentationClocks(referral, now, summary);
   if (!clocks) return { waited: "Progress unavailable", due: "", overdue: false };
   const overdue = isOverdue(referral, now, rules);
+  const late = overdue ? overdueByMinutes(referral, now, rules) : undefined;
   if (!clocks.sinceReferralRunning) return { waited: durMinutes(clocks.sinceReferral), due: "clock stopped", overdue };
   return {
     waited: durMinutes(clocks.sinceReferral),
     due: overdue
-      ? `${durMinutes(overdueByMinutes(referral, now, rules))} overdue`
+      ? late === undefined
+        ? "overdue"
+        : `${durMinutes(late)} overdue`
       : dueWords(referralDue(referral, now, rules), now),
     overdue,
   };

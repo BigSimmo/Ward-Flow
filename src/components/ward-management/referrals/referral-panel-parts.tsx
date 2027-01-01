@@ -45,7 +45,9 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
   const due = referralDue(referral, now, rules);
   const window = due.limitMinutes;
   // D-566: a community team's closed hours are not counted, so its bar fills by the counted time.
-  const counted = due.community && running ? due.countedMinutes : base.sinceReferral;
+  // Left out where this desk is not told it, and then no bar is drawn.
+  const known = due.community && running ? due.countedMinutes : base.sinceReferral;
+  const counted = known ?? 0;
   const windowWords = due.community ? "reply limit" : `tier ${referral.urgency} decision window`;
   const overdue = isOverdue(referral, now, rules);
   // The bar is drawn against the window plus a quarter, so the due tick sits inside it and an
@@ -53,8 +55,8 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
   const scale = window * 1.25;
   const used = Math.min(100, Math.round((counted / scale) * 100));
   const share = Math.round((counted / window) * 100);
-  const dueHidden = running && !overdue && due.dueAt === undefined;
-  const near = running && !overdue && !dueHidden && share >= 75;
+  const late = overdue ? overdueByMinutes(referral, now, rules) : undefined;
+  const near = running && !overdue && share >= 75;
   const tone = !running ? "neutral" : overdue ? "danger" : near ? "warning" : "success";
   return (
     <div
@@ -77,9 +79,13 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
           ) : overdue ? (
             <>
               <StatusGlyph tone="danger" size={12} />
-              <b className={s.mono}>
-                <Units>{durMinutes(overdueByMinutes(referral, now, rules))}</Units>
-              </b>{" "}
+              {late === undefined ? null : (
+                <>
+                  <b className={s.mono}>
+                    <Units>{durMinutes(late)}</Units>
+                  </b>{" "}
+                </>
+              )}
               overdue
             </>
           ) : due.dueAt === undefined || due.dueAt <= now ? (
@@ -94,8 +100,7 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
           )}
         </span>
       </div>
-      {/* No due time on this copy, so no share of it is drawn. */}
-      {dueHidden ? null : (
+      {known === undefined ? null : (
         <div className={s.clockTrack} role="img" aria-label={`${Math.min(share, 999)}% of the ${windowWords} used`}>
           <i style={{ width: `${used}%` }} />
           <span className={s.clockDue} style={{ left: `${Math.round((window / scale) * 100)}%` }} />

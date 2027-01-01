@@ -363,6 +363,7 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
       now,
       places: wardPlaceLookup(context.units),
       grants: activeGrants,
+      replyRules: { ...context.configuration, dayZero: context.dayZero },
     });
   }, [deriveDisplay, projectPartialView, context, access, activeGrants, now]);
 
