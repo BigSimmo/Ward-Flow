@@ -1,8 +1,9 @@
 import type { Movement, Referral } from "../ward-model";
-import { encodeRecordAddress } from "../shell/ward-record-address";
 import type { EdJourneyState } from "../ward-ed-wait-steps";
 import { referralAllWardsDeclined } from "../ward-referrals";
 import { stageCopy } from "../ward-stage-copy";
+
+export { referralBoardHref } from "../shell/ward-record-address";
 
 /**
  * The ward referral still waiting on an answer for this person, if any: the newest referral for
@@ -42,11 +43,6 @@ export function wardReferralAllDeclined(patientId: string | undefined, referrals
     patientId !== undefined &&
     referrals.some((referral) => referral.patientId === patientId && referralAllWardsDeclined(referral))
   );
-}
-
-/** A2-5: the Referrals board with this referral open (`ReferralBoard` reads `?referral=`). */
-export function referralBoardHref(referralId: string): string {
-  return `/bedchart/referrals?${new URLSearchParams({ referral: encodeRecordAddress(referralId) }).toString()}`;
 }
 
 /** "Referred to Bentley Older Adult", or "Referred to 3 wards" when it went to several. */

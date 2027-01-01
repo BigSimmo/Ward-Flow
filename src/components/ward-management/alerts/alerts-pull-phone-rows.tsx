@@ -20,7 +20,7 @@ import { AcceptedHead, acceptedPullShown, splitByBedReady } from "@/components/w
 import { ACCEPTED_PULL_TONE } from "@/components/ward-management/accepted-pull-tone";
 
 import { mergedAccepted, type AcceptedExtraRow } from "@/components/ward-management/coordinator/accepted-pull-rows";
-import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
+import { referralBoardHref } from "@/components/ward-management/shell/ward-record-address";
 import {
   ACCEPTED_NO_BED_TITLE,
   ACCEPTED_PULL_TITLE,
