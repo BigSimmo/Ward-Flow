@@ -129,32 +129,6 @@ export function asksOnlyCommunity(referral: Pick<Referral, "destinations" | "int
 }
 
 /**
- * D-567: what the sending desk is told about a community referral still waiting, worked out from the
- * full record: the time its answer is due, whether only open
- * hours count, and when it turns late: the next opening where the limit runs out just as the team shuts. Never the team or its
- * hours (FD-23). Left out where the desk can work it out itself: no team has hours
- * entered, and the form says community. One an ED sent on has no form, so its desk is always told.
- */
-export function communityReplyForSender(referral: Referral, now: Instant, rules: NoReplyRules, dayZero?: Date) {
-  if (!asksOnlyCommunity(referral)) return undefined;
-  const deskCanTell =
-    Object.keys(rules.communityTeamHours ?? {}).length === 0 && referral.intake?.needs?.kind === "community";
-  if (deskCanTell) return undefined;
-  const waits = referralNoReplyWaits(referral, now, rules, [], dayZero);
-  if (waits.length === 0) return undefined;
-  const first = waits.reduce((a, b) => (b.dueAt < a.dueAt ? b : a));
-  const arm = referral.destinations.find((line) => referralDestinationLabel(line.destination) === first.place);
-  const team = arm?.destination.kind === "community_team" ? arm.destination.teamName : undefined;
-  const hours = team !== undefined && first.openHoursOnly ? rules.communityTeamHours?.[team] : undefined;
-  const opening = hours && dayZero ? nextOpening(hours, first.dueAt, dayZero) : undefined;
-  return {
-    dueAt: first.dueAt,
-    lateFrom: opening === undefined ? first.dueAt : opening,
-    openHoursOnly: first.openHoursOnly === true,
-  };
-}
-
-/**
  * REFERRAL RESPONSE TIMER (Josh, 9 Nov 2026): the same wait, for a ward offer made straight on the
  * movement (`REFER_TO_UNITS`), which writes no `Referral` arm. One entry per ward still to answer:
  * asked, not declined and not on its wait list. The same time limit as above; no second limit.
