@@ -253,6 +253,11 @@
   background: color-mix(in srgb, var(--wf-hero-ink) 16%, var(--wf-hero-2));
 }
 
+/* The group's lighter fill drops the red "3 people" text to 3.2:1, so an overdue group keeps the plain fill. */
+.runwayMarkerGroup.runwayMarkerOverdue:not(.runwayMarkerOn) {
+  background: var(--wf-hero-2);
+}
+
 /* RQ6: the hover card, portalled under the marker so the dark band cannot clip it. */
 .runwayCard {
   position: fixed;
