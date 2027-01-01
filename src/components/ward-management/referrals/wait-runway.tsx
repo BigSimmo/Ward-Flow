@@ -28,7 +28,7 @@ import {
 } from "./referral-board-parts";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { OverlayPortal, TierTile, cx, durMinutes } from "@/components/wf";
-import { useReplyRules } from "./use-reply-rules";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import styles from "./referral-board.module.css";
 
 /** Piecewise axis: each tier's due time takes an equal share, so a 3 day wait and a 20 minute wait

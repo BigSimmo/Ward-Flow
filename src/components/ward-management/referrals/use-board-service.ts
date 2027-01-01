@@ -7,7 +7,7 @@ import { movementOfferNoReplyWaits } from "@/components/ward-management/referral
 import { askedByDeskWards, wardOffersOutsideQueue } from "@/components/ward-management/referrals/home-ward-offers";
 import { referralAllWardsDeclined } from "@/components/ward-management/referrals/referral-board-model";
 import { isOverdue } from "@/components/ward-management/referrals/referral-board-parts";
-import type { ReplyRules } from "@/components/ward-management/referrals/referral-due";
+import type { ReplyRules } from "@/components/ward-management/ward-referral-due";
 import { useServiceScope } from "@/components/ward-management/shell/ward-service-store";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";

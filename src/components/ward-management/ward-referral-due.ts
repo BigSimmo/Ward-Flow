@@ -7,7 +7,7 @@ import {
 } from "@/components/ward-management/ward-operational-defaults";
 import { referralClocks, referralNeedsDecision } from "@/components/ward-management/ward-referrals";
 import { durMinutes } from "@/components/wf";
-import { referralNoReplyWaits, type NoReplyRules } from "./referral-no-reply";
+import { referralNoReplyWaits, type NoReplyRules } from "@/components/ward-management/ward-referral-no-reply";
 
 /** What a referral's due time is read against: the reply limit, each team's hours, and the board's day zero. */
 export type ReplyRules = NoReplyRules & { dayZero?: Date };

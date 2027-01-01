@@ -7,7 +7,7 @@ import {
   OVERDUE_AFTER_MINUTES_BY_TIER,
 } from "../src/components/ward-management/ward-operational-defaults";
 
-import { DEFAULT_REPLY_RULES } from "@/components/ward-management/referrals/referral-due";
+import { DEFAULT_REPLY_RULES } from "@/components/ward-management/ward-referral-due";
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 
 /**

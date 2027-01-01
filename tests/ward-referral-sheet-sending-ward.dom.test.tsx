@@ -22,7 +22,7 @@ import { isbarText } from "@/components/ward-management/referrals/referral-board
 import { REFERRAL_SOURCE_WORDS } from "@/components/ward-management/referrals/referral-board-parts";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { chooseSampleReferralPerson } from "./helpers/referral-drawer-person";
-import { DEFAULT_REPLY_RULES } from "@/components/ward-management/referrals/referral-due";
+import { DEFAULT_REPLY_RULES } from "@/components/ward-management/ward-referral-due";
 import { typeDate } from "./helpers/type-date-time";
 
 /**

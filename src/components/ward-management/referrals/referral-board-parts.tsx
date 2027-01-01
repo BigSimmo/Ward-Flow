@@ -25,8 +25,8 @@ import {
 import { StatusGlyph, cx, durMinutes, Units } from "@/components/wf";
 
 import { getReferralPriority } from "./referral-priority";
-import { dueWords, referralDue, type ReplyRules } from "./referral-due";
-import { useReplyRules } from "./use-reply-rules";
+import { dueWords, referralDue, type ReplyRules } from "@/components/ward-management/ward-referral-due";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import { referralInformationNeedLabel } from "./referral-information-needs";
 import { referralContactOutcomeLabel } from "./referral-owner-and-calls";
 import { referralContactTargetLabel, referralOwnerLabel } from "./referral-owner-and-calls-model";

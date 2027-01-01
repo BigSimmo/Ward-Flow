@@ -7,7 +7,7 @@ import { ORIGIN_NOT_RECORDED } from "@/components/ward-management/ward-model";
 
 import { referralBoardHref } from "../ed/ed-bed-search-step";
 import { askingForShort, waitWords } from "../referrals/referral-board-parts";
-import { useReplyRules } from "../referrals/use-reply-rules";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import { askedWardsDeclinedLine } from "../referral-asked-words";
 import type { Instant } from "../ward-clock";
 import type { Referral } from "../ward-model";

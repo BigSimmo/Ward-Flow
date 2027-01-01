@@ -43,7 +43,7 @@ import { useWardFlow, WardFlowOverride, WardFlowProvider } from "@/components/wa
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { DEFAULT_REPLY_RULES } from "@/components/ward-management/referrals/referral-due";
+import { DEFAULT_REPLY_RULES } from "@/components/ward-management/ward-referral-due";
 import { isOverdue } from "@/components/ward-management/referrals/referral-board-parts";
 
 const seed = seedWardFlowState();

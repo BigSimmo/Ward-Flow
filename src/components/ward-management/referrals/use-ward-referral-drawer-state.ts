@@ -37,7 +37,7 @@ import {
 } from "@/components/ward-management/ward-model";
 import { urgencyTierLabel } from "@/components/ward-management/ward-priority";
 import { OVERDUE_AFTER_MINUTES_BY_TIER } from "@/components/ward-management/ward-operational-defaults";
-import { asksOnlyCommunity, referralDue } from "./referral-due";
+import { asksOnlyCommunity, referralDue } from "@/components/ward-management/ward-referral-due";
 import {
   patientHeldBedUnitId,
   patientInBedOnUnit,

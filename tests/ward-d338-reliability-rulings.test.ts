@@ -31,7 +31,7 @@ import {
   keepDraftsThroughNextSessionEnd,
 } from "../src/components/ward-management/ward-browser-data";
 import type { BedRelease, Referral } from "../src/components/ward-management/ward-model";
-import { DEFAULT_REPLY_RULES } from "@/components/ward-management/referrals/referral-due";
+import { DEFAULT_REPLY_RULES } from "@/components/ward-management/ward-referral-due";
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 
 const RAISED = 1000;

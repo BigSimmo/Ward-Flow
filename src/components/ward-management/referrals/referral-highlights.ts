@@ -5,7 +5,7 @@ import type { Referral } from "@/components/ward-management/ward-model";
 import { declinedAddressings } from "@/components/ward-management/ward-referrals";
 
 import { isOverdue, openArms } from "./referral-board-parts";
-import type { ReplyRules } from "./referral-due";
+import type { ReplyRules } from "@/components/ward-management/ward-referral-due";
 
 export type HighlightKey = "overdue" | "tier1" | "ward" | "ed" | "both" | "community" | "refused";
 export const HIGHLIGHT_KEYS: readonly HighlightKey[] = [

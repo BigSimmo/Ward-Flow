@@ -14,7 +14,7 @@ import { shortcutSectionsForDesk } from "@/components/ward-management/help/ward-
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { Sheet } from "@/components/wf";
 
-import type { ReplyRules } from "./referral-due";
+import type { ReplyRules } from "@/components/ward-management/ward-referral-due";
 import { REFERRAL_SOURCE_WORDS, askingForShort, needWords, waitWords } from "./referral-board-parts";
 import styles from "./referral-board.module.css";
 import { UNIDENTIFIED_REFERRAL_PREFIX } from "./referral-inbox";

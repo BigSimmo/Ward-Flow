@@ -17,7 +17,7 @@ import {
   referralClocks,
 } from "@/components/ward-management/ward-referrals";
 
-import { referralDue, type ReplyRules } from "./referral-due";
+import { referralDue, type ReplyRules } from "@/components/ward-management/ward-referral-due";
 
 export { referralAllWardsDeclined } from "@/components/ward-management/ward-referrals";
 import {

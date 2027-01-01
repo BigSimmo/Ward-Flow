@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Button } from "@/components/wf";
 
 import { askingForShort, needWords, waitWords } from "../referrals/referral-board-parts";
-import type { ReplyRules } from "../referrals/referral-due";
+import type { ReplyRules } from "@/components/ward-management/ward-referral-due";
 import { askedWardsDeclinedLine } from "../referral-asked-words";
 import { copyTextToClipboard } from "../ward-clipboard";
 import type { Instant } from "../ward-clock";

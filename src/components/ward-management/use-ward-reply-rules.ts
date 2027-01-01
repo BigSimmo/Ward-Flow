@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { DEFAULT_REPLY_RULES, type ReplyRules } from "./referral-due";
+import { DEFAULT_REPLY_RULES, type ReplyRules } from "@/components/ward-management/ward-referral-due";
 
 /** The limits this board reads a referral's due time against (`referralDue`), from Settings. */
 export function useReplyRules(): ReplyRules {

@@ -114,7 +114,7 @@ import { DECLINE_REASON_LABELS, referralSuburbLabel } from "@/components/ward-ma
 import { askedWardsDeclinedLine, referralAsked } from "@/components/ward-management/referral-asked-words";
 import { homeCatchment } from "@/components/ward-management/referrals/referral-home-catchment";
 import { LocalMark } from "@/components/ward-management/ward-local-mark";
-import { useReplyRules } from "@/components/ward-management/referrals/use-reply-rules";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import { referralDueAt } from "@/components/ward-management/referrals/referral-board-model";
 import {
   useDueSoonThresholds,

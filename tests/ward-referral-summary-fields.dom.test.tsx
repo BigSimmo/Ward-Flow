@@ -7,7 +7,7 @@ import { UNIDENTIFIED_REFERRAL_PREFIX } from "@/components/ward-management/refer
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Referral } from "@/components/ward-management/ward-model";
-import { DEFAULT_REPLY_RULES } from "@/components/ward-management/referrals/referral-due";
+import { DEFAULT_REPLY_RULES } from "@/components/ward-management/ward-referral-due";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**

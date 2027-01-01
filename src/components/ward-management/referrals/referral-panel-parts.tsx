@@ -13,8 +13,8 @@ import { ageBandWords } from "@/components/ward-management/ward-model-vocabulary
 import type { Referral } from "@/components/ward-management/ward-model";
 import { referralClocks } from "@/components/ward-management/ward-referrals";
 import { isOverdue, overdueByMinutes, wardArm } from "./referral-board-parts";
-import { dueWords, referralDue } from "./referral-due";
-import { useReplyRules } from "./use-reply-rules";
+import { dueWords, referralDue } from "@/components/ward-management/ward-referral-due";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import { demographicLabel } from "./referral-board-model";
 import { ReferralAlsoOpen } from "./referral-also-open";
 import { ReferralWorkedOn } from "./referral-worked-on-note";

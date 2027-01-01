@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { isbarText } from "@/components/ward-management/referrals/referral-board-sheets";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Referral } from "@/components/ward-management/ward-model";
-import { DEFAULT_REPLY_RULES } from "@/components/ward-management/referrals/referral-due";
+import { DEFAULT_REPLY_RULES } from "@/components/ward-management/ward-referral-due";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
 /**

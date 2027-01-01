@@ -16,7 +16,7 @@ import { scopeWardFlowState } from "@/components/ward-management/ward-access-sta
 import { DEFAULT_DUE_SOON_THRESHOLDS } from "@/components/ward-management/ward-clock";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
-import { DEFAULT_REPLY_RULES, isReferralOverdue } from "@/components/ward-management/referrals/referral-due";
+import { DEFAULT_REPLY_RULES, isReferralOverdue } from "@/components/ward-management/ward-referral-due";
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 
 /**

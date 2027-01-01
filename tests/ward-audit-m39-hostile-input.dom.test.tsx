@@ -30,7 +30,7 @@ import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/compon
 import { isValidStoredWardFlowState } from "@/components/ward-management/ward-flow-storage-validation";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { DEFAULT_REPLY_RULES } from "@/components/ward-management/referrals/referral-due";
+import { DEFAULT_REPLY_RULES } from "@/components/ward-management/ward-referral-due";
 import { RECEIVE_REFERRAL_CANDIDATE } from "./helpers/ward-legal-figure-sweep";
 
 vi.mock("next/link", () => ({

@@ -72,8 +72,8 @@ import {
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { queueOrder } from "@/components/ward-management/ward-priority";
 import { coordinatorReferralQueue } from "@/components/ward-management/ward-referrals";
-import { isReferralOverdue, referralDue } from "@/components/ward-management/referrals/referral-due";
-import { useReplyRules } from "@/components/ward-management/referrals/use-reply-rules";
+import { isReferralOverdue, referralDue } from "@/components/ward-management/ward-referral-due";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import {
   movementBelongsToService,
   referralBelongsToService,

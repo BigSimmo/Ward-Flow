@@ -59,7 +59,7 @@ import { siteByCode } from "../ward-sites";
 import { unitHref } from "../shell/ward-facade";
 import { useCanOpenHref, useDeskInScope } from "../shell/ward-access";
 import { waitWords } from "../referrals/referral-board-parts";
-import { useReplyRules } from "../referrals/use-reply-rules";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import { WardPrototypeFooter } from "../shell/ward-prototype-footer";
 import { formatInstantWithDay, type Instant, isTimePassed } from "../ward-clock";
 import { usePrinting } from "../use-printing";

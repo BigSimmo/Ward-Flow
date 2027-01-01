@@ -30,7 +30,7 @@ import {
   REFERRAL_HISTORY_LIMITS,
 } from "@/components/ward-management/ward-model-referral-parts";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { DEFAULT_REPLY_RULES } from "@/components/ward-management/referrals/referral-due";
+import { DEFAULT_REPLY_RULES } from "@/components/ward-management/ward-referral-due";
 import { RECEIVE_REFERRAL_CANDIDATE } from "./helpers/ward-legal-figure-sweep";
 
 vi.mock("next/navigation", () => ({

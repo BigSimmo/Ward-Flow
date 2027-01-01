@@ -68,7 +68,7 @@ import {
   wardTransferNeedsCoordinator,
 } from "@/components/ward-management/ward-referrals";
 import { refusalReasonText } from "@/components/ward-management/ward-refusal-words";
-import { useReplyRules } from "./use-reply-rules";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import { getReferralPriority, referralPriorityLabel, PriorityGlyph } from "./referral-priority";
 import { referralWaitLine } from "./referral-wait";
 import styles from "./referrals.module.css";

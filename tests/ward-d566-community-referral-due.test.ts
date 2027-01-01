@@ -7,7 +7,7 @@ import {
   isReferralOverdue,
   referralDue,
   type ReplyRules,
-} from "@/components/ward-management/referrals/referral-due";
+} from "@/components/ward-management/ward-referral-due";
 import { getReferralPriority } from "@/components/ward-management/referrals/referral-priority";
 import type { Referral, UrgencyLevel } from "@/components/ward-management/ward-model";
 import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";

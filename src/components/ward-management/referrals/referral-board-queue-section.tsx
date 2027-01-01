@@ -39,7 +39,7 @@ import { communityRowLine, useCommunityTeamDesk } from "./referral-community-des
 import { openInformationNeeds } from "./referral-information-needs";
 import { ReferralRowNotes, useOpenedLineShown } from "./referral-no-reply-flag";
 import { personLine } from "./referral-panel-parts";
-import { useReplyRules } from "./use-reply-rules";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import { getReferralPriority, referralPriorityLabel } from "./referral-priority";
 import { ReferralQueueCards, ReferralQueueTable } from "./referral-queue-layouts";
 import { referralWaitLine } from "./referral-wait";

@@ -29,7 +29,7 @@ import { copyTextToClipboard } from "@/components/ward-management/ward-clipboard
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import { ReferralAlsoOpen } from "./referral-also-open";
 import { REFERRAL_SOURCE_WORDS, askingForShort, waitWords } from "./referral-board-parts";
-import { useReplyRules } from "./use-reply-rules";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import { isbarText, medicalClearanceWords, type IsbarRecorded } from "./referral-board-sheets";
 import { UNIDENTIFIED_REFERRAL_PREFIX } from "./referral-inbox";
 import { Button, DrawerFootRow, PanelDrawer, StatusGlyph, TierTile, buttonClass, cx } from "@/components/wf";

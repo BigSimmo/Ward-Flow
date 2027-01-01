@@ -65,7 +65,7 @@ import { useReferralDecisionUndo } from "./use-referral-decision-undo";
 import { ACCEPT_SECOND_TAP_GUARD_MS } from "./referral-tap-guard";
 import { WardOffersTable } from "./ward-offers-table";
 import redesign from "./referral-page.module.css";
-import { useReplyRules } from "./use-reply-rules";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import { getReferralPriority, referralPriorityLabel } from "./referral-priority";
 import {
   BedsReady,
