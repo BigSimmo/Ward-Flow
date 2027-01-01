@@ -7,6 +7,7 @@
     "tests/ckb-v2-token-contract.test.ts",
     "tests/clinical-separation.test.ts",
     "tests/coverage-inventory.test.ts",
+    "tests/css-has-never-tests-a-press.test.ts",
     "tests/css-mobile-ergonomics-and-v9-contract.test.ts",
     "tests/dead-code-candidate.test.ts",
     "tests/design-token-contract.test.ts",

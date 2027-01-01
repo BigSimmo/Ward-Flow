@@ -106,7 +106,13 @@ export function watchWardPwaWorker(container: ServiceWorkerContainer, notices: (
             (worker.state === "redundant" && container.controller)
           )
             reloadIfRequested();
-          else worker.postMessage({ type: "SKIP_WAITING" });
+          else {
+            worker.postMessage({ type: "SKIP_WAITING" });
+            // Speed review (1 Jan 2027): soon after a page opens, Chrome can leave the new worker
+            // waiting for good, so the tap did nothing. A plain reload brings the new version anyway
+            // (pages always come from the network) and lets that worker take over.
+            setTimeout(reloadIfRequested, 2_000);
+          }
         },
       },
     });

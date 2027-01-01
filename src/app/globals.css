@@ -1173,6 +1173,18 @@ summary {
   translate: 0 1px;
 }
 
+/* Speed review (2 Jan 2027): on a phone about twenty kinds of link showed nothing when pressed, so a
+   tap looked missed until the next page came. Every link now dims while it is held. It moves
+   nothing, and at no specificity a link that sets its own opacity keeps it. */
+:where(a[href]):active {
+  opacity: 0.7;
+}
+
+/* A mouse over a control that can be pressed says so, unless the control sets its own pointer. */
+:where(button:not(:disabled), summary) {
+  cursor: pointer;
+}
+
 summary::-webkit-details-marker {
   display: none;
 }

@@ -42,6 +42,8 @@ export const SIGN_OUT_CHECK_MS = 5_000;
 /** Sign-ins whose sign-out answer this server holds at once, least recently asked dropped first. */
 const SIGN_OUT_CHECK_ENTRIES = 2_000;
 
+/** @typedef {boolean | "tv"} Touch Whether a lookup counts as working the role ("tv": only for a ward TV). */
+
 export function createViewer({
   pool,
   workspaceId,
@@ -73,7 +75,7 @@ export function createViewer({
    */
   async function resolveViewer(
     actorId,
-    { bootstrap = false, workingAs = null, touch = /** @type {boolean | "tv"} */ (true) },
+    { bootstrap = false, workingAs = null, touch = /** @type {Touch | (() => Promise<Touch>)} */ (true) },
     connection,
     at,
     version,
@@ -220,11 +222,14 @@ export function createViewer({
     let grants = [];
     let recentGrant = false;
     const writeEvery = new Date(at.getTime() - LAST_USED_EVERY_MS);
-    const willTouch =
-      (touch === "tv" ? isWardTv(chosen.access) : touch) &&
+    const touchDue =
       chosen.membershipId &&
       version >= ACCESS_COVER_MIGRATION &&
       (!chosen.lastUsed || new Date(chosen.lastUsed) < writeEvery);
+    // Asked only when a write is due: a lookup started beside the sign-out check must not count as
+    // working the role until that check has passed.
+    const mayTouch = touchDue && (typeof touch === "function" ? await touch() : touch);
+    const willTouch = mayTouch === "tv" ? isWardTv(chosen.access) : mayTouch;
     if (willTouch)
       // When this role was last worked as, for the "not used" switch-off. Written at most hourly,
       // and only sent when due, so the board's poll does not cost a write each time.
@@ -1033,6 +1038,12 @@ export function accessStore({
         at,
       ]);
       return true;
+    },
+    /** Whether `sessionSignedOut` would ask the database for this sign-in now, from what is held here. */
+    signOutCheckDue(sessionId) {
+      if (typeof sessionId !== "string") return false;
+      const held = signOutChecks.get(sessionId);
+      return !(held && (held.signedOut || held.until > Date.now()));
     },
     /**
      * Whether this sign-in was signed out here. From migration 11 a sign-in with no session id

@@ -113,12 +113,26 @@
   left: -8px;
 }
 
-.fig:has(> a.figLink:active, > .figButton:active)::before {
+/* The press and hover are read on the figure itself, never inside :has(). A browser that meets
+   `:active` or `:hover` inside any :has() restyles the whole page on every press and every pointer
+   move, on every screen (measured 1 Jan 2027: a third of the wait after a tap on a phone). Only the
+   label takes the pointer, so the tile still shows only where a press does something. */
+.fig:has(> a.figLink, > .figButton) {
+  pointer-events: none;
+}
+
+.fig > a.figLink,
+.fig > .figButton,
+.figSub :is(a, button) {
+  pointer-events: auto;
+}
+
+.fig:active:has(> a.figLink, > .figButton)::before {
   background: var(--wf-on-hero-hl);
 }
 
 @media (hover: hover) {
-  .fig:has(> a.figLink:hover, > .figButton:hover)::before {
+  .fig:hover:has(> a.figLink, > .figButton)::before {
     background: var(--wf-on-hero-hl);
   }
 }

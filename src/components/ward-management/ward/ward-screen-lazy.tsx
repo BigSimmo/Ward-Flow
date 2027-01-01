@@ -8,7 +8,7 @@ import dynamic from "next/dynamic";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { usePathname } from "next/navigation";
 import { StateLine } from "@/components/wf";
-import { preloadWhenIdle } from "../preload-when-idle";
+import { loadTogether, preloadWhenIdle } from "../preload-when-idle";
 import { wardRouteUnitId } from "../ward-chrome-role";
 import { useWardFlowSelect } from "../ward-flow-provider";
 import styles from "./ward.module.css";
@@ -45,8 +45,10 @@ export const WardNotificationCenter = dynamic(
   withLoadRetry(() => import("./ward-notification-center").then((m) => m.WardNotificationCenter)),
   { ssr: false },
 );
+const loadDecisions = () => import("./ward-decisions-cockpit");
+loadTogether(loadDecisions);
 export const WardDecisionsCockpit = dynamic(
-  withLoadRetry(() => import("./ward-decisions-cockpit").then((m) => m.WardDecisionsCockpit)),
+  withLoadRetry(() => loadDecisions().then((m) => m.WardDecisionsCockpit)),
   {
     ssr: false,
     loading: () => <WardTabBodyPlaceholder />,

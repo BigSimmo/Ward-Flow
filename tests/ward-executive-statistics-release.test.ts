@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ExecutiveCountRelease } from "../src/components/ward-management/statistics/executive-statistics-release";
 import type { ReleasedCount } from "../src/components/ward-management/statistics/executive-statistics-contract";
 
@@ -268,5 +268,77 @@ describe("one executive release decision across the supplied bundle", () => {
     expect(validate.call(release, other, new Set(), new Set())).toBe(true);
     release.partition(alias, [left]);
     expect(validate.call(release, other, new Set(), new Set())).toBe(false);
+  });
+});
+
+describe("settled ranges carried from one candidate to the next", () => {
+  type Ranges = Map<string, [number, number]>;
+  type Inside = {
+    cells: Map<string, unknown>;
+    equations: unknown[];
+    tightenRanges(ranges: Ranges, pending: number[]): Set<string>;
+    candidateExposesSmall(key: string, ranges: Ranges): boolean;
+  };
+
+  /** A repeatable sequence, so a failure can be run again. */
+  function sequence(seed: number) {
+    let state = seed;
+    return (limit: number) => {
+      state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0;
+      return (state >>> 8) % limit;
+    };
+  }
+
+  it("finds what a fresh start over every relationship finds, for 1,000 different tables", () => {
+    const prototype = ExecutiveCountRelease.prototype as unknown as Inside;
+    const carried = prototype.candidateExposesSmall;
+    const verdicts = { exposed: 0, safe: 0 };
+    const spy = vi.spyOn(prototype, "candidateExposesSmall").mockImplementation(function (this: Inside, key, ranges) {
+      const fresh: Ranges = new Map(ranges);
+      const value = (this.cells.get(key) as { value: number }).value;
+      fresh.set(key, [value, value]);
+      const expected =
+        this.tightenRanges(
+          fresh,
+          this.equations.map((_, index) => index),
+        ).size > 0;
+      const verdict = carried.call(this, key, ranges);
+      expect(verdict).toBe(expected);
+      // The ranges kept for the next candidate are the settled ones too.
+      if (!verdict) expect(ranges).toEqual(fresh);
+      verdicts[verdict ? "exposed" : "safe"] += 1;
+      return verdict;
+    });
+    try {
+      for (let seed = 1; seed <= 1_000; seed++) {
+        const next = sequence(seed);
+        const release = new ExecutiveCountRelease();
+        const rows = 2 + next(3);
+        const columns = 2 + next(3);
+        const cells = Array.from({ length: rows }, (_, row) =>
+          Array.from({ length: columns }, (_, column) => {
+            const value = next(3) ? next(14) : next(5);
+            const cell = release.count(`cell:${row}:${column}`, value, 1 + next(9));
+            // A limit a reader already knows, so a range alone can give a small count away.
+            if (next(2)) release.bounds(cell, 0, value);
+            return cell;
+          }),
+        );
+        const totals = cells.map((row, index) => release.sum(`row:${index}`, row, next(9)));
+        for (let column = 0; column < columns; column++)
+          release.sum(
+            `column:${column}`,
+            cells.map((row) => row[column]!),
+            next(9),
+          );
+        const all = release.sum("all", totals, 0);
+        release.subset(all, cells[0]![0]!);
+        release.resolve(all);
+      }
+    } finally {
+      spy.mockRestore();
+    }
+    expect(verdicts.safe).toBeGreaterThan(100);
+    expect(verdicts.exposed).toBeGreaterThan(10);
   });
 });

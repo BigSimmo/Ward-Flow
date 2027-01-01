@@ -36,6 +36,7 @@ import { WardOtherTabDayNote } from "@/components/ward-management/shell/ward-oth
 import { WardLastView } from "@/components/ward-management/shell/ward-last-view-gate";
 import { WardBrowserNotice } from "@/components/ward-management/shell/ward-browser-notice";
 import { WardFeatureFlagLink } from "@/components/ward-management/shell/ward-feature-flag-store";
+import { WardLinkWarmUp } from "@/components/ward-management/shell/ward-link-warm-up";
 import { WardOfflineLinks } from "@/components/ward-management/shell/ward-offline-links";
 import { WardLiveRegion } from "@/components/ward-management/shell/ward-live-region";
 import { NextRail as WardRail } from "@/components/ward-management/shell-next/next-rail";
@@ -193,6 +194,7 @@ export default async function WardFlowMockupLayout({ children }: { children: Rea
       <WardLiveRegion />
       <WardPwaRegistration />
       <WardOfflineLinks />
+      <WardLinkWarmUp />
       <WardFeatureFlagLink />
       <WardExecutiveChromeMount>{children}</WardExecutiveChromeMount>
     </ToastProvider>
@@ -249,6 +251,7 @@ export default async function WardFlowMockupLayout({ children }: { children: Rea
               <ReferralSheetHost />
               <WardPwaRegistration />
               <WardOfflineLinks />
+              <WardLinkWarmUp />
               {/* A demo link's `?flags=` switches feature flags on this device (ward-feature-flags.ts). */}
               <WardFeatureFlagLink />
               {/* Batch 4 item 20: a feature an admin switched off at this desk's site is off here too. Renders nothing. */}

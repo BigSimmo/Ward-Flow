@@ -368,6 +368,35 @@ export function createSharedHandler({
       return limitReached();
     // A signed-out sign-in is refused at once, not when its token expires (readiness review item
     // 8). Turning this device's phone alerts off still goes through, as for the session limit.
+    /** @type {(touch: boolean | "tv") => void} */
+    let settleTouch = () => {};
+    /** @type {Promise<any> | null} */
+    let earlyView = null;
+    const workingAs = request.headers.get(WORKING_AS)?.toLowerCase() ?? null;
+    const workingAsValid = workingAs === null || workingAs === "bootstrap" || UUID.test(workingAs);
+    // The board's read and poll need both the sign-out answer and the role lookup, and neither needs
+    // the other, so when the sign-out answer is due from the database they are asked together: one
+    // round trip, not two. Nothing is decided from the role until every check below has passed, and
+    // only then may the lookup note the role as used. Due once every few seconds for each sign-in,
+    // so nearly every request still meets the read limit before the role is looked up.
+    if (
+      path === "/v1/workspace" &&
+      request.method === "GET" &&
+      !overLimit &&
+      workingAsValid &&
+      (!requireSecondStep || session.secondStep === true) &&
+      store.signOutCheckDue?.(session.sessionId)
+    ) {
+      const touch = new Promise((resolve) => (settleTouch = resolve));
+      const early = store.viewer(actorId, {
+        bootstrap: bootstrapCoordinators(config).includes(actorId),
+        workingAs,
+        touch: () => touch,
+      });
+      // A refusal below leaves it unread.
+      early.catch(() => {});
+      earlyView = early;
+    }
     if (store.sessionSignedOut && path !== "/v1/workspace/push-unsubscribe") {
       try {
         if (await store.sessionSignedOut(session.sessionId))
@@ -456,9 +485,7 @@ export function createSharedHandler({
         { code: "second-step-required", error: "Finish signing in with your second step, then carry on." },
         "second_step_required",
       );
-    const workingAs = request.headers.get(WORKING_AS)?.toLowerCase() ?? null;
-    if (workingAs !== null && workingAs !== "bootstrap" && !UUID.test(workingAs))
-      return reply(400, { error: "Working as names one of this account's roles" });
+    if (!workingAsValid) return reply(400, { error: "Working as names one of this account's roles" });
     // A JSON body, or the reply that refuses it.
     const json = async () => {
       if (request.method !== "POST") return { refusal: reply(405, { error: "Method not allowed" }) };
@@ -476,9 +503,8 @@ export function createSharedHandler({
       // The role and place come from the server's own record on every request, never from the
       // browser or the sign-in token. Accounts in WARD_COORDINATOR_USER_IDS are the bootstrap
       // statewide coordinators; everyone else needs an active membership.
-      const view = await store.viewer(actorId, {
-        bootstrap: bootstrapCoordinators(config).includes(actorId),
-        workingAs,
+      /** @type {{ touch?: boolean | "tv" }} */
+      const counted = {
         // Fresh audit X-2: the push opt-out skips the sign-in checks above, so it must not count
         // as working the role, or a signed-out phone could keep an unused role on for good. A read
         // whose limit or idle check waits for this lookup (D-772) counts only for a ward TV.
@@ -487,7 +513,14 @@ export function createSharedHandler({
           : overLimit || (tvRead && !tvHeader && idleOver())
             ? { touch: "tv" }
             : {}),
-      });
+      };
+      settleTouch(counted.touch ?? true);
+      const view = await (earlyView ??
+        store.viewer(actorId, {
+          bootstrap: bootstrapCoordinators(config).includes(actorId),
+          workingAs,
+          ...counted,
+        }));
       const tv = view.status === "ok" && isWardTv(view.access);
       if (overLimit && !tv) return limitReached();
       // A TV screen header exempts the idle check only for a role that may use the TV board.

@@ -50,6 +50,34 @@ it("offers Reload when the update was already installing before registration res
   expect(worker.postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" });
 });
 
+it("reloads once by itself when the browser never hands over to the new version", async () => {
+  const { worker, container } = existingInstallation();
+  const reload = vi.fn();
+  vi.spyOn(window, "location", "get").mockReturnValue({ ...window.location, reload } as Location);
+  render(
+    <ToastProvider>
+      <WardPwaRegistration />
+    </ToastProvider>,
+  );
+  await waitFor(() => expect(container.register).toHaveBeenCalledTimes(1));
+  act(() => worker.finish());
+  const button = await screen.findByRole("button", { name: "Reload" });
+
+  vi.useFakeTimers();
+  try {
+    fireEvent.click(button);
+    expect(worker.postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" });
+    act(() => void vi.advanceTimersByTime(1_000));
+    expect(reload).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(1_500));
+    expect(reload).toHaveBeenCalledTimes(1);
+    act(() => void container.dispatchEvent(new Event("controllerchange")));
+    expect(reload).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("keeps the first installation quiet when it was already installing", async () => {
   const { worker, container } = existingInstallation(null);
   render(

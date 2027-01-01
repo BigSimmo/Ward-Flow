@@ -52,6 +52,8 @@
 }
 
 .row {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: var(--wf-s-2);
@@ -85,10 +87,16 @@
   cursor: pointer;
 }
 
-/* Note 7 (8 Nov 2026): the hover tint covers the whole row, under "Check in" too. */
+/* Note 7 (8 Nov 2026): the hover tint covers the whole row, under "Check in" too. The button itself
+   draws it, across its row: read with :has() it restyled the whole page on each pointer move. */
 @media (hover: hover) {
-  .row:not([data-selected="true"]):has(> .rowMain:hover) {
+  .row:not([data-selected="true"]) > .rowMain:hover::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
     background: var(--wf-hover);
+    pointer-events: none;
   }
 }
 

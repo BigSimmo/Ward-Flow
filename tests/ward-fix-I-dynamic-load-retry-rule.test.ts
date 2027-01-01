@@ -61,7 +61,9 @@ describe("require-dynamic-load-retry: bare import() in a component file", () => 
       lint('const load = () => import("./a");\nconst A = dynamic(withLoadRetry(() => load().then((m) => m.A)));'),
     ).toEqual([]);
     expect(
-      lint('preloadWhenIdle(() => import("./a"));\nconst B = loadEarly(() => import("./b").then((m) => m.B));'),
+      lint(
+        'preloadWhenIdle(() => import("./a"));\nloadTogether(() => import("./c"));\nconst B = loadEarly(() => import("./b").then((m) => m.B));',
+      ),
     ).toEqual([]);
     // A chain that handles rejection, through Promise.all.
     expect(lint('void import("./a").then(run, fail);\nvoid Promise.all([import("./b"), x]).catch(fail);')).toEqual([]);

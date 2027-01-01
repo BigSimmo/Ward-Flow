@@ -376,7 +376,6 @@ export function lockPageScroll(): () => void {
 let releaseSheetPageScroll: (() => void) | null = null;
 
 export function pushSheet(id: string, root: HTMLElement | null = null, interactionRoots: readonly HTMLElement[] = []) {
-  if (openSheets.length === 0 && !releaseSheetPageScroll) releaseSheetPageScroll = lockPageScroll();
   const returning = reRegistering.get(id);
   reRegistering.delete(id);
   if (returning) {
@@ -391,6 +390,9 @@ export function pushSheet(id: string, root: HTMLElement | null = null, interacti
     openSheets.push({ id, root, interactionRoots, order: nextSheetOrder });
   }
   syncBackgroundInert();
+  // After the page behind is made inert: the lock reads the page's styles, so everything that
+  // changes them goes first and the browser restyles once, not twice, as an overlay opens.
+  releaseSheetPageScroll ??= lockPageScroll();
   notifyStackListeners();
 }
 
