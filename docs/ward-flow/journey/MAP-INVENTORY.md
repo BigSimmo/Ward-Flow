@@ -553,7 +553,7 @@ Source-contract SHA256: ab2bddadabab3652fc4d9c31b3bf6854f94d8a5f8ed89e023f6120b3
   Reviewed source: src/components/ward-management/ward-flow-bed-events.ts:774; SHA256 ef1f3292540d3e7a2d32db96a2ab83b7b2281a3c8b2eae27ece2641954cadd6b
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:231; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:1548; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/patients/patient-now-screen.tsx:874; SHA256 38d4a197435bb52c358e2ca07b144cb80bdf81cf4acaf67d8d13efa76bb2894c
+  Reviewed source: src/components/ward-management/patients/patient-now-screen.tsx:872; SHA256 38b5f50a0b541e7b12a4fd435db3014e76cd7ea474dd828731446d321b4e4b72
 - RECORD_LEAVE_AUTHORITY — modelled; event roles: ward, coordinator
   Source-reviewed command model: Leave bed records that the psychiatrist's authority was added after the leave was recorded (clinical sitting 26 Dec 2026, Q23).
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:235
@@ -572,7 +572,7 @@ Source-contract SHA256: ab2bddadabab3652fc4d9c31b3bf6854f94d8a5f8ed89e023f6120b3
   Reviewed source: src/components/ward-management/ward-flow-bed-events.ts:820; SHA256 ef1f3292540d3e7a2d32db96a2ab83b7b2281a3c8b2eae27ece2641954cadd6b
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:235; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:1565; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/patients/patient-now-screen.tsx:891; SHA256 38d4a197435bb52c358e2ca07b144cb80bdf81cf4acaf67d8d13efa76bb2894c
+  Reviewed source: src/components/ward-management/patients/patient-now-screen.tsx:889; SHA256 38b5f50a0b541e7b12a4fd435db3014e76cd7ea474dd828731446d321b4e4b72
 - RECORD_ABSENT_WITHOUT_LEAVE — modelled; event roles: ward, coordinator
   Source-reviewed command model: Leave-bed record carries absentWithoutLeave {since,steps:[]}; stay remains occupied.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:239

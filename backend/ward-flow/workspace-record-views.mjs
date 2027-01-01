@@ -1,7 +1,6 @@
 // @ts-check
 // Audit pages, record openings, list and TV reads and the coordinator's review lists for the
 // workspace store (postgres.mjs).
-import { escapeLiteral } from "pg";
 import {
   ACCESS_COVER_MIGRATION,
   EXPORT_LOG_MIGRATION,
@@ -438,6 +437,8 @@ export function recordViewsStore({
       const since = clock().getTime() - (listLogged.get(key) ?? -Infinity);
       if (since >= 0 && since < LIST_VIEW_REPEAT_MS) return false;
       const loggedAt = clock();
+      // Loaded here, not above: the website's own tests load this store without the database driver.
+      const { escapeLiteral } = await import("pg");
       const text = (value) => (value === null ? "NULL" : escapeLiteral(String(value)));
       const workspace = `${text(workspaceId)}::uuid`;
       const actor = `${text(view.actorId)}::uuid`;
