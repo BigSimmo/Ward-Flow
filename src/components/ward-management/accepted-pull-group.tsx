@@ -14,7 +14,7 @@ import { ACCEPTED_NO_BED_TITLE, ACCEPTED_PULL_TITLE } from "./ward-accepted-awai
 import styles from "./coordinator/home-list.module.css";
 
 /** The group's order, behind its ⓘ on Home and Alerts alike. */
-export const ACCEPTED_ORDER_LINE = "Order: longest first.";
+const ACCEPTED_ORDER_LINE = "Order: longest first.";
 
 /** How many accepted rows show before "Show all" (D-436 item 2). */
 const ACCEPTED_PULL_SHOWN = 5;

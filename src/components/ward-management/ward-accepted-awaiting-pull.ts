@@ -92,7 +92,7 @@ export type BedRecords = Parameters<typeof pendingNumberedReservations>[1];
  * itself is refused on (`PULL_PATIENT`): closed wards and beds, live pulls and beds named for other
  * people all come off it. A ward whose figures are not in this view is never said to have none.
  */
-export function wardHasNoBedReady(
+function wardHasNoBedReady(
   units: readonly (Pick<Unit, "id"> | Unit)[],
   unitId: string | undefined,
   records?: BedRecords,

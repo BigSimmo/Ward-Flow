@@ -1802,7 +1802,7 @@
       {
         "path": "src/components/ward-management/ward-derivations.ts",
         "line": 1,
-        "sha256": "408dea617595d63e3e2d8b695697f7112548c7707739872aacf7e71a135796af"
+        "sha256": "5ddb99219c9ccb5c7768e385be020b2489b40c70412aa3134c59584a5bd4a437"
       },
       {
         "path": "src/components/ward-management/ward-duplicate-bed-requests.ts",
