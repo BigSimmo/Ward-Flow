@@ -579,6 +579,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-805](#d-805-transport-may-type-the-actual-set-off-time-31-december-2026)                                                                                                    | Transport may type the actual set-off time                                                                                 | Active                                                                                      |
 | [D-806](#d-806-automatic-checks-run-at-once-rule-tests-first-sweep-in-16-parts-31-december-2026)                                                                               | Automatic checks run at once, rule tests first, sweep in 16 parts                                                          | Active                                                                                      |
 | [D-807](#d-807-chase-record-fewer-repeated-numbers-and-own-ward-forms-kept-31-december-2026)                                                                                   | Chase record, fewer repeated numbers and own-ward forms kept                                                               | Active                                                                                      |
+| [D-808](#d-808-no-bed-recorded-when-none-is-ready-phone-limits-for-own-ward-forms-and-a-safety-test-exemption-1-january-2027)                                                  | No bed recorded when none is ready, phone limits for own-ward forms, and a safety test exemption                           | Active                                                                                      |
 
 ---
 
@@ -5742,3 +5743,13 @@ D-796 is reserved for other threads, noted in PR #1880. D-797 is reserved for ot
   3. R2-24-7: starting ward cover keeps half-typed forms; ending cover wipes only forms for the ward no longer covered, and any form whose record does not name its ward (a new legal form or a referral), so nothing from the covered ward can stay by mistake. Nothing new is stored. Sign-out or any other change of person or role still wipes all. Built in its own PR and held: it takes every limited phone screen about 1 KB over its size limit, which waits for Josh.
 - **Boundary:** no clinical value, colour or alert rule changes. FR-07 (second confirm screen) stays as it is. Real community team details are not added.
 - **Built in:** items 1 and 2 in the follow-up after PR #1886; item 3 in its own PR, held.
+
+## D-808. No bed recorded when none is ready, phone limits for own-ward forms, and a safety test exemption (1 January 2027)
+
+- **Date:** 31 December 2026, 23:58 UTC (7:58 am AWST, 1 January 2027), three decision cards in the project chat. **Decided by:** Josh.
+- **Decision:**
+  1. MR-21 ("Yes, record no bed"): when a patient with no bed pulled for them is checked in and no bed is ready, no bed number is recorded. They show as arrived and waiting for a bed ("On the ward without a bed · No bed recorded" on the Bed board) until the ward places them. Bed counts are unchanged and still include them. This replaces the part of D-210 (H10) that put such a stay in the lowest free bed by number. When a bed is ready, the ward still chooses it.
+  2. R2-24-7 ("Yes, raise the limits"): the phone page-size limits, and their ceilings, rise by only what the hosted build measures for own-ward forms on the nine screens it puts over (about 1.5 KB each, 1.2% to 3.6% in total since 31 December afternoon, inside D-564's 5%).
+  3. Safety test ("Yes, update the test"): the protected engine safety test's closed-ward rule allows "Recorded in error, still here" (CORRECT_DEPARTURE) to put the same stay back on the same ward after that ward has closed, as it already allows Undo. The app does not change; a new test proves the ward stays closed and the bed figures return to their values before the departure.
+- **Boundary:** no clinical value, colour or alert rule changes.
+- **Built in:** PR #1892, with D-807 item 3.

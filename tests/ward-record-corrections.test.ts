@@ -393,6 +393,27 @@ describe("A departure recorded in error (R2-14-7)", () => {
     expect(isValidStoredWardFlowState(saved(next))).toBe(true);
   });
 
+  it("puts the person back on a ward that closed after the departure, which stays closed (Josh, 1 Jan 2027)", () => {
+    const closed = wardFlowReducer(left, {
+      type: "CLOSE_WARD_TO_ADMISSIONS",
+      role: "coordinator",
+      now: now + 30,
+      unitId: person.unitId,
+      reason: "staffing",
+    });
+    expect(refusal(left, closed)).toBeUndefined();
+    const next = wardFlowReducer(closed, correct());
+    expect(refusal(closed, next)).toBeUndefined();
+    expect(next.admissions.find((candidate) => candidate.id === person.id)).toMatchObject({ state: "occupied" });
+    // Closing a ward never moves the people already on it, so the ward stays closed and its beds read
+    // exactly as they did before the departure.
+    expect(unitOf(next).isClosed).toBe(true);
+    expect(unitOf(next).empty.value).toBe(unitOf(seed).empty.value);
+    expect(unitOf(next).allocatable.value).toBe(unitOf(seed).allocatable.value);
+    expect(unitOf(next).sexMix).toEqual(unitOf(seed).sexMix);
+    expect(isValidStoredWardFlowState(saved(next))).toBe(true);
+  });
+
   it("is refused once the bed has been given to someone else, or from another ward", () => {
     const taken: WardFlowState = {
       ...left,

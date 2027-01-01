@@ -290,7 +290,7 @@ describe("H10: bed kind and bed number are one fact", () => {
     throw new Error(`no seeded stay could be transferred to the mixed ward: ${[...new Set(reasons)].join(" | ")}`);
   });
 
-  it("an Open journey arriving unpulled on a closed mixed ward takes a free open bed, not a locked kind with no bed (seed 9)", () => {
+  it("an Open journey arriving unpulled on a closed mixed ward is an open stay waiting for a bed, not a locked kind with no bed (seed 9)", () => {
     // Property seed 9: the ward's locked beds were all taken and its Ready figures were 0 (closed to
     // admissions), so the arrival read as a locked stay with no locked bed left, while open beds stood empty.
     activateScenarioNetwork("scarce");
@@ -307,10 +307,10 @@ describe("H10: bed kind and bed number are one fact", () => {
     const arrived = send(state, { type: "PATIENT_ARRIVED", movementId: "WF-313", actingUnitId: unitId, role: "ward" });
     expect(arrived.rejections).toEqual(state.rejections);
     const stay = arrived.admissions.find((row) => row.movementId === "WF-313")!;
-    const unit = arrived.units.find((row) => row.id === unitId)!;
     expect(stay.bedKind).toBe("open");
-    expect(stay.bedNumber).toBeDefined();
-    expect(numberedBedKind(unit, stay.bedNumber!)).toBe("open");
+    // MR-21, D-808 (Josh, 1 Jan 2027): a closed ward has no bed ready, so no bed number is recorded
+    // until the ward places them. The kind still follows the free open beds.
+    expect(stay.bedNumber).toBeUndefined();
     expect(bedKindProblems(arrived)).toEqual([]);
   });
 

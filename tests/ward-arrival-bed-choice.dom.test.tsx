@@ -10,6 +10,9 @@ import { WardFlowProvider } from "@/components/ward-management/ward-flow-provide
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { arrivalReadyBeds } from "@/components/ward-management/ward/ward-pull-bed-choice-sheet";
+import { ArrivalBed } from "@/components/ward-management/ward-arrival-bed";
+import { wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
+import { NO_BED_READY_AT_CHECK_IN } from "@/components/ward-management/ward/ward-bed-at-check-in";
 
 afterEach(cleanup);
 
@@ -68,5 +71,66 @@ describe("check-in from the patient page with no bed pulled (MR-21)", () => {
       fireEvent.click(screen.getByRole("button", { name: "Record check-in" }));
       expect(onRecord).toHaveBeenCalledWith(expect.objectContaining({ bedNumber: expect.any(Number) }));
     }
+  });
+});
+
+/*
+ * MR-21, D-808 (Josh, 1 Jan 2027): with no bed ready, every check-in route (ward home, Bed board,
+ * patient page and Tools all render this one step) says so and sends no bed, and the record then
+ * holds no bed until the ward places the person.
+ */
+describe("check-in with no bed ready (MR-21, D-808)", () => {
+  it("says no bed is ready, sends no bed, and the record holds none", () => {
+    const seen: Array<{ bed: string | undefined; bedNumber: number | undefined }> = [];
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <ArrivalBed
+          movement={movement}
+          unit={unit}
+          beds={[{ bedNumber: 1, status: "occupied" } as never]}
+          onClose={() => {}}
+        >
+          {(bed, bedNumber) => {
+            seen.push({ bed, bedNumber });
+            return <p>{bed}</p>;
+          }}
+        </ArrivalBed>
+      </WardFlowProvider>,
+    );
+    expect(screen.getByText(NO_BED_READY_AT_CHECK_IN)).toBeInTheDocument();
+    expect(screen.queryByTestId("ward-pull-then-arrive")).toBeNull();
+    expect(seen.at(-1)).toEqual({ bed: NO_BED_READY_AT_CHECK_IN, bedNumber: undefined });
+
+    const seeded = seed.movements.find(
+      (candidate) =>
+        !candidate.closure &&
+        candidate.stage === "moving" &&
+        candidate.transport?.collectedAt !== undefined &&
+        candidate.admissionId === undefined &&
+        candidate.acceptedUnitId !== undefined,
+    )!;
+    const full = {
+      ...seed,
+      units: seed.units.map((ward) =>
+        ward.id === seeded.acceptedUnitId
+          ? {
+              ...ward,
+              isClosed: false,
+              empty: { ...ward.empty, value: 0 },
+              allocatable: { ...ward.allocatable, value: 0 },
+            }
+          : ward,
+      ),
+    };
+    const after = wardFlowReducer(full, {
+      type: "PATIENT_ARRIVED",
+      role: "ward",
+      now: NOW_ANCHOR,
+      actingUnitId: seeded.acceptedUnitId!,
+      movementId: seeded.id,
+    });
+    const stay = after.admissions.find((candidate) => candidate.movementId === seeded.id);
+    expect(stay?.state).toBe("occupied");
+    expect(stay?.bedNumber).toBeUndefined();
   });
 });

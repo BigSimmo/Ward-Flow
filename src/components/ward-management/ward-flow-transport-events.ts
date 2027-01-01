@@ -645,7 +645,7 @@ export function reduceTransportEvent(
       // the stay and the conflict agree when a saved session is restored (Codex review, 13 Nov 2026).
       const unpulledStayId = unpulled ? `AD-ARR-${String(state.admissionSequence + 1).padStart(2, "0")}` : undefined;
       // With no ready bed of either kind (a full or closed ward: the arrival is a capacity conflict),
-      // the stay still sits in a real bed. H10, D-210 (Josh, 14 Nov 2026): it takes the journey's own
+      // the stay keeps a bed kind for the counts but no bed number (MR-21, D-808). H10, D-210: it takes the journey's own
       // kind where a bed of that kind is free by number, else the other kind's free bed, so the kind
       // is never one the ward has no bed for while a bed of the other kind stands empty.
       const securityBedKind: "locked" | "open" = movement.security === "Secure" ? "locked" : "open";
@@ -842,14 +842,18 @@ export function reduceTransportEvent(
             : undefined;
         // H10, D-210 (Josh, 14 Nov 2026): the stay takes a real bed of the kind it takes, the reserved
         // bed when that is still free and of that kind, recorded with the kind as a pull's is.
+        // MR-21, D-808 (Josh, 1 Jan 2027), replacing that part of D-210: with no bed ready, no bed is
+        // recorded. The person shows as arrived and waiting for a bed until the ward places them.
         const unpulledBedNumber =
           event.bedNumber ??
-          (reservedBedFree !== undefined && numberedBedKind(unit, reservedBedFree) === unpulledBedKind
-            ? reservedBedFree
-            : chooseBedNumber(unit, state, unpulledBedKind, {
-                movementId: movement.id,
-                referralId: movement.referralId,
-              }));
+          (!readyBedForUnpulled
+            ? undefined
+            : reservedBedFree !== undefined && numberedBedKind(unit, reservedBedFree) === unpulledBedKind
+              ? reservedBedFree
+              : chooseBedNumber(unit, state, unpulledBedKind, {
+                  movementId: movement.id,
+                  referralId: movement.referralId,
+                }));
         const referral = movement.referralId ? findReferral(withUnit, movement.referralId) : undefined;
         const arrivedStay: Admission = {
           id: unpulledStayId ?? `AD-ARR-${String(withUnit.admissionSequence + 1).padStart(2, "0")}`,

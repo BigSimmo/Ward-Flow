@@ -271,6 +271,9 @@ function closedWardViolation(before: WardFlowState, event: WardFlowEvent, after:
     // An UNDO_* step puts back a stay this ward already had (a departure undone returns the person
     // to their bed); it is not a new admission, so closure does not refuse it.
     if (event.type.startsWith("UNDO_") && was?.unitId === stay.unitId) continue;
+    // A departure recorded in error ("Recorded in error, still here") puts back the same stay on the
+    // same ward the same way: the person never left, so closure does not refuse it (Josh, 1 Jan 2027).
+    if (event.type === "CORRECT_DEPARTURE" && was?.unitId === stay.unitId) continue;
     return broken(`put stay ${stay.id} (${stay.state}) on closed ward ${stay.unitId}`);
   }
   const movementsBefore = new Map(before.movements.map((movement) => [movement.id, movement]));
