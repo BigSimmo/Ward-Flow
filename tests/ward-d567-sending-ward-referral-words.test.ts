@@ -40,7 +40,7 @@ const desks: [string, WardAccess][] = [
   ["site", { role: "bed_manager", scope: { kind: "site", siteCode: unit.siteCode } }],
 ];
 
-function referral(raisedAt: number, change: object = {}): Referral {
+function referral(raisedAt: number, change: object = {}, parent: object = {}): Referral {
   return {
     id: "RF-TEST",
     ageBand: "Adult",
@@ -60,6 +60,7 @@ function referral(raisedAt: number, change: object = {}): Referral {
       noKnownRisks: true,
     },
     ...FIXTURE_HISTORY,
+    ...parent,
   } as unknown as Referral;
 }
 
@@ -120,7 +121,33 @@ describe.each(desks)("D-567: a community referral at the sending %s", (_desk, ac
   });
 });
 
-it("sends nothing new while no team has hours entered, so an open older page still reads it", () => {
+// An ED's "refer to community team" makes a referral with no form, so the copy never says community.
+describe.each(ruleSets)("D-567: a community referral an ED sent on, at its site, with %s", (_name, rules) => {
+  it.each([1, 2, 3] as const)("reads due and overdue as the coordinator does at tier %i", (urgency) => {
+    const fromEd = { source: "ed_medical", originUnitId: undefined, intake: undefined, urgency };
+    for (const raisedAt of [10 * HOUR, 16 * HOUR])
+      for (let now = raisedAt; now <= raisedAt + 76 * HOUR; now += 53) {
+        const row = referral(raisedAt, {}, fromEd);
+        const desk = atDesk(row, desks[1]![1], now, rules);
+        const at = `raised ${raisedAt}, now ${now}`;
+        expect(desk.copy.destinations, at).toEqual([]);
+        expect(getReferralPriority(desk.copy, now, desk.rules), at).toBe(getReferralPriority(row, now, rules));
+        const theirs = waitWords(row, now, rules);
+        expect([theirs.due, theirs.overdue ? "overdue" : theirs.due], at).toContain(
+          waitWords(desk.copy, now, desk.rules).due,
+        );
+      }
+  });
+});
+
+it("never says late or needs a decision while the outcome is unavailable", () => {
+  const { copy } = atDesk(referral(10 * HOUR), desks[0]![1], 11 * HOUR, plain);
+  const unavailable: ReplyRules = { ...plain, senderFor: () => null };
+  expect(getReferralPriority(copy, 90 * HOUR, unavailable)).toBe("urgent");
+  expect(waitWords(copy, 90 * HOUR, unavailable).waited).toBe("Progress unavailable");
+});
+
+it("sends nothing new where the desk can work it out itself", () => {
   const { view } = atDesk(referral(10 * HOUR), desks[0]![1], 11 * HOUR, plain);
   expect(view.referrals[0]).not.toHaveProperty("communityReply");
 });

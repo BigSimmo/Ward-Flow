@@ -25,10 +25,15 @@ export type ReplyRules = NoReplyRules & {
   senderFor?: (referral: Referral) => SenderReferralPresentation;
 };
 
-/** D-567: the sending desk has been told this referral was answered, withdrawn or closed. */
+/**
+ * D-567: the sending desk has been told this referral was answered, withdrawn or closed, or cannot be
+ * told now (null), where the screens say "Progress unavailable" and never claim it is late.
+ */
 function settledForSender(referral: Referral, rules: ReplyRules): boolean {
   const sent = rules.senderFor?.(referral);
-  return !!sent && (sent.state !== "queued" || sent.withdrawn || sent.decidedAt !== null);
+  return (
+    sent === null || (sent !== undefined && (sent.state !== "queued" || sent.withdrawn || sent.decidedAt !== null))
+  );
 }
 
 /** Unanswered for 72 hours (D-338), never one the sending desk knows was settled. */
@@ -68,17 +73,17 @@ export function referralDue(referral: Referral, now: Instant, rules: ReplyRules)
 
 function openReferralDue(referral: Referral, now: Instant, rules: ReplyRules): ReferralDue {
   const clocks = referralClocks(referral, now);
-  if (asksOnlyCommunity(referral)) {
+  const reply = rules.senderFor?.(referral)?.communityReply;
+  if (reply || asksOnlyCommunity(referral)) {
     // The sending ward's copy (see `asksOnlyCommunity`): the wait is the referral's own. Once any team's
     // hours are entered this desk cannot tell whether they apply, so it reads the due time it is sent
     // (D-567), and gives no due time, never a wrong one, where none was.
     if (referral.destinations.length === 0) {
       const limitMinutes = rules.referralDecisionTargetMinutes;
       const plain = Object.keys(rules.communityTeamHours ?? {}).length === 0;
-      const reply = rules.senderFor?.(referral)?.communityReply;
-      const dueAt = plain ? referral.raisedAt + limitMinutes : reply?.dueAt;
-      const openHoursOnly = !plain && reply?.openHoursOnly === true;
-      const lateFrom = plain ? dueAt : reply?.lateFrom;
+      const dueAt = reply ? reply.dueAt : plain ? referral.raisedAt + limitMinutes : undefined;
+      const openHoursOnly = reply?.openHoursOnly === true;
+      const lateFrom = reply ? reply.lateFrom : dueAt;
       const overdue = typeof lateFrom === "number" && clocks.sinceReferralRunning && now > lateFrom;
       return {
         community: true,
@@ -130,8 +135,10 @@ export function sentDueText(
   now: Instant,
   rules: ReplyRules,
 ): string | undefined {
-  const community = referral && asksOnlyCommunity(referral) ? referralDue(referral, now, rules).dueAt : undefined;
-  const dueAt = community ?? (tier === undefined ? undefined : from + OVERDUE_AFTER_MINUTES_BY_TIER[tier]);
+  const due = referral && referralDue(referral, now, rules);
+  const dueAt =
+    (due?.community ? due.dueAt : undefined) ??
+    (tier === undefined ? undefined : from + OVERDUE_AFTER_MINUTES_BY_TIER[tier]);
   return dueAt === undefined ? undefined : formatInstantWithDay(dueAt, now);
 }
 

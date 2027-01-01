@@ -23,8 +23,8 @@ export type SenderReferralPartialView = {
   readonly canWithdraw: boolean;
   /** Distinct open categories, with no requesting ward, request count or recipient handle. */
   readonly informationNeeds: readonly ReferralInformationNeed[];
-  /** D-567: when a waiting community referral's answer is due, sent only once a team's opening hours
-   * are entered. Late after `lateFrom`: the next opening, or null for none in sight, where the limit
+  /** D-567: when a waiting community referral's answer is due, sent where this desk cannot
+   * work it out itself. Late after `lateFrom`: the next opening, or null for none in sight, where the limit
    * runs out just as the team shuts. Never the team, its name or its hours (FD-23). */
   readonly communityReply?: {
     readonly dueAt: number;

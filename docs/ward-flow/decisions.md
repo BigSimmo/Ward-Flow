@@ -4995,10 +4995,10 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
 - **Date:** 1 January 2027, 17:57 UTC (1:57 am AWST, 2 January), project chat: "Ok sure", replying to the offer to fix both faults in one small update held for sign-off. **Decided by:** Josh, to build it. His clinical sign-off is still to come and the PR stays held until then.
 - **Decision:**
   1. A referral the sending ward or its site has been told was declined, accepted, withdrawn or closed is never shown there as overdue or as needing a decision.
-  2. Once any community team's opening hours are entered, the sending ward and its site are sent the time the community answer is due, so they read due and overdue at the same moments as the coordinator.
+  2. The sending ward and its site are sent the time a community answer is due wherever they cannot work it out: once any community team's opening hours are entered, and for a community referral an ED sent on, which carries no form. They then read due and overdue at the same moments as the coordinator. Before this, the site judged one an ED sent on by the ward tier limit.
   3. Past a limit counted in open hours, they read "overdue" with no figure, because they are not told how many open hours have gone.
 - **Why:** the sending ward's copy leaves out who was asked and what they said (FD-23), so the app could not tell an answered referral from an open one, or whose hours applied.
-- **Boundary:** the ward is sent a time and whether open hours count, never the team's name or its hours. Someone who knows the teams' hours could sometimes guess the team from the time. The coordinator's view is unchanged: a referral every ward declined stays on the coordinator's list until it is placed or closed (R-BEDS-13). Limits are unchanged from D-566. Synthetic data only.
+- **Boundary:** the sending desk is sent a time and whether open hours count, so it can tell a community team was asked, but never the team's name or its hours. Someone who knows the teams' hours could sometimes guess the team from the time. The coordinator's view is unchanged: a referral every ward declined stays on the coordinator's list until it is placed or closed (R-BEDS-13). Limits are unchanged from D-566. Synthetic data only.
 - **Built in:** the held PR that follows PR #1897.
 
 ## D-600. ED, site and community desks see and act on all their own patients (26 December 2026)

@@ -132,10 +132,14 @@ export function asksOnlyCommunity(referral: Pick<Referral, "destinations" | "int
  * D-567: what the sending desk is told about a community referral still waiting, worked out from the
  * full record: the time its answer is due, whether only open
  * hours count, and when it turns late: the next opening where the limit runs out just as the team shuts. Never the team or its
- * hours (FD-23). Left out while no team has hours entered, when the desk can work it out itself.
+ * hours (FD-23). Left out where the desk can work it out itself: no team has hours
+ * entered, and the form says community. One an ED sent on has no form, so its desk is always told.
  */
 export function communityReplyForSender(referral: Referral, now: Instant, rules: NoReplyRules, dayZero?: Date) {
-  if (Object.keys(rules.communityTeamHours ?? {}).length === 0 || !asksOnlyCommunity(referral)) return undefined;
+  if (!asksOnlyCommunity(referral)) return undefined;
+  const deskCanTell =
+    Object.keys(rules.communityTeamHours ?? {}).length === 0 && referral.intake?.needs?.kind === "community";
+  if (deskCanTell) return undefined;
   const waits = referralNoReplyWaits(referral, now, rules, [], dayZero);
   if (waits.length === 0) return undefined;
   const first = waits.reduce((a, b) => (b.dueAt < a.dueAt ? b : a));
