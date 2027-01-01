@@ -67,48 +67,63 @@ export type ReferralDue = {
  * count as the "No reply from" line, so the two can never disagree. Josh's defaults, not legal limits.
  */
 export function referralDue(referral: Referral, now: Instant, rules: ReplyRules): ReferralDue {
-  const { sinceReferral, sinceReferralRunning } = referralClocks(referral, now);
+  const due = openReferralDue(referral, now, rules);
+  return settledForSender(referral, rules) ? { ...due, dueAt: undefined, overdue: false, overdueMinutes: 0 } : due;
+}
+
+function openReferralDue(referral: Referral, now: Instant, rules: ReplyRules): ReferralDue {
+  const clocks = referralClocks(referral, now);
   const reply = rules.senderFor?.(referral)?.communityReply;
-  const community = reply !== undefined || asksOnlyCommunity(referral);
-  const limitMinutes = community
-    ? rules.referralDecisionTargetMinutes
-    : Math.min(OVERDUE_AFTER_MINUTES_BY_TIER[referral.urgency], OVERDUE_AFTER_ANY_TIER_MINUTES);
-  let countedMinutes: number | undefined = sinceReferral;
-  let dueAt: Instant | undefined = referral.raisedAt + limitMinutes;
-  let late = community ? sinceReferral > limitMinutes : sinceReferral >= limitMinutes;
-  let teamClosed = false;
-  let openHoursOnly = false;
-  if (reply) {
-    // D-567: a sending desk's copy names no team, so it reads the due time it is sent.
-    ({ dueAt, openHoursOnly } = reply);
-    // The same words as the coordinator's while the limit has run out on a closed team.
-    teamClosed = dueAt !== reply.lateFrom;
-    late = reply.lateFrom !== null && now > reply.lateFrom;
-    countedMinutes = openHoursOnly ? undefined : Math.max(0, now - dueAt + limitMinutes);
-  } else if (community && referral.destinations.length > 0) {
+  if (reply || asksOnlyCommunity(referral)) {
+    // The sending ward's copy (see `asksOnlyCommunity`): the wait is the referral's own. Once any team's
+    // hours are entered this desk cannot tell whether they apply, so it reads the due time it is sent
+    // (D-567), and gives no due time, never a wrong one, where none was.
+    if (referral.destinations.length === 0) {
+      const limitMinutes = rules.referralDecisionTargetMinutes;
+      const plain = Object.keys(rules.communityTeamHours ?? {}).length === 0;
+      const dueAt = reply ? reply.dueAt : plain ? referral.raisedAt + limitMinutes : undefined;
+      const openHoursOnly = reply?.openHoursOnly === true;
+      const lateFrom = reply ? reply.lateFrom : dueAt;
+      const overdue = typeof lateFrom === "number" && clocks.sinceReferralRunning && now > lateFrom;
+      return {
+        community: true,
+        limitMinutes,
+        countedMinutes: dueAt === undefined || openHoursOnly ? undefined : Math.max(0, now - dueAt + limitMinutes),
+        dueAt,
+        // The same words as the coordinator's while the limit has run out on a closed team.
+        teamClosed: dueAt !== undefined && dueAt !== lateFrom,
+        openHoursOnly,
+        overdue,
+        overdueMinutes: !overdue ? 0 : openHoursOnly ? undefined : now - dueAt!,
+      };
+    }
     const waits = referralNoReplyWaits(referral, now, rules, [], rules.dayZero);
     const first = waits.length > 0 ? waits.reduce((a, b) => (b.dueAt < a.dueAt ? b : a)) : undefined;
-    dueAt = first?.dueAt;
-    countedMinutes = first?.waitedMinutes ?? 0;
-    teamClosed = first?.closedUntil !== undefined;
-    openHoursOnly = first?.openHoursOnly === true;
-    late = first?.pastLimit === true;
-  } else if (community && Object.keys(rules.communityTeamHours ?? {}).length > 0) {
-    // Sent no due time: this desk cannot tell whose hours apply, so it gives none, never a wrong one.
-    dueAt = countedMinutes = undefined;
-    late = false;
+    const limitMinutes = rules.referralDecisionTargetMinutes;
+    const countedMinutes = first?.waitedMinutes ?? 0;
+    const overdue = clocks.sinceReferralRunning && first?.pastLimit === true;
+    return {
+      community: true,
+      limitMinutes,
+      countedMinutes,
+      dueAt: first?.dueAt,
+      teamClosed: first?.closedUntil !== undefined,
+      openHoursOnly: first?.openHoursOnly === true,
+      overdue,
+      overdueMinutes: overdue ? countedMinutes - limitMinutes : 0,
+    };
   }
-  const settled = settledForSender(referral, rules);
-  const overdue = late && sinceReferralRunning && !settled;
+  const limitMinutes = Math.min(OVERDUE_AFTER_MINUTES_BY_TIER[referral.urgency], OVERDUE_AFTER_ANY_TIER_MINUTES);
+  const overdue = clocks.sinceReferralRunning && clocks.sinceReferral >= limitMinutes;
   return {
-    community,
+    community: false,
     limitMinutes,
-    countedMinutes,
-    dueAt: settled ? undefined : dueAt,
-    teamClosed,
-    openHoursOnly,
+    countedMinutes: clocks.sinceReferral,
+    dueAt: referral.raisedAt + limitMinutes,
+    teamClosed: false,
+    openHoursOnly: false,
     overdue,
-    overdueMinutes: !overdue ? 0 : countedMinutes === undefined ? undefined : countedMinutes - limitMinutes,
+    overdueMinutes: overdue ? clocks.sinceReferral - limitMinutes : 0,
   };
 }
 
