@@ -4984,7 +4984,7 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
   5. A referral that asks only community teams is overdue by the community reply limit in Settings (2 hours by default, open hours only once a team's hours are entered, D-552), never by the ward tier limits. Before this, one asking for first contact within 24 hours read overdue after 1 hour.
   6. The November clinical fixes are accepted as they are, which closes 29p and BL-03. Item 10 of the page lists the smaller ones beyond the 12 approved on 26 December.
 - **Why:** the tier limits were written for how fast a ward answers. A community tier says how soon first contact is wanted.
-- **Boundary:** a referral that also asks a ward or an ED keeps its tier limit. Any referral unanswered for 72 hours still reads "Needs a decision" (D-338). Transport paperwork (BL-34) stays open. Synthetic data only; not approval for real patients (D-54).
+- **Boundary:** a referral that also asks a ward or an ED keeps its tier limit for the coordinator and the ward. The community team, which is never told a ward was asked too, reads its own reply limit. Any referral unanswered for 72 hours still reads "Needs a decision" (D-338). Transport paperwork (BL-34) stays open. Synthetic data only; not approval for real patients (D-54).
 - **Built in:** the held clinical limits PR. Settles the RR-27 limits D-563 left unsigned.
 
 ## D-600. ED, site and community desks see and act on all their own patients (26 December 2026)

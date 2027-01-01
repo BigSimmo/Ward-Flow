@@ -305,7 +305,7 @@ export function WaitRunway({
         ref={trackRef}
         className={styles.runwayTrack}
         role="group"
-        aria-label="Waiting time against each tier's decision window"
+        aria-label="Waiting time, marked at each tier's decision window"
       >
         {[0, 25, 50, 75].map((left) => (
           <span key={left} className={styles.runwaySeg} style={{ left: `${left}%` }} aria-hidden="true" />

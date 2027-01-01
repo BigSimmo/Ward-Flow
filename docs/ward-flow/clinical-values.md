@@ -43,7 +43,8 @@ governance sign-off before real patient use (D-54).
   15 minute "Handover due" prompt and the 90 day access grant. The access grant is signed for the prototype only and
   must be reviewed before any real data. The frequent presenter tag stays unsigned. The 72 hour limit on carer,
   PSP and MHAS notices went: a notice stays listed until someone marks it done or not needed. Limits screens
-  already ran on (such as the 28 day marks, the stay bands and the tier due soon lead) joined the table, unsigned.
+  already ran on (such as the 28 day marks, the stay bands and the tier due soon lead) joined the table, unsigned; Josh signed
+  them on 1 January 2027 and two that no screen reads were removed (D-566).
 - **Software limits listed after the demo (D-176 item 6, pack F3; F-96; D-298):** limits the app already
   runs on, listed here as facts so the register is complete. None is a clinical threshold, none
   is in the table below, and none is signed by this listing.

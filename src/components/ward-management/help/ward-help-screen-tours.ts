@@ -446,7 +446,7 @@ const AROUND: readonly Around[] = [
       }),
       step([id("ward-referral-runway"), id("ward-referral-phone-axis")], {
         title: "Since referral",
-        body: "Each referral's wait against its tier's decision window. Press a group to show those referrals.",
+        body: "Each referral's wait against its tier's decision window. A community referral is overdue by the Referral decision limit in Settings instead. Press a group to show those referrals.",
       }),
       step([id("ward-referral-beds-ready"), id("ward-referral-phone-beds")], {
         title: "Beds ready",

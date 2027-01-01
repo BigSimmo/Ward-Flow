@@ -25,7 +25,7 @@ import {
 import { StatusGlyph, cx, durMinutes, Units } from "@/components/wf";
 
 import { getReferralPriority } from "./referral-priority";
-import { referralDue, type ReplyRules } from "./referral-due";
+import { dueWords, referralDue, type ReplyRules } from "./referral-due";
 import { useReplyRules } from "./use-reply-rules";
 import { referralInformationNeedLabel } from "./referral-information-needs";
 import { referralContactOutcomeLabel } from "./referral-owner-and-calls";
@@ -311,13 +311,12 @@ export function waitWords(
   const clocks = presentationClocks(referral, now, summary);
   if (!clocks) return { waited: "Progress unavailable", due: "", overdue: false };
   const overdue = isOverdue(referral, now, rules);
-  const { dueAt } = referralDue(referral, now, rules);
   if (!clocks.sinceReferralRunning) return { waited: durMinutes(clocks.sinceReferral), due: "clock stopped", overdue };
   return {
     waited: durMinutes(clocks.sinceReferral),
     due: overdue
       ? `${durMinutes(overdueByMinutes(referral, now, rules))} overdue`
-      : `due in ${durMinutes(Math.max(0, dueAt - now))}`,
+      : dueWords(referralDue(referral, now, rules), now),
     overdue,
   };
 }

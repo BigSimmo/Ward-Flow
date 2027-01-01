@@ -321,12 +321,13 @@ export function TimelineTab({
   const overdue = isOverdue(referral, now, rules);
   const rows: Row[] = referralTimeline(referral, units, summary, now).map((entry) => ({ ...entry }));
   if (running) {
-    rows.push({
-      at: dueAt,
-      tone: overdue ? "danger" : "neutral",
-      text: `${overdue && dueAt <= now ? "Decision was due" : "Decision due"} (${community ? "community reply limit" : `tier ${referral.urgency}`})`,
-      kind: "due",
-    });
+    if (dueAt !== undefined)
+      rows.push({
+        at: dueAt,
+        tone: overdue ? "danger" : "neutral",
+        text: `${overdue && dueAt <= now ? "Decision was due" : "Decision due"} (${community ? "reply limit" : `tier ${referral.urgency}`})`,
+        kind: "due",
+      });
     rows.push({
       at: now,
       tone: overdue ? "danger" : "success",

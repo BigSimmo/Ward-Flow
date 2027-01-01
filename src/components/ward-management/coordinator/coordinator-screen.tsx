@@ -884,8 +884,8 @@ export function CoordinatorScreen() {
         {`Oldest referral to decide: Tier ${oldestOverdue.urgency} from ${originPlace(oldestOverdue)}, ${splitDuration(
           Math.max(0, now - oldestOverdue.raisedAt),
         )}, target ${targetHoursText(referralDue(oldestOverdue, now, replyRules).limitMinutes)}${
-          overdueCount > 1 ? ` (${overdueCount} overdue)` : ""
-        }`}
+          referralDue(oldestOverdue, now, replyRules).openHoursOnly ? " in open hours" : ""
+        }${overdueCount > 1 ? ` (${overdueCount} overdue)` : ""}`}
       </span>
       {/* Fix round 2 (5 Dec 2026): a phone gets the same fact in words that fit, never cut mid-word. */}
       {/* H-0187: the short site code carries its full name, as every code on Home does. */}

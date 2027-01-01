@@ -13,7 +13,7 @@ import { ageBandWords } from "@/components/ward-management/ward-model-vocabulary
 import type { Referral } from "@/components/ward-management/ward-model";
 import { referralClocks } from "@/components/ward-management/ward-referrals";
 import { isOverdue, overdueByMinutes, wardArm } from "./referral-board-parts";
-import { referralDue } from "./referral-due";
+import { dueWords, referralDue } from "./referral-due";
 import { useReplyRules } from "./use-reply-rules";
 import { demographicLabel } from "./referral-board-model";
 import { ReferralAlsoOpen } from "./referral-also-open";
@@ -46,7 +46,7 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
   const window = due.limitMinutes;
   // D-566: a community team's closed hours are not counted, so its bar fills by the counted time.
   const counted = due.community && running ? due.countedMinutes : base.sinceReferral;
-  const windowWords = due.community ? "community reply limit" : `tier ${referral.urgency} decision window`;
+  const windowWords = due.community ? "reply limit" : `tier ${referral.urgency} decision window`;
   const overdue = isOverdue(referral, now, rules);
   // The bar is drawn against the window plus a quarter, so the due tick sits inside it and an
   // overdue wait visibly runs past it.
@@ -81,10 +81,12 @@ export function LiveDecisionClock({ referral, now }: { referral: Referral; now: 
               </b>{" "}
               overdue
             </>
+          ) : due.dueAt === undefined || due.dueAt <= now ? (
+            dueWords(due, now)
           ) : (
             <>
               <b className={s.mono}>
-                <Units>{durMinutes(Math.max(0, due.dueAt - now))}</Units>
+                <Units>{durMinutes(due.dueAt - now)}</Units>
               </b>{" "}
               left
             </>

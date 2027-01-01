@@ -64,8 +64,8 @@ export const DUE_TIMES_NOTE = allClinicalValuesSigned([
   "tierThreeOverdue",
   "anyTierOverdue",
 ])
-  ? "Due times are prototype defaults, signed for the prototype. Community referrals use the reply limit in Settings."
-  : "Due times are prototype defaults, pending clinical sign-off. Community referrals use the reply limit in Settings.";
+  ? "Due times are prototype defaults, signed for the prototype. Community referrals use the Referral decision limit in Settings."
+  : "Due times are prototype defaults, pending clinical sign-off. Community referrals use the Referral decision limit in Settings.";
 
 export const REFERRAL_VIEWS = ["queue", "history"] as const;
 export type InspectorTab = "place" | "patient" | "timeline";

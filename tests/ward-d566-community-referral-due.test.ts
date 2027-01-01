@@ -90,4 +90,51 @@ describe("D-566: when a community referral is overdue", () => {
       expect(isReferralOverdue(r, 11 * HOUR, rules)).toBe(true);
     }
   });
+
+  it("says the team opens later, not 0 seconds, when a team shuts exactly at the limit", () => {
+    const r = referral(1, 15 * HOUR);
+    expect(waitWords(r, 20 * HOUR, openHours)).toMatchObject({ overdue: false, due: "due when the team opens" });
+    expect(referralDueAt(r, 20 * HOUR, openHours)).toBeUndefined();
+    expect(waitWords(r, 17 * HOUR, rules)).toMatchObject({ overdue: false, due: "due now" });
+  });
+
+  it("is late on Home as on the list at 72 hours, even while the team is closed", () => {
+    const r = referral(2, 4 * DAY + 16 * HOUR); // 4 pm Friday: one open hour counted by Monday 9 am
+    const shut: ReplyRules = {
+      ...openHours,
+      communityTeamHours: {
+        [TEAM]: { ...openHours.communityTeamHours![TEAM]!, closedDates: ["2027-01-11"] },
+      },
+    };
+    const at = r.raisedAt + 72 * HOUR;
+    expect(getReferralPriority(r, at, shut)).toBe("needs_decision");
+    expect(isReferralOverdue(r, at, shut)).toBe(true);
+  });
+
+  it("owes no answer once declined or withdrawn", () => {
+    const r = referral(1, 10 * HOUR);
+    const settled = (change: object) => ({ ...r, destinations: [{ ...r.destinations[0]!, ...change }] }) as Referral;
+    for (const change of [{ state: "declined", decidedAt: 11 * HOUR }, { withdrawnAt: 11 * HOUR }])
+      expect(waitWords(settled(change), 15 * HOUR, rules)).toMatchObject({ overdue: false, due: "no due time" });
+  });
+});
+
+describe("D-566: the copy each desk is sent", () => {
+  const sent = (asked: readonly unknown[]) => ({
+    ...referral(1, 10 * HOUR, asked),
+    intake: { needs: { kind: "community", firstContact: "24 hours" } },
+  });
+
+  it("gives the sending ward, whose copy names no team, the reply limit and never the tier limit", () => {
+    const copy = sent([]) as unknown as Referral;
+    expect(asksOnlyCommunity(copy)).toBe(true);
+    expect(isReferralOverdue(copy, 11 * HOUR + 30, rules)).toBe(false);
+    expect(isReferralOverdue(copy, 12 * HOUR + 1, rules)).toBe(true);
+    // Hours are entered for some team, and this desk cannot tell which was asked.
+    expect(waitWords(copy, 20 * HOUR, openHours)).toMatchObject({ overdue: false, due: "no due time" });
+  });
+
+  it("keeps the tier limit for a ward referral whose lines are hidden", () => {
+    expect(asksOnlyCommunity(referral(1, 10 * HOUR, []))).toBe(false);
+  });
 });

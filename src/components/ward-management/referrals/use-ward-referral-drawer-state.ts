@@ -1137,8 +1137,11 @@ export function useWardReferralDrawerState({
   /** The board calls a referral overdue after this tier window, a service default (`OPERATIONAL_DEFAULT_LABEL`). */
   function decisionDueAt(from: Instant): string | undefined {
     // D-566: a community referral is due by the community reply limit, never by its tier.
-    if (sentReferral && asksOnlyCommunity(sentReferral))
-      return formatInstantWithDay(referralDue(sentReferral, now, { ...configuration, dayZero }).dueAt, now);
+    if (sentReferral && asksOnlyCommunity(sentReferral)) {
+      const { dueAt } = referralDue(sentReferral, now, { ...configuration, dayZero });
+      return dueAt === undefined ? undefined : formatInstantWithDay(dueAt, now);
+    }
+    if (community) return undefined;
     return tier === undefined ? undefined : formatInstantWithDay(from + OVERDUE_AFTER_MINUTES_BY_TIER[tier], now);
   }
   // 28 day readmission: this person's most recent discharge in the 28 days before now, if any.

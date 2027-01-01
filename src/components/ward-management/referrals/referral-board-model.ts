@@ -246,7 +246,9 @@ export const QUEUED_REFUSED_LEAD = "Already refused";
 export function referralDueAt(referral: Referral, now: Instant, rules: ReplyRules): Instant | undefined {
   if (!referralClocks(referral, now).sinceReferralRunning) return undefined;
   const due = referralDue(referral, now, rules);
-  return due.overdue ? now - due.overdueMinutes : Math.max(now, due.dueAt);
+  if (due.overdue) return now - due.overdueMinutes;
+  // A closed team with no time left is not late and has no minutes to count down, so no time shows.
+  return due.dueAt === undefined || (due.community && due.dueAt <= now) ? undefined : due.dueAt;
 }
 
 /**
