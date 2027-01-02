@@ -584,6 +584,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-808](#d-808-no-bed-recorded-when-none-is-ready-phone-limits-for-own-ward-forms-and-a-safety-test-exemption-1-january-2027)                                                  | No bed recorded when none is ready, phone limits for own-ward forms, and a safety test exemption                           | Active                                                                                      |
 | [D-809](#d-809-a-full-wards-yes-makes-no-pull-the-bed-job-and-the-bed-meeting-says-when-a-bed-type-could-be-short-1-january-2027)                                              | No Pull the bed job from a ward with no bed ready; bed meeting says when a bed type could be short                         | Active                                                                                      |
 | [D-810](#d-810-nine-phone-page-limits-rise-for-the-accepted-waiting-list-and-community-referral-times-2-january-2027)                                                          | Nine phone page limits rise by 0.3 to 2.3 KB                                                                               | Active                                                                                      |
+| [D-811](#d-811-everyday-fixes-from-the-2-january-audit-2-january-2027)                                                                                                         | Everyday fixes from the 2 January audit: ask more wards after every decline, and more record openings logged               | Active                                                                                      |
 
 ---
 
@@ -5799,3 +5800,12 @@ D-796 is reserved for other threads, noted in PR #1880. D-797 is reserved for ot
 - **Why:** the limits had no spare room left, and no safe trim was found. Every rise stays inside D-564's 5% per screen. The ceiling file is a guard file, so it needed Josh's own yes.
 - **Boundary:** no other limit changes, and no screen, clinical value or rule changes. The limits can be lowered again later.
 - **Built in:** the page-size follow-up to PR #1895.
+
+## D-811. Everyday fixes from the 2 January audit (2 January 2027)
+
+- **Date:** 2 January 2027, 12:59 UTC (8:59 pm AWST), decision card `cmsg_014y46YtirVLJ8coHHtK5JdpYNi8gYY2WLcSLjGefK1mwZ`: "Fix all, as recommended", on the 63 faults and nine recommended answers in https://claude.ai/artifact/VWfcNMZBKg1o8dKxtmP85w. **Decided by:** Josh.
+- **Decision:** the 50 everyday faults are fixed and go live once every check passes. Two of them settle a question:
+  1. Question D (fault 8), extending D-76 item 2: the coordinator can ask more wards for any bed referral every asked ward declined, whoever sent it, with the earlier declines shown. D-76's other limits stand.
+  2. Question I (fault 48): opening the ward's bed panel or a triage page is written to the access log, as opening the patient page is.
+- **Also built, needing no new decision:** a signed triage goes only to desks that may see the person's full record (fault 1); people brought back to the ED stay counted, findable and on Legal forms (faults 5 and 6); accepted people with no bed yet count in "Coming in" on the ward TV and shift brief, as D-546 item 2 says (fault 30); a move to another ward is not counted as a discharge, as D-550 says (fault 51).
+- **Boundary:** the 13 clinical-facing faults (2, 4, 7, 9, 10, 12 to 18 and 52) are not in this change. They wait in one held PR for Josh's clinical sign-off. No clinical value, time limit, colour or alert rule changes here.

@@ -1,4 +1,10 @@
-import { ARRIVED_TO_CHECK_IN, deliveredAwaitingWard } from "@/components/ward-management/ward-stage-copy";
+import {
+  ARRIVED_TO_CHECK_IN,
+  BACK_IN_ED_WORDS,
+  backInEd,
+  collectedOnTheWayAt,
+  deliveredAwaitingWard,
+} from "@/components/ward-management/ward-stage-copy";
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import {
   daysInBed,
@@ -278,9 +284,11 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
           text:
             movement && deliveredAwaitingWard(movement)
               ? ARRIVED_TO_CHECK_IN
-              : movement?.transport?.collectedAt !== undefined
+              : movement && collectedOnTheWayAt(movement) !== undefined
                 ? `On the way${eta === undefined ? "" : `, due ${formatInstantWithDay(eta, now)}`}`
-                : "Bed pulled, not yet arrived",
+                : movement && backInEd(movement)
+                  ? BACK_IN_ED_WORDS
+                  : "Bed pulled, not yet arrived",
         };
       } else if (leave?.absentWithoutLeave) {
         where = "awol";
@@ -470,7 +478,7 @@ export function edClinicalRows(input: EdClinicalInputs): EdClinicalRow[] | undef
           : { text: stage };
       const eta = movement.transport?.estimatedAt;
       const next: ClinicalFact =
-        movement.transport?.collectedAt !== undefined
+        collectedOnTheWayAt(movement) !== undefined
           ? { text: "Leaving now" }
           : movement.transport && movement.transport.cancelledAt === undefined
             ? { text: eta === undefined ? "Transport booked" : `Transport due ${formatInstantWithDay(eta, now)}` }

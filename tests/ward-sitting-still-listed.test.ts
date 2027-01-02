@@ -7,7 +7,7 @@ import {
   FOUND_PLACES,
   TRANSPORT_WHEREABOUTS,
 } from "@/components/ward-management/ward-change-reasons";
-import { dueSoonThresholdsOf } from "@/components/ward-management/ward-clock";
+import { DEFAULT_DUE_SOON_THRESHOLDS, dueSoonThresholdsOf } from "@/components/ward-management/ward-clock";
 import { legalFormPopulation } from "@/components/ward-management/legal-forms/legal-forms-derivations";
 import { nextStep } from "@/components/ward-management/legal-forms/legal-forms-next-step";
 import { edJourneySummaries } from "@/components/ward-management/ed/ed-home-derivations";
@@ -17,11 +17,13 @@ import {
   minutesInEdToDeparture,
   openJourneySplit,
 } from "@/components/ward-management/ward-shared-figures";
-import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
+import { isWaitingInEd, recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { collectedOnTheWayAt } from "@/components/ward-management/ward-stage-copy";
+import { wardTvSheet } from "@/components/ward-management/bed-meeting/tv-derivations";
 import {
   edStanding,
   inHospitalJourneys,
@@ -127,6 +129,21 @@ describe("a person diverted back to the sending ED is in that ED, not on the roa
     const row = census(diverted).rows.find((each) => each.key === collected.id)!;
     expect(row.where).toMatch(/ ED$/u);
     expect(row).toMatchObject({ group: "found", next: "Diverted, pulled bed to be released" });
+  });
+
+  it("counts their ED time to when they finally left, not to the trip that failed, and the TV says where they are", () => {
+    const back = one(diverted);
+    expect(recordedEdDeparture({ ...back, leftDepartmentAt: later })).toBe(later);
+    expect(collectedOnTheWayAt(back)).toBeUndefined();
+    const tv = wardTvSheet({
+      ...diverted,
+      now: later,
+      nameOf: () => "Patient",
+      namedHolds: [],
+      unit: diverted.units.find((unit) => unit.id === back.acceptedUnitId)!,
+      thresholds: DEFAULT_DUE_SOON_THRESHOLDS,
+    });
+    expect(JSON.stringify(tv)).toContain("Back in ED after transport");
   });
 
   it("keeps them on Waiting and in Find at the ED once the bed is released, until the ED closes them", () => {

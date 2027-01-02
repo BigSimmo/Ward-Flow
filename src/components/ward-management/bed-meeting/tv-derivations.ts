@@ -68,7 +68,13 @@ import { wardReferralInboxEntries } from "@/components/ward-management/referrals
 import { referralsAskingWard, waitingOnWard } from "@/components/ward-management/bed-meeting/tv-referrals-asking";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
-import { deliveredAwaitingWard, movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
+import {
+  BACK_IN_ED_WORDS,
+  backInEd,
+  collectedOnTheWayAt,
+  deliveredAwaitingWard,
+  movementStatusLabel,
+} from "@/components/ward-management/ward-stage-copy";
 
 /**
  * THE WARD AND ED TV VIEWS (Josh, 15 Oct 2026): the bed meeting TV, narrowed to one ward or one
@@ -131,9 +137,8 @@ function byWaitThenId(a: TvJourneyRow, b: TvJourneyRow): number {
 function stageText(movement: Movement, label: string, now: Instant): string {
   if (isStoppedTransportAwaitingRelease(movement)) return "Transport stopped, release pulled bed";
   if (deliveredAwaitingWard(movement)) return movementStatusLabel(movement);
-  const collectedAt = movement.transport?.collectedAt;
-  if (collectedAt === undefined || movement.transport?.cancelledAt !== undefined || movement.stage === "arrived")
-    return label;
+  const collectedAt = collectedOnTheWayAt(movement);
+  if (collectedAt === undefined) return backInEd(movement) ? BACK_IN_ED_WORDS : label;
   return `In transit ${splitDuration(Math.max(0, now - collectedAt))}`;
 }
 
@@ -322,7 +327,8 @@ export function wardTvSheet(
       arrivingMovementIds.has(movement.id) &&
       ED_LEAVING_STAGES.includes(movement.stage) &&
       !deliveredAwaitingWard(movement) &&
-      !isStoppedTransportAwaitingRelease(movement),
+      !isStoppedTransportAwaitingRelease(movement) &&
+      !backInEd(movement),
   ).length;
   // D-115: "Going out" counts confirmed discharges only, so an expected release is left out of it.
   const { discharges } = bedMeetingSheet({

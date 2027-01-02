@@ -8,7 +8,7 @@ import {
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { referralAllWardsDeclined, referralClocks } from "@/components/ward-management/ward-referrals";
-import { backInEd } from "@/components/ward-management/ward-stage-copy";
+import { BACK_IN_ED_WORDS, backInEd } from "@/components/ward-management/ward-stage-copy";
 import { UMRN_NOT_RECORDED } from "@/components/ward-management/ward-patient-resolver";
 
 /**
@@ -62,7 +62,7 @@ export function isLostOnTheWay(movement: Movement): boolean {
 export const ED_STANDING_GROUPS: readonly { id: EdStanding; title: string }[] = [
   { id: "no_order", title: "No treatment order made, still in ED" },
   { id: "community_order", title: "Community order made, still in ED" },
-  { id: "back_in_ed", title: "Back in ED after transport" },
+  { id: "back_in_ed", title: BACK_IN_ED_WORDS },
   { id: "left", title: "Left, on the way" },
 ];
 
