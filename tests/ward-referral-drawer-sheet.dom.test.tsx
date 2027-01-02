@@ -520,6 +520,24 @@ describe("owner pins carried over from the retired full-page form", () => {
   });
 
   // New referral redesign (approved 31 Oct 2026): the catchment card's one status line says the
+  // General audit fault 26: a part name already matches a suburb ("Broome" in "Broomehill"), so the
+  // field stays while it is being typed in, and the suggestion is offered under it.
+  it("keeps the suburb and team fields while a part name already matches", () => {
+    renderDrawer();
+    openCatchmentFields();
+    const suburb = screen.getByLabelText("Patient suburb");
+    fireEvent.focus(suburb);
+    for (const typed of ["", "Broome", "Broomehill"]) {
+      fireEvent.change(suburb, { target: { value: typed } });
+      expect(screen.getByLabelText("Patient suburb")).toBe(suburb);
+    }
+    const team = screen.getByLabelText("Community team");
+    fireEvent.focus(team);
+    fireEvent.change(team, { target: { value: "" } });
+    fireEvent.change(team, { target: { value: "M" } });
+    expect(screen.getByLabelText("Community team")).toBe(team);
+  });
+
   // suburb is not on the referral, rather than a separate "Suburb on the referral" line.
   it("says a blank suburb is not on the referral, so no fixed address can still be referred", () => {
     renderDrawer({ initialPatientId: "PT-002" });
