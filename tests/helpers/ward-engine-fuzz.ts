@@ -683,7 +683,7 @@ const BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = [
   [
     1,
     (state, random) => {
-      const lost = state.movements.filter(isLostOnTheWay);
+      const lost = state.movements.filter((each) => isLostOnTheWay(each, state.admissions));
       const movement = chance(random, 0.7) ? pick(random, lost) : undefined;
       const place = pick(random, FOUND_PLACES);
       if (movement) return { type: "RECORD_FOUND_AFTER_TRANSPORT", movementId: movement.id, place };

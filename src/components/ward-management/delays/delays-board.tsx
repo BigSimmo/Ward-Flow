@@ -213,6 +213,7 @@ export function DelaysBoard({
     inboxSnoozes,
     dayZero,
     patients,
+    admissions,
     dispatch,
     setFocusMovementId,
   } = useWardFlowSelect(
@@ -222,6 +223,7 @@ export function DelaysBoard({
     "inboxSnoozes",
     "dayZero",
     "patients",
+    "admissions",
     "dispatch",
     "setFocusMovementId",
   );
@@ -237,8 +239,8 @@ export function DelaysBoard({
   const rows = useMemo(() => boardRows(groups, now, actNowIds), [groups, now, actNowIds]);
   // DA-055: one same-name rule over everybody this page names, the "stays" card included.
   const sameNames = useMemo(
-    () => waitingSameNames(rows, { patients, referrals: allReferrals, movements: allMovements }, now),
-    [rows, patients, allReferrals, allMovements, now],
+    () => waitingSameNames(rows, { patients, referrals: allReferrals, movements: allMovements, admissions }, now),
+    [rows, patients, allReferrals, allMovements, admissions, now],
   );
   const quietCount = useMemo(() => rows.filter((row) => row.silent).length, [rows]);
   const bins = useMemo(() => runwayBins(rows), [rows]);
@@ -1295,6 +1297,7 @@ export function DelaysBoard({
         <WaitingStaysCard
           referrals={allReferrals}
           movements={allMovements}
+          admissions={admissions}
           patients={patients}
           dayZero={dayZero}
           now={now}
