@@ -21,6 +21,8 @@ import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import type { Movement } from "@/components/ward-management/ward-model";
+import { WARD_ANSWER, deskNextStep } from "@/components/ward-management/movements/movement-next-step";
+import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
 import { WardServiceScopeBar } from "@/components/ward-management/shell/ward-service-scope-bar";
 import { WardPrototypeFooter } from "@/components/ward-management/shell/ward-prototype-footer";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
@@ -125,10 +127,19 @@ export function DelaysScreen({ movements: movementsOverride }: DelaysScreenProps
     () => (movements === allMovements ? open : allMovements.filter(isOpen)),
     [movements, allMovements, open],
   );
+  // D-675: a site's copy leaves out other sites' wards, so its sender summary says if one still owes an answer.
+  const sender = useSenderPresentation();
+  const answerOwed = useMemo(
+    () => (movement: Movement) => {
+      const summary = sender.movementFor(movement);
+      return summary != null && deskNextStep(movement, summary, now) === WARD_ANSWER;
+    },
+    [sender, now],
+  );
   // Josh, 30 Oct 2026: this page's blocker titles (`wait-bands.ts`), so no "(as written)" group title.
   const groups = useMemo(
-    () => desk.groups(retitledGroups(delayGroups(movements, units, now, thresholds))),
-    [movements, units, now, thresholds, desk],
+    () => desk.groups(retitledGroups(delayGroups(movements, units, now, thresholds, answerOwed))),
+    [movements, units, now, thresholds, desk, answerOwed],
   );
 
   // D-b: the escalation register is whole-network, so a row outside the chosen service is marked,
@@ -140,8 +151,11 @@ export function DelaysScreen({ movements: movementsOverride }: DelaysScreenProps
   // Q-12: "Attention" is never dropped. The severe causes across the whole network, plus any urgent
   // movement outside the chosen service, each marked rather than hidden.
   const networkGroups = useMemo(
-    () => (movements === allMovements ? groups : retitledGroups(delayGroups(allMovements, units, now, thresholds))),
-    [movements, allMovements, groups, units, now, thresholds],
+    () =>
+      movements === allMovements
+        ? groups
+        : retitledGroups(delayGroups(allMovements, units, now, thresholds, answerOwed)),
+    [movements, allMovements, groups, units, now, thresholds, answerOwed],
   );
   const urgentOutsideMovements = useMemo(
     () => (service === null ? [] : urgentMovementsOutsideService(openNetworkWide, service, units, now, configuration)),

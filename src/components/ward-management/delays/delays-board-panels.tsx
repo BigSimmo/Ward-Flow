@@ -63,6 +63,7 @@ import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-
 import { requestToolsTool } from "@/components/ward-management/tools/ward-tools-open";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { useRoleGate } from "@/components/ward-management/ward-role-gate";
+import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
 import { edHref, movementHref, unitHref } from "@/components/ward-management/shell/ward-facade";
 import styles from "./delays-board.module.css";
 import { RowTimeline, ago, originLabel } from "./delays-board-rows";
@@ -111,7 +112,8 @@ export function PersonPanel({
   const { referrals, setFocusMovementId, dayZero } = useWardFlowSelect("referrals", "setFocusMovementId", "dayZero");
   const patientOf = usePatientOf();
   const noEligibleIds = useNoEligibleIds(now);
-  const escalationGate = useRoleGate()("RECORD_ESCALATION");
+  const roleGate = useRoleGate();
+  const escalationGate = roleGate("RECORD_ESCALATION");
   // Role views (`waiting-desk-words.ts`): "on you" is said from the desk's side. A ward desk does not
   // get the coordinator's tools (other wards that could take the person, override, escalate,
   // statewide delays; FD-23).
@@ -166,6 +168,7 @@ export function PersonPanel({
   const askFirst =
     !wardDesk &&
     !edDesk &&
+    roleGate("REFER_TO_UNITS").allowed &&
     escalation === undefined &&
     movement.acceptedUnitId === undefined &&
     nextStep?.kind === "refer";
@@ -573,6 +576,8 @@ export function WaitingCandidates({
   const candidates = useMemo(() => candidateWards(movement, units, now), [movement, units, now]);
   const [unavailableOpen, setUnavailableOpen] = useState(false);
   const [allCandidates, setAllCandidates] = useShowAll();
+  // D-675, FD-23: a site's copy never names other sites' wards asked, so the list says they may have been.
+  const othersAsked = useSenderPresentation().movementFor(movement)?.destinationStatus === "awaiting_answer";
   const revealRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (reveal) revealRef.current?.scrollIntoView({ block: "nearest" });
@@ -580,6 +585,7 @@ export function WaitingCandidates({
   const pullHolder = units.find((unit) => unit.id === movement.acceptedUnitId);
   return (
     <div ref={revealRef} className={polish.pCandidates} data-testid={`delays-candidates-${movement.id}`}>
+      {othersAsked ? <p className={styles.mute}>Other wards may already have been asked.</p> : null}
       {candidates.offerable.length === 0 ? (
         <p className={styles.mute}>No other ward could take this person now.</p>
       ) : (

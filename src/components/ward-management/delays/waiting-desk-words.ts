@@ -7,7 +7,8 @@
  * The shared Waiting wording is the bed coordinator's: "Waiting on you" is the coordinator's move
  * and "ED" is the referring department's. A ward desk reads the coordinator's move as the
  * coordinator's. An ED desk swaps the two sides: the coordinator's move is named, and the
- * department's own move is the desk's. Every other desk reads the words unchanged.
+ * department's own move is the desk's. A site bed manager reads it as a ward desk does. Every other
+ * desk reads the words unchanged.
  */
 import { useMemo } from "react";
 
@@ -105,6 +106,9 @@ function wardDeskWords(ownWardName: string | undefined): WaitingDesk {
   };
 }
 
+/** A site bed manager reads the coordinator's move as the coordinator's, and keeps the whole list. */
+const BED_MANAGER_DESK: WaitingDesk = { ...wardDeskWords(undefined), wardDesk: false };
+
 function edDeskWords(place: string): WaitingDesk {
   // Role view (as ED clinician): the same counts and groups, said from the ED's side.
   return {
@@ -136,6 +140,6 @@ export function useWaitingDeskWords(units?: readonly Unit[]): WaitingDesk {
   return useMemo(() => {
     if (role === "ward") return wardDeskWords(ownWardName);
     if (role === "ed") return edDeskWords((edId === undefined ? "" : edShortName(edById(edId))) || "This ED");
-    return COORDINATOR_DESK;
+    return role === "bed_manager" ? BED_MANAGER_DESK : COORDINATOR_DESK;
   }, [role, ownWardName, edId]);
 }
