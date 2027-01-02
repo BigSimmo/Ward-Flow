@@ -31,6 +31,7 @@ vi.mock("@/components/ward-management/ward-role-gate", () => ({
 }));
 vi.mock("@/components/ward-management/shell/ward-access", () => ({
   useCanOpenHref: () => () => true,
+  useIsDatesOnlyStay: () => () => false,
   WardPrintFooter: () => null,
 }));
 
