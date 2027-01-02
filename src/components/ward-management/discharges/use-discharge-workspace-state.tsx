@@ -5,7 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { hasOpenSheet } from "@/components/wf/sheet-focus";
 import { formatSheetMoment } from "@/components/ward-management/ward-clock";
 import { MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
-import { LEAVING_DESTINATIONS, type LeavingDestination } from "@/components/ward-management/ward-admissions";
+import {
+  LEAVING_DESTINATIONS,
+  endedInWardTransfer,
+  type LeavingDestination,
+} from "@/components/ward-management/ward-admissions";
 import { announceToWardShell } from "@/components/ward-management/shell/ward-live-region";
 import type { DischargeRecord, DischargeOpenHandle } from "@/components/ward-management/ward-discharge-records";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
@@ -233,8 +237,13 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
     const unit = units.find((candidate) => candidate.id === unitId);
     return (ward === "all" || ward === unitId) && (service === "all" || healthServiceLabel(unit) === service);
   };
+  // D-550: a move to another psychiatric ward is not a discharge, so no "Discharged" row or count holds it.
+  const movedWard = new Set(records.filter(endedInWardTransfer).map((record) => record.admissionId));
   const scopedReleases = bedReleases.filter(
-    (release) => inScope(release.unitId) && inBlockerCategory(holdUpsOf(release)),
+    (release) =>
+      inScope(release.unitId) &&
+      inBlockerCategory(holdUpsOf(release)) &&
+      !(release.state === "discharged" && movedWard.has(release.admissionId ?? "")),
   );
   // WT-17: held up counts every held-up release on this board, whatever its date.
   const groupedReleases = groupDischarges(scopedReleases, now, { heldUpAnyDate: true, isHeldUp });
@@ -272,7 +281,12 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
           departed: releaseGroups["discharged-today"].length,
         }
       : (Object.fromEntries(
-          WORK_ORDER.map((key) => [key, scopedRecords.filter((record) => recordStatus(record) === key).length]),
+          WORK_ORDER.map((key) => [
+            key,
+            scopedRecords.filter(
+              (record) => recordStatus(record) === key && !(key === "departed" && movedWard.has(record.admissionId)),
+            ).length,
+          ]),
         ) as Record<WorkStatus, number>);
   const releaseStatus = new Map<string, WorkStatus>(
     GROUP_ORDER.flatMap((key) =>
@@ -295,7 +309,11 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
   const litFirst = <T,>(list: T[], lit: (item: T) => boolean) =>
     highlight === null ? list : [...list.filter(lit), ...list.filter((item) => !lit(item))];
   const workOrderedRecords = scopedRecords
-    .filter((record) => status === "all" || recordStatus(record) === status)
+    .filter(
+      (record) =>
+        status === "all" ||
+        (recordStatus(record) === status && !(status === "departed" && movedWard.has(record.admissionId))),
+    )
     .sort(
       (a, b) =>
         WORK_ORDER.indexOf(recordStatus(a)) - WORK_ORDER.indexOf(recordStatus(b)) ||
@@ -543,9 +561,11 @@ export function useDischargeWorkspaceState({ initialAdmissionId }: { initialAdmi
           : "success"
       : null;
   const detailBadgeLabel = activeRecord
-    ? recordStatus(activeRecord) === "blocked"
-      ? "Held up"
-      : WORK_STATUS_LABELS[recordStage(activeRecord)]
+    ? recordStage(activeRecord) === "departed" && movedWard.has(activeRecord.admissionId)
+      ? "Moved to another ward"
+      : recordStatus(activeRecord) === "blocked"
+        ? "Held up"
+        : WORK_STATUS_LABELS[recordStage(activeRecord)]
     : detailRelease
       ? isHeldUp(detailRelease)
         ? "Held up"
