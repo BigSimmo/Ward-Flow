@@ -6,12 +6,13 @@ import { sharedReadyLookup } from "./ward-shared-ready";
 import type { findReferral, findUnit, reject, replaceReferral, WardFlowState } from "./ward-flow-reducer";
 import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "./ward-flow-roles";
 import type { ReferralAddressing, ReferralDestination } from "./ward-model";
-import { isAwaitingAnswer, referralWithdrawn } from "./ward-referrals";
+import { canAskMoreWards, isAwaitingAnswer, referralWithdrawn } from "./ward-referrals";
 import { referralClosedForFollowUp } from "./referrals/referral-owner-and-calls-model";
 
 /**
  * ASK MORE WARDS (fix plan item 16, D-76, Josh, 21 Oct 2026): the coordinator asks further wards
- * about an open community referral, without the referrer raising it again. Each ward added is its
+ * about an open community referral, or any referral every asked ward declined (2 Jan 2027), without
+ * the referrer raising it again. Each ward added is its
  * own addressing with when it was asked (`referredAt`) and who asked (`addedBy`, a role). No more
  * than `parallelReferralCap` wards wait at once; a ward that declined or was withdrawn does not
  * count. Nothing here ranks or suggests a ward (D-71): the coordinator names them.
@@ -49,9 +50,9 @@ export function reduceReferralAskEvent(
   const refuse = (why: string) => reject(state, event, `ASK_MORE_WARDS refused: ${why}`);
   const referral = findReferral(state, event.referralId);
   if (!referral) return refuse("no such referral");
-  if (referral.source !== "community") return refuse("only a community referral can ask more wards");
   const closed = referralClosedForFollowUp(referral) ?? (referralWithdrawn(referral) ? "It was withdrawn." : undefined);
   if (closed) return refuse(closed);
+  if (!canAskMoreWards(referral)) return refuse("a ward already asked has not declined");
   const { unitIds } = event;
   if (!Array.isArray(unitIds) || unitIds.length === 0) return refuse("name at least one ward");
   if (new Set(unitIds).size !== unitIds.length) return refuse("it names a ward twice");

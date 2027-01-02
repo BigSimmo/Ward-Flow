@@ -5,7 +5,7 @@ import { examinationOutcomeShort } from "@/components/ward-management/ward-legal
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import { originPlace } from "@/components/ward-management/origin-place";
-import type { LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
+import type { LeaveBed, Movement, Unit } from "@/components/ward-management/ward-model";
 import { edById } from "@/components/ward-management/ward-sites";
 import { deliveredAwaitingWard, divertedAwaitingRelease } from "@/components/ward-management/ward-stage-copy";
 import { stayTransferWords, transferReceivingUnitId } from "./patient-care-journey";
@@ -61,7 +61,7 @@ export function patientWhereWords(input: {
  * last stay ended. The home suburb is only for a record with neither.
  */
 export function whereNotActiveWords(input: {
-  referral: Pick<Referral, "originSiteCode"> | undefined;
+  referral: Parameters<typeof originPlace>[0] | undefined;
   lastStay: Admission | undefined;
   units: readonly Pick<Unit, "id" | "name">[];
   suburb: string | undefined;

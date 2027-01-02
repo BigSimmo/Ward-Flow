@@ -12,13 +12,21 @@ import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { allEmergencyDepartments, edShortName } from "@/components/ward-management/ward-sites";
+import { inEdWaitText } from "@/components/ward-management/ward-shared-figures";
+import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import { type StillListedRow, stillListedRows } from "@/components/ward-management/ward-still-listed";
 import { originCode } from "./wait-bands";
 import styles from "./waiting-stays-card.module.css";
 
+const REASON: Record<StillListedRow["kind"], string> = {
+  declined: "Every ward declined",
+  lost: "Lost on the way",
+  back: "Back in ED after transport",
+};
+
 /**
  * "Stays until someone closes it" (clinical sitting 26 Dec 2026, Q13): people every asked ward
- * declined and people lost on the way. They are not in the waiting count, and only a person takes a
+ * declined, people lost on the way and people back in the ED after their journey ended. They are not in the waiting count, and only a person takes a
  * row away: the referral's own Close, or a record of where the person is now.
  */
 export function WaitingStaysCard({
@@ -42,7 +50,7 @@ export function WaitingStaysCard({
       </h2>
       <ul className={styles.list}>
         {rows.map((row) => {
-          const person = resolveSubjectPatient(row.kind === "lost" ? row.movement : row.referral, lookup);
+          const person = resolveSubjectPatient(row.kind === "declined" ? row.referral : row.movement, lookup);
           const place = placeOf(row);
           return (
             <li key={row.id} className={styles.row} data-testid={`waiting-stays-${row.id}`}>
@@ -55,17 +63,25 @@ export function WaitingStaysCard({
                 </span>
               </div>
               <div className={styles.why}>
-                <span className={styles.reason}>{row.kind === "lost" ? "Lost on the way" : "Every ward declined"}</span>
+                <span className={styles.reason}>{REASON[row.kind]}</span>
                 <span className={styles.sub}>
                   {row.kind === "lost"
                     ? `left ${place ?? "the ED"}`
-                    : row.minutesInEd === undefined
-                      ? `${splitDuration(Math.max(0, now - row.referral.raisedAt))} since referral`
-                      : `${splitDuration(row.minutesInEd)} in ED`}
+                    : row.kind === "back"
+                      ? inEdWaitText(row.movement, now, (minutes) => `${splitDuration(minutes)} in ED`)
+                      : row.minutesInEd === undefined
+                        ? `${splitDuration(Math.max(0, now - row.referral.raisedAt))} since referral`
+                        : `${splitDuration(row.minutesInEd)} in ED`}
                 </span>
               </div>
               {row.kind === "lost" ? (
                 <FoundStep movementId={row.id} who={person.formalName} />
+              ) : row.kind === "back" ? (
+                person.patient ? (
+                  <Link className={styles.link} href={patientHref(person.patient.id)}>
+                    Patient page<span className="sr-only"> for {person.formalName}</span>
+                  </Link>
+                ) : null
               ) : (
                 <Link className={styles.link} href={referralBoardHref(row.id)}>
                   Open referral<span className="sr-only"> for {person.formalName}</span>
@@ -80,7 +96,7 @@ export function WaitingStaysCard({
 }
 
 function placeOf(row: StillListedRow): string | undefined {
-  if (row.kind === "lost") return originCode(row.movement);
+  if (row.kind !== "declined") return originCode(row.movement);
   const ed = allEmergencyDepartments().find((candidate) => candidate.siteCode === row.referral.originSiteCode);
   return ed ? edShortName(ed) : undefined;
 }

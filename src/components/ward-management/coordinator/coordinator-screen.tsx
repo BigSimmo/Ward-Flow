@@ -505,12 +505,14 @@ export function CoordinatorScreen() {
             snooze: undefined,
             // On Home the placement alerts act in place (Placement opens beside the list),
             // so "Find a bed" no longer sends the coordinator to another screen.
-            action: IN_PLACE_KINDS.has(alertKindOf(item.id) ?? "")
-              ? {
-                  kind: "release" as const,
-                  label: alertKindOf(item.id) === "hold" ? "Release pulled bed" : "Find a bed",
-                }
-              : alertActionFor(item, subject),
+            // A referral with no bed journey has no Placement list, so it opens where more wards are asked.
+            action:
+              IN_PLACE_KINDS.has(alertKindOf(item.id) ?? "") && (item.movementId || !item.href)
+                ? {
+                    kind: "release" as const,
+                    label: alertKindOf(item.id) === "hold" ? "Release pulled bed" : "Find a bed",
+                  }
+                : alertActionFor(item, subject),
             highlighted: false,
           };
         })

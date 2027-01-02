@@ -1,6 +1,7 @@
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { transportStatusLabel } from "@/components/ward-management/ward-derivations";
+import { backInEd } from "@/components/ward-management/ward-stage-copy";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
 import { sendingWardService } from "@/components/ward-management/ward-movement-origin";
 import { movementHasBedHold } from "@/components/ward-management/ward-movement-bed-hold";
@@ -11,6 +12,7 @@ export function movementSearchState(movement: Movement, admissions: readonly Adm
   const job = movement.transport;
   const inTransit =
     movement.closure === undefined &&
+    !backInEd(movement) &&
     movement.stage !== "arrived" &&
     job?.arrivedAt === undefined &&
     job?.cancelledAt === undefined &&
@@ -21,7 +23,7 @@ export function movementSearchState(movement: Movement, admissions: readonly Adm
   const hasBedHold = movementHasBedHold(movement, admissions);
   // A stopped journey records collection but no onward location. It must not put the person
   // back in ED simply because cancellation ended the active transport leg.
-  const departedWithoutArrival = job?.collectedAt !== undefined && job.arrivedAt === undefined;
+  const departedWithoutArrival = job?.collectedAt !== undefined && job.arrivedAt === undefined && !backInEd(movement);
   const setting = inTransit
     ? "transit"
     : departedWithoutArrival

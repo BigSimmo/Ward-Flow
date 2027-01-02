@@ -4,7 +4,7 @@ import type { Admission } from "@/components/ward-management/ward-admissions";
 import { wardAdmissionRules } from "@/components/ward-management/ward-admission-rules";
 import { bedStates, networkNamedHolds, type BedStateCounts } from "@/components/ward-management/ward-bed-states";
 import type { Instant } from "@/components/ward-management/ward-clock";
-import { isEdOriginJourney, recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
+import { hasLeftEd, isEdOriginJourney } from "@/components/ward-management/ward-ed-presence";
 import { edWaitStart, minutesInEd, requestMadeAt } from "@/components/ward-management/ward-shared-figures";
 import { isOpen, isStoppedTransportAwaitingRelease } from "@/components/ward-management/ward-derivations";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
@@ -275,9 +275,7 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
   const open = movements.filter(isOpen);
   const edJourneys = open.filter(isEdOriginJourney);
   // Physical presence includes recorded ED outcomes, unlike inpatient-bed waiting.
-  const stillInEd = edJourneys.filter(
-    (movement) => movement.stage !== "moving" && recordedEdDeparture(movement) === undefined,
-  );
+  const stillInEd = edJourneys.filter((movement) => !hasLeftEd(movement));
 
   // Longest wait first within each ED. Item 2c (D-296): an unknown arrival sorts by when the
   // request was made, never last.
