@@ -6003,17 +6003,20 @@
   {
     "event": "RECORD_FOUND_AFTER_TRANSPORT",
     "status": "modelled",
-    "reason": "Source-reviewed command model: The place a person lost on the way was found is kept on the stopped transport.",
+    "reason": "Source-reviewed command model: The place a person was found after their trip stopped or was diverted is kept on that transport.",
     "source": "src/components/ward-management/ward-flow-record-events.ts",
     "model": {
-      "subject": "One person who absconded in transit after leaving an emergency department",
-      "before": "Transport stopped as absconded in transit, no found place recorded, and not already back at the sending ED",
+      "subject": "One person whose trip was stopped or diverted, with its journey ended and nobody having recorded where they are",
+      "before": "Transport stopped for any reason, or diverted and its bed released; no found place recorded; not back at the sending ED, and a ward transfer only once the person had left the sending ward",
       "after": "transport.found keeps the place, the time and the desk",
       "payload": ["movementId; place from FOUND_PLACES", "role and now; no typed text"],
       "scope": "ED, transport officer or coordinator. Shared authenticated command scope additionally checks the permitted place and stored record; EVENT_ROLE alone is not place authority.",
-      "guards": ["Refuse a movement that is not listed as lost on the way", "Refuse a place that is not on the list"],
+      "guards": [
+        "Refuse a movement that is not listed as a stopped or diverted trip",
+        "Refuse a place that is not on the list"
+      ],
       "effects": [
-        "The person leaves the lost-on-the-way list",
+        "The person leaves Waiting's \"Stays until someone closes it\" list",
         "Nothing reopens: the closed movement, its bed and its transport stop are unchanged"
       ],
       "sources": [
@@ -6034,8 +6037,8 @@
         },
         {
           "path": "src/components/ward-management/delays/waiting-stays-card.tsx",
-          "line": 131,
-          "sha256": "b4a5aa064baa84d555c20a5dc9e617c26c6178bd0284bc565ab6a3e266851754"
+          "line": 127,
+          "sha256": "3ffa259dc988509f3865fbcab085bced801ce0d9c622ef60e06747c27bc9e00f"
         }
       ],
       "tests": [
