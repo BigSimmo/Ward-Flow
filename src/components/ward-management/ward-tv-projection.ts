@@ -25,6 +25,8 @@ import {
 } from "@/components/ward-management/ward-admissions";
 
 import { referralsAskingWard } from "@/components/ward-management/bed-meeting/tv-referrals-asking";
+import { wardReferralInboxEntries } from "@/components/ward-management/referrals/referral-inbox";
+import { acceptedWithoutStay } from "@/components/ward-management/ward-accepted-without-stay";
 import { TYPED_TEXT_NOT_KEPT } from "@/components/ward-management/ward-flow-demo-storage-constants";
 import { STAGE_TRANSITION_BLOCKERS, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import {
@@ -256,22 +258,24 @@ const tvPatient = (patient: Patient): Patient => ({
 });
 
 /**
- * A bed this ward promised to a referral, a referral waiting on this ward's answer (`asking`), and the
- * referrer's risk ticks. No reason, contact or history.
+ * A bed this ward promised to a referral, a referral waiting on this ward's answer (`asking`) or
+ * accepted with no bed yet (`coming`, D-546(2)), and the referrer's risk ticks. No reason, contact or history.
  */
 function tvReferral(
   referral: Referral,
   unitId: string,
   patientId: Patient["id"] | undefined,
-  { asking, risks }: { asking: boolean; risks: boolean },
+  { asking, coming, risks }: { asking: boolean; coming: boolean; risks: boolean },
 ): Referral {
   return {
     id: referral.id,
     ...(patientId !== undefined && { patientId }),
     ageBand: referral.ageBand,
     source: referral.source,
-    // Where it came from, drawn only beside a referral waiting on this ward.
-    ...(asking && pick(referral, ["originSiteCode"])),
+    // Where it came from, drawn only beside a referral waiting on this ward or coming to it.
+    ...((asking || coming) && pick(referral, ["originSiteCode"])),
+    // Counted in "Coming in" on the board by the recorded sex.
+    ...(coming && pick(referral, ["sex"])),
     history: "",
     raisedAt: referral.raisedAt,
     transportNeeded: false,
@@ -279,11 +283,13 @@ function tvReferral(
     suburb: { kind: "unknown", reason: "not_known" },
     destinations: referral.destinations.flatMap((arm) => {
       const { destination } = arm;
-      if (destination.kind !== "psychiatric_ward" || (arm.heldBedNumber === undefined && !asking)) return [];
+      if (destination.kind !== "psychiatric_ward" || (arm.heldBedNumber === undefined && !asking && !coming)) return [];
       if ((arm.acceptedUnitId ?? destination.unitId) !== unitId) return [];
       return [
         {
-          ...pick(arm, ["state", "heldBedNumber", "acceptedUnitId", "withdrawnAt", "waitlistedAt", "referredAt"]),
+          ...pick(arm, ["state", "heldBedNumber", "withdrawnAt", "waitlistedAt", "referredAt"]),
+          // A coming arm is already named by `destination.unitId` below, so nothing more is sent for it.
+          ...(!coming && pick(arm, ["acceptedUnitId"])),
           destination: {
             kind: destination.kind,
             unitId,
@@ -393,12 +399,18 @@ export function projectWardTvState(ward: WardFlowState, unitId: string): WardFlo
       unitId,
     ).map(({ referral }) => referral.id),
   );
+  const coming = new Set(
+    acceptedWithoutStay(unitId, ward.admissions, ward.movements, wardReferralInboxEntries(ward.referrals, unitId)).map(
+      (row) => row.id,
+    ),
+  );
   const personByReferral = new Map<string, Patient["id"] | undefined>();
   const referrals = ward.referrals
     .filter(
       (referral) =>
         held(referral) ||
         asking.has(referral.id) ||
+        coming.has(referral.id) ||
         (riskReferralIds.has(referral.id) && referral.intake !== undefined),
     )
     .map((referral) => {
@@ -406,6 +418,7 @@ export function projectWardTvState(ward: WardFlowState, unitId: string): WardFlo
       personByReferral.set(referral.id, person);
       return tvReferral(referral, unitId, person, {
         asking: asking.has(referral.id),
+        coming: coming.has(referral.id),
         // Only a bed promised or a person on this ward draws the risk ticks.
         risks: held(referral) || riskReferralIds.has(referral.id),
       });

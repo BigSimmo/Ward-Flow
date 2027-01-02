@@ -153,7 +153,9 @@ describe("count breakdown: scope", () => {
     for (const record of [...lists.confirmedToday, ...lists.expectedToday, ...lists.blockedToday, ...lists.onLeave])
       expect(own.has(record.admissionId)).toBe(true);
     const pulled = buildIncoming(unit, scoped.admissions, scoped.movements, now);
-    for (const p of pulled) expect(own.has(p.key)).toBe(true);
+    // D-546(2): a person accepted with no stay yet is keyed by their journey to this ward.
+    const journeys = new Set(state.movements.filter((m) => m.acceptedUnitId === unit.id).map((m) => m.id));
+    for (const p of pulled) expect(own.has(p.key) || journeys.has(p.key)).toBe(true);
     // Beds are not people: a ward desk sees the network's ready beds as counts (D-115), so a bed
     // breakdown lists wards and numbers, never a person.
     for (const row of wardReadyBreakdownRows(readyBedsByWard(scoped.units, scoped.admissions, scoped.bedReleases, [])))

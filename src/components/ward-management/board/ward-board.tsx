@@ -661,7 +661,13 @@ export function WardBoard({
   // The ruled Closed figure (`ward-bed-states.ts`), the same call `buildTiles` draws its closed
   // tiles from. `breakdown.held` is NOT this figure: it still counts a live pull's empty bed.
   const states = bedStates(unit, admissions, [...readyReleases], [...leaveBeds], namedHolds);
-  const incoming = buildIncoming(unit, admissions, movements, now);
+  const incoming = buildIncoming(
+    unit,
+    admissions,
+    movements,
+    now,
+    wardReferralInbox?.(unit.id).map((entry) => ({ ...entry, sex: resolvePatientIdentity?.(entry).patient?.sex })),
+  );
   const outgoing = outgoingToday(unit, bedReleases, outgoingBasis, now);
   // Item 18: with transport still pending, "Record discharge" also asks whether they are waiting for it.
   const transportPendingForStay = (key?: string | null) =>

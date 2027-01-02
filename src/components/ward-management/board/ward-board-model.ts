@@ -2,6 +2,7 @@
 // flow-tab vocabularies, shift-tile types and tile class names. Split out of ward-board.tsx to keep
 // that file under the line cap; ward-board.tsx re-exports movementForBoardArrival and
 // boardArrivalAllowed.
+import { acceptedWithoutStay, type AcceptedInboxRow } from "@/components/ward-management/ward-accepted-without-stay";
 import { leftOnTransfer } from "@/components/ward-management/ward-left-on-transfer";
 import { dischargeDateSlipDays } from "@/components/ward-management/ward-discharge-date-trail";
 import { restrictivePracticeInUse } from "@/components/ward-management/seclusion-in-use";
@@ -601,8 +602,9 @@ export type Incoming = {
 export function buildIncoming(
   unit: Unit,
   admissions: readonly Admission[],
-  movements: readonly { id: string; pullExpiresAt?: Instant; admissionId?: string }[],
+  movements: readonly Movement[],
   now: Instant,
+  inbox: readonly AcceptedInboxRow[] = [],
 ): Incoming[] {
   const arriving = admissionsForUnit(admissions, unit.id).filter(
     (admission) => admission.state === "pulled" || admission.state === "waitlisted",
@@ -620,7 +622,7 @@ export function buildIncoming(
       .map((movement) => [movement.admissionId as string, movement.pullExpiresAt as Instant]),
   );
 
-  return arriving
+  const stayRows: Incoming[] = arriving
     .map((admission) => {
       const pulledAt = admission.pulledAt;
       const usablePull =
@@ -646,6 +648,16 @@ export function buildIncoming(
       if (aHours !== bHours) return bHours - aHours;
       return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
     });
+  // D-546(2): accepted with no bed given yet, so they have no stay to be read from.
+  const accepted = acceptedWithoutStay(unit.id, admissions, movements, inbox).map((person) => ({
+    key: person.id,
+    state: "waitlisted" as const,
+    sex: person.sex,
+    homeRegion: person.homeRegion ?? null,
+    bedGoneHours: null,
+    pullExpiresAt: null,
+  }));
+  return [...stayRows, ...accepted];
 }
 
 /** How long ago the bed went, in words. Whole hours, floored — the record's own resolution is

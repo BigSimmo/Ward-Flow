@@ -1,3 +1,5 @@
+import { acceptedWithoutStay } from "@/components/ward-management/ward-accepted-without-stay";
+import { wardReferralInboxEntries } from "@/components/ward-management/referrals/referral-inbox";
 import { readFileSync } from "node:fs";
 
 import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-values";
@@ -488,7 +490,14 @@ describe("the ward and ED TV views", () => {
       (movement) =>
         movement.acceptedUnitId === unit.id && movement.closure === undefined && movement.stage !== "arrived",
     ).length;
-    expect(sheet.coming.rows.length).toBe(Math.min(TV_ROW_LIMIT, sheet.askedCount + accepted));
+    // D-546(2): and the referrals accepted with no journey yet.
+    const noJourney = acceptedWithoutStay(
+      unit.id,
+      state.admissions,
+      state.movements,
+      wardReferralInboxEntries(state.referrals, unit.id),
+    ).filter((person) => !person.movement).length;
+    expect(sheet.coming.rows.length).toBe(Math.min(TV_ROW_LIMIT, sheet.askedCount + accepted + noJourney));
     expect(within(screen.getByTestId("ward-tv-incoming-panel")).getAllByRole("listitem").length).toBe(
       sheet.coming.rows.length,
     );
