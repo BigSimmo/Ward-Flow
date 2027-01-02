@@ -279,6 +279,17 @@ describe("referral slide-out, option B", () => {
     expect(screen.getByLabelText("Referring emergency department")).toHaveValue("RPH");
   });
 
+  // General audit fault 59: Add patient hid itself and dropped focus to the page.
+  it("moves focus into the new patient form, and back to Add patient on close", async () => {
+    renderDrawer();
+    const toggle = screen.getByTestId("ward-referral-new-patient-toggle");
+    toggle.focus();
+    fireEvent.click(toggle);
+    await waitFor(() => expect(screen.getByLabelText(/Family name/u)).toHaveFocus());
+    fireEvent.click(screen.getByRole("button", { name: "Close new patient" }));
+    await waitFor(() => expect(toggle).toHaveFocus());
+  });
+
   it("registers a new patient inside the sheet and selects them", async () => {
     renderDrawer();
     fireEvent.click(screen.getByRole("button", { name: "Add patient" }));

@@ -234,6 +234,8 @@ export function ReferralPatientStep({
             onClick={() => {
               setNewPatientOpen((open) => !open);
               setNewPatientError(null);
+              // This button hides itself, so focus goes on to the form it opened.
+              window.requestAnimationFrame(() => document.getElementById(`${sectionId}-np-family`)?.focus());
             }}
           >
             <UserPlus aria-hidden="true" />
@@ -261,6 +263,9 @@ export function ReferralPatientStep({
                     // Closing gives up the new patient too, like Back to search, so no guard asks later.
                     resetNewPatient();
                     setNewPatientOpen(false);
+                    window.requestAnimationFrame(() =>
+                      document.querySelector<HTMLElement>('[data-testid="ward-referral-new-patient-toggle"]')?.focus(),
+                    );
                   }}
                 >
                   <X aria-hidden="true" />
