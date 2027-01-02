@@ -448,6 +448,15 @@ describe("needs cards and the clearance checklist", () => {
     expect(chooser).toHaveValue("");
   });
 
+  // General audit fault 45: the form said the team saw the first contact time as its due time; the
+  // team is timed by the reply limit in Settings (D-566).
+  it("says when the community team's answer is due, not the first contact time", () => {
+    renderDrawer();
+    fireEvent.click(referTo().getByRole("button", { name: "Community" }));
+    expect(screen.getByText(/answer is due within 2 h/u)).toBeInTheDocument();
+    expect(screen.queryByText("Team sees it as the due time")).toBeNull();
+  });
+
   it("sets a community referral's urgency from its first contact time", () => {
     renderDrawer({ initialDestination: "community" });
     fireEvent.click(steps().getByRole("button", { name: "Referral" }));
