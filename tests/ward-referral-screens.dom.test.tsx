@@ -1784,7 +1784,7 @@ function RaiseAndReviewForensicHarness() {
 }
 
 describe("ReferralMatchView — reducer refusal surfaces visibly, never swallowed", () => {
-  it("an acceptance the reducer refuses (forensic bed) surfaces as a visible Rejection naming the failing gate", () => {
+  it("an acceptance the reducer refuses (forensic bed) surfaces as a visible Rejection in plain words", () => {
     render(
       <WardFlowProvider initialNow={NOW_ANCHOR}>
         <RaiseAndReviewForensicHarness />
@@ -1799,7 +1799,11 @@ describe("ReferralMatchView — reducer refusal surfaces visibly, never swallowe
 
     const rejection = screen.getByTestId("ward-referral-match-rejection");
     expect(rejection).toBeInTheDocument();
-    expect(rejection).toHaveTextContent(/forensic/i);
+    // General audit fault 35: the plain line, never the engine's "failed gate forensic: ..." words.
+    expect(rejection).toHaveTextContent(
+      /needs a recorded reason for this placement. Add a reason, or choose another ward./,
+    );
+    expect(rejection).not.toHaveTextContent(/failed gate/i);
     // A refused acceptance never silently succeeds — the referral still reads as queued.
     expect(screen.getByTestId("ward-referral-match-panel")).toBeInTheDocument();
     expect(screen.queryByTestId("ward-referral-match-decided")).not.toBeInTheDocument();
