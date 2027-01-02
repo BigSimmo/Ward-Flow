@@ -185,8 +185,7 @@ import {
   acceptedReferralStatus,
   acceptedSentReferralFor,
   bookedPlannedAdmissionFor,
-  everyWardDeclinedReferralFor,
-  openReferralFor,
+  awaitingReferralFor,
   openReferralStatus,
   openWorkKind,
   senderReferralsFor,
@@ -291,7 +290,6 @@ export function PatientNowScreen({
   const canSwitchDesk = deskSwitch.shared ? deskSwitch.canSwitch : accessRole === "coordinator";
   // A CTO is logged under the viewer's own role, never borrowed as the community team's.
   const routeRole = useRouteRole();
-  // D-567: how each referral this desk sent stands, as Referrals reads it.
   const sender = useSenderPresentation();
   // Access audit (31 Oct 2026): a link this desk cannot open is left off, never a dead end.
   const canOpenHref = useCanOpenHref();
@@ -947,19 +945,11 @@ export function PatientNowScreen({
   const acceptedSent = acceptedWardFor ? undefined : acceptedSentReferralFor(livePatient?.id, referrals);
   const sentReferrals = senderReferralsFor(livePatient?.id, referrals, sender.referralFor);
   const openReferral =
-    acceptedWardFor || acceptedSent
-      ? undefined
-      : (openReferralFor(livePatient?.id, referrals) ??
-        everyWardDeclinedReferralFor(livePatient?.id, referrals) ??
-        sentReferrals.open);
+    acceptedWardFor || acceptedSent ? undefined : awaitingReferralFor(livePatient?.id, referrals, sentReferrals.open);
   const open = openReferral || acceptedWardFor || acceptedSent || waitlistStay;
   const nothingOpen = (mode === "idle" || mode === "cto") && !open;
   const plannedBooking = bookedPlannedAdmissionFor(livePatient?.id, plannedAdmissions);
-  const waitingForTriage = referralWaitingForTriage(
-    livePatient?.id,
-    referrals.filter((referral) => !sentReferrals.told.has(referral.id)),
-    triages,
-  );
+  const waitingForTriage = referralWaitingForTriage(livePatient?.id, sentReferrals.rest, triages);
   const wardBoardLink = (id: string) => openable(`/bedchart/ward/${encodeURIComponent(id)}?tab=board`);
   // REG-274: the ward board is where this pull is made (D-181 item 12), as Alerts' row opens it.
   const openPullBoard = (unitId: string) => {

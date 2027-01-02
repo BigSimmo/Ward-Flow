@@ -60,8 +60,8 @@ export function openReferralFor(
 
 /**
  * D-567: a sending desk's copy leaves out who was asked and what they said (FD-23), so what stands
- * is read from the outcome it is told, as Referrals reads it. `told` holds every referral answered
- * that way, which the record reading of "waiting" must then leave alone.
+ * is read from the outcome it is told, as Referrals reads it. `rest` holds the referrals this desk
+ * reads from the record, the only ones its reading of "waiting for triage" may use.
  */
 export function senderReferralsFor(
   patientId: string | undefined,
@@ -95,7 +95,17 @@ export function senderReferralsFor(
             ? "closed"
             : undefined;
   }
-  return { open, outcome, told: new Set(mine.map(({ referral }) => referral.id)) };
+  const told = new Set(mine.map(({ referral }) => referral.id));
+  return { open, outcome, rest: referrals.filter((referral) => !told.has(referral.id)) };
+}
+
+/** What still waits for an answer: the record's own reading first, then what a sending desk is told. */
+export function awaitingReferralFor(
+  patientId: string | undefined,
+  referrals: readonly Referral[],
+  sent: OpenReferral | undefined,
+): OpenReferral | undefined {
+  return openReferralFor(patientId, referrals) ?? everyWardDeclinedReferralFor(patientId, referrals) ?? sent;
 }
 
 /**

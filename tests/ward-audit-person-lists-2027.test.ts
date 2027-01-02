@@ -52,7 +52,7 @@ describe("23: the sending desk's patient page reads the outcome it is told", () 
   it("reads an open one as awaiting an answer and a settled one as its outcome", () => {
     const open = senderReferralsFor("PT-A", [copy], () => summary({}));
     expect(open.open).toMatchObject({ referralId: copy.id, sent: true });
-    expect(open.told.has(copy.id)).toBe(true);
+    expect(open.rest).toEqual([]);
     const declined = senderReferralsFor("PT-A", [copy], () => summary({ state: "declined", decidedAt: 20 }));
     expect(declined).toMatchObject({ open: undefined, outcome: "declined" });
     expect(senderReferralsFor("PT-A", [copy], () => summary({ withdrawn: true })).outcome).toBe("withdrawn");
@@ -61,6 +61,6 @@ describe("23: the sending desk's patient page reads the outcome it is told", () 
   it("leaves a referral this desk reads in full to the record", () => {
     const mine = senderReferralsFor("PT-A", [queued], () => undefined);
     expect(mine).toMatchObject({ open: undefined, outcome: undefined });
-    expect(mine.told.size).toBe(0);
+    expect(mine.rest).toEqual([queued]);
   });
 });
