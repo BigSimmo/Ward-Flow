@@ -45,7 +45,6 @@ function setup() {
       boundedBedAvailability(candidate).available >= 2 &&
       takenBeds(state, candidate).size < candidate.beds,
   )!;
-  const taken = takenBeds(state, unit);
   // A bed the board shows as Ready: one it shows Closed or Occupied cannot be closed (audit 27).
   const { admissions, bedReleases, leaveBeds, movements, referrals } = state;
   const freeBed = Math.max(...readyBedNumbers(unit, admissions, bedReleases, leaveBeds, movements, referrals));
