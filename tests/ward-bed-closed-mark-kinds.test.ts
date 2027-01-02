@@ -105,7 +105,7 @@ describe("a bed closed by number on a mixed ward", () => {
   it("comes off its own kind, so closing the last free locked beds stops a Secure pull taking a locked bed", () => {
     let state = bench();
     expect(lockedBedsFree(unitIn(state))).toBe(2);
-    state = close(close(state, 3), 4);
+    state = close(close(state, 1), 2);
     expect(state.rejections).toEqual([]);
     expect(lockedBedsFree(unitIn(state))).toBe(0);
     expect(openBedsFree(unitIn(state))).toBe(3);

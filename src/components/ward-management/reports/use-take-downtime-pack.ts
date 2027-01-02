@@ -11,7 +11,7 @@ import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feat
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { recordedFactDay, recordedRiskWords } from "@/components/ward-management/ward-recorded-facts";
 import { referralSafetyFacts } from "@/components/ward-management/patients/patient-referral-safety";
-import type { wardBedListRows } from "@/components/ward-management/ward-bed-list-pack-rows";
+import type * as BedListModule from "@/components/ward-management/ward-bed-list-pack-rows";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { usePatientOf } from "@/components/ward-management/ward-patient-name";
 import { patientIdentityLine } from "@/components/ward-management/ward-patient-resolver";
@@ -23,12 +23,12 @@ import { downtimePack, lastDowntimeSyncAt, noteDowntimeSync, rememberDowntimePac
 import { useDowntimePackAccess } from "./downtime-pack-context";
 import { useOwnUnits } from "./use-own-units";
 
-type BedListRows = typeof wardBedListRows;
-let loadedBedListRows: BedListRows | null = null;
+type BedList = Pick<typeof BedListModule, "wardBedListRows" | "wardStaysWithoutBed">;
+let loadedBedList: BedList | null = null;
 
 /** The downtime screen already carries the bed list, so its first-opening pack has it at once. */
-export function primeBedListRows(rows: BedListRows): void {
-  loadedBedListRows = rows;
+export function primeBedListRows(module: BedList): void {
+  loadedBedList = module;
 }
 
 /**
@@ -37,23 +37,23 @@ export function primeBedListRows(rows: BedListRows): void {
  * there always has it. A background pack taken in the first moments elsewhere carries the bed counts
  * only, as before D-339 item 7, and the next hourly pack has the list.
  */
-function useBedListRows(): BedListRows | null {
-  const [rows, setRows] = useState<BedListRows | null>(() => loadedBedListRows);
+function useBedList(): BedList | null {
+  const [loaded, setLoaded] = useState<BedList | null>(() => loadedBedList);
   useEffect(() => {
-    if (rows) return;
+    if (loaded) return;
     let live = true;
     void import("@/components/ward-management/ward-bed-list-pack-rows").then(
       (module) => {
-        loadedBedListRows = module.wardBedListRows;
-        if (live) setRows(() => module.wardBedListRows);
+        loadedBedList = module;
+        if (live) setLoaded(module);
       },
       () => undefined,
     );
     return () => {
       live = false;
     };
-  }, [rows]);
-  return rows;
+  }, [loaded]);
+  return loaded;
 }
 
 /**
@@ -100,7 +100,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
   // D-339 item 7: the bed-by-bed list reads the ward screen's own roster inputs.
   const thresholds = useDueSoonThresholds();
   const criteriaLedOn = useWardFeatureFlag("top25-criteria-led-discharge");
-  const bedListRows = useBedListRows();
+  const bedList = useBedList();
   // Beds of the desk's own wards only (issue #628): another ward's stays are not in this desk's
   // records. Every ward still names a destination.
   const bedUnits = useOwnUnits(units);
@@ -145,6 +145,21 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
           ? `Risks: ${recordedRiskWords(facts.riskFlags, facts.noKnownRisks)} (referral, ${recordedFactDay(facts.raisedAt, dayZero)})`
           : undefined;
       };
+      const rosterInputs = (unit: Unit) => ({
+        unit,
+        admissions,
+        bedReleases,
+        leaveBeds,
+        movements,
+        resolvePatientIdentity,
+        now,
+        thresholds,
+        criteriaLedOn,
+        patients,
+        plannedAdmissions,
+        dayZero,
+        wardReferralInbox,
+      });
       const pack = downtimePack({
         risksOf,
         units,
@@ -161,25 +176,15 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
         // Surname first (D-83): "Family, Given · UMRN", the one identity line (bug list row 17).
         identify: (subject) => patientIdentityLine(patientOf(subject)),
         // D-339 item 7: who is in each of the desk's own beds, as the ward's printed bed list shows.
-        ...(bedListRows
+        // MR-21: and who is on the ward without one, as Ward home lists them.
+        ...(bedList
           ? {
               bedList: (unit: Unit) =>
-                bedListRows({
-                  unit,
-                  admissions,
-                  bedReleases,
-                  leaveBeds,
-                  movements,
-                  resolvePatientIdentity,
-                  now,
-                  thresholds,
-                  criteriaLedOn,
-                  patients,
-                  plannedAdmissions,
-                  dayZero,
-                  wardReferralInbox,
+                bedList.wardBedListRows({
+                  ...rosterInputs(unit),
                   risksOf: (stay) => risksOf(movements.find((movement) => movement.id === stay.movementId)),
                 }),
+              withoutBed: (unit: Unit) => bedList.wardStaysWithoutBed(rosterInputs(unit)),
             }
           : {}),
       });
@@ -203,7 +208,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
       referrals,
       now,
       patientOf,
-      bedListRows,
+      bedList,
       resolvePatientIdentity,
       thresholds,
       criteriaLedOn,

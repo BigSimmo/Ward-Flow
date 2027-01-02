@@ -654,9 +654,9 @@ export const DESK_JOBS: readonly HowTo[] = [
         body: "The quiet last button at the foot. A last resort.",
       },
       {
-        target: { sel: '[data-testid="capacity-ward-closures"] [role="group"][aria-label="Empty beds"]' },
+        target: { sel: '[data-testid="capacity-ward-closures"] [role="group"][aria-label="Ready beds"]' },
         title: "Which bed",
-        body: "Only empty beds are offered.",
+        body: "Only ready beds are offered.",
       },
       {
         target: { sel: '[data-testid="capacity-ward-closures"] [role="group"][aria-label="Reason"]' },

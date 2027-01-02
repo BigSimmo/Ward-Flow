@@ -133,7 +133,7 @@ export function useTriagePeople(): {
         const person = byId.get(referral.patientId!);
         if (!person) return [];
         // Received is the referral's own raised time on the synthetic clock, for the queue only.
-        const received = formatSheetMoment(referral.raisedAt, dayZero);
+        const received = formatSheetMoment(referral.raisedAt, dayZero, { amPm: true });
         return [
           {
             ...person,

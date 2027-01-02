@@ -1119,6 +1119,11 @@
   white-space: nowrap;
 }
 
+/* Audit 61: the step button's words wrap in the narrow column, never cut. */
+.next :global(button) {
+  white-space: normal;
+}
+
 .noDestination {
   color: var(--wf-ink-3);
   font-weight: 400;

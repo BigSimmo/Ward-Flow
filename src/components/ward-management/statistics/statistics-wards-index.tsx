@@ -26,6 +26,7 @@ import {
   rowDim,
   useIsPhone,
 } from "@/components/wf";
+import { SMALL_NUMBER_NOT_SHOWN } from "../ward-access-scope";
 import { wardStatisticsHref } from "@/components/ward-management/shell/ward-facade";
 import {
   BED_ALERT_THRESHOLD_PERCENT,
@@ -424,7 +425,12 @@ function WardsIndexView({
         // the title names the page, as on desktop. It said "14 wards over 85%", the same
         // fact as the Over 85% figure under it, which stays because it is the phone's highlight toggle.
         title: "All wards",
-        sub: `${readyBeds} ready ${plural(readyBeds, "bed", "beds")} · ${shown(blockedTotal)} ${plural(blockedTotal, "discharge", "discharges")} held up`,
+        // Audit 60: a withheld count is said last, never "not shown discharges held up".
+        sub: `${readyBeds} ready ${plural(readyBeds, "bed", "beds")} · ${
+          shown(blockedTotal) === SMALL_NUMBER_NOT_SHOWN
+            ? "discharges held up not shown"
+            : `${shown(blockedTotal)} ${plural(blockedTotal, "discharge", "discharges")} held up`
+        }`,
         stats: (
           <HeroFigures
             label="Ward figures"
@@ -538,7 +544,11 @@ function WardsIndexView({
                               "",
                             ),
                             row.ready > 0 ? `${row.ready} ready` : null,
-                            positive(row.blocked) ? `${shown(row.blocked)} held up` : null,
+                            positive(row.blocked)
+                              ? shown(row.blocked) === SMALL_NUMBER_NOT_SHOWN
+                                ? "held up not shown"
+                                : `${shown(row.blocked)} held up`
+                              : null,
                           ]
                             .filter(Boolean)
                             .join(" · ")}

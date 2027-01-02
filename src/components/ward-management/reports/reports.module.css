@@ -753,9 +753,7 @@
 .cellSub {
   display: block;
   max-width: 34ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   color: var(--wf-ink-2);
   font: 400 var(--wf-fs-12) / var(--wf-lh-12) var(--wf-font);
 }

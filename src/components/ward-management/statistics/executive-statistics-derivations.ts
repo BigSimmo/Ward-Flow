@@ -691,7 +691,12 @@ export function executiveServices(
     const ownWards = wards.filter((ward) => ward.service === service);
     const ownUnits = input.units.filter((unit) => ownWards.some((ward) => ward.id === unit.id));
     const ownEds = eds.filter((ed) => ed.service === service);
-    const ownReferrals = input.referrals.filter((referral) => siteByCode(referral.originSiteCode)?.service === service);
+    // Referrals that asked a ward: a team or ED referral has no ward to land at.
+    const ownReferrals = input.referrals.filter(
+      (referral) =>
+        siteByCode(referral.originSiteCode)?.service === service &&
+        referral.destinations.some((arm) => arm.destination.kind === "psychiatric_ward"),
+    );
     const c = (suffix: string, value: number) => release.count(`service:${service}:${suffix}`, value);
     const acceptedAt = (referral: (typeof ownReferrals)[number]) => {
       const acceptance = referral.destinations.find(

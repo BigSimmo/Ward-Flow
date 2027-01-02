@@ -341,7 +341,17 @@ describe("one number, one answer across Home, the board, the TV, Statistics and 
     let wardsComing = 0;
     for (const unit of state.units) {
       const wardTv = wardTvSheet({ ...tvInputs(state, now), unit, thresholds });
-      const board = buildIncoming(unit, state.admissions, state.movements, now).length;
+      const inbox = wardReferralInboxEntries(state.referrals, unit.id);
+      const board = buildIncoming(unit, state.admissions, state.movements, now, inbox).length;
+      // D-546(2): an accepted person with no bed yet is counted, on the board and on the TV alike.
+      const noStay = state.movements.filter(
+        (movement) =>
+          movement.closure === undefined &&
+          movement.acceptedUnitId === unit.id &&
+          movement.admissionId === undefined &&
+          !state.admissions.some((stay) => stay.movementId === movement.id),
+      );
+      expect(board).toBeGreaterThanOrEqual(noStay.length);
       expect(
         mismatches([
           { screen: "ward board", value: board },

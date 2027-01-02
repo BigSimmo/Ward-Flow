@@ -79,7 +79,8 @@ export function durationSampleText(sampleSize: ReportCount, population: ReportCo
     return `${what} count held back (small numbers)`;
   if (sample === SMALL_NUMBER_NOT_SHOWN) return `of ${of} ${what}; sample held back (small numbers)`;
   if (of === SMALL_NUMBER_NOT_SHOWN) return `from ${sample} ${what}; total held back (small numbers)`;
-  return `from ${sample} of ${of} ${what}`;
+  // "from 1 of 1 arrival", never "1 arrivals".
+  return `from ${sample} of ${of} ${String(of) === "1" ? what.replace(/^(arrival|bed)s\b/, "$1") : what}`;
 }
 
 /** A window from the clinical values, in whole hours where it is one ("2h"), never typed here. */

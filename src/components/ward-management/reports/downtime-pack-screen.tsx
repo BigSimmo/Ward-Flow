@@ -75,7 +75,7 @@ import { nextDowntimePackAt } from "./downtime-pack-schedule";
 import { DowntimePaperPages } from "./downtime-paper-pages";
 import { useRecordDowntimePackPrint } from "./downtime-pack-print-hook";
 import { primeBedListRows, useTakeDowntimePack } from "./use-take-downtime-pack";
-import { wardBedListRows } from "@/components/ward-management/ward-bed-list-pack-rows";
+import * as bedListModule from "@/components/ward-management/ward-bed-list-pack-rows";
 import type { BedListRow } from "@/components/ward-management/ward-bed-list-rows";
 import { reportDay, reportMoment } from "./report-parts";
 import { FORM_RECORDED_ENDED } from "@/components/ward-management/ward-legal-form-ended";
@@ -87,7 +87,7 @@ import { usePrinting } from "@/components/ward-management/use-printing";
 import { usePrintClock } from "@/components/ward-management/use-print-clock";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
 
-primeBedListRows(wardBedListRows);
+primeBedListRows(bedListModule);
 
 const NOT_RECORDED = "Not recorded";
 const OFFLINE_LABEL = "taken offline";
@@ -592,6 +592,8 @@ export function DowntimePackScreen() {
   const missing = pack.wards.flatMap((ward) =>
     (ward.absentWithoutLeave ?? []).map((line) => ({ ward: ward.name, line })),
   );
+  // MR-21: people checked in with no bed are in no bed row, so the pack names them by ward.
+  const noBed = pack.wards.flatMap((ward) => (ward.withoutBed ?? []).map((line) => ({ ward: ward.name, ...line })));
   // D-339 item 7: the bed-by-bed list of each of the desk's own wards, in the counts table's order.
   const bedRows = groups.flatMap((group) =>
     group.wards.flatMap((ward) =>
@@ -816,6 +818,15 @@ export function DowntimePackScreen() {
                 <li key={line.admissionId}>
                   <StatusGlyph tone={absenceWords(line.voluntary === true).tone} size={9} />{" "}
                   {absenceWords(line.voluntary === true).words}, {ward}: {line.person}, since {at(line.since)}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {noBed.length > 0 ? (
+            <ul className={styles.cardNote} data-testid="ward-downtime-without-bed">
+              {noBed.map((line) => (
+                <li key={line.admissionId}>
+                  On the ward without a bed, {line.ward}: {line.person}
                 </li>
               ))}
             </ul>
@@ -1079,6 +1090,11 @@ export function DowntimePackScreen() {
                               // Separate, as the row states them (UX audit 21 Oct 2026).
                               { id: "pulled", label: BED_STATE_LABELS.pulled, value: String(ward.counts.pulled) },
                               { id: "closed", label: BED_STATE_LABELS.closed, value: String(ward.counts.closed) },
+                              ...(ward.withoutBed ?? []).map((line) => ({
+                                id: line.admissionId,
+                                label: "On the ward without a bed",
+                                value: line.person,
+                              })),
                               {
                                 id: "counted",
                                 label: "Counted",

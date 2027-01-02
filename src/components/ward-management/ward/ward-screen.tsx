@@ -1262,6 +1262,13 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
     const stayId = bed.stayAdmissionId;
     if (!stayId) return;
     const fromBed = Number(bed.bedNumber);
+    // Take the panel off the address in place. Closing it would otherwise step Back over the entry it
+    // pushed, which also undid the board tab chosen here, so the board never opened.
+    const state = ownHistoryState(window.history.state);
+    delete state[WARD_BED_DRAWER_ENTRY];
+    const url = new URL(window.location.href);
+    url.searchParams.delete("bed");
+    window.history.replaceState(state, "", url.toString());
     closeBedDrawer(false);
     setActiveTab("board");
     pickOnBoard({
@@ -1668,7 +1675,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
 
   // The dialog's Confirm beds buttons call this, not a form submit, so the number input's own
   // checks never run: a typed 2.5 must be refused, never saved as 2.
-  function confirmBedsFromDialog(ready: number) {
+  function confirmBedsFromDialog(ready: number, typed: number) {
     if (!unit) return;
     const parsed = Number(capacityValue);
     if (capacityValue.trim() === "" || !Number.isInteger(parsed) || parsed < 0 || parsed > unit.beds) {
@@ -1682,7 +1689,10 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
       (outcome) => {
         const failure = wardCommandFailure(outcome);
         if (failure) warnToast(failure);
-        else savedAtToast(toast, `${ready} ${ready === 1 ? "bed" : "beds"} ready now, confirmed`, submittedAt);
+        else {
+          const shown = `${ready} ${ready === 1 ? "bed" : "beds"} ready now, confirmed`;
+          savedAtToast(toast, ready < typed ? `${shown}, not ${typed}` : shown, submittedAt);
+        }
       },
     );
   }

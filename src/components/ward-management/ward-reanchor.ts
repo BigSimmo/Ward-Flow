@@ -111,6 +111,7 @@ export const INSTANT_FIELDS: ReadonlySet<string> = new Set([
   "confirmedAt",
   // Batch 4 item 25 (D-142): the ward's own last bed confirm, kept for its outage catch-up.
   "wardConfirmedAt",
+  "dayFirstConfirmedAt",
   "decidedAt",
   "dueAt",
   "previousDueAt",

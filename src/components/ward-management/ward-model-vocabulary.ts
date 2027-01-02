@@ -627,6 +627,8 @@ export type CapacityFigure = {
    * coordinator confirms after it, so the ward's outage catch-up stays done.
    */
   wardConfirmedAt?: Instant;
+  /** The first confirmation on the day of `confirmedAt`, so a later one never makes an on-time ward late. */
+  dayFirstConfirmedAt?: Instant;
 };
 
 /** The desks that may confirm a ward's bed figure, as `EVENT_ROLE.CONFIRM_CAPACITY` allows. */

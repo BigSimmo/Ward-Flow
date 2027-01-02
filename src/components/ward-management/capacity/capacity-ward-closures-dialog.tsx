@@ -1,16 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { Button, ChipGroup, Dialog, FilterChip, StatusGlyph } from "@/components/wf";
-import { bedIsOccupied } from "@/components/ward-management/ward-admissions";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { WardRecordActor } from "@/components/ward-management/ward-discharge-records";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { activeClosedBeds } from "@/components/ward-management/ward-ready-beds";
-import { wardStaySeats } from "@/components/ward-management/ward/ward-bed-layout";
+import { readyBedNumbers } from "@/components/ward-management/ward-ready-bed-numbers";
 
 import { bedReviewLine } from "../ward-bed-closure-review";
 import { ClosureChoice, REVIEW_AFTER_CHOICES, reviewAtFrom } from "../ward-closure-choice";
@@ -37,7 +36,13 @@ export function WardClosuresDialog({
   now: Instant;
   actor: WardRecordActor;
 }) {
-  const { admissions } = useWardFlowSelect("admissions");
+  const { admissions, bedReleases, leaveBeds, movements, referrals } = useWardFlowSelect(
+    "admissions",
+    "bedReleases",
+    "leaveBeds",
+    "movements",
+    "referrals",
+  );
   const raise = useWardRaise(actor.role);
   const [bed, setBed] = useState<number | null>(null);
   const [reason, setReason] = useState<WardClosureReason | null>(null);
@@ -46,20 +51,9 @@ export function WardClosuresDialog({
   // The whole-ward close is the dialog's one primary action, in its foot (stress test, 3 Nov 2026).
   const [closeWard, setCloseWard] = useState<FootAction | null>(null);
   const closed = activeClosedBeds(unit);
-  const taken = useMemo(() => {
-    const seats = wardStaySeats(unit, admissions);
-    const set = new Set<number>();
-    for (const stay of admissions) {
-      if (stay.unitId !== unit.id || !bedIsOccupied(stay)) continue;
-      const seat = stay.bedNumber ?? seats.get(stay.id);
-      if (seat !== undefined) set.add(seat);
-    }
-    return set;
-  }, [unit, admissions]);
-  const closedNumbers = new Set(closed.map((mark) => mark.bedNumber));
-  const empty = Array.from({ length: unit.beds }, (_, index) => index + 1).filter(
-    (number) => !taken.has(number) && !closedNumbers.has(number),
-  );
+  // Only the beds the ward board shows as Ready: a bed already shown Closed takes nothing off it.
+  const ready = readyBedNumbers(unit, admissions, bedReleases, leaveBeds, movements, referrals);
+  const empty = Array.from({ length: unit.beds }, (_, index) => index + 1).filter((number) => ready.has(number));
   const setBedClosed = (bedNumber: number, close: boolean, why?: WardClosureReason, reviewAt?: Instant) =>
     raise("SET_BED_CLOSED", {
       unitId: unit.id,
@@ -72,14 +66,14 @@ export function WardClosuresDialog({
   const bedStep = (
     <section aria-labelledby="closures-bed" className={styles.popSection}>
       <h3 id="closures-bed" className={styles.popHead}>
-        Close one bed <span className={styles.popCount}>{empty.length} empty</span>
+        Close one bed <span className={styles.popCount}>{empty.length} ready</span>
       </h3>
       {empty.length === 0 ? (
-        <p className={styles.popEmpty}>No empty bed to close on this ward.</p>
+        <p className={styles.popEmpty}>No ready bed to close on this ward.</p>
       ) : (
         <>
           <span className={styles.popLabel}>Which bed</span>
-          <ChipGroup label="Empty beds" className={styles.popChips}>
+          <ChipGroup label="Ready beds" className={styles.popChips}>
             {empty.map((number) => (
               <FilterChip
                 key={number}

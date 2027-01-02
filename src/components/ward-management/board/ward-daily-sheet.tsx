@@ -1,3 +1,4 @@
+import { acceptedWithoutStay } from "@/components/ward-management/ward-accepted-without-stay";
 import { voluntaryAbsenceIds } from "@/components/ward-management/ward-absence-words";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { HoldUpChaseText } from "@/components/ward-management/ward-hold-up-chase-text";
@@ -354,10 +355,13 @@ export function WardDailySheet({
     "movements",
     "patients",
     "units",
+    "wardReferralInbox",
   );
   const zone = useClockZoneLabel();
   const liveAdmissions = liveFlow?.admissions;
   const liveBedReleases = liveFlow?.bedReleases;
+  const liveMovements = liveFlow?.movements;
+  const liveInbox = liveFlow?.wardReferralInbox;
   const admissionSource = liveAdmissions ?? wardAdmissions;
 
   const resolvedPeople = useMemo(() => {
@@ -391,11 +395,12 @@ export function WardDailySheet({
   const liveIncoming = useMemo(() => {
     if (!unit || liveAdmissions === undefined) return null;
     const arriving = admissionsForUnit(liveAdmissions, unit.id);
+    const accepted = acceptedWithoutStay(unit.id, liveAdmissions, liveMovements ?? [], liveInbox?.(unit.id));
     return {
       pulled: arriving.filter((admission) => admission.state === "pulled").length,
-      waitlisted: arriving.filter((admission) => admission.state === "waitlisted").length,
+      waitlisted: arriving.filter((admission) => admission.state === "waitlisted").length + accepted.length,
     };
-  }, [unit, liveAdmissions]);
+  }, [unit, liveAdmissions, liveMovements, liveInbox]);
   const liveOutgoingCount = useMemo(() => {
     if (!unit || liveBedReleases === undefined) return null;
     return liveBedReleases.filter(
