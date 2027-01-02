@@ -18,7 +18,11 @@ import {
   wardClinicalRows,
   type WardClinicalRow,
 } from "@/components/ward-management/bed-meeting/tv-clinical-derivations";
-import { WardClinicalTvView, WardHandoverTvView } from "@/components/ward-management/bed-meeting/tv-clinical-views";
+import {
+  EdClinicalTvView,
+  WardClinicalTvView,
+  WardHandoverTvView,
+} from "@/components/ward-management/bed-meeting/tv-clinical-views";
 import { WardTodayTvView } from "@/components/ward-management/bed-meeting/tv-function-views";
 import {
   DEFAULT_DUE_SOON_THRESHOLDS,
@@ -28,6 +32,7 @@ import {
 } from "@/components/ward-management/ward-clock";
 import { useWardFlow, WardFlowOverride, WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import type { Movement } from "@/components/ward-management/ward-model";
+import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import tvClinicalStyles from "@/components/ward-management/bed-meeting/tv-clinical.module.css";
 import { seedWardFlowStateAt } from "@/components/ward-management/ward-flow-reducer";
@@ -271,6 +276,59 @@ describe("ED clinical rows", () => {
               : "under",
       );
     }
+  });
+});
+
+/** D-569: the ED TV shows a signed triage's risks as the ward TV does, and who examined the person. */
+describe("ED TV reads the signed triage and the examiner (D-569)", () => {
+  it("shows the triage's risks and names the examiner", () => {
+    const { state, records } = seed();
+    const personOf = (candidate: Movement) => resolveSubjectPatient(candidate, records).patient?.id;
+    const movement = state.movements.find(
+      (candidate) => !candidate.closure && candidate.stage === "placement_requested" && personOf(candidate),
+    );
+    if (!movement) throw new Error("expected someone waiting in an ED");
+    const rowFor = (triages: Parameters<typeof edClinicalRows>[0]["triages"]) =>
+      edClinicalRows({
+        ...records,
+        movements: state.movements.map((candidate) =>
+          candidate.id === movement.id
+            ? {
+                ...candidate,
+                examination: {
+                  outcome: "voluntary",
+                  at: NOW_ANCHOR - 20,
+                  by: "ed",
+                  examined: { by: "medical_practitioner", at: NOW_ANCHOR - 30 },
+                } as unknown as Movement["examination"],
+              }
+            : candidate,
+        ),
+        triages,
+        edId: movement.originEdId!,
+        units: state.units,
+        now: NOW_ANCHOR,
+        accessTargetMinutes: 600,
+        nameOf: (m) => m.id,
+      })?.find((row) => row.id === movement.id);
+    expect(rowFor([])?.triageRisk).toBeUndefined();
+    const row = rowFor([
+      {
+        patientId: personOf(movement)!,
+        at: NOW_ANCHOR - 60,
+        by: "ed",
+        urgency: "B",
+        outcome: "Accepted",
+        legal: "vol",
+        review: "24h",
+        riskFlags: ["suicide.now.ideas"],
+      },
+    ])!;
+    expect(row.triageRisk).toMatchObject({ flagged: true });
+    expect(row.checks.map((check) => check.text)).toContain("Examined by a medical practitioner");
+    render(<EdClinicalTvView rows={[row]} accessTargetMinutes={600} footer={null} />);
+    expect(screen.getByText(row.triageRisk!.words)).toBeInTheDocument();
+    expect(screen.getByText(/^From triage/u)).toBeInTheDocument();
   });
 });
 

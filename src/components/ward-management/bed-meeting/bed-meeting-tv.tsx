@@ -1352,6 +1352,7 @@ export function BedMeetingTvScreen({
       const rows = department
         ? edClinicalRows({
             ...records,
+            triages,
             edId: department.id,
             units,
             now: shownNow,

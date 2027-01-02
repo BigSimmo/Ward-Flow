@@ -743,6 +743,8 @@ const FULL_ACCESS_COMMANDS: ReadonlySet<string> = new Set([
   "RECORD_TRIBUNAL_OUTCOME",
   "SET_CULTURAL_SUPPORT_REQUEST",
   "RECORD_TRIAGE_SIGNED",
+  // D-569: the order is not sent to such a desk, so it cannot know which one it would end.
+  "END_COMMUNITY_TREATMENT_ORDER",
 ]);
 
 /**

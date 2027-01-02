@@ -242,7 +242,7 @@ export function absenceSummaryItems(rows: readonly WardClinicalRow[]) {
  * The referral's risks and the signed triage's, as the patient page leads with them: the one that
  * records a risk first, and "Not recorded" only when there is neither.
  */
-function WardRisks({ row }: { row: WardClinicalRow }) {
+function RecordedRisks({ row }: { row: Pick<WardClinicalRow, "triageRisk" | "risks" | "noRisks"> }) {
   const { triageRisk: triage, risks, noRisks } = row;
   const referral = <Risks risks={risks} none={noRisks} />;
   if (!triage) return referral;
@@ -335,7 +335,7 @@ export function WardClinicalTvView({ rows, footer }: { rows: WardClinicalRow[]; 
                     <Fact fact={row.obs} />
                   </td>
                   <td>
-                    <WardRisks row={row} />
+                    <RecordedRisks row={row} />
                   </td>
                   <td>
                     <Fact fact={row.legal} empty="Not recorded" />
@@ -518,7 +518,7 @@ export function EdClinicalTvView({
         <td>
           <Fact fact={row.obs} />
           <span className={styles.plan}>
-            <Risks risks={row.risks} none={row.noRisks} />
+            <RecordedRisks row={row} />
           </span>
         </td>
         <td>

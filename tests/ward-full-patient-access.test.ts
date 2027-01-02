@@ -80,6 +80,8 @@ describe("hasFullPatientAccess ([H7] datesOnlyAdmission-only guard)", () => {
     "RECORD_TRIBUNAL_OUTCOME",
     "SET_CULTURAL_SUPPORT_REQUEST",
     "RECORD_TRIAGE_SIGNED",
+    // D-569: the order itself is not sent to this desk.
+    "END_COMMUNITY_TREATMENT_ORDER",
   ])("refuses %s from a desk that sees the person as ward and dates only", (type) => {
     const inpatient = makePatient("PT-H7-WRITE-DATES-ONLY");
     const ownClient = makePatient("PT-H7-WRITE-OWN", { registrationScope: { kind: "team", placeId: teamName } });
