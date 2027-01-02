@@ -425,9 +425,11 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
     const byUnit = <T extends { unitId: string }>(items: readonly T[]): T[] =>
       items.filter((item) => unitIn(item.unitId));
     // The server copy's rule, so a desk's screens and forecast read the same bookings either way.
-    const plannedAdmissions = coordinator
-      ? context.plannedAdmissions
-      : plannedAdmissionsForDesk(context.plannedAdmissions ?? [], access.role, unitIn);
+    // Fix 58: a service coordinator too, so its Home lists no other service's booking with the name withheld.
+    const plannedAdmissions =
+      coordinator && wholeNetwork
+        ? context.plannedAdmissions
+        : plannedAdmissionsForDesk(context.plannedAdmissions ?? [], access.role, unitIn);
     const resolveIndex = {
       patients: scoped.patients,
       referrals: scoped.referrals,
