@@ -492,7 +492,8 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   const recordOffered = !(routeRole === "ward" && admitted.length === 0 && stayStandIns.length === 0);
   // Ward role: the ward's own place, named in the title.
   const ownUnitIds = access.scope.kind === "ward" ? access.scope.unitIds : [];
-  const ownWardName = units.find((unit) => ownUnitIds.includes(unit.id))?.name;
+  // A desk covering several wards counts all of them, so no one ward's name heads the count.
+  const ownWardName = ownUnitIds.length > 1 ? "your wards" : units.find((unit) => ownUnitIds.includes(unit.id))?.name;
   // R-LEGAL-12 (Josh, 14 Nov 2026): the figure counts forms in force only; a quiet note says what ended today.
   const endedToday = legalOrdersEndedToday(movements, now);
   const onFormLabel = `${routeRole === "ward" && ownWardName ? `on moves to ${ownWardName}` : "on a form"}${
