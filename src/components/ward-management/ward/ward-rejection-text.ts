@@ -23,8 +23,9 @@ export const WARD_GATE_LABELS: Record<EligibilityGate, string> = {
 };
 
 // The reducer's front-door refusal: "<ward> is not eligible for movement <id> — failed gate <key>: <detail>".
+// A saved refusal names "this referral" where the record id was (`withoutRecordNumbers`).
 const ENGINE_REFUSAL =
-  /^(.+?) (?:is not eligible for movement|does not accept referral|cannot accept referral) \S+ — failed gate ([a-z_]+): (.+)$/su;
+  /^(.+?) (?:is not eligible for movement [^—]+?|(?:does not|cannot) accept (?:this referral|referral \S+)) — failed gate ([a-z_]+): (.+)$/su;
 
 /**
  * A reducer refusal as a ward or ED screen shows it. Gender and sex wording collapses to the one
