@@ -1816,7 +1816,7 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-bed-events.ts",
-        "line": 685,
+        "line": 689,
         "sha256": "dff609a07d0744b840f8bed9c8b99f637b9e8dfed66a3e2ad0c030decc6e64a7"
       },
       {
@@ -1876,7 +1876,7 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-storage-validation.ts",
-        "line": 564,
+        "line": 565,
         "sha256": "ecd593b91afcee80cbd405ea657854a1eb2e757ac866a1c4a47aa2ebbb459192"
       },
       {

@@ -63,8 +63,7 @@ import {
 } from "@/components/ward-management/ward-service-scope";
 import { allEmergencyDepartments, edById, edShortName, siteByCode } from "@/components/ward-management/ward-sites";
 import { originPlace } from "@/components/ward-management/origin-place";
-import { acceptedWithoutStay } from "@/components/ward-management/ward-accepted-without-stay";
-import { wardReferralInboxEntries } from "@/components/ward-management/referrals/referral-inbox";
+import { acceptedWithoutStayFrom } from "@/components/ward-management/ward-accepted-without-stay";
 import { referralsAskingWard, waitingOnWard } from "@/components/ward-management/bed-meeting/tv-referrals-asking";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
@@ -228,12 +227,7 @@ function comingIn(admissions: readonly Admission[], unitId: string): Admission[]
 
 /** D-546(2): and those accepted with no stay yet, as the board's "Coming in" counts them. */
 function acceptedNoStay(input: Pick<TvInputs, "admissions" | "movements" | "referrals">, unitId: string) {
-  // The recorded sex sits on the ward's own arm of the referral.
-  const inbox = wardReferralInboxEntries(input.referrals ?? [], unitId).map((entry) => ({
-    ...entry,
-    sex: entry.destination.sex,
-  }));
-  return acceptedWithoutStay(unitId, input.admissions, input.movements, inbox);
+  return acceptedWithoutStayFrom(unitId, input.admissions, input.movements, input.referrals ?? []);
 }
 
 export function wardTvSheet(

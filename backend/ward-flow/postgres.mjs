@@ -1721,7 +1721,7 @@ export function createWorkspaceStore(
           ...(reason ? { error: reason } : outcome === "accepted" && partly ? { error: partly } : {}),
           ...(code ? { code } : {}),
           ...(outcome === "stale"
-            ? await staleReply(client, workspaceId, expectedRevision, recordType, view.access)
+            ? await staleReply(client, workspaceId, expectedRevision, recordType, view?.access)
             : {}),
           ...(covered?.length ? { covered } : {}),
         };
