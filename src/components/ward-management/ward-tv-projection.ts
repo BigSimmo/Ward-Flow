@@ -38,6 +38,7 @@ import {
 import type { Observation } from "@/components/ward-management/ward-observation";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import type { Patient } from "@/components/ward-management/ward-patients";
+import { triagesFor, type TriageSignedRecord } from "@/components/ward-management/triage/triage-record";
 import { stayLegalStatus } from "@/components/ward-management/ward-stay-legal";
 
 /** The named fields a record has, copied; one it does not have stays absent. */
@@ -313,6 +314,21 @@ function tvReferral(
   } as Referral;
 }
 
+/**
+ * A signed triage's risk marks and day, for the wall's risk column (D-541, audit fault 13). The stored
+ * shape's other answers are filled with fixed values, never the ones chosen.
+ */
+const tvTriage = (record: TriageSignedRecord): TriageSignedRecord => ({
+  patientId: record.patientId,
+  at: record.at,
+  riskFlags: [...record.riskFlags],
+  by: "ward",
+  urgency: "G",
+  outcome: "No further action",
+  legal: "nyr",
+  review: "24h",
+});
+
 /** A stay booked by initials only has no other name, so the wall reads them from its booking. */
 const tvBooking = (booking: PlannedAdmission): PlannedAdmission => ({
   ...pick(booking, ["id", "unitId", "state", "admissionId", "initials", "ageBand", "sex", "legalStatus"]),
@@ -440,6 +456,10 @@ export function projectWardTvState(ward: WardFlowState, unitId: string): WardFlo
     });
   });
 
+  // The last signed triage of each person in, or coming to, one of this ward's beds.
+  const inBeds = new Set(admissions.flatMap((stay) => (stay.patientId === null ? [] : [stay.patientId])));
+  const triages = [...inBeds].flatMap((id) => triagesFor(ward.triages, id).slice(0, 1)).map(tvTriage);
+
   return {
     // The world's own clock and settings. No person, place or text.
     worldGeneration: ward.worldGeneration,
@@ -474,6 +494,7 @@ export function projectWardTvState(ward: WardFlowState, unitId: string): WardFlo
           liveIds.has(row.admissionId),
       )
       .map(tvBooking),
+    ...(triages.length > 0 && { triages }),
     // Everything else a desk holds is empty on a wall.
     auditEvents: [],
     auditReviews: [],

@@ -34,7 +34,8 @@ import { HELD_UP_BY_TOMORROW_LABEL, isHeldUpDueByTomorrow } from "@/components/w
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
 import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import { riskFlagLabel, withRecordedGuardian } from "@/components/ward-management/referral-risk-flags";
-import { recordedRiskWords } from "@/components/ward-management/ward-recorded-facts";
+import { recordedFactSource, recordedRiskWords } from "@/components/ward-management/ward-recorded-facts";
+import { lastTriageFacts } from "@/components/ward-management/ward-triage-facts";
 import {
   DEFAULT_DUE_SOON_THRESHOLDS,
   dayOf,
@@ -89,6 +90,11 @@ export type WardClinicalRow = {
   risks: string[];
   /** Shown when `risks` is empty: "Not recorded", "None ticked on the referral" or "No known risks". */
   noRisks: string;
+  /**
+   * The last signed triage's risks in the patient page's words, with its source and day. `flagged` when
+   * it marked any present; a wall never says "Not recorded" beside one (D-541).
+   */
+  triageRisk?: { words: string; source: string; flagged: boolean };
   legal: ClinicalFact | null;
   /** Leave, AWOL, away at ED or coming in: where the person is when not on the ward. */
   whereabouts: ClinicalFact | null;
@@ -185,16 +191,19 @@ function legalFactOnly(
   const form = movement?.legalForm;
   if (!form) return status ? { text: status } : null;
   const progression = formProgression(movement);
+  const dueAt = currentLegalDueAt(movement);
   if (progression)
     return {
       // D-170 item 1 and A1: the form as recorded and the next form to record, never an inferred end.
-      text: `${NEXT_FORM_TO_RECORD}, on Form ${progression.formCode} ${progression.when}`,
+      // D-544: its typed end stays in force until a person records how it ended.
+      text: `${NEXT_FORM_TO_RECORD}, on Form ${progression.formCode} ${progression.when}${
+        dueAt === undefined ? "" : `. ${typedTimeLine(dueAt, now, dayZero)}`
+      }`,
       tone: "danger",
     };
   // D-93: the form by its full name, as every other output names it (M17, 10 Nov 2026).
   const head = `${legalFormName(form)}${status ? `, ${status.toLowerCase()}` : ""}`;
   if (formRecordedEnded(movement)) return { text: `${head}. ${FORM_RECORDED_ENDED}` };
-  const dueAt = currentLegalDueAt(movement);
   if (dueAt === undefined) return { text: head };
   const standing = currentLegalStanding(movement, now, thresholds);
   return {
@@ -210,7 +219,16 @@ export type WardClinicalInputs = RecordInputs & {
   bedReleases: readonly BedRelease[];
   now: Instant;
   nameOf: (subject: Admission | Movement) => string;
+  /** The signed triages this desk is sent (`RECORD_TRIAGE_SIGNED`). */
+  triages?: Parameters<typeof lastTriageFacts>[0];
 };
+
+function triageRiskOf(subject: Admission | Movement, input: WardClinicalInputs): WardClinicalRow["triageRisk"] {
+  const risk = lastTriageFacts(input.triages, resolveSubjectPatient(subject, input).patient?.id)?.risk;
+  if (!risk) return undefined;
+  const source = input.dayZero ? recordedFactSource(risk, input.dayZero) : "From triage";
+  return { words: risk.words, source, flagged: risk.present };
+}
 
 /** Every person this ward holds a bed for, by bed number, with the facts a ward office wall needs. */
 export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
@@ -326,6 +344,7 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
         constantObs: isConstantObservation(admission.observation),
         risks: riskWords(movement, admission.referralId, input),
         noRisks: noRiskWords(movement, admission.referralId, input),
+        triageRisk: triageRiskOf(movement ?? admission, input),
         legal,
         whereabouts,
         plan,
