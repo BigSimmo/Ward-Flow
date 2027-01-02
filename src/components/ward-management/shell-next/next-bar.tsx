@@ -155,8 +155,7 @@ function deskPlaceLabel(access: WardAccess, units: readonly Unit[]): string | un
  * Ward Flow's third-edition bar (`docs/ward-flow/plans/2026-09-10-third-edition-build-master-
  * plan.md` §1.3, item 1.1). Ported from `design/third-edition-mockups/command-third-edition.html`'s
  * `header.hdr1` and shell script — place, the Service selector, search, three drawers (Activity,
- * Tasks and Tools), per the phase-1.1 brief. **NOT MOUNTED ANYWHERE YET**
- * — see `ward-rail.tsx`'s own header for what that means and why.
+ * Tasks and Tools), mounted inside the active `shell-next/` workspace shell.
  *
  * ──────────────────────────────────────────────────────────────────────────────────────────────
  * WHAT IS REUSED RATHER THAN REBUILT, and why each one is safe to reuse here:

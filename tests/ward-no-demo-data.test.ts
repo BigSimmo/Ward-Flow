@@ -12,6 +12,7 @@ import * as DemoStageTimes from "@/components/ward-management/ward-demo-stage-ti
 import * as DemoWaitlist from "@/components/ward-management/ward-demo-waitlist";
 import * as GovernanceSeed from "@/components/ward-management/ward-governance-seed";
 import * as LoopChecksDemo from "@/components/ward-management/ward-loop-checks-demo";
+import * as NewRecordsDemo from "@/components/ward-management/ward-new-records-demo";
 import * as Movements from "@/components/ward-management/ward-movements";
 import * as PatientRecordExtras from "@/components/ward-management/patients/patient-record-extras";
 import * as PatientsSeed from "@/components/ward-management/ward-patients-seed";
@@ -19,6 +20,7 @@ import * as ReferralDossierSeed from "@/components/ward-management/ward-referral
 import * as ReferralIntakeSeed from "@/components/ward-management/ward-referral-intake-seed";
 import * as RulingsDemo from "@/components/ward-management/ward-rulings-demo";
 import * as SeedClock from "@/components/ward-management/ward-seed-clock";
+import * as SeedDemoOverlays from "@/components/ward-management/ward-seed-demo-overlays";
 import * as SinceLastLookSeed from "@/components/ward-management/coordinator/since-last-look-seed";
 import * as StaffNamesSeed from "@/components/ward-management/ward-staff-names-seed";
 import { governanceAuditEntry, governanceAuditEvents } from "@/components/ward-management/ward-audit";
@@ -44,6 +46,8 @@ const DEMO_MODULES = [
   "coordinator/since-last-look-seed",
   "ward-demo-stage-times",
   "ward-seed-clock",
+  "ward-seed-demo-overlays",
+  "ward-new-records-demo",
 ] as const;
 
 const root = path.resolve(__dirname, "../src");
@@ -179,6 +183,8 @@ describe("a live shared build carries no demo records", () => {
       ReferralIntakeSeed.syntheticMovementReferralDossier,
     );
     expectTypeOf(standIn.applyLoopChecksDemoOverlay).toEqualTypeOf(LoopChecksDemo.applyLoopChecksDemoOverlay);
+    expectTypeOf(standIn.applyNewRecordsDemoOverlay).toEqualTypeOf(NewRecordsDemo.applyNewRecordsDemoOverlay);
+    expectTypeOf(standIn.applySeedDemoOverlays).toEqualTypeOf(SeedDemoOverlays.applySeedDemoOverlays);
     expectTypeOf(standIn.applyWaitlistDemoOverlay).toEqualTypeOf(DemoWaitlist.applyWaitlistDemoOverlay);
     expectTypeOf(standIn.withDischargeMoveDemo).toEqualTypeOf(SinceLastLookSeed.withDischargeMoveDemo);
     expectTypeOf(standIn.withDemoStageTimes).toEqualTypeOf(DemoStageTimes.withDemoStageTimes);

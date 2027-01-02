@@ -1822,11 +1822,11 @@ export function createWorkspaceStore(
   ]) {
     const readProtected = store[name].bind(store);
     store[name] = async (view, ...args) => {
-      const originalScope = JSON.stringify(view?.access);
+      const originalScope = JSON.stringify(canonical(view?.access));
       const result = await readProtected(view, ...args);
       if (!view?.membershipId && !bootstrapView(view)) return result;
       return currentRecordRead(view, async (_client, _at, current) => {
-        if (JSON.stringify(current.access) !== originalScope) throw new Error("role-ended");
+        if (JSON.stringify(canonical(current.access)) !== originalScope) throw new Error("role-ended");
         return result;
       });
     };
@@ -1837,9 +1837,9 @@ export function createWorkspaceStore(
   store.recordForecast = async (view, input) => {
     if (!view?.membershipId && !bootstrapView(view)) return baseRecordForecast(view, input);
     const version = await schemaVersion();
-    const originalScope = JSON.stringify(view?.access);
+    const originalScope = JSON.stringify(canonical(view?.access));
     return currentRecordRead(view, async (client, _at, current, stored) => {
-      if (JSON.stringify(current.access) !== originalScope) throw new Error("role-ended");
+      if (JSON.stringify(canonical(current.access)) !== originalScope) throw new Error("role-ended");
       return forecastHistoryStore({
         pool: client,
         workspaceId,
@@ -1853,11 +1853,11 @@ export function createWorkspaceStore(
   const baseLogExport = store.logExport.bind(store);
   store.logExport = async (view, kind, revision) => {
     if (!view?.membershipId && !bootstrapView(view)) return baseLogExport(view, kind, revision);
-    const originalScope = JSON.stringify(view?.access);
+    const originalScope = JSON.stringify(canonical(view?.access));
     return currentRecordRead(
       view,
       async (client, loggedAt, current) => {
-        if (JSON.stringify(current.access) !== originalScope) throw new Error("role-ended");
+        if (JSON.stringify(canonical(current.access)) !== originalScope) throw new Error("role-ended");
         return recordViewsStore({
           pool: client,
           workspaceId,

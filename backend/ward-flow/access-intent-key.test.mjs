@@ -184,4 +184,7 @@ test("the same cover retried with its key gives one cover and one audit line", a
   const again = await store.giveCover(view, { ...request, intentKey: keyB });
   assert.equal(again.status, 200);
   assert.equal(memberships.length, 2, "A new intent is a new cover");
+  const changedReason = await store.giveCover(view, { ...request, reason: "staff-away" });
+  assert.equal(changedReason.status, 422, "Reusing a cover key with a different reason is refused");
+  assert.equal(memberships.length, 2);
 });

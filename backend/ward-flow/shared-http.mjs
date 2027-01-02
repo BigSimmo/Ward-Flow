@@ -40,6 +40,18 @@ const ROUTES = new Map([
   ["/v1/workspace/referral-open", "referral_open"],
   ["/v1/workspace/sign-out", "sign_out"],
 ]);
+/** Closed route category name for logs and Sentry tags; never a raw path, query or ID. */
+export function loggableRoute(rawUrl) {
+  try {
+    const path = new URL(String(rawUrl ?? "/"), "http://backend").pathname;
+    if (path === "/healthz") return "healthz";
+    if (path === "/readyz") return "readyz";
+    return ROUTES.get(path) ?? "other";
+  } catch {
+    return "other";
+  }
+}
+
 /** The screens that open a patient's record, as the record access log names them. */
 const VIEW_SURFACES = new Set(["patient", "movement", "referral"]);
 /** Item 39 (30 Nov 2026 rulings): what a desk can take out of the app, each logged on its own. */
