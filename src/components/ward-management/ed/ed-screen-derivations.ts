@@ -14,7 +14,12 @@ import { arrivalTiming, arrivalTimingPhrase } from "@/components/ward-management
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
 import { edHasNoBedYet } from "@/components/ward-management/ed/ed-no-bed";
 import { isUnderAForm } from "@/components/ward-management/ed/ed-home-derivations";
-import { isEdOriginJourney, isWaitingInEd, referralPersonInEd } from "@/components/ward-management/ward-ed-presence";
+import {
+  hasLeftEd,
+  isEdOriginJourney,
+  isWaitingInEd,
+  referralPersonInEd,
+} from "@/components/ward-management/ward-ed-presence";
 import { stageCopy, deriveNextWardsAfterRefusal } from "@/components/ward-management/ward-derivations";
 import { formatInstantWithDay, type Instant, splitDuration } from "@/components/ward-management/ward-clock";
 import {
@@ -584,7 +589,7 @@ export function deriveEdScreen({
         onAction: () => setSelectedPatientId(m.id),
       });
     }
-    if (m.stage === "moving") {
+    if (m.stage === "moving" && hasLeftEd(m)) {
       priorityFlags.push({
         tone: "quiet",
         kind: "Left the department",
@@ -787,7 +792,7 @@ export function deriveEdScreen({
   const longestHere = longestInEd(waitingHere, now);
 
   const leavingForWard = patients.filter(
-    (movement) => movement.stage === "handover_ready" || movement.stage === "moving",
+    (movement) => movement.stage === "handover_ready" || (movement.stage === "moving" && hasLeftEd(movement)),
   ).length;
   // MR-04: people asked for a ward bed have no board row yet, and still count past a wait line.
   const sentForBedPast = (minutes: number) =>

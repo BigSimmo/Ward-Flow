@@ -1,13 +1,14 @@
 import { ABSCONDED_IN_TRANSIT, BACK_AT_SENDING_ED } from "@/components/ward-management/ward-change-reasons";
 import {
+  hasLeftEd,
   isEdInitiatedWithdrawal,
   isEdOriginJourney,
-  recordedEdDeparture,
   referralPersonInEd,
 } from "@/components/ward-management/ward-ed-presence";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { referralAllWardsDeclined, referralClocks } from "@/components/ward-management/ward-referrals";
+import { backInEd } from "@/components/ward-management/ward-stage-copy";
 import { UMRN_NOT_RECORDED } from "@/components/ward-management/ward-patient-resolver";
 
 /**
@@ -19,13 +20,6 @@ import { UMRN_NOT_RECORDED } from "@/components/ward-management/ward-patient-res
  */
 export type EdStanding = "no_order" | "community_order" | "back_in_ed" | "left";
 
-/** Transport stopped or was diverted back here, or the person was found and brought back. */
-function backInEd(movement: Movement): boolean {
-  const transport = movement.transport;
-  const place = transport?.found?.place ?? transport?.stoppedWhereabouts ?? transport?.diversion?.place;
-  return place === BACK_AT_SENDING_ED && movement.leftDepartmentAt === undefined;
-}
-
 /**
  * Where a journey this ED started stands beyond the ordinary wait. Undefined for a person waiting in
  * the department, one with an ED outcome recorded, a withdrawal, and one who has gone for good.
@@ -35,7 +29,7 @@ export function edStanding(movement: Movement): EdStanding | undefined {
     return undefined;
   if (isEdInitiatedWithdrawal(movement)) return undefined;
   if (backInEd(movement)) return "back_in_ed";
-  const departed = recordedEdDeparture(movement) !== undefined || movement.stage === "moving";
+  const departed = hasLeftEd(movement);
   if (!movement.closure) return departed ? "left" : undefined;
   if (departed) return undefined;
   if (movement.examination?.outcome === "revoked") return "no_order";
@@ -90,11 +84,11 @@ export function hasNewerJourney(
 /** One row of Waiting's "Stays until someone closes it" card. These people are never in its counts. */
 export type StillListedRow =
   | { kind: "declined"; id: string; referral: Referral; minutesInEd: number | undefined }
-  | { kind: "lost"; id: string; movement: Movement };
+  | { kind: "lost" | "back"; id: string; movement: Movement };
 
 /**
- * Q13: everybody every asked ward declined and everybody lost on the way, longest first in each. A
- * person with a journey open again (or a newer one ended) is on the list elsewhere and not repeated.
+ * Q13: everybody every asked ward declined, everybody lost on the way and everybody back in the ED
+ * once their journey has ended, longest first in each. A person with a journey open again (or a newer one ended) is on the list elsewhere and not repeated.
  */
 export function stillListedRows(
   referrals: readonly Referral[],
@@ -116,9 +110,14 @@ export function stillListedRows(
       referral,
       minutesInEd: referralPersonInEd(referral) ? referralClocks(referral, now).inDepartment : undefined,
     }));
-  const lost = movements
-    .filter((movement) => isLostOnTheWay(movement) && !hasNewerJourney(movement, movements, umrnOf))
-    .sort((a, b) => (a.closure?.at ?? 0) - (b.closure?.at ?? 0))
-    .map((movement) => ({ kind: "lost" as const, id: movement.id, movement }));
-  return [...declined, ...lost];
+  const ended = (kind: "lost" | "back", listed: (movement: Movement) => boolean) =>
+    movements
+      .filter((movement) => listed(movement) && !hasNewerJourney(movement, movements, umrnOf))
+      .sort((a, b) => (a.closure?.at ?? 0) - (b.closure?.at ?? 0))
+      .map((movement) => ({ kind, id: movement.id, movement }));
+  return [
+    ...declined,
+    ...ended("lost", isLostOnTheWay),
+    ...ended("back", (movement) => movement.closure !== undefined && edStanding(movement) === "back_in_ed"),
+  ];
 }

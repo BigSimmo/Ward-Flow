@@ -72,6 +72,8 @@ import { edStillHoldsPerson, isAwaitingAnswer, referralState } from "@/component
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
 import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { LONG_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
+import { DIVERTED_STATUS_LABEL, divertedAwaitingRelease } from "@/components/ward-management/ward-stage-copy";
+import { hasNewerJourney, stillInEdAfterClosure } from "@/components/ward-management/ward-still-listed";
 import { isEdOriginJourney, referralPersonInEd } from "@/components/ward-management/ward-ed-presence";
 import {
   ED_ARRIVAL_NOT_RECORDED,
@@ -331,17 +333,24 @@ export function buildCensus(state: {
     leaveStateWords(leave, now, voluntaryAbsence(leave, { admissions, movements, patients }));
   const legalOnRecord = (subject: Admission) => resolve(subject).patient?.legalStatus;
 
-  for (const movement of movements) {
-    if (!isOpen(movement)) continue;
+  // `held`: the journey has ended and the person is still in the ED, as that ED's own board lists them.
+  const addMovement = (movement: Movement, held = false) => {
     const who = person(movement);
     const operational = movementSearchState(movement, admissions);
     if (operational.sourceAdmission) coveredAdmissions.add(operational.sourceAdmission.id);
     const moving = operational.holdStatus === "In-Transit";
     // Collected and then stopped without arriving: nobody recorded where the person is now.
     const lost = operational.setting === "unknown" && movement.transport?.collectedAt !== undefined;
-    const accepted = movement.acceptedUnitId ? unitOf.get(movement.acceptedUnitId) : undefined;
+    const accepted =
+      movement.acceptedUnitId && (!held || operational.hasBedHold) ? unitOf.get(movement.acceptedUnitId) : undefined;
     const cause = causeById.get(movement.id);
-    const [next, glyph] = nextStepFor(cause, movement, moving);
+    // Diverted back to this ED: the bed waits to be released, and no crew is coming.
+    const returned = !moving && divertedAwaitingRelease(movement);
+    const [next, glyph]: [string, CensusGlyph] = held
+      ? ["ED to decide", "wait"]
+      : returned
+        ? [DIVERTED_STATUS_LABEL, "wait"]
+        : nextStepFor(cause, movement, moving);
     const ed = edById(movement.originEdId);
     const edText = ed
       ? `${ed.siteCode} ED`
@@ -419,22 +428,31 @@ export function buildCensus(state: {
             : source
               ? "Ward transfer"
               : movementOriginService(movement),
-      to: accepted ? accepted.name : asked > 0 ? `Asked ${plural(asked, "ward")}` : "No ward yet",
+      to: accepted
+        ? accepted.name
+        : held
+          ? "No bed request"
+          : asked > 0
+            ? `Asked ${plural(asked, "ward")}`
+            : "No ward yet",
       toSub: accepted
         ? moving
           ? siteName(accepted.siteCode)
           : operational.holdStatus
-        : declines > 0
-          ? `${declines} declined`
-          : "",
+        : held
+          ? "With the ED"
+          : declines > 0
+            ? `${declines} declined`
+            : "",
       next,
       transportNotBooked:
         Boolean(movement.acceptedUnitId) &&
+        !held &&
         !moving &&
         movement.transportNeed?.needed !== false &&
         (!movement.transport || movement.transport.cancelledAt !== undefined),
       bedReserved: operational.hasBedHold,
-      nextWho: cause ? OWNER_WORDS[ownerOf(cause)] : "State bed desk",
+      nextWho: held ? "ED" : cause && !returned ? OWNER_WORDS[ownerOf(cause)] : "State bed desk",
       glyph,
       // A movement with no legal status of its own shows the person's recorded status, not "Not recorded".
       legal: legalFormNowWords(movement) ?? shortLegal(movement.legalStatus ?? resolve(movement).patient?.legalStatus),
@@ -475,7 +493,8 @@ export function buildCensus(state: {
       timeline: timeline.sort((a, b) => b.at - a.at),
       placeText: foldPatientSearchText(`${edText} ${ed?.name ?? ""} ${source?.name ?? ""}`),
     });
-  }
+  };
+  for (const movement of movements) if (isOpen(movement)) addMovement(movement);
 
   for (const referral of referrals) {
     const outcome = referralState(referral);
@@ -695,6 +714,14 @@ export function buildCensus(state: {
           : [],
       placeText: foldPatientSearchText(`${unit?.name ?? ""} ${unit?.siteCode ?? ""} ${siteName(unit?.siteCode)}`),
     });
+  }
+
+  // Last, so anything newer for the same person (a stay, a referral, a journey) is their one row.
+  for (const movement of movements) {
+    if (!stillInEdAfterClosure(movement) || hasNewerJourney(movement, movements, (each) => resolve(each).umrn))
+      continue;
+    const linked = resolve(movement).patient;
+    if (!linked || !busy.has(linked.id)) addMovement(movement, true);
   }
 
   for (const patient of patients) {
