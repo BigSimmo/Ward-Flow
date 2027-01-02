@@ -633,6 +633,7 @@ export function PatientHistoryTab({
   const saved = patientHistoryLines({
     events: auditRead?.status === "allowed" ? auditRead.value : [],
     coordinator: coordinatorDesk,
+    withFacts: accessRole === "ward" || accessRole === "ed" || accessRole === "bed_manager",
     movementIds: movement ? [movement.id] : [],
     referralIds: [movement ? movement.referralId : referral?.id].filter((id) => id !== undefined),
     admissionIds: stays.map((stay) => stay.id),

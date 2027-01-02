@@ -559,7 +559,15 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
             : outsideHandle,
         readDischargeRecord: (actor, admissionId, handle) =>
           admissionIds.has(admissionId) ? context.readDischargeRecord(actor, admissionId, handle) : denied,
-        readAuditEvents: (actor) => auditRead(context.readAuditEvents(actor), scope.auditEvents),
+        // D-222 item 1 (Fix 19): every desk reads the accepted lines about its own records, as the server
+        // sends them. Refused saves, and the executive's counts-only desk, stay out.
+        readAuditEvents: (actor) => {
+          const read = context.readAuditEvents(actor);
+          if (coordinator || access.role === "executive") return auditRead(read, scope.auditEvents);
+          return read.status === "allowed"
+            ? { ...read, value: scope.auditEvents(read.value.filter((event) => event.outcome === "accepted")) }
+            : read;
+        },
         readAuditReviews: (actor) =>
           auditRead(context.readAuditReviews(actor), (reviews) => {
             if (wholeNetwork) return [...reviews];

@@ -26,6 +26,8 @@ export type PatientHistoryLineInput = {
   events: readonly AuditEvent[];
   /** The coordinator sees every line, refusals too. */
   coordinator: boolean;
+  /** False for a desk that reads what changed without its dates, forms and reasons (R2-15-02). */
+  withFacts?: boolean;
   movementIds: readonly string[];
   referralIds: readonly string[];
   admissionIds: readonly string[];
@@ -68,7 +70,7 @@ export function patientHistoryLines(input: PatientHistoryLineInput): PatientHist
   const lines: PatientHistoryLine[] = [];
   for (const event of input.events) {
     if (event.at === null || !aboutThisPerson(event, input)) continue;
-    const line = input.coordinator ? event : sharedHistoryLine(event, true);
+    const line = input.coordinator ? event : sharedHistoryLine(event, input.withFacts ?? true);
     if (line === null) continue;
     const facts = lineFactsOf(line);
     const stored = isHistoryLine(line) ? line.details.line : line.details;
