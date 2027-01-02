@@ -11,14 +11,20 @@ import type { RestrictivePractice, RestrictivePracticeEpisode } from "./ward-res
 
 type Period = { practice: RestrictivePractice; startedAt: Instant; endedAt?: Instant };
 
-/** A start typed at or after the moment an open leave or absence began. An earlier start is a late true record. */
+/**
+ * A start typed at or after the moment an open leave or absence began, or the person left for an emergency
+ * department (D-569). An earlier start is a late true record.
+ */
 export function startWhileAwayRefusal(
   leave: Pick<LeaveBed, "confirmedAt" | "absentWithoutLeave"> | undefined,
   { practice, startedAt }: Period,
+  atEdSince?: Instant | null,
 ): string | undefined {
-  if (!leave || startedAt < leave.confirmedAt) return undefined;
+  const onLeave = leave !== undefined && startedAt >= leave.confirmedAt;
+  const atEd = typeof atEdSince === "number" && startedAt >= atEdSince;
+  if (!onLeave && !atEd) return undefined;
   const what = practice === "seclusion" ? "Seclusion" : "Restraint";
-  const where = leave.absentWithoutLeave ? "absent" : "on leave";
+  const where = !onLeave ? "away at an emergency department" : leave.absentWithoutLeave ? "absent" : "on leave";
   return `${what} cannot start while this patient is ${where}. Record their return first.`;
 }
 

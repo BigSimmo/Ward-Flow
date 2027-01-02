@@ -1,5 +1,5 @@
 import { createRef, type ReactNode } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -14,7 +14,9 @@ import { LegalFormsScreen } from "@/components/ward-management/legal-forms/legal
 import { PatientGlance } from "@/components/ward-management/patients/patient-glance";
 import { formTimeLeft } from "@/components/ward-management/legal-forms/legal-form-time-left";
 import { triageGlanceFacts } from "@/components/ward-management/patients/patient-glance-facts";
-import { downtimePack } from "@/components/ward-management/reports/downtime-pack";
+import { downtimePack, forgetDowntimePack, lastDowntimePack } from "@/components/ward-management/reports/downtime-pack";
+import { DowntimePackScreen } from "@/components/ward-management/reports/downtime-pack-screen";
+import { ToastProvider } from "@/components/wf";
 import { bedListRow } from "@/components/ward-management/ward-bed-list-rows";
 import { wardBedItems } from "@/components/ward-management/ward-bed-list-pack-rows";
 import { DEFAULT_DUE_SOON_THRESHOLDS, MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
@@ -314,5 +316,50 @@ describe("fault 13: the ward TV shows a signed triage's risks in the patient pag
       },
     ]);
     expect(isValidSharedWardFlowState(JSON.parse(JSON.stringify(wall)))).toBe(true);
+  });
+});
+
+/** D-569: the outage pack prints the last signed triage's risks beside the referral's, each with its source. */
+describe("the downtime pack's risks", () => {
+  it("reads the signed triage for a ward bed and keeps the referral's answer", () => {
+    const base = seedWardFlowState();
+    const stay = base.admissions.find((entry) => entry.state === "occupied" && entry.patientId)!;
+    const triages: TriageSignedRecord[] = [
+      {
+        patientId: stay.patientId!,
+        at: NOW - 10,
+        by: "ward",
+        urgency: "B",
+        outcome: "Accepted",
+        legal: "vol",
+        review: "24h",
+        riskFlags: ["suicide.now.idea"],
+      },
+    ];
+    const packWith = (signed: TriageSignedRecord[]) => {
+      function Pack() {
+        const flow = useWardFlow();
+        return (
+          <WardFlowOverride value={{ ...flow, triages: signed }}>
+            <DowntimePackScreen />
+          </WardFlowOverride>
+        );
+      }
+      render(
+        <ToastProvider>
+          <WardFlowProvider initialNow={NOW}>
+            <Pack />
+          </WardFlowProvider>
+        </ToastProvider>,
+      );
+      const words = JSON.stringify(lastDowntimePack());
+      cleanup();
+      forgetDowntimePack();
+      return words;
+    };
+    expect(packWith([])).not.toContain("(triage, ");
+    const pack = packWith(triages);
+    expect(pack).toMatch(/Risks: Suicidal ideas \(triage, \d+ \w+\)/u);
+    expect(pack).toMatch(/\(referral, /u);
   });
 });

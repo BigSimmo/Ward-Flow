@@ -41,6 +41,37 @@ const secluded = act(seed, {
 });
 const unitOf = (state: WardFlowState) => state.units.find((unit) => unit.id === stay.unitId)!;
 
+/** D-569: nobody is secluded on the ward while they are at an emergency department. */
+describe("seclusion for someone away at an emergency department", () => {
+  const left = NOW - 60;
+  const away: WardFlowState = {
+    ...seed,
+    admissions: seed.admissions.map((entry) =>
+      entry.id === stay.id ? { ...entry, awayAtEmergencyDepartmentSince: left } : entry,
+    ),
+  };
+  const start = (startedAt: number) =>
+    act(away, {
+      type: "RECORD_RESTRICTIVE_PRACTICE_START",
+      unitId: stay.unitId,
+      admissionId: stay.id,
+      practice: "seclusion",
+      startedAt,
+    });
+
+  it("is refused from when they left, and says why", () => {
+    expect(refused(away, start(left)).join()).toContain(
+      "Seclusion cannot start while this patient is away at an emergency department. Record their return first.",
+    );
+  });
+
+  it("still takes a late record of one that started before they left", () => {
+    const after = start(left - 10);
+    expect(refused(away, after)).toEqual([]);
+    expect(stores(after)).toBe(true);
+  });
+});
+
 describe("seclusion in use", () => {
   it("is read with its typed start for that stay only", () => {
     expect(restrictivePracticeInUse(unitOf(secluded).restrictivePractice, stay.id)).toMatchObject({

@@ -308,9 +308,10 @@ export function reduceRestrictivePracticeCorrection(
   )
     return reject(state, event, "That is already recorded as in use for this patient");
   const leave = state.leaveBeds.find((candidate) => candidate.admissionId === episode.admissionId);
+  const atEdSince = state.admissions.find((stay) => stay.id === episode.admissionId)?.awayAtEmergencyDepartmentSince;
   const clash =
     // An entry already standing beside the leave keeps its place; only a start moved into it is stopped.
-    (startWhileAwayRefusal(leave, episode) ? undefined : startWhileAwayRefusal(leave, event)) ??
+    (startWhileAwayRefusal(leave, episode, atEdSince) ? undefined : startWhileAwayRefusal(leave, event, atEdSince)) ??
     overlapRefusal(record.episodes, episode.admissionId, event, event.now, episode);
   if (clash) return reject(state, event, clash);
   return accept({

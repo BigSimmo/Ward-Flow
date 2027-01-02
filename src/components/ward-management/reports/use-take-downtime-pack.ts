@@ -9,6 +9,7 @@ import {
   useWardFlowSelect,
 } from "@/components/ward-management/ward-flow-provider";
 import { useWardFeatureFlag } from "@/components/ward-management/shell/ward-feature-flag-store";
+import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
 import { recordedFactDay, recordedRiskWords } from "@/components/ward-management/ward-recorded-facts";
 import { referralSafetyFacts } from "@/components/ward-management/patients/patient-referral-safety";
@@ -24,7 +25,7 @@ import { downtimePack, lastDowntimeSyncAt, noteDowntimeSync, rememberDowntimePac
 import { useDowntimePackAccess } from "./downtime-pack-context";
 import { useOwnUnits } from "./use-own-units";
 
-type BedList = Pick<typeof BedListModule, "wardBedListRows" | "wardStaysWithoutBed">;
+type BedList = Pick<typeof BedListModule, "wardBedListRows" | "wardStaysWithoutBed" | "lastTriageFacts">;
 let loadedBedList: BedList | null = null;
 
 /** The downtime screen already carries the bed list, so its first-opening pack has it at once. */
@@ -81,6 +82,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
     dayZero,
     outageWindows,
     outageEntries,
+    triages,
   } = useWardFlowSelect(
     "units",
     "admissions",
@@ -97,6 +99,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
     "dayZero",
     "outageWindows",
     "outageEntries",
+    "triages",
   );
   // D-339 item 7: the bed-by-bed list reads the ward screen's own roster inputs.
   const thresholds = useDueSoonThresholds();
@@ -136,15 +139,21 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
   return useCallback(
     (options?: { shiftChangeAt?: Instant | null }): void => {
       if (!ready || !canTake) return;
-      // R2-50-08 (26 Dec 2026): risks come only from a referral this desk can already see.
-      const risksOf = (movement: Movement | undefined): string | undefined => {
+      // R2-50-08 (26 Dec 2026): risks come only from a referral this desk can already see. D-569: with the last
+      // signed triage this desk is sent before them, each with its source and day, as on the ward TV.
+      const risksOf = (movement: Movement | undefined, stay?: Admission): string | undefined => {
+        const person = movement ?? stay;
+        const triage = person && bedList?.lastTriageFacts(triages, patientOf(person).patient?.id)?.risk;
         const facts = referralSafetyFacts(
           movement,
           referrals.find((referral) => referral.id === movement?.referralId),
         );
-        return facts.kind === "shown"
-          ? `Risks: ${recordedRiskWords(facts.riskFlags, facts.noKnownRisks)} (referral, ${recordedFactDay(facts.raisedAt, dayZero)})`
-          : undefined;
+        const risks = [
+          triage && `${triage.words} (triage, ${recordedFactDay(triage.at, dayZero)})`,
+          facts.kind === "shown" &&
+            `${recordedRiskWords(facts.riskFlags, facts.noKnownRisks)} (referral, ${recordedFactDay(facts.raisedAt, dayZero)})`,
+        ].filter(Boolean);
+        return risks.length > 0 ? `Risks: ${risks.join(". ")}` : undefined;
       };
       const rosterInputs = (unit: Unit) => ({
         unit,
@@ -162,7 +171,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
         wardReferralInbox,
       });
       const pack = downtimePack({
-        risksOf,
+        risksOf: (movement) => risksOf(movement),
         units,
         bedUnits,
         admissions,
@@ -183,7 +192,11 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
               bedList: (unit: Unit) =>
                 bedList.wardBedListRows({
                   ...rosterInputs(unit),
-                  risksOf: (stay) => risksOf(movements.find((movement) => movement.id === stay.movementId)),
+                  risksOf: (stay) =>
+                    risksOf(
+                      movements.find((movement) => movement.id === stay.movementId),
+                      stay,
+                    ),
                 }),
               withoutBed: (unit: Unit) => bedList.wardStaysWithoutBed(rosterInputs(unit)),
             }
@@ -218,6 +231,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
       dayZero,
       outageWindows,
       outageEntries,
+      triages,
       wardReferralInbox,
       worldGeneration,
       owner,

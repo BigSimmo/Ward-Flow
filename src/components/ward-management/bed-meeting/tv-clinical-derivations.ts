@@ -39,6 +39,7 @@ import { resolveSubjectPatient } from "@/components/ward-management/ward-patient
 import { HELD_UP_BY_TOMORROW_LABEL, isHeldUpDueByTomorrow } from "@/components/ward-management/ward-held-up";
 import { legalFormName } from "@/components/ward-management/ward-legal-forms";
 import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
+import { examinedByWords } from "@/components/ward-management/ward-examination-record";
 import { riskFlagLabel, withRecordedGuardian } from "@/components/ward-management/referral-risk-flags";
 import { recordedFactSource, recordedRiskWords } from "@/components/ward-management/ward-recorded-facts";
 import { lastTriageFacts } from "@/components/ward-management/ward-triage-facts";
@@ -234,7 +235,10 @@ export type WardClinicalInputs = RecordInputs & {
   triages?: Parameters<typeof lastTriageFacts>[0];
 };
 
-function triageRiskOf(subject: Admission | Movement, input: WardClinicalInputs): WardClinicalRow["triageRisk"] {
+function triageRiskOf(
+  subject: Admission | Movement,
+  input: RecordInputs & Pick<WardClinicalInputs, "triages">,
+): WardClinicalRow["triageRisk"] {
   const risk = lastTriageFacts(input.triages, resolveSubjectPatient(subject, input).patient?.id)?.risk;
   if (!risk) return undefined;
   const source = input.dayZero ? recordedFactSource(risk, input.dayZero) : "From triage";
@@ -439,6 +443,8 @@ export type EdClinicalRow = {
   risks: string[];
   /** Shown when `risks` is empty: "Not recorded", "None ticked on the referral" or "No known risks". */
   noRisks: string;
+  /** The last signed triage's risks, as on the ward board (D-569). */
+  triageRisk?: WardClinicalRow["triageRisk"];
   checks: ClinicalFact[];
   referral: ClinicalFact;
   next: ClinicalFact;
@@ -452,6 +458,7 @@ export type EdClinicalInputs = RecordInputs & {
   now: Instant;
   accessTargetMinutes: number;
   nameOf: (movement: Movement) => string;
+  triages?: WardClinicalInputs["triages"];
 };
 
 /** Longest in ED first. No arrival recorded sorts first, as on the bed meeting board (`byWaitThenId`). */
@@ -479,7 +486,7 @@ export function edClinicalRows(input: EdClinicalInputs): EdClinicalRow[] | undef
       // Checks read as plain words: on a wall of waiting people, colour is kept for what is late.
       const checks: ClinicalFact[] = [
         { text: clearance?.cleared ? "Medically cleared" : "Not yet cleared" },
-        { text: movement.examination ? "Psychiatry reviewed" : "Not yet reviewed" },
+        { text: movement.examination ? examinedByWords(movement.examination.examined) : "Not yet reviewed" },
       ];
       // No arrival recorded is never "over" and never claimed as under 8 hours (item 2c).
       const band: EdClinicalRow["band"] =
@@ -532,6 +539,7 @@ export function edClinicalRows(input: EdClinicalInputs): EdClinicalRow[] | undef
         obs: obsFact(movement.observation),
         risks: riskWords(movement, movement.referralId, input),
         noRisks: noRiskWords(movement, movement.referralId, input),
+        triageRisk: triageRiskOf(movement, input),
         checks,
         referral,
         next,

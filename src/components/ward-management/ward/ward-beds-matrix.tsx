@@ -42,7 +42,8 @@ function formatBedAriaLabel(bed: BedItem, eddMoved: string | null = null): strin
   if (bed.isSpecialling && bed.observation) parts.push(`${observationSummary(bed.observation)} active`);
   if (bed.awayAtEdHours !== null && bed.awayAtEdHours !== undefined)
     parts.push(`Away at an ED for ${bed.awayAtEdHours} ${bed.awayAtEdHours === 1 ? "hour" : "hours"}`);
-  if (bed.legalStatusLabel) parts.push(bed.legalStatusLabel);
+  if (bed.legalDiffers?.bothRecorded) parts.push(bed.legalDiffers.words);
+  else if (bed.legalStatusLabel) parts.push(bed.legalStatusLabel);
   if (bed.criteriaLedChip) parts.push(bed.criteriaLedChip.phrase);
   if (bed.blockReason) parts.push(`Held up: ${whyNotLeavingWord(bed.blockReason)}`);
   if (bed.tentativeDiagnosis) parts.push(`Tentative diagnosis: ${bed.tentativeDiagnosis}`);
@@ -161,6 +162,8 @@ function areBedCardPropsEqual(prev: WardBedCardProps, next: WardBedCardProps): b
     p.age === n.age &&
     p.sex === n.sex &&
     p.legalStatusLabel === n.legalStatusLabel &&
+    p.legalDiffers?.words === n.legalDiffers?.words &&
+    p.legalDiffers?.bothRecorded === n.legalDiffers?.bothRecorded &&
     p.criteriaLedChip?.label === n.criteriaLedChip?.label &&
     p.tentativeDiagnosis === n.tentativeDiagnosis &&
     p.notes === n.notes &&
@@ -292,6 +295,12 @@ const WardBedCard = React.memo(function WardBedCard({
         {bed.patientAlias && !isPulled
           ? (bed.legalStatusLabel ?? <span className={styles.muted}>Not recorded</span>)
           : null}
+        {/* D-569: this person's journey records another status; the bed's own panel names both. */}
+        {bed.patientAlias && !isPulled && bed.legalDiffers?.bothRecorded ? (
+          <span className={styles.legalDiffers}>
+            <StatusGlyph tone="warning" size={9} /> Statuses differ
+          </span>
+        ) : null}
       </span>
       <span className={styles.cStay}>
         {stayDaysNum !== null && !isReady ? (
