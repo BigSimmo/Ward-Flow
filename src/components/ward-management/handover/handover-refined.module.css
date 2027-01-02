@@ -1495,6 +1495,13 @@ html .moreList > :is(a, button) > svg {
   white-space: nowrap;
 }
 
+/* The legal and observation line under a name wraps, so the level is never cut off. */
+.sheetTable td .sub.legalObs {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* V2-26: the next step gets two lines before it is cut; the full text stays in the title. */
 .stepLine > span:last-child {
   min-width: 0;
