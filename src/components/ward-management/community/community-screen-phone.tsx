@@ -142,7 +142,7 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
       phoneWaitingValue +
       (isDemoMode
         ? teamConfig.inpatients + teamConfig.egress
-        : lists.currentlyAdmitted.length + lists.expectedBack.length) ===
+        : lists.currentlyAdmitted.length + lists.dischargedIntoTheArea.length) ===
     0;
   const sinceElement = communitySinceElement(view);
   const noticesSection = communityNoticesSection(view);
@@ -611,7 +611,7 @@ export function CommunityScreenPhone({ view }: { view: CommunityScreenView }) {
           },
           {
             id: "back",
-            value: isDemoMode ? teamConfig.egress : lists.expectedBack.length,
+            value: isDemoMode ? teamConfig.egress : lists.dischargedIntoTheArea.length,
             label: "Back",
             tone: pastPlannedDateCount > 0 ? "warning" : undefined,
           },

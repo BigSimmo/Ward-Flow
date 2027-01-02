@@ -95,7 +95,8 @@ export type EgressFilter = "all" | "overdue" | "today" | "upcoming";
  * Since you looked (v10, team page): what changed for this team since the current shift began, read
  * from the record. The prototype keeps no per-person "last looked" time, so the shift start stands
  * in for it, as Handover does. Referrals in counts referrals naming this team raised in the window;
- * accepted and declined count this team's answers decided in the window.
+ * accepted and declined count this team's answers decided in the window; discharged counts the
+ * team's clients a ward recorded as leaving to the community in the window.
  */
 export function teamSinceItems(
   referrals: readonly CommunityScopedReferral[],
@@ -103,6 +104,7 @@ export function teamSinceItems(
   since: Instant,
   now: Instant,
   waiting: number,
+  discharged: readonly Pick<Admission, "leftAt">[],
 ): SinceItem[] {
   const within = (at: Instant | undefined) => at !== undefined && at >= since && at <= now;
   const addressed = referrals.filter((referral) => names.includes(referral.addressing.destination.teamName));
@@ -116,6 +118,11 @@ export function teamSinceItems(
     },
     { id: "accepted", value: decided("accepted"), word: "accepted" },
     { id: "declined", value: decided("declined"), word: "declined" },
+    {
+      id: "discharged",
+      value: discharged.filter((admission) => within(admission.leftAt ?? undefined)).length,
+      word: "discharged to you",
+    },
     { id: "waiting", value: waiting, word: "still waiting an answer" },
   ];
 }
