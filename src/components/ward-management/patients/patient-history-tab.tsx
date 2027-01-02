@@ -15,7 +15,12 @@ import { acceptedByPhone, withWardRang } from "@/components/ward-management/ward
 import { noWardText } from "@/components/ward-management/ward-withheld";
 import Link from "next/link";
 import { examinationOutcomeInSentence } from "@/components/ward-management/ward-legal-forms";
-import { leaveReturnPassed, leaveTimeWords, NOT_BACK_FROM_LEAVE } from "@/components/ward-management/ward-model-leave";
+import {
+  leaveReturnPassed,
+  leaveTimeWords,
+  neverOnLeave,
+  NOT_BACK_FROM_LEAVE,
+} from "@/components/ward-management/ward-model-leave";
 import type { ReactNode } from "react";
 import {
   ArrowUpRight,
@@ -69,6 +74,7 @@ import { patientHistoryLines } from "./patient-history-lines";
 import { finishedStaysNotListed } from "./patient-history-count";
 import { originPlace } from "../origin-place";
 import { plannedAdmissionReasons } from "./patient-open-work";
+import { triageSeclusionLines } from "./patient-triage-seclusion-lines";
 import { transportExceptionText } from "../ward-transport-checks";
 import s from "./patient-history-tab.module.css";
 
@@ -452,7 +458,7 @@ export function createdEvent(
 
 /**
  * The history lead's heading. "Last movement" needs a movement: a history whose only event is the
- * record's creation is headed "Record", not a movement it never had.
+ * record's creation or a signed triage is headed "Record", not a movement it never had.
  */
 export function historyLeadTitle(current: boolean, eventCount: number, creationOnly: boolean): string {
   if (current) return "Current presentation";
@@ -471,10 +477,12 @@ function leaveEvents(
     | "returnTimeNotKnown"
     | "authorityAdded"
     | "alreadyLeftReason"
+    | "absentWithoutLeave"
   >,
   dayZero: Date,
 ): LogEvent[] {
   const moment = (at: number) => `${timeLabel(at, dayZero)} ${dayLabel(at, dayZero)}`;
+  if (neverOnLeave(leave)) return [];
   return [
     {
       at: leave.confirmedAt,
@@ -559,7 +567,7 @@ export function PatientHistoryTab({
   // An access admin has no desk of its own, so it records nothing here.
   const correctingRole = accessRole === "admin" ? "executive" : accessRole;
   const patients = useOptionalWardFlowSelect("patients")?.patients ?? [];
-  const flow = useOptionalWardFlowSelect("movements", "plannedAdmissions");
+  const flow = useOptionalWardFlowSelect("movements", "plannedAdmissions", "triages", "units");
   const movements = flow?.movements ?? [];
   const extras = recordExtrasFor(patientId ?? record.id);
   const current = record.presentations.find((p) => p.current);
@@ -621,6 +629,12 @@ export function PatientHistoryTab({
   for (const line of plannedAdmissionReasons(patientId, flow?.plannedAdmissions))
     events.push({ ...line, tone: "neutral" });
   if (absence) events.push(...absenceEvents(absence, absenceWord));
+  const recordLines = triageSeclusionLines(
+    flow,
+    patientId,
+    stays.map((stay) => stay.id),
+  );
+  for (const { at, text } of recordLines) events.push({ at, text, tone: "neutral" });
   // who created this record and when, from the registration itself.
   const created = createdEvent(
     patients.find((p) => p.id === (patientId ?? record.id)),
@@ -707,7 +721,7 @@ export function PatientHistoryTab({
               title={historyLeadTitle(
                 current !== undefined,
                 events.length,
-                created !== undefined && events.length === 1,
+                events.length === recordLines.length + (created ? 1 : 0),
               )}
             />
             {current ? <CurrentFacts p={current} stayShown={liveStay !== undefined} /> : null}

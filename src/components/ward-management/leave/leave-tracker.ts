@@ -8,7 +8,12 @@ import { awayStayCountsAsOnOrder } from "@/components/ward-management/ward-stay-
 import type { PlannedAdmission } from "@/components/ward-management/ward-admissions";
 import type { WfTone } from "@/components/wf";
 
-import { leaveReturnPassed, leaveSpanOf, NOT_BACK_FROM_LEAVE } from "@/components/ward-management/ward-model-leave";
+import {
+  leaveReturnPassed,
+  leaveSpanOf,
+  neverOnLeave,
+  NOT_BACK_FROM_LEAVE,
+} from "@/components/ward-management/ward-model-leave";
 import { leaveOpenWarning } from "@/components/ward-management/ward-leave-open-warning";
 
 import { LEAVE_BED_OPEN_WARNING_MINUTES } from "@/components/ward-management/ward-operational-defaults";
@@ -94,6 +99,8 @@ export type LeaveTrackerRow = {
   bedLabel: string;
   admission: Admission | undefined;
   kind: string;
+  /** Absent straight from the ward, so there is no return time to show. */
+  noLeave: boolean;
   leftAt: Instant;
   expectedReturn: Instant;
   /** Q22 (26 Dec 2026): `expectedReturn` is a "Check by" time; nobody knew the return time. */
@@ -145,7 +152,10 @@ export function leaveTrackerRows(
         bedLabel: labels.get(leave.id) ?? "Bed on leave",
         admission,
         // MOCK-UP CARE-5: an overnight leave says so, as recorded.
-        kind: LEAVE_KIND_LABEL[leave.kind ?? "off_ward"] + (leaveSpanOf(leave) === "overnight" ? " · Overnight" : ""),
+        kind: neverOnLeave(leave)
+          ? "No leave recorded"
+          : LEAVE_KIND_LABEL[leave.kind ?? "off_ward"] + (leaveSpanOf(leave) === "overnight" ? " · Overnight" : ""),
+        noLeave: neverOnLeave(leave),
         leftAt: leave.confirmedAt,
         expectedReturn: leave.expectedReturn,
         returnTimeNotKnown: leave.returnTimeNotKnown === true,

@@ -180,6 +180,15 @@ export function returnTimeChanges(
 }
 
 /**
+ * Absent straight from the ward: no leave was given, so the record's "left" and "return" times are both
+ * the time of the absence. Nothing may print it as leave.
+ */
+export function neverOnLeave(leave: Pick<LeaveBed, "absentWithoutLeave" | "confirmedAt" | "expectedReturn">): boolean {
+  const since = leave.absentWithoutLeave?.since;
+  return since !== undefined && leave.confirmedAt === since && leave.expectedReturn === since;
+}
+
+/**
  * D-38: where the person whose bed is held is, in the words every list uses. An absence without
  * leave is never shown as approved leave. The Patients census and the statistics rosters read this.
  */

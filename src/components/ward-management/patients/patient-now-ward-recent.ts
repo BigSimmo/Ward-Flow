@@ -3,6 +3,7 @@
 import type { Admission } from "@/components/ward-management/ward-admissions";
 import {
   ABSENCE_STEP_LABELS,
+  neverOnLeave,
   returnTimeChanges,
   type LeaveBed,
   type Movement,
@@ -11,6 +12,7 @@ import { formatDatedMoment, perthDayLabel, type Instant } from "@/components/war
 import { observationSummary } from "@/components/ward-management/ward-observation";
 import { recordExtrasFor } from "./patient-record-extras";
 import type { Patient } from "@/components/ward-management/ward-patients";
+import { triageSeclusionLines, type TriageSeclusionSource } from "./patient-triage-seclusion-lines";
 /* ---------------- Discharge readiness ---------------- */
 
 export type ReadinessRow = {
@@ -64,13 +66,15 @@ export type RecentEvent = { key: string; at: Instant; text: string };
 /**
  * The newest recorded events for this stay in the last 24 hours, newest first, at most `limit`.
  * Read from recorded fields only: arrival, observation changes, leave and absence, ED, discharge
- * date moves and confirmation, and legal forms or status recorded on the stay's movement.
+ * date moves and confirmation, legal forms or status recorded on the stay's movement, and a signed
+ * triage or seclusion (`record`).
  */
 export function recentStayEvents({
   admission,
   leaveBed,
   movement,
   patient,
+  record,
   now,
   dayZero,
   withholdObservation = false,
@@ -80,6 +84,7 @@ export function recentStayEvents({
   leaveBed?: LeaveBed;
   movement?: Movement;
   patient?: Patient;
+  record?: TriageSeclusionSource | null;
   now: Instant;
   dayZero: Date;
   withholdObservation?: boolean;
@@ -110,11 +115,12 @@ export function recentStayEvents({
     add("discharge-confirmed", admission.dischargeConfirmedAt, "Discharge date confirmed");
   }
   const addLeave = (leave: Omit<LeaveBed, "unitId" | "admissionId">, prefix = "") => {
-    add(
-      `${prefix}leave`,
-      leave.confirmedAt,
-      leave.kind === "medical_trip" ? "Left for a medical trip" : "Left on leave",
-    );
+    if (!neverOnLeave(leave))
+      add(
+        `${prefix}leave`,
+        leave.confirmedAt,
+        leave.kind === "medical_trip" ? "Left for a medical trip" : "Left on leave",
+      );
     returnTimeChanges(leave).forEach((change, index) =>
       add(
         `${prefix}return-time-${index}`,
@@ -147,5 +153,7 @@ export function recentStayEvents({
   }
   const order = patient?.communityTreatmentOrder;
   if (order) add("cto", order.recordedAt, `Form ${order.form} recorded`);
+  for (const line of triageSeclusionLines(record, patient?.id, admission ? [admission.id] : []))
+    add(line.key, line.at, line.text);
   return events.sort((a, b) => b.at - a.at).slice(0, limit);
 }
