@@ -98,3 +98,25 @@ describe.runIf(process.platform !== "win32")("rollback runs only from main, to a
     expect(result.out).not.toContain("MOVED");
   });
 });
+
+describe("rollback migration parser ignores comments", () => {
+  it("reads the highest real migration version from migrations.mjs even with higher versions in comments", () => {
+    const match = /node -e '([^']+)'/.exec(script);
+    expect(match).not.toBeNull();
+    const withComment = `${migrations}\n// version: 999\n/* version: 888 */\n`;
+    const parsed = execFileSync(process.execPath, ["-e", match![1]], {
+      input: withComment,
+      encoding: "utf8",
+    }).trim();
+    const real = execFileSync(process.execPath, ["-e", match![1]], {
+      input: migrations,
+      encoding: "utf8",
+    }).trim();
+    expect(parsed).toBe(real);
+    expect(Number(real)).toBeGreaterThanOrEqual(20);
+  });
+
+  it("matches daily-release.yml pause semantics (any value other than empty or false)", () => {
+    expect(script).toMatch(/case "\$\{RELEASE_PAUSED:-\}" in\s+"" \| false\)/);
+  });
+});

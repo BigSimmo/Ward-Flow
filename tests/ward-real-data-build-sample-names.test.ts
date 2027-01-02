@@ -96,6 +96,7 @@ const sampleNames = [
     ...samplePeople
       .filter((patient) => patient.familyName && patient.givenName)
       .map((patient) => `${patient.familyName}, ${patient.givenName}`),
+    "Pellingrove, Maren",
   ]),
 ];
 

@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 import { readConfig } from "./config.mjs";
 import { VerifierRateLimitedError, VerifierUnavailableError } from "./auth.mjs";
 import { createBackend } from "./providers.mjs";
-import { createSharedHandler } from "./shared-http.mjs";
+import { createSharedHandler, loggableRoute } from "./shared-http.mjs";
 import { errorFields } from "./push.mjs";
 import { logFailure, startErrorReporting } from "./error-report.mjs";
 import { REPLY_SEGMENTS, gzipSegments, segmentLength } from "./reply-cache.mjs";
@@ -361,7 +361,11 @@ export function listen(handler, config, { deadlineMs = HANDLER_DEADLINE_MS } = {
           }),
           new Promise((resolve) => {
             timer = setTimeout(() => {
-              logFailure({ event: "ward_backend_deadline_exceeded", method: incoming.method });
+              logFailure({
+                event: "ward_backend_deadline_exceeded",
+                method: incoming.method,
+                route: loggableRoute(incoming.url),
+              });
               resolve(deadlineResponse(incoming, config));
             }, deadlineMs);
           }),
@@ -410,7 +414,13 @@ export function listen(handler, config, { deadlineMs = HANDLER_DEADLINE_MS } = {
         clearTimeout(timer);
         // Name and code only: a database or engine message can quote values from the request.
         const { errorName, errorCode } = errorFields(error);
-        logFailure({ event: "ward_backend_unhandled_failure", errorName, errorCode });
+        logFailure({
+          event: "ward_backend_unhandled_failure",
+          method: incoming.method,
+          route: loggableRoute(incoming.url),
+          errorName,
+          errorCode,
+        });
         if (!outgoing.headersSent)
           outgoing.writeHead(500, { ...BACKEND_SECURITY_HEADERS, "cache-control": "no-store" });
         outgoing.end();
@@ -450,22 +460,34 @@ export async function sweepPush(sharedStore, log = logFailure) {
   }
 }
 
+/** Re-entry lock so a slow sweep cannot pile up overlapping database work on the same store. */
+const activeSweeps = new WeakSet();
+
 /**
  * The five-minute sweep. X1b-5 (Josh, 14 Nov 2026, D-221 item 7): late notices that are due are
  * raised whether or not push is on; then, where push is on, the act-now list is re-checked, since
  * time alone can turn a row red. A failure in one never stops the other.
  */
 export async function sweep(sharedStore, log = logFailure, now = () => Date.now()) {
-  let ok = true;
-  try {
-    await sharedStore.sweepLateNotices();
-  } catch (error) {
-    ok = false;
-    log({ event: "ward_backend_late_notice_sweep_failure", ...errorFields(error) });
+  if (sharedStore && typeof sharedStore === "object") {
+    if (activeSweeps.has(sharedStore)) return false;
+    activeSweeps.add(sharedStore);
   }
-  if (sharedStore.pushEnabled) await sweepPush(sharedStore, (event) => ((ok = false), log(event)));
-  sweepHeartbeat.lastSweepAt = new Date(now()).toISOString();
-  sweepHeartbeat.lastSweepOk = ok;
+  try {
+    let ok = true;
+    try {
+      await sharedStore.sweepLateNotices();
+    } catch (error) {
+      ok = false;
+      log({ event: "ward_backend_late_notice_sweep_failure", ...errorFields(error) });
+    }
+    if (sharedStore.pushEnabled) await sweepPush(sharedStore, (event) => ((ok = false), log(event)));
+    sweepHeartbeat.lastSweepAt = new Date(now()).toISOString();
+    sweepHeartbeat.lastSweepOk = ok;
+    return true;
+  } finally {
+    if (sharedStore && typeof sharedStore === "object") activeSweeps.delete(sharedStore);
+  }
 }
 
 /**

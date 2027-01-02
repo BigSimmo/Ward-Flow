@@ -739,6 +739,7 @@ export function accessStore({
         actorId: request.actorId,
         scope: cover.scope,
         minutes: request.minutes,
+        reason: request.reason,
       });
       let queued = false;
       return transaction(async (client, at) => {

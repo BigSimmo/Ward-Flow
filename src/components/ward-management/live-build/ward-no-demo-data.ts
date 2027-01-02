@@ -286,6 +286,18 @@ export function applyWaitlistDemoOverlay<T extends { movements: Movement[] }>(st
   return state;
 }
 
+export function applyNewRecordsDemoOverlay<
+  T extends { movements: Movement[]; referrals: Referral[]; patients?: Patient[] },
+>(state: T, now: Instant): T {
+  void now;
+  return state;
+}
+
+export function applySeedDemoOverlays(state: WardFlowState, now: Instant): WardFlowState {
+  void now;
+  return state;
+}
+
 export function withDischargeMoveDemo(admissions: Admission[]): Admission[] {
   return [...admissions];
 }

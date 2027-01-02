@@ -201,26 +201,28 @@ export function recordViewsStore({
     const world = statewide ? null : (await readWorld(pool, "payload", { copy: false }))?.payload;
     if (!statewide && (!world || !engine.validWorld(world))) return [];
     const { rows } = await pool.query(
-      `SELECT sequence::text AS id, actor_role, actor_scope, changes, committed_at FROM ward_flow.audit WHERE workspace_id=$1 AND data_mode='prototype' AND action='ACCESS_COVER' AND outcome='accepted' AND committed_at > $2 ORDER BY sequence DESC LIMIT ${VIEW_LIST_LIMIT}`,
+      `SELECT sequence::text AS id, actor_role, actor_scope, changes, committed_at FROM ward_flow.audit WHERE workspace_id=$1 AND data_mode='prototype' AND action='ACCESS_COVER' AND outcome='accepted' AND committed_at > $2 ORDER BY sequence DESC${statewide ? ` LIMIT ${VIEW_LIST_LIMIT}` : ""}`,
       [workspaceId, new Date(at.getTime() - REVIEW_DAYS * 86_400_000)],
     );
-    return rows.flatMap(({ id, actor_role, actor_scope, changes, committed_at: given }) => {
-      const cover = engine.parseAccess(changes?.role, changes?.scope);
-      const until = new Date(changes?.expiresAt);
-      if (!cover || !Number.isFinite(until.getTime())) return [];
-      if (!statewide && !engine.scopeWithin(world, cover.scope, view.access.scope)) return [];
-      return [
-        {
-          id,
-          actor_role,
-          actor_scope,
-          role: cover.role,
-          scope: cover.scope,
-          reason: typeof changes.reason === "string" ? changes.reason : null,
-          minutes: { given: minutesBefore(given, at), until: minutesBefore(until, at) },
-        },
-      ];
-    });
+    return rows
+      .flatMap(({ id, actor_role, actor_scope, changes, committed_at: given }) => {
+        const cover = engine.parseAccess(changes?.role, changes?.scope);
+        const until = new Date(changes?.expiresAt);
+        if (!cover || !Number.isFinite(until.getTime())) return [];
+        if (!statewide && !engine.scopeWithin(world, cover.scope, view.access.scope)) return [];
+        return [
+          {
+            id,
+            actor_role,
+            actor_scope,
+            role: cover.role,
+            scope: cover.scope,
+            reason: typeof changes.reason === "string" ? changes.reason : null,
+            minutes: { given: minutesBefore(given, at), until: minutesBefore(until, at) },
+          },
+        ];
+      })
+      .slice(0, VIEW_LIST_LIMIT);
   }
 
   /**
@@ -456,7 +458,7 @@ export function recordViewsStore({
           `SELECT pg_advisory_xact_lock(hashtext(${text(`${workspaceId}:${view.actorId}:record-access`)})); ` +
             `INSERT INTO ward_flow.record_access(workspace_id, actor_id, membership_id, actor_role, actor_scope, patient_id, surface, viewed_at${sent === null ? "" : ", snapshot_revision"}) ` +
             `SELECT ${workspace},${actor},${membership},${text(view.access.role)},${text(JSON.stringify(view.access.scope))}::jsonb,'*',${screen},${at}${sent === null ? "" : `,${sent}`} ` +
-            `WHERE NOT EXISTS (SELECT 1 FROM ward_flow.record_access WHERE workspace_id=${workspace} AND actor_id=${actor} AND membership_id IS NOT DISTINCT FROM ${membership} AND patient_id='*' AND surface=${screen} AND viewed_at > ${from}${sent === null ? "" : ` AND snapshot_revision = ${sent}`})`,
+            `WHERE NOT EXISTS (SELECT 1 FROM ward_flow.record_access WHERE workspace_id=${workspace} AND actor_id=${actor} AND membership_id IS NOT DISTINCT FROM ${membership} AND patient_id='*' AND surface=${screen} AND viewed_at > ${from}${sent === null ? " AND snapshot_revision IS NULL" : ` AND snapshot_revision = ${sent}`})`,
         );
       } catch (error) {
         forgetVersionOnMissing(error);

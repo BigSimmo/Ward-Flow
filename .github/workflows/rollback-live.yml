@@ -53,7 +53,12 @@ jobs:
           set -euo pipefail
           [ "$REPOSITORY" = "BigSimmo/Ward-Flow" ] || { echo "Unexpected repository" >&2; exit 1; }
           [ "$CONFIRM_TEXT" = "ROLLBACK_LIVE" ] || { echo "Confirmation string mismatch; aborted." >&2; exit 1; }
-          [ "${RELEASE_PAUSED:-}" = "true" ] || { echo "Set repository variable WARD_RELEASE_PAUSED=true before rolling back." >&2; exit 1; }
+          case "${RELEASE_PAUSED:-}" in
+            "" | false)
+              echo "Set repository variable WARD_RELEASE_PAUSED (any value other than empty or false) before rolling back." >&2
+              exit 1
+              ;;
+          esac
           # Audit L3-3 (Josh's yes, 1 Dec 2026): reject dispatches of this workflow from non-main refs.
           # Resolve the target in the tag namespace so a same-named branch cannot be selected.
           [ "${GITHUB_REF:-}" = "refs/heads/main" ] || { echo "Rollbacks run only from main (this run is on ${GITHUB_REF:-unknown})." >&2; exit 1; }
@@ -67,7 +72,7 @@ jobs:
           latest_migration() {
             gh api -H "Accept: application/vnd.github.raw" \
               "repos/$REPOSITORY/contents/backend/ward-flow/migrations.mjs?ref=$1" |
-              grep -oE 'version: [0-9]+' | awk '{print $2}' | sort -n | tail -1
+              node -e 'const fs=require("node:fs");const src=fs.readFileSync(0,"utf8").replace(/\/\*[\s\S]*?\*\//g,"").replace(/\/\/.*$/gm,"");const nums=[...src.matchAll(/\bversion\s*:\s*(\d+)/g)].map(m=>Number(m[1]));if(!nums.length)process.exit(1);console.log(Math.max(...nums));'
           }
           target_migration="$(latest_migration "$target_sha" || true)"
           live_migration="$(latest_migration "$current_sha" || true)"

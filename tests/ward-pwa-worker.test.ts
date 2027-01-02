@@ -12,6 +12,7 @@ const { pushPayload } = (await import(new URL("../backend/ward-flow/push.mjs", i
   pushPayload: (
     alerts: readonly { id?: string; site: string | null; kind?: string; ended?: true }[],
     waiting?: number,
+    desk?: string,
   ) => PushPayload;
 };
 
@@ -207,12 +208,16 @@ describe("static cache trim", () => {
 });
 
 describe("worker lifecycle", () => {
-  it("does not take over on install: a new version waits for SKIP_WAITING from the page", () => {
+  it("does not take over on install: a new version waits for SKIP_WAITING from a same-origin page", () => {
     expect(WORKER_SOURCE).not.toMatch(/addEventListener\("install"[\s\S]{0,400}skipWaiting\(\)/);
     const worker = loadWorker();
-    worker.listeners.message({ data: { type: "something-else" } });
-    expect(worker.skipped).toEqual([]);
+    const sameOrigin = { url: `${ORIGIN}/bedchart/alerts` };
+    worker.listeners.message({ data: { type: "something-else" }, source: sameOrigin });
     worker.listeners.message({ data: { type: "SKIP_WAITING" } });
+    worker.listeners.message({ data: { type: "SKIP_WAITING" }, source: { url: "https://other.example/page" } });
+    worker.listeners.message({ data: { type: "SKIP_WAITING" }, source: { url: "not-a-url" } });
+    expect(worker.skipped).toEqual([]);
+    worker.listeners.message({ data: { type: "SKIP_WAITING" }, source: sameOrigin });
     expect(worker.skipped).toEqual(["skipWaiting"]);
   });
 
@@ -504,6 +509,26 @@ describe("what a push may show (PS-13)", () => {
   ])("shows the server's own words for %s as sent", async (_label, alerts, waiting) => {
     const payload = pushPayload(alerts, waiting);
     expect(await shown(payload)).toEqual({ title: payload.title, body: payload.body, url: payload.url });
+  });
+
+  it.each([
+    ["act-now", [{ id: "a", site: "Royal Perth Hospital", kind: "act-now" }], 2, "RPH Acute"],
+    ["job", [{ id: "j", site: "Peel Health Campus", kind: "job" }], undefined, "South transport"],
+    ["community", [{ id: "c", site: "Royal Perth Hospital", kind: "community" }], undefined, "Inner City team"],
+    ["pull-now", [{ id: "p", site: "Royal Perth Hospital", kind: "pull-now" }], undefined, "Fremantle Ward 4"],
+  ])("keeps the For <desk> prefix for %s payloads (R2-24-4)", async (_label, alerts, waiting, desk) => {
+    const payload = pushPayload(alerts, waiting, desk);
+    expect(payload.body.startsWith(`For ${desk}. `)).toBe(true);
+    expect(await shown(payload)).toEqual({ title: payload.title, body: payload.body, url: payload.url });
+  });
+
+  it("replaces an injected desk prefix with the fallback body", async () => {
+    const bad = pushPayload(
+      [{ id: "p", site: "Royal Perth Hospital", kind: "pull-now" }],
+      undefined,
+      "Bad: text; UM100001",
+    );
+    expect(await shown(bad)).toMatchObject({ title: bad.title, body: FALLBACK.body, url: bad.url });
   });
 
   it("checks the title and body separately, and keeps the length limits", async () => {

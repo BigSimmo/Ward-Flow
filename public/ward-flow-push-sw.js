@@ -32,6 +32,8 @@ const FALLBACK = { title: "BedChart: act now", body: "Open Alerts to review. Syn
 // Anything else, such as free text that could name a person, is replaced by FALLBACK (PS-13). A site
 // is allowed only as a short plain label.
 const PUSH_WHERE = "(?:BedChart network|Ward Flow network|\\d{1,5} sites|[A-Za-z0-9][A-Za-z0-9 '&.()-]{0,59})";
+// Card 26 (R2-24-4): optional "For <desk>. " prefix built by pushPayload in backend/ward-flow/push.mjs.
+const PUSH_FOR_DESK = "(?:For [A-Za-z0-9][A-Za-z0-9 '&.()\\-/,]{0,79}\\. )?";
 const JOB_TITLE = /^(?:BedChart|Ward Flow): (\d{1,5}) new or changed transport jobs?$/;
 const PUSH_TITLES = [
   /^(?:BedChart|Ward Flow): \d{1,5} new act now items?$/,
@@ -45,10 +47,12 @@ const PUSH_TITLES = [
   /^(?:BedChart|Ward Flow): \d{1,5} updates? for your team$/,
 ];
 const PUSH_BODIES = [
-  new RegExp(`^${PUSH_WHERE}\\. Open (?:Alerts|Transport jobs) to review\\. Synthetic demo data\\.$`),
-  /^Open Alerts to answer\. Synthetic demo data\.$/,
+  new RegExp(`^${PUSH_FOR_DESK}${PUSH_WHERE}\\. Open (?:Alerts|Transport jobs) to review\\. Synthetic demo data\\.$`),
+  new RegExp(`^${PUSH_FOR_DESK}Open Alerts to answer\\. Synthetic demo data\\.$`),
   // Q72 (D-685): Referrals now; the older "Open Alerts" words stay accepted until every server is updated.
-  /^A referral answered, or a client admitted or discharged\. Open (?:Referrals|Alerts) to review\. Synthetic demo data\.$/,
+  new RegExp(
+    `^${PUSH_FOR_DESK}A referral answered, or a client admitted or discharged\\. Open (?:Referrals|Alerts) to review\\. Synthetic demo data\\.$`,
+  ),
 ];
 // One notification slot per kind, as pushPayload tags them: act-now rows (the default), an
 // officer's transport jobs and a community team's updates.
@@ -269,7 +273,14 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+  if (!event.data || event.data.type !== "SKIP_WAITING") return;
+  if (!event.source || typeof event.source.url !== "string") return;
+  try {
+    if (new URL(event.source.url).origin !== self.location.origin) return;
+  } catch {
+    return;
+  }
+  self.skipWaiting();
 });
 
 self.addEventListener("fetch", (event) => {

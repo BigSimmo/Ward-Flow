@@ -43,7 +43,7 @@ function wardRelease(): string {
  * (`afterResolve`) so relative imports are stripped alongside `@/` imports.
  */
 export const LIVE_BUILD_DEMO_DATA =
-  /(?:^@\/|[\\/]src[\\/])components[\\/]ward-management[\\/](?:ward-movements|ward-patients-seed|ward-admissions-seed|ward-rulings-demo|ward-demo-planned-moves|ward-demo-example-lists|ward-governance-seed|ward-demo-network|community[\\/]community-demo-cohort|ward-referral-dossier-seed|patients[\\/]patient-record-extras|ward-referral-intake-seed|ward-loop-checks-demo|ward-staff-names-seed|ward-demo-waitlist|coordinator[\\/]since-last-look-seed|ward-demo-stage-times|ward-seed-clock)(?:\.tsx?)?$/;
+  /(?:^@\/|[\\/]src[\\/])components[\\/]ward-management[\\/](?:ward-movements|ward-patients-seed|ward-admissions-seed|ward-rulings-demo|ward-demo-planned-moves|ward-demo-example-lists|ward-governance-seed|ward-demo-network|community[\\/]community-demo-cohort|ward-referral-dossier-seed|patients[\\/]patient-record-extras|ward-referral-intake-seed|ward-loop-checks-demo|ward-staff-names-seed|ward-demo-waitlist|coordinator[\\/]since-last-look-seed|ward-demo-stage-times|ward-seed-clock|ward-seed-demo-overlays|ward-new-records-demo)(?:\.tsx?)?$/;
 
 const nextConfig: NextConfig = {
   distDir: requestedDistDir || ".next",
