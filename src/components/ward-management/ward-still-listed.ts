@@ -43,6 +43,11 @@ export function stillInEdAfterClosure(movement: Movement): boolean {
   return movement.closure !== undefined && standing !== undefined && standing !== "left";
 }
 
+/** Brought back to the ED, and the journey has since ended. */
+export function isBackInEdAfterClosure(movement: Movement): boolean {
+  return movement.closure !== undefined && edStanding(movement) === "back_in_ed";
+}
+
 /** Absconded on the way and nobody has recorded where they are. Releasing the bed does not end this. */
 export function isLostOnTheWay(movement: Movement): boolean {
   return (
@@ -81,6 +86,16 @@ export function hasNewerJourney(
   );
 }
 
+/**
+ * Brought back to the ED and the journey since ended: their legal form still counts (fault 6, 2 Jan
+ * 2027). Everyone else whose journey ended drops out, as does this person once a newer journey holds them.
+ */
+export function inHospitalJourneys(movements: readonly Movement[], umrnOf: (movement: Movement) => string): Movement[] {
+  return movements.filter(
+    (movement) => !isBackInEdAfterClosure(movement) || !hasNewerJourney(movement, movements, umrnOf),
+  );
+}
+
 /** One row of Waiting's "Stays until someone closes it" card. These people are never in its counts. */
 export type StillListedRow =
   | { kind: "declined"; id: string; referral: Referral; minutesInEd: number | undefined }
@@ -116,9 +131,5 @@ export function stillListedRows(
       .filter((movement) => listed(movement) && !hasNewerJourney(movement, movements, umrnOf))
       .sort((a, b) => (a.closure?.at ?? 0) - (b.closure?.at ?? 0))
       .map((movement) => ({ kind, id: movement.id, movement }));
-  return [
-    ...declined,
-    ...ended("lost", isLostOnTheWay),
-    ...ended("back", (movement) => movement.closure !== undefined && edStanding(movement) === "back_in_ed"),
-  ];
+  return [...declined, ...ended("lost", isLostOnTheWay), ...ended("back", isBackInEdAfterClosure)];
 }

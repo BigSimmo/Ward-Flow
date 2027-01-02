@@ -1,5 +1,6 @@
 "use client";
 
+import { inHospitalJourneys } from "@/components/ward-management/ward-still-listed";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -167,7 +168,7 @@ export function useTakeDowntimePack(): (options?: { shiftChangeAt?: Instant | nu
         admissions,
         bedReleases,
         leaveBeds,
-        movements,
+        movements: inHospitalJourneys(movements, (movement) => patientOf(movement).umrn),
         referrals,
         patients,
         now,

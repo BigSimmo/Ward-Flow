@@ -48,6 +48,7 @@ import {
 import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { formatInstant, formatSheetMoment, calendarDateOf, perthIsoDay } from "@/components/ward-management/ward-clock";
 import { ListShareMenu } from "@/components/ward-management/ward-list-share-menu";
+import { inHospitalJourneys, isBackInEdAfterClosure } from "@/components/ward-management/ward-still-listed";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import {
   useDueSoonThresholds,
@@ -129,7 +130,7 @@ import {
 } from "./legal-forms-view";
 import { currentLegalPosition, legalEndMissing, NEXT_FORM_TO_RECORD } from "./legal-form-progression";
 import { PhoneChecklist } from "./legal-forms-phone-checklist";
-import { nextStep } from "./legal-forms-next-step";
+import { BACK_IN_ED_STEP_DETAIL, nextStep } from "./legal-forms-next-step";
 import { HearingsThisWeek, hearingsThisWeek } from "./legal-forms-hearings-week";
 import type { LegalFormDetailsSave } from "./legal-form-details";
 import styles from "./legal-forms.module.css";
@@ -300,12 +301,13 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
       : routeRole === "ward"
         ? [...admitted, ...stayStandIns]
         : [...openMovements, ...admitted, ...stayStandIns];
-  const withDeadline = legalFormGroupRows(movements, now, "with-deadline");
+  const patientOf = (movement: Movement) => resolveSubjectPatient(movement, { patients, referrals });
+  const listed = inHospitalJourneys(movements, (movement) => patientOf(movement).umrn);
+  const withDeadline = legalFormGroupRows(listed, now, "with-deadline");
   // "Time not written" is never folded (audit A3-6, 13 Oct 2026) and keeps the longest wait in ED
   // first (`legalFormGroupRows`). Owner, 20 Oct 2026: nothing here works out an Act period, so no
   // computed time orders it.
-  const patientOf = (movement: Movement) => resolveSubjectPatient(movement, { patients, referrals });
-  const noDeadline = legalFormGroupRows(movements, now, "no-deadline");
+  const noDeadline = legalFormGroupRows(listed, now, "no-deadline");
   const rows = [...withDeadline, ...noDeadline];
   // D-157: Print, Export and their disabled state use the same people as the on-screen list,
   // including "Admitted on a form" (same `admitted` set the admitted group shows).
@@ -336,7 +338,9 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
 
   // A gap this page can close: a written time is only recordable for the forms it owns.
   const offersGap = (movement: Movement, gap: RecordGap) =>
-    hasGap(movement, gap) && (gap !== "written" || isOwnedLegalFormCode(movement.legalForm?.code));
+    hasGap(movement, gap) &&
+    !isBackInEdAfterClosure(movement) &&
+    (gap !== "written" || isOwnedLegalFormCode(movement.legalForm?.code));
   const matches = (movement: Movement): boolean => {
     if (highlight === null) return false;
     const standing = clockStanding(movement, now, thresholds);
@@ -354,6 +358,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     rows.find((movement) => movement.id === selectedId) ??
     openMovements.find((movement) => movement.id === selectedId && currentLegalPosition(movement).ended) ??
     null;
+  const selectedEnded = selected && isBackInEdAfterClosure(selected) ? BACK_IN_ED_STEP_DETAIL : undefined;
   const lastWrittenRefusal = selected
     ? rejections.findLast(
         (entry) => entry.movementId === selected.id && entry.attempted === "RECORD_LEGAL_FORM_WRITTEN",
@@ -722,16 +727,16 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
       focusGap={focusGap}
       refusal={lastWrittenRefusal?.reason}
       onSaveWritten={(written) => saveWritten(selected, written)}
-      recordUnavailable={recordGate.reason}
+      recordUnavailable={selectedEnded ?? recordGate.reason}
       onMarkReceived={() => markReceived(selected)}
       received={receivedOf(selected.id)}
       onReceivedChange={(boxes) => setReceivedDraft({ id: selected.id, boxes })}
-      markReceivedUnavailable={receivedUnavailable(selected)}
+      markReceivedUnavailable={selectedEnded ?? receivedUnavailable(selected)}
       onExtend={() => setExtendId(selected.id)}
-      extendUnavailable={extendReason(selected)}
+      extendUnavailable={selectedEnded ?? extendReason(selected)}
       onSaveDetails={(details) => saveDetails(selected, details)}
       onSaveEarlierEnd={(form, endedBy) => saveEarlierEnd(selected, form, endedBy)}
-      detailsUnavailable={recordGate.reason}
+      detailsUnavailable={selectedEnded ?? recordGate.reason}
       onRequirements={(code) => setRequirementsCode(code)}
     />
   ) : null;
@@ -753,7 +758,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
           label: nextGap === "received" ? "Mark received" : GAP_ACTION[nextGap],
           disabledReason:
             nextGap === "received"
-              ? (receivedUnavailable(selected) ?? receivedOf(selected.id)?.block)
+              ? (selectedEnded ?? receivedUnavailable(selected) ?? receivedOf(selected.id)?.block)
               : nextGap === "written"
                 ? recordGate.reason
                 : undefined,

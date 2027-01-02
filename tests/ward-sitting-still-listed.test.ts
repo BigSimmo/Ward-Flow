@@ -8,6 +8,8 @@ import {
   TRANSPORT_WHEREABOUTS,
 } from "@/components/ward-management/ward-change-reasons";
 import { dueSoonThresholdsOf } from "@/components/ward-management/ward-clock";
+import { legalFormPopulation } from "@/components/ward-management/legal-forms/legal-forms-derivations";
+import { nextStep } from "@/components/ward-management/legal-forms/legal-forms-next-step";
 import { edJourneySummaries } from "@/components/ward-management/ed/ed-home-derivations";
 import { buildCensus } from "@/components/ward-management/search/patient-census";
 import {
@@ -22,6 +24,7 @@ import { resolveSubjectPatient } from "@/components/ward-management/ward-patient
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import {
   edStanding,
+  inHospitalJourneys,
   isLostOnTheWay,
   stillInEdAfterClosure,
   stillListedRows,
@@ -140,6 +143,12 @@ describe("a person diverted back to the sending ED is in that ED, not on the roa
     expect(rows).toHaveLength(1);
     expect(rows[0]!.where).toMatch(/ ED$/u);
     expect(rows[0]).toMatchObject({ to: "No bed request", next: "ED to decide" });
+    // Their legal form stays on Legal forms too, with no step this ended record would refuse.
+    const onAForm: Movement = { ...one(released), legalForm: { code: "1A" } as Movement["legalForm"] };
+    expect(legalFormPopulation([onAForm])).toEqual([onAForm]);
+    expect(nextStep(onAForm, later)).toMatchObject({ action: "none", title: "Back in ED, bed request ended" });
+    const newer = { ...onAForm, id: "WF-newer", closure: undefined } as Movement;
+    expect(inHospitalJourneys([onAForm, newer], () => "UM1")).toEqual([newer]);
     const closed = wardFlowReducer(released, {
       type: "RECORD_LEFT_DEPARTMENT",
       role: "ed",
