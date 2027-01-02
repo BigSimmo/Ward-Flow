@@ -308,6 +308,19 @@ export function referralAllWardsDeclined(referral: Referral): boolean {
 }
 
 /**
+ * D-76, widened by Josh (2 Jan 2027): the coordinator can ask more wards about an open community
+ * referral, and about any referral every asked ward declined, whoever sent it.
+ */
+export function canAskMoreWards(referral: Referral): boolean {
+  return (
+    referral.source === "community" ||
+    referralAllWardsDeclined(referral) ||
+    // Wards declined while a team or ED asked with them has still to answer.
+    (everyAskedWardDeclined(referral) && referral.closedAfterDeclines === undefined)
+  );
+}
+
+/**
  * ONE DESTINATION, STILL AWAITING AN ANSWER. `state === "queued"` alone is not enough.
  *
  * `RECORD_REFERRER_WITHDRAWAL` stamps `withdrawnAt` on every destination still `queued` at that

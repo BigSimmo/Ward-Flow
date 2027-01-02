@@ -30,7 +30,15 @@ import { FIXTURE_HISTORY } from "./helpers/ward-referral-history";
 /** The id the reducer gives the first `RECEIVE_REFERRAL` against a freshly seeded state. */
 const RAISED_ID = "RF-901";
 
-function SeedCommunityReferral({ unitId, declined = false }: { unitId: string; declined?: boolean }) {
+function SeedCommunityReferral({
+  unitId,
+  declined = false,
+  source = "community",
+}: {
+  unitId: string;
+  declined?: boolean;
+  source?: "community" | "ed_medical";
+}) {
   const { now, dispatch } = useWardFlow();
   const seeded = useRef(false);
   useEffect(() => {
@@ -38,7 +46,7 @@ function SeedCommunityReferral({ unitId, declined = false }: { unitId: string; d
     seeded.current = true;
     dispatch({
       type: "RECEIVE_REFERRAL",
-      role: "community",
+      role: source === "community" ? "community" : "coordinator",
       now,
       ageBand: "Adult",
       destinations: [
@@ -54,13 +62,13 @@ function SeedCommunityReferral({ unitId, declined = false }: { unitId: string; d
       ],
       homeRegion: "Perth Metropolitan",
       suburb: { kind: "named", name: "Midland" },
-      source: "community",
+      source,
       urgency: 2,
       originSiteCode: "RPH",
       transportNeeded: false,
       ...FIXTURE_HISTORY,
     });
-  }, [now, dispatch, unitId]);
+  }, [now, dispatch, unitId, source]);
   const raised = useWardFlow().referrals.some((referral) => referral.id === RAISED_ID);
   const declinedOnce = useRef(false);
   useEffect(() => {
@@ -95,16 +103,18 @@ function Harness() {
   );
 }
 
-function FirstOpenUnit({ declined }: { declined?: boolean }) {
+type PaneOptions = { declined?: boolean; source?: "community" | "ed_medical" };
+
+function FirstOpenUnit({ declined, source }: PaneOptions) {
   const { units } = useWardFlow();
   const unit = units.find((candidate) => candidate.cohort === "Adult" && !candidate.isClosed);
-  return unit ? <SeedCommunityReferral unitId={unit.id} declined={declined} /> : null;
+  return unit ? <SeedCommunityReferral unitId={unit.id} declined={declined} source={source} /> : null;
 }
 
-function renderPane({ declined }: { declined?: boolean } = {}) {
+function renderPane({ declined, source }: PaneOptions = {}) {
   return render(
     <WardFlowProvider initialNow={NOW_ANCHOR}>
-      <FirstOpenUnit declined={declined} />
+      <FirstOpenUnit declined={declined} source={source} />
       <Harness />
     </WardFlowProvider>,
   );
@@ -187,5 +197,17 @@ describe("Ask more wards on a community referral (fix plan item 16, D-76)", () =
     expect(screen.getByTestId("ward-referral-match-decline-open")).toBeInTheDocument();
     fireEvent.click(within(card).getByRole("button", { name: "Ask more wards" }));
     expect(fitBoxes(card).every((box) => !(box as HTMLInputElement).checked)).toBe(true);
+  });
+
+  it("offers it on an ED referral every asked ward declined, with the decline shown (fault 8)", () => {
+    renderPane({ declined: true, source: "ed_medical" });
+    const card = screen.getByTestId("ward-referral-ask-more-wards");
+    expect(within(card).getByRole("listitem")).toHaveTextContent("Declined");
+    fireEvent.click(within(card).getByRole("button", { name: "Ask more wards" }));
+    fireEvent.click(fitBoxes(card)[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Ask 1 ward" }));
+    expect(screen.queryByText(/Not asked:/u)).toBeNull();
+    // A ward is waiting again, so the card steps back until it answers.
+    expect(screen.queryByTestId("ward-referral-ask-more-wards")).toBeNull();
   });
 });

@@ -24,7 +24,7 @@ import {
   type Rejection,
   type Unit,
 } from "@/components/ward-management/ward-model";
-import { isAwaitingAnswer, referralWithdrawn } from "@/components/ward-management/ward-referrals";
+import { canAskMoreWards, isAwaitingAnswer, referralWithdrawn } from "@/components/ward-management/ward-referrals";
 import type { WardCommandDispatch } from "@/components/ward-management/ward-shared-client";
 import { byNetworkOrder } from "@/components/ward-management/ward-sites";
 import { useUndoableStep } from "@/components/ward-management/use-undoable-step";
@@ -92,7 +92,7 @@ export function useAskMoreWards({
   const applies =
     roleMayAsk &&
     configuration !== undefined &&
-    referral.source === "community" &&
+    canAskMoreWards(referral) &&
     template !== undefined &&
     wardArms.every((addressing) => addressing.destination.unitId !== undefined) &&
     referralClosedForFollowUp(referral) === undefined &&

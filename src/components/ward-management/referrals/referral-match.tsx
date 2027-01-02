@@ -768,7 +768,7 @@ export function ReferralMatchView({
             ) : null}
           </div>
         </div>
-        {/* Every ward declining leaves a community referral open, so the coordinator can still ask more (D-76). */}
+        {/* Every ward declining leaves the referral open, so the coordinator can still ask more (D-76). */}
         <AskMoreWardsCard ask={askMore} />
         {askMore.open ? (
           <div className={ph.foot}>
