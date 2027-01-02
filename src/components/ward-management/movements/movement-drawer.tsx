@@ -1066,7 +1066,7 @@ function MovementPhoneSheet({
               <StatusGlyph tone="warning" size={9} />
               <strong>{movement.blocker}</strong>
             </p>
-            <p className={d.phMeta}>{stageCopy[movement.stage].label}</p>
+            <p className={d.phMeta}>{movementStatusLabel(movement)}</p>
           </div>
         ) : null}
         {/* Audit four item 5: the Next step box only when the foot has no filled step saying it. */}
