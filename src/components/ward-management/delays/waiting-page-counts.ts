@@ -1,3 +1,4 @@
+import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
@@ -14,13 +15,13 @@ import { queuedReferralCount } from "./waiting-views";
 /** DA-055: one same-name rule over everybody the page names, the "stays" card included. */
 export function waitingSameNames(
   rows: readonly BoardRow[],
-  lookup: { patients: Patient[]; referrals: Referral[]; movements: Movement[] },
+  lookup: { patients: Patient[]; referrals: Referral[]; movements: Movement[]; admissions: Admission[] },
   now: Instant,
 ): ReadonlySet<string> {
   const umrnOf = (subject: Movement | Referral) => resolveSubjectPatient(subject, lookup).umrn;
   return sameNameIds([
     ...rows.map(({ movement }) => ({ id: movement.id, ...resolveSubjectPatient(movement, lookup) })),
-    ...stillListedRows(lookup.referrals, lookup.movements, now, umrnOf).map((row) => ({
+    ...stillListedRows(lookup.referrals, lookup.movements, lookup.admissions, now, umrnOf).map((row) => ({
       id: row.id,
       ...resolveSubjectPatient(row.kind === "declined" ? row.referral : row.movement, lookup),
     })),
