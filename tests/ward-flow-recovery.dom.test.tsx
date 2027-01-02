@@ -1,3 +1,4 @@
+import { dayOf } from "@/components/ward-management/ward-clock";
 import { useEffect, useState } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -89,6 +90,9 @@ describe("conservative demo recovery", () => {
         confirmations: (unit.allocatable.confirmations ?? 0) + 1,
         // CONFIRM_CAPACITY also counts the unchanged-shift run; the seed records none, so it is 0.
         unchangedShifts: 0,
+        // Audit 39: the first confirmation of the day is kept for "Bed figures on time".
+        dayFirstConfirmedAt:
+          dayOf(unit.allocatable.confirmedAt) === dayOf(current.now) ? unit.allocatable.confirmedAt : current.now,
       });
       expect(accepted.empty).toEqual(unit.empty);
       expect(accepted.allocatableLocked).toBe(unit.allocatableLocked);
