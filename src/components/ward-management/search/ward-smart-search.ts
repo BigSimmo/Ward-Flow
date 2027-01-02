@@ -31,6 +31,7 @@ import {
   type InboxItem,
   type MovementSearchQuery,
 } from "@/components/ward-management/ward-derivations";
+import { noOrderItems } from "@/components/ward-management/ward-stuck-rows";
 import {
   LEGAL_FORM_SHORT_WORDS,
   SEARCHABLE_LEGAL_FORMS,
@@ -998,11 +999,13 @@ export function searchWardFlow(input: SmartSearchInput): SmartSearchResults {
   const shouldDeriveTasks = shouldDeriveSearchTasks(input.query);
 
   const tasksInbox = shouldDeriveTasks
-    ? (input.precomputedTasks ??
-      buildActionInbox(input.movements.filter(isOpen), input.now ?? 0, input.units, {
-        plannedAdmissions: input.plannedAdmissions,
-        dayZero: input.dayZero,
-      }))
+    ? (input.precomputedTasks ?? [
+        ...buildActionInbox(input.movements.filter(isOpen), input.now ?? 0, input.units, {
+          plannedAdmissions: input.plannedAdmissions,
+          dayZero: input.dayZero,
+        }),
+        ...noOrderItems({ movements: input.movements }),
+      ])
     : [];
   const tasks = shouldDeriveTasks
     ? rankGroup("tasks", searchTasks(typed, tasksInbox, input.units), typed, (task) => [

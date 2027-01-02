@@ -28,6 +28,8 @@ import { useWardFormSave } from "../use-ward-form-save";
 import { useHoldOpenForm } from "@/components/ward-management/use-hold-open-form";
 import { Activity } from "lucide-react";
 
+import { useAbsentFromSendingWard } from "@/components/ward-management/use-absent-from-sending-ward";
+import { ABSENT_FROM_SENDING_WARD } from "@/components/ward-management/ward-source-absence";
 import { useWardFlowClock, useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { useRoleGate, useRouteRole, type RoleGate } from "@/components/ward-management/ward-role-gate";
@@ -92,6 +94,7 @@ export function MovementWorkspaceCockpit({
     "dayZero",
   );
   const now = useWardFlowClock();
+  const absentFromSendingWard = useAbsentFromSendingWard();
   // A ward embed raises in its own name (CodeAnt on #342), so actions only a coordinator may take
   // show as off with the reason instead of borrowing the coordinator's role.
   const routeRole = useRouteRole();
@@ -325,6 +328,11 @@ export function MovementWorkspaceCockpit({
             <section className={styles.actionSection} data-testid="ward-patient-blocker">
               <h3 className={styles.actionSectionTitle}>What is holding this up</h3>
               <p className={styles.actionSay}>{movement.blocker}</p>
+              {absentFromSendingWard(movement) ? (
+                <p className={styles.candidateRisk} data-testid="ward-console-absent-flag" data-level="warning">
+                  {ABSENT_FROM_SENDING_WARD}
+                </p>
+              ) : null}
               {examinationRevokedWhileBedHeld(movement) ? (
                 <p
                   className={styles.candidateRisk}

@@ -4,6 +4,7 @@ import type { findUnit, reject, replaceUnit, WardFlowState } from "./ward-flow-r
 import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 import type { Unit } from "./ward-model";
 import { reduceRestrictivePracticeCorrection } from "./ward-flow-correction-events";
+import { overlapRefusal, startWhileAwayRefusal } from "./restrictive-practice/restrictive-practice-clash";
 import {
   EMPTY_WARD_RESTRICTIVE_PRACTICE,
   LATE_POST_DOWNTIME_ENTRY,
@@ -84,6 +85,12 @@ export function reduceRestrictivePracticeEvent(
       ) {
         return reject(state, event, "That is already recorded as in use for this patient");
       }
+      const clash =
+        startWhileAwayRefusal(
+          state.leaveBeds.find((leave) => leave.admissionId === stay.id),
+          event,
+        ) ?? overlapRefusal(record.episodes, stay.id, event, event.now);
+      if (clash) return reject(state, event, clash);
       next = {
         ...record,
         episodes: [
@@ -109,6 +116,14 @@ export function reduceRestrictivePracticeEvent(
         reason: event.lateEntryReason,
       });
       if (timeRefusal) return reject(state, event, timeRefusal);
+      const clash = overlapRefusal(
+        record.episodes,
+        episode.admissionId,
+        { ...episode, endedAt: event.endedAt },
+        event.now,
+        episode,
+      );
+      if (clash) return reject(state, event, clash);
       lateEntry = event.lateEntryReason === LATE_POST_DOWNTIME_ENTRY;
       next = {
         ...record,

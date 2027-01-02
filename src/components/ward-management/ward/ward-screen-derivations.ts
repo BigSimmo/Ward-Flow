@@ -56,13 +56,18 @@ import { isConstantObservation, observationIsRecorded } from "@/components/ward-
 import {
   awayStayCountsAsOnOrder,
   legalChangedSincePull,
+  legalStatusesDiffer,
+  legalStatusesDifferBothRecorded,
+  legalStatusesDifferWords,
   stayAbsenceVoluntary,
+  stayMovement,
 } from "@/components/ward-management/ward-stay-legal";
 import {
   leaveReturnPassed,
   leaveStateWords,
   leaveTimeLabel,
   leaveTimeWords,
+  neverOnLeave,
 } from "@/components/ward-management/ward-model-leave";
 import { dischargeDateSlipDays } from "@/components/ward-management/ward-discharge-date-trail";
 
@@ -209,11 +214,8 @@ export function wardBedRoster({
     const linkedMovement =
       incomingMovement ??
       (admission
-        ? movements.find(
-            (m) =>
-              (admission.movementId !== null && m.id === admission.movementId) ||
-              (admission.referralId !== null && m.referralId === admission.referralId),
-          )
+        ? (stayMovement(admission, { movements }) ??
+          movements.find((m) => admission.referralId !== null && m.referralId === admission.referralId))
         : undefined);
     const recordedSubject = linkedMovement ?? admission;
     const patientInfo =
@@ -250,15 +252,29 @@ export function wardBedRoster({
     // WT-03 (walk-through, 26 Oct 2026): a form the examination or arrival moved on from is not the
     // stay's authority, so the card names the form still to record, as the person page does.
     // A form recorded as ended is read before the neutral 5A/5B arrival wording (legalFormEnd).
-    const legalEnd = patientLegalForm ? legalFormEnd(linkedMovement) : undefined;
-    const legalStatusLabel =
+    const legalEnd = legalFormEnd(linkedMovement);
+    const stayForm = linkedMovement?.legalForm;
+    const stayFormWords =
       legalEnd?.kind === "progressed"
         ? `${NEXT_FORM_TO_RECORD} (${formProgressionPhrase(legalEnd.progression)})`
-        : legalEnd?.kind === "recorded" && patientLegalForm
-          ? `Form ${patientLegalForm.code} ${FORM_RECORDED_ENDED.toLowerCase()}`
-          : patientLegalForm
-            ? `Form ${patientLegalForm.code}${patientLegalStatus ? ` ${patientLegalStatus}` : ""}`
-            : patientLegalStatus;
+        : stayForm && `Form ${stayForm.code}${legalEnd ? ` ${FORM_RECORDED_ENDED.toLowerCase()}` : ""}`;
+    const legalStatusLabel = !patientLegalForm
+      ? patientLegalStatus
+      : legalEnd || !patientLegalStatus
+        ? stayFormWords
+        : `${stayFormWords} ${patientLegalStatus}`;
+    // D-210 ruling 5: the patient page's mark. The Legal tile keeps the status the criteria card reads
+    // (D-64), so when the stay holds another one both are named, with the stay's own form.
+    const legalDiffers =
+      linkedMovement && legalStatusesDiffer(linkedMovement, patientInfo?.patient)
+        ? {
+            words: legalStatusesDifferWords(
+              patientInfo?.patient?.legalStatus,
+              [linkedMovement.legalStatus, stayFormWords].filter(Boolean).join(". "),
+            ),
+            bothRecorded: legalStatusesDifferBothRecorded(linkedMovement, patientInfo?.patient),
+          }
+        : undefined;
 
     const stayBandObj = admission && stayDays !== null ? stayBand(admission, now) : null;
     const isPastDate = admission ? isPastExpectedDischarge(admission, now) : false;
@@ -316,8 +332,10 @@ export function wardBedRoster({
       isSpecialling,
       observation: admission?.observation,
       legalStatus: patientLegalStatus,
-      legalForm: patientLegalForm,
+      // The stay's own form, for its typed end on paper, whichever status the label carries.
+      legalForm: stayForm,
       legalStatusLabel,
+      legalDiffers,
       criteriaLedChip,
       admissionId: admission?.id,
       // Audit 24-1, B-02: the pulled admission this slot belongs to, linked from either side
@@ -349,6 +367,9 @@ export function wardBedRoster({
             dueAt: unitLeaveBeds[leaveSlotIndex].expectedReturn,
             ...(unitLeaveBeds[leaveSlotIndex].returnTimeNotKnown ? { returnTimeNotKnown: true as const } : {}),
             absentWithoutLeave: unitLeaveBeds[leaveSlotIndex].absentWithoutLeave !== undefined,
+            ...(neverOnLeave(unitLeaveBeds[leaveSlotIndex])
+              ? { absentSince: formatInstantWithDay(unitLeaveBeds[leaveSlotIndex].expectedReturn, now) }
+              : {}),
             // Live ward desk review (20 Dec 2026): the Tools > Due back rule, so the tile agrees.
             returnPassed: leaveReturnPassed(unitLeaveBeds[leaveSlotIndex], now),
             onOrder: admission ? awayStayCountsAsOnOrder(admission, { movements, patients, plannedAdmissions }) : true,

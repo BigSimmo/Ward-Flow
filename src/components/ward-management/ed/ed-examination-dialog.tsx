@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Button, Dialog, Radio } from "@/components/wf";
 import { examinedFrom, WhoExaminedField } from "../corrections/examination-fields";
 import { useRealTimeField } from "@/components/ward-management/ward-entered-late-field";
-import type { ExaminerRole } from "@/components/ward-management/ward-examination-record";
+import { examinedRefusal, type ExaminerRole } from "@/components/ward-management/ward-examination-record";
+import { useWardFlowClock } from "@/components/ward-management/ward-flow-provider";
 import { legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
 import { EXAMINATION_OUTCOME_LABEL } from "@/components/ward-management/ward-legal-forms";
 import { edShortName } from "@/components/ward-management/ward-sites";
@@ -47,7 +48,13 @@ export function EdExaminationDialog({ row, ctx }: { row: EdBoardRowModel; ctx: E
     asksReason: false,
     help: "Leave blank if it is not known.",
   });
-  const block = examinationOutcome ? (happened.block ?? examinedAt.block) : "Choose an outcome first";
+  const now = useWardFlowClock(0);
+  const block = examinationOutcome
+    ? (happened.block ??
+      examinedAt.block ??
+      examinedRefusal(examinedFrom(examinedBy, examinedAt.at).examined, now, happened.at) ??
+      undefined)
+    : "Choose an outcome first";
   return (
     <Dialog
       open

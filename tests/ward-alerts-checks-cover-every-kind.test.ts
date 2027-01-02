@@ -26,6 +26,7 @@ const KINDS: Record<Exclude<AlertKind, "running">, true> = {
   reminder: true,
   unasked: true,
   nocrew: true,
+  noorder: true,
   arrived: true,
   morning: true,
   nodate: true,

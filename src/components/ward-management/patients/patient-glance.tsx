@@ -232,11 +232,15 @@ function legalTile({
       quiet: status === undefined,
       // V3-17 (D-436): "Next form to record" is said once, in the Legal now card's own row. A ward stay
       // with a form has no Legal now card (patient-now-panel.tsx), so the band keeps it there.
-      sub:
-        mode === "ward"
-          ? `${formProgressionPhrase(end.progression)} · ${NEXT_FORM_TO_RECORD}`
-          : formProgressionPhrase(end.progression),
-      tone: "warning",
+      // D-544: the typed end keeps showing until a person records how the form ended.
+      sub: [
+        formProgressionPhrase(end.progression),
+        formTimeLeft?.text,
+        mode === "ward" ? NEXT_FORM_TO_RECORD : undefined,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      tone: formTimeLeft?.actNow ? "danger" : "warning",
       ...others,
     };
   if (end?.kind === "recorded" && legal.form)

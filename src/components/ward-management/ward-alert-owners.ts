@@ -58,6 +58,7 @@ export const ALERT_OWNER_RULES: Record<AlertKindKey, AlertOwnerRule> = {
   target_transfer_acceptance: "coordinator",
   target_pending_transfer_acceptance: "coordinator",
   bed_pull_expired: "coordinator",
+  no_order_bed_held: "coordinator",
   transport_diverted: "coordinator",
   pull_now_overdue: "coordinator",
   daily_check: "coordinator",

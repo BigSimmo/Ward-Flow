@@ -3,6 +3,7 @@
 import { History, ListChecks, Inbox } from "lucide-react";
 import { Button, Card, CardHead, Meter, StatusGlyph, EmptyState } from "@/components/wf";
 import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
+import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { NextStep, StayProgress } from "./patient-now-ward";
 import { dischargeReadiness, recentStayEvents } from "./patient-now-ward-recent";
 import type { Admission } from "@/components/ward-management/ward-admissions";
@@ -117,10 +118,11 @@ export function PatientLastDay({
   input,
   onOpenHistory,
 }: {
-  input: Parameters<typeof recentStayEvents>[0];
+  input: Omit<Parameters<typeof recentStayEvents>[0], "record">;
   onOpenHistory: () => void;
 }) {
-  const events = recentStayEvents(input);
+  const record = useOptionalWardFlowSelect("triages", "units");
+  const events = recentStayEvents({ ...input, record });
   return (
     <Card data-testid="ward-patient-last-day">
       <CardHead

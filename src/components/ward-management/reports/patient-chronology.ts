@@ -269,7 +269,7 @@ const ACTION_EVENT_TYPES: ReadonlyMap<string, readonly string[]> = new Map<strin
     "Patient collected by transport": ["PATIENT_COLLECTED"],
     "Transport diverted": ["RECORD_DIVERSION"],
     "Transport stopped": ["STOP_TRANSPORT"],
-    "Person lost on the way found": ["RECORD_FOUND_AFTER_TRANSPORT"],
+    "Person found after transport": ["RECORD_FOUND_AFTER_TRANSPORT"],
     "Transport job closed": [
       "WITHDRAW_REFERRAL",
       "RECORD_EXAMINATION",
@@ -727,17 +727,17 @@ function transportRows(
       after: job.stoppedWhereabouts ?? "",
       reason: job.stopReason ?? "",
     });
-    if (job.found) {
-      rows.push({
-        record,
-        recordedAt: finite(job.found.at),
-        who: whoLabel(job.found.by),
-        action: "Person lost on the way found",
-        after: job.found.place,
-      });
-    }
   } else if (finite(job.cancelledAt) !== null) {
     rows.push({ record, recordedAt: finite(job.cancelledAt), who: NOT_RECORDED, action: "Transport job closed" });
+  }
+  if (job.found) {
+    rows.push({
+      record,
+      recordedAt: finite(job.found.at),
+      who: whoLabel(job.found.by),
+      action: "Person found after transport",
+      after: job.found.place,
+    });
   }
   return rows;
 }

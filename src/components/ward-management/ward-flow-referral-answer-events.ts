@@ -83,6 +83,9 @@ import { stageCopy } from "@/components/ward-management/ward-stage-copy";
 import { noBedAnswerStands } from "@/components/ward-management/ward-waitlist";
 import type { ReferralAnswerEventHelpers, WardFlowState } from "./ward-flow-reducer";
 
+const LEFT_SENDING_WARD_REFUSAL =
+  "This patient has left the sending ward, so this referral cannot start another trip. Record where they are now, then send a new referral.";
+
 /**
  * A ward's answer to a referral: receiving, accepting, declining and withdrawing acceptance.
  * `reduceClinicalEvent`'s cases for these events, moved here unchanged. The reducer passes its
@@ -859,6 +862,13 @@ export function reduceReferralAnswerEvent(
       });
       // PJ-02: a ward's transfer gets its journey with the bed, so transport, leaving and check in follow.
       const stay = transferSendingStay(state, referral);
+      // Fault 4 (2 Jan 2027): with the sending stay ended there is no one to start the trip from, so a
+      // second pull would hold a bed that no transport or check in could follow.
+      if (
+        !stay &&
+        state.movements.some((m) => m.referralId === referral.id && isWardTransferJourney(m, state.referrals))
+      )
+        return reject(state, event, LEFT_SENDING_WARD_REFUSAL);
       if (stay) {
         const started = startTransferJourney(held, { referral, arm, stay, unit, event }, helpers);
         if (typeof started === "string") return reject(state, event, started);

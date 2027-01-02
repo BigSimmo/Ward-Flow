@@ -5,7 +5,9 @@ import {
   BACK_AT_SENDING_ED,
   DIVERSION_REASONS,
   FOUND_PLACES,
+  STOP_TRANSPORT_REASONS,
   TRANSPORT_WHEREABOUTS,
+  type StopTransportReason,
 } from "@/components/ward-management/ward-change-reasons";
 import { DEFAULT_DUE_SOON_THRESHOLDS, dueSoonThresholdsOf } from "@/components/ward-management/ward-clock";
 import { legalFormPopulation } from "@/components/ward-management/legal-forms/legal-forms-derivations";
@@ -17,8 +19,11 @@ import {
   minutesInEdToDeparture,
   openJourneySplit,
 } from "@/components/ward-management/ward-shared-figures";
+import { storedStateRestoreProblem } from "@/components/ward-management/ward-flow-storage-validation";
+import { patientChronology } from "@/components/ward-management/reports/patient-chronology";
 import { isWaitingInEd, recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
+import type { LeavingDestination } from "@/components/ward-management/ward-admissions";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -42,13 +47,13 @@ const collected: Movement = {
   transport: { ...onTheRoad.transport!, collectedAt: NOW_ANCHOR - 20, arrivedAt: undefined, stoppedAt: undefined },
 };
 const world = { ...seed, movements: seed.movements.map((each) => (each.id === collected.id ? collected : each)) };
-const stop = (whereabouts: string) =>
+const stop = (whereabouts: string, reason: StopTransportReason = ABSCONDED_IN_TRANSIT) =>
   wardFlowReducer(world, {
     type: "STOP_TRANSPORT",
     role: "coordinator",
     now: NOW_ANCHOR,
     movementId: collected.id,
-    reason: ABSCONDED_IN_TRANSIT,
+    reason,
     whereabouts: whereabouts as (typeof TRANSPORT_WHEREABOUTS)[number],
   });
 const one = (state: typeof seed) => state.movements.find((each) => each.id === collected.id)!;
@@ -56,6 +61,7 @@ const rowsOf = (state: typeof seed) =>
   stillListedRows(
     state.referrals,
     state.movements,
+    state.admissions,
     NOW_ANCHOR,
     (subject) => resolveSubjectPatient(subject, state).umrn,
   );
@@ -91,7 +97,7 @@ describe("nobody still in the building vanishes, and nobody who left is counted 
   it("brings a person back to the board when transport ended at the sending ED", () => {
     const back = one(stop(BACK_AT_SENDING_ED));
     expect(edStanding(back)).toBe("back_in_ed");
-    expect(isLostOnTheWay(back)).toBe(false);
+    expect(isLostOnTheWay(back, seed.admissions)).toBe(false);
   });
 });
 
@@ -189,7 +195,7 @@ describe("a person lost on the way stays listed until they are recorded as found
     });
 
   it("lists them, and a record of where they are takes them off", () => {
-    expect(isLostOnTheWay(one(lost))).toBe(true);
+    expect(isLostOnTheWay(one(lost), lost.admissions)).toBe(true);
     expect(rowsOf(lost).some((row) => row.id === collected.id)).toBe(true);
     const after = found(
       lost,
@@ -207,6 +213,86 @@ describe("a person lost on the way stays listed until they are recorded as found
   it("refuses a place that is not on the list, and anybody who is not lost", () => {
     expect(found(lost, "somewhere typed").rejections.length).toBeGreaterThan(lost.rejections.length);
     expect(found(world, FOUND_PLACES[0]).rejections.length).toBeGreaterThan(world.rejections.length);
+  });
+});
+
+describe("anyone whose trip is stopped or diverted stays listed until a person closes them (fault 4)", () => {
+  const away = TRANSPORT_WHEREABOUTS.filter((place) => place !== BACK_AT_SENDING_ED);
+  const listed = (state: typeof seed) => rowsOf(state).find((row) => row.id === collected.id)?.kind;
+  const release = (state: typeof seed, type: "RELEASE_HELD_BED" | "RELEASE_DIVERTED_BED") =>
+    wardFlowReducer(state, {
+      type,
+      role: "coordinator",
+      now: NOW_ANCHOR + 1,
+      movementId: collected.id,
+    });
+  const find = (state: typeof seed) =>
+    wardFlowReducer(state, {
+      type: "RECORD_FOUND_AFTER_TRANSPORT",
+      role: "coordinator",
+      now: NOW_ANCHOR + 2,
+      movementId: collected.id,
+      place: "At a general hospital",
+    });
+
+  it.each(STOP_TRANSPORT_REASONS.flatMap((reason) => away.map((place) => [reason, place] as const)))(
+    "%s, %s",
+    (reason, place) => {
+      const stopped = stop(place, reason);
+      expect(listed(stopped)).toBe("lost");
+      const released = release(stopped, "RELEASE_HELD_BED");
+      expect(released.rejections).toEqual(stopped.rejections);
+      expect(listed(released)).toBe("lost");
+      const closed = find(released);
+      expect(closed.rejections).toEqual(released.rejections);
+      expect(listed(closed)).toBeUndefined();
+    },
+  );
+
+  it("keeps a diverted person once their bed is released, and the record says who found them", () => {
+    const diverted = wardFlowReducer(world, {
+      type: "RECORD_DIVERSION",
+      role: "officer",
+      now: NOW_ANCHOR,
+      movementId: collected.id,
+      place: "At a general hospital",
+      reason: DIVERSION_REASONS[0],
+    });
+    // Still an open journey with its own alert until the bed is released.
+    expect(listed(diverted)).toBeUndefined();
+    const released = release(diverted, "RELEASE_DIVERTED_BED");
+    expect(listed(released)).toBe("lost");
+    const closed = find(released);
+    expect(listed(closed)).toBeUndefined();
+    expect(one(closed).transport?.found?.place).toBe("At a general hospital");
+    expect(storedStateRestoreProblem(JSON.parse(JSON.stringify(closed)))).toBeUndefined();
+    const { rows } = patientChronology({
+      ...closed,
+      personId: resolveSubjectPatient(one(closed), closed).patient!.id,
+      eventLog: [],
+      dayZero: new Date(2026, 9, 7),
+    });
+    expect(rows.find((row) => row.action === "Person found after transport")?.after).toBe("At a general hospital");
+  });
+
+  it("lists a ward transfer only once the sending ward has recorded that the person left", () => {
+    const stay = seed.admissions.find((each) => each.leftAt === null)!;
+    const transfer: Movement = { ...one(stop(away[0]!)), sourceAdmissionId: stay.id, originUnitId: stay.unitId };
+    const withStay = (leftAt: number | null, leavingDestination: LeavingDestination | null = null) => ({
+      ...world,
+      movements: world.movements.map((each) => (each.id === transfer.id ? transfer : each)),
+      admissions: world.admissions.map((each) =>
+        each.id === stay.id ? { ...each, leftAt, leavingDestination } : each,
+      ),
+    });
+    expect(isLostOnTheWay(transfer, withStay(null).admissions)).toBe(false);
+    const left = withStay(NOW_ANCHOR - 5);
+    expect(isLostOnTheWay(transfer, left.admissions)).toBe(true);
+    // Never left on the trip, and discharged two days later: not a stopped trip.
+    expect(isLostOnTheWay(transfer, withStay(NOW_ANCHOR + 2880, "discharged-to-the-community").admissions)).toBe(false);
+    const closed = find(left);
+    expect(closed.rejections).toEqual(left.rejections);
+    expect(isLostOnTheWay(one(closed), closed.admissions)).toBe(false);
   });
 });
 

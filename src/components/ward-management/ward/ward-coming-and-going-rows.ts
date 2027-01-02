@@ -18,10 +18,12 @@ import {
   workingDayOf,
   type Instant,
 } from "@/components/ward-management/ward-clock";
+import { awaitingAfterExaminationDecision } from "@/components/ward-management/ward-after-examination";
+import { ABSENT_FROM_SENDING_WARD, absentFromSendingWard } from "@/components/ward-management/ward-source-absence";
 import { refusalLine } from "@/components/ward-management/ward-refusal-words";
 import { currentLegalPosition, legalEndMissing } from "@/components/ward-management/ward-legal-form-progression";
 import { typedTimePhrase } from "@/components/ward-management/ward-legal-time-as-typed";
-import { legalStatusShort } from "@/components/ward-management/ward-legal-forms";
+import { EXAMINATION_OUTCOME_LABEL, legalStatusShort } from "@/components/ward-management/ward-legal-forms";
 import { transportNeedState } from "@/components/ward-management/ward-derivations-transport";
 import { bedHold, pulledWithoutLimitLabel } from "@/components/ward-management/ward-bed-hold";
 import { isHeldUpDueByTomorrow } from "@/components/ward-management/ward-held-up";
@@ -199,6 +201,7 @@ export function arrivalRows({
   desk,
   thresholds,
   dayZero,
+  leaveBeds,
 }: {
   accepted: readonly Movement[];
   beds: readonly BedItem[];
@@ -213,6 +216,8 @@ export function arrivalRows({
   thresholds?: DueSoonThresholds;
   /** The board's day 0, so a typed legal time on another day prints its date. */
   dayZero?: Date;
+  /** Says when the sending ward has the person recorded absent; a scoped copy says so itself. */
+  leaveBeds?: readonly LeaveBed[];
 }): ComingRow[] {
   return accepted.map((movement): ComingRow => {
     const name = nameOf(movement);
@@ -260,7 +265,13 @@ export function arrivalRows({
         : legalEndMissing(movement)
           ? { legalEndMissing: true }
           : {}),
-      lines: transport.quiet ? [first] : [first, transport.text],
+      lines: [
+        first,
+        absentFromSendingWard(movement, leaveBeds) ? ABSENT_FROM_SENDING_WARD : undefined,
+        // The legal tag stays as recorded, so the outcome is said beside it until staff decide what is next.
+        awaitingAfterExaminationDecision(movement) ? EXAMINATION_OUTCOME_LABEL.revoked : undefined,
+        transport.quiet ? undefined : transport.text,
+      ].filter((line): line is string => Boolean(line)),
       quietLine: quiet || undefined,
       when: timingWords?.line,
       tone: hold?.state === "lapsed" ? "danger" : late || hold?.state === "at-risk" ? "warning" : "info",

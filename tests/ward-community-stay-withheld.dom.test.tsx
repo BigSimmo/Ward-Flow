@@ -14,6 +14,7 @@ vi.mock("next/navigation", () => ({
 import { PatientCarePlansCard } from "@/components/ward-management/patients/patient-care-plans-card";
 import { PatientGlance } from "@/components/ward-management/patients/patient-glance";
 import { PatientTriageCard } from "@/components/ward-management/triage/patient-triage-card";
+import { useTriagePeople } from "@/components/ward-management/triage/use-triage-people";
 import { WardAccessScope, useIsDatesOnlyStay } from "@/components/ward-management/shell/ward-access";
 import { resetWardAccessStoreForTests, setWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { setWardFeatureFlagOnDevice } from "@/components/ward-management/shell/ward-feature-flag-store";
@@ -30,7 +31,13 @@ afterEach(() => {
 function Probe() {
   const { admissions } = useWardFlowSelect("admissions");
   const datesOnly = useIsDatesOnlyStay();
-  return <span data-testid="dates-only">{admissions.filter((admission) => datesOnly(admission.id)).length}</span>;
+  const { people } = useTriagePeople();
+  return (
+    <>
+      <span data-testid="dates-only">{admissions.filter((admission) => datesOnly(admission.id)).length}</span>
+      <span data-testid="triage-dates-only">{people.filter((person) => datesOnly(person.id)).length}</span>
+    </>
+  );
 }
 
 /** The care and triage cards of the first person in a stay this desk is sent as dates only, or the first of all. */
@@ -85,11 +92,14 @@ describe("community view of a catchment client's stay", () => {
     expect(card.querySelector("button")).toBeNull();
   });
 
-  it("says the triage is withheld, never that none is saved", () => {
+  it("says the triage is withheld, never that none is saved, and offers no new one", () => {
     renderAs({ role: "community", scope: { kind: "team", teamName: "Midland Community Team" } });
     const card = screen.getByTestId("patient-triage-card");
     expect(card).toHaveTextContent("Withheld, dates only");
     expect(card).not.toHaveTextContent("No triage form saved here");
+    expect(screen.queryByTestId("patient-triage-start")).toBeNull();
+    // Nor does the triage page, or its search, open one for a dates-only person.
+    expect(screen.getByTestId("triage-dates-only")).toHaveTextContent("0");
   });
 
   it("marks nothing for the statewide desk", () => {

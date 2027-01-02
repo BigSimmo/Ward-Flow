@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { hasFullPatientAccess, scopeWorkspace } from "@/components/ward-management/ward-access-scope";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
-import { scopeWardFlowState } from "@/components/ward-management/ward-access-state";
+import { commandScopeRefusal, scopeWardFlowState } from "@/components/ward-management/ward-access-state";
 import type { Admission, PlannedAdmission } from "@/components/ward-management/ward-admissions";
 import { seedWardFlowState, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import type { Notice, Referral } from "@/components/ward-management/ward-model";
 import type { Patient } from "@/components/ward-management/ward-patients";
+import { OUTSIDE_PLACE } from "@/components/ward-management/ward-permit-place-rules";
 import { STATEWIDE_COORDINATOR, type WardAccess } from "@/components/ward-management/ward-role-access";
 import { edById, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -70,6 +71,35 @@ describe("hasFullPatientAccess ([H7] datesOnlyAdmission-only guard)", () => {
     expect(scoped.patients.some((p) => p.id === patient.id)).toBe(true);
     expect(scoped.datesOnlyAdmissionIds.has(admission.id)).toBe(true);
     expect(hasFullPatientAccess(scoped, patient.id)).toBe(false);
+  });
+
+  // Fault 2: the team was shown "Not recorded", then its save replaced the ward's hearing date.
+  it.each([
+    "RECORD_CARE_PLAN",
+    "RECORD_TRIBUNAL_HEARING",
+    "RECORD_TRIBUNAL_OUTCOME",
+    "SET_CULTURAL_SUPPORT_REQUEST",
+    "RECORD_TRIAGE_SIGNED",
+  ])("refuses %s from a desk that sees the person as ward and dates only", (type) => {
+    const inpatient = makePatient("PT-H7-WRITE-DATES-ONLY");
+    const ownClient = makePatient("PT-H7-WRITE-OWN", { registrationScope: { kind: "team", placeId: teamName } });
+    const state: WardFlowState = {
+      ...base,
+      patients: [...base.patients, inpatient, ownClient],
+      admissions: [...base.admissions, makeAdmission("ADM-H7-WRITE", inpatient.id)],
+    };
+    const ward: WardAccess = { role: "ward", scope: { kind: "ward", unitIds: [targetUnit.id] } };
+    const refusal = (access: WardAccess, patientId: string) =>
+      commandScopeRefusal(
+        state,
+        access,
+        { type, role: access.role, now: NOW_ANCHOR, patientId },
+        { now: NOW_ANCHOR, places },
+      );
+    expect(refusal(communityDesk, inpatient.id)).toBe(OUTSIDE_PLACE);
+    expect(refusal(communityDesk, ownClient.id)).toBeNull();
+    expect(refusal(ward, inpatient.id)).toBeNull();
+    expect(refusal(STATEWIDE_COORDINATOR, inpatient.id)).toBeNull();
   });
 
   it("grants full access when an active break-glass grant covers a datesOnlyAdmission patient, and denies when expired", () => {

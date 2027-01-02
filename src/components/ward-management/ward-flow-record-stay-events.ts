@@ -24,7 +24,11 @@ import { transferWhenLeaving } from "./ward-transfer-journey";
 import { withStayHoldUp } from "./ward-stay-hold-up";
 import { reopenedWardArm } from "./referrals/referral-arm-reopen";
 import type { Instant } from "@/components/ward-management/ward-clock";
-import { appendNotices, makeNotice } from "@/components/ward-management/ward-flow-notice-steps";
+import {
+  appendNotices,
+  makeNotice,
+  withTransferAbsenceNotices,
+} from "@/components/ward-management/ward-flow-notice-steps";
 import { WARD_FLOW_ROLE_LABELS, type WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 import { type AuditDecision, finiteInstant } from "./ward-audit";
 import { applyCareChange, recordedCommunityTransition } from "./ward-care-journey";
@@ -564,13 +568,15 @@ export function reduceRecordedStayEvent(
       if (lateAbsence) return reject(state, event, lateAbsence);
       const since = happenedAtOr(event);
       const absence = { since, steps: [], ...lateEntered(event) };
+      const told = (next: WardFlowState) =>
+        withTransferAbsenceNotices(next, { admissionId: stay.id, unitId: stay.unitId }, event.now, true);
       if (current) {
-        return {
+        return told({
           ...state,
           leaveBeds: state.leaveBeds.map((bed) =>
             bed.id === current.id ? { ...bed, absentWithoutLeave: absence } : bed,
           ),
-        };
+        });
       }
       // Absent straight from the ward: the bed is held as leave holds it, with the held bed's
       // return time set to when the absence was recorded. Ward surfaces check `absentWithoutLeave`
@@ -588,7 +594,7 @@ export function reduceRecordedStayEvent(
         kind: "off_ward",
         absentWithoutLeave: absence,
       };
-      return { ...state, leaveBeds: [...state.leaveBeds, created], leaveBedSequence: sequence };
+      return told({ ...state, leaveBeds: [...state.leaveBeds, created], leaveBedSequence: sequence });
     }
 
     case "RECORD_ABSENCE_STEP": {

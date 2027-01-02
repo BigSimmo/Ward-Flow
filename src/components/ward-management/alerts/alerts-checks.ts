@@ -9,6 +9,7 @@ import type { Movement, Referral } from "@/components/ward-management/ward-model
 import { currentLegalDueAt } from "@/components/ward-management/ward-legal-form-progression";
 
 import { ARRIVED_TO_CHECK_IN } from "@/components/ward-management/ward-stage-copy";
+import { EXAMINATION_OUTCOME_LABEL } from "@/components/ward-management/ward-legal-forms";
 import { RECORDED_END_TIME_PASSED_SHORT } from "@/components/ward-management/ward-legal-end-time";
 
 import { alertKindOf, isFormEndingRow, type AlertKind } from "./alerts-model";
@@ -154,6 +155,13 @@ export function alertChecks({
       label: "No crew accepted",
       n: countKind("nocrew"),
       scope: "Watches booked transport that no crew has accepted.",
+    },
+    {
+      key: "noorder",
+      kind: "noorder",
+      label: EXAMINATION_OUTCOME_LABEL.revoked,
+      n: countKind("noorder"),
+      scope: "Watches people with a bed pulled whose examination made no treatment order.",
     },
     {
       key: "arrived",

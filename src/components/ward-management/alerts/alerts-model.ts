@@ -11,6 +11,7 @@ import { referralBoardHref } from "@/components/ward-management/ward-referral-hr
 import { eligibleCandidatesAmong, isOpen, type InboxItem } from "@/components/ward-management/ward-derivations";
 import { minutesUntil, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
+import { EXAMINATION_OUTCOME_LABEL } from "@/components/ward-management/ward-legal-forms";
 import { RECORDED_END_TIME_PASSED_SHORT } from "@/components/ward-management/ward-legal-end-time";
 import type { Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import { ARRIVED_TO_CHECK_IN } from "@/components/ward-management/ward-stage-copy";
@@ -219,6 +220,7 @@ const ALERT_KIND_LABELS: Record<AlertKind, string> = {
   reminder: "No reply from a ward",
   unasked: "No ward asked yet",
   nocrew: "No crew accepted",
+  noorder: EXAMINATION_OUTCOME_LABEL.revoked,
   arrived: ARRIVED_TO_CHECK_IN,
   morning: "Morning numbers not confirmed",
   nodate: "No expected discharge date",
@@ -425,6 +427,8 @@ export function alertActionFor(item: InboxItem, subject: AlertSubject): AlertAct
       return item.href
         ? { kind: "link", label: "Open movement", href: ownMovementHref }
         : { kind: "release", label: "Release pulled bed" };
+    case "noorder":
+      return { kind: "link", label: "Open movement", href: ownMovementHref };
     case "nocrew":
     case "transport":
       // D-221: a diverted journey has nothing to chase; its pulled bed is released on the journey.

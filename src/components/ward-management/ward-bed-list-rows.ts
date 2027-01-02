@@ -39,7 +39,7 @@ export function bedListRow(bed: WardScreenBed, now: Instant, dayZero: Date): Bed
     state: bedState(bed),
     ...(note ? { note } : {}),
     days: typeof bed.stayDays === "number" ? String(bed.stayDays) : "",
-    legalStatus: person ? (bed.legalStatusLabel ?? "Not recorded") : "",
+    legalStatus: person ? legalWords(bed) : "",
     formEnd: formEnd(bed, now, dayZero),
     observation: bed.observation && person ? observationSummary(bed.observation) : "",
     expectedOut: person && bed.status !== "incoming" ? expectedOut(bed, dayZero) : "",
@@ -103,14 +103,20 @@ function expectedOut(bed: WardScreenBed, dayZero: Date): string {
   return bed.expectedDischargeLabel ?? "Not recorded";
 }
 
-/** The current form's end time as typed. A form the stay has moved on from shows nothing here. */
+/** The legal status, or both statuses with the patient page's warning when two are recorded and differ. */
+function legalWords(bed: WardScreenBed): string {
+  return bed.legalDiffers?.bothRecorded ? bed.legalDiffers.words : (bed.legalStatusLabel ?? "Not recorded");
+}
+
+/** The stay's form's end time as typed, in force until a person records how the form ended (D-544). */
 function formEnd(bed: WardScreenBed, now: Instant, dayZero: Date): string {
   const form = bed.legalForm as { code?: string; dueAt?: Instant; endedBy?: unknown } | undefined;
   if (!bedHasPerson(bed) || !form?.code || typeof form.dueAt !== "number") return "";
   // An explicitly ended form keeps its due time as history, not a current end.
   if (form.endedBy !== undefined) return "";
-  // The label names the form to record next when this one has ended, so its old time is history.
-  if (!bed.legalStatusLabel?.startsWith(`Form ${form.code}`)) return "";
   // A dated time, never "tomorrow": the paper copy may be read days later.
-  return `${isClockBreached(form.dueAt, now) ? "Ended" : "Ends"} ${formatSheetMoment(form.dueAt, dayZero)}`;
+  const end = `${isClockBreached(form.dueAt, now) ? "Ended" : "Ends"} ${formatSheetMoment(form.dueAt, dayZero)}`;
+  // The form is named here when the status beside it does not name it, so the time is never read as another's.
+  const named = legalWords(bed).includes(`Form ${form.code}`);
+  return named ? end : `Form ${form.code}: ${end}`;
 }

@@ -8,6 +8,7 @@
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useMemo } from "react";
 
+import { useIsDatesOnlyStay } from "@/components/ward-management/shell/ward-access";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { referralState, referralWithdrawn } from "@/components/ward-management/ward-referrals";
 import { patientKeyFor, sampleProfile } from "@/components/ward-management/referrals/ward-referral-drawer-model";
@@ -71,7 +72,7 @@ export type AwaitingTriage = TriagePerson & {
 /**
  * Every synthetic person this desk is sent, as the banner reads them; the referrals awaiting triage,
  * oldest first; and the people by record id. A person with a signed triage on the workspace carries
- * it as `last`.
+ * it as `last`. A person this desk sees as ward and dates only is left out: the ward triages them (fault 2).
  */
 export function useTriagePeople(): {
   people: TriagePerson[];
@@ -90,6 +91,7 @@ export function useTriagePeople(): {
       "units",
       "plannedAdmissions",
     );
+  const datesOnly = useIsDatesOnlyStay();
   return useMemo(() => {
     const record = { movements, patients, referrals, dayZero, admissions, units };
     const openReferral = new Map<string, Referral>();
@@ -97,35 +99,37 @@ export function useTriagePeople(): {
       if (referral.patientId && !openReferral.has(referral.patientId) && stillOpen(referral))
         openReferral.set(referral.patientId, referral);
     const byId = new Map<string, TriagePerson>();
-    const people = patients.map((patient) => {
-      const key = patientKeyFor(patient.id, record) ?? `patient:${patient.id}`;
-      const profile = sampleProfile(key, record, now);
-      const open = openReferral.get(patient.id);
-      const previous = triagesFor(triages, patient.id).map((signed) => previousTriageFrom(signed, dayZero));
-      // D-186 (Q10): with no open movement the referral model has no place or legal status, so a person
-      // on a ward stay reads the ward and the stay's legal status the patient page shows.
-      const stay = key.startsWith("WF-") ? null : wardStayFacts(patient.id, { ...record, plannedAdmissions }, now);
-      // Review R9 (D-186 item 10): everyone else reads the patient page's legal reading, status as
-      // status. The referral model's own line puts the form code in place of the status.
-      const recordKey = key.startsWith("WF-") ? key : patient.id;
-      const person = triagePersonFromWorld({
-        patientId: patient.id,
-        name: profile.name,
-        age: profile.age,
-        gender: profile.gender,
-        umrn: patient.umrn,
-        dob: patient.dateOfBirth,
-        origin: stay?.origin ?? profile.origin,
-        legalStatus: stay?.legalStatus ?? recordLegalStatus(recordKey, record, now),
-        recordAddress: encodeRecordAddress(recordKey),
-        openReferral: open ? asReferral(open) : null,
-        last: previous[0] ?? null,
-        previous,
-        alerts: recordExtrasFor(patient.id)?.alerts,
+    const people = patients
+      .filter((patient) => !datesOnly(patient.id))
+      .map((patient) => {
+        const key = patientKeyFor(patient.id, record) ?? `patient:${patient.id}`;
+        const profile = sampleProfile(key, record, now);
+        const open = openReferral.get(patient.id);
+        const previous = triagesFor(triages, patient.id).map((signed) => previousTriageFrom(signed, dayZero));
+        // D-186 (Q10): with no open movement the referral model has no place or legal status, so a person
+        // on a ward stay reads the ward and the stay's legal status the patient page shows.
+        const stay = key.startsWith("WF-") ? null : wardStayFacts(patient.id, { ...record, plannedAdmissions }, now);
+        // Review R9 (D-186 item 10): everyone else reads the patient page's legal reading, status as
+        // status. The referral model's own line puts the form code in place of the status.
+        const recordKey = key.startsWith("WF-") ? key : patient.id;
+        const person = triagePersonFromWorld({
+          patientId: patient.id,
+          name: profile.name,
+          age: profile.age,
+          gender: profile.gender,
+          umrn: patient.umrn,
+          dob: patient.dateOfBirth,
+          origin: stay?.origin ?? profile.origin,
+          legalStatus: stay?.legalStatus ?? recordLegalStatus(recordKey, record, now),
+          recordAddress: encodeRecordAddress(recordKey),
+          openReferral: open ? asReferral(open) : null,
+          last: previous[0] ?? null,
+          previous,
+          alerts: recordExtrasFor(patient.id)?.alerts,
+        });
+        byId.set(patient.id, person);
+        return person;
       });
-      byId.set(patient.id, person);
-      return person;
-    });
     // The whole queue, oldest first: the start desk folds a long one behind Show all.
     const awaiting = referrals
       .filter((referral) => referral.patientId && awaitingTriage(referral, triages))
@@ -145,7 +149,7 @@ export function useTriagePeople(): {
       })
       .sort((a, b) => a.raisedAt - b.raisedAt || byRecordOrder(a.referral, b.referral));
     return { people, awaiting, byId };
-  }, [patients, movements, referrals, triages, now, dayZero, admissions, units, plannedAdmissions]);
+  }, [patients, movements, referrals, triages, now, dayZero, admissions, units, plannedAdmissions, datesOnly]);
 }
 
 /**

@@ -16,9 +16,16 @@ import { acceptedReferralsAwaitingPull } from "@/components/ward-management/refe
 import { originPlace } from "@/components/ward-management/origin-place";
 import { transportDelay } from "@/components/ward-management/transport-delay";
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
-import { atRefusalCap, isOpen, noReadyBedFor, type InboxItem } from "@/components/ward-management/ward-derivations";
+import {
+  atRefusalCap,
+  isOpen,
+  noOrderBedHeld,
+  noReadyBedFor,
+  type InboxItem,
+} from "@/components/ward-management/ward-derivations";
 import type { WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { INBOX_CATEGORIES } from "@/components/ward-management/ward-inbox-reducer";
+import { EXAMINATION_OUTCOME_LABEL } from "@/components/ward-management/ward-legal-forms";
 import { awaitsArrivalTime, searchWait } from "@/components/ward-management/ward-stuck-facts";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { referralAllWardsDeclined } from "@/components/ward-management/ward-referrals";
@@ -126,7 +133,7 @@ function transportStuckItems(source: StuckSource, now: Instant): InboxItem[] {
           since: job.bookedAt,
         },
       ];
-    if (!awaitsArrivalTime(movement)) return [];
+    if (!awaitsArrivalTime(movement) || noOrderBedHeld(movement)) return [];
     const acceptedAt = job.acceptedAt!;
     const waited = now - acceptedAt;
     const late = source.stuckHandoverMinutes !== undefined && isPastLimit(waited, source.stuckHandoverMinutes);
@@ -149,6 +156,27 @@ function transportStuckItems(source: StuckSource, now: Instant): InboxItem[] {
   });
 }
 
+/** No treatment order was made while a bed is pulled: the coordinator's until someone decides or releases it. */
+export function noOrderItems(source: Pick<StuckSource, "movements">): InboxItem[] {
+  return source.movements.filter(noOrderBedHeld).map((movement) => ({
+    id: `${INBOX_CATEGORIES.no_order_bed_held.idPrefix}${movement.id}`,
+    kind: INBOX_CATEGORIES.no_order_bed_held.kind,
+    tone: "warning",
+    icon: BedSingle,
+    title: EXAMINATION_OUTCOME_LABEL.revoked,
+    detail: `${movement.id} · decide and release the bed`,
+    owner: "Bed coordinator",
+    movementId: movement.id,
+    ...searchWait(movement),
+    since: movement.examination?.at,
+  }));
+}
+
 export function stuckRowItems(source: StuckSource, now: Instant): InboxItem[] {
-  return [...searchStuckItems(source, now), ...declinedReferralItems(source), ...transportStuckItems(source, now)];
+  return [
+    ...searchStuckItems(source, now),
+    ...declinedReferralItems(source),
+    ...transportStuckItems(source, now),
+    ...noOrderItems(source),
+  ];
 }

@@ -7,6 +7,7 @@ import { Button, StatusGlyph, Units } from "@/components/wf";
 import { splitDuration } from "@/components/ward-management/ward-clock";
 import { ED_SEVERE_PRESSURE_WAIT_MINUTES } from "@/components/ward-management/ward-operational-defaults";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
+import { FACT_NOT_RECORDED } from "@/components/ward-management/ward-recorded-facts";
 
 import {
   HANDOVER_GROUPS,
@@ -237,6 +238,37 @@ export function absenceSummaryItems(rows: readonly WardClinicalRow[]) {
   ];
 }
 
+/**
+ * The referral's risks and the signed triage's, as the patient page leads with them: the one that
+ * records a risk first, and "Not recorded" only when there is neither.
+ */
+function WardRisks({ row }: { row: WardClinicalRow }) {
+  const { triageRisk: triage, risks, noRisks } = row;
+  const referral = <Risks risks={risks} none={noRisks} />;
+  if (!triage) return referral;
+  const signed = (
+    <span className={styles.line}>
+      {triage.flagged ? <Risks risks={[triage.words]} none="" /> : <span className={styles.quiet}>{triage.words}</span>}
+      <span className={styles.plan}>
+        <span className={styles.quiet}>{triage.source}</span>
+      </span>
+    </span>
+  );
+  if (risks.length > 0)
+    return (
+      <>
+        {referral}
+        {signed}
+      </>
+    );
+  return (
+    <>
+      {signed}
+      {noRisks === FACT_NOT_RECORDED ? null : <span className={styles.line}>{referral}</span>}
+    </>
+  );
+}
+
 /* --------------------------------------------------------------------------------------------- *
  * Ward clinical board: every bed, one row each.
  * --------------------------------------------------------------------------------------------- */
@@ -263,8 +295,8 @@ export function WardClinicalTvView({ rows, footer }: { rows: WardClinicalRow[]; 
           },
           { label: "on leave", value: count((row) => row.where === "leave") },
           ...absenceSummaryItems(rows),
-          // D-210 (Josh, 14 Nov 2026), ruling 3: only the amber rows, Ending soon in the Settings soon warning.
-          { label: "forms ending soon", value: count((row) => row.legal?.tone === "warning"), tone: "warning" },
+          // D-210 (Josh, 14 Nov 2026), ruling 3: only forms inside the Settings soon warning, a form awaiting its next form included.
+          { label: "forms ending soon", value: count((row) => row.legal?.endingSoon === true), tone: "warning" },
           { label: "coming in", value: count((row) => row.where === "incoming") },
           { label: "home today", value: count((row) => row.goingToday) },
         ]}
@@ -303,7 +335,7 @@ export function WardClinicalTvView({ rows, footer }: { rows: WardClinicalRow[]; 
                     <Fact fact={row.obs} />
                   </td>
                   <td>
-                    <Risks risks={row.risks} none={row.noRisks} />
+                    <WardRisks row={row} />
                   </td>
                   <td>
                     <Fact fact={row.legal} empty="Not recorded" />

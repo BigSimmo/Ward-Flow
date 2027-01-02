@@ -79,16 +79,16 @@ describe("printed bed list", () => {
     expect(screen.getByTestId("ward-bed-list-print-3")).toHaveTextContent("Closed");
   });
 
-  it("shows no form end once the label names a later form", () => {
+  it("keeps the typed end beside the form still to follow (D-544, 2 January 2027 audit fault 12)", () => {
     const moved = bed({
       bedNumber: 4,
       status: "occupied",
       patientAlias: "Testwood, Bea",
-      legalStatusLabel: "Form 3A not recorded (Form 1A ended 09:00)",
-      legalForm: { code: "1A", dueAt: NOW_ANCHOR - 60 },
+      legalStatusLabel: "Next form to record (On Form 1A at arrival)",
+      legalForm: { code: "1A", dueAt: NOW_ANCHOR + 60 },
     });
     render(<WardBedListPrint unit={unit} beds={[moved]} now={NOW_ANCHOR} dayZero={DAY_ZERO} />);
-    expect(screen.getByTestId("ward-bed-list-print-4")).not.toHaveTextContent("as typed");
+    expect(screen.getByTestId("ward-bed-list-print-4")).toHaveTextContent(/Ends /u);
   });
 });
 

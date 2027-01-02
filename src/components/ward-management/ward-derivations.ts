@@ -5,7 +5,10 @@
  * these three files can drift out of sync if a formula changes, so a change here changes every
  * consumer at once rather than needing three coordinated edits.
  */
-import { examinationStopsMove } from "@/components/ward-management/ward-after-examination";
+import {
+  awaitingAfterExaminationDecision,
+  examinationStopsMove,
+} from "@/components/ward-management/ward-after-examination";
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { isPastLimit } from "@/components/ward-management/ward-timed-rule";
 import { isUndonePullJourney } from "@/components/ward-management/ward-undone-pull";
@@ -261,6 +264,11 @@ export function examinationRevokedWhileBedHeld(movement: Movement): boolean {
   if (movement.admissionId !== undefined) return true;
   if (movement.closure !== undefined) return false;
   return movement.stage === "pulled" || movement.stage === "handover_ready" || movement.stage === "moving";
+}
+
+/** No treatment order was made, a bed is still pulled, and nobody has recorded what happens next. */
+export function noOrderBedHeld(movement: Movement): boolean {
+  return isOpen(movement) && awaitingAfterExaminationDecision(movement) && examinationRevokedWhileBedHeld(movement);
 }
 
 /**
@@ -743,7 +751,9 @@ export function buildActionInbox(
       movement.transport.enRouteAt === undefined &&
       movement.transport.cancelledAt === undefined &&
       // Clinical sitting 26 Dec 2026, Q19: with no arrival time it is the "No arrival time" row instead.
-      !awaitsArrivalTime(movement),
+      !awaitsArrivalTime(movement) &&
+      // No treatment order was made: the coordinator decides first, so there is no transport to chase.
+      !noOrderBedHeld(movement),
   );
   for (const movement of stalledTransport) {
     if (!movement.transport) continue;
