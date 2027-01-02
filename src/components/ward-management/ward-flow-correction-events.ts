@@ -2,6 +2,7 @@
 // time, or a ward incident after its Undo has closed. The old values are kept on the record and a
 // listed reason is required. Who may correct is `ward-record-corrections.ts`.
 import type { AuditDecision } from "./ward-audit";
+import { overlapRefusal, startWhileAwayRefusal } from "./restrictive-practice/restrictive-practice-clash";
 import {
   WARD_INCIDENT_CATEGORY_IDS,
   RESTRICTIVE_PRACTICE_IDS,
@@ -306,6 +307,12 @@ export function reduceRestrictivePracticeCorrection(
     )
   )
     return reject(state, event, "That is already recorded as in use for this patient");
+  const leave = state.leaveBeds.find((candidate) => candidate.admissionId === episode.admissionId);
+  const clash =
+    // An entry already standing beside the leave keeps its place; only a start moved into it is stopped.
+    (startWhileAwayRefusal(leave, episode) ? undefined : startWhileAwayRefusal(leave, event)) ??
+    overlapRefusal(record.episodes, episode.admissionId, event, event.now, episode);
+  if (clash) return reject(state, event, clash);
   return accept({
     ...record,
     episodes: record.episodes.map((candidate) =>
