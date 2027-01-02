@@ -934,17 +934,19 @@ function LoggedRecord({
 }
 
 /**
- * The patient a patient or movement page shows, for the record access log: a movement is traced to
- * its patient, so the log names the person. Undefined on every other page.
+ * The patient a patient, triage or movement page shows, for the record access log: a movement is traced
+ * to its patient, so the log names the person. A triage page is logged as the patient's. Undefined on
+ * every other page.
  */
 export function recordViewFor(
   address: ReturnType<typeof screenForPath>,
   movements: readonly { id: string; patientId?: string }[],
 ): { patientId: string; surface: "patient" | "movement" } | undefined {
-  const id = address?.screen === "patient" ? address.patientId : address?.movementId;
+  const onPatient = address?.screen === "patient" || address?.screen === "triage";
+  const id = onPatient ? address.patientId : address?.movementId;
   if (id === undefined) return undefined;
   const patientId = id.startsWith("WF-") ? (movements.find((movement) => movement.id === id)?.patientId ?? id) : id;
-  return { patientId, surface: address?.screen === "patient" ? "patient" : "movement" };
+  return { patientId, surface: onPatient ? "patient" : "movement" };
 }
 
 /**

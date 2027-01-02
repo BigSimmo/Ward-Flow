@@ -2,10 +2,11 @@
 
 import type { DepartureEntry } from "@/components/ward-management/ward-discharge-records";
 import { SeclusionInUseLine } from "../seclusion-in-use-line";
+import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { holdUpEntry } from "@/components/ward-management/ward-colleague-entry";
 import type { WardCommandDispatch } from "../ward-shared-client";
 
-import React, { useEffect, useRef, useState, type ReactNode } from "react";
+import React, { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { leftWardAllowedFor, transportPendingFor } from "@/components/ward-management/ward-left-ward";
 import Link from "next/link";
 import { History as HistoryIcon, MapPin, UserRound } from "lucide-react";
@@ -367,6 +368,13 @@ export function WardBedDossierDrawer({
     bedItem?.status === "closed" && !isOccupied ? closedBedWords(unit, selectedBed, bedItem.closedReview) : null;
   const isAwayAtEd = bedItem?.awayAtEdHours !== null && bedItem?.awayAtEdHours !== undefined;
   const admission = bedItem?.admissionId ? admissions.find((a) => a.id === bedItem.admissionId) : undefined;
+  // The panel names the person and shows their record, so opening it is a record view (Fix 48, D-80).
+  // Logged on the server in the signed-in workspace only, once for each person opened.
+  const session = useContext(SharedSessionContext);
+  const openedPatientId = admission ? resolvePatientIdentity(admission).patient?.id : undefined;
+  useEffect(() => {
+    if (openedPatientId) void session?.logRecordView(openedPatientId, "patient");
+  }, [session, openedPatientId]);
   // Both layouts send the same token, so a colleague's level change made while the form is open is refused.
   const observationChanges = admission?.observationChanges?.length ?? 0;
   const observationToken =
