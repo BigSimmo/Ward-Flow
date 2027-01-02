@@ -68,6 +68,8 @@ export type DowntimeWard = {
    * desk has none (R-FIGS-8). Kept with the pack, in tab memory only (D-72).
    */
   bedList?: BedListRow[];
+  /** MR-21: people on this ward that no bed in the list shows, so the paper names them too. */
+  withoutBed?: { admissionId: string; person: string }[];
 };
 
 type DowntimeEdLine = {
@@ -171,6 +173,8 @@ export type DowntimePackInput = {
   identify: (subject: Movement | Admission | Referral) => string;
   /** D-339 item 7: the bed-by-bed rows for one of `bedUnits`, as its printed bed list reads them. */
   bedList?: (unit: Unit) => BedListRow[];
+  /** MR-21: the ward's stays with no bed, as Ward home lists them (`staysWithoutBed`). */
+  withoutBed?: (unit: Unit) => readonly Admission[];
   /** R2-50-08 (26 Dec 2026): the referral's risks for a journey, in words. */
   risksOf?: (movement: Movement) => string | undefined;
   /** The recorded outages, so the pack can say which wards have not caught up (R2-50-05). */
@@ -246,6 +250,9 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
           })
           .sort((a, b) => a.since - b.since),
         ...(bedList ? { bedList: bedList(unit) } : {}),
+        ...(input.withoutBed
+          ? { withoutBed: input.withoutBed(unit).map((stay) => ({ admissionId: stay.id, person: identify(stay) })) }
+          : {}),
       };
     })
     .sort((a, b) => a.service.localeCompare(b.service) || a.name.localeCompare(b.name));

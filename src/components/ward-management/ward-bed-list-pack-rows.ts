@@ -4,6 +4,7 @@ import { isOpen } from "@/components/ward-management/ward-derivations";
 import type { LeaveBed, Unit } from "@/components/ward-management/ward-model";
 
 import { bedListRow, type BedListRow } from "./ward-bed-list-rows";
+import { staysWithoutBed } from "./ward/ward-bed-at-check-in";
 import { wardBedRoster } from "./ward/ward-screen-derivations";
 
 // Its own file so only the downtime pack loads it: the ward's printed bed list needs `bedListRow` alone.
@@ -27,6 +28,12 @@ export function wardBedListRows(inputs: WardBedListInputs): BedListRow[] {
     const risks = stay && inputs.risksOf?.(stay);
     return { ...bedListRow(bed, now, dayZero), ...(risks ? { risks } : {}) };
   });
+}
+
+/** MR-21: the ward's stays that none of those beds shows, for the downtime pack. */
+export function wardStaysWithoutBed(inputs: Omit<WardBedListInputs, "risksOf">): Admission[] {
+  const beds = wardBedItems(inputs);
+  return beds.length === 0 ? [] : staysWithoutBed(inputs.admissions, inputs.unit.id, beds);
 }
 
 /** One ward's beds as its own screen lists them, for the rows above and the check-in bed choice (MR-21). */
