@@ -20,6 +20,7 @@ import { SettingsScreen } from "@/components/ward-management/settings/settings-s
 import { AccessLog } from "@/components/ward-management/settings/access-log";
 import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward-flow-provider";
 import { ToastProvider } from "@/components/wf";
+import { usePageFormsUnsaved } from "@/components/wf/sheet-leave";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import {
   readWardAccessSnapshot,
@@ -129,6 +130,47 @@ function confirmStepUp() {
   const dialog = screen.getByTestId("ward-step-up");
   fireEvent.click(within(dialog).getByRole("button", { name: "Confirm and carry on" }));
 }
+
+/** What the page's one leave guard reads. */
+function Unsaved() {
+  return <output data-testid="test-unsaved">{String(usePageFormsUnsaved())}</output>;
+}
+
+// Fix 56: Access saves skip the board's dispatch, so the form has to be told that it was saved.
+it("holds nothing unsaved after a role is given, also when the sign-in was already confirmed", async () => {
+  act(() => {
+    setWardFeatureFlagOnDevice("role-access", true);
+    setWardAccess({ role: "admin", scope: { kind: "statewide" } });
+  });
+  // The guard is on the page before the form is drawn, as it is after a move from another page.
+  const page = (drawn: boolean) => (
+    <ToastProvider>
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <Unsaved />
+        {drawn ? <SettingsScreen /> : null}
+      </WardFlowProvider>
+    </ToastProvider>
+  );
+  const view = render(page(false));
+  view.rerender(page(true));
+  fireEvent.click((await screen.findAllByRole("button", { name: /^Give for/u }))[0]!);
+  await screen.findByTestId("ward-step-up");
+  await act(async () => confirmStepUp());
+  await waitFor(() => expect(screen.queryByTestId("ward-step-up")).toBeNull());
+
+  chooseGrant();
+  await waitFor(() => expect(screen.getByTestId("test-unsaved")).toHaveTextContent("true"));
+  // The save answers before the form's own read of the press, as it does in a browser.
+  vi.useFakeTimers({ toFake: ["setTimeout"] });
+  try {
+    await act(async () => void fireEvent.click(screen.getByTestId("ward-access-grant-submit")));
+    expect(screen.getByTestId("ward-access-result")).toHaveTextContent("Given:");
+    act(() => void vi.runAllTimers());
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(screen.getByTestId("test-unsaved")).toHaveTextContent("false");
+});
 
 describe("the Access tab", () => {
   // Settings by role (Josh, 3 Nov 2026, ST1), Settings overhaul (Josh, 16 Nov 2026, D-257): a ward or
