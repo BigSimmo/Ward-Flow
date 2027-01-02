@@ -199,7 +199,8 @@ describe("one health service on the executive desk, counts only", () => {
     renderScreen(<StatisticsServiceScreen serviceId="East Metro" />);
     // 15 -> 17 (3 Nov 2026): two S6 example referrals from East Metro sites, declined, not placed.
     // 17 -> 16 (A16-14, 13 Nov 2026): the Armadale legal-form worked examples are off by default.
-    expect(text("ward-statistics-service-placement-not-yet")).toBe("16");
+    // 16 -> 3 (audit 40): only referrals that asked a ward count, as on the services grid.
+    expect(text("ward-statistics-service-placement-not-yet")).toBe("3");
     fireEvent.click(
       within(screen.getByRole("radiogroup", { name: "Far from home view" })).getByRole("radio", { name: "People" }),
     );

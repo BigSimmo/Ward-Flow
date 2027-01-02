@@ -291,7 +291,14 @@ function OperationalServiceScreen({ serviceId }: { serviceId: string }) {
 
   // Where this service's OWN referral demand ended up, by the referral's origin site.
   const referralDemand = useMemo(() => {
-    const ownReferrals = service ? referrals.filter((referral) => referralOriginService(referral) === service) : [];
+    // Referrals that asked a ward, as the services grid counts them: a team or ED referral never lands.
+    const ownReferrals = service
+      ? referrals.filter(
+          (referral) =>
+            referralOriginService(referral) === service &&
+            referral.destinations.some((arm) => arm.destination.kind === "psychiatric_ward"),
+        )
+      : [];
     let placedWithinService = 0;
     let placedElsewhereCount = 0;
     let notYetAcceptedAtWard = 0;
