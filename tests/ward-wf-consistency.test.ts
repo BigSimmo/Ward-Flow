@@ -33,6 +33,8 @@ describe("durationSampleText (WF-17)", () => {
   });
   it("keeps exact counts as before", () => {
     expect(durationSampleText(7, 9, "finished")).toBe("from 7 of 9 finished");
+    expect(durationSampleText(1, 1, "arrivals")).toBe("from 1 of 1 arrival");
+    expect(durationSampleText(1, 1, "arrivals by transport")).toBe("from 1 of 1 arrival by transport");
   });
 });
 
