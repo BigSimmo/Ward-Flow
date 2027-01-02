@@ -2206,3 +2206,21 @@ ul:has(.decidedActions) > .decidedItem > .decidedActions {
 .durationCol {
   text-align: right;
 }
+
+/* A phone with its text size turned well up (fault 57, 2 Jan 2027): the wait drops under the patient,
+   so the name and where they are have the row's width. */
+@media (max-width: 18rem) {
+  .cardButton.cardButton {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .cardButton.cardButton > :nth-child(3) {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .cardButton .cardMain > span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

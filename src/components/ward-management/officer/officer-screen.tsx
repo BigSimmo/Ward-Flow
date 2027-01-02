@@ -1254,7 +1254,7 @@ export function OfficerScreen() {
                       <span className="sr-only" role="status">
                         {highlightedCount === 0
                           ? "No job matches, all rows stay"
-                          : `${plural(highlightedCount, "synthetic row", "synthetic rows")} highlighted`}
+                          : `${highlightedCount} synthetic ${highlightedCount === 1 ? "row" : "rows"} highlighted`}
                       </span>
                       <Button variant="ghost" size="sm" onClick={clearHighlights}>
                         Clear

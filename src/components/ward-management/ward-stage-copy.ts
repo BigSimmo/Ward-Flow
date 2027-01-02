@@ -79,6 +79,9 @@ export function backInEd(movement: Pick<Movement, "transport"> & Partial<Pick<Mo
   return place === BACK_AT_SENDING_ED && movement.leftDepartmentAt === undefined;
 }
 
+/** A person `backInEd` finds, in words. */
+export const BACK_IN_ED_WORDS = "Back in ED after transport";
+
 /**
  * REG-17: when a person was collected, for as long as they are on the way. The one test for a line
  * that says "In transit": a wait on transport or on the bed is over once they have been collected.

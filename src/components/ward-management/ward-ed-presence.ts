@@ -42,6 +42,8 @@ type DepartureRecord = Pick<Movement, "leftDepartmentAt" | "transport"> & Partia
  */
 export function recordedEdDeparture(movement: DepartureRecord): Instant | undefined {
   if (backInEd(movement)) return undefined;
+  // Brought back and since recorded as left: the trip that failed was not their departure.
+  if (backInEd({ transport: movement.transport })) return movement.leftDepartmentAt;
   const times = [
     movement.leftDepartmentAt,
     movement.transport?.collectedAt,

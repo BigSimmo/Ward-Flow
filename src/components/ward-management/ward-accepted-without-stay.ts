@@ -1,3 +1,4 @@
+import { ABSCONDED_IN_TRANSIT } from "@/components/ward-management/ward-change-reasons";
 import type { Movement } from "@/components/ward-management/ward-model";
 
 /** One of the ward's own referral answers (`wardReferralInbox`), with the sex the caller knows. */
@@ -36,7 +37,11 @@ export function acceptedWithoutStay(
       row.state === "accepted" &&
       row.withdrawnAt === undefined &&
       !movements.some(
-        (movement) => movement.referralId === row.id && movement.closure?.outcome !== "did_not_proceed",
+        (movement) =>
+          movement.referralId === row.id &&
+          // A released pull waits on its referral again; a person lost on the way is not coming in.
+          (movement.closure?.outcome !== "did_not_proceed" ||
+            (movement.transport?.stopReason === ABSCONDED_IN_TRANSIT && movement.transport.found === undefined)),
       ) &&
       !admissions.some((stay) => stay.referralId === row.id),
   );
