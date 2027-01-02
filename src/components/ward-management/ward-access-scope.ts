@@ -1781,6 +1781,17 @@ export function hasFullPatientAccess(scoped: FullPatientAccessScope, patientId: 
 }
 
 /**
+ * The stays a desk is sent as dates only, and the people it knows only through one (their legal and care
+ * planning facts are left out, `catchmentPatient`), so a screen can say "Withheld", never "not recorded".
+ */
+export function datesOnlyRecordIds(scoped: FullPatientAccessScope): ReadonlySet<string> {
+  const ids = new Set(scoped.datesOnlyAdmissionIds);
+  for (const { id, patientId } of scoped.admissions)
+    if (patientId && ids.has(id) && !hasFullPatientAccess(scoped, patientId)) ids.add(patientId);
+  return ids;
+}
+
+/**
  * The signed triages a desk is sent: codes about one person, so only with a person it has in full, and
  * never to a transport officer or the counts-only executive. The server copy and the browser share it.
  */

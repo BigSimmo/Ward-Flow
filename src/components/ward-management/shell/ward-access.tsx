@@ -46,6 +46,7 @@ import {
   coordinatorRecordScope,
   countsOnlyBedRelease,
   countsOnlyLeaveBed,
+  datesOnlyRecordIds,
   scopeBroadcastAlerts,
   scopeWorkspace,
   smallNumberParts,
@@ -162,16 +163,17 @@ function useBreakGlassPatientIds(): ReadonlySet<string> {
   return useContext(BreakGlassContext);
 }
 
-/** Stays this desk sees with ward and dates only (a community team's catchment client). */
+/** Stays this desk sees with ward and dates only (a community team's catchment client), and their people. */
 const DatesOnlyStayContext = createContext<ReadonlySet<string>>(NO_IDS);
 
 /**
  * Whether this desk sees a stay with ward and dates only, so its observation level and other
- * clinical fields are withheld rather than recorded (H-0096, H-0700).
+ * clinical fields are withheld rather than recorded (H-0096, H-0700). Given a patient id, whether the
+ * person is known only through such a stay (`datesOnlyRecordIds`).
  */
-export function useIsDatesOnlyStay(): (admissionId: string | undefined) => boolean {
+export function useIsDatesOnlyStay(): (id: string | undefined) => boolean {
   const ids = useContext(DatesOnlyStayContext);
-  return useCallback((admissionId) => admissionId !== undefined && ids.has(admissionId), [ids]);
+  return useCallback((id) => id !== undefined && ids.has(id), [ids]);
 }
 
 /** D-154: a community desk's own patients in ED now, or `undefined` on any other desk. */
@@ -527,7 +529,7 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
     const outsideHandle = { generation: -1, requestId: -1 } as const;
     return {
       glass: breakGlassPatientIds,
-      datesOnly: scoped.datesOnlyAdmissionIds,
+      datesOnly: datesOnlyRecordIds(scoped),
       edArrivals: baseScoped.communityEdArrivals,
       // REG-285: signed in, the server's count; the demo and a preview, which hold every journey, count here.
       awaitingBooking: context.officerAwaitingBooking ?? baseScoped.officerAwaitingBooking,

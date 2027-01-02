@@ -961,7 +961,7 @@ export function PatientNowScreen({
     movement: liveMovement,
     holdUpBy: holdUpRecorder(eventLog, liveMovement?.id),
     admission: resolved.liveAdmission,
-    stayWithheld: isDatesOnlyStay(resolved.liveAdmission?.id),
+    stayWithheld: isDatesOnlyStay(resolved.liveAdmission?.id) || isDatesOnlyStay(livePatient?.id),
     patient: livePatient,
     acceptedUnitName: acceptingUnit?.name ?? stayUnit?.name,
     // Decision 2 (site review, 12 Oct 2026): the Bed value opens the ward, the Transport value the
