@@ -49,6 +49,7 @@ import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-l
 import { wardReferralDestinations } from "./ward-referral-drawer-model";
 import { LOCKED_WARD_LABEL, readsLocked } from "@/components/ward-management/ward-choice-checks";
 import { COORDINATOR_TO_PLACE_LINE } from "@/components/ward-management/ward-referrals";
+import { wardsAlreadyDeclined } from "./referral-wards-declined";
 
 /**
  * Audit 1 (CS-06, Josh 20 Oct): the engine's own referral check for one listed ward, in plain words,
@@ -229,6 +230,7 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
     legalStatus,
     highAcuity,
   } = s;
+  const declinedAtByWard = wardsAlreadyDeclined(liveMovement, referrals);
   // The person's own needs, as the send will carry them, for the engine's check on each ward.
   const [needs] = wardReferralDestinations([""], {
     sex: referralSex,
@@ -356,6 +358,7 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                   model && needs && cohort
                     ? wardRefusalWords(model, { ...needs, unitId: model.id }, cohort, now, ready)
                     : undefined;
+                const declinedAt = declinedAtByWard.get(unit.unitId);
                 const inCatchment =
                   catchmentConfirmed && catchmentService ? unit.healthService === catchmentService : null;
                 const local = wardIsLocal(unit.siteCode, home);
@@ -419,6 +422,16 @@ export function ReferralPlacementStep({ s }: { s: WardReferralDrawerState }) {
                             <StatusGlyph tone={unit.readyBeds > 0 && !refusal ? "success" : "warning"} size={9} />
                             {refusal ?? (unit.readyBeds > 0 ? "Bed ready" : "No bed now")}
                           </span>
+                          {/* D-812: this ward already declined this person, and when. It can still be asked. */}
+                          {declinedAt !== undefined ? (
+                            <>
+                              {" · "}
+                              <span className={styles.fit} data-fit="none" data-testid="ward-referral-already-declined">
+                                <StatusGlyph tone="warning" size={9} />
+                                {`Declined ${formatInstantWithDay(declinedAt, now)}`}
+                              </span>
+                            </>
+                          ) : null}
                           {/* CS-10: the count's age, by the Capacity screen's freshness rule. */}
                           {model ? ` · ${confirmedWords(model, now)}` : null}
                           {/* DA-059: a phone gives these a line of their own, in full. */}

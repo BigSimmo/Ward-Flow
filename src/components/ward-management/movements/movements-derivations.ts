@@ -21,6 +21,7 @@ import {
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { isOpen, stageCopy, transportLeg, type TransportLeg } from "@/components/ward-management/ward-derivations";
+import { DIVERTED_STATUS_LABEL, divertedAwaitingRelease } from "@/components/ward-management/ward-stage-copy";
 import { wardLabel } from "@/components/ward-management/ward-absence-labels";
 import { movementOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { edById, siteByCode } from "@/components/ward-management/ward-sites";
@@ -591,6 +592,7 @@ function horizonEvent(
 
 function horizonEventTitle(movement: Movement, type: MovementHorizonEventType, now: Instant): string {
   if (type === "delay") return BED_PULL_EXPIRED_TITLE;
+  if (divertedAwaitingRelease(movement)) return DIVERTED_STATUS_LABEL;
   const stage = stageCopy[movement.stage].label;
   if (movement.plannedMoveAt === undefined || movement.stage === "moving") return stage;
   return `${stage} · planned ${formatInstantWithDay(movement.plannedMoveAt, now)}`;
