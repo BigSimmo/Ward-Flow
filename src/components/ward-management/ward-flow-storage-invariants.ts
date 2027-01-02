@@ -67,7 +67,9 @@ function placementInvariantProblem(
     const destination = stays.find((row) => row.state === "pulled");
     if (!source || !destination || source.unitId === destination.unitId) return PLACEMENT_PROBLEMS.twoStays;
     const movement = state.movements.find((row) => row.admissionId === destination.id);
-    if (!movement || movement.closure !== undefined || movement.acceptedUnitId !== destination.unitId)
+    if (!movement || movement.acceptedUnitId !== destination.unitId) return PLACEMENT_PROBLEMS.twoStays;
+    // `STOP_TRANSPORT` closes the journey and keeps the bed pulled until a person releases it.
+    if (movement.closure !== undefined && movement.transport?.stoppedAt === undefined)
       return PLACEMENT_PROBLEMS.twoStays;
     const pinnedSource = movement.sourceAdmissionId ?? movement.referralSourceAdmissionId;
     if (pinnedSource !== undefined) {
