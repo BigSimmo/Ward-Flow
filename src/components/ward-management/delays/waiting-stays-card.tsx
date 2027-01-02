@@ -6,30 +6,27 @@ import { Button, ListPicker, StateLine } from "@/components/wf";
 import { ageSexText, SameNameTag } from "@/components/ward-management/ward-tell-apart";
 import { referralBoardHref } from "@/components/ward-management/ed/ed-bed-search-step";
 import { splitDuration, type Instant } from "@/components/ward-management/ward-clock";
-import { ABSCONDED_IN_TRANSIT, FOUND_PLACES, type FoundPlace } from "@/components/ward-management/ward-change-reasons";
+import { FOUND_PLACES, type FoundPlace } from "@/components/ward-management/ward-change-reasons";
 import type { WardFlowContextValue } from "@/components/ward-management/ward-flow-provider";
-import type { Movement } from "@/components/ward-management/ward-model";
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-role-gate";
 import { allEmergencyDepartments, edShortName } from "@/components/ward-management/ward-sites";
 import { inEdWaitText } from "@/components/ward-management/ward-shared-figures";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
-import { type StillListedRow, stillListedRows } from "@/components/ward-management/ward-still-listed";
+import {
+  lastRecordedPlace,
+  type StillListedRow,
+  stillListedRows,
+  tripEndedWords,
+} from "@/components/ward-management/ward-still-listed";
 import { originCode } from "./wait-bands";
 import styles from "./waiting-stays-card.module.css";
 
 function reasonOf(row: StillListedRow): string {
   if (row.kind === "declined") return "Every ward declined";
   if (row.kind === "back") return "Back in ED after transport";
-  if (row.movement.transport?.stopReason === ABSCONDED_IN_TRANSIT) return "Lost on the way";
-  return row.movement.transport?.diversion ? "Transport diverted" : "Transport stopped";
-}
-
-/** Where a person whose trip ended short was last recorded; for someone who absconded, where they left. */
-function lastPlace({ transport }: Movement, left: string | undefined): string {
-  const place = transport?.diversion?.newDestination ?? transport?.diversion?.place ?? transport?.stoppedWhereabouts;
-  return transport?.stopReason === ABSCONDED_IN_TRANSIT || !place ? `left ${left ?? "the ED"}` : place;
+  return tripEndedWords(row.movement);
 }
 
 /**
@@ -81,7 +78,7 @@ export function WaitingStaysCard({
                 <span className={styles.reason}>{reasonOf(row)}</span>
                 <span className={styles.sub}>
                   {row.kind === "lost"
-                    ? lastPlace(row.movement, place)
+                    ? (lastRecordedPlace(row.movement) ?? `left ${place ?? "the ED"}`)
                     : row.kind === "back"
                       ? inEdWaitText(row.movement, now, (minutes) => `${splitDuration(minutes)} in ED`)
                       : row.minutesInEd === undefined

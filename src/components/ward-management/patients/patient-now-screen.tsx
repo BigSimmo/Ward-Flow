@@ -185,6 +185,7 @@ import {
   openReferralStatus,
   openWorkKind,
   senderReferralsFor,
+  tripEndedFor,
   waitlistedStayFor,
 } from "./patient-open-work";
 import { pageReferralSafety } from "./patient-referral-safety";
@@ -978,6 +979,7 @@ export function PatientNowScreen({
     acceptedWardNotShown: acceptedSent !== undefined,
     // A9-20(a): only read when nothing else is open, so a ward answer or a stay still leads.
     referralWaitingForTriage: waitingForTriage,
+    tripEnded: tripEndedFor(livePatient?.id, movements, admissions),
     sentOutcome: sentReferrals.outcome,
     plannedAdmission: plannedBooking && {
       unitName: units.find((unit) => unit.id === plannedBooking.unitId)?.name ?? "a ward not recorded",

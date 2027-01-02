@@ -1,7 +1,14 @@
+import { UMRN_NOT_RECORDED } from "@/components/ward-management/ward-patient-resolver";
+import {
+  hasNewerJourney,
+  isLostOnTheWay,
+  lastRecordedPlace,
+  tripEndedWords,
+} from "@/components/ward-management/ward-still-listed";
 import { byPlannedArrival, PLANNED_ADMISSION_CANCEL_REASON_LABELS } from "../ward-admissions";
 import type { Admission, PlannedAdmission } from "../ward-admissions";
 import type { Instant } from "../ward-clock";
-import type { Referral } from "../ward-model";
+import type { Movement, Referral } from "../ward-model";
 import type { CommunitySenderCopy } from "../ward-referral-visibility";
 import { isAwaitingAnswer, referralAllWardsDeclined, referralState } from "../ward-referrals";
 import { referralPresentation, type SenderReferralPresentation } from "../ward-partial-view-presenters";
@@ -245,4 +252,20 @@ export function openWorkKind(
   if (bedAgreedOrWaitlisted || (open && !open.communityOnly)) return "bed";
   if (planned) return "planned";
   return open ? "community" : undefined;
+}
+
+/** Fault 4 (2 Jan 2027): this person's last trip ended short and nobody has recorded where they are now. */
+export function tripEndedFor(
+  patientId: string | undefined,
+  movements: readonly Movement[],
+  admissions: readonly Pick<Admission, "id" | "leftAt">[],
+): { words: string; place?: string } | undefined {
+  const trip = movements.find(
+    (movement) =>
+      patientId !== undefined &&
+      movement.patientId === patientId &&
+      isLostOnTheWay(movement, admissions) &&
+      !hasNewerJourney(movement, movements, (other) => other.patientId ?? UMRN_NOT_RECORDED),
+  );
+  return trip && { words: tripEndedWords(trip), place: lastRecordedPlace(trip) };
 }

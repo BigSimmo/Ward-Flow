@@ -230,6 +230,8 @@ export interface PatientStatusContext {
    * With nothing else open the card says so instead of "Not currently active".
    */
   referralWaitingForTriage?: boolean;
+  /** Fault 4 (2 Jan 2027): the last trip ended short and nobody has recorded where the person is now. */
+  tripEnded?: { words: string; place?: string };
   /** D-567: how a referral this desk sent was settled, said in place of "Not currently active". */
   sentOutcome?: "declined" | "withdrawn" | "closed";
   /** A16-11: the person's booked planned admission (`bookedPlannedAdmissionFor`), when there is one. */
@@ -1142,6 +1144,14 @@ function statusFor(
 
   const ctoOrder = mode === "cto" ? patient?.communityTreatmentOrder : undefined;
   if (mode === "idle" || (mode === "cto" && !ctoOrder)) {
+    if (ctx.tripEnded) {
+      return {
+        tone: "warning",
+        verdict: ctx.tripEnded.words,
+        meta: `${ctx.tripEnded.place ? `Last recorded: ${ctx.tripEnded.place}. ` : ""}Where they are now is not recorded.`,
+        cells: openCells,
+      };
+    }
     if (ctx.acceptedWardNotShown) {
       return {
         tone: "info",

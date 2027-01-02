@@ -1,4 +1,4 @@
-import { BACK_AT_SENDING_ED } from "@/components/ward-management/ward-change-reasons";
+import { ABSCONDED_IN_TRANSIT, BACK_AT_SENDING_ED } from "@/components/ward-management/ward-change-reasons";
 import {
   hasLeftEd,
   isEdInitiatedWithdrawal,
@@ -66,6 +66,18 @@ export function isLostOnTheWay(movement: Movement, stays: Stays): boolean {
   if (movement.sourceAdmissionId === undefined) return true;
   const stay = stays.find((each) => each.id === movement.sourceAdmissionId);
   return stay !== undefined && stay.leftAt !== null;
+}
+
+/** How the trip of a person `isLostOnTheWay` ended, in the words Waiting and the patient page share. */
+export function tripEndedWords({ transport }: Movement): string {
+  if (transport?.stopReason === ABSCONDED_IN_TRANSIT) return "Lost on the way";
+  return transport?.diversion ? "Transport diverted" : "Transport stopped";
+}
+
+/** Where that person was last recorded, or undefined when they absconded or no place was recorded. */
+export function lastRecordedPlace({ transport }: Movement): string | undefined {
+  if (transport?.stopReason === ABSCONDED_IN_TRANSIT) return undefined;
+  return transport?.diversion?.newDestination ?? transport?.diversion?.place ?? transport?.stoppedWhereabouts;
 }
 
 /** The board's groups after everybody waiting, in order. The first and last titles are the approved words. */
