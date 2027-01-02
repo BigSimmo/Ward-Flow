@@ -7,6 +7,7 @@ import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 import type { Unit } from "./ward-model";
 import { activeClosedBeds, boundedBedAvailability } from "./ward-ready-beds";
 import { wardStaySeats } from "./ward/ward-bed-layout";
+import { readyBedNumbers } from "./ward/ward-ready-bed-numbers";
 
 /**
  * H-0978 / WS-15 (Josh 26 Oct 2026, "Close the exact bed"): the ward closes and reopens one exact
@@ -18,8 +19,8 @@ import { wardStaySeats } from "./ward/ward-bed-layout";
  * it is closed and reopening restores exactly the figure that was there.
  *
  * Only an empty bed that is free to offer can be closed: never one a current stay sits in (occupied,
- * on leave or pulled), never one held for somebody on their way, and only while the ward has a Ready
- * bed to take away. The reducer passes its helpers in, since this file may not import it at run time.
+ * on leave or pulled), never one held for somebody on their way, and only one the bed board shows as
+ * Ready, so a bed already shown as Closed never takes a different bed away. The reducer passes its helpers in, since this file may not import it at run time.
  */
 export type BedClosureEvent = Extract<WardFlowEvent, { type: "SET_BED_CLOSED" }>;
 
@@ -127,6 +128,10 @@ export function reduceBedClosureEvent(
       if (held) return reject(state, event, `${held}, so it cannot be closed`);
       if (boundedBedAvailability(unit).available < 1) {
         return reject(state, event, `${unit.name} has no Ready bed to close`);
+      }
+      const { admissions, bedReleases, leaveBeds, movements, referrals } = state;
+      if (!readyBedNumbers(unit, admissions, bedReleases, leaveBeds, movements, referrals).has(event.bedNumber)) {
+        return reject(state, event, `Bed ${event.bedNumber} on ${unit.name} is not Ready, so it cannot be closed`);
       }
       decision.outcome = "accepted";
       decision.reasonCode = "none";

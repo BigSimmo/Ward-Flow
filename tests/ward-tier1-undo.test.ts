@@ -15,6 +15,7 @@ import { isValidStoredWardFlowState } from "@/components/ward-management/ward-fl
 import { boundedBedAvailability } from "@/components/ward-management/ward-ready-beds";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { wardStaySeats } from "@/components/ward-management/ward/ward-bed-layout";
+import { readyBedNumbers } from "@/components/ward-management/ward/ward-ready-bed-numbers";
 import { UNDO_WINDOW_MINUTES, undoRecordSeqFor, undoStepSubjectId } from "@/components/ward-management/ward-undo";
 
 const NOW = NOW_ANCHOR;
@@ -63,7 +64,8 @@ function emptyBed(state: WardFlowState) {
       }),
     );
     if (boundedBedAvailability(unit).available < 2 || taken.size === 0 || taken.size >= unit.beds) continue;
-    const bed = [...Array(unit.beds).keys()].map((i) => unit.beds - i).find((n) => !taken.has(n));
+    const { admissions, bedReleases, leaveBeds, movements, referrals } = state;
+    const bed = [...readyBedNumbers(unit, admissions, bedReleases, leaveBeds, movements, referrals)].at(-1);
     if (bed !== undefined) return { unit, bed };
   }
   throw new Error("the seed has an empty bed");
