@@ -102,6 +102,10 @@
 
   .heroTabs {
     margin-bottom: var(--wf-s-1);
+    /* The Live chip's tall press area (z-index 1) reaches up under the tabs: a tap on a tab is the
+       tab's, and never pauses updates. */
+    position: relative;
+    z-index: 2;
   }
 }
 
