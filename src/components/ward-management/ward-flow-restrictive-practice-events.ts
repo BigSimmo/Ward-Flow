@@ -89,6 +89,7 @@ export function reduceRestrictivePracticeEvent(
         startWhileAwayRefusal(
           state.leaveBeds.find((leave) => leave.admissionId === stay.id),
           event,
+          stay.awayAtEmergencyDepartmentSince,
         ) ?? overlapRefusal(record.episodes, stay.id, event, event.now);
       if (clash) return reject(state, event, clash);
       next = {

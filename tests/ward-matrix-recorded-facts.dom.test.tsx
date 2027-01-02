@@ -103,6 +103,36 @@ describe("ward matrices only state recorded clinical facts", () => {
       expect(within(screen.getByTestId(`ward-bed-card-${index + 1}`)).getByText(word)).toBeVisible(),
     );
   });
+
+  // D-569: the patient record's status alone read as settled when this stay records another one.
+  it("marks a bed whose two recorded legal statuses differ, and not one with a status missing", () => {
+    const person = (bedNumber: number, bothRecorded: boolean): BedItem => ({
+      bedNumber,
+      bedLabel: String(bedNumber),
+      status: "occupied",
+      statusText: "Occupied",
+      podId: "a",
+      patientAlias: `Synthetic ${bedNumber}`,
+      expectedDays: 1,
+      legalStatusLabel: "Voluntary",
+      legalDiffers: { words: "Patient record: Voluntary. This stay: Involuntary.", bothRecorded },
+    });
+    render(
+      <WardBedsMatrix
+        unit={unit}
+        bedsList={[person(1, true), person(2, false)]}
+        selectedBed={null}
+        setSelectedBed={vi.fn()}
+        selectedPod="all"
+        setSelectedPod={vi.fn()}
+        isMixed={false}
+      />,
+    );
+    const marked = screen.getByTestId("ward-bed-card-1");
+    expect(within(marked).getByText("Statuses differ")).toBeVisible();
+    expect(marked).toHaveAccessibleName(/Patient record: Voluntary\. This stay: Involuntary/u);
+    expect(within(screen.getByTestId("ward-bed-card-2")).queryByText("Statuses differ")).toBeNull();
+  });
   // Clinical sitting 26 Dec 2026, Q28a: the list is on Decisions only, so this page keeps no second copy.
   // "Due out only once its date has arrived" is held in ward-time-audit-w1-board-days.test.ts.
   it("keeps Before handover as one link to Decisions, never a second discharge list", () => {

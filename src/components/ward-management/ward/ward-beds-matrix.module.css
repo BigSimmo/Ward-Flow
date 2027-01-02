@@ -394,6 +394,12 @@
   text-overflow: ellipsis;
 }
 
+.legalDiffers {
+  display: block;
+  color: var(--wf-warning-ink);
+  font-weight: 600;
+}
+
 .muted {
   color: var(--wf-ink-3);
   font-size: var(--wf-fs-13);
