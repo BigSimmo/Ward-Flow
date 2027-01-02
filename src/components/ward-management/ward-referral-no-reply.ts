@@ -113,6 +113,22 @@ export function referralNoReplyWaits(
 }
 
 /**
+ * D-566: a referral that asks only community teams. Its tier says how soon first contact is wanted
+ * (D-122), not how fast the team must answer, so the ward tier limits never apply to it. One that
+ * also asks a ward or an emergency department keeps its tier limit.
+ *
+ * Read from the copy this desk holds. A sending ward's copy names no team it asked, so the follow-up
+ * it typed on the community form says what the referral was. A community team's copy holds only its
+ * own line, so the team reads its own reply limit and is never told that a ward was asked too.
+ */
+export function asksOnlyCommunity(referral: Pick<Referral, "destinations" | "intake">): boolean {
+  const open = referral.destinations.filter((arm) => arm.withdrawnAt === undefined);
+  const asked = open.length > 0 ? open : referral.destinations;
+  if (asked.length === 0) return referral.intake?.needs?.kind === "community";
+  return asked.every((arm) => arm.destination.kind === "community_team");
+}
+
+/**
  * REFERRAL RESPONSE TIMER (Josh, 9 Nov 2026): the same wait, for a ward offer made straight on the
  * movement (`REFER_TO_UNITS`), which writes no `Referral` arm. One entry per ward still to answer:
  * asked, not declined and not on its wait list. The same time limit as above; no second limit.

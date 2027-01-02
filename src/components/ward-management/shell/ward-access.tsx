@@ -41,7 +41,7 @@ import {
   plannedAdmissionsForDesk,
   supportNotificationsForDesk,
   withStayReferralsInView,
-} from "@/components/ward-management/ward-access-state";
+} from "@/components/ward-management/ward-access-desk-records";
 import {
   coordinatorRecordScope,
   countsOnlyBedRelease,
@@ -363,6 +363,7 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
       now,
       places: wardPlaceLookup(context.units),
       grants: activeGrants,
+      replyRules: { ...context.configuration, dayZero: context.dayZero },
     });
   }, [deriveDisplay, projectPartialView, context, access, activeGrants, now]);
 

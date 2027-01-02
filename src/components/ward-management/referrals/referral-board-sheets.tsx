@@ -84,7 +84,7 @@ function isbarSections(
     {
       heading: "Situation",
       paragraphs: [
-        `Tier ${referral.urgency} referral from ${site} (${REFERRAL_SOURCE_WORDS[referral.source]}), waiting ${waited}, ${due}.`,
+        `Tier ${referral.urgency} referral from ${site} (${REFERRAL_SOURCE_WORDS[referral.source]}), ${due ? `waiting ${waited}, ${due}` : "progress unavailable"}.`,
         `Asking for ${askingForShort(referral)}.`,
       ],
     },

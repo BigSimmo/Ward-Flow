@@ -1,5 +1,5 @@
 // Feature item 15 (D-134): interpreter, Aboriginal liaison and advocacy service lines at arrival.
-import { supportNotificationsForDesk } from "../src/components/ward-management/ward-access-state";
+import { supportNotificationsForDesk } from "../src/components/ward-management/ward-access-desk-records";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 

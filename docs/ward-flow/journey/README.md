@@ -74,6 +74,8 @@ transition or record effects and evidence; event names alone are insufficient. R
 are an explicit local command. Provider state, backup/restore and physical-device acceptance remain
 separate checks. The guide below is retained historical evidence rather than current instructions.
 
+Source digest re-reviewed for D-567 (2 January 2027). Baseline was `origin/main` at `1d4f5221b`. One cited file changed: `use-ward-referral-drawer-state.ts`, where the sent receipt now reads its due time from the shared reply rules. No command, payload, role or engine refusal changed. Its one citation moved by line diff and took the new digest.
+
 Source digests re-reviewed for D-566 (1 January 2027). Baseline was `origin/main` at `0c5f65ed0`; the old digest of each stale citation was first checked equal to the baseline file. Three cited files changed: `use-ward-referral-drawer-state.ts`, `referral-match.tsx` and `shortlist-panel.tsx`. They only pass the community reply limit and team hours into the due and overdue words on screen. No command, payload, role or engine refusal changed. None of the 7 citations sat on a changed line; all 7 moved by line diff and took the new digest.
 
 Source digests re-reviewed for D-809 (1 January 2027). Baseline was `origin/main` at `2c856e4f6`. Four cited files changed: `shortlist-panel.tsx`, `ward-tasks-drawer.tsx`, `alerts-screen.tsx` and `ward-derivations.ts`. The change only decides which list an accepted person sits in on screen: with no bed ready they wait in "Accepted, waiting for a bed" with no pull button. No command, payload, role or engine refusal changed. None of the 12 citations sat on a changed line; 11 moved by line diff, and all 12 took the new digest.
@@ -552,3 +554,7 @@ Citations were re-anchored by a line diff against the reviewed revision, so each
 - `ward-outage-catch-up.ts`: a ward is caught up only once it has confirmed its beds and answered all four paper checks. The beds' own tags still clear on the confirm alone.
 - `ward-access-state.ts`: `outageEntries` goes to the desks that see the ward. No existing field rule changed.
 - Screens that save over a colleague's entry show it first and the button reads Replace. The commands they send are unchanged.
+
+## Source review — 2 Jan 2027 (D-567, smaller first load)
+
+Four rules in `ward-access-state.ts` that the browser shares with the server copy moved unchanged to `ward-access-desk-records.ts`, so a page no longer loads the whole server copy. Citations were re-anchored by a line diff and the digests re-recorded. No reviewed behaviour changed.

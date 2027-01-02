@@ -1,14 +1,18 @@
 import { movementNextStep } from "./movements/movement-next-step";
 import { REFERRAL_INFORMATION_NEED_IDS, openInformationNeeds } from "./referrals/referral-information-needs";
 import { scopeWorkspace, type ScopableWorkspace, type ScopeOptions } from "./ward-access-scope";
+import { nextOpening } from "./community-team-hours";
+import { asksOnlyCommunity, referralNoReplyWaits, type NoReplyRules } from "./ward-referral-no-reply";
 import { referralSentByDesk } from "./ward-referral-sender";
 import {
   referralClosedByEd,
   referralDecidedAt,
+  referralDestinationLabel,
   referralState,
   referralWithdrawable,
   referralWithdrawn,
 } from "./ward-referrals";
+import type { Instant } from "./ward-clock";
 import type { Movement, Referral } from "./ward-model";
 import { edInScope, isTvAccess, unitInScope, type WardAccess } from "./ward-role-access";
 import { CLINICAL_VALUES } from "./ward-clinical-values";
@@ -19,14 +23,47 @@ import type {
   WardPartialView,
 } from "./ward-partial-view-contract";
 
+/**
+ * D-567: what the sending desk is told about a community referral still waiting, worked out from the
+ * full record: the time its answer is due, whether only open
+ * hours count, and when it turns late: the next opening where the limit runs out just as the team shuts. Never the team or its
+ * hours (FD-23). Left out where the desk can work it out itself: no team has hours
+ * entered, and the form says community. One an ED sent on has no form, so its desk is always told.
+ */
+function communityReplyForSender(referral: Referral, now: Instant, rules: NoReplyRules, dayZero?: Date) {
+  if (!asksOnlyCommunity(referral)) return undefined;
+  const deskCanTell =
+    Object.keys(rules.communityTeamHours ?? {}).length === 0 && referral.intake?.needs?.kind === "community";
+  if (deskCanTell) return undefined;
+  const waits = referralNoReplyWaits(referral, now, rules, [], dayZero);
+  if (waits.length === 0) return undefined;
+  const first = waits.reduce((a, b) => (b.dueAt < a.dueAt ? b : a));
+  const arm = referral.destinations.find((line) => referralDestinationLabel(line.destination) === first.place);
+  const team = arm?.destination.kind === "community_team" ? arm.destination.teamName : undefined;
+  const hours = team !== undefined && first.openHoursOnly ? rules.communityTeamHours?.[team] : undefined;
+  const opening = hours && dayZero ? nextOpening(hours, first.dueAt, dayZero) : undefined;
+  return {
+    dueAt: first.dueAt,
+    lateFrom: opening === undefined ? first.dueAt : opening,
+    openHoursOnly: first.openHoursOnly === true,
+  };
+}
+
+/** `replyRules`: the limits a waiting community referral's due time is read against (D-567). */
+type PartialViewOptions = ScopeOptions & { readonly replyRules?: NoReplyRules & { readonly dayZero?: Date } };
+
 function senderReferral(
   referral: Referral,
   workspace: ScopableWorkspace,
   access: WardAccess,
   visibleUntil: number | null,
+  { now, replyRules }: PartialViewOptions,
 ): SenderReferralPartialView {
   const state = referralState(referral);
   const withdrawn = referralWithdrawn(referral);
+  const waiting = state === "queued" && !withdrawn && !referralClosedByEd(referral);
+  const communityReply =
+    waiting && replyRules ? communityReplyForSender(referral, now, replyRules, replyRules.dayZero) : undefined;
   const needs = new Set(
     referral.destinations.flatMap((line) =>
       line.destination.kind === "psychiatric_ward" && line.state === "queued" && line.withdrawnAt === undefined
@@ -39,11 +76,11 @@ function senderReferral(
     kind: "sender",
     state,
     withdrawn,
-    decidedAt:
-      state === "queued" && !withdrawn && !referralClosedByEd(referral) ? null : (referralDecidedAt(referral) ?? null),
+    decidedAt: waiting ? null : (referralDecidedAt(referral) ?? null),
     visibleUntil,
     canWithdraw: access.role === "ward" && referralWithdrawable(referral, [...workspace.movements]),
     informationNeeds: REFERRAL_INFORMATION_NEED_IDS.filter((need) => needs.has(need)),
+    ...(communityReply && { communityReply }),
   };
 }
 
@@ -165,7 +202,7 @@ function bedManagerSenders(workspace: ScopableWorkspace, access: WardAccess, opt
 export function projectWardPartialView(
   workspace: ScopableWorkspace,
   access: WardAccess,
-  options: ScopeOptions,
+  options: PartialViewOptions,
 ): WardPartialView {
   // Only the existing ward/bed-manager sender read populations receive summaries.
   // A ward TV shows no sender summary (D-772).
@@ -198,7 +235,7 @@ export function projectWardPartialView(
       if (!sent) return { id: referral.id, kind: "restricted", restriction: "receiving" };
       const until = senderReferralDeadline(full, own, access, options);
       return until === null || options.now <= until
-        ? senderReferral(full, workspace, access, until)
+        ? senderReferral(full, workspace, access, until, options)
         : { id: referral.id, kind: "restricted", restriction: "receiving" };
     }),
     movements: visible.movements.map((movement) => {

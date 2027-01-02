@@ -907,15 +907,16 @@ export function ReferralBoard({
     : deskCount > 0
       ? [overdueFigure, ...longestFigure]
       : [];
+  // "overdue" alone where this desk is not told how late it is (D-567).
+  const nextOverdueBy = nextOverdueReferral
+    ? waitWords(nextOverdueReferral, now, rules).due.replace(/(^| )overdue$/u, "")
+    : "";
+  const nextOverdueTitle = nextOverdueBy ? `Overdue by ${nextOverdueBy}` : "Overdue";
   const nextOverdueAct = nextOverdueReferral ? (
     <HeroAct
       tone="danger"
       testId="ward-referral-next"
-      title={
-        phoneLayout
-          ? `Overdue by ${waitWords(nextOverdueReferral, now, rules).due.replace(/ overdue$/u, "")}`
-          : `Overdue by ${waitWords(nextOverdueReferral, now, rules).due.replace(/ overdue$/u, "")} · ${nameOf(nextOverdueReferral)}`
-      }
+      title={phoneLayout ? nextOverdueTitle : `${nextOverdueTitle} · ${nameOf(nextOverdueReferral)}`}
       action={{ label: "Open next", onClick: selectNextOverdue, testId: "ward-referral-next-overdue" }}
     />
   ) : undefined;
@@ -1086,7 +1087,7 @@ export function ReferralBoard({
             nextOverdue={
               nextOverdueReferral
                 ? {
-                    by: waitWords(nextOverdueReferral, now, rules).due.replace(/ overdue$/u, ""),
+                    title: nextOverdueTitle,
                     name: nameOf(nextOverdueReferral),
                   }
                 : undefined
