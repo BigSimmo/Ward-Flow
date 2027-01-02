@@ -50,6 +50,7 @@ import {
   scopeWorkspace,
   smallNumberParts,
   smallNumberText,
+  triagesForDesk,
   withBookedPatients,
 } from "@/components/ward-management/ward-access-scope";
 import type { HomeTeamHeadsUp } from "@/components/ward-management/community/home-team-heads-up";
@@ -542,6 +543,7 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
               seesStay: (admissionId) =>
                 admissionIds.has(admissionId) && !scoped.datesOnlyAdmissionIds.has(admissionId),
             }),
+        triages: triagesForDesk(context.triages, access.role, scoped),
         dispatch,
         readDischargeRecords: (actor, unitId) => {
           const read = context.readDischargeRecords(actor, unitId);

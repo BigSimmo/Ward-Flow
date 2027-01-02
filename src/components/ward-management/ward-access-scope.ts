@@ -1779,3 +1779,17 @@ export function hasFullPatientAccess(scoped: FullPatientAccessScope, patientId: 
     scoped.referrals.some((referral) => referral.patientId === patientId)
   );
 }
+
+/**
+ * The signed triages a desk is sent: codes about one person, so only with a person it has in full, and
+ * never to a transport officer or the counts-only executive. The server copy and the browser share it.
+ */
+export function triagesForDesk<T extends { patientId: string }>(
+  triages: readonly T[] | undefined,
+  role: WardAccess["role"],
+  scoped: FullPatientAccessScope,
+): T[] {
+  return role === "officer" || role === "executive"
+    ? []
+    : (triages ?? []).filter((record) => hasFullPatientAccess(scoped, record.patientId));
+}
