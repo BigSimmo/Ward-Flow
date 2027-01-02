@@ -37,6 +37,7 @@ const journey = (extra: object = {}) =>
     referralId: "RF-DECLINED",
     closure: undefined,
     waitlistedUnitIds: [],
+    referredUnitIds: [],
     declines: [],
     ...extra,
   }) as unknown as Movement;
@@ -63,6 +64,7 @@ describe("wards that already declined this person's open request", () => {
   it("drops the mark once the ward is asked again", () => {
     const asked = journey({ declines: [{ unitId: "a", at: 120, reason: "Clinical needs cannot be met" }] });
     expect(marks([referral([arm("a")], { raisedAt: 160 })], asked)).toEqual({});
+    expect(marks([], journey({ declines: asked.declines, referredUnitIds: ["a"] }))).toEqual({});
   });
 
   it("reads an open ED movement's declines, and not a closed one's", () => {

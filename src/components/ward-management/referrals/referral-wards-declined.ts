@@ -35,5 +35,7 @@ export function wardsAlreadyDeclined(
   for (const decline of refusalDeclines(movement)) note(decline.unitId, decline.at);
   // Asked again since: the old answer no longer stands.
   for (const [unitId, at] of asked) if (at >= (declined.get(unitId) ?? Infinity)) declined.delete(unitId);
+  // Asked again on the journey itself (`REFER_TO_UNITS`): a ward still being asked has no standing answer.
+  for (const unitId of movement.referredUnitIds) declined.delete(unitId);
   return declined;
 }
