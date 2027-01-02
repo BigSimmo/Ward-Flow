@@ -137,9 +137,10 @@ describe("Health-service statistics — a real service", () => {
 
   it("reports the out-of-area count and the not-banded count as two figures with no shared denominator", () => {
     renderInProvider(<StatisticsServiceScreen serviceId="North Metro" />);
-    const count = Number(screen.getByTestId("ward-statistics-service-out-of-area-value").textContent);
+    // Audit 55: with nobody banded as far and travel times missing, the count says "Not recorded".
+    const count = screen.getByTestId("ward-statistics-service-out-of-area-value").textContent;
     const notBanded = Number(screen.getByTestId("ward-statistics-service-out-of-area-not-banded-value").textContent);
-    expect(count).toBeGreaterThanOrEqual(0);
+    expect(count).toMatch(/^(\d+|Not recorded)$/);
     expect(notBanded).toBeGreaterThanOrEqual(0);
 
     // Both governance notices are rendered whole, exactly as the out-of-area board itself renders
