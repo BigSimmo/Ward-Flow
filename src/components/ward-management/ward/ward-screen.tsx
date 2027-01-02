@@ -1262,6 +1262,13 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
     const stayId = bed.stayAdmissionId;
     if (!stayId) return;
     const fromBed = Number(bed.bedNumber);
+    // Take the panel off the address in place. Closing it would otherwise step Back over the entry it
+    // pushed, which also undid the board tab chosen here, so the board never opened.
+    const state = ownHistoryState(window.history.state);
+    delete state[WARD_BED_DRAWER_ENTRY];
+    const url = new URL(window.location.href);
+    url.searchParams.delete("bed");
+    window.history.replaceState(state, "", url.toString());
     closeBedDrawer(false);
     setActiveTab("board");
     pickOnBoard({
