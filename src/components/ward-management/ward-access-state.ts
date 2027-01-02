@@ -776,9 +776,10 @@ export function commandScopeRefusal(
   if (ownDeclineUndo(state, access, command)) return null;
   const { state: scopedWithoutGrants, scoped } = scopeWardFlowState(state, access, { ...options, grants: undefined });
   // Fault 2: a desk shown only a person's ward and dates is not sent these records, so it cannot know
-  // that a save would replace the ward's own.
+  // that a save would replace the ward's own. A change naming no person is the reducer's to refuse.
   if (
     FULL_ACCESS_COMMANDS.has(String(command.type)) &&
+    command.patientId !== undefined &&
     !(typeof command.patientId === "string" && hasFullPatientAccess(scoped, command.patientId))
   )
     return OUTSIDE_PLACE;
