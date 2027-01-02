@@ -84,7 +84,8 @@ export function hasNewerJourney(
 /** One row of Waiting's "Stays until someone closes it" card. These people are never in its counts. */
 export type StillListedRow =
   | { kind: "declined"; id: string; referral: Referral; minutesInEd: number | undefined }
-  | { kind: "lost" | "back"; id: string; movement: Movement };
+  | { kind: "lost"; id: string; movement: Movement }
+  | { kind: "back"; id: string; movement: Movement };
 
 /**
  * Q13: everybody every asked ward declined, everybody lost on the way and everybody back in the ED
@@ -110,7 +111,7 @@ export function stillListedRows(
       referral,
       minutesInEd: referralPersonInEd(referral) ? referralClocks(referral, now).inDepartment : undefined,
     }));
-  const ended = (kind: "lost" | "back", listed: (movement: Movement) => boolean) =>
+  const ended = <Kind extends "lost" | "back">(kind: Kind, listed: (movement: Movement) => boolean) =>
     movements
       .filter((movement) => listed(movement) && !hasNewerJourney(movement, movements, umrnOf))
       .sort((a, b) => (a.closure?.at ?? 0) - (b.closure?.at ?? 0))
