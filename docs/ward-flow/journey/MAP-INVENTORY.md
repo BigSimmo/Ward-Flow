@@ -3,7 +3,7 @@
 The route is selective. Its action notes and the additional command models have source review evidence; source digests detect later edits. This does not establish runtime or clinical acceptance.
 
 ## 233 CURRENT ENGINE EVENTS
-Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb3c07e590
+Source-contract SHA256: 54b2464e2d444f494fbb3cbc3664621fa2b0e6357a38e2b01aaee974e4243a8f
 - RECORD_ADMISSION_CARE — diagram-reviewed; event roles: ward, coordinator, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:20
@@ -60,7 +60,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   effects: An open search ends when the corrected outcome ends it
   effects: A closed journey, a released bed and a cancelled job stay as they are; nothing is reopened
   tests: tests/ward-record-corrections.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-correction-events.ts:49; SHA256 da81f8a03b196815ba2182262dccd993bd3cc15c560fcd52f89ee004774e7b8c
+  Reviewed source: src/components/ward-management/ward-flow-correction-events.ts:49; SHA256 41edd7fa40cbc0b37e1e365dcb9620ecc82c74354cf474b8916ddd065d12cd6d
   Reviewed source: src/components/ward-management/ward-flow-record-events.ts:99; SHA256 a2327293ec9adb4e289860cfef109270e8e69df2896910fdbbdb4432049379d0
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:41; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
 - RECORD_AFTER_EXAMINATION — modelled; event roles: ed, coordinator
@@ -100,8 +100,8 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   guards: A recorded end is never removed and an entry in use is never ended here
   effects: Changes that entry only; no stay, bed or legal record moves
   tests: tests/ward-record-corrections.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-correction-events.ts:64; SHA256 da81f8a03b196815ba2182262dccd993bd3cc15c560fcd52f89ee004774e7b8c
-  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:37; SHA256 d852dc5b63c4ca25bd3fdcf57ee7f6fbb42a52b40036c35093570ed3b2a5deb0
+  Reviewed source: src/components/ward-management/ward-flow-correction-events.ts:64; SHA256 41edd7fa40cbc0b37e1e365dcb9620ecc82c74354cf474b8916ddd065d12cd6d
+  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:37; SHA256 b1bc2be4a8ebaafc804113cca6ce30fe9a0373d47e9bd04035e2e791b47403e3
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:44; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
 - CORRECT_WARD_INCIDENT — modelled; event roles: ward, coordinator
   Source-reviewed command model: Corrected category or time saved, the old ones kept in corrections.
@@ -118,8 +118,8 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   guards: Refuse an unlisted reason, no change or a future time
   effects: Changes that incident only
   tests: tests/ward-record-corrections.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-correction-events.ts:80; SHA256 da81f8a03b196815ba2182262dccd993bd3cc15c560fcd52f89ee004774e7b8c
-  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:38; SHA256 d852dc5b63c4ca25bd3fdcf57ee7f6fbb42a52b40036c35093570ed3b2a5deb0
+  Reviewed source: src/components/ward-management/ward-flow-correction-events.ts:80; SHA256 41edd7fa40cbc0b37e1e365dcb9620ecc82c74354cf474b8916ddd065d12cd6d
+  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:38; SHA256 b1bc2be4a8ebaafc804113cca6ce30fe9a0373d47e9bd04035e2e791b47403e3
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:45; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
 - RECORD_PLACE_WISH — modelled; event roles: ed, community, ward, coordinator
   Source-reviewed command model: The chosen wish saved, every earlier answer kept.
@@ -368,7 +368,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-transport-events.ts:1332; SHA256 78f53afac560cbc73d560026242937a91db52ea7efbbd95991ce8784c2762f18
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:203; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-transport-collection-events.ts:52; SHA256 9553bae7f839f0112b9e5475634f463e4d3f612398404f332d492e518021869f
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - AMEND_TRANSPORT_BOOKING — modelled; event roles: ed, ward, community, coordinator, officer
   Reviewed command model: FLOW-15 (D-441 item 4) corrects a booked transport's provider, CAD number and ETA in place (provider added by item 155, Josh 19 Dec 2026) before collection, keeping each change on the job.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:204
@@ -596,7 +596,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-record-stay-events.ts:543; SHA256 94ff83987705df7aae21521e7560d0e406cb8aeafec62889e18c0f0e2131ac2e
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:239; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:1522; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_ABSENCE_STEP — modelled; event roles: ward, coordinator
   Source-reviewed command model: Same absence with one timed step appended.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:240
@@ -616,7 +616,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-record-stay-events.ts:618; SHA256 94ff83987705df7aae21521e7560d0e406cb8aeafec62889e18c0f0e2131ac2e
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:240; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:1541; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_COMMUNITY_TREATMENT_ORDER — modelled; event roles: community, coordinator
   Source-reviewed command model: Form 5A recorded with time and desk label; any ended order retained in earlier history.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:241
@@ -637,7 +637,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-record-legal-events.ts:187; SHA256 b22b5b821b225e6ac7607957aa8f81a01843357b04503c10259468722a5dd0f6
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:241; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:1583; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - END_COMMUNITY_TREATMENT_ORDER — modelled; event roles: community, coordinator
   Source-reviewed command model: Same order retained with endedAt=now.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:242
@@ -655,7 +655,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-bed-events.ts:747; SHA256 c974191cff8b8ddb7a2ff5ff82cd7994d392bec78bccedf2abbc5261dbd5a0df
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:242; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:1592; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_LEAVING — diagram-reviewed; event roles: ward, coordinator
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:246
@@ -756,7 +756,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-record-stay-events.ts:435; SHA256 94ff83987705df7aae21521e7560d0e406cb8aeafec62889e18c0f0e2131ac2e
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:267; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2069; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - CLEAR_STAY_DISCHARGE_BLOCKER — modelled; event roles: ward, bed_manager, coordinator
   Source-reviewed command model: Admission blockReason=null; clearance retained on matching pending release or admission.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:268
@@ -776,7 +776,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-bed-events.ts:284; SHA256 c974191cff8b8ddb7a2ff5ff82cd7994d392bec78bccedf2abbc5261dbd5a0df
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:268; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2086; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_OBSERVATION_LEVEL — modelled; event roles: ed, ward, coordinator
   Source-reviewed command model: Named target and any agreeing linked open counterpart carry the new observation and append from/to history.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:271
@@ -805,7 +805,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-observation-events.ts:33; SHA256 7e10fb51b2f76135bdfacbcd7643473e686dd0eb797e9e7906e427cdf26563cd
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:271; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-observation-events.ts:33; SHA256 7e10fb51b2f76135bdfacbcd7643473e686dd0eb797e9e7906e427cdf26563cd
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
   Reviewed source: src/components/ward-management/ward-observation.ts:65; SHA256 c657c1f7e09c916aaff569e5bd7fcbc98ec9a051fd1b63372b5bf971368cc9ba
 - RECORD_MOVEMENT_BLOCKER — diagram-reviewed; event roles: ed, community, ward, coordinator, officer
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
@@ -836,7 +836,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:339; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:786; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
   Reviewed source: src/components/ward-management/ward-turnaround-priority.ts:68; SHA256 1c84c815a81e2324119bde5fc3d072c8833d0f8e7b58ea7cdcdce3825707260b
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - FLAG_REFERRAL_TURNAROUND_PRIORITY — modelled; event roles: coordinator
   Source-reviewed command model: Same referral carries {unitId,flaggedAt,source}; no bed is promised.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:340
@@ -857,7 +857,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:340; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:795; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
   Reviewed source: src/components/ward-management/ward-turnaround-priority.ts:68; SHA256 1c84c815a81e2324119bde5fc3d072c8833d0f8e7b58ea7cdcdce3825707260b
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - MARK_REFERRAL_OPENED — modelled; event roles: ward, coordinator
   Source-reviewed command model: Same copy has openedAt=now; answer state unchanged.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:343
@@ -875,7 +875,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-referral-followup-events.ts:102; SHA256 a7980fe9e58a4d1fcc774d48dfeb4e2673b66d0624fef24d00fae7b1fcf32039
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:343; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:812; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - REQUEST_REFERRAL_INFORMATION — modelled; event roles: ward, coordinator
   Source-reviewed command model: New listed needs appended; existing open needs retained without duplication.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:344
@@ -895,7 +895,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-referral-followup-events.ts:118; SHA256 a7980fe9e58a4d1fcc774d48dfeb4e2673b66d0624fef24d00fae7b1fcf32039
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:344; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:825; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - MARK_REFERRAL_INFORMATION_MET — modelled; event roles: ed, community, ward, coordinator
   Source-reviewed command model: Selected open request(s) stamped metAt and metBy; checklist history retained.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:346
@@ -916,7 +916,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-referral-followup-events.ts:148; SHA256 a7980fe9e58a4d1fcc774d48dfeb4e2673b66d0624fef24d00fae7b1fcf32039
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:346; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:836; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - ASSIGN_REFERRAL — modelled; event roles: coordinator, ed, community
   Source-reviewed command model: ownerHistory appended; its last owner is the current chasing desk.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:349
@@ -935,7 +935,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-referral-owner-events.ts:44; SHA256 13b724abff93f6ec86c6b232d9ea7f00e66609f8297122508a7976198f8ce19e
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:349; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:860; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
   Reviewed source: src/components/ward-management/referrals/referral-owner-and-calls-model.ts:33; SHA256 77374fa6832895328c25ba25e4a386083eaf5c04472e6702996edf2abc8457cd
 - LOG_REFERRAL_CONTACT — modelled; event roles: coordinator, ed, community
   Source-reviewed command model: New checked contact/outcome entry appended.
@@ -956,7 +956,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-referral-owner-events.ts:67; SHA256 13b724abff93f6ec86c6b232d9ea7f00e66609f8297122508a7976198f8ce19e
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:350; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:875; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
   Reviewed source: src/components/ward-management/referrals/referral-owner-and-calls-model.ts:33; SHA256 77374fa6832895328c25ba25e4a386083eaf5c04472e6702996edf2abc8457cd
 - RECORD_REFERRAL_COMMITMENT — modelled; event roles: coordinator, ward
   Source-reviewed command model: Checked step/promise/callback entry appended without answering referral.
@@ -979,7 +979,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-referral-commitment-events.ts:24; SHA256 a304422664462b4413fa82c9ae19d0425aef260d8ccf65239ca708d722b08994
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:352; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:892; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
   Reviewed source: src/components/ward-management/referrals/referral-owner-and-calls-model.ts:33; SHA256 77374fa6832895328c25ba25e4a386083eaf5c04472e6702996edf2abc8457cd
   Reviewed source: src/components/ward-management/referrals/referral-commitments-model.ts:73; SHA256 b8ad888efb64576aa225df86d86b58d9e31306fda7791fe9815a00a4c6c82325
 - ASK_MORE_WARDS — modelled; event roles: coordinator
@@ -1002,7 +1002,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-referral-ask-events.ts:29; SHA256 8fd3904abe3f4a5e414629d562d60f039491df8080fc5a03e872e83fc7fb0384
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:353; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-referral-ask-events.ts:29; SHA256 8fd3904abe3f4a5e414629d562d60f039491df8080fc5a03e872e83fc7fb0384
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
   Reviewed source: src/components/ward-management/referrals/referral-owner-and-calls-model.ts:33; SHA256 77374fa6832895328c25ba25e4a386083eaf5c04472e6702996edf2abc8457cd
 - CLOSE_WARD_TO_ADMISSIONS — modelled; event roles: ward, bed_manager, coordinator
   Source-reviewed command model: isClosed=true with admissionsClosure reason/time/desk and optional expected reopening.
@@ -1023,7 +1023,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-ward-closure-events.ts:44; SHA256 32828639e3f512c956aa669c5fae2e459f163e1beea41c6f6945e65dbe1edf4c
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:356; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:911; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - REOPEN_WARD_TO_ADMISSIONS — modelled; event roles: ward, bed_manager, coordinator
   Source-reviewed command model: isClosed=false; admissionsClosure removed.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:357
@@ -1042,7 +1042,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-ward-closure-events.ts:72; SHA256 32828639e3f512c956aa669c5fae2e459f163e1beea41c6f6945e65dbe1edf4c
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:357; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:920; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - SET_BED_CLOSED — modelled; event roles: ward, bed_manager, coordinator
   Source-reviewed command model: closed=true appends a mark; closed=false stamps active mark reopenedAt.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:359
@@ -1063,7 +1063,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-bed-closure-events.ts:60; SHA256 8b7203876b57b04fe113963ee641b263d4e1315cf0fa2caa7cacd13a280badf7
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:358; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:928; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:648; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:648; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_BED_MEETING_ACTION — modelled; event roles: coordinator
   Source-reviewed command model: meetingActions appended with chosen task, owner and due time.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:364
@@ -1085,7 +1085,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-bed-meeting-events.ts:61; SHA256 df9a4ee6dfb9ba4a078a8fab5a75f45675df8df49e448f407eb9297be0052534
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:364; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:946; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - COMPLETE_BED_MEETING_ACTION — modelled; event roles: coordinator, ward, ed, community
   Source-reviewed command model: Same action stamped doneAt and doneBy.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:365
@@ -1105,7 +1105,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-bed-meeting-events.ts:108; SHA256 df9a4ee6dfb9ba4a078a8fab5a75f45675df8df49e448f407eb9297be0052534
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:365; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:961; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_RESTRICTIVE_PRACTICE_START — modelled; event roles: ward, coordinator
   Source-reviewed command model: New episode with typed start and recording metadata appended.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:369
@@ -1123,15 +1123,15 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   effects: No legal limit or order computed; no occupancy change; separate departure guards require open episodes ended
   tests: tests/ward-restrictive-practice.test.ts
   tests: tests/ward-audit-s3-restrictive-practice-departure.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:72; SHA256 d852dc5b63c4ca25bd3fdcf57ee7f6fbb42a52b40036c35093570ed3b2a5deb0
+  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:72; SHA256 b1bc2be4a8ebaafc804113cca6ce30fe9a0373d47e9bd04035e2e791b47403e3
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:369; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:187; SHA256 8a2eede41725fa079dcbd8d018d7e683cac94db841149ae60aeac6d1b1c1f2e6
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_RESTRICTIVE_PRACTICE_END — modelled; event roles: ward, coordinator
   Source-reviewed command model: Same episode stamped with typed endedAt.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:370
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1910
-  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:111
+  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:112
   Subject: One wardâ€™s open restrictive-practice episode
   Before: Episode exists without endedAt
   After: Same episode stamped with typed endedAt
@@ -1143,15 +1143,15 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   effects: Sets endedAt and retains start metadata. A late end records its reason and entry time on the episode and tags the audit. Every end also records endRecordedAt (the time it was entered), so a saved late end can be checked for its reason as the start is (5 Dec 2026 audit).
   effects: No patient transfer, bed move or legal decision performed
   tests: tests/ward-restrictive-practice.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:148; SHA256 d852dc5b63c4ca25bd3fdcf57ee7f6fbb42a52b40036c35093570ed3b2a5deb0
+  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:149; SHA256 b1bc2be4a8ebaafc804113cca6ce30fe9a0373d47e9bd04035e2e791b47403e3
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:370; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:199; SHA256 8a2eede41725fa079dcbd8d018d7e683cac94db841149ae60aeac6d1b1c1f2e6
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_RESTRICTIVE_PRACTICE_FOLLOW_UP — modelled; event roles: ward, coordinator
   Reviewed command model: marks or clears one follow-up task on an ended restrictive-practice episode.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:372
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1911
-  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:144
+  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:145
   Subject: One restrictive-practice episode on a ward
   Before: Episode ended, with its follow-up tasks marked so far
   After: The chosen follow-up task marked done or cleared
@@ -1163,12 +1163,12 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   effects: Sets or removes the task in the episode's followUp; an empty followUp is removed.
   tests: tests/ward-legal-form-gap-items.test.ts
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:1907; SHA256 f2b68868ffebad1e491df08fe3920a7e6d5d08936c0d5cb89fa6fd7e5a92907d
-  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:189; SHA256 d852dc5b63c4ca25bd3fdcf57ee7f6fbb42a52b40036c35093570ed3b2a5deb0
+  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:190; SHA256 b1bc2be4a8ebaafc804113cca6ce30fe9a0373d47e9bd04035e2e791b47403e3
 - RECORD_WARD_INCIDENT — modelled; event roles: ward, coordinator
   Source-reviewed command model: New category/time incident appended.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:373
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1912
-  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:166
+  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:167
   Subject: A wardâ€™s operational incident list
   Before: Known ward with existing or empty incident history
   After: New category/time incident appended
@@ -1179,15 +1179,15 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   effects: Appends ward incident id/category/at/recordedAt/recordedBy
   effects: No patient, bed, stay or legal record changes; detailed incident report remains outside this app
   tests: tests/ward-restrictive-practice.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:196; SHA256 d852dc5b63c4ca25bd3fdcf57ee7f6fbb42a52b40036c35093570ed3b2a5deb0
+  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:197; SHA256 b1bc2be4a8ebaafc804113cca6ce30fe9a0373d47e9bd04035e2e791b47403e3
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:373; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:213; SHA256 8a2eede41725fa079dcbd8d018d7e683cac94db841149ae60aeac6d1b1c1f2e6
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - SET_SECLUSION_ROOM_STATUS — modelled; event roles: ward, bed_manager, coordinator
   Source-reviewed command model: seclusionRoom replaced with status, time and desk label.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:374
   Event/dispatch reference: src/components/ward-management/ward-flow-reducer.ts:1913
-  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:187
+  Event/dispatch reference: src/components/ward-management/ward-flow-restrictive-practice-events.ts:188
   Subject: A wardâ€™s recorded seclusion-room availability
   Before: Room status absent or different
   After: seclusionRoom replaced with status, time and desk label
@@ -1197,10 +1197,10 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   effects: Writes only Unit.restrictivePractice.seclusionRoom
   effects: Does not start/end an episode or alter beds; selectors show an open seclusion episode as in use over the recorded availability
   tests: tests/ward-restrictive-practice.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:202; SHA256 d852dc5b63c4ca25bd3fdcf57ee7f6fbb42a52b40036c35093570ed3b2a5deb0
+  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:203; SHA256 b1bc2be4a8ebaafc804113cca6ce30fe9a0373d47e9bd04035e2e791b47403e3
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:374; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:237; SHA256 8a2eede41725fa079dcbd8d018d7e683cac94db841149ae60aeac6d1b1c1f2e6
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - MARK_CANCELLED_MOVE_CHECK — modelled; event roles: coordinator, ward
   Source-reviewed command model: Selected itemâ€™s mark replaced with addressed/not_applicable and time/desk.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:378
@@ -1219,7 +1219,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-loop-check-events.ts:59; SHA256 9e425d5e726dd7751d5d2d6a8fae02f8aee1164d9961bd80a2f52d66b6707ad5
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:378; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/loop-checks/ward-loop-checks.ts:225; SHA256 747f8ffc01d30ff411e86acda22c98d1023fa22109d5118dc8fe799dbee00856
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_ACCEPTANCE_CONDITION — modelled; event roles: coordinator, ward
   Source-reviewed command model: New condition appended tied to acceptedUnitId and acceptedAt.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:379
@@ -1240,7 +1240,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-loop-check-events.ts:80; SHA256 9e425d5e726dd7751d5d2d6a8fae02f8aee1164d9961bd80a2f52d66b6707ad5
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:379; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/loop-checks/ward-loop-checks.ts:239; SHA256 747f8ffc01d30ff411e86acda22c98d1023fa22109d5118dc8fe799dbee00856
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_EXPECTED_BED_TIME — modelled; event roles: coordinator, ward
   Reviewed command model (item 119, D-490, 19 Dec 2026): the accepting ward's "Bed from about 2 pm" on a standing acceptance; a whole clock hour the ward picks, never worked out by the app.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:381
@@ -1305,7 +1305,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-loop-check-events.ts:81; SHA256 9e425d5e726dd7751d5d2d6a8fae02f8aee1164d9961bd80a2f52d66b6707ad5
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:384; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/loop-checks/ward-loop-checks.ts:262; SHA256 747f8ffc01d30ff411e86acda22c98d1023fa22109d5118dc8fe799dbee00856
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_RESTRICTION_REVIEW — modelled; event roles: ward, bed_manager, coordinator
   Source-reviewed command model: One current review for restriction recorded/replaced.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:385
@@ -1325,7 +1325,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-loop-check-events.ts:165; SHA256 9e425d5e726dd7751d5d2d6a8fae02f8aee1164d9961bd80a2f52d66b6707ad5
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:385; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/loop-checks/ward-loop-checks.ts:274; SHA256 747f8ffc01d30ff411e86acda22c98d1023fa22109d5118dc8fe799dbee00856
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - MARK_CLOSURE_TRANSITION_ITEM — modelled; event roles: ward, bed_manager, coordinator
   Source-reviewed command model: Closure transitionMarks appended with current derived item and recording metadata.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:386
@@ -1344,7 +1344,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-loop-check-events.ts:195; SHA256 9e425d5e726dd7751d5d2d6a8fae02f8aee1164d9961bd80a2f52d66b6707ad5
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:386; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/loop-checks/ward-loop-checks.ts:288; SHA256 747f8ffc01d30ff411e86acda22c98d1023fa22109d5118dc8fe799dbee00856
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - FLAG_MOVEMENT_URGENT — diagram-reviewed; event roles: coordinator, ed
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:387
@@ -1442,7 +1442,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:433; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-patient-archive.ts:32; SHA256 d40d71f8feda88a0f38f660e323dea11562cf0d469a04db4197be1dd175719e8
   Reviewed source: src/components/ward-management/ward-patient-archive.ts:54; SHA256 d40d71f8feda88a0f38f660e323dea11562cf0d469a04db4197be1dd175719e8
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - ACCEPT_REFERRAL — diagram-reviewed; event roles: ward, coordinator, ed, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:468
@@ -1469,7 +1469,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-referral-answer-events.ts:777; SHA256 d5cc0b811a548b4e1935df1024ff69675e91f1633ec936635a14e93b2c65e2ad
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:469; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:1741; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RELEASE_REFERRAL_BED — modelled; event roles: ward, coordinator
   Source-reviewed command model: the accepted arm lets go of its numbered bed; the acceptance stands.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:471
@@ -1617,7 +1617,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:719; SHA256 1a75fc003153c78669d1fb1d555b2dbf1a1a38361516c781068c33d93ab78561
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:573; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-inbox-events.ts:114; SHA256 87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
   Reviewed source: src/components/ward-management/ward-inbox-snooze.ts:87; SHA256 4920bab6295caed33f272373bbc2b78728178cc1678073857fdd83e1b6e92b68
 - RELEASE_INBOX_ITEM_OWNERSHIP — modelled; event roles: coordinator
   Source-reviewed command model: Ownership history appended with kind=released; ownership relinquished.
@@ -1640,7 +1640,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:739; SHA256 1a75fc003153c78669d1fb1d555b2dbf1a1a38361516c781068c33d93ab78561
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:574; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-inbox-events.ts:125; SHA256 87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
   Reviewed source: src/components/ward-management/ward-inbox-snooze.ts:87; SHA256 4920bab6295caed33f272373bbc2b78728178cc1678073857fdd83e1b6e92b68
 - SNOOZE_INBOX_ITEM — modelled; event roles: coordinator
   Source-reviewed command model: Latest snoozed entry hides row until chosen return time while fact remains.
@@ -1662,7 +1662,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:755; SHA256 1a75fc003153c78669d1fb1d555b2dbf1a1a38361516c781068c33d93ab78561
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:575; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-inbox-events.ts:138; SHA256 87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
   Reviewed source: src/components/ward-management/ward-inbox-snooze.ts:87; SHA256 4920bab6295caed33f272373bbc2b78728178cc1678073857fdd83e1b6e92b68
 - UNSNOOZE_INBOX_ITEM — modelled; event roles: coordinator
   Source-reviewed command model: Snooze history appended with kind=returned; active snooze ends now.
@@ -1684,7 +1684,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-inbox-reducer.ts:798; SHA256 1a75fc003153c78669d1fb1d555b2dbf1a1a38361516c781068c33d93ab78561
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:576; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/ward-inbox-events.ts:147; SHA256 87eb5770cfc95685c424e5626d06b9a0d3644c125052a98f0fe7ddd16d340748
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
   Reviewed source: src/components/ward-management/ward-inbox-snooze.ts:87; SHA256 4920bab6295caed33f272373bbc2b78728178cc1678073857fdd83e1b6e92b68
 - SET_ARRIVAL_DETAILS — diagram-reviewed; event roles: coordinator, ed, ward, community
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
@@ -1712,7 +1712,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   tests: tests/ward-ward-diagnosis.test.ts
   Reviewed source: src/components/ward-management/ward-flow-diagnosis-events.ts:29; SHA256 c0c3188726823be6157098eb593cf59300372f9328512b293328cd76d8a16e4a
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:580; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - MARK_WEEKEND_DISCHARGE_REVIEWED — modelled; event roles: ward, coordinator
   Reviewed command model: Weekend discharge review tick with weekend, time and desk.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:585
@@ -1730,7 +1730,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   tests: tests/ward-weekend-discharge-review.test.ts
   Reviewed source: src/components/ward-management/ward-flow-weekend-review-events.ts:23; SHA256 1360db583261541d85f5978b485e46777413053f2ab988012b22b8aac4280ab2
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:584; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - MARK_STAY_ESCALATED — modelled; event roles: ward, coordinator, bed_manager
   Reviewed command model: Delayed discharge escalation tick with role, time and desk, once per expected date.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:587
@@ -1842,7 +1842,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-bed-events.ts:938; SHA256 c974191cff8b8ddb7a2ff5ff82cd7994d392bec78bccedf2abbc5261dbd5a0df
   Reviewed source: src/components/ward-management/ward-discharge-criteria.ts:270; SHA256 61d0fbc46e495568898db3b80dfbedf331d5be51530f4722468d0b175765e9a5
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2345; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_ED_MEDICAL_DETERIORATION — modelled; event roles: ed, coordinator
   Reviewed command model: placement_requested, medically uncleared and explicitly paused; acceptance and reservation removed.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:597
@@ -1865,7 +1865,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:1137; SHA256 f2b68868ffebad1e491df08fe3920a7e6d5d08936c0d5cb89fa6fd7e5a92907d
   Reviewed source: src/components/ward-management/ward-flow-record-events.ts:1276; SHA256 a2327293ec9adb4e289860cfef109270e8e69df2896910fdbbdb4432049379d0
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2365; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_MOVEMENT_MEDICAL_CLEARANCE — diagram-reviewed; event roles: ed, coordinator
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:598
@@ -1927,7 +1927,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-record-legal-events.ts:350; SHA256 b22b5b821b225e6ac7607957aa8f81a01843357b04503c10259468722a5dd0f6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2399; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
   Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:738; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:738; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_ED_PRESENTATION — modelled; event roles: ed, coordinator
   Reviewed command model: Canonical fixed-list choices, or field removed for an empty selection.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:609
@@ -1947,7 +1947,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-record-legal-events.ts:246; SHA256 b22b5b821b225e6ac7607957aa8f81a01843357b04503c10259468722a5dd0f6
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2430; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
   Reviewed source: src/components/ward-management/ward-undo.ts:96; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_LEGAL_FORM_DETAILS — modelled; event roles: ed, coordinator, ward
   Reviewed command model: records the written legal form's typed details on the movement's current form.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:611
@@ -2127,7 +2127,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/out-of-area/home-service-return.ts:151; SHA256 083af0648961802faf1410f7e8ce3c680e5967ab24b86e26dd613a1e035ec979
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:2326; SHA256 f2b68868ffebad1e491df08fe3920a7e6d5d08936c0d5cb89fa6fd7e5a92907d
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:625; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_OUT_OF_AREA_REASON — modelled; event roles: coordinator
   Reviewed command model: the coordinator records why a stay is out of area, from a fixed list.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:634
@@ -2175,7 +2175,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   tests: tests/ward-on-call-checks.test.ts
   Reviewed source: src/components/ward-management/on-call/on-call-checks.ts:40; SHA256 4c75385ac14339cbc7d98efc18af52257bb6ae185011b80e244fcf21f6d68e9d
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:629; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:2328; SHA256 f2b68868ffebad1e491df08fe3920a7e6d5d08936c0d5cb89fa6fd7e5a92907d
 - RECORD_HANDOVER_SIGN_OFF — diagram-reviewed; event roles: coordinator, ward
   Diagram action notes reviewed against the recorded source revision. Source digests detect subsequent edits; this is not runtime acceptance.
@@ -2202,7 +2202,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   tests: tests/ward-handover-site-sign-off.dom.test.tsx
   Reviewed source: src/components/ward-management/site-sign-off/site-handover-sign-off-reducer.ts:26; SHA256 001affabd1002edefb18ccdfc7d14f51937fb3a3cc1715502ab62641ed2d8861
   Reviewed source: src/components/ward-management/site-sign-off/site-handover-sign-off.ts:81; SHA256 d08657cf1cbf933b2d29f8b9dbf8c7c7f84882468ea902dad6f37a09dc8aa1a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:691; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:691; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:638; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
 - RECORD_TRIAGE_SIGNED — modelled; event roles: ed, community, ward, coordinator
   Reviewed command model (7 Nov 2026): a clinician signs a mental health triage and risk assessment (SMHMR900 and SMHMR905) for one person; closed-list codes only, never typed text.
@@ -2223,7 +2223,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   tests: tests/ward-event-permissions.test.ts
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:2346; SHA256 f2b68868ffebad1e491df08fe3920a7e6d5d08936c0d5cb89fa6fd7e5a92907d
   Reviewed source: src/components/ward-management/triage/triage-signed-reducer.ts:56; SHA256 3b8f159dbb5d510135bfb978732370e2e85a87ff636a1034357c21d9f113f235
-  Reviewed source: src/components/ward-management/ward-access-state.ts:321; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:321; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - REQUEST_WARD_STAFF — modelled; event roles: ward, coordinator, bed_manager
   Source-reviewed command model: one open staff request per ward per shift, added or updated in place.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:652
@@ -2466,7 +2466,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/alerts/ward-broadcast-reducer.ts:259; SHA256 2eaaefceea0ae9e91f44b4d91cf590a4ac812b79b48bdca3c08487c1348a28e4
   Reviewed source: src/components/ward-management/alerts/ward-broadcast-reducer.ts:492; SHA256 2eaaefceea0ae9e91f44b4d91cf590a4ac812b79b48bdca3c08487c1348a28e4
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2655; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:738; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:738; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - ADD_BROADCAST_ALERT_UNITS — modelled; event roles: coordinator, bed_manager
   Reviewed command model: Existing recipients plus new unique named desks.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:685
@@ -2486,7 +2486,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   tests: tests/ward-broadcast-add-units.test.ts
   Reviewed source: src/components/ward-management/alerts/ward-broadcast-reducer.ts:274; SHA256 2eaaefceea0ae9e91f44b4d91cf590a4ac812b79b48bdca3c08487c1348a28e4
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2654; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:738; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:738; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RAISE_PULL_NOW — modelled; event roles: coordinator
   Reviewed command model: Same movement plus active Pull now addressed to the relevant wards.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:689
@@ -2508,7 +2508,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/alerts/ward-broadcast-reducer.ts:324; SHA256 2eaaefceea0ae9e91f44b4d91cf590a4ac812b79b48bdca3c08487c1348a28e4
   Reviewed source: src/components/ward-management/alerts/ward-broadcast-model.ts:318; SHA256 5892b1aff7c340c5147cb60790b6899f49f6aaf4329a44dfb67e96ce3383a9f3
   Reviewed source: src/components/ward-management/ward-flow-broadcast-events.ts:77; SHA256 eb5292d8e8ace859266688d802ac77799f3524720031f4021c30dece279c9f90
-  Reviewed source: src/components/ward-management/ward-access-state.ts:738; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:738; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - REPLY_BROADCAST_ALERT — modelled; event roles: ward, bed_manager, coordinator
   Reviewed command model: Reply appended; desk also acknowledged.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:691
@@ -2529,7 +2529,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   tests: tests/ward-broadcast-audience-bed-call-wards.test.ts
   Reviewed source: src/components/ward-management/alerts/ward-broadcast-reducer.ts:379; SHA256 2eaaefceea0ae9e91f44b4d91cf590a4ac812b79b48bdca3c08487c1348a28e4
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2611; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - BOOK_PLANNED_ADMISSION — modelled; event roles: coordinator, bed_manager, ward
   Reviewed command model: New PA-* record in booked state, holding no bed.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:694
@@ -2554,7 +2554,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:414; SHA256 1baf5a6d9ed9a4bac8710013099f8889a01a9e6376e40bc15458fce434a3b021
   Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:352; SHA256 1baf5a6d9ed9a4bac8710013099f8889a01a9e6376e40bc15458fce434a3b021
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2690; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - CHANGE_PLANNED_ADMISSION — modelled; event roles: coordinator, bed_manager, ward
   Reviewed command model: Still booked, with revised fields, changedAt and incremented changeCount.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:695
@@ -2579,7 +2579,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:524; SHA256 1baf5a6d9ed9a4bac8710013099f8889a01a9e6376e40bc15458fce434a3b021
   Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:352; SHA256 1baf5a6d9ed9a4bac8710013099f8889a01a9e6376e40bc15458fce434a3b021
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2685; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - CANCEL_PLANNED_ADMISSION — modelled; event roles: coordinator, bed_manager, ward
   Reviewed command model: cancelled with cancel reason and time.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:696
@@ -2598,7 +2598,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   tests: tests/ward-planned-admissions.test.ts
   Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:607; SHA256 1baf5a6d9ed9a4bac8710013099f8889a01a9e6376e40bc15458fce434a3b021
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2685; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - CONVERT_PLANNED_ADMISSION — modelled; event roles: ward, coordinator
   Reviewed command model: Plan arrived and linked to a new occupied admission.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:697
@@ -2623,7 +2623,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   tests: tests/ward-planned-arrival-stale-count-override.test.ts
   Reviewed source: src/components/ward-management/capacity/planned-admissions-reducer.ts:631; SHA256 1baf5a6d9ed9a4bac8710013099f8889a01a9e6376e40bc15458fce434a3b021
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2716; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_SUPPORT_NOTIFICATION — modelled; event roles: ward, coordinator, ed
   Reviewed command model: Another told/not_applicable record appended.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:701
@@ -2644,7 +2644,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   tests: tests/ward-discharge-support-notification.test.ts
   Reviewed source: src/components/ward-management/ward-flow-record-stay-events.ts:924; SHA256 94ff83987705df7aae21521e7560d0e406cb8aeafec62889e18c0f0e2131ac2e
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2719; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:738; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:738; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - SEND_RELEASE_SUPPORT_NOTICE — modelled; event roles: ward, coordinator
   Reviewed command model: confirmed release with service marked Sent.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:702
@@ -2663,7 +2663,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   tests: tests/ward-release-notices.test.ts
   Reviewed source: src/components/ward-management/ward-flow-release-notice-events.ts:55; SHA256 81d8ce05491f37320f53e7be9054404ad54c2e7244d4484901eaa5ada8f52536
   Reviewed source: src/components/ward-management/ward-flow-release-notice-events.ts:30; SHA256 81d8ce05491f37320f53e7be9054404ad54c2e7244d4484901eaa5ada8f52536
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_DISCHARGE_DEPENDENCY — modelled; event roles: ward, coordinator
   Reviewed command model: Latest outstanding/done/not_needed state and owner recorded.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:704
@@ -2682,7 +2682,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   tests: tests/ward-discharge-dependencies.test.ts
   Reviewed source: src/components/ward-management/discharges/discharge-dependency-events.ts:60; SHA256 dc256c1d387ba227491f407b6f56c3692ba3478fd4bd96dc95a5bb5b45e7e9dd
   Reviewed source: src/components/ward-management/discharges/discharge-dependency-events.ts:78; SHA256 dc256c1d387ba227491f407b6f56c3692ba3478fd4bd96dc95a5bb5b45e7e9dd
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_DISCHARGE_PLAN_CHANGE — modelled; event roles: ward, coordinator
   Reviewed command model: One changed fact, with recorded change history where applicable.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:705
@@ -2702,7 +2702,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   tests: tests/ward-discharge-dependencies.test.ts
   Reviewed source: src/components/ward-management/discharges/discharge-dependency-events.ts:101; SHA256 dc256c1d387ba227491f407b6f56c3692ba3478fd4bd96dc95a5bb5b45e7e9dd
   Reviewed source: src/components/ward-management/discharges/discharge-dependency-events.ts:49; SHA256 dc256c1d387ba227491f407b6f56c3692ba3478fd4bd96dc95a5bb5b45e7e9dd
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - RECORD_DISCHARGE_CHECK — modelled; event roles: ward, coordinator
   Reviewed command model: One discharge checklist item recorded as done, not needed or outstanding.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:707
@@ -2757,7 +2757,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   tests: tests/ward-top25-admission-checklist.dom.test.tsx
   Reviewed source: src/components/ward-management/ward-flow-release-notice-events.ts:102; SHA256 81d8ce05491f37320f53e7be9054404ad54c2e7244d4484901eaa5ada8f52536
   Reviewed source: src/components/ward-management/ward-flow-release-notice-events.ts:46; SHA256 81d8ce05491f37320f53e7be9054404ad54c2e7244d4484901eaa5ada8f52536
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - UNDO_REFERRAL_DECISION — modelled; event roles: ward, coordinator, ed, community
   Reviewed command model: Referral restored to its pre-decision snapshot.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:714
@@ -2779,7 +2779,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:122; SHA256 ac5640faacb1d3da5f21614ca04cb59e9e9c777e1612aa3decfaea2edb45ad3c
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:1685; SHA256 f2b68868ffebad1e491df08fe3920a7e6d5d08936c0d5cb89fa6fd7e5a92907d
   Reviewed source: src/components/ward-management/ward-undo.ts:703; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - UNDO_AUDIT_REVIEW — modelled; event roles: coordinator
   Reviewed command model: That review removed while audit history remains.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:716
@@ -2800,7 +2800,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-protected-record-events.ts:115; SHA256 0d7d556d57a50c4a06cc4ab978c2090c305a63d3cd0a46d63a705e89498ff1f8
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2781; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
   Reviewed source: src/components/ward-management/ward-undo.ts:703; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - PLACE_IN_BED — modelled; event roles: ward, coordinator
   Reviewed command model: Same stay recorded in the selected numbered bed and matching bed kind.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:718
@@ -2821,7 +2821,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   tests: tests/ward-release-pull-undo-guard.test.ts
   Reviewed source: src/components/ward-management/ward-flow-bed-events.ts:145; SHA256 c974191cff8b8ddb7a2ff5ff82cd7994d392bec78bccedf2abbc5261dbd5a0df
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2786; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - UNDO_PLACE_IN_BED — modelled; event roles: ward, coordinator
   Reviewed command model: Prior bed number/kind and associated hold numbers restored.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:719
@@ -2842,7 +2842,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:171; SHA256 ac5640faacb1d3da5f21614ca04cb59e9e9c777e1612aa3decfaea2edb45ad3c
   Reviewed source: src/components/ward-management/ward-flow-events.ts:2808; SHA256 a38e527f5bfac64781728fd90f6ef392003f01f33942ab71cd12b80663caf8a1
   Reviewed source: src/components/ward-management/ward-undo.ts:703; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - UNDO_REFER_TO_UNITS — modelled; event roles: coordinator
   Reviewed command model: Movement offer/ward-referral changes reversed.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:722
@@ -2865,7 +2865,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:236; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:504; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - UNDO_ASK_MORE_WARDS — modelled; event roles: coordinator
   Reviewed command model: only the wards one Ask more wards step added are taken back.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:723
@@ -2888,7 +2888,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:205; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:476; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:648; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:648; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - UNDO_ACCEPT_IN_PRINCIPLE — modelled; event roles: ward, coordinator
   Reviewed command model: Acceptance, held bed/admission and generated notices restored to pre-acceptance.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:724
@@ -2911,7 +2911,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:236; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:504; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - UNDO_WARD_DECLINE — modelled; event roles: ward, coordinator
   Reviewed command model: D-271 (2). A ward decline, or the waitlist it records instead, restored to pre-decline.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:725
@@ -2933,7 +2933,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:236; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:504; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - UNDO_LEGAL_FORM_RECORD — modelled; event roles: ed, coordinator, ward, community
   Reviewed command model: Newest recorded form/time/receipt/expiry and accompanying changed rows restored.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:726
@@ -2960,7 +2960,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:236; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:504; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - UNDO_SUPPORT_NOTIFICATION — modelled; event roles: ward, coordinator
   Reviewed command model: Newest Tell record removed from the subject's checklist.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:727
@@ -2984,7 +2984,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:236; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:504; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - UNDO_REPATRIATION — modelled; event roles: coordinator
   Reviewed command model: Return transport record and all generated journey/notice changes restored.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:728
@@ -3007,7 +3007,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:236; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:504; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - UNDO_FLAG_RETURN_EARLY — modelled; event roles: coordinator
   Reviewed command model: takes back the newest early-return flag on a stay within the Undo window.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:729
@@ -3051,7 +3051,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:236; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:504; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - UNDO_SITE_HANDOVER_SIGN_OFF — modelled; event roles: bed_manager
   Reviewed command model: Latest sign-off for that site removed; no ward sign-off changed.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:733
@@ -3075,7 +3075,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:236; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:504; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
   Reviewed source: src/components/ward-management/ward-flow-undo-events.ts:321; SHA256 ac5640faacb1d3da5f21614ca04cb59e9e9c777e1612aa3decfaea2edb45ad3c
 - UNDO_ED_STEP — modelled; event roles: ed, ward, community, coordinator
   Reviewed command model: Newest ED board step and all records it changed restored.
@@ -3104,7 +3104,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:236; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:504; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - UNDO_TRANSPORT_STEP — modelled; event roles: officer, ward, coordinator
   Reviewed command model: Newest transport stage reversed, including arrival-created stay and affected bed/resource changes.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:735
@@ -3128,7 +3128,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:236; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:504; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - UNDO_DEPARTURE — modelled; event roles: ward, coordinator
   Reviewed command model: Departure reversed, stay and capacity restored if still safe.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:736
@@ -3151,7 +3151,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:236; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:504; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - UNDO_ABSENT_WITHOUT_LEAVE — modelled; event roles: ward, coordinator
   Reviewed command model: Newest absence record and related row changes reversed.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:737
@@ -3174,7 +3174,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:236; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:504; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
 - UNDO_BED_MEETING_ACTION — modelled; event roles: coordinator, ward, ed, community, bed_manager
   Reviewed command model: One completed meeting action reopened to its exact prior state.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:739
@@ -3197,7 +3197,7 @@ Source-contract SHA256: 7f645ed9b0ffcd45ed851600e8ea46a741ff641f0ba4dcd6b6c632cb
   Reviewed source: src/components/ward-management/ward-undo.ts:74; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:236; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
   Reviewed source: src/components/ward-management/ward-undo.ts:504; SHA256 15af75e468ba853a400948a81ef834ce0d32ed61ed7b985175ade5c13c9467de
-  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 a43d3cea4461a7cd1c68b17d4ad4a4b06dac34740b2864ff0833d4a5d4d2f1f5
+  Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
   Reviewed source: src/components/ward-management/ward-bed-meeting-undo-event-type.ts:10; SHA256 a112bd8031c48d720a344b7a3fe9821b6f41db2d88956a2b001f8e5fca8fdb41
 - UNDO_BED_STEP — modelled; event roles: ward, bed_manager, coordinator
   Reviewed command model: takes back a bed closed or reopened, or a return from leave, within the Undo window. Item 93 (18 Dec 2026, D-470): also a stay's weekend discharge review tick or delayed-discharge escalation.
