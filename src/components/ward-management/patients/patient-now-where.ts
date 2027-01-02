@@ -61,7 +61,7 @@ export function patientWhereWords(input: {
  * last stay ended. The home suburb is only for a record with neither.
  */
 export function whereNotActiveWords(input: {
-  referral: Pick<Referral, "originSiteCode"> | undefined;
+  referral: Parameters<typeof originPlace>[0] | undefined;
   lastStay: Admission | undefined;
   units: readonly Pick<Unit, "id" | "name">[];
   suburb: string | undefined;

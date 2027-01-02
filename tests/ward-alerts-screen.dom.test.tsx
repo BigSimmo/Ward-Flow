@@ -229,7 +229,7 @@ describe("the Alerts screen reports on every condition it watches, firing or not
     const { container } = renderScreen();
     // Alerts redesign (point 17): runs of one kind are group rows; each alert keeps its own row inside.
     openAlertKindGroups(container);
-    fireEvent.click(screen.getByRole("button", { name: /^Show all \d+ with no ward asked yet$/u }));
+    fireEvent.click(screen.getByRole("button", { name: /^Show all \d+ still needing a ward$/u }));
     /*
      * 🔴 THIS USED TO ASSERT THE FIXTURE HAD ROWS AND THEN CHECK ONLY THAT THE PAGE EXISTED.
      * Deleting the row-rendering branch from `Condition` left every test in this file green — the

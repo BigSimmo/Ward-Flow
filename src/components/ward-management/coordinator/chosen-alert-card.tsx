@@ -4,7 +4,7 @@
 // (H8, approved by Josh 3 Nov 2026). It replaced the separate "Chosen alert" card above Placement:
 // one tinted block with the reason, the detail, how long ago and who owns it when that is not you.
 
-import { alertDetail, legalTypedEnd, minutesText } from "@/components/ward-management/alerts/alerts-model";
+import { alertDetail, legalTypedEnd, minutesText, namedWait } from "@/components/ward-management/alerts/alerts-model";
 import { ownerShort, useQueueEntryTone, type QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
 import { typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import type { Instant } from "@/components/ward-management/ward-clock";
@@ -17,12 +17,15 @@ export function ChosenAlertCard({ entry, now }: { entry: QueueEntry; now: Instan
   const dayZero = useOptionalWardFlowSelect("dayZero")?.dayZero;
   // A passed legal form shows its typed time, never an age since it (legal times only as typed).
   const legalEnded = legalTypedEnd(entry.item);
+  const wait = namedWait(entry.item, now);
   const age =
     legalEnded !== undefined
       ? typedTimeLine(legalEnded, now, dayZero)
-      : entry.raised === undefined
-        ? "Time not recorded"
-        : `${minutesText(Math.max(0, now - entry.raised))} ago`;
+      : wait
+        ? [wait.age, wait.note].filter(Boolean).join(" ")
+        : entry.raised === undefined
+          ? "Time not recorded"
+          : `${minutesText(Math.max(0, now - entry.raised))} ago`;
   const owner = entry.mine || entry.owner === "Bed coordinator" ? undefined : `Owned by ${ownerShort(entry.owner)}`;
   // D-562 item 3: as the row in My list.
   const tone = useQueueEntryTone(entry, now);

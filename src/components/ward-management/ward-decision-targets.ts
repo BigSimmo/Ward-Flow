@@ -67,7 +67,8 @@ export const DECISION_TARGET_STEPS: readonly StepDefinition[] = [
   },
   {
     step: "transport_booked",
-    label: "Transport booked",
+    // Said while the booking is still owed, so never in words that read as done.
+    label: "Transport not booked yet",
     configKey: "transportBookedTargetMinutes",
     category: "target_transport_booked",
     pendingCategory: "target_pending_transport_booked",

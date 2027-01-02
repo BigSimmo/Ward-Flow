@@ -111,7 +111,7 @@ import {
   DECLINE_REASON_NOT_SHARED,
 } from "@/components/ward-management/ward-model";
 import { DECLINE_REASON_LABELS, referralSuburbLabel } from "@/components/ward-management/ward-referrals";
-import { askedWardsDeclinedLine, referralAsked } from "@/components/ward-management/referral-asked-words";
+import { askedLabel, askedWardsDeclinedLine, referralAsked } from "@/components/ward-management/referral-asked-words";
 import { homeCatchment } from "@/components/ward-management/referrals/referral-home-catchment";
 import { LocalMark } from "@/components/ward-management/ward-local-mark";
 import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
@@ -349,7 +349,7 @@ export function ReferralPlacementPanel({
       </div>
       <div className={drawer.facts}>
         <dl className={drawer.grid}>
-          <Fact label="Ward asked" value={referralAsked(referral, units)} />
+          <Fact label={askedLabel(referral)} value={referralAsked(referral, units)} />
           <Fact label="Referred from" value={referralFrom(referral)} />
           <Fact
             label="Profile"
