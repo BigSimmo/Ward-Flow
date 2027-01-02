@@ -4,6 +4,7 @@ import type { Instant } from "../ward-clock";
 import type { Referral } from "../ward-model";
 import type { CommunitySenderCopy } from "../ward-referral-visibility";
 import { isAwaitingAnswer, referralAllWardsDeclined, referralState } from "../ward-referrals";
+import { referralPresentation, type SenderReferralPresentation } from "../ward-partial-view-presenters";
 import { isOwnStay } from "./patient-now-adapter";
 
 /**
@@ -30,6 +31,8 @@ export type OpenReferral = {
   communityOnly: boolean;
   /** Every ward asked has declined, and nobody has closed it (Q13, 26 Dec 2026). */
   everyWardDeclined?: true;
+  /** This desk sent it and its copy does not say who was asked (FD-23). */
+  sent?: true;
 };
 
 /** The newest referral for this person that is still awaiting an answer, or undefined. */
@@ -53,6 +56,46 @@ export function openReferralFor(
     };
   }
   return newest;
+}
+
+/**
+ * D-567: a sending desk's copy leaves out who was asked and what they said (FD-23), so what stands
+ * is read from the outcome it is told, as Referrals reads it. `told` holds every referral answered
+ * that way, which the record reading of "waiting" must then leave alone.
+ */
+export function senderReferralsFor(
+  patientId: string | undefined,
+  referrals: readonly Referral[],
+  summaryFor: (referral: Referral) => SenderReferralPresentation,
+) {
+  const mine = referrals
+    .filter((referral) => patientId !== undefined && isOwnStay(referral, patientId))
+    .map((referral) => ({ referral, shown: referralPresentation(referral, summaryFor(referral)) }))
+    .filter(({ shown }) => shown.kind !== "record")
+    .sort((a, b) => b.referral.raisedAt - a.referral.raisedAt);
+  let open: OpenReferral | undefined;
+  let outcome: "declined" | "withdrawn" | "closed" | undefined;
+  for (const { referral, shown } of mine) {
+    if (shown.kind === "unavailable") continue;
+    if (shown.state === "queued" && !shown.withdrawn && !shown.closed)
+      open ??= {
+        referralId: referral.id,
+        raisedAt: referral.raisedAt,
+        wards: 0,
+        places: 0,
+        communityOnly: false,
+        sent: true,
+      };
+    else
+      outcome ??= shown.withdrawn
+        ? "withdrawn"
+        : shown.state === "declined"
+          ? "declined"
+          : shown.closed
+            ? "closed"
+            : undefined;
+  }
+  return { open, outcome, told: new Set(mine.map(({ referral }) => referral.id)) };
 }
 
 /**
@@ -164,6 +207,7 @@ export function openReferralStatus(open: OpenReferral | undefined) {
       raisedAt: open.raisedAt,
       everyWardDeclined: true as const,
     };
+  if (open.sent) return { sentTo: "Sent", owner: "Receiving service", raisedAt: open.raisedAt };
   const owner = open.communityOnly ? "Community team" : open.wards > 0 ? "Ward" : "Receiving service";
   return { sentTo: openReferralSentTo(open), owner, raisedAt: open.raisedAt };
 }
