@@ -1668,7 +1668,7 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
 
   // The dialog's Confirm beds buttons call this, not a form submit, so the number input's own
   // checks never run: a typed 2.5 must be refused, never saved as 2.
-  function confirmBedsFromDialog(ready: number) {
+  function confirmBedsFromDialog(ready: number, typed: number) {
     if (!unit) return;
     const parsed = Number(capacityValue);
     if (capacityValue.trim() === "" || !Number.isInteger(parsed) || parsed < 0 || parsed > unit.beds) {
@@ -1682,7 +1682,10 @@ function WardOverviewScreen({ unitId, departurePlanning = false }: WardScreenPro
       (outcome) => {
         const failure = wardCommandFailure(outcome);
         if (failure) warnToast(failure);
-        else savedAtToast(toast, `${ready} ${ready === 1 ? "bed" : "beds"} ready now, confirmed`, submittedAt);
+        else {
+          const shown = `${ready} ${ready === 1 ? "bed" : "beds"} ready now, confirmed`;
+          savedAtToast(toast, ready < typed ? `${shown}, not ${typed}` : shown, submittedAt);
+        }
       },
     );
   }

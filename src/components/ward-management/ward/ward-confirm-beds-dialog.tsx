@@ -47,8 +47,8 @@ export type WardConfirmBedsDialogProps = {
   morningRollupTimeLabel: string;
   /** Due today, overdue, held up and due tomorrow, each its own number (sitting 26 Dec 2026, Q20). */
   morningDischarges: MorningDischargeCounts;
-  /** Confirms the free beds alone, given the Ready figure on the button press. */
-  onConfirmBeds: (ready: number) => void;
+  /** Confirms the free beds alone, given the Ready figure it will show and the one typed. */
+  onConfirmBeds: (ready: number, typed: number) => void;
   /** Confirms the free beds and the morning bed numbers together. */
   onConfirmBedsAndRollup: () => void;
 };
@@ -105,6 +105,11 @@ export function WardConfirmBedsDialog({
   const openVacant = Math.max(0, unit.beds - capacity.occupied - states.closed);
   const parsedValue = shownValue.trim() === "" ? NaN : Number(shownValue);
   const validValue = inRange(parsedValue);
+  // The record keeps a figure above the beds free on the board (the feed may be behind), but no
+  // screen shows more Ready than that, so the box says what will show before it is confirmed.
+  const showing = validValue
+    ? Math.min(parsedValue, readyIfOffered(unit, admissions, bedReleases, holds, Number(capacityValue)))
+    : parsedValue;
   const change = (() => {
     if (!validValue) return "Not recorded";
     const delta = parsedValue - states.ready;
@@ -122,7 +127,7 @@ export function WardConfirmBedsDialog({
     confirm();
     if (!staleRevision) onClose();
   };
-  const confirmBeds = closesAfter(() => onConfirmBeds(parsedValue));
+  const confirmBeds = closesAfter(() => onConfirmBeds(showing, parsedValue));
   const confirmBedsAndRollup = closesAfter(onConfirmBedsAndRollup);
   const step = (by: number) => {
     const base = !validValue ? states.ready : parsedValue;
@@ -227,6 +232,17 @@ export function WardConfirmBedsDialog({
             <div id="ward-capacity-problem">
               <StateLine kind="error" compact title={`Enter a whole number from 0 to ${unit.beds} beds.`} />
             </div>
+          ) : null}
+          {showing < parsedValue ? (
+            <StateLine
+              kind="stale"
+              compact
+              title={
+                unit.isClosed
+                  ? "The ward is closed to admissions, so 0 beds will show as ready."
+                  : `Only ${beds(showing)} will show as ready. The others are in use, held, being made ready or closed.`
+              }
+            />
           ) : null}
           <p id="ward-capacity-now" className={styles.now}>
             {states.ready} ready now, last confirmed at {formatInstantWithDay(unit.allocatable.confirmedAt, now)}
