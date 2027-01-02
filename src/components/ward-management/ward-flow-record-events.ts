@@ -610,7 +610,7 @@ export function reduceRecordedFactEvent(
         message: "The time it happened cannot be before the last recorded examination",
       });
       if (lateRefusal) return reject(state, event, lateRefusal);
-      const examinedProblem = examinedRefusal(event.examined, event.now);
+      const examinedProblem = examinedRefusal(event.examined, event.now, happenedAtOr(event));
       if (examinedProblem) return reject(state, event, examinedProblem);
       const examination: ExaminationRecord = {
         at: happenedAtOr(event),
@@ -1143,8 +1143,12 @@ export function reduceRecordedFactEvent(
       // says where the person is, so they stop being listed as lost.
       const movement = findMovement(state, event.movementId);
       if (!movement) return reject(state, event, `no movement found for id ${event.movementId}`);
-      if (!movement.transport || !isLostOnTheWay(movement)) {
-        return reject(state, event, `movement ${movement.id} is not listed as lost on the way`);
+      if (!movement.transport || !isLostOnTheWay(movement, state.admissions)) {
+        return reject(
+          state,
+          event,
+          `movement ${movement.id} is not listed as needing a place recorded after transport`,
+        );
       }
       if (!FOUND_PLACES.includes(event.place)) {
         return reject(state, event, `RECORD_FOUND_AFTER_TRANSPORT place must be chosen from FOUND_PLACES`);

@@ -5,6 +5,7 @@ import {
   isEdOriginJourney,
   referralPersonInEd,
 } from "@/components/ward-management/ward-ed-presence";
+import type { Admission } from "@/components/ward-management/ward-admissions";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement, Referral } from "@/components/ward-management/ward-model";
 import { referralAllWardsDeclined, referralClocks } from "@/components/ward-management/ward-referrals";
@@ -48,14 +49,50 @@ export function isBackInEdAfterClosure(movement: Movement): boolean {
   return movement.closure !== undefined && edStanding(movement) === "back_in_ed";
 }
 
-/** Absconded on the way and nobody has recorded where they are. Releasing the bed does not end this. */
-export function isLostOnTheWay(movement: Movement): boolean {
+type Stays = readonly Pick<Admission, "id" | "leftAt" | "leavingDestination">[];
+
+/** Left on the trip itself. A departure recorded after it ended counts too, unless it says where they went. */
+function leftOnTheTrip(stay: Stays[number] | undefined, endedAt: Instant): boolean {
+  if (!stay || stay.leftAt === null) return false;
+  const went = stay.leavingDestination;
   return (
-    isEdOriginJourney(movement) &&
-    movement.transport?.stopReason === ABSCONDED_IN_TRANSIT &&
-    movement.transport.found === undefined &&
-    movement.transport.stoppedWhereabouts !== BACK_AT_SENDING_ED
+    stay.leftAt <= endedAt ||
+    went === null ||
+    went === "did-not-return" ||
+    went === "transferred-to-another-psychiatric-ward"
   );
+}
+
+/**
+ * The trip was stopped, or diverted and its bed since released, and nobody has recorded where the
+ * person ended up. Any reason counts, not only absconding (D-546, widened by Josh, 2 Jan 2027), and
+ * releasing the bed does not end it. A person back at the sending ED is that ED's. A ward transfer
+ * counts only once the sending ward has recorded that the person left on it (`leftOnTheTrip`): until then
+ * they are its patient, and a later discharge home is not part of this trip.
+ */
+export function isLostOnTheWay(movement: Movement, stays: Stays): boolean {
+  const transport = movement.transport;
+  if (!transport || transport.found !== undefined || !movement.closure || movement.stage === "arrived") return false;
+  if (transport.stoppedAt === undefined && transport.diversion === undefined) return false;
+  if (isEdOriginJourney(movement))
+    return (transport.stoppedWhereabouts ?? transport.diversion?.place) !== BACK_AT_SENDING_ED;
+  if (movement.sourceAdmissionId === undefined) return true;
+  return leftOnTheTrip(
+    stays.find((each) => each.id === movement.sourceAdmissionId),
+    movement.closure.at,
+  );
+}
+
+/** How the trip of a person `isLostOnTheWay` ended, in the words Waiting and the patient page share. */
+export function tripEndedWords({ transport }: Movement): string {
+  if (transport?.stopReason === ABSCONDED_IN_TRANSIT) return "Lost on the way";
+  return transport?.diversion ? "Transport diverted" : "Transport stopped";
+}
+
+/** Where that person was last recorded, or undefined when they absconded or no place was recorded. */
+export function lastRecordedPlace({ transport }: Movement): string | undefined {
+  if (transport?.stopReason === ABSCONDED_IN_TRANSIT) return undefined;
+  return transport?.diversion?.newDestination ?? transport?.diversion?.place ?? transport?.stoppedWhereabouts;
 }
 
 /** The board's groups after everybody waiting, in order. The first and last titles are the approved words. */
@@ -103,12 +140,13 @@ export type StillListedRow =
   | { kind: "back"; id: string; movement: Movement };
 
 /**
- * Q13: everybody every asked ward declined, everybody lost on the way and everybody back in the ED
+ * Q13: everybody every asked ward declined, everybody whose trip ended short and everybody back in the ED
  * once their journey has ended, longest first in each. A person with a journey open again (or a newer one ended) is on the list elsewhere and not repeated.
  */
 export function stillListedRows(
   referrals: readonly Referral[],
   movements: readonly Movement[],
+  stays: Stays,
   now: Instant,
   umrnOf: (subject: Movement | Referral) => string,
 ): StillListedRow[] {
@@ -131,5 +169,9 @@ export function stillListedRows(
       .filter((movement) => listed(movement) && !hasNewerJourney(movement, movements, umrnOf))
       .sort((a, b) => (a.closure?.at ?? 0) - (b.closure?.at ?? 0))
       .map((movement) => ({ kind, id: movement.id, movement }));
-  return [...declined, ...ended("lost", isLostOnTheWay), ...ended("back", isBackInEdAfterClosure)];
+  return [
+    ...declined,
+    ...ended("lost", (movement) => isLostOnTheWay(movement, stays)),
+    ...ended("back", isBackInEdAfterClosure),
+  ];
 }

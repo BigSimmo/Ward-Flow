@@ -34,6 +34,7 @@ import {
   communityTeamKey,
   countsOnlyBedRelease,
   countsOnlyLeaveBed,
+  hasFullPatientAccess,
   scopeBroadcastAlerts,
   scopeWorkspace,
   seenThroughBreakGlass,
@@ -735,6 +736,15 @@ export function commandRecordReferences(command: Record<string, unknown>): Comma
  * service; asking wards across services is the statewide coordinator's. A referral's destinations
  * and the team a contact is made with are requests to another place, so they may lie outside it.
  */
+/** Commands that replace or add to a person's withheld record, so they need the person in full. */
+const FULL_ACCESS_COMMANDS: ReadonlySet<string> = new Set([
+  "RECORD_CARE_PLAN",
+  "RECORD_TRIBUNAL_HEARING",
+  "RECORD_TRIBUNAL_OUTCOME",
+  "SET_CULTURAL_SUPPORT_REQUEST",
+  "RECORD_TRIAGE_SIGNED",
+]);
+
 /**
  * D-326: a decline that is not a waitlist takes the movement out of the declining ward's scope, so
  * that ward's own Undo of it is let through on its own record only: the newest decline on this
@@ -764,7 +774,15 @@ export function commandScopeRefusal(
   const placeRefusal = placeRuleRefusal({ state, access, command, places: options.places });
   if (placeRefusal) return placeRefusal.refusal;
   if (ownDeclineUndo(state, access, command)) return null;
-  const { state: scopedWithoutGrants } = scopeWardFlowState(state, access, { ...options, grants: undefined });
+  const { state: scopedWithoutGrants, scoped } = scopeWardFlowState(state, access, { ...options, grants: undefined });
+  // Fault 2: a desk shown only a person's ward and dates is not sent these records, so it cannot know
+  // that a save would replace the ward's own. A change naming no person is the reducer's to refuse.
+  if (
+    FULL_ACCESS_COMMANDS.has(String(command.type)) &&
+    command.patientId !== undefined &&
+    !(typeof command.patientId === "string" && hasFullPatientAccess(scoped, command.patientId))
+  )
+    return OUTSIDE_PLACE;
   const { breakGlassPatientIds } = options.grants?.length
     ? scopeWardFlowState(state, access, options)
     : { breakGlassPatientIds: new Set<string>() };

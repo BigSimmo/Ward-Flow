@@ -56,7 +56,11 @@ export function dischargeDateEntry(
       ? "no discharge date"
       : `discharge ${formatInstantWithDay(stay.expectedDischargeAt, now)}`;
   return {
-    value: leave ? `${date}, on leave until ${formatInstantWithDay(leave.expectedReturn, now)}` : date,
+    value: leave?.absentWithoutLeave
+      ? `${date}, absent since ${formatInstantWithDay(leave.absentWithoutLeave.since, now)}`
+      : leave
+        ? `${date}, on leave until ${formatInstantWithDay(leave.expectedReturn, now)}`
+        : date,
     by: stay.dischargeDateSetBy,
     at: stay.dischargeDateSetAt,
   };

@@ -70,6 +70,10 @@ import {
   transportStatusClashes,
   TRANSPORT_EXCEPTION_STEP_LABELS,
 } from "@/components/ward-management/ward-transport-checks";
+import {
+  examinationBedHeldNotice,
+  examinationRevokedWhileBedHeld,
+} from "@/components/ward-management/ward-derivations";
 import { TRANSPORT_PROGRESS_STEPS } from "@/components/ward-management/ward-derivations-transport";
 import {
   OFFICER_LEG_STEPS,
@@ -487,6 +491,14 @@ export function renderDetail(movement: Movement, ctx: OfficerJobDetailContext) {
             <strong>{lateWords.tag}.</strong> {lateWords.line} {zone}.
           </span>
         </div>
+      ) : null}
+
+      {/* Before collection the next step's own reason says it. */}
+      {transport.collectedAt !== undefined && !movement.closure && examinationRevokedWhileBedHeld(movement) ? (
+        <p className={styles.diverted} data-testid={`ward-officer-examination-${movement.id}`}>
+          <StatusGlyph tone="warning" size={9} />
+          {examinationBedHeldNotice(movement)}
+        </p>
       ) : null}
 
       <CrewClashLine

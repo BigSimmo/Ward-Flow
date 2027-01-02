@@ -22,6 +22,7 @@ import { resolveSubjectPatient } from "@/components/ward-management/ward-patient
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
 import { useWardShellPublic } from "@/components/ward-management/shell/ward-shell-public-context";
+import { useAbsentCollect } from "@/components/ward-management/absent-collect-dialog";
 import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
 import { collectionGaps, transportOrderFactWords } from "@/components/ward-management/ward-transport-checks";
 import {
@@ -75,6 +76,7 @@ export function MovementCheckInDrawer({
   const accessLifetime = useWardShellPublic()?.accessLifetime;
   const [identityChecked, setIdentityChecked] = useState<ReadonlySet<string>>(() => new Set());
   const [collectCheck, setCollectCheck] = useState(false);
+  const absentCollect = useAbsentCollect("movement-check-in-collect-absent");
 
   // Item 31 (30 Nov 2026 rulings, Fable S1): only the receiving side records an arrival. A desk the
   // server's place rule would refuse for this journey (the sending side) is not offered the step.
@@ -144,13 +146,14 @@ export function MovementCheckInDrawer({
             verb: "Record collected",
             heading: "Record the patient collected",
             blocked: collectedBlockedReason(movement, who, identityTicked) ?? late.block,
-            run: () => {
-              if (collectionGaps(movement, units).length > 0) {
-                setCollectCheck(true);
-                return;
-              }
-              void recordCollected();
-            },
+            run: () =>
+              absentCollect.askFirst(movement, () => {
+                if (collectionGaps(movement, units).length > 0) {
+                  setCollectCheck(true);
+                  return;
+                }
+                void recordCollected();
+              }),
           }
         : leg === "Collected" && !job?.diversion && !arrivalHidden
           ? {
@@ -252,6 +255,7 @@ export function MovementCheckInDrawer({
             <section className={s.next} aria-label="Next step">
               {leg === "On the way to collect" ? <span className={s.label}>Next step</span> : null}
               <h3 className={s.heading}>{next.heading}</h3>
+              {absentCollect.mark(movement, s.blocked)}
               {next.verb === "Record check-in" ? (
                 <p className={s.note}>Check the wristband matches before you record it.</p>
               ) : null}
@@ -284,6 +288,7 @@ export function MovementCheckInDrawer({
           )}
         </div>
       </PanelDrawer>
+      {absentCollect.dialog}
       {collectCheck ? (
         <TransportExceptionDialog
           open

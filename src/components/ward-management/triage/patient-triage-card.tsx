@@ -118,7 +118,7 @@ export function PatientTriageCard({
           </p>
         )}
       </div>
-      {canTriage ? (
+      {canTriage && !withheld ? (
         <Link
           href={triageHrefFor(patientId)}
           className={`${buttonClass({ size: "sm" })} ${styles.action}`}

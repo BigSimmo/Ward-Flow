@@ -785,6 +785,8 @@ export type OfficerCollection = {
   collectionRiskFlags?: import("./referrals/referral-submission").ReferralIntakeDetails["riskFlags"];
   /** The sending ward of a ward to ward journey. */
   collectionFromUnitId?: string;
+  /** On any scoped copy that waits for the person: the sending ward has them recorded absent now. */
+  absentFromSendingWard?: true;
 };
 
 /** Where a journey starts, and what an officer's copy adds, under every movement's own fields. */

@@ -80,7 +80,7 @@ import {
 import { targetHoursText } from "@/components/ward-management/ward-target-hours";
 import { legalFormName, SELECTABLE_LEGAL_FORMS } from "@/components/ward-management/ward-legal-forms";
 import { isNotVoluntary } from "@/components/ward-management/ward-legal-meaning";
-import { formTimeAsTyped } from "@/components/ward-management/ward-legal-time-as-typed";
+import { formTimeAsTyped, typedTimeLine } from "@/components/ward-management/ward-legal-time-as-typed";
 import { isOwnedLegalFormCode } from "@/components/ward-management/legal-forms/legal-forms-view";
 import { bedHold, PULL_NO_LIMIT_RECORDED } from "@/components/ward-management/ward-bed-hold";
 import { OPERATIONAL_DEFAULT_LABEL } from "@/components/ward-management/ward-operational-defaults";
@@ -281,7 +281,10 @@ function legalFormLine(movement: Movement, now: Instant, dayZero: Date | undefin
   // The recorded end is read before the neutral 5A/5B arrival wording, as the Legal forms page reads it.
   const end = legalFormEnd(movement);
   if (end?.kind === "progressed") {
-    return `${formProgressionPhrase(end.progression)}; ${NEXT_FORM_TO_RECORD.toLowerCase()}`;
+    const typedEnd = currentLegalDueAt(movement);
+    return `${formProgressionPhrase(end.progression)}; ${NEXT_FORM_TO_RECORD.toLowerCase()}${
+      typedEnd === undefined ? "" : `. ${typedTimeLine(typedEnd, now, dayZero)}`
+    }`;
   }
   if (end?.kind === "recorded") return `${formCode} · ${FORM_RECORDED_ENDED.toLowerCase()}`;
   const dueAt = currentLegalDueAt(movement);

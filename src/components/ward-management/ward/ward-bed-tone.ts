@@ -78,6 +78,8 @@ export interface BedItem {
   blockReason?: string;
   expectedDays?: number | null;
   legalStatusLabel?: string;
+  /** D-210 ruling 5: the stay and the patient record hold different statuses, both named. */
+  legalDiffers?: { words: string; bothRecorded: boolean };
   /** Criteria led discharge on the tile (D-64), set only when the flag is on and criteria exist. */
   criteriaLedChip?: CriteriaLedChip | null;
   admissionId?: string;
@@ -122,6 +124,8 @@ export interface BedItem {
     /** The same time as recorded, so paper can date it in full. */
     dueAt?: number;
     absentWithoutLeave: boolean;
+    /** Absent straight from the ward, so `dueBack` is no return time: when the absence began. */
+    absentSince?: string;
     returnPassed?: boolean;
     onOrder?: boolean;
     /** Q22 (26 Dec 2026): `dueBack` is the "Check by" time; nobody knew the return time. */

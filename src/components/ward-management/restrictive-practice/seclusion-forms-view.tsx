@@ -44,6 +44,8 @@ import {
   type WardIncident,
   type WardIncidentCategory,
 } from "./ward-restrictive-practice";
+import { overlapRefusal } from "./restrictive-practice-clash";
+import { useSeclusionStartCheck } from "./use-seclusion-start-check";
 import { RestrictivePracticeDateFields, useRestrictivePracticeTime } from "./restrictive-practice-time-fields";
 import { SeclusionEndedToday } from "./seclusion-ended-today";
 import { EarlierEpisodes, EarlierIncidents } from "./seclusion-corrected";
@@ -530,6 +532,7 @@ function StartDialog({
   ) => Raised;
 }) {
   const { admissions } = useWardFlowSelect("admissions");
+  const check = useSeclusionStartCheck(now);
   const patientOf = usePatientOf();
   const [query, setQuery] = useState("");
   const [admissionId, setAdmissionId] = useState(initialStay ?? "");
@@ -551,7 +554,13 @@ function StartDialog({
       ? []
       : stays.filter((entry) => fieldsMatchEveryWord(needle, [entry.name, entry.umrn, entry.unit.name]));
   const matches = allMatches.slice(0, MATCHES_SHOWN);
-  const refusal = !chosen ? "Choose the patient first." : practice === "" ? "Choose what is in use." : time.refusal;
+  const refusal = !chosen
+    ? "Choose the patient first."
+    : practice === ""
+      ? "Choose what is in use."
+      : (time.refusal ?? check.refusal(chosen.unit, chosen.stay.id, practice, time.at));
+  const placeLine = (entry: (typeof stays)[number]) =>
+    [entry.unit.name, check.awayWords(entry.stay.id)].filter(Boolean).join(" · ");
   return (
     <Dialog
       open
@@ -584,7 +593,7 @@ function StartDialog({
           <div className={styles.picked} data-testid="seclusion-start-chosen">
             <span className={styles.rowMain}>
               <span className={styles.name}>{chosen.name}</span>
-              <span className={styles.detail}>{chosen.unit.name}</span>
+              <span className={styles.detail}>{placeLine(chosen)}</span>
             </span>
             <Button variant="ghost" size="sm" onClick={() => setAdmissionId("")}>
               Change
@@ -605,7 +614,7 @@ function StartDialog({
                   <li key={entry.stay.id}>
                     <button type="button" className={styles.match} onClick={() => setAdmissionId(entry.stay.id)}>
                       <span className={styles.name}>{entry.name}</span>
-                      <span className={styles.detail}>{entry.unit.name}</span>
+                      <span className={styles.detail}>{placeLine(entry)}</span>
                     </button>
                   </li>
                 ))}
@@ -650,6 +659,17 @@ function EndDialog({
 }) {
   const time = useRestrictivePracticeTime(now, row.episode.startedAt, true);
   const save = useWardFormSave(row.episode.id);
+  const refusal =
+    time.refusal ??
+    (time.at === undefined
+      ? undefined
+      : overlapRefusal(
+          row.unit.restrictivePractice?.episodes ?? [],
+          row.episode.admissionId,
+          { ...row.episode, endedAt: time.at },
+          now,
+          row.episode,
+        ));
   return (
     <Dialog
       open
@@ -661,10 +681,10 @@ function EndDialog({
       primary={{
         label: "Save end time",
         loading: save.pending,
-        disabledReason: time.refusal ?? undefined,
+        disabledReason: refusal ?? undefined,
         onAction: () => {
           const endedAt = time.at;
-          if (time.refusal || endedAt === undefined) return;
+          if (refusal || endedAt === undefined) return;
           save.submit(() => onEnd(endedAt, time.lateEntryReason), onClose);
         },
       }}

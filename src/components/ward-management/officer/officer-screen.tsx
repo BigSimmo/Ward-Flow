@@ -91,6 +91,7 @@ import {
 import titles from "@/components/ward-management/page-top-title.module.css";
 import styles from "./officer.module.css";
 import { OfficerFormCheckDialog } from "./officer-form-check-dialog";
+import { useAbsentCollect } from "@/components/ward-management/absent-collect-dialog";
 import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
 import type { WardCommandOutcome } from "@/components/ward-management/ward-shared-client";
 import type { TransportExceptionInput } from "@/components/ward-management/ward-flow-events";
@@ -228,6 +229,7 @@ export function OfficerScreen() {
   const zone = useClockZoneLabel();
 
   const [collectCheckId, setCollectCheckId] = useState<string | null>(null);
+  const absentCollect = useAbsentCollect("ward-officer-collect-absent");
   // #236 (Josh, 27 Oct): jobs whose crew tapped "Identity checked with the sending team". Sent with Collected; no gate.
   const [identityCheckedIds, setIdentityCheckedIds] = useState<ReadonlySet<string>>(() => new Set());
   const accessLifetime = useWardShellPublic()?.accessLifetime;
@@ -602,7 +604,8 @@ export function OfficerScreen() {
       "On the way to collect",
     );
   // Collected with no Form 4A or no fit to travel records a coded reason after confirmation.
-  const runCollected = (movement: Movement) => {
+  const runCollected = (movement: Movement) => absentCollect.askFirst(movement, () => checkCollected(movement));
+  const checkCollected = (movement: Movement) => {
     if (collectionGaps(movement, units).length > 0) {
       setCollectCheckId(movement.id);
       return;
@@ -1184,6 +1187,7 @@ export function OfficerScreen() {
                 </span>
               ) : null;
             })()}
+            {absentCollect.mark(topJob, cx(styles.nextCardLine, styles.warnText))}
             {packRequired(topJob) ? (
               <span className={cx(styles.nextCardLine, packOutstanding(topJob) ? styles.warnText : undefined)}>
                 {packOutstanding(topJob) ? <StatusGlyph tone="warning" size={9} /> : null}
@@ -1320,11 +1324,13 @@ export function OfficerScreen() {
                           const step = nextStep(movement);
                           const stepStatusText = transport.diversion
                             ? newDestinationLine(transport.diversion)
-                            : leg
-                              ? step?.blocked
-                                ? `blocked before ${nextActionVerb(leg).toLowerCase()}`
-                                : `next ${nextActionVerb(leg).toLowerCase()}`
-                              : undefined;
+                            : absentCollect.absent(movement)
+                              ? "absent from the sending ward"
+                              : leg
+                                ? step?.blocked
+                                  ? `blocked before ${nextActionVerb(leg).toLowerCase()}`
+                                  : `next ${nextActionVerb(leg).toLowerCase()}`
+                                : undefined;
                           const since = stageStartedAt(movement);
                           const expected = expectedArrival(movement);
                           const isLate = late(movement);
@@ -1644,6 +1650,7 @@ export function OfficerScreen() {
         />
       ) : null}
 
+      {absentCollect.dialog}
       {collectCheck ? (
         <TransportExceptionDialog
           open

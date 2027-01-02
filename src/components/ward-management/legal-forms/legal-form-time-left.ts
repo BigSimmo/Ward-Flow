@@ -1,9 +1,17 @@
 import type { WfTone } from "@/components/wf";
 import type { DueSoonThresholds, Instant } from "@/components/ward-management/ward-clock";
+import { RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
 import type { Movement } from "@/components/ward-management/ward-model";
 
 import { currentLegalDueAt } from "./legal-forms-derivations";
-import { STANDING_TONE, clockStanding, isActNow, type ClockStanding } from "./legal-forms-view";
+import {
+  STANDING_TONE,
+  clockStanding,
+  isActNow,
+  standingSuffix,
+  typedTimeStanding,
+  type ClockStanding,
+} from "./legal-forms-view";
 import { typedClock, typedTimeLine } from "./legal-time-as-typed";
 
 /**
@@ -45,5 +53,27 @@ export function formTimeLeft(
     standing,
     tone: STANDING_TONE[standing],
     actNow: isActNow(standing),
+  };
+}
+
+/**
+ * The typed end beside a form whose next form is still to record, or that the ward recorded: "Ends
+ * 3:42 pm · within 1 h", and the one sentence once it has passed (D-544). Undefined when none was typed.
+ */
+export function typedEndMark(
+  movement: Movement,
+  now: Instant,
+  thresholds: DueSoonThresholds,
+  dayZero?: Date,
+): { text: string; tone: WfTone } | undefined {
+  const left = formTimeLeft(movement, now, thresholds, dayZero);
+  if (!left) return undefined;
+  const standing = typedTimeStanding(movement, now, thresholds);
+  return {
+    text:
+      left.standing === "passed"
+        ? `${left.text}. ${RECORDED_END_TIME_PASSED}`
+        : `${left.text}${standingSuffix(standing)}`,
+    tone: standing.tone,
   };
 }

@@ -14,34 +14,46 @@ import { useRoleGate, useRouteRole } from "@/components/ward-management/ward-rol
 import { allEmergencyDepartments, edShortName } from "@/components/ward-management/ward-sites";
 import { inEdWaitText } from "@/components/ward-management/ward-shared-figures";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
-import { type StillListedRow, stillListedRows } from "@/components/ward-management/ward-still-listed";
+import {
+  lastRecordedPlace,
+  type StillListedRow,
+  stillListedRows,
+  tripEndedWords,
+} from "@/components/ward-management/ward-still-listed";
 import { originCode } from "./wait-bands";
 import styles from "./waiting-stays-card.module.css";
 
-const REASON: Record<StillListedRow["kind"], string> = {
-  declined: "Every ward declined",
-  lost: "Lost on the way",
-  back: "Back in ED after transport",
-};
+function reasonOf(row: StillListedRow): string {
+  if (row.kind === "declined") return "Every ward declined";
+  if (row.kind === "back") return "Back in ED after transport";
+  return tripEndedWords(row.movement);
+}
 
 /**
  * "Stays until someone closes it" (clinical sitting 26 Dec 2026, Q13): people every asked ward
- * declined, people lost on the way and people back in the ED after their journey ended. They are not in the waiting count, and only a person takes a
+ * declined, people whose trip was stopped or diverted and people back in the ED after their journey ended. They are not in the waiting count, and only a person takes a
  * row away: the referral's own Close, or a record of where the person is now.
  */
 export function WaitingStaysCard({
   referrals,
   movements,
+  admissions,
   patients,
   dayZero,
   now,
   sameNames,
-}: Pick<WardFlowContextValue, "referrals" | "movements" | "patients" | "dayZero"> & {
+}: Pick<WardFlowContextValue, "referrals" | "movements" | "admissions" | "patients" | "dayZero"> & {
   now: Instant;
   sameNames: ReadonlySet<string>;
 }) {
   const lookup = { patients, referrals, movements };
-  const rows = stillListedRows(referrals, movements, now, (subject) => resolveSubjectPatient(subject, lookup).umrn);
+  const rows = stillListedRows(
+    referrals,
+    movements,
+    admissions,
+    now,
+    (subject) => resolveSubjectPatient(subject, lookup).umrn,
+  );
   if (rows.length === 0) return null;
   return (
     <section className={styles.card} aria-labelledby="waiting-stays-title" data-testid="waiting-stays-card">
@@ -63,10 +75,10 @@ export function WaitingStaysCard({
                 </span>
               </div>
               <div className={styles.why}>
-                <span className={styles.reason}>{REASON[row.kind]}</span>
+                <span className={styles.reason}>{reasonOf(row)}</span>
                 <span className={styles.sub}>
                   {row.kind === "lost"
-                    ? `left ${place ?? "the ED"}`
+                    ? (lastRecordedPlace(row.movement) ?? `left ${place ?? "the ED"}`)
                     : row.kind === "back"
                       ? inEdWaitText(row.movement, now, (minutes) => `${splitDuration(minutes)} in ED`)
                       : row.minutesInEd === undefined

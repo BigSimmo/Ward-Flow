@@ -316,16 +316,21 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
   // neither a row nor "no form recorded".
   const withoutForm = openMovements.filter((movement) => movement.legalForm === undefined).length;
   const breakdown = legalFormBreakdown(rows, now);
-  const reminders = legalExpiryReminderSummary(movements, now, thresholds);
+  // D-544: a form keeps its typed end once the person is admitted, so the end time figures count it too.
+  const admittedInForce = admitted.filter((movement) => currentLegalPosition(movement).inForce);
+  const reminders = legalExpiryReminderSummary(movements, now, thresholds, admittedInForce);
   // Audit M1, D-210 (Josh, 14 Nov 2026) ruling 2: a person admitted on a form whose typed expiry has
   // passed counts as passed and act now here too, as the ward desk and the coordinator see it.
   const admittedPassed = admitted.filter((movement) => isLegalDeadlineBreached(movement, now));
   const passedOpen = withDeadline.filter((movement) => isLegalDeadlineBreached(movement, now)).length;
   const passed = passedOpen + admittedPassed.length;
-  const upcoming = withDeadline.length - passedOpen;
+  const admittedUpcoming = admittedInForce.filter(
+    (movement) => currentLegalDueAt(movement) !== undefined && !isLegalDeadlineBreached(movement, now),
+  );
+  const upcoming = withDeadline.length - passedOpen + admittedUpcoming.length;
   const actNow =
-    withDeadline.filter((movement) => isActNow(clockStanding(movement, now, thresholds))).length +
-    admittedPassed.length;
+    [...withDeadline, ...admittedUpcoming].filter((movement) => isActNow(clockStanding(movement, now, thresholds)))
+      .length + admittedPassed.length;
 
   const nameOf = (movement: Movement) => patientOf(movement).formalName;
   const umrnOf = (movement: Movement) => patientOf(movement).umrn;
@@ -396,11 +401,18 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     setTell({ party, key: first?.key ?? null });
   };
 
-  const handover = handoverLines(withDeadline, now, nameOf, CHART_WINDOW_MINUTES, dayZero, "sheet");
+  const handover = handoverLines(
+    [...withDeadline, ...admittedInForce],
+    now,
+    nameOf,
+    CHART_WINDOW_MINUTES,
+    dayZero,
+    "sheet",
+  );
   const handoverText = () =>
     handoverFormsText(
       handover,
-      rows.length,
+      rows.length + admittedInForce.length,
       formatSheetMoment(now, dayZero, { includeYearAndZone: true, zone }),
       CHART_WINDOW_MINUTES,
     );
@@ -510,7 +522,9 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     .filter((movement) => !isOpen(movement) && movement.legalForm !== undefined)
     .sort((a, b) => (b.closure?.at ?? b.openedAt) - (a.closure?.at ?? a.openedAt));
 
-  const highlightCount = rows.filter(matches).length;
+  // The end time highlights also cover the admitted group, whose typed ends their figure counts.
+  const highlightRows = highlight?.kind === "soon" || highlight?.kind === "act" ? listPopulation : rows;
+  const highlightCount = highlightRows.filter(matches).length;
   const rowProps = (movement: Movement) => ({
     movement,
     now,
@@ -565,6 +579,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
     ) : (
       <LegalFormsAdmitted
         {...{ rows: admitted, now, nameOf, umrnOf, wardNameOf, onRecord: openRecord }}
+        dimmed={highlightRows === listPopulation ? (movement) => !matches(movement) : undefined}
         onAddEndTime={routeRole === "ward" && extendGate.allowed ? addEndTime : undefined}
         onSaveEarlierEnd={routeRole === "ward" ? (target, ...ending) => saveEarlierEnd(target, ...ending) : undefined}
         recordUnavailable={
@@ -1268,7 +1283,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
               )}
               {highlight ? (
                 <p className={styles.phoneNote}>
-                  {highlightCount} of {rows.length} highlighted, all rows stay
+                  {highlightCount} of {highlightRows.length} highlighted, all rows stay
                 </p>
               ) : null}
               {shownView === "clocks" ? (
@@ -1341,7 +1356,7 @@ function LegalFormsWorkspace({ initialMovementId, recordOnOpen = false }: Worksp
                     highlight ? (
                       <span
                         className={styles.meta}
-                      >{`${highlightCount} of ${rows.length} highlighted, all rows stay`}</span>
+                      >{`${highlightCount} of ${highlightRows.length} highlighted, all rows stay`}</span>
                     ) : undefined
                   }
                   action={

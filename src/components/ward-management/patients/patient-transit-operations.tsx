@@ -76,6 +76,8 @@ import { useUndoableStep } from "../use-undoable-step";
 import { referToUnitsUndoStep } from "../coordinator/shortlist-release-undo";
 import { bedPullUndoEvent } from "../ward-bed-pull-undo";
 import { BED_PULL_UNDO_TOAST_MS } from "../ward-operational-defaults";
+import { ABSENT_COLLECT_WARNING } from "@/components/ward-management/absent-collect-dialog";
+import { useAbsentFromSendingWard } from "@/components/ward-management/use-absent-from-sending-ward";
 import { TransportExceptionDialog } from "@/components/ward-management/transport-exception-dialog";
 import {
   arrivalGaps,
@@ -171,6 +173,7 @@ export function PatientTransitOperations({
   const identity = patientIdentityLine(subjectPatient);
   const patientName = subjectPatient.formalName;
   const now = useWardFlowClock();
+  const absent = useAbsentFromSendingWard()(movement);
   const legalPosition = currentLegalPosition(movement);
   const baseId = useId();
   // Feature 11: each action asks the route's role; cross-role pairs are listed in `ward-role-permissions.ts`.
@@ -1182,7 +1185,9 @@ export function PatientTransitOperations({
                   });
                 }}
                 testId="ward-patient-collect-identity"
-              />
+              >
+                {absent ? <p>{ABSENT_COLLECT_WARNING}</p> : null}
+              </ArrivalIdentityDialog>
               <TransportExceptionDialog
                 open={collectCheck}
                 who={identity}

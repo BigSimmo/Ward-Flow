@@ -61,6 +61,39 @@ export function appendNotices(state: WardFlowState, notices: readonly Notice[]):
 }
 
 /**
+ * Tells the desks waiting for a person on an open transfer that the sending ward recorded them absent,
+ * or back: the receiving ward, and the transport officer when a job is booked and not finished.
+ */
+export function withTransferAbsenceNotices(
+  state: WardFlowState,
+  stay: { admissionId: string; unitId: string },
+  now: Instant,
+  absent: boolean,
+): WardFlowState {
+  const from = state.units.find((unit) => unit.id === stay.unitId)?.name ?? "the sending ward";
+  const drafts = state.movements.flatMap((movement) => {
+    const unitId = movement.acceptedUnitId;
+    const stayId = movement.sourceAdmissionId ?? movement.referralSourceAdmissionId;
+    if (stayId !== stay.admissionId || unitId === undefined || movement.closure !== undefined) return [];
+    const sentence = absent
+      ? `The patient for ${movement.id} is recorded absent from ${from}.`
+      : `The patient for ${movement.id} is back at ${from}.`;
+    const job = movement.transport;
+    const live = job !== undefined && job.cancelledAt === undefined && job.arrivedAt === undefined;
+    return [
+      { kind: "transfer_absence_ward" as const, to: { role: "ward" as const, placeId: unitId }, unitId },
+      ...(live ? [{ kind: "transfer_absence_officer" as const, to: { role: "officer" as const }, unitId }] : []),
+    ].map(({ kind, to }) => ({ kind, to, about: { movementId: movement.id, unitId }, sentence }));
+  });
+  return appendNotices(
+    state,
+    drafts.map((draft, index) =>
+      makeNotice(now, state.notices.length + index, draft.kind, draft.to, draft.about, draft.sentence),
+    ),
+  );
+}
+
+/**
  * D-221 (Josh, 14 Nov 2026): applies one journey's late-notice plan (`ward-late-notices.ts`): drops
  * the not-yet-raised notices it cancels, stores the ones it schedules through the usual notice id
  * rule and gate, and sets the journey's `arrivalLateNotifiedAt` marker (removed when cleared).

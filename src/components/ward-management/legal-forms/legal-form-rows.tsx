@@ -10,7 +10,7 @@ import type { Movement } from "@/components/ward-management/ward-model";
 
 import { currentLegalDueAt, legalDeadlineText, legalFormRowClassification } from "./legal-forms-derivations";
 import { formProgression, formProgressionShort, legalEndMissing } from "./legal-form-progression";
-import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
+import { FormEndMark, NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import { nextStep, type NextStepAction } from "./legal-forms-next-step";
 import {
   STANDING_TONE,
@@ -25,6 +25,7 @@ import {
   typedTimeStanding,
   type RecordGap,
 } from "./legal-forms-view";
+import { typedEndMark } from "./legal-form-time-left";
 import { typedClock, typedTimePhrase } from "./legal-time-as-typed";
 import { EarlierFormLines } from "@/components/ward-management/ward-earlier-form-lines";
 import { openEarlierForms, RECORDED_END_TIME_PASSED } from "@/components/ward-management/ward-legal-end-time";
@@ -185,7 +186,7 @@ export function FormRow({
               <span className={cx(styles.sub, styles.subWrap)}>{formProgressionShort(progression)}</span>
             </span>
             {/* P-251: the form is still current until the next one is recorded. */}
-            {hasDue ? null : <NoEndTimeRecorded />}
+            {hasDue ? <FormEndMark end={typedEndMark(movement, now, thresholds, dayZero)} /> : <NoEndTimeRecorded />}
           </>
         ) : hasDue ? (
           <>

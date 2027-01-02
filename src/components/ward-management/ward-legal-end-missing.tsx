@@ -1,4 +1,4 @@
-import { Badge } from "@/components/wf";
+import { Badge, type WfTone } from "@/components/wf";
 import { NO_END_TIME_RECORDED } from "@/components/ward-management/ward-legal-form-progression";
 
 import styles from "./ward-legal-end-missing.module.css";
@@ -16,8 +16,8 @@ export function NoEndTimeRecorded() {
   );
 }
 
-/** D-544: a typed form end that is near or past, amber within the soon warning and red within the urgent one. */
-export function FormEndMark({ end }: { end: { text: string; tone: "warning" | "danger" } | undefined }) {
+/** D-544: a typed form end, amber within the soon warning, red within the urgent one or past, else neutral. */
+export function FormEndMark({ end }: { end: { text: string; tone: WfTone } | undefined }) {
   if (!end) return null;
   return (
     <Badge tone={end.tone} variant="plain" size="sm" className={styles.missing}>

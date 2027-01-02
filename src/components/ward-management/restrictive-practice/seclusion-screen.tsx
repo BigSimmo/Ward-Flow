@@ -58,6 +58,8 @@ import {
   type RestrictivePracticeLateEntryReason,
   type WardIncidentCategory,
 } from "./ward-restrictive-practice";
+import { overlapRefusal } from "./restrictive-practice-clash";
+import { useSeclusionStartCheck } from "./use-seclusion-start-check";
 import { RestrictivePracticeDateFields, useRestrictivePracticeTime } from "./restrictive-practice-time-fields";
 import styles from "./seclusion-screen.module.css";
 
@@ -530,6 +532,7 @@ function WardCard({
                 <EpisodeRow
                   key={episode.id}
                   episode={episode}
+                  episodes={ward.restrictivePractice?.episodes ?? []}
                   name={nameOf(episode.admissionId)}
                   now={now}
                   onEnd={
@@ -668,11 +671,14 @@ function TimeField({
 
 function EpisodeRow({
   episode,
+  episodes,
   name,
   now,
   onEnd,
 }: {
   episode: RestrictivePracticeEpisode;
+  /** The ward's whole record, so an end that runs into a later period is said before saving. */
+  episodes: readonly RestrictivePracticeEpisode[];
   name: string;
   now: Instant;
   /** Left out where this desk may not record the end (D-80). */
@@ -682,6 +688,11 @@ function EpisodeRow({
   const formId = useId();
   const time = useRestrictivePracticeTime(now, episode.startedAt, true);
   const save = useWardFormSave(episode.id);
+  const refusal =
+    time.refusal ??
+    (time.at === undefined
+      ? undefined
+      : overlapRefusal(episodes, episode.admissionId, { ...episode, endedAt: time.at }, now, episode));
   return (
     <li className={styles.episode} data-testid="seclusion-episode">
       <div className={styles.listRow}>
@@ -716,11 +727,11 @@ function EpisodeRow({
           <RestrictivePracticeDateFields label="Ended at" time={time} />
           <Button
             variant="pri"
-            aria-disabled={time.refusal || save.pending ? "true" : undefined}
-            aria-describedby={time.refusal ? `${formId}-reason` : undefined}
+            aria-disabled={refusal || save.pending ? "true" : undefined}
+            aria-describedby={refusal ? `${formId}-reason` : undefined}
             onClick={() => {
               const endedAt = time.at;
-              if (time.refusal || endedAt === undefined) return;
+              if (refusal || endedAt === undefined) return;
               save.submit(
                 () => onEnd(endedAt, time.lateEntryReason),
                 () => setEnding(false),
@@ -730,9 +741,9 @@ function EpisodeRow({
           >
             Save end time
           </Button>
-          {time.refusal ? (
+          {refusal ? (
             <div className={styles.formReason}>
-              <DisabledReason id={`${formId}-reason`}>{time.refusal}</DisabledReason>
+              <DisabledReason id={`${formId}-reason`}>{refusal}</DisabledReason>
             </div>
           ) : null}
           <SaveAnswer save={save} testId="seclusion-episode-end-failure" />
@@ -757,6 +768,7 @@ function StartForm({
   ) => ReturnType<WardCommandDispatch>;
 }) {
   const { admissions } = useWardFlowSelect("admissions");
+  const check = useSeclusionStartCheck(now);
   const patientOf = usePatientOf();
   const formId = useId();
   const [admissionId, setAdmissionId] = useState("");
@@ -765,7 +777,11 @@ function StartForm({
   const save = useWardFormSave(ward.id);
   const stays = admissions.filter((stay) => stay.unitId === ward.id && stay.state === "occupied");
   const refusal =
-    admissionId === "" ? "Choose the patient first." : practice === "" ? "Choose what is in use." : time.refusal;
+    admissionId === ""
+      ? "Choose the patient first."
+      : practice === ""
+        ? "Choose what is in use."
+        : (time.refusal ?? check.refusal(ward, admissionId, practice, time.at));
   return (
     <fieldset
       className={styles.form}
@@ -782,7 +798,7 @@ function StartForm({
           <option value="">Choose a patient</option>
           {stays.map((stay) => (
             <option key={stay.id} value={stay.id}>
-              {patientOf(stay).formalName}
+              {[patientOf(stay).formalName, check.awayWords(stay.id)].filter(Boolean).join(", ")}
             </option>
           ))}
         </Select>

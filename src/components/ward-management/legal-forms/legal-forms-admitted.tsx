@@ -11,9 +11,10 @@ import {
   legalFormNowWords,
   NEXT_FORM_TO_RECORD,
 } from "./legal-form-progression";
-import { NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
+import { FormEndMark, NoEndTimeRecorded } from "@/components/ward-management/ward-legal-end-missing";
 import { EarlierFormLines, type SaveEarlierFormEnd } from "@/components/ward-management/ward-earlier-form-lines";
 import { useDueSoonThresholds, useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { typedEndMark } from "./legal-form-time-left";
 import styles from "./legal-forms.module.css";
 
 // The list lives at the ward root so the ward desk and the coordinator's alerts read it too.
@@ -50,6 +51,7 @@ export function LegalFormsAdmitted({
   onRecord,
   onAddEndTime,
   onSaveEarlierEnd,
+  dimmed,
 }: {
   rows: readonly Movement[];
   now: Instant;
@@ -62,6 +64,8 @@ export function LegalFormsAdmitted({
   onAddEndTime?: (movement: Movement) => void;
   /** Q10: records how a form a later one replaced ended. */
   onSaveEarlierEnd?: (movement: Movement, ...ending: Parameters<SaveEarlierFormEnd>) => ReturnType<SaveEarlierFormEnd>;
+  /** A highlight is on and this row does not match it: it recedes and is never hidden. */
+  dimmed?: (movement: Movement) => boolean;
 }) {
   const { clockWithDay } = usePrintClock();
   const thresholds = useDueSoonThresholds();
@@ -78,7 +82,9 @@ export function LegalFormsAdmitted({
         {rows.map((movement) => (
           <li key={movement.id} className={styles.admittedRow}>
             <span className={styles.cellStack}>
-              <span className={styles.name}>{nameOf(movement)}</span>
+              <span className={styles.name} style={dimmed?.(movement) ? { color: "var(--wf-dim)" } : undefined}>
+                {nameOf(movement)}
+              </span>
               <span className={`${styles.sub} ${styles.mono}`}>{umrnOf(movement)}</span>
             </span>
             <span className={styles.cellStack}>
@@ -87,6 +93,8 @@ export function LegalFormsAdmitted({
                 {wardNameOf(movement) ?? "Receiving ward"}
                 {movement.closure ? `, arrived ${clockWithDay(movement.closure.at, now)}` : ""}
               </span>
+              {/* D-544: the typed end keeps showing once admitted, until a person records how the form ended. */}
+              <FormEndMark end={typedEndMark(movement, now, thresholds, dayZero)} />
               {legalEndMissing(movement) ? <NoEndTimeRecorded /> : null}
               <EarlierFormLines
                 movement={movement}

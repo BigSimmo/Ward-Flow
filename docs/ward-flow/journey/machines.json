@@ -1298,7 +1298,7 @@
     {
       "id": "notice",
       "name": "A notice",
-      "subject": "Thirty-one kinds of message, addressed to one role at one place. Written once, never rewritten, never deleted and never expiring.",
+      "subject": "Thirty-three kinds of message, addressed to one role at one place. Written once, never rewritten, never deleted and never expiring.",
       "width": 1442,
       "height": 246,
       "states": [
@@ -1338,7 +1338,7 @@
           "to": "unread",
           "action": "ACCEPT_REFERRAL",
           "route": "straight",
-          "label": "one of thirty-one kinds",
+          "label": "one of thirty-three kinds",
           "guard": "raised as a side-effect of an action, never on its own"
         },
         {
@@ -1752,7 +1752,7 @@
       {
         "path": "src/components/ward-management/legal-forms/legal-forms-screen.tsx",
         "line": 1,
-        "sha256": "597f0fe64b9220840ff7b83616da4c7f9658cd2a19f4addaab7159477496ed0d"
+        "sha256": "363ef8b2a450583507d629b05d3dc1b0ce02f19279f1053eb13e95d1a7dbdf08"
       },
       {
         "path": "src/components/ward-management/legal-forms/legal-forms-sheets.tsx",
@@ -1767,7 +1767,7 @@
       {
         "path": "src/components/ward-management/patients/patient-now-screen.tsx",
         "line": 1,
-        "sha256": "c0761b4e1c4f8182748bbe693a42cf6e330796f80813184f8f2a96876aab4e03"
+        "sha256": "82f5d04a3db6f0c6acd5899d15c09ea340bb6a06a2212e257e9c133badd1af81"
       },
       {
         "path": "src/components/ward-management/shell/ward-broadcast-banner-body.tsx",
@@ -1802,7 +1802,7 @@
       {
         "path": "src/components/ward-management/ward-derivations.ts",
         "line": 1,
-        "sha256": "5ddb99219c9ccb5c7768e385be020b2489b40c70412aa3134c59584a5bd4a437"
+        "sha256": "045aed96e9f7a41e2d1db7333330cc4b1703ec275ebb9db984ffca978a0612ca"
       },
       {
         "path": "src/components/ward-management/ward-duplicate-bed-requests.ts",
@@ -1816,8 +1816,8 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-bed-events.ts",
-        "line": 689,
-        "sha256": "dff609a07d0744b840f8bed9c8b99f637b9e8dfed66a3e2ad0c030decc6e64a7"
+        "line": 697,
+        "sha256": "c974191cff8b8ddb7a2ff5ff82cd7994d392bec78bccedf2abbc5261dbd5a0df"
       },
       {
         "path": "src/components/ward-management/ward-flow-departure.ts",
@@ -1847,7 +1847,7 @@
       {
         "path": "src/components/ward-management/ward-flow-record-events.ts",
         "line": 657,
-        "sha256": "0d3749ed6821dd4405a0ab243d5d80c9f8a6ad11934a049380a68b2d7582a561"
+        "sha256": "a2327293ec9adb4e289860cfef109270e8e69df2896910fdbbdb4432049379d0"
       },
       {
         "path": "src/components/ward-management/ward-flow-record-legal-events.ts",
@@ -1856,8 +1856,8 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
-        "line": 531,
-        "sha256": "e1bec2a68dd799e0be90f1ed85ff8082af64b80897294eac007d660faffba6f0"
+        "line": 547,
+        "sha256": "94ff83987705df7aae21521e7560d0e406cb8aeafec62889e18c0f0e2131ac2e"
       },
       {
         "path": "src/components/ward-management/ward-flow-reducer.ts",
@@ -1866,8 +1866,8 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-        "line": 453,
-        "sha256": "a1bd5dfacc8da600cb6f98c14764954ec09fc9977141d1d046a4a0e82f8d8c60"
+        "line": 465,
+        "sha256": "d5cc0b811a548b4e1935df1024ff69675e91f1633ec936635a14e93b2c65e2ad"
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-send-events.ts",
@@ -1876,7 +1876,7 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-storage-validation.ts",
-        "line": 565,
+        "line": 566,
         "sha256": "ecd593b91afcee80cbd405ea657854a1eb2e757ac866a1c4a47aa2ebbb459192"
       },
       {
@@ -1891,18 +1891,18 @@
       },
       {
         "path": "src/components/ward-management/ward-inbox-reducer.ts",
-        "line": 554,
-        "sha256": "e1e44bd35981c97db009c965e8f10368a5d0d27aa63ed5afde6df395e2526a68"
+        "line": 578,
+        "sha256": "1a75fc003153c78669d1fb1d555b2dbf1a1a38361516c781068c33d93ab78561"
       },
       {
         "path": "src/components/ward-management/ward-model-leave.ts",
         "line": 1,
-        "sha256": "90e2a22bcccb8b6585853d5a9bbb94f47f1820b6d1580fc4969bf591d038bd16"
+        "sha256": "8da148a92249343adb632f51638cc05ad08399c8d61a2bd090b0ba27e13b14f2"
       },
       {
         "path": "src/components/ward-management/ward-model-notices.ts",
         "line": 1,
-        "sha256": "89e28e41be701c8aab330fa2f7910f7dc5b3b354ba129e2e9cdadea7199dc924"
+        "sha256": "405fc0ddf60575c669e5e5bd2c0b40e33102762c84aacfb9a2c46a689df461b4"
       },
       {
         "path": "src/components/ward-management/ward-model-referral-parts.ts",

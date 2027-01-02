@@ -412,12 +412,18 @@ export function LeaveScreen() {
                           <LeaveTime instant={row.leftAt} now={now} />
                         </td>
                         <td className={`${styles.time} ${styles.back}`}>
-                          {row.returnTimeNotKnown ? (
-                            <span>Check by </span>
+                          {row.noLeave ? (
+                            "No return time"
                           ) : (
-                            <span className={styles.phoneLabel}>Due back </span>
+                            <>
+                              {row.returnTimeNotKnown ? (
+                                <span>Check by </span>
+                              ) : (
+                                <span className={styles.phoneLabel}>Due back </span>
+                              )}
+                              <LeaveTime instant={row.expectedReturn} now={now} />
+                            </>
                           )}
-                          <LeaveTime instant={row.expectedReturn} now={now} />
                         </td>
                         <td className={styles.statusCell}>
                           <span className={styles.status}>

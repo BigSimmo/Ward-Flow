@@ -3,6 +3,7 @@
 // PJ-02 (26 Dec 2026): an accepted ward to ward transfer gets the normal steps: pull the bed, book
 // transport, leave, arrive. The sending ward keeps its patient until they leave, and the receiving
 // ward's bed is held from the pull to the arrival.
+import { tripEndedFor } from "@/components/ward-management/patients/patient-open-work";
 import {
   ABSCONDED_IN_TRANSIT,
   OVERRIDE_REASONS,
@@ -500,6 +501,37 @@ describe("stopping transport after a ward to ward transfer was collected", () =>
     world.send({ type: "RELEASE_HELD_BED", role: "coordinator", movementId });
     expect(world.held(RECEIVER)).toEqual(start.receiver);
     expect(world.held(SENDER)).toEqual(start.sender);
+  });
+
+  it("does not hold a second bed once the patient has left the sending ward (fault 4)", () => {
+    const { world, referralId, movementId, admissionId } = collected();
+    world.send({
+      type: "STOP_TRANSPORT",
+      role: "coordinator",
+      movementId,
+      reason: ABSCONDED_IN_TRANSIT,
+      whereabouts: TRANSPORT_WHEREABOUTS[0],
+    });
+    world.send({ type: "RELEASE_HELD_BED", role: "coordinator", movementId });
+    const left = {
+      ...world.state,
+      admissions: world.state.admissions.map((stay) =>
+        stay.id === admissionId ? { ...stay, state: "departed" as const, leftAt: world.now } : stay,
+      ),
+    };
+    const person = left.movements.find((each) => each.id === movementId)!.patientId!;
+    expect(tripEndedFor(person, left, left.admissions)?.words).toBe("Lost on the way");
+    const again = wardFlowReducer(left, {
+      type: "HOLD_REFERRAL_BED",
+      role: "ward",
+      actingUnitId: RECEIVER,
+      unitId: RECEIVER,
+      referralId,
+      now: world.now + 1,
+      bedNumber: 1,
+    } as Parameters<typeof wardFlowReducer>[1]);
+    expect(again.rejections.at(-1)?.reason).toMatch(/left the sending ward/);
+    expect(again.referrals).toEqual(left.referrals);
   });
 
   it("still refuses two stays when the journey closed for another reason", () => {

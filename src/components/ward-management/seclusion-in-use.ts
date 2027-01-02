@@ -1,4 +1,5 @@
 import type { Instant } from "./ward-clock";
+import type { LeaveBed } from "./ward-model-leave";
 import {
   openEpisodes,
   type RestrictivePracticeEpisode,
@@ -54,7 +55,10 @@ export function restoredEpisodeConflicts(
   state: {
     units: readonly { id: string; restrictivePractice?: WardRestrictivePractice }[];
     admissions: readonly { id: string; unitId: string; state: string }[];
-    leaveBeds: readonly { admissionId: string; alreadyLeftReason?: string }[];
+    leaveBeds: readonly Pick<
+      LeaveBed,
+      "admissionId" | "alreadyLeftReason" | "confirmedAt" | "recordedAt" | "absentWithoutLeave"
+    >[];
   },
   episodeId: string | undefined,
 ): boolean {
@@ -65,8 +69,16 @@ export function restoredEpisodeConflicts(
   if (!unit || !episode) return true;
   const stay = state.admissions.find((candidate) => candidate.id === episode.admissionId);
   if (!stay || stay.state !== "occupied" || stay.unitId !== unit.id) return true;
-  // A leave recorded with a reason while the episode was in use stood beside it before, so it still may.
-  if (state.leaveBeds.some((leave) => leave.admissionId === stay.id && leave.alreadyLeftReason === undefined))
+  // A leave recorded with a reason while the episode was in use stood beside it before, so it still may,
+  // and so may one that was already open when a late start was entered.
+  if (
+    state.leaveBeds.some(
+      (leave) =>
+        leave.admissionId === stay.id &&
+        leave.alreadyLeftReason === undefined &&
+        episode.recordedAt <= (leave.recordedAt ?? leave.absentWithoutLeave?.recordedAt ?? leave.confirmedAt),
+    )
+  )
     return true;
   return (
     openEpisodes(unit.restrictivePractice).filter(
