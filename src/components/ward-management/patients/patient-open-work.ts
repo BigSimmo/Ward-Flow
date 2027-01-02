@@ -1,4 +1,4 @@
-import { UMRN_NOT_RECORDED } from "@/components/ward-management/ward-patient-resolver";
+import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import {
   hasNewerJourney,
   isLostOnTheWay,
@@ -256,16 +256,17 @@ export function openWorkKind(
 
 /** Fault 4 (2 Jan 2027): this person's last trip ended short and nobody has recorded where they are now. */
 export function tripEndedFor(
-  patientId: string | undefined,
-  movements: readonly Movement[],
-  admissions: readonly Pick<Admission, "id" | "leftAt">[],
+  personId: string | undefined,
+  lookup: Parameters<typeof resolveSubjectPatient>[1] & { movements: readonly Movement[] },
+  admissions: readonly Pick<Admission, "id" | "leftAt" | "leavingDestination">[],
 ): { words: string; place?: string } | undefined {
+  const { movements } = lookup;
   const trip = movements.find(
     (movement) =>
-      patientId !== undefined &&
-      movement.patientId === patientId &&
+      personId !== undefined &&
       isLostOnTheWay(movement, admissions) &&
-      !hasNewerJourney(movement, movements, (other) => other.patientId ?? UMRN_NOT_RECORDED),
+      resolveSubjectPatient(movement, lookup).patient?.id === personId &&
+      !hasNewerJourney(movement, movements, (other) => resolveSubjectPatient(other, lookup).umrn),
   );
   return trip && { words: tripEndedWords(trip), place: lastRecordedPlace(trip) };
 }

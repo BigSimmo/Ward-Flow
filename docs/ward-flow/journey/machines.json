@@ -1767,7 +1767,7 @@
       {
         "path": "src/components/ward-management/patients/patient-now-screen.tsx",
         "line": 1,
-        "sha256": "aadaa52f85c8ee9cb57dacf9c28155df7c60c8d5b59789bc17a2d2686bcb710b"
+        "sha256": "82f5d04a3db6f0c6acd5899d15c09ea340bb6a06a2212e257e9c133badd1af81"
       },
       {
         "path": "src/components/ward-management/shell/ward-broadcast-banner-body.tsx",
@@ -1816,7 +1816,7 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-bed-events.ts",
-        "line": 690,
+        "line": 695,
         "sha256": "c974191cff8b8ddb7a2ff5ff82cd7994d392bec78bccedf2abbc5261dbd5a0df"
       },
       {
@@ -1856,7 +1856,7 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-record-stay-events.ts",
-        "line": 535,
+        "line": 539,
         "sha256": "94ff83987705df7aae21521e7560d0e406cb8aeafec62889e18c0f0e2131ac2e"
       },
       {
@@ -1866,7 +1866,7 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-referral-answer-events.ts",
-        "line": 456,
+        "line": 459,
         "sha256": "d5cc0b811a548b4e1935df1024ff69675e91f1633ec936635a14e93b2c65e2ad"
       },
       {
@@ -1876,7 +1876,7 @@
       },
       {
         "path": "src/components/ward-management/ward-flow-storage-validation.ts",
-        "line": 565,
+        "line": 566,
         "sha256": "ecd593b91afcee80cbd405ea657854a1eb2e757ac866a1c4a47aa2ebbb459192"
       },
       {
@@ -1891,7 +1891,7 @@
       },
       {
         "path": "src/components/ward-management/ward-inbox-reducer.ts",
-        "line": 560,
+        "line": 566,
         "sha256": "1a75fc003153c78669d1fb1d555b2dbf1a1a38361516c781068c33d93ab78561"
       },
       {

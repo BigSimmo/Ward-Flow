@@ -323,9 +323,7 @@ function tvReferral(
  * shape's other answers are filled with fixed values, never the ones chosen.
  */
 const tvTriage = (record: TriageSignedRecord): TriageSignedRecord => ({
-  patientId: record.patientId,
-  at: record.at,
-  riskFlags: [...record.riskFlags],
+  ...pick(record, ["patientId", "at", "riskFlags"]),
   by: "ward",
   urgency: "G",
   outcome: "No further action",
@@ -468,7 +466,7 @@ export function projectWardTvState(ward: WardFlowState, unitId: string): WardFlo
   });
 
   // The last signed triage of each person in, or coming to, one of this ward's beds.
-  const inBeds = new Set(admissions.flatMap((stay) => (stay.patientId === null ? [] : [stay.patientId])));
+  const inBeds = new Set(admissions.flatMap((stay) => resolveSubjectPatient(stay, ward).patient?.id ?? []));
   const triages = [...inBeds].flatMap((id) => triagesFor(ward.triages, id).slice(0, 1)).map(tvTriage);
 
   return {

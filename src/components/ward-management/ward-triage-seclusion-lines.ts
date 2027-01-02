@@ -2,10 +2,11 @@
 // line each in Recent changes and History, never their detail. Each desk reads its own scoped copy, so
 // a desk not sent the record gets no line.
 import type { WardRestrictivePractice } from "@/components/ward-management/restrictive-practice/ward-restrictive-practice";
+import { triagesFor, type TriageSignedRecord } from "@/components/ward-management/triage/triage-record";
 import type { Instant } from "@/components/ward-management/ward-clock";
 
 export type TriageSeclusionSource = {
-  triages?: readonly { patientId: string; at: Instant }[];
+  triages?: readonly TriageSignedRecord[];
   units: readonly { restrictivePractice?: WardRestrictivePractice }[];
 };
 
@@ -17,9 +18,11 @@ export function triageSeclusionLines(
 ): { key: string; at: Instant; text: string }[] {
   if (!source) return [];
   return [
-    ...(source.triages ?? [])
-      .filter((triage) => patientId !== undefined && triage.patientId === patientId)
-      .map((triage) => ({ key: `triage-${triage.at}`, at: triage.at, text: "Triage signed" })),
+    ...triagesFor(source.triages, patientId).map((triage) => ({
+      key: `triage-${triage.at}`,
+      at: triage.at,
+      text: "Triage signed",
+    })),
     ...source.units
       .flatMap((unit) => unit.restrictivePractice?.episodes ?? [])
       .filter((episode) => admissionIds.includes(episode.admissionId))

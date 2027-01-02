@@ -1,5 +1,6 @@
 import { ABSCONDED_IN_TRANSIT } from "@/components/ward-management/ward-change-reasons";
-import type { Movement } from "@/components/ward-management/ward-model";
+import type { Movement, Referral } from "@/components/ward-management/ward-model";
+import { wardReferralInboxEntries } from "./referrals/referral-inbox";
 
 /** One of the ward's own referral answers (`wardReferralInbox`), with the sex the caller knows. */
 export type AcceptedInboxRow = {
@@ -54,4 +55,15 @@ export function acceptedWithoutStay(
     })),
     ...notStarted.map((row) => ({ id: row.id, sex: row.sex ?? "Not recorded", homeRegion: row.homeRegion })),
   ];
+}
+
+/** The same, for a screen holding the referrals. The recorded sex sits on the ward's own arm of each. */
+export function acceptedWithoutStayFrom(
+  unitId: string,
+  admissions: Parameters<typeof acceptedWithoutStay>[1],
+  movements: readonly Movement[],
+  referrals: readonly Referral[],
+) {
+  const inbox = wardReferralInboxEntries(referrals, unitId).map((entry) => ({ ...entry, sex: entry.destination.sex }));
+  return acceptedWithoutStay(unitId, admissions, movements, inbox);
 }

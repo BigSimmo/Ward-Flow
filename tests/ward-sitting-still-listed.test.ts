@@ -23,6 +23,7 @@ import { storedStateRestoreProblem } from "@/components/ward-management/ward-flo
 import { patientChronology } from "@/components/ward-management/reports/patient-chronology";
 import { isWaitingInEd, recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
+import type { LeavingDestination } from "@/components/ward-management/ward-admissions";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -277,16 +278,18 @@ describe("anyone whose trip is stopped or diverted stays listed until a person c
   it("lists a ward transfer only once the sending ward has recorded that the person left", () => {
     const stay = seed.admissions.find((each) => each.leftAt === null)!;
     const transfer: Movement = { ...one(stop(away[0]!)), sourceAdmissionId: stay.id, originUnitId: stay.unitId };
-    const withStay = (leftAt: number | null) => ({
+    const withStay = (leftAt: number | null, leavingDestination: LeavingDestination | null = null) => ({
       ...world,
       movements: world.movements.map((each) => (each.id === transfer.id ? transfer : each)),
-      admissions: world.admissions.map((each) => (each.id === stay.id ? { ...each, leftAt } : each)),
+      admissions: world.admissions.map((each) =>
+        each.id === stay.id ? { ...each, leftAt, leavingDestination } : each,
+      ),
     });
     expect(isLostOnTheWay(transfer, withStay(null).admissions)).toBe(false);
     const left = withStay(NOW_ANCHOR - 5);
     expect(isLostOnTheWay(transfer, left.admissions)).toBe(true);
     // Never left on the trip, and discharged two days later: not a stopped trip.
-    expect(isLostOnTheWay(transfer, withStay(NOW_ANCHOR + 2880).admissions)).toBe(false);
+    expect(isLostOnTheWay(transfer, withStay(NOW_ANCHOR + 2880, "discharged-to-the-community").admissions)).toBe(false);
     const closed = find(left);
     expect(closed.rejections).toEqual(left.rejections);
     expect(isLostOnTheWay(one(closed), closed.admissions)).toBe(false);

@@ -7,7 +7,7 @@ import { leaveTrackerRows } from "@/components/ward-management/leave/leave-track
 import { PatientHistoryTab } from "@/components/ward-management/patients/patient-history-tab";
 import type { PatientNowRecord } from "@/components/ward-management/patients/patient-now-records";
 import { recentStayEvents } from "@/components/ward-management/patients/patient-now-ward-recent";
-import { triageSeclusionLines } from "@/components/ward-management/patients/patient-triage-seclusion-lines";
+import { triageSeclusionLines } from "@/components/ward-management/ward-triage-seclusion-lines";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { scopeWardFlowState } from "@/components/ward-management/ward-access-state";
 import { perthMidnight } from "@/components/ward-management/ward-clock";

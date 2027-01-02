@@ -520,7 +520,7 @@ describe("stopping transport after a ward to ward transfer was collected", () =>
       ),
     };
     const person = left.movements.find((each) => each.id === movementId)!.patientId!;
-    expect(tripEndedFor(person, left.movements, left.admissions)?.words).toBe("Lost on the way");
+    expect(tripEndedFor(person, left, left.admissions)?.words).toBe("Lost on the way");
     const again = wardFlowReducer(left, {
       type: "HOLD_REFERRAL_BED",
       role: "ward",

@@ -74,7 +74,7 @@ import { patientHistoryLines } from "./patient-history-lines";
 import { finishedStaysNotListed } from "./patient-history-count";
 import { originPlace } from "../origin-place";
 import { plannedAdmissionReasons } from "./patient-open-work";
-import { triageSeclusionLines } from "./patient-triage-seclusion-lines";
+import { triageSeclusionLines } from "@/components/ward-management/ward-triage-seclusion-lines";
 import { transportExceptionText } from "../ward-transport-checks";
 import s from "./patient-history-tab.module.css";
 

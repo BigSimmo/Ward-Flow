@@ -12,7 +12,10 @@ import { formatDatedMoment, perthDayLabel, type Instant } from "@/components/war
 import { observationSummary } from "@/components/ward-management/ward-observation";
 import { recordExtrasFor } from "./patient-record-extras";
 import type { Patient } from "@/components/ward-management/ward-patients";
-import { triageSeclusionLines, type TriageSeclusionSource } from "./patient-triage-seclusion-lines";
+import {
+  triageSeclusionLines,
+  type TriageSeclusionSource,
+} from "@/components/ward-management/ward-triage-seclusion-lines";
 /* ---------------- Discharge readiness ---------------- */
 
 export type ReadinessRow = {
