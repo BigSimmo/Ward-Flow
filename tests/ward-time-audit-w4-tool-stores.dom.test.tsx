@@ -99,7 +99,10 @@ const remind = (reason: Reminder["reason"]) =>
 /** What another tab's save leaves: the new value in storage and, in a browser, a storage event here. */
 function otherTabSaves(tell: boolean) {
   for (const [key, entry] of [
-    [KEYS.reminders, { id: "other", kind: "ward", targetId: "w2", targetLabel: "Ward 4A", reason: "Call back", dueAt: 1 }],
+    [
+      KEYS.reminders,
+      { id: "other", kind: "ward", targetId: "w2", targetLabel: "Ward 4A", reason: "Call back", dueAt: 1 },
+    ],
     [KEYS.calls, { ...TWO_TABS, id: "other", wardLabel: "Ward 4A" }],
   ] as const) {
     window.localStorage.setItem(key, JSON.stringify([{ ...entry, dayZero: TODAY }]));
