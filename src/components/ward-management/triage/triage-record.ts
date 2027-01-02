@@ -2,16 +2,7 @@ import { CLINICAL_VALUES } from "@/components/ward-management/ward-clinical-valu
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { WardFlowRole } from "@/components/ward-management/ward-flow-roles";
 
-import {
-  ACTION_CODES,
-  PROBLEM_CODES,
-  type PSOLIS_ACTIONS,
-  type PSOLIS_PROBLEMS,
-  REFERRAL_TYPE_CODES,
-  type REFERRAL_TYPES,
-  VENUE_CODES,
-  type VENUES,
-} from "./triage-psolis-lists";
+import type { PSOLIS_ACTIONS, PSOLIS_PROBLEMS, REFERRAL_TYPES, VENUES } from "./triage-psolis-lists";
 import { LEGAL } from "./triage-legal-and-latest";
 
 export { LEGAL } from "./triage-legal-and-latest";
@@ -99,15 +90,14 @@ export const TRIAGE_MAX_FLAGS = 80;
 /** A RAMP factor key, `area.kind.factor`, as the form names it. The reducer checks it against the list. */
 export const TRIAGE_FLAG_KEY = /^(general|suicide|violence|other)\.(bg|now)\.[a-z]{2,8}$/;
 
-/** Problem, action, venue and referral type codes: closed unions from the webPSOLIS lists. */
+/**
+ * Problem, action, venue and referral type codes: closed unions from the webPSOLIS lists. Types only, so a
+ * screen that reads a signed triage does not load the lists (PR #1904).
+ */
 export type TriageProblemCode = (typeof PSOLIS_PROBLEMS)[number][0];
 export type TriageActionCode = (typeof PSOLIS_ACTIONS)[number][0];
 export type TriageVenueCode = (typeof VENUES)[number][0];
 export type TriageReferralTypeCode = (typeof REFERRAL_TYPES)[number][0];
-export const TRIAGE_PROBLEM_CODES = PROBLEM_CODES as readonly TriageProblemCode[];
-export const TRIAGE_ACTION_CODES = ACTION_CODES as readonly TriageActionCode[];
-export const TRIAGE_VENUE_CODES = VENUE_CODES as readonly TriageVenueCode[];
-export const TRIAGE_REFERRAL_TYPE_CODES = REFERRAL_TYPE_CODES as readonly TriageReferralTypeCode[];
 
 export type TriageSignedEvent = {
   /**

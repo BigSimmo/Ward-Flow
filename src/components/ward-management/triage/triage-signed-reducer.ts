@@ -4,24 +4,29 @@ import type { WardFlowState } from "@/components/ward-management/ward-flow-reduc
 import { FACTOR_NAME } from "./triage-risk-data";
 import {
   OUTCOMES,
-  TRIAGE_ACTION_CODES,
   TRIAGE_FLAG_KEY,
   TRIAGE_LEGAL_CODES,
   TRIAGE_MAX_FLAGS,
-  TRIAGE_PROBLEM_CODES,
-  TRIAGE_REFERRAL_TYPE_CODES,
   TRIAGE_REVIEW_CODES,
   TRIAGE_URGENCIES,
-  TRIAGE_VENUE_CODES,
+  type TriageActionCode,
+  type TriageProblemCode,
+  type TriageReferralTypeCode,
   type TriageSignedEvent,
   type TriageSignedRecord,
+  type TriageVenueCode,
 } from "./triage-record";
-import { TRIAGE_MAX_PICKS } from "./triage-psolis-lists";
+import { ACTION_CODES, PROBLEM_CODES, REFERRAL_TYPE_CODES, TRIAGE_MAX_PICKS, VENUE_CODES } from "./triage-psolis-lists";
 
 /*
  * The signed triage's reducer slice, loaded lazily with the other slices (`ward-flow-reducer-slices.ts`),
  * so the factor list it checks against stays out of a phone's first load.
  */
+
+const TRIAGE_PROBLEM_CODES = PROBLEM_CODES as readonly TriageProblemCode[];
+const TRIAGE_ACTION_CODES = ACTION_CODES as readonly TriageActionCode[];
+const TRIAGE_VENUE_CODES = VENUE_CODES as readonly TriageVenueCode[];
+const TRIAGE_REFERRAL_TYPE_CODES = REFERRAL_TYPE_CODES as readonly TriageReferralTypeCode[];
 
 type Reject = (state: WardFlowState, event: WardFlowEvent, reason: string) => WardFlowState;
 
