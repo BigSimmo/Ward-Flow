@@ -120,13 +120,31 @@ describe("ASK_MORE_WARDS", () => {
     expect(ask(state, []).rejections.at(-1)?.reason).toMatch(/at least one ward/u);
   });
 
-  it("refuses an accepted referral, a non-community referral, and any desk but the coordinator", () => {
+  it("refuses an accepted referral and any desk but the coordinator", () => {
     const accepted = withReferral([wardArm(WARD_A, "accepted")]);
     expect(asked(ask(accepted, [WARD_B])).destinations).toHaveLength(1);
-    const fromEd = withReferral([wardArm(WARD_A, "declined")], { source: "ed_medical" });
-    expect(asked(ask(fromEd, [WARD_B])).destinations).toHaveLength(1);
     const open = withReferral([wardArm(WARD_A, "declined")]);
     expect(asked(ask(open, [WARD_B], "ward")).destinations).toHaveLength(1);
+  });
+
+  it.each(["ed_medical", "gp", "crisis_service", "psychiatric_ward"] as const)(
+    "asks another ward for a %s referral once every asked ward declined, not before (fault 8, 2 Jan 2027)",
+    (source) => {
+      const declined = withReferral([wardArm(WARD_A, "declined")], { source } as Partial<Referral>);
+      const after = asked(ask(declined, [WARD_B]));
+      expect(after.destinations.map((arm) => arm.state)).toEqual(["declined", "queued"]);
+      const waiting = ask(withReferral([wardArm(WARD_A, "queued")], { source } as Partial<Referral>), [WARD_B]);
+      expect(asked(waiting).destinations).toHaveLength(1);
+      expect(waiting.rejections.at(-1)?.reason).toMatch(/has not declined/u);
+    },
+  );
+
+  it("refuses a referral a person closed after the declines", () => {
+    const closed = withReferral([{ ...wardArm(WARD_A, "declined"), decidedAt: NOW_ANCHOR - 5 }], {
+      source: "ed_medical",
+      closedAfterDeclines: { at: NOW_ANCHOR - 1 } as Referral["closedAfterDeclines"],
+    });
+    expect(asked(ask(closed, [WARD_B])).destinations).toHaveLength(1);
   });
 
   it("refuses a referral with no ward request to copy the bed questions from", () => {

@@ -3180,6 +3180,23 @@
     display: inline;
   }
 
+  /* History rows: two people with one surname must stay apart beside Pull bed, so the name and
+     ward wrap in full and the time drops below them. */
+  .screen[data-ward-design="v6"] .v6RowDecided {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .screen[data-ward-design="v6"] .v6RowDecided .v6RowTime {
+    grid-column: 2;
+  }
+
+  .screen[data-ward-design="v6"] .v6RowDecided .v6RowMain > span,
+  .screen[data-ward-design="v6"] .v6RowDecided .v6RowOutcome {
+    overflow: visible;
+    white-space: normal;
+  }
+
   /* Phone pass 2 (8 Oct 2026). The hero drops the "Longest wait first" note (the queue head says
      the order) and each track fades at its right edge to show it scrolls. The control card is two
      rows: search beside New referral, then the cohort chips; the Dense switch stays on desktop.

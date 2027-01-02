@@ -8,6 +8,7 @@
  */
 import { waitPlaceWords } from "@/components/ward-management/ward-movement-origin";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
+import { useRoleGate } from "@/components/ward-management/ward-role-gate";
 import { CoordinatorFootMenu } from "./delays-board-foot";
 import { edById } from "@/components/ward-management/ward-sites";
 import { useEffectiveWardAccess } from "@/components/ward-management/shell/ward-access-store";
@@ -203,6 +204,7 @@ export function DelaysBoard({
   const canOpenBoardHref = useCanOpenHref();
   const accessRole = effectiveAccess.role;
   const { wardDesk, edDesk } = desk;
+  const mayAskWards = useRoleGate()("REFER_TO_UNITS").allowed;
   // The shared act-now list, as the Handover sheet reads it, so For handover matches its Act now.
   const {
     referrals: allReferrals,
@@ -462,7 +464,8 @@ export function DelaysBoard({
   // those repeats here (simplification mock-up, 26 Nov 2026).
   const chips = filterChips({ filters, desk, dueSoonLabel, rows, bins, now, set });
 
-  const asksWards = !wardDesk && !edDesk;
+  // Only a desk that may ask wards is offered it: a site bed manager is not (D-675).
+  const asksWards = !wardDesk && !edDesk && mayAskWards;
   const columns = asksWards ? 7 : 6;
   let askMarked = false;
   const renderRow = (row: BoardRow) => {
@@ -950,9 +953,7 @@ export function DelaysBoard({
       </PortraitRail>
     ) : null;
   // Role views: the whose-move tiles named from the desk's side.
-  const tiles = ownerTiles(rows).map((tile) =>
-    wardDesk || edDesk ? { ...tile, name: desk.ownerName(tile.owner) } : tile,
-  );
+  const tiles = ownerTiles(rows).map((tile) => ({ ...tile, name: desk.ownerName(tile.owner) }));
   // Simplification mock-up (26 Nov 2026): the saved views, Locked bed and No update 2h+ (the Longest
   // quiet filter) fold into one kit Filters menu on the list head, with a count while any is on.
   // B4 saved views narrow the list and keep its order, one view at a time; a second press clears it.

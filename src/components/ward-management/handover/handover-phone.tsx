@@ -593,7 +593,8 @@ export function HandoverPhone({
               <div className={styles.banner} role="status">
                 <StatusGlyph tone="neutral" size={9} />
                 <span className={styles.bannerText}>
-                  <b>{highlightedCount}</b> synthetic rows highlighted, all rows stay
+                  <b>{highlightedCount}</b> synthetic {highlightedCount === 1 ? "row" : "rows"} highlighted, all rows
+                  stay
                 </span>
                 <Button variant="ghost" size="sm" className={styles.bannerAction} onClick={onClearHighlight}>
                   Clear

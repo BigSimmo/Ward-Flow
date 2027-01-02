@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { createRef, useEffect } from "react";
+import { createRef, useEffect, type ContextType } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -14,6 +14,7 @@ import { WardFlowProvider, useWardFlow } from "@/components/ward-management/ward
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { hasHoldUp } from "@/components/ward-management/ward-hold-up";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { SharedSessionContext } from "@/components/ward-management/shell/ward-shared-session-context";
 import { WardBedDossierDrawer } from "@/components/ward-management/ward/ward-bed-dossier-drawer";
 import type { BedItem } from "@/components/ward-management/ward/ward-bed-tone";
 
@@ -40,19 +41,19 @@ function Chase() {
 
 afterEach(cleanup);
 
-describe("bed drawer, who chases it (FE-06)", () => {
-  it("reads 'Not set · chased <time>' when nobody is named, with the time kept whole", () => {
-    const bedItem = {
-      bedNumber: 3,
-      bedLabel: "Bed 03",
-      status: "occupied",
-      statusText: "Inpatient",
-      patientAlias: "Synthetic Person B",
-      admissionId: stay.id,
-      stayAdmissionId: stay.id,
-    } as BedItem;
-    render(
-      <WardFlowProvider initialNow={NOW_ANCHOR}>
+/** The drawer open on the hold-up stay's bed, in a signed-in session when one is given. */
+function drawer(session: ContextType<typeof SharedSessionContext> = null, withStay = true) {
+  const bedItem = {
+    bedNumber: 3,
+    bedLabel: "Bed 03",
+    status: "occupied",
+    statusText: "Inpatient",
+    patientAlias: "Synthetic Person B",
+    ...(withStay ? { admissionId: stay.id, stayAdmissionId: stay.id } : {}),
+  } as BedItem;
+  return (
+    <WardFlowProvider initialNow={NOW_ANCHOR}>
+      <SharedSessionContext.Provider value={session}>
         <Chase />
         <WardBedDossierDrawer
           selectedBed={3}
@@ -65,8 +66,26 @@ describe("bed drawer, who chases it (FE-06)", () => {
           bedDrawerRef={createRef<HTMLElement>()}
           onKeyDown={() => {}}
         />
-      </WardFlowProvider>,
-    );
+      </SharedSessionContext.Provider>
+    </WardFlowProvider>
+  );
+}
+
+// Fix 48: a look through the bed panel is in the access log, as the patient page is.
+it("logs the person once when their bed is opened, and nobody for a bed with no stay", () => {
+  const logRecordView = vi.fn();
+  const session = { signOut: vi.fn(), logRecordView };
+  const view = render(drawer(session));
+  view.rerender(drawer(session));
+  expect(logRecordView.mock.calls).toEqual([[stay.patientId, "patient"]]);
+  view.unmount();
+  render(drawer(session, false));
+  expect(logRecordView).toHaveBeenCalledTimes(1);
+});
+
+describe("bed drawer, who chases it (FE-06)", () => {
+  it("reads 'Not set · chased <time>' when nobody is named, with the time kept whole", () => {
+    render(drawer());
     const tab = screen.queryByRole("tab", { name: "Leaving" });
     if (tab) tab.click();
     const line = screen.getAllByTestId("ward-drawer-hold-up-chase")[0]!;

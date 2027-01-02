@@ -5,7 +5,8 @@ import Link from "next/link";
 import { referralBoardHref } from "../ed/ed-bed-search-step";
 import styles from "./ward-referral-drawer.module.css";
 import { referralDraftAgeText } from "./referral-draft-store";
-import { ignoreUnavailableActivation, DisabledReason, StatusGlyph } from "@/components/wf";
+import { ignoreUnavailableActivation, DisabledReason, StatusGlyph, durMinutes } from "@/components/wf";
+import { useReplyRules } from "@/components/ward-management/use-ward-reply-rules";
 import { sectionLabel } from "./ward-referral-drawer-model";
 import { drawerRailHeading } from "./referral-drawer-foot-status";
 import { sendWarningsLine } from "./referral-send-warnings";
@@ -63,6 +64,7 @@ export function ReferralSummaryRail({
     communityNeeds,
     sendWarnings,
   } = s;
+  const replyRules = useReplyRules();
   // The Patient row stays as the one anchor of who this is for.
   const openRows = readyRows.filter((row) => row.state !== "done" || row.label === "Patient");
   // Item 10 (10 Nov 2026): what the record already holds open. It never blocks Send.
@@ -200,7 +202,12 @@ export function ReferralSummaryRail({
                 <div>
                   <p className={styles.eyebrow}>First contact</p>
                   <strong className={styles.mono}>{communityNeeds.firstContact ?? "Choose within"}</strong>
-                  <small>Team sees it as the due time</small>
+                  {/* D-566: the due time is the reply limit in Settings, not the first contact time. */}
+                  <small>
+                    Sets the urgency tier. The team&apos;s answer is due within{" "}
+                    {durMinutes(replyRules.referralDecisionTargetMinutes)}
+                    {replyRules.communityTeamHours?.[s.selectedRecipient] ? " of opening hours" : ""}
+                  </small>
                 </div>
               ) : null}
               {alreadyOpen ? (

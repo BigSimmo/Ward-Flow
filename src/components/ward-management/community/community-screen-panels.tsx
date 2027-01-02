@@ -266,20 +266,25 @@ export function communityNoticesSection(view: CommunityScreenView) {
   return noticesSection;
 }
 
-/** Since the start of this shift, folded to one quiet line when nothing changed. */
-export function teamUnchangedThisShift(view: CommunityScreenView): boolean {
-  const { now, team, sourceReferrals, waitingReferrals } = view;
+function teamShiftItems(view: CommunityScreenView) {
+  const { now, team, sourceReferrals, waitingReferrals, lists } = view;
   return teamSinceItems(
     sourceReferrals,
     [team.name, ...ratifiedSameServiceNames(team.name)],
     currentShiftStartInstant(now),
     now,
     waitingReferrals.length,
-  ).every((item) => item.value === 0);
+    lists.dischargedIntoTheArea,
+  );
+}
+
+/** Since the start of this shift, folded to one quiet line when nothing changed. */
+export function teamUnchangedThisShift(view: CommunityScreenView): boolean {
+  return teamShiftItems(view).every((item) => item.value === 0);
 }
 
 export function communitySinceElement(view: CommunityScreenView) {
-  const { now, team, toast, sourceReferrals, waitingReferrals } = view;
+  const { team, toast } = view;
   // Device audit option A: a digest of all zeros folds to one quiet line.
   const sinceElement = teamUnchangedThisShift(view) ? (
     <p className={phoneCss.quietLine} id="ward-community-since" data-testid="ward-community-since-quiet">
@@ -291,21 +296,9 @@ export function communitySinceElement(view: CommunityScreenView) {
       className={v6.since}
       // This page renders elapsed time, never a clock face (owner ruling), so the window is named.
       since="the start of this shift"
-      items={teamSinceItems(
-        sourceReferrals,
-        [team.name, ...ratifiedSameServiceNames(team.name)],
-        currentShiftStartInstant(now),
-        now,
-        waitingReferrals.length,
-      )}
+      items={teamShiftItems(view)}
       onCopy={() => {
-        const lines = teamSinceItems(
-          sourceReferrals,
-          [team.name, ...ratifiedSameServiceNames(team.name)],
-          currentShiftStartInstant(now),
-          now,
-          waitingReferrals.length,
-        ).map((item) => `${item.value} ${item.word}`);
+        const lines = teamShiftItems(view).map((item) => `${item.value} ${item.word}`);
         const text = `${team.name}, since the start of this shift (synthetic prototype): ${lines.join(", ")}.`;
         void copyTextToClipboard(text).then(
           () => toast?.push({ tone: "success", title: "Copied as handover text" }),

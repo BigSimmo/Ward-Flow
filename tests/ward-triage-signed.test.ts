@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { triagesFor, type TriageSignedEvent } from "@/components/ward-management/triage/triage-record";
 import { triageSignedFields } from "@/components/ward-management/triage/triage-risk-state";
+import { hasFullPatientAccess } from "@/components/ward-management/ward-access-scope";
 import { scopeWardFlowState } from "@/components/ward-management/ward-access-state";
 import { wardPlaceLookup } from "@/components/ward-management/ward-access-places";
 import { EVENT_ROLE } from "@/components/ward-management/ward-flow-events";
@@ -256,6 +257,26 @@ describe("shared mode: a triage goes only with a person the desk is sent", () =>
     expect(scopeWardFlowState(state, statewide, { now: NOW_ANCHOR, places }).state.triages).toHaveLength(1);
     expect(scopeWardFlowState(state, officer, { now: NOW_ANCHOR, places }).state.triages ?? []).toEqual([]);
     expect("triages" in scopeWardFlowState(seed, statewide, { now: NOW_ANCHOR, places }).state).toBe(false);
+  });
+
+  it("sends none to an officer collecting the person, nor to a community team limited to dates", () => {
+    const places = wardPlaceLookup(seed.units);
+    const scopes = [
+      { role: "officer", scope: { kind: "jobs" } },
+      { role: "community", scope: { kind: "team", teamName: "Midland Community Team" } },
+    ] as const;
+    for (const access of scopes) {
+      const options = { now: NOW_ANCHOR, places };
+      const { scoped } = scopeWardFlowState(seed, access, options);
+      const person = scoped.patients.find(
+        (patient) => access.role === "officer" || !hasFullPatientAccess(scoped, patient.id),
+      )!;
+      const state = sign(seed, { patientId: person.id });
+      expect(state.triages).toHaveLength(1);
+      const sent = scopeWardFlowState(state, access, options).state;
+      expect(sent.patients.some((patient) => patient.id === person.id)).toBe(true);
+      expect(sent.triages).toEqual([]);
+    }
   });
 
   it("sends a ward desk the triage only when that ward is sent the person", () => {

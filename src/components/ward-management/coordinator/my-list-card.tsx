@@ -249,7 +249,7 @@ function PhoneAlertRow({ entry, now, handlers }: { entry: QueueEntry; now: Insta
   const flagLine = useFlagLine(entry.item.movementId || undefined);
   // FS-8 (home-390 mock): the age keeps its words ("10m overdue", "5m since 10:37"), as on the desk.
   // A passed legal form's typed time, and the words for no recorded time, take a line of their own.
-  const noTime = legalEnded === undefined && entry.raised === undefined;
+  const noTime = legalEnded === undefined && entry.raised === undefined && !namedWait(entry.item, now);
   const { age, ageNote } =
     legalEnded === undefined && !noTime ? alertAge(entry, now, dayZero) : { age: undefined, ageNote: "" };
   return (

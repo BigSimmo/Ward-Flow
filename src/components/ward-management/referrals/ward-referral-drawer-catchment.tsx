@@ -48,7 +48,7 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
     regionNote,
   } = s;
   const lookup = lookupCatchment(catchmentSuburb);
-  const suggestion = catchmentTeam && !catchmentEditing ? catchmentForSuburb(catchmentSuburb, catchmentTeam) : null;
+  const suggestion = catchmentTeam ? catchmentForSuburb(catchmentSuburb, catchmentTeam) : null;
   // A confirmed team with no stored region is not finished: the region field shows for it rather
   // than the suggestion's region reading as confirmed.
   const region = homeRegion || (catchmentConfirmed ? "" : suggestion?.region) || "";
@@ -58,6 +58,9 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
   // to choose because the sources could not suggest one.
   const askWithFields = !!regionNote && !catchmentConfirmed && !suggestion;
   const showFields = !catchmentTeam || catchmentEditing || !region || askWithFields;
+  // Typing keeps the fields open (a part name already matches a suburb, so "Broomehill" passes
+  // through "Broome"); the suggestion for what is in them is then offered under them.
+  const useFromFields = catchmentEditing && !homeRegion && !!suggestion?.region;
   const facts = [region, service].filter(Boolean).join(" · ");
 
   const useSuggestion = () => {
@@ -186,6 +189,7 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
                 autoCorrect="off"
                 placeholder="Type a suburb"
                 value={catchmentSuburb}
+                onFocus={() => setCatchmentEditing(true)}
                 onChange={(e) => {
                   setCatchmentSuburb(e.target.value);
                   setCatchmentConfirmed(false);
@@ -204,6 +208,7 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
                 placeholder="Filled from the suburb, or search"
                 value={catchmentTeam}
                 maxLength={200}
+                onFocus={() => setCatchmentEditing(true)}
                 onChange={(e) => {
                   setCatchmentTeam(e.target.value);
                   setCatchmentConfirmed(false);
@@ -302,6 +307,21 @@ export function ReferralCatchmentCard({ s, addressLine }: { s: WardReferralDrawe
                     <StatusGlyph tone="success" size={10} />
                     Catchment confirmed
                   </span>
+                ) : useFromFields ? (
+                  <>
+                    <button
+                      type="button"
+                      className={`${styles.btn} ${styles.btnTint}`}
+                      data-testid="ward-referral-use-catchment"
+                      onClick={useSuggestion}
+                    >
+                      <CircleCheck aria-hidden="true" />
+                      Use this catchment
+                    </button>
+                    <span className={styles.bodyMeta}>
+                      {catchmentTeam} · {suggestion?.region}
+                    </span>
+                  </>
                 ) : (
                   <>
                     <button

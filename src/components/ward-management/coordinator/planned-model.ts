@@ -236,7 +236,7 @@ export function plannedRows(input: PlannedInput): PlannedRow[] {
       ...untimed(booking),
       kind: "admission",
       what: "Planned admission, expected arrival",
-      ...(info.patient ? who(info) : { who: booking.initials ? `Initials ${booking.initials}` : "Name not recorded" }),
+      ...(info.patient || !booking.initials ? who(info) : { who: `Initials ${booking.initials}` }),
       where: ward(booking.unitId),
       ...(at >= now && plannedBedAtRisk(booking, readyBeds(booking.unitId), admissions, now)
         ? { warning: PLANNED_NO_BED_DUE }
@@ -314,7 +314,7 @@ export function tomorrowOutlook(
       ...untimed(booking),
       kind: "admission",
       what: "Planned admission, expected arrival",
-      ...(info.patient ? who(info) : { who: booking.initials ? `Initials ${booking.initials}` : "Name not recorded" }),
+      ...(info.patient || !booking.initials ? who(info) : { who: `Initials ${booking.initials}` }),
       where: ward(booking.unitId),
       later: true,
       past: false,

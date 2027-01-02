@@ -36,6 +36,7 @@ import {
   reviewDayEndsAt,
   reviewDayText,
 } from "@/components/ward-management/out-of-area/home-service-return";
+import { originPlace } from "@/components/ward-management/origin-place";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { isAlertLive } from "@/components/ward-management/alerts/global-alert-view";
 import {
@@ -449,7 +450,7 @@ export function silentWardReminderInboxItems(
       owner: DUPLICATE_OWNER,
       movementId: "",
       // R2-7-02: the row names the person it is about.
-      ...(patient ? { personId: patient.id } : { personKey: referral.id }),
+      ...(patient ? { personId: patient.id, place: originPlace(referral) } : { personKey: referral.id }),
       href: referralBoardHref(referral.id),
       dueAt: wait.dueAt,
       since: wait.dueAt,

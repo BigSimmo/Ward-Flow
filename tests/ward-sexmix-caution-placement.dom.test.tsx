@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import "@/components/ward-management/ward-flow-reducer-slices";
 import { CapacityScreen } from "@/components/ward-management/capacity/capacity-screen";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
@@ -21,6 +22,10 @@ import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
  * caution sits in the drawer's notices and names the gender mix in its own words; it is still never
  * inside the "Beds now" section that carries the Ready figure, and still on no other ward.
  */
+// The shared test setup loads the reducer's slices, and with them the real scenario module, before the
+// mock below can stand in for it. Start afresh, then load the slices again (the import above).
+vi.hoisted(() => vi.resetModules());
+
 const SUBJECT = "rph-adult-secure";
 
 // The state's units come from `scenarioUnits`; the admissions seed reads `ward-sites` directly and

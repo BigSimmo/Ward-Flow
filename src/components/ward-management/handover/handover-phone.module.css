@@ -729,18 +729,21 @@
    pill sits at the right end of the title row instead of on a row of its own. The hero's first row is
    its title block then its aside; the doubled class outweighs the hero's own phone rules. */
 @media (max-width: 46.4375rem) {
+  /* With very large text the pill takes a row of its own rather than squeezing the heading to one
+     letter a line: the basis below is in rem, so it grows with the text. */
   .heroShiftEnd.heroShiftEnd > :first-child {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: var(--wf-s-3);
   }
 
   .heroShiftEnd.heroShiftEnd > :first-child > :first-child {
-    flex: 1 1 0;
+    flex: 1 1 7rem;
   }
 
   .heroShiftEnd.heroShiftEnd > :first-child > :last-child:not(:first-child) {
     order: 0;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    max-width: 100%;
     margin-left: auto;
   }
 }

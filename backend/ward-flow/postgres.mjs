@@ -1720,7 +1720,9 @@ export function createWorkspaceStore(
           ...(outcome === "accepted" ? completion : {}),
           ...(reason ? { error: reason } : outcome === "accepted" && partly ? { error: partly } : {}),
           ...(code ? { code } : {}),
-          ...(outcome === "stale" ? await staleReply(client, workspaceId, expectedRevision, recordType) : {}),
+          ...(outcome === "stale"
+            ? await staleReply(client, workspaceId, expectedRevision, recordType, view?.access)
+            : {}),
           ...(covered?.length ? { covered } : {}),
         };
         // The command's audit row and its receipt go in one statement (one round trip under the

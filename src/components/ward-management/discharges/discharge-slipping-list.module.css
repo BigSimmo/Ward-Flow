@@ -107,6 +107,16 @@ button.row:focus-visible {
   display: contents;
 }
 
+/* Audit 61: the leave line wraps, so the return time is never cut. */
+.rowDates .leaveTag {
+  white-space: normal;
+  line-height: 1.3;
+}
+
+.rowDates .leaveTag > span {
+  overflow: visible;
+}
+
 /* Item 22: the community team's first contact date, a plain date with no state colour. */
 .firstSeen {
   font: 500 var(--wf-fs-12) / 1.3 var(--wf-font);

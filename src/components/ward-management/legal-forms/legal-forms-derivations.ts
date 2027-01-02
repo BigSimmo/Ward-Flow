@@ -1,3 +1,4 @@
+import { isBackInEdAfterClosure } from "@/components/ward-management/ward-still-listed";
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import type { WardChipLevel } from "@/components/ward-management/ward-chip";
 import {
@@ -56,10 +57,12 @@ import { requestMadeAt } from "@/components/ward-management/ward-ed-arrival-time
  * every function below either reads a real `dueAt` off the model or states its absence in words.
  */
 
-/** Every open movement that carries a legal form. A voluntary movement carries none and is not
+/** Every open movement that carries a legal form, and a person back in the ED whose journey ended. A voluntary movement carries none and is not
  *  part of this population — see the scope sentence the screen renders beside it. */
 export function legalFormPopulation(movements: Movement[]): Movement[] {
-  return movements.filter(isOpen).filter((movement) => movement.legalForm !== undefined);
+  return movements.filter(
+    (movement) => movement.legalForm !== undefined && (isOpen(movement) || isBackInEdAfterClosure(movement)),
+  );
 }
 
 /**

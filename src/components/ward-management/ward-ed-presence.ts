@@ -3,6 +3,7 @@ import { startsAcceptedJourneyAtEd } from "./ward-accepted-awaiting-pull";
 import type { Instant } from "./ward-clock";
 import type { Movement, Referral } from "./ward-model";
 import { hasArrivedInDepartment } from "./ward-referrals";
+import { backInEd } from "./ward-stage-copy";
 
 /**
  * A ward transfer may retain an ED routing id; it never originated as an ED wait. D-76: nor did a
@@ -35,8 +36,14 @@ export function isEdInitiatedWithdrawal(movement: Movement): boolean {
 
 type DepartureRecord = Pick<Movement, "leftDepartmentAt" | "transport"> & Partial<Pick<Movement, "stageChanges">>;
 
-/** Recorded physical departure only. Acceptance and closure alone do not establish departure. */
+/**
+ * Recorded physical departure only. Acceptance and closure alone do not establish departure. A person
+ * brought back to this ED has not left it, so their wait runs on from when they first arrived.
+ */
 export function recordedEdDeparture(movement: DepartureRecord): Instant | undefined {
+  if (backInEd(movement)) return undefined;
+  // Brought back and since recorded as left: the trip that failed was not their departure.
+  if (backInEd({ transport: movement.transport })) return movement.leftDepartmentAt;
   const times = [
     movement.leftDepartmentAt,
     movement.transport?.collectedAt,
@@ -47,15 +54,19 @@ export function recordedEdDeparture(movement: DepartureRecord): Instant | undefi
   return times.length ? Math.min(...times) : undefined;
 }
 
+/** Gone from the ED: a departure is recorded, or the journey is on the road with no time for it. */
+export function hasLeftEd(movement: DepartureRecord & Pick<Movement, "stage">): boolean {
+  return recordedEdDeparture(movement) !== undefined || (movement.stage === "moving" && !backInEd(movement));
+}
+
 /** Physical ED presence while still awaiting an inpatient bed, rather than transit accountability. */
 export function isWaitingInEd(movement: Movement): boolean {
   return (
     isEdOriginJourney(movement) &&
     !movement.closure &&
     movement.edOutcome === undefined &&
-    movement.stage !== "moving" &&
     movement.stage !== "arrived" &&
-    recordedEdDeparture(movement) === undefined
+    !hasLeftEd(movement)
   );
 }
 
@@ -64,7 +75,7 @@ export function edInpatientWaitEnd(movement: Movement, now: Instant): Instant | 
   const departure = recordedEdDeparture(movement);
   if (departure !== undefined) return departure;
   if (movement.closure) return movement.closure.at;
-  if (movement.stage === "moving" || movement.stage === "arrived") return null;
+  if (movement.stage === "arrived" || hasLeftEd(movement)) return null;
   return now;
 }
 

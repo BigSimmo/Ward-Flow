@@ -226,8 +226,8 @@ describe("the referral slide-out", () => {
     expect(screen.getByTestId("ward-referral-summary-rail")).toHaveTextContent(
       `Already openOpen ED movement at ${journeyEd.name}`,
     );
-    fireEvent.click(screen.getByRole("button", { name: `Refer from ${journeyEd.name}` }));
-    expect(screen.queryByTestId("ward-referral-open-journey")).not.toBeInTheDocument();
+    // An ED desk refers from its own department only, so there is no switch to the other one (D-811).
+    expect(screen.queryByRole("button", { name: `Refer from ${journeyEd.name}` })).not.toBeInTheDocument();
   });
 
   it("carries no earlier location onto a community team's own referral (REG-175, D-804)", () => {

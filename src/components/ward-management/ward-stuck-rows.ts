@@ -13,6 +13,7 @@ import {
   wardReferralAllDeclined,
 } from "@/components/ward-management/ed/ed-bed-search-step";
 import { acceptedReferralsAwaitingPull } from "@/components/ward-management/referrals/accepted-awaiting-pull";
+import { originPlace } from "@/components/ward-management/origin-place";
 import { transportDelay } from "@/components/ward-management/transport-delay";
 import { formatInstantWithDay, splitDuration, type Instant } from "@/components/ward-management/ward-clock";
 import { atRefusalCap, isOpen, noReadyBedFor, type InboxItem } from "@/components/ward-management/ward-derivations";
@@ -96,7 +97,7 @@ function declinedReferralItems(source: StuckSource): InboxItem[] {
         detail: "No other ward has been asked",
         owner: "Bed coordinator",
         movementId: "",
-        ...(patient ? { personId: patient.id } : { personKey: referral.id }),
+        ...(patient ? { personId: patient.id, place: originPlace(referral) } : { personKey: referral.id }),
         href: referralBoardHref(referral.id),
         waitFrom: referral.raisedAt,
         waitClock: "since referred",

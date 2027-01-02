@@ -57,13 +57,12 @@ function openReferral() {
 }
 
 describe("a referral starts from the desk's own place", () => {
-  it("an ED desk refers from its own ED, and can change it", () => {
+  it("an ED desk refers from its own ED only (fault 54, D-811)", () => {
     atDesk({ role: "ed", scope: { kind: "ed", edId: "rph-ed" } });
     openReferral();
     const origin = screen.getByLabelText(/Referring emergency department/) as HTMLSelectElement;
     expect(origin.value).toBe("RPH");
-    fireEvent.change(origin, { target: { value: "" } });
-    expect(origin.value).toBe("");
+    expect(origin).toBeDisabled();
   });
 
   it("pressing the Source already chosen keeps the desk's own ED", () => {

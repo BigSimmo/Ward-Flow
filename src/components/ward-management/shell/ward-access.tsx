@@ -46,10 +46,12 @@ import {
   coordinatorRecordScope,
   countsOnlyBedRelease,
   countsOnlyLeaveBed,
+  datesOnlyRecordIds,
   scopeBroadcastAlerts,
   scopeWorkspace,
   smallNumberParts,
   smallNumberText,
+  triagesForDesk,
   withBookedPatients,
 } from "@/components/ward-management/ward-access-scope";
 import type { HomeTeamHeadsUp } from "@/components/ward-management/community/home-team-heads-up";
@@ -161,16 +163,17 @@ function useBreakGlassPatientIds(): ReadonlySet<string> {
   return useContext(BreakGlassContext);
 }
 
-/** Stays this desk sees with ward and dates only (a community team's catchment client). */
+/** Stays this desk sees with ward and dates only (a community team's catchment client), and their people. */
 const DatesOnlyStayContext = createContext<ReadonlySet<string>>(NO_IDS);
 
 /**
  * Whether this desk sees a stay with ward and dates only, so its observation level and other
- * clinical fields are withheld rather than recorded (H-0096, H-0700).
+ * clinical fields are withheld rather than recorded (H-0096, H-0700). Given a patient id, whether the
+ * person is known only through such a stay (`datesOnlyRecordIds`).
  */
-export function useIsDatesOnlyStay(): (admissionId: string | undefined) => boolean {
+export function useIsDatesOnlyStay(): (id: string | undefined) => boolean {
   const ids = useContext(DatesOnlyStayContext);
-  return useCallback((admissionId) => admissionId !== undefined && ids.has(admissionId), [ids]);
+  return useCallback((id) => id !== undefined && ids.has(id), [ids]);
 }
 
 /** D-154: a community desk's own patients in ED now, or `undefined` on any other desk. */
@@ -422,9 +425,11 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
     const byUnit = <T extends { unitId: string }>(items: readonly T[]): T[] =>
       items.filter((item) => unitIn(item.unitId));
     // The server copy's rule, so a desk's screens and forecast read the same bookings either way.
-    const plannedAdmissions = coordinator
-      ? context.plannedAdmissions
-      : plannedAdmissionsForDesk(context.plannedAdmissions ?? [], access.role, unitIn);
+    // Fix 58: a service coordinator too, so its Home lists no other service's booking with the name withheld.
+    const plannedAdmissions =
+      coordinator && wholeNetwork
+        ? context.plannedAdmissions
+        : plannedAdmissionsForDesk(context.plannedAdmissions ?? [], access.role, unitIn);
     const resolveIndex = {
       patients: scoped.patients,
       referrals: scoped.referrals,
@@ -526,7 +531,7 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
     const outsideHandle = { generation: -1, requestId: -1 } as const;
     return {
       glass: breakGlassPatientIds,
-      datesOnly: scoped.datesOnlyAdmissionIds,
+      datesOnly: datesOnlyRecordIds(scoped),
       edArrivals: baseScoped.communityEdArrivals,
       // REG-285: signed in, the server's count; the demo and a preview, which hold every journey, count here.
       awaitingBooking: context.officerAwaitingBooking ?? baseScoped.officerAwaitingBooking,
@@ -542,6 +547,7 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
               seesStay: (admissionId) =>
                 admissionIds.has(admissionId) && !scoped.datesOnlyAdmissionIds.has(admissionId),
             }),
+        triages: triagesForDesk(context.triages, access.role, scoped),
         dispatch,
         readDischargeRecords: (actor, unitId) => {
           const read = context.readDischargeRecords(actor, unitId);
@@ -555,7 +561,15 @@ export function WardAccessScope({ children }: { children: ReactNode }) {
             : outsideHandle,
         readDischargeRecord: (actor, admissionId, handle) =>
           admissionIds.has(admissionId) ? context.readDischargeRecord(actor, admissionId, handle) : denied,
-        readAuditEvents: (actor) => auditRead(context.readAuditEvents(actor), scope.auditEvents),
+        // D-222 item 1 (Fix 19): every desk reads the accepted lines about its own records, as the server
+        // sends them. Refused saves, and the executive's counts-only desk, stay out.
+        readAuditEvents: (actor) => {
+          const read = context.readAuditEvents(actor);
+          if (coordinator || access.role === "executive") return auditRead(read, scope.auditEvents);
+          return read.status === "allowed"
+            ? { ...read, value: scope.auditEvents(read.value.filter((event) => event.outcome === "accepted")) }
+            : read;
+        },
         readAuditReviews: (actor) =>
           auditRead(context.readAuditReviews(actor), (reviews) => {
             if (wholeNetwork) return [...reviews];
@@ -922,17 +936,19 @@ function LoggedRecord({
 }
 
 /**
- * The patient a patient or movement page shows, for the record access log: a movement is traced to
- * its patient, so the log names the person. Undefined on every other page.
+ * The patient a patient, triage or movement page shows, for the record access log: a movement is traced
+ * to its patient, so the log names the person. A triage page is logged as the patient's. Undefined on
+ * every other page.
  */
 export function recordViewFor(
   address: ReturnType<typeof screenForPath>,
   movements: readonly { id: string; patientId?: string }[],
 ): { patientId: string; surface: "patient" | "movement" } | undefined {
-  const id = address?.screen === "patient" ? address.patientId : address?.movementId;
+  const onPatient = address?.screen === "patient" || address?.screen === "triage";
+  const id = onPatient ? address.patientId : address?.movementId;
   if (id === undefined) return undefined;
   const patientId = id.startsWith("WF-") ? (movements.find((movement) => movement.id === id)?.patientId ?? id) : id;
-  return { patientId, surface: address?.screen === "patient" ? "patient" : "movement" };
+  return { patientId, surface: onPatient ? "patient" : "movement" };
 }
 
 /**

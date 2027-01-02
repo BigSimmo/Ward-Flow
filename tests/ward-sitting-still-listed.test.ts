@@ -3,16 +3,30 @@ import { describe, expect, it } from "vitest";
 import {
   ABSCONDED_IN_TRANSIT,
   BACK_AT_SENDING_ED,
+  DIVERSION_REASONS,
   FOUND_PLACES,
   TRANSPORT_WHEREABOUTS,
 } from "@/components/ward-management/ward-change-reasons";
-import { isWaitingInEd } from "@/components/ward-management/ward-ed-presence";
+import { DEFAULT_DUE_SOON_THRESHOLDS, dueSoonThresholdsOf } from "@/components/ward-management/ward-clock";
+import { legalFormPopulation } from "@/components/ward-management/legal-forms/legal-forms-derivations";
+import { nextStep } from "@/components/ward-management/legal-forms/legal-forms-next-step";
+import { edJourneySummaries } from "@/components/ward-management/ed/ed-home-derivations";
+import { buildCensus } from "@/components/ward-management/search/patient-census";
+import {
+  isEdInTransit,
+  minutesInEdToDeparture,
+  openJourneySplit,
+} from "@/components/ward-management/ward-shared-figures";
+import { isWaitingInEd, recordedEdDeparture } from "@/components/ward-management/ward-ed-presence";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { resolveSubjectPatient } from "@/components/ward-management/ward-patient-resolver";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
+import { collectedOnTheWayAt } from "@/components/ward-management/ward-stage-copy";
+import { wardTvSheet } from "@/components/ward-management/bed-meeting/tv-derivations";
 import {
   edStanding,
+  inHospitalJourneys,
   isLostOnTheWay,
   stillInEdAfterClosure,
   stillListedRows,
@@ -78,6 +92,88 @@ describe("nobody still in the building vanishes, and nobody who left is counted 
     const back = one(stop(BACK_AT_SENDING_ED));
     expect(edStanding(back)).toBe("back_in_ed");
     expect(isLostOnTheWay(back)).toBe(false);
+  });
+});
+
+describe("a person diverted back to the sending ED is in that ED, not on the road (faults 5 and 6)", () => {
+  const diverted = wardFlowReducer(world, {
+    type: "RECORD_DIVERSION",
+    role: "officer",
+    now: NOW_ANCHOR,
+    movementId: collected.id,
+    place: BACK_AT_SENDING_ED,
+    reason: DIVERSION_REASONS[0],
+  });
+  const later = NOW_ANCHOR + 30;
+  const census = (state: typeof seed) =>
+    buildCensus({
+      ...state,
+      now: later,
+      dayZero: new Date("2026-10-15T00:00:00Z"),
+      thresholds: dueSoonThresholdsOf(state.configuration),
+    });
+  const edRow = (state: typeof seed) =>
+    edJourneySummaries(state.movements, later).find((row) => row.ed.id === collected.originEdId)!;
+
+  it("counts them as waiting there while the bed is still pulled", () => {
+    const back = one(diverted);
+    expect(diverted.rejections).toEqual(world.rejections);
+    expect(back.closure).toBeUndefined();
+    expect(isWaitingInEd(back)).toBe(true);
+    expect(isEdInTransit(back)).toBe(false);
+    expect(openJourneySplit(diverted.movements).waiting).toBe(openJourneySplit(world.movements).waiting + 1);
+    expect(edRow(diverted).stillInEd).toBe(edRow(world).stillInEd + 1);
+    expect(edRow(diverted).inTransit).toBe(edRow(world).inTransit - 1);
+    expect(minutesInEdToDeparture(back, later)).toBe(later - back.openedAt);
+    expect(edStanding(back)).toBe("back_in_ed");
+    const row = census(diverted).rows.find((each) => each.key === collected.id)!;
+    expect(row.where).toMatch(/ ED$/u);
+    expect(row).toMatchObject({ group: "found", next: "Diverted, pulled bed to be released" });
+  });
+
+  it("counts their ED time to when they finally left, not to the trip that failed, and the TV says where they are", () => {
+    const back = one(diverted);
+    expect(recordedEdDeparture({ ...back, leftDepartmentAt: later })).toBe(later);
+    expect(collectedOnTheWayAt(back)).toBeUndefined();
+    const tv = wardTvSheet({
+      ...diverted,
+      now: later,
+      nameOf: () => "Patient",
+      namedHolds: [],
+      unit: diverted.units.find((unit) => unit.id === back.acceptedUnitId)!,
+      thresholds: DEFAULT_DUE_SOON_THRESHOLDS,
+    });
+    expect(JSON.stringify(tv)).toContain("Back in ED after transport");
+  });
+
+  it("keeps them on Waiting and in Find at the ED once the bed is released, until the ED closes them", () => {
+    const released = wardFlowReducer(diverted, {
+      type: "RELEASE_DIVERTED_BED",
+      role: "coordinator",
+      now: NOW_ANCHOR + 1,
+      movementId: collected.id,
+    });
+    expect(released.rejections).toEqual(diverted.rejections);
+    expect(one(released).closure).toBeDefined();
+    expect(rowsOf(released).find((row) => row.id === collected.id)?.kind).toBe("back");
+    const rows = census(released).rows.filter((each) => each.key === collected.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.where).toMatch(/ ED$/u);
+    expect(rows[0]).toMatchObject({ to: "No bed request", next: "ED to decide" });
+    // Their legal form stays on Legal forms too, with no step this ended record would refuse.
+    const onAForm: Movement = { ...one(released), legalForm: { code: "1A" } as Movement["legalForm"] };
+    expect(legalFormPopulation([onAForm])).toEqual([onAForm]);
+    expect(nextStep(onAForm, later)).toMatchObject({ action: "none", title: "Back in ED, bed request ended" });
+    const newer = { ...onAForm, id: "WF-newer", closure: undefined } as Movement;
+    expect(inHospitalJourneys([onAForm, newer], () => "UM1")).toEqual([newer]);
+    const closed = wardFlowReducer(released, {
+      type: "RECORD_LEFT_DEPARTMENT",
+      role: "ed",
+      now: NOW_ANCHOR + 2,
+      movementId: collected.id,
+    });
+    expect(rowsOf(closed).some((row) => row.id === collected.id)).toBe(false);
+    expect(census(closed).rows.some((each) => each.key === collected.id)).toBe(false);
   });
 });
 

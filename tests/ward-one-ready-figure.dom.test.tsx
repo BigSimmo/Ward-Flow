@@ -1,6 +1,7 @@
 // One Ready figure everywhere (P-510, P-212, P-208, R2-4-1 to R2-4-3; D-496 item 3, D-179 item 8,
 // D-115). A bed named for someone, or still being made ready, is never Ready; the ward's confirm
 // boxes start at and mean the shared Ready, and confirming it changes nothing. Synthetic seed data.
+import { ToastProvider } from "@/components/wf";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -125,6 +126,23 @@ describe("confirming the Ready figure shown changes nothing (R2-4-1, P-208)", ()
     expect(input).toHaveValue(2);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: /^Confirm beds and morning numbers/ })));
     expect(screen.getByTestId("ready-probe")).toHaveTextContent("2 of 3 confirmed 1");
+  });
+
+  it("a number above what can show says so before and after confirming (audit 28)", async () => {
+    show(
+      <ToastProvider>
+        <ReadyProbe unitId={MOODJAR} />
+        <WardScreen unitId={MOODJAR} />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByTestId("ward-confirm-numbers"));
+    const input = await screen.findByTestId("ward-capacity-input");
+    fireEvent.change(input, { target: { value: "15" } });
+    const shown = Number(/Only (\d+) beds? will show as ready/u.exec(document.body.textContent ?? "")![1]);
+    expect(shown).toBeLessThan(15);
+    await act(async () => fireEvent.click(screen.getByTestId("ward-capacity-beds-only")));
+    expect(screen.getByTestId("ready-probe")).toHaveTextContent(new RegExp(`^${shown} of`, "u"));
+    expect(await screen.findByText(new RegExp(`${shown} beds? ready now, confirmed, not 15`, "u"))).toBeInTheDocument();
   });
 
   /** A pulled bed takes one off the offered count and moves its revision, as the reducer does. */

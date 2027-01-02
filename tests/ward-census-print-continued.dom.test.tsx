@@ -8,7 +8,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, configure, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { CensusTable } from "@/components/ward-management/search/patient-census-view";
+import { CensusTable, PhoneCensus } from "@/components/ward-management/search/patient-census-view";
 import { buildCensus } from "@/components/ward-management/search/patient-census";
 import { censusSections } from "@/components/ward-management/search/patient-states";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
@@ -97,5 +97,48 @@ describe("printed Patients list", () => {
 
     act(() => window.dispatchEvent(new Event("afterprint")));
     expect(screen.getByRole("table", { name: "Patients by where they are now" })).toBeInTheDocument();
+  });
+});
+
+// General audit fault 49: the phone said "since found" for someone accepted and still in an ED.
+describe("phone Patients list", () => {
+  it('reads an accepted person still in an ED as "in ED", as desktop does', () => {
+    const seed = seedWardFlowState();
+    const census = buildCensus({
+      ...seed,
+      now: NOW_ANCHOR,
+      thresholds: DEFAULT_DUE_SOON_THRESHOLDS,
+      dayZero: new Date("2026-11-04T00:00:00+08:00"),
+    });
+    const found = census.rows.filter((row) => row.group === "found" && row.timeSub === "in ED").slice(0, 1);
+    expect(found).toHaveLength(1);
+    const zero = { ask: 0, wait: 0, found: 1, move: 0, ward: 0, off: 0 };
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <PhoneCensus
+          rows={found}
+          totals={zero}
+          matched={zero}
+          searching={false}
+          needle=""
+          highlight={null}
+          onHighlight={() => {}}
+          highlightCounts={{ t1: 0, long: 0, form: 0, edd: 0, aed: 0, gaps: 0 }}
+          lifted={() => false}
+          expandedKey={null}
+          onExpand={() => {}}
+          onCopy={() => {}}
+          copyNote={null}
+          tab="now"
+          onTab={() => {}}
+          history={null}
+          historyCount={0}
+          empty={null}
+          onJump={() => {}}
+        />
+      </WardFlowProvider>,
+    );
+    expect(screen.getByText("in ED")).toBeInTheDocument();
+    expect(screen.queryByText("since found")).toBeNull();
   });
 });

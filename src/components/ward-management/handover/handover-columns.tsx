@@ -288,7 +288,7 @@ export function patientCellWithLegal(column: HandoverColumn): HandoverColumn {
     cell: (row, ctx) => (
       <>
         {column.cell(row, ctx)}
-        <span className={styles.sub} data-testid="ward-handover-legal-obs">
+        <span className={`${styles.sub} ${styles.legalObs}`} data-testid="ward-handover-legal-obs">
           {legalShort(row)} · {obsLong(row)}
         </span>
       </>

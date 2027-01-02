@@ -72,7 +72,7 @@ export function ShiftSummary(props: ShiftSummaryProps) {
       id: "form",
       // P-251: amber, and counted in words, while any current form has no end time typed.
       glyph: noEnd > 0 ? "risk" : null,
-      title: "forms with an end time",
+      title: dues.length === 1 ? "form with an end time" : "forms with an end time",
       sub: nextDue
         ? `Next ${typedClock(nextDue.formDueAt ?? now, now, props.dayZero)}`
         : dues.length > 0

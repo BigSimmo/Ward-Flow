@@ -1,4 +1,10 @@
-import { ARRIVED_TO_CHECK_IN, deliveredAwaitingWard } from "@/components/ward-management/ward-stage-copy";
+import {
+  ARRIVED_TO_CHECK_IN,
+  BACK_IN_ED_WORDS,
+  backInEd,
+  collectedOnTheWayAt,
+  deliveredAwaitingWard,
+} from "@/components/ward-management/ward-stage-copy";
 import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import {
   daysInBed,
@@ -59,6 +65,7 @@ import {
 } from "@/components/ward-management/ward-operational-defaults";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { wardStaySeats } from "@/components/ward-management/ward/ward-bed-layout";
+import { staysWithNoBed } from "@/components/ward-management/ward-ready-bed-numbers";
 
 /**
  * THE CLINICAL TV BOARDS (Josh, Notion "Bed TV" issue 1 and 4 Nov 2026): the ward and ED screens
@@ -219,6 +226,15 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
     (admission) => admission.unitId === unit.id && (admission.state === "occupied" || admission.state === "pulled"),
   );
   const seats = wardStaySeats(unit, admissions as Admission[]);
+  // MR-21: a person checked in without a bed has a replayed seat but no bed on the board.
+  const noBed = staysWithNoBed(
+    unit,
+    admissions,
+    bedReleases as BedRelease[],
+    leaveBeds,
+    input.movements,
+    input.referrals,
+  );
   // D-338 item 3: the ward's day runs 7:00 am to 7:00 am, so the wall does not turn over at midnight.
   const today = workingDayOf(now);
 
@@ -230,7 +246,7 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
           candidate.admissionId === admission.id,
       );
       const leave = leaveBeds.find((record) => record.admissionId === admission.id && record.unitId === unit.id);
-      const bedNumber = admission.bedNumber ?? seats.get(admission.id) ?? 999;
+      const bedNumber = noBed.has(admission.id) ? 999 : (admission.bedNumber ?? seats.get(admission.id) ?? 999);
       const pulled = admission.state === "pulled";
       const days = pulled ? null : daysInBed(admission, now);
       // D-210 (Josh, 14 Nov 2026), ruling 5 (audit M13a): the patient page's rule. The stay's own
@@ -268,9 +284,11 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
           text:
             movement && deliveredAwaitingWard(movement)
               ? ARRIVED_TO_CHECK_IN
-              : movement?.transport?.collectedAt !== undefined
+              : movement && collectedOnTheWayAt(movement) !== undefined
                 ? `On the way${eta === undefined ? "" : `, due ${formatInstantWithDay(eta, now)}`}`
-                : "Bed pulled, not yet arrived",
+                : movement && backInEd(movement)
+                  ? BACK_IN_ED_WORDS
+                  : "Bed pulled, not yet arrived",
         };
       } else if (leave?.absentWithoutLeave) {
         where = "awol";
@@ -313,8 +331,9 @@ export function wardClinicalRows(input: WardClinicalInputs): WardClinicalRow[] {
       const row: WardClinicalRow = {
         key: admission.id,
         // A pulled bed not yet given a number reads "New", short enough for the bed column.
-        bed:
-          pulled && admission.bedNumber === undefined && !seats.has(admission.id)
+        bed: noBed.has(admission.id)
+          ? "No bed"
+          : pulled && admission.bedNumber === undefined && !seats.has(admission.id)
             ? "New"
             : String(bedNumber).padStart(2, "0"),
         bedNumber,
@@ -459,7 +478,7 @@ export function edClinicalRows(input: EdClinicalInputs): EdClinicalRow[] | undef
           : { text: stage };
       const eta = movement.transport?.estimatedAt;
       const next: ClinicalFact =
-        movement.transport?.collectedAt !== undefined
+        collectedOnTheWayAt(movement) !== undefined
           ? { text: "Leaving now" }
           : movement.transport && movement.transport.cancelledAt === undefined
             ? { text: eta === undefined ? "Transport booked" : `Transport due ${formatInstantWithDay(eta, now)}` }

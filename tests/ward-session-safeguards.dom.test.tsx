@@ -281,6 +281,11 @@ it("logs the person a patient or movement page shows, and nothing on other pages
     patientId: "PT-0042",
     surface: "patient",
   });
+  // Fix 48: a person's triage page is an opening of that person's record.
+  expect(recordViewFor(screenForPath(`${patientHref("PT-0001")}/triage`), movements)).toEqual({
+    patientId: "PT-0001",
+    surface: "patient",
+  });
   expect(recordViewFor(screenForPath("/bedchart/capacity"), movements)).toBeUndefined();
 });
 

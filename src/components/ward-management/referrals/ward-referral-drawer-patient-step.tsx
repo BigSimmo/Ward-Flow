@@ -110,6 +110,7 @@ export function ReferralPatientStep({
     heldBedWardName,
     openJourney,
     originSiteCode,
+    deskOriginSite,
     setOriginSiteCode,
     setSourceKind,
   } = s;
@@ -234,6 +235,8 @@ export function ReferralPatientStep({
             onClick={() => {
               setNewPatientOpen((open) => !open);
               setNewPatientError(null);
+              // This button hides itself, so focus goes on to the form it opened.
+              window.requestAnimationFrame(() => document.getElementById(`${sectionId}-np-family`)?.focus());
             }}
           >
             <UserPlus aria-hidden="true" />
@@ -261,6 +264,9 @@ export function ReferralPatientStep({
                     // Closing gives up the new patient too, like Back to search, so no guard asks later.
                     resetNewPatient();
                     setNewPatientOpen(false);
+                    window.requestAnimationFrame(() =>
+                      document.querySelector<HTMLElement>('[data-testid="ward-referral-new-patient-toggle"]')?.focus(),
+                    );
                   }}
                 >
                   <X aria-hidden="true" />
@@ -699,17 +705,20 @@ export function ReferralPatientStep({
                     : "Sending starts a second movement."}
                 </small>
               </span>
-              <button
-                type="button"
-                className={styles.btn}
-                onClick={() => {
-                  setSourceKind("ed");
-                  setOriginSiteCode(journeyElsewhere.siteCode);
-                  announceToWardShell(`Referring from ${journeyElsewhere.edName}.`);
-                }}
-              >
-                Refer from {journeyElsewhere.edName}
-              </button>
+              {/* An ED desk refers from its own department only, so it is told and offered no switch. */}
+              {deskOriginSite ? null : (
+                <button
+                  type="button"
+                  className={styles.btn}
+                  onClick={() => {
+                    setSourceKind("ed");
+                    setOriginSiteCode(journeyElsewhere.siteCode);
+                    announceToWardShell(`Referring from ${journeyElsewhere.edName}.`);
+                  }}
+                >
+                  Refer from {journeyElsewhere.edName}
+                </button>
+              )}
             </div>
           ) : null}
           {sendingWard && notOnSendingWard && (patientRecord || unidentified !== null) ? (

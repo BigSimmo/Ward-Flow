@@ -1,3 +1,4 @@
+import { BACK_AT_SENDING_ED } from "@/components/ward-management/ward-change-reasons";
 import type { Movement, MovementStage } from "@/components/ward-management/ward-model";
 
 /**
@@ -68,11 +69,26 @@ export function movementStatusLabel(movement: Pick<Movement, "stage" | "transpor
 }
 
 /**
+ * Transport stopped or was diverted back to the sending ED, or the person was found and brought back,
+ * and nobody has recorded that they left again. Every screen reads this one test, so none says they
+ * are on the road.
+ */
+export function backInEd(movement: Pick<Movement, "transport"> & Partial<Pick<Movement, "leftDepartmentAt">>): boolean {
+  const transport = movement.transport;
+  const place = transport?.found?.place ?? transport?.stoppedWhereabouts ?? transport?.diversion?.place;
+  return place === BACK_AT_SENDING_ED && movement.leftDepartmentAt === undefined;
+}
+
+/** A person `backInEd` finds, in words. */
+export const BACK_IN_ED_WORDS = "Back in ED after transport";
+
+/**
  * REG-17: when a person was collected, for as long as they are on the way. The one test for a line
  * that says "In transit": a wait on transport or on the bed is over once they have been collected.
  */
 export function collectedOnTheWayAt(movement: Pick<Movement, "stage" | "transport">): number | undefined {
-  if (movement.transport?.cancelledAt !== undefined || movement.stage === "arrived") return undefined;
+  if (movement.transport?.cancelledAt !== undefined || movement.stage === "arrived" || backInEd(movement))
+    return undefined;
   return movement.transport?.collectedAt;
 }
 

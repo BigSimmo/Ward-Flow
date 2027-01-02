@@ -3,10 +3,17 @@
 // PJ-02 (26 Dec 2026): an accepted ward to ward transfer gets the normal steps: pull the bed, book
 // transport, leave, arrive. The sending ward keeps its patient until they leave, and the receiving
 // ward's bed is held from the pull to the arrival.
-import { OVERRIDE_REASONS } from "@/components/ward-management/ward-change-reasons";
+import {
+  ABSCONDED_IN_TRANSIT,
+  OVERRIDE_REASONS,
+  STOP_TRANSPORT_REASONS,
+  TRANSPORT_WHEREABOUTS,
+} from "@/components/ward-management/ward-change-reasons";
 import { pullReasonNeeded } from "@/components/ward-management/ward-pull-reason";
 import { describe, expect, it } from "vitest";
 
+import { applyCommand, seedWorld } from "../backend/ward-flow/engine";
+import { storedStateRestoreProblem } from "@/components/ward-management/ward-flow-storage-validation";
 import { boardArrivalAllowed } from "@/components/ward-management/board/ward-board-model";
 import {
   acceptedBlockedReason,
@@ -450,5 +457,61 @@ describe("who may see and do each step", () => {
     expect(
       acceptedAddressing(world.state.referrals.find((row) => row.id === referralId)!)?.acceptedUnitId ?? RECEIVER,
     ).toBe(RECEIVER);
+  });
+});
+
+describe("stopping transport after a ward to ward transfer was collected", () => {
+  const collected = () => {
+    const setup = accepted();
+    const { world, referralId } = setup;
+    const movementId = pull(world, referralId, RECEIVER);
+    world.send(book(world, movementId));
+    world.send(ready(movementId));
+    world.send({ type: "TRANSPORT_ACCEPTED", role: "officer", movementId });
+    world.send({ type: "TRANSPORT_EN_ROUTE", role: "officer", movementId });
+    world.send({ type: "PATIENT_COLLECTED", role: "officer", movementId, identityChecked: true });
+    return { ...setup, movementId };
+  };
+
+  it("saves through the shared engine for every reason, reloads, and the bed can then be released", () => {
+    const { world, movementId, admissionId, start } = collected();
+    const at = new Date("2026-10-15T10:00:00.000Z");
+    const shared = seedWorld(at);
+    const dayZero = new Date(at.getTime() - (world.now + 1) * 60_000).toISOString();
+    for (const reason of STOP_TRANSPORT_REASONS) {
+      const result = applyCommand(
+        { ...shared, dayZero, state: { ...world.state, clockOffsetMinutes: 0 } },
+        { type: "STOP_TRANSPORT", role: "coordinator", movementId, reason, whereabouts: TRANSPORT_WHEREABOUTS[0] },
+        at,
+      );
+      expect(result.outcome, reason).toBe("accepted");
+      // The day saved with the stop still standing loads again, here and in the demo's own restore.
+      expect(storedStateRestoreProblem(reloaded(result.world.state)), reason).toBeUndefined();
+    }
+    world.send({
+      type: "STOP_TRANSPORT",
+      role: "coordinator",
+      movementId,
+      reason: ABSCONDED_IN_TRANSIT,
+      whereabouts: TRANSPORT_WHEREABOUTS[0],
+    });
+    expect(world.stay(admissionId).state).toBe("occupied");
+    expect(world.held(RECEIVER).pulled).toBe(start.receiver.pulled + 1);
+    world.send({ type: "RELEASE_HELD_BED", role: "coordinator", movementId });
+    expect(world.held(RECEIVER)).toEqual(start.receiver);
+    expect(world.held(SENDER)).toEqual(start.sender);
+  });
+
+  it("still refuses two stays when the journey closed for another reason", () => {
+    const { world, movementId } = collected();
+    const broken = {
+      ...world.state,
+      movements: world.state.movements.map((row) =>
+        row.id === movementId
+          ? { ...row, closure: { at: world.now, outcome: "did_not_proceed" as const, reason: "Ended" } }
+          : row,
+      ),
+    };
+    expect(storedStateRestoreProblem(broken)).toContain("more than one active ward stay");
   });
 });

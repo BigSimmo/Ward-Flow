@@ -761,6 +761,11 @@ button.taskLabel[aria-pressed="true"] {
   pointer-events: auto;
 }
 
+/* The admitted row has no row-wide button under it, and its lines hold "Record how it ended". */
+.admittedRow > .cellStack {
+  pointer-events: auto;
+}
+
 .doneTick {
   color: var(--wf-success);
 }

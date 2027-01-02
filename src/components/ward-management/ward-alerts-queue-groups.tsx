@@ -9,6 +9,7 @@ import type { Instant } from "@/components/ward-management/ward-clock";
 import { Button, Menu, SrOnly, StatusGlyph, Units, foldHidden, type WfTone } from "@/components/wf";
 
 import { alertKindOf, minutesText, shownAgeFrom, waitStart } from "@/components/ward-management/alerts/alerts-model";
+import { EVERY_WARD_DECLINED } from "@/components/ward-management/ed/ed-bed-search-step";
 import { leadAlert, type LinkedQueueItem } from "@/components/ward-management/ward-alert-linked-groups";
 import { useQueueEntryTone, type QueueEntry } from "@/components/ward-management/alerts/alerts-queue";
 import { usePrinting } from "@/components/ward-management/use-printing";
@@ -138,6 +139,13 @@ function UnaskedRows({ group, renderEntry }: Pick<Parameters<typeof KindGroup>[0
   const [open, setOpen] = useState(false);
   const printing = usePrinting();
   const hidden = foldHidden(group.entries.length, UNASKED_SHOWN);
+  const declined = group.entries.filter((entry) => entry.item.title === EVERY_WARD_DECLINED).length;
+  const which =
+    declined === 0
+      ? " with no ward asked yet"
+      : declined === group.entries.length
+        ? " declined by every ward"
+        : " still needing a ward";
   const shown = open || printing || hidden === 0 ? group.entries : group.entries.slice(0, UNASKED_SHOWN);
   return (
     <>
@@ -151,7 +159,7 @@ function UnaskedRows({ group, renderEntry }: Pick<Parameters<typeof KindGroup>[0
             data-testid="ward-alerts-show-unasked"
             onClick={() => setOpen((on) => !on)}
           >
-            {open ? "Show fewer" : `Show all ${group.entries.length} with no ward asked yet`}
+            {open ? "Show fewer" : `Show all ${group.entries.length}${which}`}
           </Button>
         </li>
       ) : null}

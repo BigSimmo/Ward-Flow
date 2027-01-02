@@ -4,7 +4,7 @@ import {
   edInpatientWaitEnd,
   isEdOriginJourney,
   isWaitingInEd,
-  recordedEdDeparture,
+  hasLeftEd,
 } from "@/components/ward-management/ward-ed-presence";
 import { isOpen } from "@/components/ward-management/ward-derivations";
 import { isDetained } from "@/components/ward-management/ward-legal-meaning";
@@ -220,9 +220,7 @@ export function edJourneySummaries(movements: readonly Movement[], now: Instant)
     const open = movements.filter(
       (movement) => isOpen(movement) && isEdOriginJourney(movement) && movement.originEdId === ed.id,
     );
-    const stillInEd = open.filter(
-      (movement) => movement.stage !== "moving" && recordedEdDeparture(movement) === undefined,
-    ).length;
+    const stillInEd = open.filter((movement) => !hasLeftEd(movement)).length;
     return {
       ed,
       service: healthServiceOf(ed),
