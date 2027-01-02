@@ -127,6 +127,10 @@ export type NoticeKind =
   // PJ-02 (26 Dec 2026) — the sending ward recorded the patient left on an accepted transfer, told to
   // the receiving ward, which has the bed pulled.
   | "transfer_on_the_way_ward"
+  // RECORD_ABSENT_WITHOUT_LEAVE and END_LEAVE_BED on a stay with an open transfer: told to the
+  // receiving ward, and to the transport officer once a job is booked.
+  | "transfer_absence_ward"
+  | "transfer_absence_officer"
   // Build plan item 29 (T4a, 2026-09-17) — RECORD_DIVERSION, told to the referring ED.
   | "diversion_recorded_ed"
   // Build plan item 29 (T4a, 2026-09-17) — RELEASE_DIVERTED_BED, told to the accepting ward unless

@@ -26,6 +26,7 @@ export type AlertKind =
   | "reminder"
   | "unasked"
   | "nocrew"
+  | "noorder"
   | "arrived"
   | "morning"
   | "nodate";
@@ -85,6 +86,7 @@ export const KIND_PREFIXES: [AlertKind, string][] = [
   ["unasked", INBOX_CATEGORIES.no_ward_asked.idPrefix],
   ["nocrew", INBOX_CATEGORIES.no_crew_accepted.idPrefix],
   ["transport", INBOX_CATEGORIES.no_arrival_time.idPrefix],
+  ["noorder", INBOX_CATEGORIES.no_order_bed_held.idPrefix],
   // REG-31, BL-31 and PJ-13: the nurse in charge's own rows. The last two name a ward, not a person.
   ["arrived", INBOX_CATEGORIES.arrived_not_checked_in.idPrefix],
   ["morning", INBOX_CATEGORIES.morning_numbers_late.idPrefix],

@@ -60,6 +60,7 @@ import {
   referralState,
 } from "@/components/ward-management/ward-referrals";
 import { referralPersonInEd } from "@/components/ward-management/ward-ed-presence";
+import { absentFromSendingWard } from "@/components/ward-management/ward-source-absence";
 import { WARD_WITHHELD_ID } from "@/components/ward-management/ward-withheld";
 
 // Moved to `ward-access-scope-records.ts` (F-17); re-exported so existing importers keep working.
@@ -88,6 +89,8 @@ export type ScopableWorkspace = {
   readonly notices: readonly Notice[];
   readonly units: readonly Unit[];
   readonly edDepartments?: readonly { readonly id: string; readonly siteCode: string }[];
+  /** Read only to tell a desk waiting for a person that their sending ward recorded them absent. */
+  readonly leaveBeds?: readonly Pick<LeaveBed, "admissionId" | "absentWithoutLeave">[];
   /** Read only to work out the Ready counts of wards outside the desk's records (`withReadyOutOfView`). */
   readonly bedReleases?: readonly BedRelease[];
 };
@@ -1634,6 +1637,21 @@ export function scopeWorkspace<T extends ScopableWorkspace>(
       delete copy.referredBy;
       return copy;
     });
+
+  // The receiving ward and Transport are not sent the sending ward's leave records, so their copy of an
+  // accepted journey says only that the person is recorded absent there now.
+  if (access.role === "ward" || access.role === "bed_manager" || access.role === "coordinator" || officer) {
+    const absent = new Set(
+      workspace.movements.flatMap((movement) =>
+        absentFromSendingWard(movement, workspace.leaveBeds) ? [movement.id] : [],
+      ),
+    );
+    movements = movements.map((movement) =>
+      movement.acceptedUnitId !== undefined && absent.has(movement.id)
+        ? { ...movement, absentFromSendingWard: true as const }
+        : movement,
+    );
+  }
 
   // Apply after grant expansion as well: community and count-only executive snapshots never
   // carry typed criterion text. Both keep the same criterion count and tick times.

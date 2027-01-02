@@ -601,7 +601,6 @@ export function WardHomeTab({
   // Review F-3: "Arrivals · today" lists only people expected today, by the hero's own rule.
   // Review P4-4: the rest of the accepted list is due on a later day, said under the group.
   const arrivingToday = arrivalsExpectedToday(accepted, now);
-  const laterArrivals = accepted.length - arrivingToday.length;
   const comingArrivals = arrivalRows({
     accepted: arrivingToday,
     beds: bedsList ?? [],
@@ -615,6 +614,7 @@ export function WardHomeTab({
     desk: deskRole,
     thresholds,
     dayZero,
+    leaveBeds,
   });
   const comingLeave = comingLeaveRows(unitLeaveBeds, bedsList ?? [], now);
   // Review FS-9: the time column says the date ("14 Nov"), as Capacity's held-up rail does.
@@ -1092,7 +1092,7 @@ export function WardHomeTab({
           const movement = arrivingToday.find((item) => item.id === movementId);
           return movement ? <WardArrivalRecordLazy movement={movement} unit={unit} /> : null;
         }}
-        laterArrivals={laterArrivals}
+        laterArrivals={accepted.length - arrivingToday.length}
         acceptedNeedsBed={
           acceptedNeedsBed > 0
             ? { count: acceptedNeedsBed, href: `/bedchart/ward/${encodeURIComponent(unit.id)}?tab=referrals` }

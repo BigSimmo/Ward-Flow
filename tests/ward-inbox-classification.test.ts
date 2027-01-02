@@ -55,8 +55,8 @@ const HELD_ELSEWHERE_CATEGORIES = 1;
 const BED_AGREED_CATEGORIES = 1;
 /** R-HOME-10: `silentWardReminderInboxItems` and `leaveBedReminderInboxItems` emit one category each. */
 const TIMED_REMINDER_CATEGORIES = 2;
-/** Clinical sitting 26 Dec 2026, Q19: `stuckRowItems` (`ward-stuck-rows.ts`) emits three categories. */
-const STUCK_ROW_CATEGORIES = 3;
+/** Clinical sitting 26 Dec 2026, Q19: `stuckRowItems` (`ward-stuck-rows.ts`) emits four categories. */
+const STUCK_ROW_CATEGORIES = 4;
 /** REG-31, BL-31 and PJ-13 (26 Dec 2026): `nurseInChargeItems` (`ward-nurse-in-charge-rows.ts`) emits three. */
 const NURSE_IN_CHARGE_CATEGORIES = 3;
 /** Same sitting, Q9 and Q10: `legalEndInboxItems` (`ward-legal-end-alerts.ts`) emits five categories. */
@@ -264,6 +264,14 @@ function stuckMovements(): Movement[] {
   return [
     ...seedWardFlowState().movements,
     { ...booked, id: "WF-T15", transport: { ...booked.transport!, bookedAt: NOW - 24 * 60, acceptedAt: undefined } },
+    // No treatment order made while a bed is pulled.
+    {
+      ...booked,
+      id: "WF-T21",
+      stage: "handover_ready",
+      closure: undefined,
+      examination: { at: NOW - 30, recordedAt: NOW - 30, outcome: "revoked", by: "ed" } as Movement["examination"],
+    },
   ];
 }
 

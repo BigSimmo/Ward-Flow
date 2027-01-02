@@ -1,3 +1,4 @@
+import { withTransferAbsenceNotices } from "@/components/ward-management/ward-flow-notice-steps";
 import { heldUpAnyDate, stayIsHeldUp } from "@/components/ward-management/ward-bed-availability";
 import { updateExpectedDischargeDate } from "./ward-expected-discharge-update";
 import { endPreparationForSeatedBed } from "./ward-bed-numbers";
@@ -763,13 +764,15 @@ export function reduceBedEvent(
         happenedAtOr(event),
         event.happenedAt === undefined ? undefined : { at: event.now, ...lateReasonToKeep(event) },
       );
-      return {
+      const returned: WardFlowState = {
         ...state,
         leaveBeds: state.leaveBeds.filter((candidate) => candidate.id !== leaveBed.id),
         admissions: state.admissions.map((stay) =>
           stay.id === leaveBed.admissionId ? { ...stay, endedLeaves: [...(stay.endedLeaves ?? []), ended] } : stay,
         ),
       };
+      // Only an absence was told to the receiving ward and Transport, so only its end is.
+      return leaveBed.absentWithoutLeave ? withTransferAbsenceNotices(returned, leaveBed, event.now, false) : returned;
     }
 
     case "CHANGE_LEAVE_RETURN_TIME": {

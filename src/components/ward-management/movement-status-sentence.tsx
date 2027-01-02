@@ -1,6 +1,8 @@
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { divertedAwaitingRelease, movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
+import { useAbsentFromSendingWard } from "./use-absent-from-sending-ward";
+import { ABSENT_FROM_SENDING_WARD } from "./ward-source-absence";
 import { deskNextStep, type MovementNextStep } from "./movements/movement-next-step";
 import type { SenderMovementPartialView } from "./ward-partial-view-contract";
 
@@ -36,8 +38,10 @@ export function MovementStatusSentence({
   summary?: SenderMovementPartialView | null;
   className?: string;
 }) {
+  const absent = useAbsentFromSendingWard()(movement);
   return (
     <p className={className} data-testid={`movement-status-sentence-${movement.id}`}>
+      {absent ? `${ABSENT_FROM_SENDING_WARD} · ` : null}
       {movementStatusSentence(movement, now, summary)}
     </p>
   );

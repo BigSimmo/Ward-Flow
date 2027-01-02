@@ -173,6 +173,9 @@ export const INBOX_CATEGORIES = {
   no_ward_asked: { idPrefix: "no-ward-asked-", kind: "fact" },
   no_crew_accepted: { idPrefix: "no-crew-accepted-", kind: "fact" },
   no_arrival_time: { idPrefix: "no-arrival-time-", kind: "fact" },
+  /** No treatment order was made while a bed is pulled, from `stuckRowItems`. Amber, coordinator's. Leaves
+   *  when "Going ahead as voluntary" is recorded or the bed is released. Remainder is the movement id. */
+  no_order_bed_held: { idPrefix: "no-order-bed-held-", kind: "fact" },
   /** REG-31, BL-31 and PJ-13 (26 Dec 2026): the nurse in charge's own amber rows, from
    *  `ward-nurse-in-charge-rows.ts`. The first two name a ward (a unit id), the third a movement. */
   morning_numbers_late: { idPrefix: "morning-numbers-late-", kind: "fact" },
@@ -233,6 +236,7 @@ const INBOX_REVIEW_CATEGORIES: readonly (keyof typeof INBOX_CATEGORIES)[] = [
   "no_ward_asked",
   "no_crew_accepted",
   "no_arrival_time",
+  "no_order_bed_held",
   // REG-31, BL-31 and PJ-13: the nurse in charge's own rows are amber.
   "morning_numbers_late",
   "discharge_date_prompt",
@@ -255,6 +259,7 @@ export function inboxItemSnoozeCapsAtShiftEnd(inboxItemId: string): boolean {
       "no_ward_asked",
       "no_crew_accepted",
       "no_arrival_time",
+      "no_order_bed_held",
       "morning_numbers_late",
       "arrived_not_checked_in",
     ] as const
@@ -442,6 +447,7 @@ export function inboxOccurrenceSince(movement: Movement, inboxItemId: string): I
   if (startsWith("transport_awaiting_departure") || startsWith("no_arrival_time"))
     return movement.transport?.acceptedAt;
   if (startsWith("no_crew_accepted")) return movement.transport?.bookedAt;
+  if (startsWith("no_order_bed_held")) return movement.examination?.at;
   if (startsWith("arrived_not_checked_in")) return movement.transport?.arrivedAt;
   // D-221: the Past ETA and Late arrival rows start from the expected time (ward ETA, else booking).
   if (startsWith("transport_booking_estimate_passed")) return expectedArrival(movement)?.at;
