@@ -124,6 +124,8 @@ export interface BedItem {
     /** The same time as recorded, so paper can date it in full. */
     dueAt?: number;
     absentWithoutLeave: boolean;
+    /** Absent straight from the ward, so `dueBack` is no return time: when the absence began. */
+    absentSince?: string;
     returnPassed?: boolean;
     onOrder?: boolean;
     /** Q22 (26 Dec 2026): `dueBack` is the "Check by" time; nobody knew the return time. */

@@ -1,5 +1,7 @@
 "use client";
 
+import { awaitingAfterExaminationDecision } from "@/components/ward-management/ward-after-examination";
+import { EXAMINATION_OUTCOME_LABEL } from "@/components/ward-management/ward-legal-forms";
 import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
 import { patientHref } from "@/components/ward-management/shell/ward-patient-href";
 import type { LateEntry } from "@/components/ward-management/ward-entered-late";
@@ -322,6 +324,11 @@ export function WardArrivalsCorridor({
                     ) : movement.legalStatus ? (
                       <span className={styles.statusTag} data-type="legal">
                         {movement.legalStatus}
+                      </span>
+                    ) : null}
+                    {awaitingAfterExaminationDecision(movement) ? (
+                      <span className={styles.statusTag} data-type="legal">
+                        {EXAMINATION_OUTCOME_LABEL.revoked}
                       </span>
                     ) : null}
                     {/* Audit A1-5: only an observation level somebody recorded, never one read from

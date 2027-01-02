@@ -67,6 +67,7 @@ import {
   leaveStateWords,
   leaveTimeLabel,
   leaveTimeWords,
+  neverOnLeave,
 } from "@/components/ward-management/ward-model-leave";
 import { dischargeDateSlipDays } from "@/components/ward-management/ward-discharge-date-trail";
 
@@ -366,6 +367,9 @@ export function wardBedRoster({
             dueAt: unitLeaveBeds[leaveSlotIndex].expectedReturn,
             ...(unitLeaveBeds[leaveSlotIndex].returnTimeNotKnown ? { returnTimeNotKnown: true as const } : {}),
             absentWithoutLeave: unitLeaveBeds[leaveSlotIndex].absentWithoutLeave !== undefined,
+            ...(neverOnLeave(unitLeaveBeds[leaveSlotIndex])
+              ? { absentSince: formatInstantWithDay(unitLeaveBeds[leaveSlotIndex].expectedReturn, now) }
+              : {}),
             // Live ward desk review (20 Dec 2026): the Tools > Due back rule, so the tile agrees.
             returnPassed: leaveReturnPassed(unitLeaveBeds[leaveSlotIndex], now),
             onOrder: admission ? awayStayCountsAsOnOrder(admission, { movements, patients, plannedAdmissions }) : true,

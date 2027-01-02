@@ -285,6 +285,8 @@ describe("anyone whose trip is stopped or diverted stays listed until a person c
     expect(isLostOnTheWay(transfer, withStay(null).admissions)).toBe(false);
     const left = withStay(NOW_ANCHOR - 5);
     expect(isLostOnTheWay(transfer, left.admissions)).toBe(true);
+    // Never left on the trip, and discharged two days later: not a stopped trip.
+    expect(isLostOnTheWay(transfer, withStay(NOW_ANCHOR + 2880).admissions)).toBe(false);
     const closed = find(left);
     expect(closed.rejections).toEqual(left.rejections);
     expect(isLostOnTheWay(one(closed), closed.admissions)).toBe(false);

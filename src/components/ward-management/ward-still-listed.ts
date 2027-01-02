@@ -55,7 +55,8 @@ type Stays = readonly Pick<Admission, "id" | "leftAt">[];
  * The trip was stopped, or diverted and its bed since released, and nobody has recorded where the
  * person ended up. Any reason counts, not only absconding (D-546, widened by Josh, 2 Jan 2027), and
  * releasing the bed does not end it. A person back at the sending ED is that ED's. A ward transfer
- * counts only once the sending ward has recorded that the person left: until then they are its patient.
+ * counts only when the sending ward recorded that the person left before the trip ended: otherwise they
+ * stayed its patient, and a later discharge is not part of this trip.
  */
 export function isLostOnTheWay(movement: Movement, stays: Stays): boolean {
   const transport = movement.transport;
@@ -65,7 +66,7 @@ export function isLostOnTheWay(movement: Movement, stays: Stays): boolean {
     return (transport.stoppedWhereabouts ?? transport.diversion?.place) !== BACK_AT_SENDING_ED;
   if (movement.sourceAdmissionId === undefined) return true;
   const stay = stays.find((each) => each.id === movement.sourceAdmissionId);
-  return stay !== undefined && stay.leftAt !== null;
+  return stay !== undefined && stay.leftAt !== null && stay.leftAt <= movement.closure.at;
 }
 
 /** How the trip of a person `isLostOnTheWay` ended, in the words Waiting and the patient page share. */

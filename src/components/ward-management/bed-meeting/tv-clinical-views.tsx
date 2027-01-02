@@ -295,8 +295,8 @@ export function WardClinicalTvView({ rows, footer }: { rows: WardClinicalRow[]; 
           },
           { label: "on leave", value: count((row) => row.where === "leave") },
           ...absenceSummaryItems(rows),
-          // D-210 (Josh, 14 Nov 2026), ruling 3: only the amber rows, Ending soon in the Settings soon warning.
-          { label: "forms ending soon", value: count((row) => row.legal?.tone === "warning"), tone: "warning" },
+          // D-210 (Josh, 14 Nov 2026), ruling 3: only forms inside the Settings soon warning, a form awaiting its next form included.
+          { label: "forms ending soon", value: count((row) => row.legal?.endingSoon === true), tone: "warning" },
           { label: "coming in", value: count((row) => row.where === "incoming") },
           { label: "home today", value: count((row) => row.goingToday) },
         ]}

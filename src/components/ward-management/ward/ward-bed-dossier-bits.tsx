@@ -304,7 +304,11 @@ export function stayStatus(
       ? {
           tone: "danger",
           word: "Absent",
-          text: `${leaveStateWord(bedItem)}. ${leaveTimeLabel(bedItem.leaveBack)} ${bedItem.leaveBack.dueBack}.`,
+          text: `${leaveStateWord(bedItem)}. ${
+            bedItem.leaveBack.absentSince
+              ? `Since ${bedItem.leaveBack.absentSince}`
+              : `${leaveTimeLabel(bedItem.leaveBack)} ${bedItem.leaveBack.dueBack}`
+          }.`,
         }
       : bedItem.leaveBack.returnPassed
         ? // Live ward desk review (20 Dec 2026): the Tools > Due back rule, words only (D-93).

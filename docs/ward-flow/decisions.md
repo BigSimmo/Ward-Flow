@@ -471,6 +471,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-565](#d-565-the-clinical-update-goes-live-with-two-follow-ups-31-december-2026)                                                                                             | The clinical update goes live with two follow-ups                                                                          | Active                                                                                      |
 | [D-566](#d-566-remaining-clinical-time-limits-signed-and-community-referrals-late-by-the-reply-limit-1-january-2027)                                                           | Remaining clinical time limits signed, community referrals late by the reply limit                                         | Active                                                                                      |
 | [D-567](#d-567-sending-wards-see-when-a-community-answer-is-due-and-never-overdue-once-answered-2-january-2027)                                                                | Sending wards see when a community answer is due, and never overdue once answered                                          | Active                                                                                      |
+| [D-568](#d-568-clinical-fixes-from-the-2-january-audit-2-january-2027)                                                                                                         | Clinical fixes from the 2 January audit                                                                                    | Awaiting clinical sign-off                                                                  |
 | [D-600](#d-600-ed-site-and-community-desks-see-and-act-on-all-their-own-patients-26-december-2026)                                                                             | ED, site and community desks see and act on all their own patients                                                         | Active                                                                                      |
 | [D-601](#d-601-corrections-after-undo-late-times-outage-catch-up-and-two-desks-saving-at-once-26-december-2026)                                                                | Corrections after Undo, late times, outage catch-up and two desks saving at once                                           | Active                                                                                      |
 | [D-602](#d-602-patient-search-either-way-round-and-lists-in-date-order-that-say-how-many-show-26-december-2026)                                                                | Patient search either way round, and lists in date order that say how many show                                            | Active                                                                                      |
@@ -5002,6 +5003,27 @@ D-500 is reserved for other threads, noted in PR #1865. D-501 is reserved for ot
 - **Why:** the sending ward's copy leaves out who was asked and what they said (FD-23), so the app could not tell an answered referral from an open one, or whose hours applied.
 - **Boundary:** the sending desk is sent a time and whether open hours count, so it can tell a community team was asked, but never the team's name or its hours. Someone who knows the teams' hours could sometimes guess the team from the time. The coordinator's view is unchanged: a referral every ward declined stays on the coordinator's list until it is placed or closed (R-BEDS-13). Limits are unchanged from D-566. Synthetic data only.
 - **Built in:** PR #1900.
+
+## D-568. Clinical fixes from the 2 January audit (2 January 2027)
+
+- **Date:** 2 January 2027, 12:59 UTC (8:59 pm AWST), decision card "Fix all, as recommended". **Decided by:** Josh, to build it.
+- **Clinical sign-off:** not given yet. The card said these wait in a held update for his sign-off.
+- **Decision** (audit fault number first):
+  1. (2) A community team that sees dates only cannot change the hearing, care plan, triage or cultural support.
+  2. (4) Anyone whose trip stops stays on Waiting, whatever the reason, until someone records where they are. Releasing the bed no longer drops them, and no second trip can start from a ward they have left. Widens D-546.
+  3. (7) A sending ward's absence is told to the crew and the receiving ward and shown on the job. Collected asks first and never blocks. The mark goes once the person is collected.
+  4. (9) A Form 4A at arrival shows its typed end time. The ward TV counts it in "forms ending soon" when it is inside the soon warning, whatever its colour (D-210 item 3).
+  5. (10) The bed panel warns when the patient record and the stay hold different legal statuses.
+  6. (12) The downtime pack keeps absent people on Legal forms, with typed end times.
+  7. (13) The ward TV shows the risks marked in the signed triage, in the patient page's words, with the triage date.
+  8. (14) Seclusion cannot start while the person is on leave or absent.
+  9. (15) "No treatment order made" with a bed still pulled alerts the coordinator and is marked on the arrival cards.
+  10. (16) An examination names who examined and when, never "Reviewed by psychiatry", and cannot be later than its outcome.
+  11. (17) An absence straight from the ward never reads as leave.
+  12. (18) Triage signed, and seclusion or restraint started and ended, each give one line in Recent changes and History.
+  13. (52) A seclusion entry cannot overlap one already recorded.
+- **Why:** each left staff with a missing, wrong or contradictory clinical fact.
+- **Boundary:** no clinical limit changes. Synthetic data only.
 
 ## D-600. ED, site and community desks see and act on all their own patients (26 December 2026)
 

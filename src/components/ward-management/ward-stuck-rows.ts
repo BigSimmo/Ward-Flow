@@ -157,7 +157,7 @@ function transportStuckItems(source: StuckSource, now: Instant): InboxItem[] {
 }
 
 /** No treatment order was made while a bed is pulled: the coordinator's until someone decides or releases it. */
-function noOrderItems(source: StuckSource): InboxItem[] {
+export function noOrderItems(source: Pick<StuckSource, "movements">): InboxItem[] {
   return source.movements.filter(noOrderBedHeld).map((movement) => ({
     id: `${INBOX_CATEGORIES.no_order_bed_held.idPrefix}${movement.id}`,
     kind: INBOX_CATEGORIES.no_order_bed_held.kind,

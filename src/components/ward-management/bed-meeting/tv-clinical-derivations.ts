@@ -79,7 +79,8 @@ import { staysWithNoBed } from "@/components/ward-management/ward-ready-bed-numb
 /** A tone a row or a fact carries on the wall: act now, watch, or nothing. */
 type ClinicalTone = "danger" | "warning" | undefined;
 
-export type ClinicalFact = { text: string; tone?: ClinicalTone };
+/** `endingSoon`: inside the Settings soon warning (D-210 ruling 3), whatever colour the line carries. */
+export type ClinicalFact = { text: string; tone?: ClinicalTone; endingSoon?: true };
 
 export type WardClinicalRow = {
   key: string;
@@ -199,6 +200,8 @@ function legalFactOnly(
   if (!form) return status ? { text: status } : null;
   const progression = formProgression(movement);
   const dueAt = currentLegalDueAt(movement);
+  const standing = dueAt === undefined ? undefined : currentLegalStanding(movement, now, thresholds);
+  const endingSoon = standing === "soon" ? { endingSoon: true as const } : {};
   if (progression)
     return {
       // D-170 item 1 and A1: the form as recorded and the next form to record, never an inferred end.
@@ -207,15 +210,16 @@ function legalFactOnly(
         dueAt === undefined ? "" : `. ${typedTimeLine(dueAt, now, dayZero)}`
       }`,
       tone: "danger",
+      ...endingSoon,
     };
   // D-93: the form by its full name, as every other output names it (M17, 10 Nov 2026).
   const head = `${legalFormName(form)}${status ? `, ${status.toLowerCase()}` : ""}`;
   if (formRecordedEnded(movement)) return { text: `${head}. ${FORM_RECORDED_ENDED}` };
   if (dueAt === undefined) return { text: head };
-  const standing = currentLegalStanding(movement, now, thresholds);
   return {
     text: `${head}. ${typedTimeLine(dueAt, now, dayZero)}`,
     tone: standing === "passed" || standing === "urgent" ? "danger" : standing === "soon" ? "warning" : undefined,
+    ...endingSoon,
   };
 }
 

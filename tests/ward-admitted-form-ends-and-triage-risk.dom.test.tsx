@@ -141,6 +141,20 @@ describe("fault 9: an admitted person's typed end time keeps showing", () => {
       (candidate) => candidate.key === stay.id,
     )!;
     expect(row.legal?.text).toContain(`Next form to record, on Form 4A at arrival. ${left.text}`);
+    // D-210 item 3: "forms ending soon" counts the soon window, whatever colour the line carries.
+    const soonAt = (minutes: number) => {
+      const made = world(on4A(minutes));
+      return wardClinicalRows({
+        ...made.state,
+        unit: made.unit,
+        now: NOW,
+        dayZero: DAY_ZERO,
+        nameOf: () => "A",
+      }).find((candidate) => candidate.key === made.stay.id)?.legal;
+    };
+    expect(soonAt(120)).toMatchObject({ tone: "danger", endingSoon: true });
+    expect(soonAt(42)?.endingSoon).toBeUndefined();
+    expect(soonAt(-5)?.endingSoon).toBeUndefined();
   });
 });
 

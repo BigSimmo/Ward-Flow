@@ -150,6 +150,9 @@ describe("a transfer patient recorded absent by the sending ward", () => {
     world.send({ type: "TRANSPORT_EN_ROUTE", role: "officer", movementId });
     world.send({ type: "PATIENT_COLLECTED", role: "officer", movementId, identityChecked: true });
     expect(world.movement(movementId).stage).toBe("moving");
+    // The crew has them, so no desk still calls them absent, though the ward's own record stays open.
+    for (const access of [ward(receiver.id), OFFICER])
+      expect(copyFor(world, access, movementId).movement.absentFromSendingWard).toBeUndefined();
   });
 
   it("says nothing about ordinary leave", () => {
