@@ -129,11 +129,11 @@ export function ChecksCard({
   );
 }
 
-/** Nurse in charge: the ward's own name, or undefined on any other desk. */
+/** Nurse in charge: the ward's own name, "your wards" for more than one, or undefined on any other desk. */
 export function ownWardName(access: WardAccess, units: readonly Unit[]): string | undefined {
   if (access.role !== "ward" || access.scope.kind !== "ward") return undefined;
   const ids = access.scope.unitIds;
-  return units.find((unit) => ids.includes(unit.id))?.name;
+  return ids.length > 1 ? "your wards" : units.find((unit) => ids.includes(unit.id))?.name;
 }
 
 /**

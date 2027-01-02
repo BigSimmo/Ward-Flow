@@ -1143,7 +1143,7 @@ Source-contract SHA256: 54b2464e2d444f494fbb3cbc3664621fa2b0e6357a38e2b01aaee974
   effects: Sets endedAt and retains start metadata. A late end records its reason and entry time on the episode and tags the audit. Every end also records endRecordedAt (the time it was entered), so a saved late end can be checked for its reason as the start is (5 Dec 2026 audit).
   effects: No patient transfer, bed move or legal decision performed
   tests: tests/ward-restrictive-practice.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:149; SHA256 b1bc2be4a8ebaafc804113cca6ce30fe9a0373d47e9bd04035e2e791b47403e3
+  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:150; SHA256 b1bc2be4a8ebaafc804113cca6ce30fe9a0373d47e9bd04035e2e791b47403e3
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:370; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:199; SHA256 8a2eede41725fa079dcbd8d018d7e683cac94db841149ae60aeac6d1b1c1f2e6
   Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
@@ -1163,7 +1163,7 @@ Source-contract SHA256: 54b2464e2d444f494fbb3cbc3664621fa2b0e6357a38e2b01aaee974
   effects: Sets or removes the task in the episode's followUp; an empty followUp is removed.
   tests: tests/ward-legal-form-gap-items.test.ts
   Reviewed source: src/components/ward-management/ward-flow-reducer.ts:1907; SHA256 f2b68868ffebad1e491df08fe3920a7e6d5d08936c0d5cb89fa6fd7e5a92907d
-  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:190; SHA256 b1bc2be4a8ebaafc804113cca6ce30fe9a0373d47e9bd04035e2e791b47403e3
+  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:191; SHA256 b1bc2be4a8ebaafc804113cca6ce30fe9a0373d47e9bd04035e2e791b47403e3
 - RECORD_WARD_INCIDENT — modelled; event roles: ward, coordinator
   Source-reviewed command model: New category/time incident appended.
   Permission source: src/components/ward-management/ward-flow-event-roles.ts:373
@@ -1179,7 +1179,7 @@ Source-contract SHA256: 54b2464e2d444f494fbb3cbc3664621fa2b0e6357a38e2b01aaee974
   effects: Appends ward incident id/category/at/recordedAt/recordedBy
   effects: No patient, bed, stay or legal record changes; detailed incident report remains outside this app
   tests: tests/ward-restrictive-practice.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:197; SHA256 b1bc2be4a8ebaafc804113cca6ce30fe9a0373d47e9bd04035e2e791b47403e3
+  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:198; SHA256 b1bc2be4a8ebaafc804113cca6ce30fe9a0373d47e9bd04035e2e791b47403e3
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:373; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:213; SHA256 8a2eede41725fa079dcbd8d018d7e683cac94db841149ae60aeac6d1b1c1f2e6
   Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35
@@ -1197,7 +1197,7 @@ Source-contract SHA256: 54b2464e2d444f494fbb3cbc3664621fa2b0e6357a38e2b01aaee974
   effects: Writes only Unit.restrictivePractice.seclusionRoom
   effects: Does not start/end an episode or alter beds; selectors show an open seclusion episode as in use over the recorded availability
   tests: tests/ward-restrictive-practice.test.ts
-  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:203; SHA256 b1bc2be4a8ebaafc804113cca6ce30fe9a0373d47e9bd04035e2e791b47403e3
+  Reviewed source: src/components/ward-management/ward-flow-restrictive-practice-events.ts:204; SHA256 b1bc2be4a8ebaafc804113cca6ce30fe9a0373d47e9bd04035e2e791b47403e3
   Reviewed source: src/components/ward-management/ward-flow-event-roles.ts:374; SHA256 cb8cd64466c627249bd9b4624fee32fbbd0d5fcdbf7f389fa21fa0e13bda39b6
   Reviewed source: src/components/ward-management/restrictive-practice/ward-restrictive-practice.ts:237; SHA256 8a2eede41725fa079dcbd8d018d7e683cac94db841149ae60aeac6d1b1c1f2e6
   Reviewed source: src/components/ward-management/ward-access-state.ts:660; SHA256 90d0770de8f73ddef9cf34cc4568d820a7a0f8bb8f0af95d21b48cc9206c2b35

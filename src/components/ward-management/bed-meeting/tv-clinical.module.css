@@ -104,16 +104,16 @@
 
 /* ED board: patient, in ED, bay, legal, obs and risk, checks, referral and next. */
 .table[data-kind="ed"] th:nth-child(1) {
-  width: 18%;
+  width: 17%;
 }
 .table[data-kind="ed"] th:nth-child(2) {
   width: 8.5%;
 }
 .table[data-kind="ed"] th:nth-child(3) {
-  width: 5.5%;
+  width: 7.5%;
 }
 .table[data-kind="ed"] th:nth-child(4) {
-  width: 19%;
+  width: 18%;
 }
 .table[data-kind="ed"] th:nth-child(5) {
   width: 17%;

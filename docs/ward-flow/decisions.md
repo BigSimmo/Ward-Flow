@@ -587,6 +587,7 @@ Checked 9 November 2026 (D-107 audit). "Partly replaced" means part of the entry
 | [D-809](#d-809-a-full-wards-yes-makes-no-pull-the-bed-job-and-the-bed-meeting-says-when-a-bed-type-could-be-short-1-january-2027)                                              | No Pull the bed job from a ward with no bed ready; bed meeting says when a bed type could be short                            | Active                                                                                      |
 | [D-810](#d-810-nine-phone-page-limits-rise-for-the-accepted-waiting-list-and-community-referral-times-2-january-2027)                                                          | Nine phone page limits rise by 0.3 to 2.3 KB                                                                                  | Active                                                                                      |
 | [D-811](#d-811-everyday-fixes-from-the-2-january-audit-2-january-2027)                                                                                                         | Everyday fixes from the 2 January audit: ask more wards after every decline, and more record openings logged                  | Active                                                                                      |
+| [D-812](#d-812-everyday-leftovers-from-the-2-january-audit-3-january-2027)                                                                                                     | Referral form marks wards that already declined; diverted people read as diverted                                             | Active                                                                                      |
 
 ---
 
@@ -5845,3 +5846,13 @@ D-796 is reserved for other threads, noted in PR #1880. D-797 is reserved for ot
   2. Question I (fault 48): opening the ward's bed panel or a triage page is written to the access log, as opening the patient page is.
 - **Also built, needing no new decision:** a signed triage goes only to desks that may see the person's full record (fault 1); people brought back to the ED stay counted, findable and on Legal forms (faults 5 and 6); accepted people with no bed yet count in "Coming in" on the ward TV and shift brief, as D-546 item 2 says (fault 30); a move to another ward is not counted as a discharge, as D-550 says (fault 51).
 - **Boundary:** the 13 clinical-facing faults (2, 4, 7, 9, 10, 12 to 18 and 52) are not in this change. They wait in one held PR for Josh's clinical sign-off. No clinical value, time limit, colour or alert rule changes here.
+
+## D-812. Everyday leftovers from the 2 January audit (3 January 2027)
+
+- **Date:** 2 January 2027, 17:20 UTC (1:20 am AWST, 3 January), project chat, `cmsg_014y46YtirVLJ8coHHtK5JdpWZEwyqGSyD6scGPVBYnLxo`: "Finish and fix everything here". Built on the recommended answers to the leftovers listed on D-568's sign-off page. **Decided by:** Josh.
+- **Decision:**
+  1. The ward step of the referral form marks a ward that has already declined this person's current bed request, with the time ("Declined 10:17 am"). It blocks nothing: the ward can still be asked. A ward's "no bed yet" is a wait, not a decline, and is not marked. A ward asked again since is not marked. It reads the open journey and the one referral that journey names, never the person's other referrals (FD-23, D-19), so a referral with no open journey yet shows no mark.
+  2. Someone diverted back to the ED reads "Diverted, pulled bed to be released" in the Movements time bands and on the phone panel, not "Moving". The bed stays pulled until someone releases it.
+  3. A desk covering more than one ward reads "your wards" in Alerts.
+  4. On the ED clinical TV, "Not recorded" in the Bay column no longer runs into the Legal column (a tidy-up under D-800).
+- **Boundary:** a community team is never told which ward declined (D-657), so it sees no mark. No clinical value, time limit, colour or alert rule changes. The clinical-facing leftovers wait for Josh's separate sign-off.
