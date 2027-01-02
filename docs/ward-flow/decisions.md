@@ -5818,4 +5818,5 @@ D-796 is reserved for other threads, noted in PR #1880. D-797 is reserved for ot
   1. The ward step of the referral form marks a ward that has already declined this person's current bed request, with the time ("Declined 10:17 am"). It blocks nothing: the ward can still be asked. A ward's "no bed yet" is a wait, not a decline, and is not marked. A ward asked again since is not marked. It reads the open journey and the one referral that journey names, never the person's other referrals (FD-23, D-19), so a referral with no open journey yet shows no mark.
   2. Someone diverted back to the ED reads "Diverted, pulled bed to be released" in the Movements time bands and on the phone panel, not "Moving". The bed stays pulled until someone releases it.
   3. A desk covering more than one ward reads "your wards" in Alerts.
+  4. On the ED clinical TV, "Not recorded" in the Bay column no longer runs into the Legal column (a tidy-up under D-800).
 - **Boundary:** a community team is never told which ward declined (D-657), so it sees no mark. No clinical value, time limit, colour or alert rule changes. The clinical-facing leftovers wait for Josh's separate sign-off.
