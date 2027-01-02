@@ -26,6 +26,7 @@ import {
 } from "@/components/ward-management/ward-accepted-awaiting-pull";
 import { movementStatusLabel } from "@/components/ward-management/ward-stage-copy";
 import { currentLegalPosition } from "@/components/ward-management/ward-legal-form-progression";
+import { admittedOnAForm } from "@/components/ward-management/ward-legal-admitted";
 import { legalFormOrdered } from "@/components/ward-management/legal-forms/legal-forms-derivations";
 import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
 import { edWardsAskedLine } from "@/components/ward-management/ed/ed-referral-status";
@@ -338,7 +339,14 @@ export function downtimePack(input: DowntimePackInput): DowntimePack {
     }))
     .sort((a, b) => (a.plannedAt ?? Infinity) - (b.plannedAt ?? Infinity) || a.to.localeCompare(b.to));
 
-  const legalForms = legalFormOrdered(movements, now).map((movement) => {
+  // A person admitted on a form stays on it until a person records its end (D-544). Only the wards this
+  // pack counts, whose bed lists it prints.
+  const packUnitIds = new Set(bedUnits.map((unit) => unit.id));
+  const admittedOnForms = admittedOnAForm(
+    movements,
+    admissions.filter((admission) => packUnitIds.has(admission.unitId)),
+  );
+  const legalForms = legalFormOrdered(movements, now, admittedOnForms).map((movement) => {
     // 1.1 (K1) and A1: the paper fallback reads the one current legal position, as every screen does.
     const legal = currentLegalPosition(movement);
     return {

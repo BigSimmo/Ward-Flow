@@ -154,16 +154,14 @@ function waitOrderStart(movement: Movement): Instant {
   return edWaitStart(movement) ?? requestMadeAt(movement);
 }
 
-/** `legalFormPopulation`, ordered by `legalSortKey` then by longest wait. */
-export function legalFormOrdered(movements: Movement[], now: Instant): Movement[] {
-  return legalFormPopulation(movements)
-    .slice()
-    .sort((a, b) => {
-      const ka = legalSortKey(a, now);
-      const kb = legalSortKey(b, now);
-      if (ka !== kb) return ka - kb;
-      return leftEdLast(a, b) || waitedMinutes(b, now) - waitedMinutes(a, now) || byRecordOrder(a, b);
-    });
+/** `legalFormPopulation` and the `admitted` journeys handed in, by `legalSortKey` then by longest wait. */
+export function legalFormOrdered(movements: Movement[], now: Instant, admitted: readonly Movement[] = []): Movement[] {
+  return [...legalFormPopulation(movements), ...admitted].sort((a, b) => {
+    const ka = legalSortKey(a, now);
+    const kb = legalSortKey(b, now);
+    if (ka !== kb) return ka - kb;
+    return leftEdLast(a, b) || waitedMinutes(b, now) - waitedMinutes(a, now) || byRecordOrder(a, b);
+  });
 }
 
 /**
@@ -195,7 +193,10 @@ export function legalDeadlineText(movement: Movement, now: Instant, dayZero?: Da
   }
   const end = legalFormEnd(movement);
   if (end?.kind === "progressed") {
-    return `${formProgressionPhrase(end.progression)}; ${NEXT_FORM_TO_RECORD.toLowerCase()}`;
+    // D-544: the typed end stays in force until a person records how the form ended, so it is said here too.
+    const dueAt = currentLegalDueAt(movement);
+    const typed = dueAt === undefined ? "" : `. ${typedTimeLine(dueAt, now, dayZero)}`;
+    return `${formProgressionPhrase(end.progression)}; ${NEXT_FORM_TO_RECORD.toLowerCase()}${typed}`;
   }
   // A form a person recorded as ended keeps its typed expiry as history only (Josh, 11 Nov 2026):
   // never "Form expiry ends 15:42 as typed" under "Ended", which reads as a live expiry.
@@ -355,15 +356,19 @@ export type LegalExpiryReminderSummary = {
   soonHours: number;
 };
 
-/** How many open recorded forms are inside each warning window. A count of rows, never a rate. */
+/**
+ * How many recorded forms are inside each warning window: every open one, and the `admitted` ones handed
+ * in (D-544). A count of rows, never a rate.
+ */
 export function legalExpiryReminderSummary(
   movements: Movement[],
   now: Instant,
   thresholds: DueSoonThresholds,
+  admitted: readonly Movement[] = [],
 ): LegalExpiryReminderSummary {
   let withinUrgent = 0;
   let withinSoon = 0;
-  for (const movement of legalFormPopulation(movements)) {
+  for (const movement of [...legalFormPopulation(movements), ...admitted]) {
     const reminder = legalExpiryReminderOf(movement, now, thresholds);
     if (reminder === "within-urgent") withinUrgent += 1;
     else if (reminder === "within-soon") withinSoon += 1;

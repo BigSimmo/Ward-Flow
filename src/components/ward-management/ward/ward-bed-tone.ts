@@ -78,6 +78,8 @@ export interface BedItem {
   blockReason?: string;
   expectedDays?: number | null;
   legalStatusLabel?: string;
+  /** D-210 ruling 5: the stay and the patient record hold different statuses, both named. */
+  legalDiffers?: { words: string; bothRecorded: boolean };
   /** Criteria led discharge on the tile (D-64), set only when the flag is on and criteria exist. */
   criteriaLedChip?: CriteriaLedChip | null;
   admissionId?: string;

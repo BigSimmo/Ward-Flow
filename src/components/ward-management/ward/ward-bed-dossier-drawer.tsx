@@ -97,6 +97,7 @@ import {
   StaySteps,
   focusChoice,
   mainActionId,
+  LegalDiffersLine,
   shortLegal,
   hasNoLeavingDate,
   stayStatus,
@@ -1389,6 +1390,7 @@ export function WardBedDossierDrawer({
           <dd title={observation !== observationShort ? observation : undefined}>{observationShort}</dd>
         </div>
       </dl>
+      <LegalDiffersLine bed={bedItem} />
       {observationControl}
     </section>
   );

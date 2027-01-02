@@ -161,11 +161,7 @@ import {
   type TransportBookingAnswers,
 } from "@/components/ward-management/ward-transport-checks";
 import type { TransportBookingSubmission } from "@/components/ward-management/transport/transport-booking-form";
-import {
-  currentLegalDueAt,
-  formProgression,
-  legalFormNowWords,
-} from "@/components/ward-management/ward-legal-form-progression";
+import { currentLegalDueAt, legalFormNowWords } from "@/components/ward-management/ward-legal-form-progression";
 import { formTimeLeft } from "@/components/ward-management/legal-forms/legal-form-time-left";
 import {
   requiredRoleForPermission,
@@ -730,9 +726,7 @@ export function PatientNowScreen({
   const awaySince = patientAwaySince(mode, stayLeaveBed, resolved.liveAdmission);
   const formMovement = movementInForce ? liveMovement : stayCurrent ? heroStayMovement : undefined;
   const ctoInForce = activeCommunityTreatmentOrder(livePatient);
-  const typedTimeLeftUnlessNext = (row: typeof liveMovement) =>
-    formProgression(row) ? undefined : formTimeLeft(row, now, thresholds, dayZero);
-  const movementTimeLeft = isLiveBedflow ? typedTimeLeftUnlessNext(liveMovement) : undefined;
+  const movementTimeLeft = isLiveBedflow ? formTimeLeft(liveMovement, now, thresholds, dayZero) : undefined;
   // Redesign (Josh, 30 Oct 2026): one place per fact. The phone hero no longer repeats the legal
   // figure; Legal now carries the form, its typed end and Form 6A still to record.
   // Audit S-32: the leave sheet names the form in force and says when the person is on an order.
@@ -1234,8 +1228,8 @@ export function PatientNowScreen({
   });
   // The band's typed expiry for the form in force, for a ward stay as well as a live placement. A form
   // a person recorded as ended has no expiry in force (currentLegalDueAt, A1); a form with a next form
-  // to record shows that prompt on the band instead.
-  const bandTimeLeft = typedTimeLeftUnlessNext(glanceMovement);
+  // to record shows that prompt beside its typed end (D-544).
+  const bandTimeLeft = formTimeLeft(glanceMovement, now, thresholds, dayZero);
   const glance = (
     <PatientGlance
       mode={mode}

@@ -23,6 +23,17 @@ export function shortLegal(label: string | undefined): string {
   return label.startsWith("Form ") ? label.split(" ").slice(0, 2).join(" ") : label;
 }
 
+/** The patient page's "statuses differ" warning, under the Legal fact it qualifies (D-210 ruling 5). */
+export function LegalDiffersLine({ bed }: { bed: BedItem | null | undefined }) {
+  if (!bed?.legalDiffers) return null;
+  return (
+    <p className={styles.heroWhy} data-testid="bed-record-legal-differs">
+      <StatusGlyph tone="warning" />
+      <span>{bed.legalDiffers.words}</span>
+    </p>
+  );
+}
+
 export function Row({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
     <>

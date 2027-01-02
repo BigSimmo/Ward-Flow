@@ -1176,7 +1176,7 @@ export function DowntimePackScreen() {
                 </PhoneSection>
               </>
             ) : (
-              <PhoneSection empty="No legal forms on open movements" count={pack.legalForms.length}>
+              <PhoneSection empty="No legal forms when the pack was taken" count={pack.legalForms.length}>
                 {pack.legalForms.map((line) => (
                   <PhoneListRow
                     key={line.movementId}
