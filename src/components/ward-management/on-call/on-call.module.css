@@ -2209,6 +2209,23 @@ html .downtimeTable td:first-child {
   .actNumber {
     grid-column: 1 / -1;
     grid-row: 2;
+    /* Very large text: the number stays whole on the card, never under the Copy button. */
+    font-size: min(var(--wf-fs-28), 8vw);
+    white-space: normal;
+  }
+
+  /* The Copy button drops under the number once the two no longer fit side by side (rem basis, so
+     this follows the text size). */
+  .hudIsland [data-wf-hero-next] {
+    flex-wrap: wrap;
+  }
+
+  .hudIsland [data-wf-hero-next] > div {
+    flex-basis: 7rem;
+  }
+
+  .hudIsland [data-wf-hero-next] > button {
+    margin-left: auto;
   }
 }
 
