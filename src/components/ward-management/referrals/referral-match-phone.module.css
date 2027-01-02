@@ -359,6 +359,13 @@
   flex: 1 1 100%;
 }
 
+/* REG-110: "Legal status not recorded" keeps a whole line above Accept here too. The equal shares
+   above squeezed it to one word a line. */
+.foot[data-in-drawer] > [data-foot-note] {
+  order: -2;
+  flex: 1 0 100%;
+}
+
 .foot[data-in-drawer] > :nth-child(2) > button {
   width: 100%;
 }

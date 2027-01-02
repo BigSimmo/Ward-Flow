@@ -16,6 +16,7 @@ import type { Unit } from "@/components/ward-management/ward-model";
 import { boundedBedAvailability } from "@/components/ward-management/ward-ready-beds";
 import { NOW_ANCHOR, siteByCode } from "@/components/ward-management/ward-sites";
 import { wardStaySeats } from "@/components/ward-management/ward/ward-bed-layout";
+import { readyBedNumbers } from "@/components/ward-management/ward-ready-bed-numbers";
 
 /**
  * Item 6 (10 Nov 2026), bed closures with a review time: closing one bed may carry "look at this
@@ -44,8 +45,9 @@ function setup() {
       boundedBedAvailability(candidate).available >= 2 &&
       takenBeds(state, candidate).size < candidate.beds,
   )!;
-  const taken = takenBeds(state, unit);
-  const freeBed = [...Array(unit.beds).keys()].map((i) => unit.beds - i).find((bed) => !taken.has(bed))!;
+  // A bed the board shows as Ready: one it shows Closed or Occupied cannot be closed (audit 27).
+  const { admissions, bedReleases, leaveBeds, movements, referrals } = state;
+  const freeBed = Math.max(...readyBedNumbers(unit, admissions, bedReleases, leaveBeds, movements, referrals));
   return { state, unit, freeBed };
 }
 

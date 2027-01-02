@@ -940,14 +940,14 @@ function useCommunityScreenView({ teamId, admissions, referrals, demonstration =
   const tabCounts: [ActiveTabType, number][] = [
     ["tab-triage", waitingCount],
     ["tab-inpatients", isDemoMode ? teamConfig.inpatients : lists.currentlyAdmitted.length],
-    ["tab-egress", isDemoMode ? teamConfig.egress : lists.expectedBack.length],
+    ["tab-egress", isDemoMode ? teamConfig.egress : lists.expectedBack.length + lists.dischargedIntoTheArea.length],
     ["tab-caseload", isDemoMode ? teamConfig.caseload : caseloadRows.length],
   ];
   // Phone lists render live rows (or the sample referrals), so the phone opens on one with rows in it.
   const phoneRowCounts: [ActiveTabType, number][] = [
     ["tab-triage", waitingCount],
     ["tab-inpatients", lists.currentlyAdmitted.length],
-    ["tab-egress", lists.expectedBack.length],
+    ["tab-egress", lists.expectedBack.length + lists.dischargedIntoTheArea.length],
     ["tab-caseload", caseloadRows.length],
   ];
   const firstListWithSomeone =
@@ -1287,7 +1287,7 @@ export function CommunityScreen(props: CommunityScreenProps) {
                 className={v6.sectionSwitch}
                 items={[
                   { id: "tab-inpatients", label: "In hospital now", count: view.lists.currentlyAdmitted.length },
-                  { id: "tab-egress", label: "Back home", count: view.lists.expectedBack.length },
+                  { id: "tab-egress", label: "Back home", count: view.lists.dischargedIntoTheArea.length },
                 ]}
                 value={activeTab === "tab-inpatients" ? "tab-inpatients" : "tab-egress"}
                 onChange={view.setActiveTab}

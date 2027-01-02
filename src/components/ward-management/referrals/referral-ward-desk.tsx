@@ -26,7 +26,9 @@ export function useWardDeskPlace(units: Unit[]): { ownWardName?: string; bedUnit
     () => (ownUnitIds ? units.filter((unit) => ownUnitIds.includes(unit.id)) : units),
     [units, ownUnitIds],
   );
-  const ownWardName = ownUnitIds ? units.find((unit) => ownUnitIds.includes(unit.id))?.name : undefined;
+  const firstWard = ownUnitIds ? units.find((unit) => ownUnitIds.includes(unit.id))?.name : undefined;
+  // A desk covering several wards counts all of them, so no one ward's name heads the count.
+  const ownWardName = firstWard && ownUnitIds!.length > 1 ? "your wards" : firstWard;
   return { ownWardName, bedUnits };
 }
 

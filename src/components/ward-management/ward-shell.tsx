@@ -5,10 +5,29 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { usePathname } from "next/navigation";
 
+import { onWardSessionEnd } from "@/components/ward-management/ward-browser-data";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { wardPlaceFor } from "@/components/ward-management/ward-place";
 
 import styles from "./ward-shell.module.css";
+
+/**
+ * Where each page was left. Outside the component because a patient or movement page is drawn inside the
+ * record gate, which draws a new ground: held inside it, the places went when one was opened (Fix 50).
+ * `openers` is the link last opened on each page, so Back puts focus on it rather than on <body>
+ * (usability review, 24 Oct 2026). Memory only: never stored, logged or put in the address, and
+ * forgotten when the session ends.
+ */
+const kept = {
+  positions: new Map<string, number>(),
+  openers: new Map<string, OpenedLink>(),
+  historyPath: null as string | null,
+  mounted: false,
+};
+onWardSessionEnd(() => {
+  kept.positions.clear();
+  kept.openers.clear();
+});
 
 /**
  * The ground Ward Flow's panels float on — mounted once, in
@@ -31,18 +50,12 @@ import styles from "./ward-shell.module.css";
 export function WardGround({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const groundRef = useRef<HTMLDivElement>(null);
-  const positions = useRef(new Map<string, number>());
-  const mounted = useRef(false);
-  const historyPath = useRef<string | null>(null);
   const currentPath = useRef(pathname);
-  // Usability review, 24 Oct 2026: the link last opened on each page, so each Back can put focus on it
-  // rather than on <body>. Memory only: never stored, logged or put in the address.
-  const openers = useRef(new Map<string, OpenedLink>());
 
   useEffect(() => {
     // Drawer history on the same page must not change the next route's scroll behaviour.
     const markHistory = (path: string) => {
-      if (path !== currentPath.current) historyPath.current = path;
+      if (path !== currentPath.current) kept.historyPath = path;
     };
     const onHistory = () => markHistory(window.location.pathname);
     // Count leak (D-137): a held first load mounts this ground after hydration, and the route can then
@@ -67,16 +80,16 @@ export function WardGround({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const scroller = groundRef.current?.parentElement;
     currentPath.current = pathname;
-    const restore = historyPath.current === pathname;
-    historyPath.current = null;
+    const restore = kept.historyPath === pathname;
+    kept.historyPath = null;
     // The first load already opens at the top. Writing scrollTop here would force a full layout of
     // the page before its first paint, a visible cost on a phone (fix list 7.6, October 2026).
-    const firstLoad = !mounted.current;
-    mounted.current = true;
+    const firstLoad = !kept.mounted;
+    kept.mounted = true;
     if (!scroller || (firstLoad && !restore)) return;
     // Next manages the document on phone/tablet. This owns the separate desktop column:
     // new routes start at the top; Back/Forward returns to the place the user left.
-    const top = restore ? (positions.current.get(pathname) ?? 0) : 0;
+    const top = restore ? (kept.positions.get(pathname) ?? 0) : 0;
     if (!window.location.hash) scroller.scrollTop = top;
     let frame = 0;
     if (restore && !window.location.hash) {
@@ -86,7 +99,7 @@ export function WardGround({ children }: { children: ReactNode }) {
         frame = window.requestAnimationFrame(() => {
           frame = 0;
           scroller.scrollTop = top;
-          restoreOpenedLinkFocus(scroller, openers.current.get(pathname));
+          restoreOpenedLinkFocus(scroller, kept.openers.get(pathname));
         });
       });
     }
@@ -102,12 +115,12 @@ export function WardGround({ children }: { children: ReactNode }) {
     const onScroll = () => {
       // Capture before a route commit can replace the DOM and clamp this scroller.
       const path = currentPath.current;
-      positions.current.set(path, scroller.scrollTop);
+      kept.positions.set(path, scroller.scrollTop);
       if (frame) return;
       frame = window.requestAnimationFrame(() => {
         frame = 0;
         // Do not overwrite an old route's captured value with the new route's clamped offset.
-        if (currentPath.current === path) positions.current.set(path, scroller.scrollTop);
+        if (currentPath.current === path) kept.positions.set(path, scroller.scrollTop);
       });
     };
     scroller.addEventListener("scroll", onScroll, { passive: true });
@@ -128,7 +141,7 @@ export function WardGround({ children }: { children: ReactNode }) {
       // its words, and by position only among rows that read the same.
       const label = link.textContent?.trim() ?? "";
       const index = sameLinks(ground, href, label).indexOf(link);
-      openers.current.set(currentPath.current, { href, label, index });
+      kept.openers.set(currentPath.current, { href, label, index });
     };
     ground.addEventListener("click", onClick, true);
     return () => ground.removeEventListener("click", onClick, true);

@@ -16,6 +16,7 @@ vi.mock("@/components/ward-management/ward-flow-reducer", async (original) => {
   };
 });
 import { DelaysScreen } from "@/components/ward-management/delays/delays-screen";
+import { WardLocalPartialViewProvider } from "@/components/ward-management/ward-partial-view";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { seedWardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { isOpen } from "@/components/ward-management/ward-derivations";
@@ -206,5 +207,72 @@ describe("Waiting drawer footer pop-ups", () => {
       .replace("delays-select-", "");
     openPerson(id);
     expect(screen.queryByTestId(`delays-foot-coordinator-${id}`)).toBeNull();
+  });
+});
+
+describe("fault 34: a site bed manager is not told the coordinator's step is theirs (2 Jan 2027)", () => {
+  function renderAs(access: Parameters<typeof setWardAccess>[0]) {
+    installMatchMediaStub(false);
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", true);
+      setWardAccess(access);
+    });
+    return renderAllDelays(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <DelaysScreen />
+      </WardFlowProvider>,
+    );
+  }
+
+  it("offers no Ask wards and never says Waiting on you", () => {
+    renderAs({ role: "bed_manager", scope: { kind: "site", siteCode: "RPH" } });
+    expect(screen.getAllByTestId(/^delays-row-/u).length).toBeGreaterThan(0);
+    expect(screen.queryAllByTestId(/^delays-ask-wards-/u)).toHaveLength(0);
+    expect(document.body.textContent).not.toMatch(/waiting on you\b/iu);
+  });
+
+  it("keeps both for the coordinator", () => {
+    renderAs({ role: "coordinator", scope: { kind: "statewide" } });
+    expect(screen.queryAllByTestId(/^delays-ask-wards-/u).length).toBeGreaterThan(0);
+    expect(document.body.textContent).toMatch(/waiting on you\b/iu);
+  });
+
+  it("says a ward's answer is awaited when a ward this site cannot see still owes one", () => {
+    installMatchMediaStub(false);
+    act(() => {
+      setWardFeatureFlagOnDevice("role-access", true);
+      setWardAccess({ role: "bed_manager", scope: { kind: "site", siteCode: "RPH" } });
+    });
+    // The site's own copy: no other ward named, only the summary that one still has to answer.
+    const cut = {
+      ...state.movements.find((row) => row.id === "WF-003")!,
+      stage: "destination_review" as const,
+      closure: undefined,
+      escalation: undefined,
+      legalForm: undefined,
+      acceptedUnitId: undefined,
+      referredUnitIds: [],
+      declines: [],
+    };
+    const summary = {
+      id: cut.id,
+      kind: "sender" as const,
+      visibleUntil: null,
+      destinationStatus: "awaiting_answer" as const,
+      nextStep: "wait" as const,
+      progress: "awaiting_answer" as const,
+    };
+    renderAllDelays(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <WardLocalPartialViewProvider
+          display={{ source: "local", view: { version: 1, referrals: [], movements: [summary] } }}
+        >
+          <DelaysScreen movements={[cut]} />
+        </WardLocalPartialViewProvider>
+      </WardFlowProvider>,
+    );
+    const row = screen.getByTestId(`delays-row-${cut.id}`);
+    expect(row).toHaveTextContent("Awaiting a ward's answer");
+    expect(row).not.toHaveTextContent("Waiting on the coordinator");
   });
 });

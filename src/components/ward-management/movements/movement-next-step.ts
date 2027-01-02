@@ -31,7 +31,7 @@ export type MovementNextStep = {
 const COORDINATOR_OWNER = "Coordinator";
 /** R2-7-08 (D-651): escalating tells nobody, so the step is the ring still owed, and `owner` is who to ring. */
 export const ESCALATED_STEP_LABEL = "Ring: escalation recorded only";
-const WARD_ANSWER: MovementNextStep = { label: "Ward answer", owner: "Receiving ward", kind: "wait" };
+export const WARD_ANSWER: MovementNextStep = { label: "Ward answer", owner: "Receiving ward", kind: "wait" };
 
 /**
  * `now` lets the rule see a pull that has run out; every screen that names the owner passes it. D-675:

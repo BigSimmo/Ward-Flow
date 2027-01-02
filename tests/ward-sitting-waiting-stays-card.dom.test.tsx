@@ -59,6 +59,14 @@ describe("Stays until someone closes it", () => {
     expect(row.queryByText(/in ED$/u)).toBeNull();
   });
 
+  it("lists a person back in the ED once their journey ended, with the time in ED and their page", () => {
+    card([{ ...lost, transport: { ...lost.transport!, stoppedWhereabouts: BACK_AT_SENDING_ED } }]);
+    const row = within(screen.getByTestId(`waiting-stays-${lost.id}`));
+    expect(row.getByText("Back in ED after transport")).toBeInTheDocument();
+    expect(row.getByText(/in ED$/u)).toBeInTheDocument();
+    expect(row.queryByRole("button")).toBeNull();
+  });
+
   it("is not drawn when nobody is on it", () => {
     card([]);
     expect(screen.queryByTestId("waiting-stays-card")).toBeNull();

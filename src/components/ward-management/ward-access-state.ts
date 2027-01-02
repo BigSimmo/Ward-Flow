@@ -37,6 +37,7 @@ import {
   scopeBroadcastAlerts,
   scopeWorkspace,
   seenThroughBreakGlass,
+  triagesForDesk,
   withBookedPatients,
   type BreakGlassGrant,
 } from "@/components/ward-management/ward-access-scope";
@@ -337,11 +338,8 @@ const FIELD_RULES: { readonly [K in keyof WardFlowState]-?: (context: Context) =
   // stay this desk is already sent in full, so the flag never tells a desk about a person it cannot see.
   returnEarlyFlags: (context) =>
     (context.state.returnEarlyFlags ?? []).filter((record) => wholeStay(context, record.admissionId)),
-  // Triage and risk (7 Nov 2026): codes about one person, sent only with a person this desk is sent.
-  triages: (context) =>
-    (context.state.triages ?? []).filter((record) =>
-      context.scoped.patients.some((patient) => patient.id === record.patientId),
-    ),
+  // Triage and risk (7 Nov 2026): codes about one person, sent only with a person this desk is sent in full.
+  triages: (context) => triagesForDesk(context.state.triages, context.access.role, context.scoped),
   // Shared mode (Josh, 4 Nov 2026, "Show it without the name"): the home hospital's wards, community and
   // Transport hear a flag on a stay they cannot see as a nameless notice: a site and a time, no stay id.
   returnEarlyNotices: (context) =>

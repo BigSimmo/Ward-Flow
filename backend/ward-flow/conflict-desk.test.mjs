@@ -17,3 +17,18 @@ test("R2-11-3: keeps 'Another desk' when two roles saved, none is known, or the 
   assert.deepEqual(await conflictDesk(client(many), "w", 4), {});
   assert.deepEqual(await conflictDesk(client(many), "w", 99), { desk: "Nurse in charge" });
 });
+
+test("FD-23: a ward is told a nurse in charge saved only when it was its own ward", async () => {
+  const from = (...unitIds) => ({ ...save(5, "ward"), actor_scope: { kind: "ward", unitIds } });
+  const ward = { role: "ward", scope: { kind: "ward", unitIds: ["rph-adult-secure"] } };
+  const manager = { role: "bed_manager", scope: { kind: "site", siteCode: "RPH" } };
+  const ask = (rows, asking) => conflictDesk(client(rows), "w", 4, asking);
+  assert.deepEqual(await ask([from("gry-adult-secure")], ward), {});
+  assert.deepEqual(await ask([from("gry-adult-secure")], manager), {});
+  assert.deepEqual(await ask([from("rph-adult-secure"), from("gry-adult-secure")], ward), {});
+  assert.deepEqual(await ask([save(5, "ward")], ward), {});
+  assert.deepEqual(await ask([from("rph-adult-secure")], ward), { desk: "Nurse in charge" });
+  assert.deepEqual(await ask([save(5, "coordinator")], ward), { desk: "Bed coordinator" });
+  const coordinator = { role: "coordinator", scope: { kind: "statewide" } };
+  assert.deepEqual(await ask([from("gry-adult-secure")], coordinator), { desk: "Nurse in charge" });
+});

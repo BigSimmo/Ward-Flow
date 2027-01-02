@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Icon, InfoTip, buttonClass } from "@/components/wf";
-import { useCanOpenHref } from "@/components/ward-management/shell/ward-access";
+import { useCanOpenHref, useIsDatesOnlyStay } from "@/components/ward-management/shell/ward-access";
 import { withLoadRetry } from "@/components/ward-management/load-retry";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import { WARD_TRIAGE_NEW_HREF } from "@/components/ward-management/ward-nav";
@@ -60,13 +60,15 @@ export function PatientTriageCard({
   const setReadOpen = onReadingChange ?? setOwnReading;
   const { triages, dayZero } = useWardFlowSelect("triages", "dayZero");
   const canOpen = useCanOpenHref();
+  // Fix 20: this desk is not sent a dates-only person's triages, so it is never told that none is saved.
+  const withheld = useIsDatesOnlyStay()(patientId);
   const gate = useRoleGate({ patientId })("RECORD_TRIAGE_SIGNED");
   if (!patientId) return null;
   const signed = triagesFor(triages, patientId);
   const canTriage = gate.allowed && canOpen(WARD_TRIAGE_NEW_HREF);
   if (!canTriage && signed.length === 0) return null;
   const latest = signed[0];
-  const meta = signed.length ? `${signed.length} signed` : "SMHMR900 and SMHMR905";
+  const meta = withheld ? "" : signed.length ? `${signed.length} signed` : "SMHMR900 and SMHMR905";
   // Version 2 (12 Nov 2026): a row of the Now page's small card, in the status rows' own form: a
   // tinted icon, the title over what is on record, and the one action on the right edge.
   return (
@@ -105,6 +107,8 @@ export function PatientTriageCard({
               Open triage
             </button>
           </>
+        ) : withheld ? (
+          <p className={styles.quiet}>Withheld, dates only</p>
         ) : (
           // V3-22 (13 Dec 2026 audit): the short fact on the card; how the form opens is in the ⓘ.
           <p className={styles.quiet}>

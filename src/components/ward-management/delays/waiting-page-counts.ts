@@ -22,7 +22,7 @@ export function waitingSameNames(
     ...rows.map(({ movement }) => ({ id: movement.id, ...resolveSubjectPatient(movement, lookup) })),
     ...stillListedRows(lookup.referrals, lookup.movements, now, umrnOf).map((row) => ({
       id: row.id,
-      ...resolveSubjectPatient(row.kind === "lost" ? row.movement : row.referral, lookup),
+      ...resolveSubjectPatient(row.kind === "declined" ? row.referral : row.movement, lookup),
     })),
   ]);
 }

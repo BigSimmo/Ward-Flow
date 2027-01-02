@@ -429,6 +429,10 @@ export function reduceBedEvent(
           // The role check above limits this to a desk `CONFIRM_CAPACITY` allows.
           confirmedBy: event.role as CapacityConfirmer,
           confirmedAt: event.now,
+          dayFirstConfirmedAt:
+            [unit.allocatable.dayFirstConfirmedAt, unit.allocatable.confirmedAt].find(
+              (at) => at !== undefined && dayOf(at) === dayOf(event.now),
+            ) ?? event.now,
           // The ward's own last confirm survives another desk's (outage catch-up, D-142).
           ...(event.role === "ward" ? { wardConfirmedAt: event.now } : {}),
           revision: (unit.allocatable.revision ?? 0) + 1,

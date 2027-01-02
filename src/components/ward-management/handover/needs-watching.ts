@@ -11,13 +11,14 @@ import { isOpen } from "../ward-derivations";
 import { admittedOnAForm } from "../ward-legal-admitted";
 import { legalEndMarks } from "../ward-legal-end-time";
 import { typedClock, type LegalClockFace } from "../ward-legal-time-as-typed";
-import type { LeaveBed, Movement, Referral, Unit } from "../ward-model";
+import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "../ward-model";
 import { leaveStateWords, leaveTimeWords } from "../ward-model-leave";
 import { isConstantObservation } from "../ward-observation";
 import { resolveSubjectPatient } from "../ward-patient-resolver";
 import type { Patient } from "../ward-patients";
 import { awayStayCountsAsOnOrder, stayAbsenceVoluntary } from "../ward-stay-legal";
 import { wardStaySeats } from "../ward/ward-bed-layout";
+import { staysWithNoBed } from "../ward-ready-bed-numbers";
 import { restrictivePracticeInUse } from "../seclusion-in-use";
 import type { HandoverRow } from "./handover-model";
 
@@ -62,6 +63,7 @@ export function needsWatching({
   patients,
   referrals,
   plannedAdmissions,
+  bedReleases = [],
   now,
   dayZero,
   thresholds,
@@ -76,6 +78,7 @@ export function needsWatching({
   patients: readonly Patient[];
   referrals: readonly Referral[];
   plannedAdmissions?: readonly PlannedAdmission[];
+  bedReleases?: BedRelease[];
   now: Instant;
   dayZero?: Date;
   thresholds: DueSoonThresholds;
@@ -108,10 +111,14 @@ export function needsWatching({
   const occupied = stays.filter((stay) => stay.state === "occupied");
   const manyWards = new Set(occupied.map((stay) => stay.unitId)).size > 1;
   const seats = new Map<string, number>();
+  // MR-21: a person checked in without a bed has a replayed seat but no bed on the board.
+  const noBed = new Set<string>();
   for (const unit of units) {
     // Every stay, as the bed board seats them: a pulled or past stay left out would shift the bed numbers.
     const own = stays.filter((stay) => stay.unitId === unit.id);
-    if (own.length > 0) for (const [stayId, bed] of wardStaySeats(unit, own)) seats.set(stayId, bed);
+    if (own.length === 0) continue;
+    for (const [stayId, bed] of wardStaySeats(unit, own)) seats.set(stayId, bed);
+    for (const stayId of staysWithNoBed(unit, own, bedReleases, leaveBeds, movements, referrals)) noBed.add(stayId);
   }
   const formOf = new Map<string, Movement>();
   for (const movement of admittedOnAForm(movements, occupied)) {
@@ -171,7 +178,11 @@ export function needsWatching({
     if (reasons.length === 0) continue;
     const info = resolveSubjectPatient(stay, { patients, referrals, movements });
     const bed = stay.bedNumber ?? seats.get(stay.id);
-    const bedWords = bed === undefined ? "Bed not recorded" : `Bed ${String(bed).padStart(2, "0")}`;
+    const bedWords = noBed.has(stay.id)
+      ? "No bed recorded"
+      : bed === undefined
+        ? "Bed not recorded"
+        : `Bed ${String(bed).padStart(2, "0")}`;
     add(
       {
         name: info.formalName,

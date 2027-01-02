@@ -174,6 +174,7 @@ function ExecutiveServiceScreen({ serviceId }: { serviceId: string }) {
             }))}
             edWaiting={statisticsCountText(selected.waiting)}
             outOfAreaCount={selected.farFromHome.total}
+            outOfAreaNotBanded={selected.farFromHome.notBanded}
             bedDays={selected.farFromHome.bedDays}
             outOfAreaList={<PeopleNotListed testId="ward-statistics-service-phone-out-of-area-not-listed" />}
             countsOnly
@@ -291,7 +292,14 @@ function OperationalServiceScreen({ serviceId }: { serviceId: string }) {
 
   // Where this service's OWN referral demand ended up, by the referral's origin site.
   const referralDemand = useMemo(() => {
-    const ownReferrals = service ? referrals.filter((referral) => referralOriginService(referral) === service) : [];
+    // Referrals that asked a ward, as the services grid counts them: a team or ED referral never lands.
+    const ownReferrals = service
+      ? referrals.filter(
+          (referral) =>
+            referralOriginService(referral) === service &&
+            referral.destinations.some((arm) => arm.destination.kind === "psychiatric_ward"),
+        )
+      : [];
     let placedWithinService = 0;
     let placedElsewhereCount = 0;
     let notYetAcceptedAtWard = 0;
@@ -457,6 +465,7 @@ function OperationalServiceScreen({ serviceId }: { serviceId: string }) {
             }))}
             edWaiting={small(edWaiting)}
             outOfAreaCount={outOfAreaEntries.length}
+            outOfAreaNotBanded={outOfAreaNotBanded}
             bedDays={
               outOfAreaEntries.reduce((total, entry) => total + Math.max(0, entry.sinceArrival), 0) / MINUTES_PER_DAY
             }
@@ -526,6 +535,7 @@ function ServiceView({ model, slots }: { model: ServiceModel; slots: ServiceSlot
   const [farView, setFarView] = useState<"bands" | "people">("bands");
   const section = statisticsSectionById("service")!;
   const small = statisticsCountText;
+  const farShown = noTravelKnown(outOfAreaCount, outOfAreaNotBanded) ? "Not recorded" : small(outOfAreaCount);
   const bandsShown = OUT_OF_AREA_BANDS.map((band) => small(bandCounts.get(band) ?? { kind: "withheld" }));
   return (
     <StatisticsPage
@@ -590,7 +600,7 @@ function ServiceView({ model, slots }: { model: ServiceModel; slots: ServiceSlot
           ["Being made ready", pendingPreparation],
           ["Wards", wardCount],
           ["EDs", edCount],
-          ["Out of area", small(outOfAreaCount)],
+          ["Out of area", farShown],
         ],
       }}
       phone={{
@@ -640,7 +650,8 @@ function ServiceView({ model, slots }: { model: ServiceModel; slots: ServiceSlot
             // M EDs"), so the hero leaves it out; the export still carries it.
             {
               id: "out-of-area",
-              value: <span data-testid="ward-statistics-service-exec-ooa">{small(outOfAreaCount)}</span>,
+              value: <span data-testid="ward-statistics-service-exec-ooa">{farShown}</span>,
+              word: typeof farShown === "string",
               label: "out of area",
               tone: positive(outOfAreaCount) ? "warning" : undefined,
             },
@@ -692,7 +703,7 @@ function ServiceView({ model, slots }: { model: ServiceModel; slots: ServiceSlot
                     <dl className={styles.figures}>
                       <div className={styles.figure}>
                         <dd className={styles.figureValue} data-testid="ward-statistics-service-out-of-area-value">
-                          {small(outOfAreaCount)}
+                          {farShown}
                         </dd>
                         <dt className={styles.figureLabel}>Far from home</dt>
                       </div>
@@ -778,6 +789,7 @@ function ServicePhone({
   eds,
   edWaiting,
   outOfAreaCount,
+  outOfAreaNotBanded,
   bedDays,
   outOfAreaList,
   countsOnly,
@@ -803,6 +815,7 @@ function ServicePhone({
   /** Worded as "fewer than 5" for an executive, like the hero. */
   edWaiting: number | string;
   outOfAreaCount: StatisticsCount;
+  outOfAreaNotBanded: StatisticsCount;
   bedDays: number;
   outOfAreaList: ReactNode;
   /** The executive desk: the people far from home are counted, not listed. */
@@ -811,6 +824,7 @@ function ServicePhone({
   const small = statisticsCountText;
   const parts = (counts: StatisticsCount[]) => counts.map((count) => small(count));
   const outOfAreaShown = small(outOfAreaCount);
+  const travelUnknown = noTravelKnown(outOfAreaCount, outOfAreaNotBanded);
   const sum = (pick: (entry: (typeof states)[number]) => number) =>
     states.reduce((total, entry) => total + pick(entry), 0);
   const wards = states
@@ -901,10 +915,16 @@ function ServicePhone({
       <PhoneSheetRow
         icon={MapPin}
         title="Far from home and out of area"
-        sub={`${outOfAreaShown} ${outOfAreaShown === 1 ? "person" : "people"} out of area · ${bedDaysText}`}
+        sub={
+          travelUnknown
+            ? "Travel time not recorded"
+            : `${outOfAreaShown} ${outOfAreaShown === 1 ? "person" : "people"} out of area · ${bedDaysText}`
+        }
         testId="ward-statistics-service-phone-out-of-area"
       >
-        {exactStatisticsCount(outOfAreaCount) === 0 ? (
+        {travelUnknown ? (
+          <p className={phone.note}>Travel time not recorded.</p>
+        ) : exactStatisticsCount(outOfAreaCount) === 0 ? (
           <p className={phone.note}>Nobody in this service&apos;s beds is far from home.</p>
         ) : countsOnly ? (
           <PeopleNotListed testId="ward-statistics-service-phone-out-of-area-not-listed" />
@@ -919,6 +939,11 @@ function ServicePhone({
       </PhoneSheetRow>
     </PhoneBody>
   );
+}
+
+/** Nobody banded as far but some travel times missing: the count is unknown, never a good "0". */
+function noTravelKnown(far: StatisticsCount, notBanded: StatisticsCount) {
+  return exactStatisticsCount(far) === 0 && exactStatisticsCount(notBanded) !== 0;
 }
 
 function Placement({

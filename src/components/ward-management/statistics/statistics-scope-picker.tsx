@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { ListPicker, type ListPickerOption } from "@/components/wf";
 import { COMMUNITY_TEAM_PAGES } from "@/components/ward-management/community/community-derivations";
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
+import { focusAfterAction } from "../focus-after-action";
 import { useEffectiveWardAccess } from "../shell/ward-access-store";
 import { useExecutiveStatistics, useExecutiveStatisticsControl } from "./executive-statistics-context";
 import { allEmergencyDepartments, edShortName } from "@/components/ward-management/ward-sites";
@@ -16,6 +17,9 @@ import type { PlaceLookup } from "@/components/ward-management/ward-role-access"
 import styles from "./statistics-nav.module.css";
 
 const NETWORK = "network";
+
+/** A scope was just chosen here: its page may be a new mount, so the choice outlives the component. */
+let chosenHere = false;
 
 /** The query string, or an empty one where no app router is mounted (a screen rendered on its own in a test). */
 function useOptionalSearchParams(): URLSearchParams {
@@ -111,8 +115,16 @@ function ScopePicker({
   }, [wards, units, access, openable]);
   // A scope typed into the address that this desk may not open is not shown as chosen: the page falls back too.
   const current = options.some((option) => option.value === asked) ? asked : (options[0]?.value ?? NETWORK);
+  // Keyboard and screen reader users keep their place: opening the chosen scope dropped focus to the
+  // page body.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!chosenHere) return;
+    chosenHere = false;
+    focusAfterAction(() => [rootRef.current?.querySelector("button")]);
+  }, [current]);
   return (
-    <div className={styles.scopePicker} data-testid="ward-statistics-scope">
+    <div ref={rootRef} className={styles.scopePicker} data-testid="ward-statistics-scope">
       <ListPicker
         label={<span className="sr-only">Scope</span>}
         sheetTitle="Choose a place"
@@ -122,6 +134,7 @@ function ScopePicker({
         options={options}
         onChange={(value) => {
           if (value === null || value === current) return;
+          chosenHere = true;
           const href = statisticsScopeHref(value === NETWORK ? null : parseStatisticsScope(value));
           if (router) router.push(href);
           else window.location.assign(href);

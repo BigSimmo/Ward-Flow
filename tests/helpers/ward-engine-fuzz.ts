@@ -72,7 +72,7 @@ import {
 import { bookingCanBeAmended } from "@/components/ward-management/transport-booking-amend-model";
 import { isLostOnTheWay } from "@/components/ward-management/ward-still-listed";
 import { TRANSPORT_PAPERWORK, uploadedTransportOrder } from "@/components/ward-management/ward-transport-paperwork";
-import { referralState } from "@/components/ward-management/ward-referrals";
+import { canAskMoreWards, referralState } from "@/components/ward-management/ward-referrals";
 import { eligibility } from "@/components/ward-management/ward-eligibility";
 import {
   movementHasOpenTurnaroundRequest,
@@ -2257,7 +2257,7 @@ const MORE_BUILDERS: readonly (readonly [weight: number, builder: Builder])[] = 
         );
       const askable = state.referrals.filter(
         (referral) =>
-          referral.source === "community" &&
+          canAskMoreWards(referral) &&
           named(referral).length > 0 &&
           named(referral).every((unitId) => unitId !== undefined),
       );

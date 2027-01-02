@@ -6,6 +6,7 @@ import { bedStates } from "@/components/ward-management/ward-bed-states";
 import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { wardStaySeats } from "@/components/ward-management/ward/ward-bed-layout";
+import { readyBedNumbers } from "@/components/ward-management/ward-ready-bed-numbers";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { WARD_CLOSURE_REASONS } from "@/components/ward-management/ward-closure";
 
@@ -36,7 +37,9 @@ function setup() {
     return boundedBedAvailability(candidate).available >= 2 && taken.size > 0 && taken.size < candidate.beds;
   })!;
   const taken = takenBeds(state, unit);
-  const freeBed = [...Array(unit.beds).keys()].map((i) => unit.beds - i).find((bed) => !taken.has(bed))!;
+  // A bed the board shows as Ready: one it shows Closed or Occupied cannot be closed (audit 27).
+  const { admissions, bedReleases, leaveBeds, movements, referrals } = state;
+  const freeBed = Math.max(...readyBedNumbers(unit, admissions, bedReleases, leaveBeds, movements, referrals));
   const occupiedBed = [...taken][0]!;
   return { state, unit, freeBed, occupiedBed };
 }

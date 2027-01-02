@@ -166,6 +166,7 @@ function legalTile({
   recordCto,
   referralLegal,
   triageLegal,
+  stayWithheld,
 }: PatientGlanceProps): GlanceTile {
   // D-186 Q7 (audit A9-31): the status, form and community order come from the page's one legal
   // reading, the same value the Legal now card reads. A band drawn on its own (tests) reads its
@@ -179,6 +180,9 @@ function legalTile({
     const shown = facts.filter((fact): fact is GlanceFact => fact !== undefined);
     return shown.length > 0 ? { more: shown } : {};
   };
+  // A dates-only desk is not sent the legal status, so a missing one is withheld, not unrecorded.
+  const withheld = stayWithheld && !status && !cto;
+  if (withheld && open) return { ...base, value: "Withheld", quiet: true, sub: "ward and dates only" };
   // Stress test (round 2): with nothing open, a stale "Involuntary inpatient" in the band would read
   // as an order in force. A record with nothing open says what is recorded, and the last status
   // follows in quiet words (Q118: last recorded, never current). Clinical sitting 26 Dec 2026, Q2:
@@ -195,9 +199,9 @@ function legalTile({
     const lead = referralLegal?.open ? referralLegal : undefined;
     return {
       ...base,
-      value: lead?.words ?? NO_CURRENT_ORDER_RECORDED,
+      value: lead?.words ?? (withheld ? "Withheld" : NO_CURRENT_ORDER_RECORDED),
       quiet: lead === undefined,
-      sub: lead?.source ?? (status ? `last recorded ${status}` : undefined),
+      sub: lead?.source ?? (withheld ? "ward and dates only" : status ? `last recorded ${status}` : undefined),
       ...more(lead ? undefined : referralLegal, triageLegal),
       // Note 5 (Josh, 9 Nov 2026): a CTO in force shows here by itself; recording one is a quiet
       // line under the fact, not a header button.

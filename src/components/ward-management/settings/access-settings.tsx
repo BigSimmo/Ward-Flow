@@ -37,6 +37,7 @@ import {
   requestConfirm,
   type WfTone,
 } from "@/components/wf";
+import { noteFormSave } from "@/components/wf/sheet-leave";
 import {
   ACCESS_ROLE_LABELS,
   COVER_REASONS,
@@ -296,11 +297,15 @@ function AccessAdminPanel() {
   const [result, say] = useResult();
 
   /** Runs the change, says what it did, and answers whether it was made. */
-  const run = (action: () => Promise<StepUpResult>, done: string, undo?: UndoOffer) =>
-    guard(action).then((r) => {
+  const run = (action: () => Promise<StepUpResult>, done: string, undo?: UndoOffer) => {
+    // These saves skip the board's dispatch, so the form is told here that it holds nothing unsaved.
+    const saved = noteFormSave();
+    return guard(action).then((r) => {
       say(r, done, undo);
+      if (r === null) saved();
       return r === null;
     });
+  };
   // REG-266: a role removed by mistake can be given back, unchanged, until its own end. Cover is not a
   // role, and one switched off through disuse is not brought back to life.
   const giveBack = (m: AccessMembership): UndoOffer | undefined =>
@@ -777,10 +782,11 @@ function CoverPanel() {
   );
   const label = (access: WardAccess) => `${accessRoleLabel(access)}, ${accessPlaceLabel(access, units)}`;
 
-  const given = (refusal: string | null, done: string, change: string) => {
+  const given = (saved: () => void, refusal: string | null, done: string, change: string) => {
     setSending(false);
     say(refusal, running ? change : done);
     if (refusal !== null) return;
+    saved();
     setPlaceKey("");
     setRecipientKey("");
     setAccount("");
@@ -789,6 +795,7 @@ function CoverPanel() {
   };
   const give = () => {
     if (hours === null || !reason || sending) return;
+    const saved = noteFormSave();
     const ends = formatInstantWithDay(now + hours * 60, now);
     if (shared) {
       if (!place) return;
@@ -801,6 +808,7 @@ function CoverPanel() {
         return shared.end(String(running.id));
       }).then((r) =>
         given(
+          saved,
           r,
           `Cover given: ${shared.label(actorId)} holds ${place.label} for ${plural(hours, "hour")}.`,
           `Cover changed: ${shared.label(actorId)} holds ${place.label} until ${ends}.`,
@@ -830,6 +838,7 @@ function CoverPanel() {
       return null;
     }).then((r) =>
       given(
+        saved,
         r,
         `Cover given: ${recipient.label} holds ${place.label} for ${plural(hours, "hour")}.`,
         `Cover changed: ${recipient.label} holds ${place.label} until ${ends}.`,

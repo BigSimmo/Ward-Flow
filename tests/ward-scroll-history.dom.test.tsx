@@ -41,6 +41,31 @@ describe("Ward desktop scroll history", () => {
     expect(column.scrollTop).toBe(420);
   });
 
+  // Fix 50: the record gate draws a patient or movement page inside a new ground.
+  it("returns to the old offset when the page between was drawn in its own ground", () => {
+    window.history.replaceState(null, "", pathname);
+    const view = () => (
+      <div>
+        <WardGround key={pathname}>
+          <p>{pathname}</p>
+        </WardGround>
+      </div>
+    );
+    const { container, rerender } = render(view());
+    const column = container.firstElementChild as HTMLElement;
+    column.scrollTop = 1100;
+    fireEvent.scroll(column);
+    pathname = "/bedchart/people/synthetic-p1";
+    window.history.pushState(null, "", pathname);
+    rerender(view());
+    expect(column.scrollTop).toBe(0);
+    pathname = "/bedchart/search";
+    window.history.replaceState(null, "", pathname);
+    act(() => window.dispatchEvent(new PopStateEvent("popstate")));
+    rerender(view());
+    expect(column.scrollTop).toBe(1100);
+  });
+
   it("does not treat same-page drawer history as a later route restoration", () => {
     window.history.replaceState(null, "", pathname);
     const view = () => (

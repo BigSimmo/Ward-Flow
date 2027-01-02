@@ -237,7 +237,14 @@ export function ownerOf(cause: DelayCause): DelayOwnerId {
  * group is dropped from the screen — so the failure would have looked like "nothing is wrong in
  * that category" rather than like a defect.
  */
-export function causeOf(movement: Movement, units: Unit[], now: Instant, thresholds: DueSoonThresholds): DelayCause {
+export function causeOf(
+  movement: Movement,
+  units: Unit[],
+  now: Instant,
+  thresholds: DueSoonThresholds,
+  /** True when a ward this desk's copy leaves out still owes an answer (D-675). */
+  answerOwed = false,
+): DelayCause {
   // ⚠️ CORRECTION 1. The plan wrote `clockState(...) !== "ok"`. `ClockState` has no member "ok" —
   // it is "breached" | "critical" | "due" | "clear" — so that comparison is a type error, and had
   // it compiled it would have been true for every movement carrying a dueAt, putting the whole
@@ -286,7 +293,7 @@ export function causeOf(movement: Movement, units: Unit[], now: Instant, thresho
   }
 
   // D-677: every ward asked having wait-listed the person, the next step is the coordinator's.
-  if (movement.acceptedUnitId === undefined && wardsOwingAnswer(movement).length > 0) {
+  if (movement.acceptedUnitId === undefined && (answerOwed || wardsOwingAnswer(movement).length > 0)) {
     return "awaiting_ward_answer";
   }
   if (
@@ -314,11 +321,12 @@ export function delayGroups(
   units: Unit[],
   now: Instant,
   thresholds: DueSoonThresholds,
+  answerOwed?: (movement: Movement) => boolean,
 ): DelayGroup[] {
   const open = movements.filter(isOpen);
   const causeByMovementId = new Map<string, DelayCause>();
   for (const movement of open) {
-    causeByMovementId.set(movement.id, causeOf(movement, units, now, thresholds));
+    causeByMovementId.set(movement.id, causeOf(movement, units, now, thresholds, answerOwed?.(movement)));
   }
 
   return ORDER.map((entry) => ({

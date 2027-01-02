@@ -36,7 +36,8 @@ import { allUnits, NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 // longer true of anything. Every test below that used to assert one of those numbers now computes
 // its expectation from this same exported `bedReleases` array, using the SAME `groupDischarges`
 // the board itself calls — never a number read off the old fixture and typed in here.
-import { bedReleases as seededBedReleases } from "@/components/ward-management/ward-movements";
+import { bedReleases as allSeededBedReleases } from "@/components/ward-management/ward-movements";
+import { endedInWardTransfer } from "@/components/ward-management/ward-admissions";
 import { giveOnBehalfReason } from "./helpers/ward-on-behalf-reason";
 
 function renderBoard() {
@@ -336,6 +337,16 @@ function unitDisplayName(unitId: string): string {
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
+
+// D-550: a move to another psychiatric ward is not a discharge, so the board leaves its finished release out.
+const movedStays = new Set(
+  seedWardFlowState()
+    .admissions.filter(endedInWardTransfer)
+    .map((admission) => admission.id),
+);
+const seededBedReleases = allSeededBedReleases.filter(
+  (release) => !(release.state === "discharged" && movedStays.has(release.admissionId ?? "")),
+);
 
 describe("DischargeBoard", () => {
   it("groups releases under Blocked, Confirmed, Expected and the last-24-hours group, in that exact order", () => {

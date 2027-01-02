@@ -16,6 +16,7 @@ import {
   useReminders,
   type Reminder,
 } from "@/components/ward-management/tools/ward-tool-remind-store";
+import { endWardFlowTabSession, endWardFlowBrowserSession } from "@/components/ward-management/ward-browser-data";
 import { WardFlowProvider } from "@/components/ward-management/ward-flow-provider";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 
@@ -81,4 +82,63 @@ it("shows only this demo day's reminders and calls, and drops an earlier day's o
   // The earlier day's entries go from this browser when today's are written.
   expect(window.localStorage.getItem("wf-mock-tools-reminders")).not.toContain("Ward 3B");
   expect(window.localStorage.getItem("wf-mock-tools-call-log")).not.toContain("Ward 3B");
+});
+
+// Fix 38 and 47 (2 Jan 2027): every tab on the browser shares these lists.
+const KEYS = { reminders: "wf-mock-tools-reminders", calls: "wf-mock-tools-call-log" };
+const TWO_TABS = { wardId: "w1", wardLabel: "Ward 3B", outcome: "none", at: NOW_ANCHOR, dayZero: TODAY } as const;
+const remind = (reason: Reminder["reason"]) =>
+  addReminder({
+    kind: "ward",
+    targetId: "w1",
+    targetLabel: "Ward 3B",
+    reason,
+    dueAt: NOW_ANCHOR + 30,
+    dayZero: TODAY,
+  });
+/** What another tab's save leaves: the new value in storage and, in a browser, a storage event here. */
+function otherTabSaves(tell: boolean) {
+  for (const [key, entry] of [
+    [
+      KEYS.reminders,
+      { id: "other", kind: "ward", targetId: "w2", targetLabel: "Ward 4A", reason: "Call back", dueAt: 1 },
+    ],
+    [KEYS.calls, { ...TWO_TABS, id: "other", wardLabel: "Ward 4A" }],
+  ] as const) {
+    window.localStorage.setItem(key, JSON.stringify([{ ...entry, dayZero: TODAY }]));
+    if (tell) window.dispatchEvent(new StorageEvent("storage", { key }));
+  }
+}
+const showProbe = () =>
+  render(
+    <WardFlowProvider initialNow={NOW_ANCHOR} initialDayZero={TODAY}>
+      <Probe />
+    </WardFlowProvider>,
+  );
+
+it("keeps what another tab saved when this tab saves, and shows it as it arrives", () => {
+  showProbe();
+  act(() => otherTabSaves(false));
+  act(() => {
+    remind("Chase a form");
+    addCallLog(TWO_TABS);
+  });
+  expect(reminders.map((reminder) => reminder.reason).sort()).toEqual(["Call back", "Chase a form"]);
+  expect(calls.map((entry) => entry.wardLabel).sort()).toEqual(["Ward 3B", "Ward 4A"]);
+  act(() => otherTabSaves(true));
+  expect(reminders.map((reminder) => reminder.id)).toEqual(["other"]);
+  expect(calls.map((entry) => entry.id)).toEqual(["other"]);
+});
+
+it("leaves the shared lists alone when only this tab signs out, and empties them at a full sign-out", () => {
+  showProbe();
+  act(() => {
+    remind("Call back");
+    addCallLog(TWO_TABS);
+  });
+  act(() => endWardFlowTabSession());
+  for (const key of Object.values(KEYS)) expect(window.localStorage.getItem(key), key).not.toBeNull();
+  act(() => endWardFlowBrowserSession());
+  for (const key of Object.values(KEYS)) expect(window.localStorage.getItem(key), key).toBeNull();
+  expect(reminders).toEqual([]);
 });

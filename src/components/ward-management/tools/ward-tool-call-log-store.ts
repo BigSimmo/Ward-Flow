@@ -8,9 +8,8 @@
  */
 import { useMemo } from "react";
 
-import { createBrowserStore } from "@/lib/client-store-factory";
-import { onWardDemoReset, onWardSessionEnd } from "@/components/ward-management/ward-browser-data";
 import type { Instant } from "@/components/ward-management/ward-clock";
+import { createDeviceList } from "./ward-tool-device-list";
 import { onDemoDay, useDemoDayZero } from "./ward-tool-remind-store";
 
 const CALL_OUTCOMES = ["as-shown", "later", "none", "no-answer"] as const;
@@ -32,10 +31,6 @@ export type CallLogEntry = {
 
 const KEY = "wf-mock-tools-call-log";
 const KEEP = 30;
-const EMPTY: readonly CallLogEntry[] = [];
-let entries: readonly CallLogEntry[] = EMPTY;
-let loaded = false;
-const listeners = new Set<() => void>();
 
 function isEntry(value: unknown): value is CallLogEntry {
   if (typeof value !== "object" || value === null) return false;
@@ -51,78 +46,23 @@ function isEntry(value: unknown): value is CallLogEntry {
   );
 }
 
-function load() {
-  if (loaded) return;
-  loaded = true;
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    entries = Array.isArray(parsed) ? parsed.filter(isEntry) : EMPTY;
-  } catch {
-    entries = EMPTY;
-  }
-}
-
-function set(next: readonly CallLogEntry[]) {
-  entries = next;
-  try {
-    if (next.length === 0) window.localStorage.removeItem(KEY);
-    else window.localStorage.setItem(KEY, JSON.stringify(next));
-  } catch {
-    // Storage blocked or full: the log still holds for this visit.
-  }
-  for (const listener of listeners) listener();
-}
-
-onWardSessionEnd((scope) => {
-  if (typeof window === "undefined") return;
-  // The log lives in local storage, which another tab still signed in on this browser shares: a
-  // tab's own sign-out forgets only what this tab holds, as the My wards pins do.
-  if (scope === "tab") {
-    entries = EMPTY;
-    loaded = false;
-    for (const listener of listeners) listener();
-    return;
-  }
-  set(EMPTY);
-});
-
-// D-197 item 2: Reset demo clears the demo day's call log too, as it does the reminders.
-onWardDemoReset(() => {
-  if (typeof window === "undefined") return;
-  load();
-  set(EMPTY);
-});
-
-function subscribe(onChange: () => void) {
-  listeners.add(onChange);
-  return () => listeners.delete(onChange);
-}
-
-const useStoredCallLog = createBrowserStore(
-  subscribe,
-  () => {
-    load();
-    return entries;
-  },
-  EMPTY,
-);
+const list = createDeviceList(KEY, isEntry);
 
 /** This demo day's calls. An earlier day's stay hidden, and go when the next call is logged. */
 export function useCallLog(): readonly CallLogEntry[] {
-  const stored = useStoredCallLog();
+  const stored = list.useList();
   const dayZero = useDemoDayZero();
   return useMemo(() => onDemoDay(stored, dayZero), [stored, dayZero]);
 }
 
 /** Newest first; the oldest drop off past the last thirty. */
 export function addCallLog(input: Omit<CallLogEntry, "id">): void {
-  load();
-  const id = `c-${Date.now().toString(36)}-${entries.length}`;
-  set([{ ...input, id }, ...onDemoDay(entries, input.dayZero)].slice(0, KEEP));
+  list.change((entries) => {
+    const id = `c-${Date.now().toString(36)}-${entries.length}`;
+    return [{ ...input, id }, ...onDemoDay(entries, input.dayZero)].slice(0, KEEP);
+  });
 }
 
 export function removeCallLog(id: string): void {
-  load();
-  set(entries.filter((entry) => entry.id !== id));
+  list.change((entries) => entries.filter((entry) => entry.id !== id));
 }

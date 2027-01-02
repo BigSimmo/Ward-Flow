@@ -1,3 +1,4 @@
+import { isBackInEdAfterClosure } from "@/components/ward-management/ward-still-listed";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import type { Movement } from "@/components/ward-management/ward-model";
 
@@ -30,6 +31,9 @@ export type NextStep = {
   detail: string;
 };
 
+const BACK_IN_ED_STEP = "Back in ED, bed request ended";
+export const BACK_IN_ED_STEP_DETAIL = "Start a new bed request to record more about this form.";
+
 export function nextStep(movement: Movement, now: Instant): NextStep {
   const position = currentLegalPosition(movement);
   const form = position.formWords ?? "The form";
@@ -40,6 +44,10 @@ export function nextStep(movement: Movement, now: Instant): NextStep {
       title: "Form ended, as recorded",
       detail: "Record the next form here when it is made.",
     };
+  }
+  // Back in the ED after transport and the bed request has ended: the record takes no more form steps.
+  if (isBackInEdAfterClosure(movement)) {
+    return { action: "none", title: BACK_IN_ED_STEP, detail: BACK_IN_ED_STEP_DETAIL };
   }
   // D-170 item 1: "Next form to record", with no form number; the form stays as recorded (A1).
   const progression = formProgression(movement);

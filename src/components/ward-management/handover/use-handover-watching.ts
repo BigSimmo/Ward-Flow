@@ -95,7 +95,7 @@ type WatchingSource = Omit<Parameters<typeof needsWatching>[0], "stays"> & {
  */
 export function useHandoverWatching(source: WatchingSource): WatchRow[] {
   const { coversWards, wards, admissions, rows, units, leaveBeds, movements } = source;
-  const { patients, referrals, plannedAdmissions, now, dayZero, thresholds } = source;
+  const { patients, referrals, plannedAdmissions, bedReleases, now, dayZero, thresholds } = source;
   return useMemo(
     () =>
       needsWatching({
@@ -107,6 +107,7 @@ export function useHandoverWatching(source: WatchingSource): WatchRow[] {
         patients,
         referrals,
         plannedAdmissions,
+        bedReleases,
         now,
         dayZero,
         thresholds,
@@ -122,6 +123,7 @@ export function useHandoverWatching(source: WatchingSource): WatchRow[] {
       patients,
       referrals,
       plannedAdmissions,
+      bedReleases,
       now,
       dayZero,
       thresholds,

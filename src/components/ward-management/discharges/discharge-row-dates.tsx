@@ -76,6 +76,7 @@ export function DischargeRowDates({ admissionId }: { admissionId: string | null 
         <>
           <SrOnly>, </SrOnly>
           <Badge
+            className={styles.leaveTag}
             size="sm"
             tone={state === "On leave" ? "info" : state === "Absent without leave" ? "danger" : "warning"}
           >

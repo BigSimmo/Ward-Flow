@@ -1193,7 +1193,7 @@ const PHONE_GROUP_ROWS = 5;
 const TIME_WORD: Record<CensusGroup, string> = {
   ask: "waiting",
   wait: "waiting",
-  found: "since found",
+  found: "", // The row's own words, as on desktop: "in ED", "waiting" or "pulled".
   move: "on the road",
   ward: "on the ward",
   off: "",
@@ -1365,7 +1365,7 @@ export function PhoneCensus(props: PhoneCensusProps) {
                                 : ""}
                             </span>
                             <span className={styles.phoneTimeWord}>
-                              {row.edArrivalNotRecorded ? "" : TIME_WORD[row.group]}
+                              {row.edArrivalNotRecorded ? "" : TIME_WORD[row.group] || row.timeSub}
                             </span>
                           </span>
                         </button>

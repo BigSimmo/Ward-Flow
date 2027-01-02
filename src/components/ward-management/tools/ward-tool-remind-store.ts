@@ -7,13 +7,12 @@
  */
 import { useMemo } from "react";
 
-import { createBrowserStore } from "@/lib/client-store-factory";
-import { onWardDemoReset, onWardSessionEnd } from "@/components/ward-management/ward-browser-data";
 import type { Instant } from "@/components/ward-management/ward-clock";
 import { useOptionalWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
 import type { Referral } from "@/components/ward-management/ward-model";
 import { siteByCode } from "@/components/ward-management/ward-sites";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
+import { createDeviceList } from "./ward-tool-device-list";
 
 /**
  * Root cause 5.2 (Josh approved, 13 Nov 2026, Q8): reminders and the call log are kept in this
@@ -41,10 +40,6 @@ export type Reminder = {
 };
 
 const KEY = "wf-mock-tools-reminders";
-const EMPTY: readonly Reminder[] = [];
-let reminders: readonly Reminder[] = EMPTY;
-let loaded = false;
-const listeners = new Set<() => void>();
 
 function isReminder(value: unknown): value is Reminder {
   if (typeof value !== "object" || value === null) return false;
@@ -60,54 +55,7 @@ function isReminder(value: unknown): value is Reminder {
   );
 }
 
-function load() {
-  if (loaded) return;
-  loaded = true;
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    reminders = Array.isArray(parsed) ? parsed.filter(isReminder) : EMPTY;
-  } catch {
-    reminders = EMPTY;
-  }
-}
-
-function set(next: readonly Reminder[]) {
-  reminders = next;
-  try {
-    if (next.length === 0) window.localStorage.removeItem(KEY);
-    else window.localStorage.setItem(KEY, JSON.stringify(next));
-  } catch {
-    // Storage blocked or full: the reminders still hold for this visit.
-  }
-  for (const listener of listeners) listener();
-}
-
-onWardSessionEnd(() => {
-  if (typeof window !== "undefined") set(EMPTY);
-});
-
-// D-197 item 2: Reset demo clears the demo day's reminders too. The day 0 is the calendar day and a
-// reset keeps it (D-197 item 3), so the day filter alone would show them again after a reset.
-onWardDemoReset(() => {
-  if (typeof window === "undefined") return;
-  load();
-  set(EMPTY);
-});
-
-function subscribe(onChange: () => void) {
-  listeners.add(onChange);
-  return () => listeners.delete(onChange);
-}
-
-const useStoredReminders = createBrowserStore(
-  subscribe,
-  () => {
-    load();
-    return reminders;
-  },
-  EMPTY,
-);
+const list = createDeviceList(KEY, isReminder);
 
 /**
  * Time audit C4 (13 Nov 2026): the demo's day 0 in epoch ms, or `undefined` outside a provider.
@@ -124,7 +72,7 @@ export function onDemoDay<T extends { dayZero: number }>(entries: readonly T[], 
 
 /** This demo day's reminders. An earlier day's stay hidden, and go when the next one is saved. */
 export function useReminders(): readonly Reminder[] {
-  const stored = useStoredReminders();
+  const stored = list.useList();
   const dayZero = useDemoDayZero();
   return useMemo(() => onDemoDay(stored, dayZero), [stored, dayZero]);
 }
@@ -156,14 +104,14 @@ export function useReminderPlace(): (reminder: Reminder) => string | undefined {
 }
 
 export function addReminder(input: Omit<Reminder, "id">): void {
-  load();
-  const id = `r-${Date.now().toString(36)}-${reminders.length}`;
-  set([...onDemoDay(reminders, input.dayZero), { ...input, id }].sort((left, right) => left.dueAt - right.dueAt));
+  list.change((reminders) => {
+    const id = `r-${Date.now().toString(36)}-${reminders.length}`;
+    return [...onDemoDay(reminders, input.dayZero), { ...input, id }].sort((left, right) => left.dueAt - right.dueAt);
+  });
 }
 
 export function removeReminder(id: string): void {
-  load();
-  set(reminders.filter((reminder) => reminder.id !== id));
+  list.change((reminders) => reminders.filter((reminder) => reminder.id !== id));
 }
 
 /** Each ward's name, with its site code added only where two wards share a name. */

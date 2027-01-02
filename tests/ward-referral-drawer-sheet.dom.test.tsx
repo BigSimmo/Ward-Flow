@@ -279,6 +279,17 @@ describe("referral slide-out, option B", () => {
     expect(screen.getByLabelText("Referring emergency department")).toHaveValue("RPH");
   });
 
+  // General audit fault 59: Add patient hid itself and dropped focus to the page.
+  it("moves focus into the new patient form, and back to Add patient on close", async () => {
+    renderDrawer();
+    const toggle = screen.getByTestId("ward-referral-new-patient-toggle");
+    toggle.focus();
+    fireEvent.click(toggle);
+    await waitFor(() => expect(screen.getByLabelText(/Family name/u)).toHaveFocus());
+    fireEvent.click(screen.getByRole("button", { name: "Close new patient" }));
+    await waitFor(() => expect(toggle).toHaveFocus());
+  });
+
   it("registers a new patient inside the sheet and selects them", async () => {
     renderDrawer();
     fireEvent.click(screen.getByRole("button", { name: "Add patient" }));
@@ -448,6 +459,15 @@ describe("needs cards and the clearance checklist", () => {
     expect(chooser).toHaveValue("");
   });
 
+  // General audit fault 45: the form said the team saw the first contact time as its due time; the
+  // team is timed by the reply limit in Settings (D-566).
+  it("says when the community team's answer is due, not the first contact time", () => {
+    renderDrawer();
+    fireEvent.click(referTo().getByRole("button", { name: "Community" }));
+    expect(screen.getByText(/answer is due within 2 h/u)).toBeInTheDocument();
+    expect(screen.queryByText("Team sees it as the due time")).toBeNull();
+  });
+
   it("sets a community referral's urgency from its first contact time", () => {
     renderDrawer({ initialDestination: "community" });
     fireEvent.click(steps().getByRole("button", { name: "Referral" }));
@@ -520,6 +540,24 @@ describe("owner pins carried over from the retired full-page form", () => {
   });
 
   // New referral redesign (approved 31 Oct 2026): the catchment card's one status line says the
+  // General audit fault 26: a part name already matches a suburb ("Broome" in "Broomehill"), so the
+  // field stays while it is being typed in, and the suggestion is offered under it.
+  it("keeps the suburb and team fields while a part name already matches", () => {
+    renderDrawer();
+    openCatchmentFields();
+    const suburb = screen.getByLabelText("Patient suburb");
+    fireEvent.focus(suburb);
+    for (const typed of ["", "Broome", "Broomehill"]) {
+      fireEvent.change(suburb, { target: { value: typed } });
+      expect(screen.getByLabelText("Patient suburb")).toBe(suburb);
+    }
+    const team = screen.getByLabelText("Community team");
+    fireEvent.focus(team);
+    fireEvent.change(team, { target: { value: "" } });
+    fireEvent.change(team, { target: { value: "M" } });
+    expect(screen.getByLabelText("Community team")).toBe(team);
+  });
+
   // suburb is not on the referral, rather than a separate "Suburb on the referral" line.
   it("says a blank suburb is not on the referral, so no fixed address can still be referred", () => {
     renderDrawer({ initialPatientId: "PT-002" });

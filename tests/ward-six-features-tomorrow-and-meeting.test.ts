@@ -5,6 +5,7 @@ import { actionsRecordedSince } from "@/components/ward-management/bed-meeting/b
 import type { Admission, PlannedAdmission } from "@/components/ward-management/ward-admissions";
 import { MINUTES_PER_DAY } from "@/components/ward-management/ward-clock";
 import type { Movement, Unit } from "@/components/ward-management/ward-model";
+import { NAME_NOT_RECORDED, NAME_NOT_SHOWN } from "@/components/ward-management/ward-patient-resolver";
 
 const END_OF_TODAY = MINUTES_PER_DAY;
 const unit = { id: "u1", name: "Synthetic Ward A" } as Unit;
@@ -46,6 +47,28 @@ describe("Home Tomorrow outlook (six features build)", () => {
     ]);
     expect(outlook.confirmed).toBe(1);
     expect(outlook.admissions.map((row) => row.id)).toEqual(["tomorrow-admission:b1"]);
+  });
+
+  it("names a booking in the resolver's own words when its person is withheld (fix 58)", () => {
+    const rowFor = (booking: Partial<PlannedAdmission>, name: string) =>
+      tomorrowOutlook({
+        admissions: [],
+        plannedAdmissions: [
+          {
+            id: "b1",
+            state: "booked",
+            unitId: "u1",
+            expectedArrivalAt: END_OF_TODAY + 60,
+            ...booking,
+          } as PlannedAdmission,
+        ],
+        units: [unit],
+        nameOf: () => ({ formalName: name }) as never,
+        endOfDay: END_OF_TODAY,
+      }).admissions[0]?.who;
+    expect(rowFor({}, NAME_NOT_SHOWN)).toBe("Name not shown on this desk");
+    expect(rowFor({}, NAME_NOT_RECORDED)).toBe("Name not recorded");
+    expect(rowFor({ initials: "AB" }, NAME_NOT_RECORDED)).toBe("Initials AB");
   });
 });
 

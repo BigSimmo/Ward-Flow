@@ -20,6 +20,7 @@ import {
   TimeField,
 } from "@/components/wf";
 import { GatedButton, permitFromRoleGate } from "@/components/ward-management/shell/gated-action";
+import { useIsDatesOnlyStay } from "@/components/ward-management/shell/ward-access";
 import { minuteOfDayFromClockText, type Instant } from "../ward-clock";
 import { usePrintClock } from "../use-print-clock";
 import type { WardFlowEvent, WardFlowRole } from "../ward-flow-events";
@@ -264,6 +265,25 @@ export function PatientCarePlansCard({
       setProblem,
     );
   }
+
+  // A person this desk knows by dates only: their facts are not sent, so none reads as missing or is
+  // offered for change.
+  if (useIsDatesOnlyStay()(patient.id))
+    return (
+      <Card data-testid="ward-patient-care-plan-card">
+        <CardHead icon={ClipboardList} title="Care and safety" level={3} />
+        <CardBody flush>
+          <dl className={`${styles.facts} ${styles.factRows}`}>
+            {["Care plan", "Tribunal hearing", "Carer told", "Cultural support"].map((label) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>Withheld, dates only</dd>
+              </div>
+            ))}
+          </dl>
+        </CardBody>
+      </Card>
+    );
 
   // V3-25: the frequent presenter chip already says "No care plan", so it is not said twice.
   const noPlanRow = form !== "plan" && !plan && !presenter;

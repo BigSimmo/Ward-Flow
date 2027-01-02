@@ -1,3 +1,5 @@
+import { acceptedWithoutStay } from "@/components/ward-management/ward-accepted-without-stay";
+import { wardReferralInboxEntries } from "@/components/ward-management/referrals/referral-inbox";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
@@ -206,9 +208,18 @@ describe("ward board flow column — who is coming in", () => {
 
     for (const unit of allUnits) {
       const { container, unmount } = renderWardBoard(unit.id);
-      const expected = admissionsForUnit(seededState.admissions, unit.id).filter(
-        (admission) => admission.state === "pulled" || admission.state === "waitlisted",
-      );
+      const expected = [
+        ...admissionsForUnit(seededState.admissions, unit.id).filter(
+          (admission) => admission.state === "pulled" || admission.state === "waitlisted",
+        ),
+        // D-546(2): and those this ward accepted who have no stay yet.
+        ...acceptedWithoutStay(
+          unit.id,
+          seededState.admissions,
+          seededState.movements,
+          wardReferralInboxEntries(seededState.referrals, unit.id),
+        ),
+      ];
 
       const rows = container.querySelectorAll("[data-incoming-state]");
       expect(rows, `${unit.id} incoming rows`).toHaveLength(expected.length);

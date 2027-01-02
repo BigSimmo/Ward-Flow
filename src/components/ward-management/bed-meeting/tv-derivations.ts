@@ -63,6 +63,8 @@ import {
 } from "@/components/ward-management/ward-service-scope";
 import { allEmergencyDepartments, edById, edShortName, siteByCode } from "@/components/ward-management/ward-sites";
 import { originPlace } from "@/components/ward-management/origin-place";
+import { acceptedWithoutStay } from "@/components/ward-management/ward-accepted-without-stay";
+import { wardReferralInboxEntries } from "@/components/ward-management/referrals/referral-inbox";
 import { referralsAskingWard, waitingOnWard } from "@/components/ward-management/bed-meeting/tv-referrals-asking";
 import { ED_ARRIVAL_NOT_RECORDED } from "@/components/ward-management/ward-shared-figures";
 import { nonEdOriginLabel } from "@/components/ward-management/ward-movement-origin";
@@ -209,14 +211,24 @@ export type WardTvSheet = {
 };
 
 /**
- * D-115: the ward board's "Coming in" (`buildIncoming` in board/ward-board-model.ts): admissions pulled or
- * waitlisted for the ward. Kept here rather than imported so the bed meeting bundle does not carry the board's
+ * D-115: the stays in the ward board's "Coming in" (`buildIncoming` in board/ward-board-model.ts): admissions
+ * pulled or waitlisted for the ward. Kept here rather than imported so the bed meeting bundle does not carry the board's
  * styles; tests/ward-one-number-across-screens.test.ts holds the two counts equal.
  */
 function comingIn(admissions: readonly Admission[], unitId: string): Admission[] {
   return admissionsForUnit(admissions, unitId).filter(
     (admission) => admission.state === "pulled" || admission.state === "waitlisted",
   );
+}
+
+/** D-546(2): and those accepted with no stay yet, as the board's "Coming in" counts them. */
+function acceptedNoStay(input: Pick<TvInputs, "admissions" | "movements" | "referrals">, unitId: string) {
+  // The recorded sex sits on the ward's own arm of the referral.
+  const inbox = wardReferralInboxEntries(input.referrals ?? [], unitId).map((entry) => ({
+    ...entry,
+    sex: entry.destination.sex,
+  }));
+  return acceptedWithoutStay(unitId, input.admissions, input.movements, inbox);
 }
 
 export function wardTvSheet(
@@ -285,10 +297,26 @@ export function wardTvSheet(
           ? Math.max(0, now - admission.pulledAt)
           : null,
     }));
+  const notYetStayed = acceptedNoStay(input, unit.id);
+  // Accepted with no journey yet: counted, so listed too (C16).
+  const referralRows = notYetStayed
+    .filter((person) => !person.movement)
+    .map((person): TvJourneyRow => {
+      const referral = input.referrals!.find((candidate) => candidate.id === person.id)!;
+      return {
+        id: referral.id,
+        name: nameOfReferral?.(referral) || "Patient for this ward",
+        where: originPlace(referral),
+        stage: "Accepted, no bed yet",
+        waitMinutes: null,
+      };
+    });
   const incoming = [
     ...acceptedHere.map((movement) => row(movement, ED_STAGE_LABELS[movement.stage])),
     ...stayRows,
+    ...referralRows,
   ].sort(byWaitThenId);
+  for (const person of notYetStayed) if (person.movement) arrivingMovementIds.add(person.movement.id);
   const onTheWay = open.filter(
     (movement) =>
       arrivingMovementIds.has(movement.id) &&
@@ -330,7 +358,7 @@ export function wardTvSheet(
     capacity: sheet.capacity,
     pendingPreparation: bedsPendingPreparationToOffer(unit, bedReleases),
     bedCount: bedCountAge([unit], now),
-    incoming: { total: arriving.length, onTheWay },
+    incoming: { total: arriving.length + notYetStayed.length, onTheWay },
     askedCount: asked.length,
     coming: { rows: coming.slice(0, TV_ROW_LIMIT), more: Math.max(0, coming.length - TV_ROW_LIMIT) },
     discharges,
@@ -566,7 +594,7 @@ function serviceWardRows(input: MeetingInputs, scopedUnits: Unit[]): TvWardRow[]
         open.filter((movement) => waitingOnWard(movement, row.unit.id)).length +
         referralsAskingWard(input.referrals, open, row.unit.id).length,
       // D-115: the ward board's "Coming in", beds pulled or waitlisted for an admission.
-      coming: comingIn(admissions, row.unit.id).length,
+      coming: comingIn(admissions, row.unit.id).length + acceptedNoStay(input, row.unit.id).length,
       going: due.filter((release) => release.unitId === row.unit.id).length,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
