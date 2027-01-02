@@ -619,119 +619,119 @@ safe global key across 30 files.
 | `D-565` | `decisions.md`:4970 | D-565. The clinical update goes live with two follow-ups (31 December 2026) |
 | `D-566` | `decisions.md`:4979 | D-566. Remaining clinical time limits signed, and community referrals late by the reply limit (1 January 2027) |
 | `D-567` | `decisions.md`:4993 | D-567. Sending wards see when a community answer is due, and never overdue once answered (2 January 2027) |
-| `D-600` | `decisions.md`:5004 | D-600. ED, site and community desks see and act on all their own patients (26 December 2026) |
-| `D-601` | `decisions.md`:5014 | D-601. Corrections after Undo, late times, outage catch-up and two desks saving at once (26 December 2026) |
-| `D-602` | `decisions.md`:5024 | D-602. Patient search either way round, and lists in date order that say how many show (26 December 2026) |
-| `D-603` | `decisions.md`:5033 | D-603. A coordinator gives a reason for each record, and History shows the reasons (26 December 2026) |
-| `D-604` | `decisions.md`:5042 | D-604. One person covering several desks, and forms that ask before typing is lost (26 December 2026) |
-| `D-605` | `decisions.md`:5050 | D-605. One set of ward labels, sounds and dead controls removed, and the rule book corrected (26 December 2026) |
-| `D-606` | `decisions.md`:5061 | D-606. One clean-up of code no screen can reach (26 December 2026) |
-| `D-607` | `decisions.md`:5067 | D-607. The phone call button stays "Record a call" (26 December 2026) |
-| `D-640` | `decisions.md`:5074 | D-640. Quick unlock after the idle lock: passkey chosen, then left as it is (26 December 2026) |
-| `D-641` | `decisions.md`:5081 | D-641. The November clinical changes are reviewed: ten stay, two change (26 December 2026) |
-| `D-650` | `decisions.md`:5100 | D-650. Asking wards: Undo in place of a second question, and a no-bed answer from any ward (26 December 2026) |
-| `D-651` | `decisions.md`:5110 | D-651. Ward answers by phone, call-backs, and what Escalate says (26 December 2026) |
-| `D-652` | `decisions.md`:5120 | D-652. Facts filled in on New referral, one ward order, and step-down for a desk with several wards (26 December 2026) |
-| `D-653` | `decisions.md`:5129 | D-653. A referral can be sent before a record number exists (26 December 2026) |
-| `D-657` | `decisions.md`:5136 | D-657. Community teams can cancel their own referral, and see its result by date only (26 December 2026) |
-| `D-670` | `decisions.md`:5146 | D-670. Home's Pull the bed opens the final step (26 December 2026) |
-| `D-671` | `decisions.md`:5152 | D-671. The ward's ready count shows beside Pull the bed (26 December 2026) |
-| `D-672` | `decisions.md`:5158 | D-672. Statewide bed counts are labelled on a service desk (26 December 2026) |
-| `D-673` | `decisions.md`:5164 | D-673. EDs a service desk cannot see say so (26 December 2026) |
-| `D-674` | `decisions.md`:5170 | D-674. Figures follow the chosen health service, or say network-wide (26 December 2026) |
-| `D-675` | `decisions.md`:5176 | D-675. One rule for whose job is next (26 December 2026) |
-| `D-676` | `decisions.md`:5182 | D-676. Who to call lists the wards that owe an answer (26 December 2026) |
-| `D-677` | `decisions.md`:5188 | D-677. Wait-listed by every ward is its own state (26 December 2026) |
-| `D-678` | `decisions.md`:5194 | D-678. Reopening the search takes back the ward's yes (26 December 2026) |
-| `D-679` | `decisions.md`:5200 | D-679. The sending desk hears when someone else changes the plan (26 December 2026) |
-| `D-680` | `decisions.md`:5206 | D-680. The Since 11 pm line says what it counts (26 December 2026) |
-| `D-681` | `decisions.md`:5212 | D-681. The ED strip is not merged into Home's stage card (26 December 2026) |
-| `D-682` | `decisions.md`:5218 | D-682. Find searches bed numbers (26 December 2026) |
-| `D-683` | `decisions.md`:5224 | D-683. Search results do not show waits (26 December 2026) |
-| `D-684` | `decisions.md`:5230 | D-684. Equal waits are ordered by record (26 December 2026) |
-| `D-685` | `decisions.md`:5236 | D-685. A community team's phone alert opens Referrals (26 December 2026) |
-| `D-686` | `decisions.md`:5242 | D-686. Midland's pages use live records (26 December 2026) |
-| `D-687` | `decisions.md`:5248 | D-687. Since you looked counts from the real last look (26 December 2026) |
-| `D-688` | `decisions.md`:5254 | D-688. Someone whose role has ended is told so (26 December 2026) |
-| `D-689` | `decisions.md`:5260 | D-689. The Chief Psychiatrist's register wins (26 December 2026) |
-| `D-690` | `decisions.md`:5266 | D-690. A tested way to update ward details in a saved workspace (26 December 2026) |
-| `D-691` | `decisions.md`:5272 | D-691. The ward closure form may keep a draft (26 December 2026) |
-| `D-692` | `decisions.md`:5278 | D-692. A community referral still needs a location (26 December 2026) |
-| `D-693` | `decisions.md`:5284 | D-693. Reset demo sits beside Leave the demo (26 December 2026) |
-| `D-694` | `decisions.md`:5290 | D-694. The downtime checklist points to the catch-up card (26 December 2026) |
-| `D-700` | `decisions.md`:5298 | D-700. "Pull time ran out" as a release reason (26 December 2026) |
-| `D-701` | `decisions.md`:5304 | D-701. Planned admissions open blank (26 December 2026) |
-| `D-702` | `decisions.md`:5310 | D-702. Each shift sees its own decisions (26 December 2026) |
-| `D-703` | `decisions.md`:5316 | D-703. "Date moved" on the bed tile, and "Dates that keep moving" (26 December 2026) |
-| `D-704` | `decisions.md`:5322 | D-704. People waiting for a bed with no start time (26 December 2026) |
-| `D-705` | `decisions.md`:5328 | D-705. "Bed placement board" (26 December 2026) |
-| `D-706` | `decisions.md`:5334 | D-706. A ward sees what covering staff did there (26 December 2026) |
-| `D-707` | `decisions.md`:5340 | D-707. Undo for "Hold cleared", and the old reason goes too (26 December 2026) |
-| `D-708` | `decisions.md`:5346 | D-708. A hold-up can have an owner and a next chase date (26 December 2026) |
-| `D-709` | `decisions.md`:5352 | D-709. The site bed manager can ask a ward for a bed update (26 December 2026) |
-| `D-710` | `decisions.md`:5358 | D-710. The forecast leads with its range (26 December 2026) |
-| `D-711` | `decisions.md`:5364 | D-711. Bed counts say who confirmed them (26 December 2026) |
-| `D-712` | `decisions.md`:5370 | D-712. Bed meetings have a running order (26 December 2026) |
-| `D-713` | `decisions.md`:5376 | D-713. Overnight closing times wait (26 December 2026) |
-| `D-714` | `decisions.md`:5382 | D-714. The bed meeting menu is a button (26 December 2026) |
-| `D-715` | `decisions.md`:5388 | D-715. A ward that did not load is "unknown" (26 December 2026) |
-| `D-716` | `decisions.md`:5394 | D-716. Unreviewed overrides carry past 7 am (26 December 2026) |
-| `D-717` | `decisions.md`:5400 | D-717. No note box for the next shift (26 December 2026) |
-| `D-718` | `decisions.md`:5406 | D-718. Overdue call backs open by themselves on Handover (26 December 2026) |
-| `D-719` | `decisions.md`:5412 | D-719. Two overdue figures stay on Discharges (26 December 2026) |
-| `D-720` | `decisions.md`:5418 | D-720. One word for each state (26 December 2026) |
-| `D-721` | `decisions.md`:5424 | D-721. The age of a bed count, wherever it appears (26 December 2026) |
-| `D-722` | `decisions.md`:5432 | D-722. Places other than beds stay off Capacity for now (26 December 2026) |
-| `D-730` | `decisions.md`:5439 | D-730. Transport desk answers: wording, diversions, escorts, double-booked crews (26 December 2026) |
-| `D-731` | `decisions.md`:5451 | D-731. Planned returns home start from the ward that has the patient (26 December 2026) |
-| `D-732` | `decisions.md`:5458 | D-732. Ward to ward transfers get the normal steps (26 December 2026) |
-| `D-733` | `decisions.md`:5466 | D-733. A late check-in shows the crew's time and the ward's time (26 December 2026) |
-| `D-734` | `decisions.md`:5473 | D-734. Weekly and forecast figures: compare fairly and say what is missing (26 December 2026) |
-| `D-735` | `decisions.md`:5486 | D-735. Repeated declines are counted with their reasons, without blame (26 December 2026) |
-| `D-736` | `decisions.md`:5492 | D-736. Practice surge days include ward and transport work (26 December 2026) |
-| `D-755` | `decisions.md`:5499 | D-755. The sign-in page says opening a record is logged (26 December 2026) |
-| `D-756` | `decisions.md`:5506 | D-756. "Recorded by" on Discharges is by role only (26 December 2026) |
-| `D-757` | `decisions.md`:5513 | D-757. A ward is told when a request was withdrawn (26 December 2026) |
-| `D-758` | `decisions.md`:5520 | D-758. "Lower Great Southern" and "Albany" stay two teams (26 December 2026) |
-| `D-759` | `decisions.md`:5527 | D-759. Teams with no contact say so (26 December 2026) |
-| `D-760` | `decisions.md`:5534 | D-760. Four country emergency departments join the lists (26 December 2026) |
-| `D-761` | `decisions.md`:5541 | D-761. The desk picker is sorted by name (26 December 2026) |
-| `D-762` | `decisions.md`:5548 | D-762. Weekend and holiday hours read "not confirmed" (26 December 2026) |
-| `D-763` | `decisions.md`:5555 | D-763. The bed panel shows the recorded reason for a held-up discharge (26 December 2026) |
-| `D-764` | `decisions.md`:5562 | D-764. Discharges shows every kind of hold-up reason (26 December 2026) |
-| `D-765` | `decisions.md`:5569 | D-765. Overdue discharges on the shift brief carry the bed number (26 December 2026) |
-| `D-766` | `decisions.md`:5576 | D-766. Every notice says which patient it is about (26 December 2026) |
-| `D-767` | `decisions.md`:5583 | D-767. Community teams can set a reminder on a referral (26 December 2026) |
-| `D-768` | `decisions.md`:5590 | D-768. The statewide bed coordinator is the night contact for access (26 December 2026) |
-| `D-769` | `decisions.md`:5597 | D-769. A session that ends says how many saves were lost (26 December 2026) |
-| `D-770` | `decisions.md`:5604 | D-770. The signed-in site drops its "Demo" labels (26 December 2026) |
-| `D-771` | `decisions.md`:5611 | D-771. "TBC" and "unknown" are not record numbers (26 December 2026) |
-| `D-772` | `decisions.md`:5618 | D-772. A read-only sign-in for a ward's TV, switched off (26 December 2026) |
-| `D-780` | `decisions.md`:5625 | D-780. The live branch gets its last protection after the 27 December release (26 December 2026) |
-| `D-781` | `decisions.md`:5634 | D-781. The invented test patients are already off the live site (26 December 2026) |
-| `D-782` | `decisions.md`:5641 | D-782. Supabase AI and data-sharing options are turned off by Josh (26 December 2026) |
-| `D-783` | `decisions.md`:5647 | D-783. Restore, shift-long sign-in and two-person tests run once the builds are live (26 December 2026) |
-| `D-784` | `decisions.md`:5653 | D-784. Server error reports wait for a pilot (26 December 2026) |
-| `D-785` | `decisions.md`:5659 | D-785. Older decisions with no source are kept (26 December 2026) |
-| `D-786` | `decisions.md`:5666 | D-786. The lost list of seven settings is dropped (26 December 2026) |
-| `D-787` | `decisions.md`:5672 | D-787. The live-site safety checks wait until before a pilot (26 December 2026) |
-| `D-790` | `decisions.md`:5681 | D-790. A ward's bed pull tells the coordinator and the patient's ED (26 December 2026) |
-| `D-791` | `decisions.md`:5688 | D-791. EDs see the transport crew's time on their main list (26 December 2026) |
-| `D-792` | `decisions.md`:5695 | D-792. A ward does not see long waits it was not asked about (26 December 2026) |
-| `D-793` | `decisions.md`:5700 | D-793. A ward's count leaves out answers on patients hidden from it (26 December 2026) |
-| `D-794` | `decisions.md`:5705 | D-794. Help lines follow what the app does now (26 December 2026) |
-| `D-795` | `decisions.md`:5712 | D-795. Four reworded count labels are kept (26 December 2026) |
-| `D-800` | `decisions.md`:5721 | D-800. Tiny tidy-ups are built first and shown afterwards (31 December 2026) |
-| `D-801` | `decisions.md`:5728 | D-801. Copying an approved pattern to another screen needs no mock-up (31 December 2026) |
-| `D-802` | `decisions.md`:5734 | D-802. The approved second-batch pictures are built (31 December 2026) |
-| `D-803` | `decisions.md`:5741 | D-803. Leftover fixes built on the recommended answer (31 December 2026) |
-| `D-804` | `decisions.md`:5747 | D-804. A community team sending its own referral is not asked for a location (31 December 2026) |
-| `D-805` | `decisions.md`:5754 | D-805. Transport may type the actual set-off time (31 December 2026) |
-| `D-806` | `decisions.md`:5760 | D-806. Automatic checks run at once, rule tests first, sweep in 16 parts (31 December 2026) |
-| `D-807` | `decisions.md`:5766 | D-807. Chase record, fewer repeated numbers and own-ward forms kept (31 December 2026) |
-| `D-808` | `decisions.md`:5776 | D-808. No bed recorded when none is ready, phone limits for own-ward forms, and a safety test exemption (1 January 2027) |
-| `D-809` | `decisions.md`:5786 | D-809. A full ward's yes makes no Pull the bed job, and the bed meeting says when a bed type could be short (1 January 2027) |
-| `D-810` | `decisions.md`:5794 | D-810. Nine phone page limits rise for the accepted waiting list and community referral times (2 January 2027) |
+| `D-600` | `decisions.md`:5005 | D-600. ED, site and community desks see and act on all their own patients (26 December 2026) |
+| `D-601` | `decisions.md`:5015 | D-601. Corrections after Undo, late times, outage catch-up and two desks saving at once (26 December 2026) |
+| `D-602` | `decisions.md`:5025 | D-602. Patient search either way round, and lists in date order that say how many show (26 December 2026) |
+| `D-603` | `decisions.md`:5034 | D-603. A coordinator gives a reason for each record, and History shows the reasons (26 December 2026) |
+| `D-604` | `decisions.md`:5043 | D-604. One person covering several desks, and forms that ask before typing is lost (26 December 2026) |
+| `D-605` | `decisions.md`:5051 | D-605. One set of ward labels, sounds and dead controls removed, and the rule book corrected (26 December 2026) |
+| `D-606` | `decisions.md`:5062 | D-606. One clean-up of code no screen can reach (26 December 2026) |
+| `D-607` | `decisions.md`:5068 | D-607. The phone call button stays "Record a call" (26 December 2026) |
+| `D-640` | `decisions.md`:5075 | D-640. Quick unlock after the idle lock: passkey chosen, then left as it is (26 December 2026) |
+| `D-641` | `decisions.md`:5082 | D-641. The November clinical changes are reviewed: ten stay, two change (26 December 2026) |
+| `D-650` | `decisions.md`:5101 | D-650. Asking wards: Undo in place of a second question, and a no-bed answer from any ward (26 December 2026) |
+| `D-651` | `decisions.md`:5111 | D-651. Ward answers by phone, call-backs, and what Escalate says (26 December 2026) |
+| `D-652` | `decisions.md`:5121 | D-652. Facts filled in on New referral, one ward order, and step-down for a desk with several wards (26 December 2026) |
+| `D-653` | `decisions.md`:5130 | D-653. A referral can be sent before a record number exists (26 December 2026) |
+| `D-657` | `decisions.md`:5137 | D-657. Community teams can cancel their own referral, and see its result by date only (26 December 2026) |
+| `D-670` | `decisions.md`:5147 | D-670. Home's Pull the bed opens the final step (26 December 2026) |
+| `D-671` | `decisions.md`:5153 | D-671. The ward's ready count shows beside Pull the bed (26 December 2026) |
+| `D-672` | `decisions.md`:5159 | D-672. Statewide bed counts are labelled on a service desk (26 December 2026) |
+| `D-673` | `decisions.md`:5165 | D-673. EDs a service desk cannot see say so (26 December 2026) |
+| `D-674` | `decisions.md`:5171 | D-674. Figures follow the chosen health service, or say network-wide (26 December 2026) |
+| `D-675` | `decisions.md`:5177 | D-675. One rule for whose job is next (26 December 2026) |
+| `D-676` | `decisions.md`:5183 | D-676. Who to call lists the wards that owe an answer (26 December 2026) |
+| `D-677` | `decisions.md`:5189 | D-677. Wait-listed by every ward is its own state (26 December 2026) |
+| `D-678` | `decisions.md`:5195 | D-678. Reopening the search takes back the ward's yes (26 December 2026) |
+| `D-679` | `decisions.md`:5201 | D-679. The sending desk hears when someone else changes the plan (26 December 2026) |
+| `D-680` | `decisions.md`:5207 | D-680. The Since 11 pm line says what it counts (26 December 2026) |
+| `D-681` | `decisions.md`:5213 | D-681. The ED strip is not merged into Home's stage card (26 December 2026) |
+| `D-682` | `decisions.md`:5219 | D-682. Find searches bed numbers (26 December 2026) |
+| `D-683` | `decisions.md`:5225 | D-683. Search results do not show waits (26 December 2026) |
+| `D-684` | `decisions.md`:5231 | D-684. Equal waits are ordered by record (26 December 2026) |
+| `D-685` | `decisions.md`:5237 | D-685. A community team's phone alert opens Referrals (26 December 2026) |
+| `D-686` | `decisions.md`:5243 | D-686. Midland's pages use live records (26 December 2026) |
+| `D-687` | `decisions.md`:5249 | D-687. Since you looked counts from the real last look (26 December 2026) |
+| `D-688` | `decisions.md`:5255 | D-688. Someone whose role has ended is told so (26 December 2026) |
+| `D-689` | `decisions.md`:5261 | D-689. The Chief Psychiatrist's register wins (26 December 2026) |
+| `D-690` | `decisions.md`:5267 | D-690. A tested way to update ward details in a saved workspace (26 December 2026) |
+| `D-691` | `decisions.md`:5273 | D-691. The ward closure form may keep a draft (26 December 2026) |
+| `D-692` | `decisions.md`:5279 | D-692. A community referral still needs a location (26 December 2026) |
+| `D-693` | `decisions.md`:5285 | D-693. Reset demo sits beside Leave the demo (26 December 2026) |
+| `D-694` | `decisions.md`:5291 | D-694. The downtime checklist points to the catch-up card (26 December 2026) |
+| `D-700` | `decisions.md`:5299 | D-700. "Pull time ran out" as a release reason (26 December 2026) |
+| `D-701` | `decisions.md`:5305 | D-701. Planned admissions open blank (26 December 2026) |
+| `D-702` | `decisions.md`:5311 | D-702. Each shift sees its own decisions (26 December 2026) |
+| `D-703` | `decisions.md`:5317 | D-703. "Date moved" on the bed tile, and "Dates that keep moving" (26 December 2026) |
+| `D-704` | `decisions.md`:5323 | D-704. People waiting for a bed with no start time (26 December 2026) |
+| `D-705` | `decisions.md`:5329 | D-705. "Bed placement board" (26 December 2026) |
+| `D-706` | `decisions.md`:5335 | D-706. A ward sees what covering staff did there (26 December 2026) |
+| `D-707` | `decisions.md`:5341 | D-707. Undo for "Hold cleared", and the old reason goes too (26 December 2026) |
+| `D-708` | `decisions.md`:5347 | D-708. A hold-up can have an owner and a next chase date (26 December 2026) |
+| `D-709` | `decisions.md`:5353 | D-709. The site bed manager can ask a ward for a bed update (26 December 2026) |
+| `D-710` | `decisions.md`:5359 | D-710. The forecast leads with its range (26 December 2026) |
+| `D-711` | `decisions.md`:5365 | D-711. Bed counts say who confirmed them (26 December 2026) |
+| `D-712` | `decisions.md`:5371 | D-712. Bed meetings have a running order (26 December 2026) |
+| `D-713` | `decisions.md`:5377 | D-713. Overnight closing times wait (26 December 2026) |
+| `D-714` | `decisions.md`:5383 | D-714. The bed meeting menu is a button (26 December 2026) |
+| `D-715` | `decisions.md`:5389 | D-715. A ward that did not load is "unknown" (26 December 2026) |
+| `D-716` | `decisions.md`:5395 | D-716. Unreviewed overrides carry past 7 am (26 December 2026) |
+| `D-717` | `decisions.md`:5401 | D-717. No note box for the next shift (26 December 2026) |
+| `D-718` | `decisions.md`:5407 | D-718. Overdue call backs open by themselves on Handover (26 December 2026) |
+| `D-719` | `decisions.md`:5413 | D-719. Two overdue figures stay on Discharges (26 December 2026) |
+| `D-720` | `decisions.md`:5419 | D-720. One word for each state (26 December 2026) |
+| `D-721` | `decisions.md`:5425 | D-721. The age of a bed count, wherever it appears (26 December 2026) |
+| `D-722` | `decisions.md`:5433 | D-722. Places other than beds stay off Capacity for now (26 December 2026) |
+| `D-730` | `decisions.md`:5440 | D-730. Transport desk answers: wording, diversions, escorts, double-booked crews (26 December 2026) |
+| `D-731` | `decisions.md`:5452 | D-731. Planned returns home start from the ward that has the patient (26 December 2026) |
+| `D-732` | `decisions.md`:5459 | D-732. Ward to ward transfers get the normal steps (26 December 2026) |
+| `D-733` | `decisions.md`:5467 | D-733. A late check-in shows the crew's time and the ward's time (26 December 2026) |
+| `D-734` | `decisions.md`:5474 | D-734. Weekly and forecast figures: compare fairly and say what is missing (26 December 2026) |
+| `D-735` | `decisions.md`:5487 | D-735. Repeated declines are counted with their reasons, without blame (26 December 2026) |
+| `D-736` | `decisions.md`:5493 | D-736. Practice surge days include ward and transport work (26 December 2026) |
+| `D-755` | `decisions.md`:5500 | D-755. The sign-in page says opening a record is logged (26 December 2026) |
+| `D-756` | `decisions.md`:5507 | D-756. "Recorded by" on Discharges is by role only (26 December 2026) |
+| `D-757` | `decisions.md`:5514 | D-757. A ward is told when a request was withdrawn (26 December 2026) |
+| `D-758` | `decisions.md`:5521 | D-758. "Lower Great Southern" and "Albany" stay two teams (26 December 2026) |
+| `D-759` | `decisions.md`:5528 | D-759. Teams with no contact say so (26 December 2026) |
+| `D-760` | `decisions.md`:5535 | D-760. Four country emergency departments join the lists (26 December 2026) |
+| `D-761` | `decisions.md`:5542 | D-761. The desk picker is sorted by name (26 December 2026) |
+| `D-762` | `decisions.md`:5549 | D-762. Weekend and holiday hours read "not confirmed" (26 December 2026) |
+| `D-763` | `decisions.md`:5556 | D-763. The bed panel shows the recorded reason for a held-up discharge (26 December 2026) |
+| `D-764` | `decisions.md`:5563 | D-764. Discharges shows every kind of hold-up reason (26 December 2026) |
+| `D-765` | `decisions.md`:5570 | D-765. Overdue discharges on the shift brief carry the bed number (26 December 2026) |
+| `D-766` | `decisions.md`:5577 | D-766. Every notice says which patient it is about (26 December 2026) |
+| `D-767` | `decisions.md`:5584 | D-767. Community teams can set a reminder on a referral (26 December 2026) |
+| `D-768` | `decisions.md`:5591 | D-768. The statewide bed coordinator is the night contact for access (26 December 2026) |
+| `D-769` | `decisions.md`:5598 | D-769. A session that ends says how many saves were lost (26 December 2026) |
+| `D-770` | `decisions.md`:5605 | D-770. The signed-in site drops its "Demo" labels (26 December 2026) |
+| `D-771` | `decisions.md`:5612 | D-771. "TBC" and "unknown" are not record numbers (26 December 2026) |
+| `D-772` | `decisions.md`:5619 | D-772. A read-only sign-in for a ward's TV, switched off (26 December 2026) |
+| `D-780` | `decisions.md`:5626 | D-780. The live branch gets its last protection after the 27 December release (26 December 2026) |
+| `D-781` | `decisions.md`:5635 | D-781. The invented test patients are already off the live site (26 December 2026) |
+| `D-782` | `decisions.md`:5642 | D-782. Supabase AI and data-sharing options are turned off by Josh (26 December 2026) |
+| `D-783` | `decisions.md`:5648 | D-783. Restore, shift-long sign-in and two-person tests run once the builds are live (26 December 2026) |
+| `D-784` | `decisions.md`:5654 | D-784. Server error reports wait for a pilot (26 December 2026) |
+| `D-785` | `decisions.md`:5660 | D-785. Older decisions with no source are kept (26 December 2026) |
+| `D-786` | `decisions.md`:5667 | D-786. The lost list of seven settings is dropped (26 December 2026) |
+| `D-787` | `decisions.md`:5673 | D-787. The live-site safety checks wait until before a pilot (26 December 2026) |
+| `D-790` | `decisions.md`:5682 | D-790. A ward's bed pull tells the coordinator and the patient's ED (26 December 2026) |
+| `D-791` | `decisions.md`:5689 | D-791. EDs see the transport crew's time on their main list (26 December 2026) |
+| `D-792` | `decisions.md`:5696 | D-792. A ward does not see long waits it was not asked about (26 December 2026) |
+| `D-793` | `decisions.md`:5701 | D-793. A ward's count leaves out answers on patients hidden from it (26 December 2026) |
+| `D-794` | `decisions.md`:5706 | D-794. Help lines follow what the app does now (26 December 2026) |
+| `D-795` | `decisions.md`:5713 | D-795. Four reworded count labels are kept (26 December 2026) |
+| `D-800` | `decisions.md`:5722 | D-800. Tiny tidy-ups are built first and shown afterwards (31 December 2026) |
+| `D-801` | `decisions.md`:5729 | D-801. Copying an approved pattern to another screen needs no mock-up (31 December 2026) |
+| `D-802` | `decisions.md`:5735 | D-802. The approved second-batch pictures are built (31 December 2026) |
+| `D-803` | `decisions.md`:5742 | D-803. Leftover fixes built on the recommended answer (31 December 2026) |
+| `D-804` | `decisions.md`:5748 | D-804. A community team sending its own referral is not asked for a location (31 December 2026) |
+| `D-805` | `decisions.md`:5755 | D-805. Transport may type the actual set-off time (31 December 2026) |
+| `D-806` | `decisions.md`:5761 | D-806. Automatic checks run at once, rule tests first, sweep in 16 parts (31 December 2026) |
+| `D-807` | `decisions.md`:5767 | D-807. Chase record, fewer repeated numbers and own-ward forms kept (31 December 2026) |
+| `D-808` | `decisions.md`:5777 | D-808. No bed recorded when none is ready, phone limits for own-ward forms, and a safety test exemption (1 January 2027) |
+| `D-809` | `decisions.md`:5787 | D-809. A full ward's yes makes no Pull the bed job, and the bed meeting says when a bed type could be short (1 January 2027) |
+| `D-810` | `decisions.md`:5795 | D-810. Nine phone page limits rise for the accepted waiting list and community referral times (2 January 2027) |
 | `D9-1` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:62 | D9-1 — The wait becomes prominent, and its ceiling is removed; it never outranks urgency (SESSION) |
 | `D9-2` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:102 | D9-2 — Declaring escalation records it and marks the screens, and changes nothing else (SESSION, and partly blocked) |
 | `D9-3` | `../history/archive/dated-notes/ward-flow-phase-9-decisions.md`:126 | D9-3 — The retrospective is one person's journey replayed, plus the ward prediction track record last (SESSION) |
@@ -1490,119 +1490,119 @@ safe global key across 30 files.
 - `D-565` — line 4970, heading: "D-565. The clinical update goes live with two follow-ups (31 December 2026)"
 - `D-566` — line 4979, heading: "D-566. Remaining clinical time limits signed, and community referrals late by the reply limit (1 January 2027)"
 - `D-567` — line 4993, heading: "D-567. Sending wards see when a community answer is due, and never overdue once answered (2 January 2027)"
-- `D-600` — line 5004, heading: "D-600. ED, site and community desks see and act on all their own patients (26 December 2026)"
-- `D-601` — line 5014, heading: "D-601. Corrections after Undo, late times, outage catch-up and two desks saving at once (26 December 2026)"
-- `D-602` — line 5024, heading: "D-602. Patient search either way round, and lists in date order that say how many show (26 December 2026)"
-- `D-603` — line 5033, heading: "D-603. A coordinator gives a reason for each record, and History shows the reasons (26 December 2026)"
-- `D-604` — line 5042, heading: "D-604. One person covering several desks, and forms that ask before typing is lost (26 December 2026)"
-- `D-605` — line 5050, heading: "D-605. One set of ward labels, sounds and dead controls removed, and the rule book corrected (26 December 2026)"
-- `D-606` — line 5061, heading: "D-606. One clean-up of code no screen can reach (26 December 2026)"
-- `D-607` — line 5067, heading: "D-607. The phone call button stays "Record a call" (26 December 2026)"
-- `D-640` — line 5074, heading: "D-640. Quick unlock after the idle lock: passkey chosen, then left as it is (26 December 2026)"
-- `D-641` — line 5081, heading: "D-641. The November clinical changes are reviewed: ten stay, two change (26 December 2026)"
-- `D-650` — line 5100, heading: "D-650. Asking wards: Undo in place of a second question, and a no-bed answer from any ward (26 December 2026)"
-- `D-651` — line 5110, heading: "D-651. Ward answers by phone, call-backs, and what Escalate says (26 December 2026)"
-- `D-652` — line 5120, heading: "D-652. Facts filled in on New referral, one ward order, and step-down for a desk with several wards (26 December 2026)"
-- `D-653` — line 5129, heading: "D-653. A referral can be sent before a record number exists (26 December 2026)"
-- `D-657` — line 5136, heading: "D-657. Community teams can cancel their own referral, and see its result by date only (26 December 2026)"
-- `D-670` — line 5146, heading: "D-670. Home's Pull the bed opens the final step (26 December 2026)"
-- `D-671` — line 5152, heading: "D-671. The ward's ready count shows beside Pull the bed (26 December 2026)"
-- `D-672` — line 5158, heading: "D-672. Statewide bed counts are labelled on a service desk (26 December 2026)"
-- `D-673` — line 5164, heading: "D-673. EDs a service desk cannot see say so (26 December 2026)"
-- `D-674` — line 5170, heading: "D-674. Figures follow the chosen health service, or say network-wide (26 December 2026)"
-- `D-675` — line 5176, heading: "D-675. One rule for whose job is next (26 December 2026)"
-- `D-676` — line 5182, heading: "D-676. Who to call lists the wards that owe an answer (26 December 2026)"
-- `D-677` — line 5188, heading: "D-677. Wait-listed by every ward is its own state (26 December 2026)"
-- `D-678` — line 5194, heading: "D-678. Reopening the search takes back the ward's yes (26 December 2026)"
-- `D-679` — line 5200, heading: "D-679. The sending desk hears when someone else changes the plan (26 December 2026)"
-- `D-680` — line 5206, heading: "D-680. The Since 11 pm line says what it counts (26 December 2026)"
-- `D-681` — line 5212, heading: "D-681. The ED strip is not merged into Home's stage card (26 December 2026)"
-- `D-682` — line 5218, heading: "D-682. Find searches bed numbers (26 December 2026)"
-- `D-683` — line 5224, heading: "D-683. Search results do not show waits (26 December 2026)"
-- `D-684` — line 5230, heading: "D-684. Equal waits are ordered by record (26 December 2026)"
-- `D-685` — line 5236, heading: "D-685. A community team's phone alert opens Referrals (26 December 2026)"
-- `D-686` — line 5242, heading: "D-686. Midland's pages use live records (26 December 2026)"
-- `D-687` — line 5248, heading: "D-687. Since you looked counts from the real last look (26 December 2026)"
-- `D-688` — line 5254, heading: "D-688. Someone whose role has ended is told so (26 December 2026)"
-- `D-689` — line 5260, heading: "D-689. The Chief Psychiatrist's register wins (26 December 2026)"
-- `D-690` — line 5266, heading: "D-690. A tested way to update ward details in a saved workspace (26 December 2026)"
-- `D-691` — line 5272, heading: "D-691. The ward closure form may keep a draft (26 December 2026)"
-- `D-692` — line 5278, heading: "D-692. A community referral still needs a location (26 December 2026)"
-- `D-693` — line 5284, heading: "D-693. Reset demo sits beside Leave the demo (26 December 2026)"
-- `D-694` — line 5290, heading: "D-694. The downtime checklist points to the catch-up card (26 December 2026)"
-- `D-700` — line 5298, heading: "D-700. "Pull time ran out" as a release reason (26 December 2026)"
-- `D-701` — line 5304, heading: "D-701. Planned admissions open blank (26 December 2026)"
-- `D-702` — line 5310, heading: "D-702. Each shift sees its own decisions (26 December 2026)"
-- `D-703` — line 5316, heading: "D-703. "Date moved" on the bed tile, and "Dates that keep moving" (26 December 2026)"
-- `D-704` — line 5322, heading: "D-704. People waiting for a bed with no start time (26 December 2026)"
-- `D-705` — line 5328, heading: "D-705. "Bed placement board" (26 December 2026)"
-- `D-706` — line 5334, heading: "D-706. A ward sees what covering staff did there (26 December 2026)"
-- `D-707` — line 5340, heading: "D-707. Undo for "Hold cleared", and the old reason goes too (26 December 2026)"
-- `D-708` — line 5346, heading: "D-708. A hold-up can have an owner and a next chase date (26 December 2026)"
-- `D-709` — line 5352, heading: "D-709. The site bed manager can ask a ward for a bed update (26 December 2026)"
-- `D-710` — line 5358, heading: "D-710. The forecast leads with its range (26 December 2026)"
-- `D-711` — line 5364, heading: "D-711. Bed counts say who confirmed them (26 December 2026)"
-- `D-712` — line 5370, heading: "D-712. Bed meetings have a running order (26 December 2026)"
-- `D-713` — line 5376, heading: "D-713. Overnight closing times wait (26 December 2026)"
-- `D-714` — line 5382, heading: "D-714. The bed meeting menu is a button (26 December 2026)"
-- `D-715` — line 5388, heading: "D-715. A ward that did not load is "unknown" (26 December 2026)"
-- `D-716` — line 5394, heading: "D-716. Unreviewed overrides carry past 7 am (26 December 2026)"
-- `D-717` — line 5400, heading: "D-717. No note box for the next shift (26 December 2026)"
-- `D-718` — line 5406, heading: "D-718. Overdue call backs open by themselves on Handover (26 December 2026)"
-- `D-719` — line 5412, heading: "D-719. Two overdue figures stay on Discharges (26 December 2026)"
-- `D-720` — line 5418, heading: "D-720. One word for each state (26 December 2026)"
-- `D-721` — line 5424, heading: "D-721. The age of a bed count, wherever it appears (26 December 2026)"
-- `D-722` — line 5432, heading: "D-722. Places other than beds stay off Capacity for now (26 December 2026)"
-- `D-730` — line 5439, heading: "D-730. Transport desk answers: wording, diversions, escorts, double-booked crews (26 December 2026)"
-- `D-731` — line 5451, heading: "D-731. Planned returns home start from the ward that has the patient (26 December 2026)"
-- `D-732` — line 5458, heading: "D-732. Ward to ward transfers get the normal steps (26 December 2026)"
-- `D-733` — line 5466, heading: "D-733. A late check-in shows the crew's time and the ward's time (26 December 2026)"
-- `D-734` — line 5473, heading: "D-734. Weekly and forecast figures: compare fairly and say what is missing (26 December 2026)"
-- `D-735` — line 5486, heading: "D-735. Repeated declines are counted with their reasons, without blame (26 December 2026)"
-- `D-736` — line 5492, heading: "D-736. Practice surge days include ward and transport work (26 December 2026)"
-- `D-755` — line 5499, heading: "D-755. The sign-in page says opening a record is logged (26 December 2026)"
-- `D-756` — line 5506, heading: "D-756. "Recorded by" on Discharges is by role only (26 December 2026)"
-- `D-757` — line 5513, heading: "D-757. A ward is told when a request was withdrawn (26 December 2026)"
-- `D-758` — line 5520, heading: "D-758. "Lower Great Southern" and "Albany" stay two teams (26 December 2026)"
-- `D-759` — line 5527, heading: "D-759. Teams with no contact say so (26 December 2026)"
-- `D-760` — line 5534, heading: "D-760. Four country emergency departments join the lists (26 December 2026)"
-- `D-761` — line 5541, heading: "D-761. The desk picker is sorted by name (26 December 2026)"
-- `D-762` — line 5548, heading: "D-762. Weekend and holiday hours read "not confirmed" (26 December 2026)"
-- `D-763` — line 5555, heading: "D-763. The bed panel shows the recorded reason for a held-up discharge (26 December 2026)"
-- `D-764` — line 5562, heading: "D-764. Discharges shows every kind of hold-up reason (26 December 2026)"
-- `D-765` — line 5569, heading: "D-765. Overdue discharges on the shift brief carry the bed number (26 December 2026)"
-- `D-766` — line 5576, heading: "D-766. Every notice says which patient it is about (26 December 2026)"
-- `D-767` — line 5583, heading: "D-767. Community teams can set a reminder on a referral (26 December 2026)"
-- `D-768` — line 5590, heading: "D-768. The statewide bed coordinator is the night contact for access (26 December 2026)"
-- `D-769` — line 5597, heading: "D-769. A session that ends says how many saves were lost (26 December 2026)"
-- `D-770` — line 5604, heading: "D-770. The signed-in site drops its "Demo" labels (26 December 2026)"
-- `D-771` — line 5611, heading: "D-771. "TBC" and "unknown" are not record numbers (26 December 2026)"
-- `D-772` — line 5618, heading: "D-772. A read-only sign-in for a ward's TV, switched off (26 December 2026)"
-- `D-780` — line 5625, heading: "D-780. The live branch gets its last protection after the 27 December release (26 December 2026)"
-- `D-781` — line 5634, heading: "D-781. The invented test patients are already off the live site (26 December 2026)"
-- `D-782` — line 5641, heading: "D-782. Supabase AI and data-sharing options are turned off by Josh (26 December 2026)"
-- `D-783` — line 5647, heading: "D-783. Restore, shift-long sign-in and two-person tests run once the builds are live (26 December 2026)"
-- `D-784` — line 5653, heading: "D-784. Server error reports wait for a pilot (26 December 2026)"
-- `D-785` — line 5659, heading: "D-785. Older decisions with no source are kept (26 December 2026)"
-- `D-786` — line 5666, heading: "D-786. The lost list of seven settings is dropped (26 December 2026)"
-- `D-787` — line 5672, heading: "D-787. The live-site safety checks wait until before a pilot (26 December 2026)"
-- `D-790` — line 5681, heading: "D-790. A ward's bed pull tells the coordinator and the patient's ED (26 December 2026)"
-- `D-791` — line 5688, heading: "D-791. EDs see the transport crew's time on their main list (26 December 2026)"
-- `D-792` — line 5695, heading: "D-792. A ward does not see long waits it was not asked about (26 December 2026)"
-- `D-793` — line 5700, heading: "D-793. A ward's count leaves out answers on patients hidden from it (26 December 2026)"
-- `D-794` — line 5705, heading: "D-794. Help lines follow what the app does now (26 December 2026)"
-- `D-795` — line 5712, heading: "D-795. Four reworded count labels are kept (26 December 2026)"
-- `D-800` — line 5721, heading: "D-800. Tiny tidy-ups are built first and shown afterwards (31 December 2026)"
-- `D-801` — line 5728, heading: "D-801. Copying an approved pattern to another screen needs no mock-up (31 December 2026)"
-- `D-802` — line 5734, heading: "D-802. The approved second-batch pictures are built (31 December 2026)"
-- `D-803` — line 5741, heading: "D-803. Leftover fixes built on the recommended answer (31 December 2026)"
-- `D-804` — line 5747, heading: "D-804. A community team sending its own referral is not asked for a location (31 December 2026)"
-- `D-805` — line 5754, heading: "D-805. Transport may type the actual set-off time (31 December 2026)"
-- `D-806` — line 5760, heading: "D-806. Automatic checks run at once, rule tests first, sweep in 16 parts (31 December 2026)"
-- `D-807` — line 5766, heading: "D-807. Chase record, fewer repeated numbers and own-ward forms kept (31 December 2026)"
-- `D-808` — line 5776, heading: "D-808. No bed recorded when none is ready, phone limits for own-ward forms, and a safety test exemption (1 January 2027)"
-- `D-809` — line 5786, heading: "D-809. A full ward's yes makes no Pull the bed job, and the bed meeting says when a bed type could be short (1 January 2027)"
-- `D-810` — line 5794, heading: "D-810. Nine phone page limits rise for the accepted waiting list and community referral times (2 January 2027)"
+- `D-600` — line 5005, heading: "D-600. ED, site and community desks see and act on all their own patients (26 December 2026)"
+- `D-601` — line 5015, heading: "D-601. Corrections after Undo, late times, outage catch-up and two desks saving at once (26 December 2026)"
+- `D-602` — line 5025, heading: "D-602. Patient search either way round, and lists in date order that say how many show (26 December 2026)"
+- `D-603` — line 5034, heading: "D-603. A coordinator gives a reason for each record, and History shows the reasons (26 December 2026)"
+- `D-604` — line 5043, heading: "D-604. One person covering several desks, and forms that ask before typing is lost (26 December 2026)"
+- `D-605` — line 5051, heading: "D-605. One set of ward labels, sounds and dead controls removed, and the rule book corrected (26 December 2026)"
+- `D-606` — line 5062, heading: "D-606. One clean-up of code no screen can reach (26 December 2026)"
+- `D-607` — line 5068, heading: "D-607. The phone call button stays "Record a call" (26 December 2026)"
+- `D-640` — line 5075, heading: "D-640. Quick unlock after the idle lock: passkey chosen, then left as it is (26 December 2026)"
+- `D-641` — line 5082, heading: "D-641. The November clinical changes are reviewed: ten stay, two change (26 December 2026)"
+- `D-650` — line 5101, heading: "D-650. Asking wards: Undo in place of a second question, and a no-bed answer from any ward (26 December 2026)"
+- `D-651` — line 5111, heading: "D-651. Ward answers by phone, call-backs, and what Escalate says (26 December 2026)"
+- `D-652` — line 5121, heading: "D-652. Facts filled in on New referral, one ward order, and step-down for a desk with several wards (26 December 2026)"
+- `D-653` — line 5130, heading: "D-653. A referral can be sent before a record number exists (26 December 2026)"
+- `D-657` — line 5137, heading: "D-657. Community teams can cancel their own referral, and see its result by date only (26 December 2026)"
+- `D-670` — line 5147, heading: "D-670. Home's Pull the bed opens the final step (26 December 2026)"
+- `D-671` — line 5153, heading: "D-671. The ward's ready count shows beside Pull the bed (26 December 2026)"
+- `D-672` — line 5159, heading: "D-672. Statewide bed counts are labelled on a service desk (26 December 2026)"
+- `D-673` — line 5165, heading: "D-673. EDs a service desk cannot see say so (26 December 2026)"
+- `D-674` — line 5171, heading: "D-674. Figures follow the chosen health service, or say network-wide (26 December 2026)"
+- `D-675` — line 5177, heading: "D-675. One rule for whose job is next (26 December 2026)"
+- `D-676` — line 5183, heading: "D-676. Who to call lists the wards that owe an answer (26 December 2026)"
+- `D-677` — line 5189, heading: "D-677. Wait-listed by every ward is its own state (26 December 2026)"
+- `D-678` — line 5195, heading: "D-678. Reopening the search takes back the ward's yes (26 December 2026)"
+- `D-679` — line 5201, heading: "D-679. The sending desk hears when someone else changes the plan (26 December 2026)"
+- `D-680` — line 5207, heading: "D-680. The Since 11 pm line says what it counts (26 December 2026)"
+- `D-681` — line 5213, heading: "D-681. The ED strip is not merged into Home's stage card (26 December 2026)"
+- `D-682` — line 5219, heading: "D-682. Find searches bed numbers (26 December 2026)"
+- `D-683` — line 5225, heading: "D-683. Search results do not show waits (26 December 2026)"
+- `D-684` — line 5231, heading: "D-684. Equal waits are ordered by record (26 December 2026)"
+- `D-685` — line 5237, heading: "D-685. A community team's phone alert opens Referrals (26 December 2026)"
+- `D-686` — line 5243, heading: "D-686. Midland's pages use live records (26 December 2026)"
+- `D-687` — line 5249, heading: "D-687. Since you looked counts from the real last look (26 December 2026)"
+- `D-688` — line 5255, heading: "D-688. Someone whose role has ended is told so (26 December 2026)"
+- `D-689` — line 5261, heading: "D-689. The Chief Psychiatrist's register wins (26 December 2026)"
+- `D-690` — line 5267, heading: "D-690. A tested way to update ward details in a saved workspace (26 December 2026)"
+- `D-691` — line 5273, heading: "D-691. The ward closure form may keep a draft (26 December 2026)"
+- `D-692` — line 5279, heading: "D-692. A community referral still needs a location (26 December 2026)"
+- `D-693` — line 5285, heading: "D-693. Reset demo sits beside Leave the demo (26 December 2026)"
+- `D-694` — line 5291, heading: "D-694. The downtime checklist points to the catch-up card (26 December 2026)"
+- `D-700` — line 5299, heading: "D-700. "Pull time ran out" as a release reason (26 December 2026)"
+- `D-701` — line 5305, heading: "D-701. Planned admissions open blank (26 December 2026)"
+- `D-702` — line 5311, heading: "D-702. Each shift sees its own decisions (26 December 2026)"
+- `D-703` — line 5317, heading: "D-703. "Date moved" on the bed tile, and "Dates that keep moving" (26 December 2026)"
+- `D-704` — line 5323, heading: "D-704. People waiting for a bed with no start time (26 December 2026)"
+- `D-705` — line 5329, heading: "D-705. "Bed placement board" (26 December 2026)"
+- `D-706` — line 5335, heading: "D-706. A ward sees what covering staff did there (26 December 2026)"
+- `D-707` — line 5341, heading: "D-707. Undo for "Hold cleared", and the old reason goes too (26 December 2026)"
+- `D-708` — line 5347, heading: "D-708. A hold-up can have an owner and a next chase date (26 December 2026)"
+- `D-709` — line 5353, heading: "D-709. The site bed manager can ask a ward for a bed update (26 December 2026)"
+- `D-710` — line 5359, heading: "D-710. The forecast leads with its range (26 December 2026)"
+- `D-711` — line 5365, heading: "D-711. Bed counts say who confirmed them (26 December 2026)"
+- `D-712` — line 5371, heading: "D-712. Bed meetings have a running order (26 December 2026)"
+- `D-713` — line 5377, heading: "D-713. Overnight closing times wait (26 December 2026)"
+- `D-714` — line 5383, heading: "D-714. The bed meeting menu is a button (26 December 2026)"
+- `D-715` — line 5389, heading: "D-715. A ward that did not load is "unknown" (26 December 2026)"
+- `D-716` — line 5395, heading: "D-716. Unreviewed overrides carry past 7 am (26 December 2026)"
+- `D-717` — line 5401, heading: "D-717. No note box for the next shift (26 December 2026)"
+- `D-718` — line 5407, heading: "D-718. Overdue call backs open by themselves on Handover (26 December 2026)"
+- `D-719` — line 5413, heading: "D-719. Two overdue figures stay on Discharges (26 December 2026)"
+- `D-720` — line 5419, heading: "D-720. One word for each state (26 December 2026)"
+- `D-721` — line 5425, heading: "D-721. The age of a bed count, wherever it appears (26 December 2026)"
+- `D-722` — line 5433, heading: "D-722. Places other than beds stay off Capacity for now (26 December 2026)"
+- `D-730` — line 5440, heading: "D-730. Transport desk answers: wording, diversions, escorts, double-booked crews (26 December 2026)"
+- `D-731` — line 5452, heading: "D-731. Planned returns home start from the ward that has the patient (26 December 2026)"
+- `D-732` — line 5459, heading: "D-732. Ward to ward transfers get the normal steps (26 December 2026)"
+- `D-733` — line 5467, heading: "D-733. A late check-in shows the crew's time and the ward's time (26 December 2026)"
+- `D-734` — line 5474, heading: "D-734. Weekly and forecast figures: compare fairly and say what is missing (26 December 2026)"
+- `D-735` — line 5487, heading: "D-735. Repeated declines are counted with their reasons, without blame (26 December 2026)"
+- `D-736` — line 5493, heading: "D-736. Practice surge days include ward and transport work (26 December 2026)"
+- `D-755` — line 5500, heading: "D-755. The sign-in page says opening a record is logged (26 December 2026)"
+- `D-756` — line 5507, heading: "D-756. "Recorded by" on Discharges is by role only (26 December 2026)"
+- `D-757` — line 5514, heading: "D-757. A ward is told when a request was withdrawn (26 December 2026)"
+- `D-758` — line 5521, heading: "D-758. "Lower Great Southern" and "Albany" stay two teams (26 December 2026)"
+- `D-759` — line 5528, heading: "D-759. Teams with no contact say so (26 December 2026)"
+- `D-760` — line 5535, heading: "D-760. Four country emergency departments join the lists (26 December 2026)"
+- `D-761` — line 5542, heading: "D-761. The desk picker is sorted by name (26 December 2026)"
+- `D-762` — line 5549, heading: "D-762. Weekend and holiday hours read "not confirmed" (26 December 2026)"
+- `D-763` — line 5556, heading: "D-763. The bed panel shows the recorded reason for a held-up discharge (26 December 2026)"
+- `D-764` — line 5563, heading: "D-764. Discharges shows every kind of hold-up reason (26 December 2026)"
+- `D-765` — line 5570, heading: "D-765. Overdue discharges on the shift brief carry the bed number (26 December 2026)"
+- `D-766` — line 5577, heading: "D-766. Every notice says which patient it is about (26 December 2026)"
+- `D-767` — line 5584, heading: "D-767. Community teams can set a reminder on a referral (26 December 2026)"
+- `D-768` — line 5591, heading: "D-768. The statewide bed coordinator is the night contact for access (26 December 2026)"
+- `D-769` — line 5598, heading: "D-769. A session that ends says how many saves were lost (26 December 2026)"
+- `D-770` — line 5605, heading: "D-770. The signed-in site drops its "Demo" labels (26 December 2026)"
+- `D-771` — line 5612, heading: "D-771. "TBC" and "unknown" are not record numbers (26 December 2026)"
+- `D-772` — line 5619, heading: "D-772. A read-only sign-in for a ward's TV, switched off (26 December 2026)"
+- `D-780` — line 5626, heading: "D-780. The live branch gets its last protection after the 27 December release (26 December 2026)"
+- `D-781` — line 5635, heading: "D-781. The invented test patients are already off the live site (26 December 2026)"
+- `D-782` — line 5642, heading: "D-782. Supabase AI and data-sharing options are turned off by Josh (26 December 2026)"
+- `D-783` — line 5648, heading: "D-783. Restore, shift-long sign-in and two-person tests run once the builds are live (26 December 2026)"
+- `D-784` — line 5654, heading: "D-784. Server error reports wait for a pilot (26 December 2026)"
+- `D-785` — line 5660, heading: "D-785. Older decisions with no source are kept (26 December 2026)"
+- `D-786` — line 5667, heading: "D-786. The lost list of seven settings is dropped (26 December 2026)"
+- `D-787` — line 5673, heading: "D-787. The live-site safety checks wait until before a pilot (26 December 2026)"
+- `D-790` — line 5682, heading: "D-790. A ward's bed pull tells the coordinator and the patient's ED (26 December 2026)"
+- `D-791` — line 5689, heading: "D-791. EDs see the transport crew's time on their main list (26 December 2026)"
+- `D-792` — line 5696, heading: "D-792. A ward does not see long waits it was not asked about (26 December 2026)"
+- `D-793` — line 5701, heading: "D-793. A ward's count leaves out answers on patients hidden from it (26 December 2026)"
+- `D-794` — line 5706, heading: "D-794. Help lines follow what the app does now (26 December 2026)"
+- `D-795` — line 5713, heading: "D-795. Four reworded count labels are kept (26 December 2026)"
+- `D-800` — line 5722, heading: "D-800. Tiny tidy-ups are built first and shown afterwards (31 December 2026)"
+- `D-801` — line 5729, heading: "D-801. Copying an approved pattern to another screen needs no mock-up (31 December 2026)"
+- `D-802` — line 5735, heading: "D-802. The approved second-batch pictures are built (31 December 2026)"
+- `D-803` — line 5742, heading: "D-803. Leftover fixes built on the recommended answer (31 December 2026)"
+- `D-804` — line 5748, heading: "D-804. A community team sending its own referral is not asked for a location (31 December 2026)"
+- `D-805` — line 5755, heading: "D-805. Transport may type the actual set-off time (31 December 2026)"
+- `D-806` — line 5761, heading: "D-806. Automatic checks run at once, rule tests first, sweep in 16 parts (31 December 2026)"
+- `D-807` — line 5767, heading: "D-807. Chase record, fewer repeated numbers and own-ward forms kept (31 December 2026)"
+- `D-808` — line 5777, heading: "D-808. No bed recorded when none is ready, phone limits for own-ward forms, and a safety test exemption (1 January 2027)"
+- `D-809` — line 5787, heading: "D-809. A full ward's yes makes no Pull the bed job, and the bed meeting says when a bed type could be short (1 January 2027)"
+- `D-810` — line 5795, heading: "D-810. Nine phone page limits rise for the accepted waiting list and community referral times (2 January 2027)"
 
 ### `../history/archive/dated-notes/ward-management-decisions.md` (2026-08-18 – 2026-10-24 (mixed, see file))
 
@@ -2649,119 +2649,119 @@ Rulings from D-390 on that have no screen tag yet (process rulings and ones that
 - `D-565` — `decisions.md`:4970: "D-565. The clinical update goes live with two follow-ups (31 December 2026)"
 - `D-566` — `decisions.md`:4979: "D-566. Remaining clinical time limits signed, and community referrals late by the reply limit (1 January 2027)"
 - `D-567` — `decisions.md`:4993: "D-567. Sending wards see when a community answer is due, and never overdue once answered (2 January 2027)"
-- `D-600` — `decisions.md`:5004: "D-600. ED, site and community desks see and act on all their own patients (26 December 2026)"
-- `D-601` — `decisions.md`:5014: "D-601. Corrections after Undo, late times, outage catch-up and two desks saving at once (26 December 2026)"
-- `D-602` — `decisions.md`:5024: "D-602. Patient search either way round, and lists in date order that say how many show (26 December 2026)"
-- `D-603` — `decisions.md`:5033: "D-603. A coordinator gives a reason for each record, and History shows the reasons (26 December 2026)"
-- `D-604` — `decisions.md`:5042: "D-604. One person covering several desks, and forms that ask before typing is lost (26 December 2026)"
-- `D-605` — `decisions.md`:5050: "D-605. One set of ward labels, sounds and dead controls removed, and the rule book corrected (26 December 2026)"
-- `D-606` — `decisions.md`:5061: "D-606. One clean-up of code no screen can reach (26 December 2026)"
-- `D-607` — `decisions.md`:5067: "D-607. The phone call button stays "Record a call" (26 December 2026)"
-- `D-640` — `decisions.md`:5074: "D-640. Quick unlock after the idle lock: passkey chosen, then left as it is (26 December 2026)"
-- `D-641` — `decisions.md`:5081: "D-641. The November clinical changes are reviewed: ten stay, two change (26 December 2026)"
-- `D-650` — `decisions.md`:5100: "D-650. Asking wards: Undo in place of a second question, and a no-bed answer from any ward (26 December 2026)"
-- `D-651` — `decisions.md`:5110: "D-651. Ward answers by phone, call-backs, and what Escalate says (26 December 2026)"
-- `D-652` — `decisions.md`:5120: "D-652. Facts filled in on New referral, one ward order, and step-down for a desk with several wards (26 December 2026)"
-- `D-653` — `decisions.md`:5129: "D-653. A referral can be sent before a record number exists (26 December 2026)"
-- `D-657` — `decisions.md`:5136: "D-657. Community teams can cancel their own referral, and see its result by date only (26 December 2026)"
-- `D-670` — `decisions.md`:5146: "D-670. Home's Pull the bed opens the final step (26 December 2026)"
-- `D-671` — `decisions.md`:5152: "D-671. The ward's ready count shows beside Pull the bed (26 December 2026)"
-- `D-672` — `decisions.md`:5158: "D-672. Statewide bed counts are labelled on a service desk (26 December 2026)"
-- `D-673` — `decisions.md`:5164: "D-673. EDs a service desk cannot see say so (26 December 2026)"
-- `D-674` — `decisions.md`:5170: "D-674. Figures follow the chosen health service, or say network-wide (26 December 2026)"
-- `D-675` — `decisions.md`:5176: "D-675. One rule for whose job is next (26 December 2026)"
-- `D-676` — `decisions.md`:5182: "D-676. Who to call lists the wards that owe an answer (26 December 2026)"
-- `D-677` — `decisions.md`:5188: "D-677. Wait-listed by every ward is its own state (26 December 2026)"
-- `D-678` — `decisions.md`:5194: "D-678. Reopening the search takes back the ward's yes (26 December 2026)"
-- `D-679` — `decisions.md`:5200: "D-679. The sending desk hears when someone else changes the plan (26 December 2026)"
-- `D-680` — `decisions.md`:5206: "D-680. The Since 11 pm line says what it counts (26 December 2026)"
-- `D-681` — `decisions.md`:5212: "D-681. The ED strip is not merged into Home's stage card (26 December 2026)"
-- `D-682` — `decisions.md`:5218: "D-682. Find searches bed numbers (26 December 2026)"
-- `D-683` — `decisions.md`:5224: "D-683. Search results do not show waits (26 December 2026)"
-- `D-684` — `decisions.md`:5230: "D-684. Equal waits are ordered by record (26 December 2026)"
-- `D-685` — `decisions.md`:5236: "D-685. A community team's phone alert opens Referrals (26 December 2026)"
-- `D-686` — `decisions.md`:5242: "D-686. Midland's pages use live records (26 December 2026)"
-- `D-687` — `decisions.md`:5248: "D-687. Since you looked counts from the real last look (26 December 2026)"
-- `D-688` — `decisions.md`:5254: "D-688. Someone whose role has ended is told so (26 December 2026)"
-- `D-689` — `decisions.md`:5260: "D-689. The Chief Psychiatrist's register wins (26 December 2026)"
-- `D-690` — `decisions.md`:5266: "D-690. A tested way to update ward details in a saved workspace (26 December 2026)"
-- `D-691` — `decisions.md`:5272: "D-691. The ward closure form may keep a draft (26 December 2026)"
-- `D-692` — `decisions.md`:5278: "D-692. A community referral still needs a location (26 December 2026)"
-- `D-693` — `decisions.md`:5284: "D-693. Reset demo sits beside Leave the demo (26 December 2026)"
-- `D-694` — `decisions.md`:5290: "D-694. The downtime checklist points to the catch-up card (26 December 2026)"
-- `D-700` — `decisions.md`:5298: "D-700. "Pull time ran out" as a release reason (26 December 2026)"
-- `D-701` — `decisions.md`:5304: "D-701. Planned admissions open blank (26 December 2026)"
-- `D-702` — `decisions.md`:5310: "D-702. Each shift sees its own decisions (26 December 2026)"
-- `D-703` — `decisions.md`:5316: "D-703. "Date moved" on the bed tile, and "Dates that keep moving" (26 December 2026)"
-- `D-704` — `decisions.md`:5322: "D-704. People waiting for a bed with no start time (26 December 2026)"
-- `D-705` — `decisions.md`:5328: "D-705. "Bed placement board" (26 December 2026)"
-- `D-706` — `decisions.md`:5334: "D-706. A ward sees what covering staff did there (26 December 2026)"
-- `D-707` — `decisions.md`:5340: "D-707. Undo for "Hold cleared", and the old reason goes too (26 December 2026)"
-- `D-708` — `decisions.md`:5346: "D-708. A hold-up can have an owner and a next chase date (26 December 2026)"
-- `D-709` — `decisions.md`:5352: "D-709. The site bed manager can ask a ward for a bed update (26 December 2026)"
-- `D-710` — `decisions.md`:5358: "D-710. The forecast leads with its range (26 December 2026)"
-- `D-711` — `decisions.md`:5364: "D-711. Bed counts say who confirmed them (26 December 2026)"
-- `D-712` — `decisions.md`:5370: "D-712. Bed meetings have a running order (26 December 2026)"
-- `D-713` — `decisions.md`:5376: "D-713. Overnight closing times wait (26 December 2026)"
-- `D-714` — `decisions.md`:5382: "D-714. The bed meeting menu is a button (26 December 2026)"
-- `D-715` — `decisions.md`:5388: "D-715. A ward that did not load is "unknown" (26 December 2026)"
-- `D-716` — `decisions.md`:5394: "D-716. Unreviewed overrides carry past 7 am (26 December 2026)"
-- `D-717` — `decisions.md`:5400: "D-717. No note box for the next shift (26 December 2026)"
-- `D-718` — `decisions.md`:5406: "D-718. Overdue call backs open by themselves on Handover (26 December 2026)"
-- `D-719` — `decisions.md`:5412: "D-719. Two overdue figures stay on Discharges (26 December 2026)"
-- `D-720` — `decisions.md`:5418: "D-720. One word for each state (26 December 2026)"
-- `D-721` — `decisions.md`:5424: "D-721. The age of a bed count, wherever it appears (26 December 2026)"
-- `D-722` — `decisions.md`:5432: "D-722. Places other than beds stay off Capacity for now (26 December 2026)"
-- `D-730` — `decisions.md`:5439: "D-730. Transport desk answers: wording, diversions, escorts, double-booked crews (26 December 2026)"
-- `D-731` — `decisions.md`:5451: "D-731. Planned returns home start from the ward that has the patient (26 December 2026)"
-- `D-732` — `decisions.md`:5458: "D-732. Ward to ward transfers get the normal steps (26 December 2026)"
-- `D-733` — `decisions.md`:5466: "D-733. A late check-in shows the crew's time and the ward's time (26 December 2026)"
-- `D-734` — `decisions.md`:5473: "D-734. Weekly and forecast figures: compare fairly and say what is missing (26 December 2026)"
-- `D-735` — `decisions.md`:5486: "D-735. Repeated declines are counted with their reasons, without blame (26 December 2026)"
-- `D-736` — `decisions.md`:5492: "D-736. Practice surge days include ward and transport work (26 December 2026)"
-- `D-755` — `decisions.md`:5499: "D-755. The sign-in page says opening a record is logged (26 December 2026)"
-- `D-756` — `decisions.md`:5506: "D-756. "Recorded by" on Discharges is by role only (26 December 2026)"
-- `D-757` — `decisions.md`:5513: "D-757. A ward is told when a request was withdrawn (26 December 2026)"
-- `D-758` — `decisions.md`:5520: "D-758. "Lower Great Southern" and "Albany" stay two teams (26 December 2026)"
-- `D-759` — `decisions.md`:5527: "D-759. Teams with no contact say so (26 December 2026)"
-- `D-760` — `decisions.md`:5534: "D-760. Four country emergency departments join the lists (26 December 2026)"
-- `D-761` — `decisions.md`:5541: "D-761. The desk picker is sorted by name (26 December 2026)"
-- `D-762` — `decisions.md`:5548: "D-762. Weekend and holiday hours read "not confirmed" (26 December 2026)"
-- `D-763` — `decisions.md`:5555: "D-763. The bed panel shows the recorded reason for a held-up discharge (26 December 2026)"
-- `D-764` — `decisions.md`:5562: "D-764. Discharges shows every kind of hold-up reason (26 December 2026)"
-- `D-765` — `decisions.md`:5569: "D-765. Overdue discharges on the shift brief carry the bed number (26 December 2026)"
-- `D-766` — `decisions.md`:5576: "D-766. Every notice says which patient it is about (26 December 2026)"
-- `D-767` — `decisions.md`:5583: "D-767. Community teams can set a reminder on a referral (26 December 2026)"
-- `D-768` — `decisions.md`:5590: "D-768. The statewide bed coordinator is the night contact for access (26 December 2026)"
-- `D-769` — `decisions.md`:5597: "D-769. A session that ends says how many saves were lost (26 December 2026)"
-- `D-770` — `decisions.md`:5604: "D-770. The signed-in site drops its "Demo" labels (26 December 2026)"
-- `D-771` — `decisions.md`:5611: "D-771. "TBC" and "unknown" are not record numbers (26 December 2026)"
-- `D-772` — `decisions.md`:5618: "D-772. A read-only sign-in for a ward's TV, switched off (26 December 2026)"
-- `D-780` — `decisions.md`:5625: "D-780. The live branch gets its last protection after the 27 December release (26 December 2026)"
-- `D-781` — `decisions.md`:5634: "D-781. The invented test patients are already off the live site (26 December 2026)"
-- `D-782` — `decisions.md`:5641: "D-782. Supabase AI and data-sharing options are turned off by Josh (26 December 2026)"
-- `D-783` — `decisions.md`:5647: "D-783. Restore, shift-long sign-in and two-person tests run once the builds are live (26 December 2026)"
-- `D-784` — `decisions.md`:5653: "D-784. Server error reports wait for a pilot (26 December 2026)"
-- `D-785` — `decisions.md`:5659: "D-785. Older decisions with no source are kept (26 December 2026)"
-- `D-786` — `decisions.md`:5666: "D-786. The lost list of seven settings is dropped (26 December 2026)"
-- `D-787` — `decisions.md`:5672: "D-787. The live-site safety checks wait until before a pilot (26 December 2026)"
-- `D-790` — `decisions.md`:5681: "D-790. A ward's bed pull tells the coordinator and the patient's ED (26 December 2026)"
-- `D-791` — `decisions.md`:5688: "D-791. EDs see the transport crew's time on their main list (26 December 2026)"
-- `D-792` — `decisions.md`:5695: "D-792. A ward does not see long waits it was not asked about (26 December 2026)"
-- `D-793` — `decisions.md`:5700: "D-793. A ward's count leaves out answers on patients hidden from it (26 December 2026)"
-- `D-794` — `decisions.md`:5705: "D-794. Help lines follow what the app does now (26 December 2026)"
-- `D-795` — `decisions.md`:5712: "D-795. Four reworded count labels are kept (26 December 2026)"
-- `D-800` — `decisions.md`:5721: "D-800. Tiny tidy-ups are built first and shown afterwards (31 December 2026)"
-- `D-801` — `decisions.md`:5728: "D-801. Copying an approved pattern to another screen needs no mock-up (31 December 2026)"
-- `D-802` — `decisions.md`:5734: "D-802. The approved second-batch pictures are built (31 December 2026)"
-- `D-803` — `decisions.md`:5741: "D-803. Leftover fixes built on the recommended answer (31 December 2026)"
-- `D-804` — `decisions.md`:5747: "D-804. A community team sending its own referral is not asked for a location (31 December 2026)"
-- `D-805` — `decisions.md`:5754: "D-805. Transport may type the actual set-off time (31 December 2026)"
-- `D-806` — `decisions.md`:5760: "D-806. Automatic checks run at once, rule tests first, sweep in 16 parts (31 December 2026)"
-- `D-807` — `decisions.md`:5766: "D-807. Chase record, fewer repeated numbers and own-ward forms kept (31 December 2026)"
-- `D-808` — `decisions.md`:5776: "D-808. No bed recorded when none is ready, phone limits for own-ward forms, and a safety test exemption (1 January 2027)"
-- `D-809` — `decisions.md`:5786: "D-809. A full ward's yes makes no Pull the bed job, and the bed meeting says when a bed type could be short (1 January 2027)"
-- `D-810` — `decisions.md`:5794: "D-810. Nine phone page limits rise for the accepted waiting list and community referral times (2 January 2027)"
+- `D-600` — `decisions.md`:5005: "D-600. ED, site and community desks see and act on all their own patients (26 December 2026)"
+- `D-601` — `decisions.md`:5015: "D-601. Corrections after Undo, late times, outage catch-up and two desks saving at once (26 December 2026)"
+- `D-602` — `decisions.md`:5025: "D-602. Patient search either way round, and lists in date order that say how many show (26 December 2026)"
+- `D-603` — `decisions.md`:5034: "D-603. A coordinator gives a reason for each record, and History shows the reasons (26 December 2026)"
+- `D-604` — `decisions.md`:5043: "D-604. One person covering several desks, and forms that ask before typing is lost (26 December 2026)"
+- `D-605` — `decisions.md`:5051: "D-605. One set of ward labels, sounds and dead controls removed, and the rule book corrected (26 December 2026)"
+- `D-606` — `decisions.md`:5062: "D-606. One clean-up of code no screen can reach (26 December 2026)"
+- `D-607` — `decisions.md`:5068: "D-607. The phone call button stays "Record a call" (26 December 2026)"
+- `D-640` — `decisions.md`:5075: "D-640. Quick unlock after the idle lock: passkey chosen, then left as it is (26 December 2026)"
+- `D-641` — `decisions.md`:5082: "D-641. The November clinical changes are reviewed: ten stay, two change (26 December 2026)"
+- `D-650` — `decisions.md`:5101: "D-650. Asking wards: Undo in place of a second question, and a no-bed answer from any ward (26 December 2026)"
+- `D-651` — `decisions.md`:5111: "D-651. Ward answers by phone, call-backs, and what Escalate says (26 December 2026)"
+- `D-652` — `decisions.md`:5121: "D-652. Facts filled in on New referral, one ward order, and step-down for a desk with several wards (26 December 2026)"
+- `D-653` — `decisions.md`:5130: "D-653. A referral can be sent before a record number exists (26 December 2026)"
+- `D-657` — `decisions.md`:5137: "D-657. Community teams can cancel their own referral, and see its result by date only (26 December 2026)"
+- `D-670` — `decisions.md`:5147: "D-670. Home's Pull the bed opens the final step (26 December 2026)"
+- `D-671` — `decisions.md`:5153: "D-671. The ward's ready count shows beside Pull the bed (26 December 2026)"
+- `D-672` — `decisions.md`:5159: "D-672. Statewide bed counts are labelled on a service desk (26 December 2026)"
+- `D-673` — `decisions.md`:5165: "D-673. EDs a service desk cannot see say so (26 December 2026)"
+- `D-674` — `decisions.md`:5171: "D-674. Figures follow the chosen health service, or say network-wide (26 December 2026)"
+- `D-675` — `decisions.md`:5177: "D-675. One rule for whose job is next (26 December 2026)"
+- `D-676` — `decisions.md`:5183: "D-676. Who to call lists the wards that owe an answer (26 December 2026)"
+- `D-677` — `decisions.md`:5189: "D-677. Wait-listed by every ward is its own state (26 December 2026)"
+- `D-678` — `decisions.md`:5195: "D-678. Reopening the search takes back the ward's yes (26 December 2026)"
+- `D-679` — `decisions.md`:5201: "D-679. The sending desk hears when someone else changes the plan (26 December 2026)"
+- `D-680` — `decisions.md`:5207: "D-680. The Since 11 pm line says what it counts (26 December 2026)"
+- `D-681` — `decisions.md`:5213: "D-681. The ED strip is not merged into Home's stage card (26 December 2026)"
+- `D-682` — `decisions.md`:5219: "D-682. Find searches bed numbers (26 December 2026)"
+- `D-683` — `decisions.md`:5225: "D-683. Search results do not show waits (26 December 2026)"
+- `D-684` — `decisions.md`:5231: "D-684. Equal waits are ordered by record (26 December 2026)"
+- `D-685` — `decisions.md`:5237: "D-685. A community team's phone alert opens Referrals (26 December 2026)"
+- `D-686` — `decisions.md`:5243: "D-686. Midland's pages use live records (26 December 2026)"
+- `D-687` — `decisions.md`:5249: "D-687. Since you looked counts from the real last look (26 December 2026)"
+- `D-688` — `decisions.md`:5255: "D-688. Someone whose role has ended is told so (26 December 2026)"
+- `D-689` — `decisions.md`:5261: "D-689. The Chief Psychiatrist's register wins (26 December 2026)"
+- `D-690` — `decisions.md`:5267: "D-690. A tested way to update ward details in a saved workspace (26 December 2026)"
+- `D-691` — `decisions.md`:5273: "D-691. The ward closure form may keep a draft (26 December 2026)"
+- `D-692` — `decisions.md`:5279: "D-692. A community referral still needs a location (26 December 2026)"
+- `D-693` — `decisions.md`:5285: "D-693. Reset demo sits beside Leave the demo (26 December 2026)"
+- `D-694` — `decisions.md`:5291: "D-694. The downtime checklist points to the catch-up card (26 December 2026)"
+- `D-700` — `decisions.md`:5299: "D-700. "Pull time ran out" as a release reason (26 December 2026)"
+- `D-701` — `decisions.md`:5305: "D-701. Planned admissions open blank (26 December 2026)"
+- `D-702` — `decisions.md`:5311: "D-702. Each shift sees its own decisions (26 December 2026)"
+- `D-703` — `decisions.md`:5317: "D-703. "Date moved" on the bed tile, and "Dates that keep moving" (26 December 2026)"
+- `D-704` — `decisions.md`:5323: "D-704. People waiting for a bed with no start time (26 December 2026)"
+- `D-705` — `decisions.md`:5329: "D-705. "Bed placement board" (26 December 2026)"
+- `D-706` — `decisions.md`:5335: "D-706. A ward sees what covering staff did there (26 December 2026)"
+- `D-707` — `decisions.md`:5341: "D-707. Undo for "Hold cleared", and the old reason goes too (26 December 2026)"
+- `D-708` — `decisions.md`:5347: "D-708. A hold-up can have an owner and a next chase date (26 December 2026)"
+- `D-709` — `decisions.md`:5353: "D-709. The site bed manager can ask a ward for a bed update (26 December 2026)"
+- `D-710` — `decisions.md`:5359: "D-710. The forecast leads with its range (26 December 2026)"
+- `D-711` — `decisions.md`:5365: "D-711. Bed counts say who confirmed them (26 December 2026)"
+- `D-712` — `decisions.md`:5371: "D-712. Bed meetings have a running order (26 December 2026)"
+- `D-713` — `decisions.md`:5377: "D-713. Overnight closing times wait (26 December 2026)"
+- `D-714` — `decisions.md`:5383: "D-714. The bed meeting menu is a button (26 December 2026)"
+- `D-715` — `decisions.md`:5389: "D-715. A ward that did not load is "unknown" (26 December 2026)"
+- `D-716` — `decisions.md`:5395: "D-716. Unreviewed overrides carry past 7 am (26 December 2026)"
+- `D-717` — `decisions.md`:5401: "D-717. No note box for the next shift (26 December 2026)"
+- `D-718` — `decisions.md`:5407: "D-718. Overdue call backs open by themselves on Handover (26 December 2026)"
+- `D-719` — `decisions.md`:5413: "D-719. Two overdue figures stay on Discharges (26 December 2026)"
+- `D-720` — `decisions.md`:5419: "D-720. One word for each state (26 December 2026)"
+- `D-721` — `decisions.md`:5425: "D-721. The age of a bed count, wherever it appears (26 December 2026)"
+- `D-722` — `decisions.md`:5433: "D-722. Places other than beds stay off Capacity for now (26 December 2026)"
+- `D-730` — `decisions.md`:5440: "D-730. Transport desk answers: wording, diversions, escorts, double-booked crews (26 December 2026)"
+- `D-731` — `decisions.md`:5452: "D-731. Planned returns home start from the ward that has the patient (26 December 2026)"
+- `D-732` — `decisions.md`:5459: "D-732. Ward to ward transfers get the normal steps (26 December 2026)"
+- `D-733` — `decisions.md`:5467: "D-733. A late check-in shows the crew's time and the ward's time (26 December 2026)"
+- `D-734` — `decisions.md`:5474: "D-734. Weekly and forecast figures: compare fairly and say what is missing (26 December 2026)"
+- `D-735` — `decisions.md`:5487: "D-735. Repeated declines are counted with their reasons, without blame (26 December 2026)"
+- `D-736` — `decisions.md`:5493: "D-736. Practice surge days include ward and transport work (26 December 2026)"
+- `D-755` — `decisions.md`:5500: "D-755. The sign-in page says opening a record is logged (26 December 2026)"
+- `D-756` — `decisions.md`:5507: "D-756. "Recorded by" on Discharges is by role only (26 December 2026)"
+- `D-757` — `decisions.md`:5514: "D-757. A ward is told when a request was withdrawn (26 December 2026)"
+- `D-758` — `decisions.md`:5521: "D-758. "Lower Great Southern" and "Albany" stay two teams (26 December 2026)"
+- `D-759` — `decisions.md`:5528: "D-759. Teams with no contact say so (26 December 2026)"
+- `D-760` — `decisions.md`:5535: "D-760. Four country emergency departments join the lists (26 December 2026)"
+- `D-761` — `decisions.md`:5542: "D-761. The desk picker is sorted by name (26 December 2026)"
+- `D-762` — `decisions.md`:5549: "D-762. Weekend and holiday hours read "not confirmed" (26 December 2026)"
+- `D-763` — `decisions.md`:5556: "D-763. The bed panel shows the recorded reason for a held-up discharge (26 December 2026)"
+- `D-764` — `decisions.md`:5563: "D-764. Discharges shows every kind of hold-up reason (26 December 2026)"
+- `D-765` — `decisions.md`:5570: "D-765. Overdue discharges on the shift brief carry the bed number (26 December 2026)"
+- `D-766` — `decisions.md`:5577: "D-766. Every notice says which patient it is about (26 December 2026)"
+- `D-767` — `decisions.md`:5584: "D-767. Community teams can set a reminder on a referral (26 December 2026)"
+- `D-768` — `decisions.md`:5591: "D-768. The statewide bed coordinator is the night contact for access (26 December 2026)"
+- `D-769` — `decisions.md`:5598: "D-769. A session that ends says how many saves were lost (26 December 2026)"
+- `D-770` — `decisions.md`:5605: "D-770. The signed-in site drops its "Demo" labels (26 December 2026)"
+- `D-771` — `decisions.md`:5612: "D-771. "TBC" and "unknown" are not record numbers (26 December 2026)"
+- `D-772` — `decisions.md`:5619: "D-772. A read-only sign-in for a ward's TV, switched off (26 December 2026)"
+- `D-780` — `decisions.md`:5626: "D-780. The live branch gets its last protection after the 27 December release (26 December 2026)"
+- `D-781` — `decisions.md`:5635: "D-781. The invented test patients are already off the live site (26 December 2026)"
+- `D-782` — `decisions.md`:5642: "D-782. Supabase AI and data-sharing options are turned off by Josh (26 December 2026)"
+- `D-783` — `decisions.md`:5648: "D-783. Restore, shift-long sign-in and two-person tests run once the builds are live (26 December 2026)"
+- `D-784` — `decisions.md`:5654: "D-784. Server error reports wait for a pilot (26 December 2026)"
+- `D-785` — `decisions.md`:5660: "D-785. Older decisions with no source are kept (26 December 2026)"
+- `D-786` — `decisions.md`:5667: "D-786. The lost list of seven settings is dropped (26 December 2026)"
+- `D-787` — `decisions.md`:5673: "D-787. The live-site safety checks wait until before a pilot (26 December 2026)"
+- `D-790` — `decisions.md`:5682: "D-790. A ward's bed pull tells the coordinator and the patient's ED (26 December 2026)"
+- `D-791` — `decisions.md`:5689: "D-791. EDs see the transport crew's time on their main list (26 December 2026)"
+- `D-792` — `decisions.md`:5696: "D-792. A ward does not see long waits it was not asked about (26 December 2026)"
+- `D-793` — `decisions.md`:5701: "D-793. A ward's count leaves out answers on patients hidden from it (26 December 2026)"
+- `D-794` — `decisions.md`:5706: "D-794. Help lines follow what the app does now (26 December 2026)"
+- `D-795` — `decisions.md`:5713: "D-795. Four reworded count labels are kept (26 December 2026)"
+- `D-800` — `decisions.md`:5722: "D-800. Tiny tidy-ups are built first and shown afterwards (31 December 2026)"
+- `D-801` — `decisions.md`:5729: "D-801. Copying an approved pattern to another screen needs no mock-up (31 December 2026)"
+- `D-802` — `decisions.md`:5735: "D-802. The approved second-batch pictures are built (31 December 2026)"
+- `D-803` — `decisions.md`:5742: "D-803. Leftover fixes built on the recommended answer (31 December 2026)"
+- `D-804` — `decisions.md`:5748: "D-804. A community team sending its own referral is not asked for a location (31 December 2026)"
+- `D-805` — `decisions.md`:5755: "D-805. Transport may type the actual set-off time (31 December 2026)"
+- `D-806` — `decisions.md`:5761: "D-806. Automatic checks run at once, rule tests first, sweep in 16 parts (31 December 2026)"
+- `D-807` — `decisions.md`:5767: "D-807. Chase record, fewer repeated numbers and own-ward forms kept (31 December 2026)"
+- `D-808` — `decisions.md`:5777: "D-808. No bed recorded when none is ready, phone limits for own-ward forms, and a safety test exemption (1 January 2027)"
+- `D-809` — `decisions.md`:5787: "D-809. A full ward's yes makes no Pull the bed job, and the bed meeting says when a bed type could be short (1 January 2027)"
+- `D-810` — `decisions.md`:5795: "D-810. Nine phone page limits rise for the accepted waiting list and community referral times (2 January 2027)"
 
 ---
 
