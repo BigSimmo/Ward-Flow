@@ -28,8 +28,19 @@ export const EXAMINER_LABEL: Record<ExaminerRole, string> = {
   amhp: "Authorised mental health practitioner",
 };
 
+/** Who examined, as recorded: never "psychiatry" for another practitioner, nor when nobody said. */
+export function examinedByWords(examined: Examined | undefined): string {
+  const by = examined?.by;
+  return by ? `Examined by ${by === "amhp" ? "an" : "a"} ${EXAMINER_LABEL[by].toLowerCase()}` : "Examination recorded";
+}
+
 /** Null when "Who examined" and "Time of the examination" can be kept, else the refusal in plain words. */
-export function examinedRefusal(examined: unknown, now: Instant): string | null {
+export function examinedRefusal(
+  examined: unknown,
+  now: Instant,
+  /** When the outcome was decided. The examination comes first. */
+  outcomeAt: Instant = now,
+): string | null {
   if (examined === undefined) return null;
   if (examined === null || typeof examined !== "object" || Array.isArray(examined))
     return "Choose who examined from the list.";
@@ -41,6 +52,8 @@ export function examinedRefusal(examined: unknown, now: Instant): string | null 
     return "Type the time of the examination.";
   if (typeof at === "number" && at > now)
     return "The time of the examination cannot be later than now. Check the date and time.";
+  if (typeof at === "number" && at > outcomeAt)
+    return "The time of the examination cannot be later than its outcome. Check both times.";
   return null;
 }
 

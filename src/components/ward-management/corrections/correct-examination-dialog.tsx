@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Radio, SrOnly } from "@/components/wf";
 import { formatInstantWithDay } from "../ward-clock";
 import { useRealTimeField } from "../ward-entered-late-field";
-import type { ExaminerRole } from "../ward-examination-record";
+import { examinedRefusal, type ExaminerRole } from "../ward-examination-record";
 import { useWardFlowClock } from "../ward-flow-provider";
 import { useWardRaise } from "../ward-flow-raise";
 import type { WardFlowRole } from "../ward-flow-roles";
@@ -60,7 +60,13 @@ export function CorrectExaminationDialog({
       saveKey={`${movement.id}-correct-examination`}
       who={who}
       recordedNow={`Psychiatric examination, ${examinationOutcomeInSentence(opened.outcome)}, ${formatInstantWithDay(opened.at, now)}`}
-      block={happened.block ?? examinedAt.block ?? (same ? "Change something first" : undefined)}
+      block={
+        happened.block ??
+        examinedAt.block ??
+        (same ? "Change something first" : undefined) ??
+        examinedRefusal(examinedFrom(by, examinedAt.at).examined, now, happened.at) ??
+        undefined
+      }
       note={
         movement.closure || movement.edOutcome
           ? "The bed search stays ended. If a bed is still needed, start a new referral."

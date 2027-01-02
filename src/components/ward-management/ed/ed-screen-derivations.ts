@@ -68,6 +68,7 @@ import {
   waitLine,
 } from "./ed-screen-model";
 import { edDepartmentTimelineEvents, formatTimelineExamOutcome, type TimelineEvent } from "./ed-screen-timeline";
+import { examinedByWords } from "@/components/ward-management/ward-examination-record";
 import { refusalDeclines } from "@/components/ward-management/ward-waitlist";
 import {
   edWaitPast,
@@ -702,9 +703,9 @@ export function deriveEdScreen({
     }
     if (subject.examination) {
       events.push({
-        min: subject.examination.at,
+        min: subject.examination.examined?.at ?? subject.examination.at,
         tone: "quiet",
-        what: `Reviewed by psychiatry (${formatTimelineExamOutcome(subject.examination.outcome)})`,
+        what: `${examinedByWords(subject.examination.examined)} (${formatTimelineExamOutcome(subject.examination.outcome)})`,
         by: null,
       });
     }

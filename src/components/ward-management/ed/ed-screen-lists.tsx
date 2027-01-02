@@ -27,6 +27,7 @@ import { edClearanceTime } from "./ed-clearance-time";
 import { edStageLabel } from "./ed-referral-status";
 import styles from "./ed.module.css";
 import type { Instant } from "@/components/ward-management/ward-clock";
+import { examinedByWords } from "@/components/ward-management/ward-examination-record";
 import type { Movement } from "@/components/ward-management/ward-model";
 import { edWaitStart, inEdWaitText } from "@/components/ward-management/ward-shared-figures";
 
@@ -132,7 +133,7 @@ export function EdClearedPhoneList({ ctx }: { ctx: EdScreenContext }) {
                     <span>{m.sex}</span>
                   </span>
                   <span className={styles.lstWhy}>
-                    {reviewed ? "Reviewed by psychiatry. " : "Not seen by psychiatry yet. "}
+                    {m.examination ? `${examinedByWords(m.examination.examined)}. ` : "Not seen by psychiatry yet. "}
                     {edStageLabel(m.stage)}. {clearanceWords(m, mc, now)}.
                   </span>
                 </span>

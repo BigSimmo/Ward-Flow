@@ -610,7 +610,7 @@ export function reduceRecordedFactEvent(
         message: "The time it happened cannot be before the last recorded examination",
       });
       if (lateRefusal) return reject(state, event, lateRefusal);
-      const examinedProblem = examinedRefusal(event.examined, event.now);
+      const examinedProblem = examinedRefusal(event.examined, event.now, happenedAtOr(event));
       if (examinedProblem) return reject(state, event, examinedProblem);
       const examination: ExaminationRecord = {
         at: happenedAtOr(event),

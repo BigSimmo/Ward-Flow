@@ -113,7 +113,7 @@ export function reduceExaminationCorrection(
     return reject(state, event, "Type the time it happened.");
   if (event.at > event.now)
     return reject(state, event, "The time it happened cannot be later than now. Check the date and time.");
-  const examinedProblem = examinedRefusal(event.examined, event.now);
+  const examinedProblem = examinedRefusal(event.examined, event.now, event.at);
   if (examinedProblem) return reject(state, event, examinedProblem);
   if (
     event.outcome === recorded.outcome &&
