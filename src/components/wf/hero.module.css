@@ -1126,3 +1126,16 @@
     display: none;
   }
 }
+
+/* A phone with its text size turned well up (fault 57, 2 Jan 2027). Media query rem is the reader's
+ * own text size, so a phone at normal size never gets here. The Live chip takes its own line instead
+ * of printing over the title. */
+@media (max-width: 18rem) {
+  .hero.hero.hero.hero.hero [data-wf-live] {
+    position: static;
+  }
+  .hero.hero.hero.hero.hero .title {
+    padding-right: 0;
+    line-height: 1.25;
+  }
+}
