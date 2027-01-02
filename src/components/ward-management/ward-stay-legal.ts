@@ -80,6 +80,11 @@ export function legalStatusesDifferBothRecorded(
 /** The patient page's words for the mark. */
 export const LEGAL_STATUSES_DIFFER = "These two legal statuses differ. Check which is current.";
 
+/** Both statuses named, with the mark: the bed panel, and each bed on the printed lists. */
+export function legalStatusesDifferWords(record: string | undefined, stay: string): string {
+  return `Patient record: ${record || "Not recorded"}. This stay: ${stay}. ${LEGAL_STATUSES_DIFFER}`;
+}
+
 /**
  * The sentence beside a recorded legal mismatch (`movement.legalMismatch`, FLAG_LEGAL_MISMATCH) at
  * the step that moves the person: the ED board, the patient page and Handover. A warning only, never

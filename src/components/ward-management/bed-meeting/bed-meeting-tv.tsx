@@ -1219,6 +1219,7 @@ export function BedMeetingTvScreen({
     "referrals",
     "patients",
     "plannedAdmissions",
+    "triages",
   );
   const board: TvBoard = tvBoardOf(boardParam, ward !== undefined ? "ward" : ed !== undefined ? "ed" : "meeting");
   const { scenario, configuration, shared, dayZero, boardClockPause } = useWardFlowSelect(
@@ -1271,7 +1272,7 @@ export function BedMeetingTvScreen({
     (Object.keys(liveRecords) as (keyof typeof liveRecords)[]).some((key) => liveRecords[key] !== lastLiveRecords[key])
   )
     setLastLiveRecords(liveRecords);
-  const { units, movements, bedReleases, admissions, leaveBeds, referrals, patients, plannedAdmissions } = live
+  const { units, movements, bedReleases, admissions, leaveBeds, referrals, patients, plannedAdmissions, triages } = live
     ? liveRecords
     : lastLiveRecords;
   // A9-16 (Q12, Josh 13 Nov 2026): a site bed manager's bed meeting is its own site, whatever the link
@@ -1320,6 +1321,7 @@ export function BedMeetingTvScreen({
       if (board !== "flow") {
         const rows = wardClinicalRows({
           ...records,
+          triages,
           unit,
           admissions,
           leaveBeds,
@@ -1419,6 +1421,7 @@ export function BedMeetingTvScreen({
     referrals,
     patients,
     plannedAdmissions,
+    triages,
     dayZero,
     board,
     configuration.referralDecisionTargetMinutes,

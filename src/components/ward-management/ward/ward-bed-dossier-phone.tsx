@@ -12,7 +12,7 @@ import { formatInstantWithDay } from "@/components/ward-management/ward-clock";
 import { StatusGlyph, type WfTone } from "@/components/wf";
 import type { Observation } from "@/components/ward-management/ward-observation";
 import { LEGAL_STATUS_CHANGED_CHIP } from "@/components/ward-management/ward-stay-legal";
-import { ChoiceChips, FactTile, NotLeftNotice, Row, shortLegal } from "./ward-bed-dossier-bits";
+import { ChoiceChips, FactTile, LegalDiffersLine, NotLeftNotice, Row, shortLegal } from "./ward-bed-dossier-bits";
 
 // The phone bed record's body, split out of `ward/ward-bed-dossier-drawer.tsx` to keep both under the
 // line cap. Audit four #98: the phone opens the same kit PanelDrawer as tablet and desktop, so this
@@ -220,6 +220,7 @@ export function PhoneBedSheet({
         <FactTile label="Going out" value={goingOut} tone={bedItem?.pastDate ? "warning" : null} />
         <FactTile label="Observation" value={observationShort} />
       </div>
+      <LegalDiffersLine bed={bedItem} />
       <SeclusionInUseLine card inUse={bedItem?.inUse} now={now} />
       {observationControl}
       <NotLeftNotice bedItem={bedItem} isOccupied={isOccupied} readyDelayReason={readyDelayReason} />
