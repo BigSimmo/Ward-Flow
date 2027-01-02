@@ -4,7 +4,7 @@ import { bedStates, networkNamedHolds } from "@/components/ward-management/ward-
 import { wardBedItems } from "@/components/ward-management/ward-bed-list-pack-rows";
 import { seedWardFlowState, wardFlowReducer } from "@/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
-import { readyBedNumbers } from "@/components/ward-management/ward/ward-ready-bed-numbers";
+import { readyBedNumbers } from "@/components/ward-management/ward-ready-bed-numbers";
 
 const state = seedWardFlowState();
 const { admissions, bedReleases, leaveBeds, movements, referrals } = state;

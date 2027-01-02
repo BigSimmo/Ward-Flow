@@ -223,9 +223,10 @@ function comingIn(admissions: readonly Admission[], unitId: string): Admission[]
 
 /** D-546(2): and those accepted with no stay yet, as the board's "Coming in" counts them. */
 function acceptedNoStay(input: Pick<TvInputs, "admissions" | "movements" | "referrals">, unitId: string) {
+  // The recorded sex sits on the ward's own arm of the referral.
   const inbox = wardReferralInboxEntries(input.referrals ?? [], unitId).map((entry) => ({
     ...entry,
-    sex: input.referrals?.find((referral) => referral.id === entry.id)?.sex,
+    sex: entry.destination.sex,
   }));
   return acceptedWithoutStay(unitId, input.admissions, input.movements, inbox);
 }
@@ -315,7 +316,7 @@ export function wardTvSheet(
     ...stayRows,
     ...referralRows,
   ].sort(byWaitThenId);
-  for (const person of notYetStayed) if (person.movement) arrivingMovementIds.add(person.id);
+  for (const person of notYetStayed) if (person.movement) arrivingMovementIds.add(person.movement.id);
   const onTheWay = open.filter(
     (movement) =>
       arrivingMovementIds.has(movement.id) &&

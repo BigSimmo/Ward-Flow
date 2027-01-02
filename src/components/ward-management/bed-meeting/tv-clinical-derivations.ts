@@ -59,7 +59,7 @@ import {
 } from "@/components/ward-management/ward-operational-defaults";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import { wardStaySeats } from "@/components/ward-management/ward/ward-bed-layout";
-import { staysWithNoBed } from "@/components/ward-management/ward/ward-ready-bed-numbers";
+import { staysWithNoBed } from "@/components/ward-management/ward-ready-bed-numbers";
 
 /**
  * THE CLINICAL TV BOARDS (Josh, Notion "Bed TV" issue 1 and 4 Nov 2026): the ward and ED screens

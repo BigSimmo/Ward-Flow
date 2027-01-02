@@ -666,7 +666,7 @@ export function WardBoard({
     admissions,
     movements,
     now,
-    wardReferralInbox?.(unit.id).map((entry) => ({ ...entry, sex: resolvePatientIdentity?.(entry).patient?.sex })),
+    wardReferralInbox?.(unit.id).map((entry) => ({ ...entry, sex: entry.destination.sex })),
   );
   const outgoing = outgoingToday(unit, bedReleases, outgoingBasis, now);
   // Item 18: with transport still pending, "Record discharge" also asks whether they are waiting for it.

@@ -1,5 +1,5 @@
 import { absenceWords } from "@/components/ward-management/ward-absence-words";
-import { admittedStayForArrival, type Admission, type BedRelease, type PlannedAdmission } from "../ward-admissions";
+import { admittedStayForArrival, type Admission, type PlannedAdmission } from "../ward-admissions";
 import {
   formatClock24WithDay,
   formatInstantWithDay,
@@ -11,14 +11,14 @@ import { isOpen } from "../ward-derivations";
 import { admittedOnAForm } from "../ward-legal-admitted";
 import { legalEndMarks } from "../ward-legal-end-time";
 import { typedClock, type LegalClockFace } from "../ward-legal-time-as-typed";
-import type { LeaveBed, Movement, Referral, Unit } from "../ward-model";
+import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "../ward-model";
 import { leaveStateWords, leaveTimeWords } from "../ward-model-leave";
 import { isConstantObservation } from "../ward-observation";
 import { resolveSubjectPatient } from "../ward-patient-resolver";
 import type { Patient } from "../ward-patients";
 import { awayStayCountsAsOnOrder, stayAbsenceVoluntary } from "../ward-stay-legal";
 import { wardStaySeats } from "../ward/ward-bed-layout";
-import { staysWithNoBed } from "../ward/ward-ready-bed-numbers";
+import { staysWithNoBed } from "../ward-ready-bed-numbers";
 import { restrictivePracticeInUse } from "../seclusion-in-use";
 import type { HandoverRow } from "./handover-model";
 

@@ -15,7 +15,7 @@ import { isValidStoredWardFlowState } from "@/components/ward-management/ward-fl
 import { boundedBedAvailability } from "@/components/ward-management/ward-ready-beds";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { wardStaySeats } from "@/components/ward-management/ward/ward-bed-layout";
-import { readyBedNumbers } from "@/components/ward-management/ward/ward-ready-bed-numbers";
+import { readyBedNumbers } from "@/components/ward-management/ward-ready-bed-numbers";
 import { UNDO_WINDOW_MINUTES, undoRecordSeqFor, undoStepSubjectId } from "@/components/ward-management/ward-undo";
 
 const NOW = NOW_ANCHOR;

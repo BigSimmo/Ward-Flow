@@ -274,8 +274,6 @@ function tvReferral(
     source: referral.source,
     // Where it came from, drawn only beside a referral waiting on this ward or coming to it.
     ...((asking || coming) && pick(referral, ["originSiteCode"])),
-    // Counted in "Coming in" on the board by the recorded sex.
-    ...(coming && pick(referral, ["sex"])),
     history: "",
     raisedAt: referral.raisedAt,
     transportNeeded: false,

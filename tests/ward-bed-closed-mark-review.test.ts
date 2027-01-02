@@ -16,7 +16,7 @@ import type { Unit } from "@/components/ward-management/ward-model";
 import { boundedBedAvailability } from "@/components/ward-management/ward-ready-beds";
 import { NOW_ANCHOR, siteByCode } from "@/components/ward-management/ward-sites";
 import { wardStaySeats } from "@/components/ward-management/ward/ward-bed-layout";
-import { readyBedNumbers } from "@/components/ward-management/ward/ward-ready-bed-numbers";
+import { readyBedNumbers } from "@/components/ward-management/ward-ready-bed-numbers";
 
 /**
  * Item 6 (10 Nov 2026), bed closures with a review time: closing one bed may carry "look at this

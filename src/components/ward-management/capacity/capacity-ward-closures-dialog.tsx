@@ -9,7 +9,7 @@ import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provid
 import { useWardRaise } from "@/components/ward-management/ward-flow-raise";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { activeClosedBeds } from "@/components/ward-management/ward-ready-beds";
-import { readyBedNumbers } from "@/components/ward-management/ward/ward-ready-bed-numbers";
+import { readyBedNumbers } from "@/components/ward-management/ward-ready-bed-numbers";
 
 import { bedReviewLine } from "../ward-bed-closure-review";
 import { ClosureChoice, REVIEW_AFTER_CHOICES, reviewAtFrom } from "../ward-closure-choice";

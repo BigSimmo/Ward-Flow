@@ -7,7 +7,7 @@ import { WARD_FLOW_ROLE_LABELS } from "./ward-flow-roles";
 import type { Unit } from "./ward-model";
 import { activeClosedBeds, boundedBedAvailability } from "./ward-ready-beds";
 import { wardStaySeats } from "./ward/ward-bed-layout";
-import { readyBedNumbers } from "./ward/ward-ready-bed-numbers";
+import { readyBedNumbers } from "./ward-ready-bed-numbers";
 
 /**
  * H-0978 / WS-15 (Josh 26 Oct 2026, "Close the exact bed"): the ward closes and reopens one exact

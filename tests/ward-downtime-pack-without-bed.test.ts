@@ -13,12 +13,16 @@ describe("downtime pack: people on the ward without a bed (MR-21)", () => {
     )!;
     const template = state.admissions.find((stay) => stay.unitId === unit.id && stay.state === "occupied")!;
     // One more person than the ward has beds, so at least one has no bed to be shown in.
-    const extra = Array.from({ length: unit.beds + 1 }, (_, index) => ({
-      ...template,
-      id: `EXTRA-${index}`,
-      bedNumber: undefined,
-      movementId: undefined,
-    }));
+    const extra = Array.from(
+      { length: unit.beds + 1 },
+      (_, index) =>
+        ({
+          ...template,
+          id: `EXTRA-${index}`,
+          bedNumber: undefined,
+          movementId: undefined,
+        }) as unknown as typeof template,
+    );
     const admissions = [...state.admissions, ...extra];
     const inputs = {
       admissions,

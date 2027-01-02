@@ -1,11 +1,11 @@
-import type { Admission, BedRelease } from "@/components/ward-management/ward-admissions";
+import type { Admission } from "@/components/ward-management/ward-admissions";
 import { lockedBedsFree } from "@/components/ward-management/ward-bed-designation";
 import { bedStates, networkNamedHolds } from "@/components/ward-management/ward-bed-states";
-import type { LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
+import type { BedRelease, LeaveBed, Movement, Referral, Unit } from "@/components/ward-management/ward-model";
 import { activeClosedBeds } from "@/components/ward-management/ward-ready-beds";
 import { WARD_LOCKED_BED_SPLITS } from "@/components/ward-management/ward-sites";
 
-import { layoutBedNumbers, wardStaySeats, type BedLayoutItem } from "./ward-bed-layout";
+import { layoutBedNumbers, wardStaySeats, type BedLayoutItem } from "./ward/ward-bed-layout";
 
 type BedRecords = [
   unit: Unit,

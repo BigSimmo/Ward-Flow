@@ -122,7 +122,9 @@ export type PilotMeasuresInput = {
    * The wards in view, for measure 3, with each ward's own count confirmation where known: the time
    * Capacity's "confirmed" chip and the TV read (A9-26).
    */
-  units: readonly (Pick<Unit, "id"> & { allocatable?: Pick<Unit["allocatable"], "confirmedAt"> })[];
+  units: readonly (Pick<Unit, "id"> & {
+    allocatable?: Pick<Unit["allocatable"], "confirmedAt" | "dayFirstConfirmedAt">;
+  })[];
   /**
    * Each ward's morning roll-up confirmation, for measure 3. A later capacity refresh moves
    * `allocatable.confirmedAt` but never this, so a routine update cannot make a ward late.

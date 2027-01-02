@@ -6,7 +6,7 @@ import { bedStates } from "@/components/ward-management/ward-bed-states";
 import { seedWardFlowState, wardFlowReducer, type WardFlowState } from "@/components/ward-management/ward-flow-reducer";
 import { NOW_ANCHOR } from "@/components/ward-management/ward-sites";
 import { wardStaySeats } from "@/components/ward-management/ward/ward-bed-layout";
-import { readyBedNumbers } from "@/components/ward-management/ward/ward-ready-bed-numbers";
+import { readyBedNumbers } from "@/components/ward-management/ward-ready-bed-numbers";
 import type { Unit } from "@/components/ward-management/ward-model";
 import { WARD_CLOSURE_REASONS } from "@/components/ward-management/ward-closure";
 
