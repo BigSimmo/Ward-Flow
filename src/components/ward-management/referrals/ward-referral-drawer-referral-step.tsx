@@ -418,7 +418,7 @@ export function ReferralDetailsStep({ s }: { s: WardReferralDrawerState }) {
                     id={`${sectionId}-origin`}
                     className={styles.fieldSelect}
                     value={originSiteCode}
-                    disabled={sourceMissing}
+                    disabled={sourceMissing || !!deskOriginSite}
                     onChange={(e) => setOriginSiteCode(e.target.value)}
                   >
                     <option value="">Choose location</option>

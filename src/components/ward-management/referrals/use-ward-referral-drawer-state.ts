@@ -376,7 +376,7 @@ export function useWardReferralDrawerState({
   });
   const [sourceKind, setSourceKind] = useState<"" | "community" | "ed">(startSourceKind);
   const [sendingTeam, setSendingTeam] = useState(initialSendingTeam ?? kept?.sendingTeam ?? deskSendingTeam ?? "");
-  const { originSiteCode, setOriginSiteCode, readReferringSite, siteNote } = facts.useReferringSite({
+  const referringSite = facts.useReferringSite({
     // PJ-24: a community team's own location for this person, from its earlier referrals of them.
     known: effectiveInitialOriginSiteCode ?? kept?.originSiteCode ?? deskOriginSite ?? journeySite,
     kept: !!kept,
@@ -386,6 +386,11 @@ export function useWardReferralDrawerState({
     sendingTeam,
     state: recordState,
   });
+  const { setOriginSiteCode, readReferringSite } = referringSite;
+  // An ED desk refers from its own department only: another one saved the person onto a list the
+  // sender cannot see, and the shared app refuses it (`referral-origin-ed`).
+  const originSiteCode = deskOriginSite ?? referringSite.originSiteCode;
+  const siteNote = deskOriginSite ? undefined : referringSite.siteNote;
   const openJourney = fromRecord.openEdJourneyFor(patientRecord?.id, recordState);
   // WS-01 (workflow speed audit, 26 Oct 2026): from the record, else the journey the ED board shows.
   const [known] = useState(() => recordedSexAndGender(patientRecord, liveMovement));

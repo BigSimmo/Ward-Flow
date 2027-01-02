@@ -134,8 +134,10 @@ export function useWaitingDeskWords(units?: readonly Unit[]): WaitingDesk {
   const access = useEffectiveWardAccess();
   const role = access.role;
   const scope = access.scope;
-  const ownWardName =
+  const held =
     role === "ward" && scope.kind === "ward" ? units?.find((unit) => scope.unitIds.includes(unit.id))?.name : undefined;
+  // A desk covering several wards lists all of them, so no one ward's name heads the list.
+  const ownWardName = held && scope.kind === "ward" && scope.unitIds.length > 1 ? "your wards" : held;
   const edId = role === "ed" && scope.kind === "ed" ? scope.edId : undefined;
   return useMemo(() => {
     if (role === "ward") return wardDeskWords(ownWardName);

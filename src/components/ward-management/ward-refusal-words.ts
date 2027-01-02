@@ -84,7 +84,7 @@ const SPECIFIC_REFUSALS: ReadonlyArray<readonly [RegExp, string]> = [
 
 /** The engine's front-door refusal: "<ward> ... — failed gate <key>: <detail>. <what a reason can do>". */
 const GATE_REFUSAL =
-  /^(.+?) (?:is not eligible for [^—]*|does not accept referral \S+|cannot accept referral \S+) — failed gate ([a-z_]+): (.*)$/su;
+  /^(.+?) (?:is not eligible for [^—]*|does not accept (?:this referral|referral \S+)|cannot accept (?:this referral|referral \S+)) — failed gate ([a-z_]+): (.*)$/su;
 
 /**
  * R-BEDS-14: a gate refusal ("failed gate capacity_freshness: Last confirmed 25678 min ago") as one

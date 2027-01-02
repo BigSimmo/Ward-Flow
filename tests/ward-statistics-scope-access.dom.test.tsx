@@ -148,3 +148,27 @@ describe("the Statistics page and its scope picker", () => {
     expect(names.some((name) => name.includes("Metro"))).toBe(false);
   });
 });
+
+// General audit fault 59: choosing a scope opens its page, which dropped focus to the page body.
+describe("the scope picker keeps the keyboard's place", () => {
+  it("takes focus again on the chosen scope's page", async () => {
+    const view = render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <StatisticsScopePicker />
+      </WardFlowProvider>,
+    );
+    fireEvent.click(screen.getByRole("combobox"));
+    fireEvent.click(screen.getAllByRole("option")[1]!);
+    // The chosen scope's page is a new mount, with the focus left on the body.
+    view.unmount();
+    render(
+      <WardFlowProvider initialNow={NOW_ANCHOR}>
+        <StatisticsScopePicker />
+      </WardFlowProvider>,
+    );
+    await act(async () => {
+      await new Promise((resolve) => window.requestAnimationFrame(resolve));
+    });
+    expect(screen.getByRole("combobox")).toHaveFocus();
+  });
+});

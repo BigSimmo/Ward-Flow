@@ -22,7 +22,7 @@ import {
   type Movement,
   type Referral,
 } from "@/components/ward-management/ward-model";
-import { referralState } from "@/components/ward-management/ward-referrals";
+import { referralState, referralWithdrawn } from "@/components/ward-management/ward-referrals";
 import { isOwnStay } from "./patient-now-adapter";
 import type { Patient } from "@/components/ward-management/ward-patients";
 import type { EventLogEntry } from "@/components/ward-management/ward-event-log";
@@ -230,6 +230,8 @@ export interface PatientStatusContext {
    * With nothing else open the card says so instead of "Not currently active".
    */
   referralWaitingForTriage?: boolean;
+  /** D-567: how a referral this desk sent was settled, said in place of "Not currently active". */
+  sentOutcome?: "declined" | "withdrawn" | "closed";
   /** A16-11: the person's booked planned admission (`bookedPlannedAdmissionFor`), when there is one. */
   plannedAdmission?: { unitName: string; expectedText: string };
   /**
@@ -247,7 +249,8 @@ export interface PatientStatusContext {
 /**
  * A9-20(a): whether a referral for this person is still waiting for triage, read as the Triage
  * page's queue reads it: queued, not marked triaged, and no triage signed for the person at or after
- * it was raised (a signed triage answers every referral raised before it).
+ * it was raised (a signed triage answers every referral raised before it). A withdrawn referral
+ * stays "queued" for counts but waits for nothing.
  */
 export function referralWaitingForTriage(
   patientId: string | undefined,
@@ -264,6 +267,7 @@ export function referralWaitingForTriage(
       isOwnStay(referral, patientId) &&
       referral.triagedAt === undefined &&
       referralState(referral) === "queued" &&
+      !referralWithdrawn(referral) &&
       lastTriageAt < referral.raisedAt,
   );
 }
@@ -1277,7 +1281,9 @@ function statusFor(
       ? "Referral waiting for triage"
       : activeEngagement
         ? "Community active"
-        : "Not currently active",
+        : ctx.sentOutcome
+          ? `Referral ${ctx.sentOutcome}`
+          : "Not currently active",
     meta: waitingForTriage
       ? "A referral is waiting for triage. No placement or ward stay yet."
       : activeEngagement

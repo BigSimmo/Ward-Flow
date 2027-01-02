@@ -9,7 +9,7 @@ import { byRecordOrder } from "@/components/ward-management/ward-record-order";
 import { useMemo } from "react";
 
 import { useWardFlowSelect } from "@/components/ward-management/ward-flow-provider";
-import { referralState } from "@/components/ward-management/ward-referrals";
+import { referralState, referralWithdrawn } from "@/components/ward-management/ward-referrals";
 import { patientKeyFor, sampleProfile } from "@/components/ward-management/referrals/ward-referral-drawer-model";
 import { recordExtrasFor } from "@/components/ward-management/patients/patient-record-extras";
 import { encodeRecordAddress } from "@/components/ward-management/shell/ward-record-address";
@@ -50,9 +50,11 @@ const asReferral = (referral: Referral): TriageReferral => ({
  * Still waiting for an answer and not yet triaged. A triage assesses the person, so one signed at or
  * after a referral was raised answers that referral (and any other raised before it).
  */
+const stillOpen = (referral: Referral) => referralState(referral) === "queued" && !referralWithdrawn(referral);
+
 const awaitingTriage = (referral: Referral, triages: readonly TriageSignedRecord[] | undefined) =>
   referral.triagedAt === undefined &&
-  referralState(referral) === "queued" &&
+  stillOpen(referral) &&
   !((triagesFor(triages, referral.patientId)[0]?.at ?? -Infinity) >= referral.raisedAt);
 
 /**
@@ -92,7 +94,7 @@ export function useTriagePeople(): {
     const record = { movements, patients, referrals, dayZero, admissions, units };
     const openReferral = new Map<string, Referral>();
     for (const referral of referrals)
-      if (referral.patientId && !openReferral.has(referral.patientId) && referralState(referral) === "queued")
+      if (referral.patientId && !openReferral.has(referral.patientId) && stillOpen(referral))
         openReferral.set(referral.patientId, referral);
     const byId = new Map<string, TriagePerson>();
     const people = patients.map((patient) => {

@@ -185,10 +185,10 @@ import {
   acceptedReferralStatus,
   acceptedSentReferralFor,
   bookedPlannedAdmissionFor,
-  everyWardDeclinedReferralFor,
-  openReferralFor,
+  awaitingReferralFor,
   openReferralStatus,
   openWorkKind,
+  senderReferralsFor,
   waitlistedStayFor,
 } from "./patient-open-work";
 import { pageReferralSafety } from "./patient-referral-safety";
@@ -237,6 +237,7 @@ import { renderTransportSection } from "./patient-now-transport-section";
 import { movementTransferNotesText } from "@/components/ward-management/referral-notes-text";
 import { originName as movementOriginName } from "@/components/ward-management/ward-movement-origin";
 import { useClockZoneLabel } from "@/components/ward-management/use-clock-zone-label";
+import { useSenderPresentation } from "@/components/ward-management/ward-sender-presentation";
 
 export { legalStatusFigure } from "./patient-now-screen-helpers";
 
@@ -289,6 +290,7 @@ export function PatientNowScreen({
   const canSwitchDesk = deskSwitch.shared ? deskSwitch.canSwitch : accessRole === "coordinator";
   // A CTO is logged under the viewer's own role, never borrowed as the community team's.
   const routeRole = useRouteRole();
+  const sender = useSenderPresentation();
   // Access audit (31 Oct 2026): a link this desk cannot open is left off, never a dead end.
   const canOpenHref = useCanOpenHref();
   const openable = (href: string | undefined) => (href !== undefined && canOpenHref(href) ? href : undefined);
@@ -941,14 +943,13 @@ export function PatientNowScreen({
   // work, so a person with only those is never "Not active".
   // NEW-32: a sending community team is told "accepted" with no ward, so its copy names none.
   const acceptedSent = acceptedWardFor ? undefined : acceptedSentReferralFor(livePatient?.id, referrals);
+  const sentReferrals = senderReferralsFor(livePatient?.id, referrals, sender.referralFor);
   const openReferral =
-    acceptedWardFor || acceptedSent
-      ? undefined
-      : (openReferralFor(livePatient?.id, referrals) ?? everyWardDeclinedReferralFor(livePatient?.id, referrals));
+    acceptedWardFor || acceptedSent ? undefined : awaitingReferralFor(livePatient?.id, referrals, sentReferrals.open);
   const open = openReferral || acceptedWardFor || acceptedSent || waitlistStay;
   const nothingOpen = (mode === "idle" || mode === "cto") && !open;
   const plannedBooking = bookedPlannedAdmissionFor(livePatient?.id, plannedAdmissions);
-  const waitingForTriage = referralWaitingForTriage(livePatient?.id, referrals, triages);
+  const waitingForTriage = referralWaitingForTriage(livePatient?.id, sentReferrals.rest, triages);
   const wardBoardLink = (id: string) => openable(`/bedchart/ward/${encodeURIComponent(id)}?tab=board`);
   // REG-274: the ward board is where this pull is made (D-181 item 12), as Alerts' row opens it.
   const openPullBoard = (unitId: string) => {
@@ -983,6 +984,7 @@ export function PatientNowScreen({
     acceptedWardNotShown: acceptedSent !== undefined,
     // A9-20(a): only read when nothing else is open, so a ward answer or a stay still leads.
     referralWaitingForTriage: waitingForTriage,
+    sentOutcome: sentReferrals.outcome,
     plannedAdmission: plannedBooking && {
       unitName: units.find((unit) => unit.id === plannedBooking.unitId)?.name ?? "a ward not recorded",
       expectedText: plannedArrivalText(plannedBooking, now),
