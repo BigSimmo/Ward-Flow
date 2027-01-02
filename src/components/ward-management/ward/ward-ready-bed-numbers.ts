@@ -7,20 +7,20 @@ import { WARD_LOCKED_BED_SPLITS } from "@/components/ward-management/ward-sites"
 
 import { layoutBedNumbers, wardStaySeats, type BedLayoutItem } from "./ward-bed-layout";
 
-/**
- * The bed numbers the ward board shows as Ready, laid out as `wardBedRoster` lays them out, without
- * the names and clinical facts. Close a bed offers only these and the reducer refuses the others: a
- * bed the board already shows as Closed (closed by count) has no mark, so closing it by number took a
- * different, ready bed away.
- */
-export function readyBedNumbers(
+type BedRecords = [
   unit: Unit,
   admissions: readonly Admission[],
   bedReleases: BedRelease[],
   leaveBeds: readonly LeaveBed[],
   movements: readonly Movement[],
   referrals: readonly Referral[],
-): Set<number> {
+];
+
+/**
+ * The ward board's bed tiles, in the order `wardBedRoster` fills them, without the names and clinical
+ * facts: which are free, which are closed and whose stay each other one shows.
+ */
+function bedTiles(...[unit, admissions, bedReleases, leaveBeds, movements, referrals]: BedRecords) {
   const states = bedStates(unit, admissions, bedReleases, leaveBeds, networkNamedHolds(movements, referrals));
   const lockedBeds = unit.lockedBeds ?? WARD_LOCKED_BED_SPLITS[unit.id] ?? 0;
   const isMixed = lockedBeds > 0 && unit.beds - lockedBeds > 0;
@@ -45,6 +45,24 @@ export function readyBedNumbers(
     return { free: false, stayAdmissionId: occupants[occupant++]?.id };
   });
 
+  return { items, here, lockedBeds, isMixed };
+}
+
+/** MR-21: occupied stays on this ward that no tile shows, so no screen puts them in somebody's bed. */
+export function staysWithNoBed(...records: BedRecords): Set<string> {
+  const { items, here } = bedTiles(...records);
+  const shown = new Set(items.map((item) => item.stayAdmissionId));
+  return new Set(here.filter((stay) => stay.state === "occupied" && !shown.has(stay.id)).map((stay) => stay.id));
+}
+
+/**
+ * The bed numbers the ward board shows as Ready. Close a bed offers only these and the reducer
+ * refuses the others: a bed the board already shows as Closed (closed by count) has no mark, so
+ * closing it by number took a different, ready bed away.
+ */
+export function readyBedNumbers(...records: BedRecords): Set<number> {
+  const [unit, admissions, , , movements, referrals] = records;
+  const { items, here, lockedBeds, isMixed } = bedTiles(...records);
   const held = [
     ...movements
       .filter((movement) => movement.closure === undefined && movement.acceptedUnitId === unit.id)

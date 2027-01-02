@@ -409,7 +409,7 @@ export function HandoverPage() {
   const watching = useHandoverWatching({
     coversWards: !edDesk && scope.kind !== "ed" && scope.kind !== "team",
     ...{ wards, admissions, rows, units, leaveBeds, movements },
-    ...{ patients, referrals, plannedAdmissions, now, dayZero, thresholds },
+    ...{ patients, referrals, plannedAdmissions, bedReleases, now, dayZero, thresholds },
   });
 
   /* highlight, never hide */
